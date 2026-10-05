@@ -69,7 +69,8 @@
   --admin-radius-lg: 8px;
   --admin-radius-tight: 6px;
   --admin-panel-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --admin-panel-shadow-strong: 0 6px 24px -16px rgba(15, 23, 42, 0.2);
+  --admin-panel-shadow-strong: 0 6px 24px -16px
+    rgba(15, 23, 42, 0.2);
 }
 
 html[data-portal-scope='corporate'] {
@@ -183,7 +184,8 @@ html.dark select:-webkit-autofill,
 html.dark select:-webkit-autofill:hover,
 html.dark select:-webkit-autofill:focus,
 html.dark select:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px var(--admin-dark-surface) inset !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--admin-dark-surface)
+    inset !important;
   box-shadow: 0 0 0 1000px var(--admin-dark-surface) inset !important;
   -webkit-text-fill-color: #f9fafb !important;
   font-family:
@@ -325,7 +327,10 @@ html.dark [class*='border-gray-'] {
   border-color: var(--admin-dark-border) !important;
 }
 
-html.dark [class*='divide-gray-'] > :not([hidden]) ~ :not([hidden]) {
+html.dark
+  [class*='divide-gray-']
+  > :not([hidden])
+  ~ :not([hidden]) {
   border-color: var(--admin-dark-border) !important;
 }
 
@@ -384,14 +389,22 @@ html.dark
     .hover\:bg-gray-100:hover,
     .hover\:bg-gray-200:hover
   ) {
-  background-color: var(--admin-dark-hover-surface) !important;
+  background-color: var(
+    --admin-dark-hover-surface
+  ) !important;
 }
 
-html.dark :is(.ecoride-header, .ecoride-data-value, .admin-mobile-stat-value) {
+html.dark
+  :is(
+    .ecoride-header,
+    .ecoride-data-value,
+    .admin-mobile-stat-value
+  ) {
   color: var(--admin-dark-text-primary) !important;
 }
 
-html.dark :is(.ecoride-data-label, .admin-mobile-stat-label) {
+html.dark
+  :is(.ecoride-data-label, .admin-mobile-stat-label) {
   color: var(--admin-dark-text-secondary) !important;
 }
 
@@ -605,7 +618,12 @@ html.dark
   height: 44px;
   box-shadow:
     0 0 0 4px hsl(var(--card) / 0.9),
-    0 0 0 7px color-mix(in srgb, var(--driver-marker-color) 34%, transparent),
+    0 0 0 7px
+      color-mix(
+        in srgb,
+        var(--driver-marker-color) 34%,
+        transparent
+      ),
     0 8px 20px hsl(var(--foreground) / 0.32);
 }
 
@@ -700,7 +718,9 @@ html.dark .leaflet-popup-tip {
   box-shadow: var(--admin-panel-shadow);
 }
 
-button:not(.leaflet-control-zoom-in):not(.leaflet-control-zoom-out) {
+button:not(.leaflet-control-zoom-in):not(
+    .leaflet-control-zoom-out
+  ) {
   border-radius: var(--admin-radius);
   transition:
     background-color 180ms ease,
@@ -710,7 +730,9 @@ button:not(.leaflet-control-zoom-in):not(.leaflet-control-zoom-out) {
     transform 180ms ease;
 }
 
-input:not([type='checkbox']):not([type='radio']):not(.otp-code-digit),
+input:not([type='checkbox']):not([type='radio']):not(
+    .otp-code-digit
+  ),
 select,
 textarea {
   border-radius: var(--admin-radius);
@@ -821,7 +843,8 @@ input[type='datetime-local'] {
   border-radius: var(--admin-radius);
 }
 
-.inline-flex.items-center.border.border-gray-200.bg-white.p-1 > button,
+.inline-flex.items-center.border.border-gray-200.bg-white.p-1
+  > button,
 .inline-flex.border.border-gray-200.bg-white.p-1 > button {
   border-radius: calc(var(--admin-radius) - 8px);
 }
@@ -1310,7 +1333,8 @@ html.dark .input-login:focus {
 .tab-control-active {
   background: var(--brand-transparent);
   color: var(--brand);
-  box-shadow: 0 8px 16px -12px color-mix(in srgb, var(--brand) 80%, transparent);
+  box-shadow: 0 8px 16px -12px
+    color-mix(in srgb, var(--brand) 80%, transparent);
   outline: 1px solid var(--brand);
   outline-offset: -1px;
 }
@@ -1559,8 +1583,8 @@ html.dark .date-input {
 .date-input::-webkit-calendar-picker-indicator {
   cursor: pointer;
   opacity: 0.7;
-  filter: invert(24%) sepia(91%) saturate(3350%) hue-rotate(350deg)
-    brightness(96%) contrast(94%);
+  filter: invert(24%) sepia(91%) saturate(3350%)
+    hue-rotate(350deg) brightness(96%) contrast(94%);
 }
 
 html.dark .date-input::-webkit-calendar-picker-indicator {

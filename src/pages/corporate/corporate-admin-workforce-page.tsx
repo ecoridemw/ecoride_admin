@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   createCorporateGuest,
   createCorporateIncident,
@@ -22,17 +26,23 @@ import {
   TextInputField,
   type CorporateHelpTopic,
 } from '../../components';
-import { formatDate, formatMK } from '../../utils/formatters';
+import {
+  formatDate,
+  formatMK,
+} from '../../utils/formatters';
 import { adminPollingTiers } from '../../utils/admin-query';
 
 type Tab = 'guests' | 'shifts' | 'safety';
 const tomorrow = () =>
-  new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
+  new Date(Date.now() + 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 16);
 
 export default function CorporateAdminWorkforcePage() {
   const client = useQueryClient();
   const [tab, setTab] = useState<Tab>('guests');
-  const [helpTopic, setHelpTopic] = useState<CorporateHelpTopic | null>(null);
+  const [helpTopic, setHelpTopic] =
+    useState<CorporateHelpTopic | null>(null);
 
   const [guest, setGuest] = useState({
     guestName: '',
@@ -81,8 +91,14 @@ export default function CorporateAdminWorkforcePage() {
         expiresAt: new Date(guest.expiresAt).toISOString(),
       }),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ['corporate', 'guests'] });
-      setGuest((x) => ({ ...x, guestName: '', guestPhone: '' }));
+      void client.invalidateQueries({
+        queryKey: ['corporate', 'guests'],
+      });
+      setGuest((x) => ({
+        ...x,
+        guestName: '',
+        guestPhone: '',
+      }));
     },
   });
 
@@ -90,9 +106,12 @@ export default function CorporateAdminWorkforcePage() {
     mutationFn: () =>
       saveCorporateManifest({
         name: manifest.name,
-        serviceDate: new Date(manifest.serviceDate).toISOString(),
+        serviceDate: new Date(
+          manifest.serviceDate,
+        ).toISOString(),
         pickupWindowMinutes: manifest.pickupWindowMinutes,
-        cancellationCutoffMinutes: manifest.cancellationCutoffMinutes,
+        cancellationCutoffMinutes:
+          manifest.cancellationCutoffMinutes,
         status: 'published',
         stops: [
           {
@@ -104,7 +123,9 @@ export default function CorporateAdminWorkforcePage() {
         ],
       }),
     onSuccess: () =>
-      void client.invalidateQueries({ queryKey: ['corporate', 'manifests'] }),
+      void client.invalidateQueries({
+        queryKey: ['corporate', 'manifests'],
+      }),
   });
 
   const incidentMutation = useMutation({
@@ -112,7 +133,8 @@ export default function CorporateAdminWorkforcePage() {
       createCorporateIncident({
         rideId,
         incidentType: 'dispatcher_escalation',
-        summary: 'Company dispatcher requested a duty-of-care follow-up.',
+        summary:
+          'Company dispatcher requested a duty-of-care follow-up.',
       }),
     onSuccess: () =>
       void client.invalidateQueries({
@@ -149,7 +171,8 @@ export default function CorporateAdminWorkforcePage() {
           value={(guests.data ?? [])
             .filter(
               (x) =>
-                x.status === 'invited' && new Date(x.expiresAt) > new Date(),
+                x.status === 'invited' &&
+                new Date(x.expiresAt) > new Date(),
             )
             .length.toLocaleString()}
           note="time-limited access"
@@ -157,7 +180,9 @@ export default function CorporateAdminWorkforcePage() {
         <MetricCard
           label="Upcoming manifests"
           value={(manifests.data ?? [])
-            .filter((x) => new Date(x.serviceDate) >= new Date())
+            .filter(
+              (x) => new Date(x.serviceDate) >= new Date(),
+            )
             .length.toLocaleString()}
           note="scheduled staff transport"
         />
@@ -190,15 +215,17 @@ export default function CorporateAdminWorkforcePage() {
         <div className="grid gap-4 xl:grid-cols-[380px_minmax(0,1fr)]">
           <DataCard>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold">Book for a visitor</h2>
+              <h2 className="text-sm font-semibold">
+                Book for a visitor
+              </h2>
               <CorporateHelpButton
                 onClick={() => setHelpTopic('guest_trips')}
                 label="Help"
               />
             </div>
             <p className="mt-0 text-xs text-foreground">
-              The guest receives a time-limited SMS link. No permanent rider
-              account is required.
+              The guest receives a time-limited SMS link. No
+              permanent rider account is required.
             </p>
             <form
               className="mt-4 grid gap-3"
@@ -213,18 +240,31 @@ export default function CorporateAdminWorkforcePage() {
                   ['guestPhone', 'Guest phone'],
                   ['hostContact', 'Host contact'],
                   ['pickupAddress', 'Pickup address'],
-                  ['destinationAddress', 'Destination address'],
-                  ['pickupInstructions', 'Gate / reception instructions'],
+                  [
+                    'destinationAddress',
+                    'Destination address',
+                  ],
+                  [
+                    'pickupInstructions',
+                    'Gate / reception instructions',
+                  ],
                 ] as const
               ).map(([key, label]) => (
                 <TextInputField
                   key={key}
                   label={label}
-                  type={key === 'guestPhone' ? 'tel' : 'text'}
+                  type={
+                    key === 'guestPhone' ? 'tel' : 'text'
+                  }
                   required={key !== 'pickupInstructions'}
-                  value={String(guest[key as keyof typeof guest])}
+                  value={String(
+                    guest[key as keyof typeof guest],
+                  )}
                   onChange={(value) =>
-                    setGuest((current) => ({ ...current, [key]: value }))
+                    setGuest((current) => ({
+                      ...current,
+                      [key]: value,
+                    }))
                   }
                 />
               ))}
@@ -245,7 +285,10 @@ export default function CorporateAdminWorkforcePage() {
                   type="datetime-local"
                   value={guest.expiresAt}
                   onChange={(value) =>
-                    setGuest((x) => ({ ...x, expiresAt: value }))
+                    setGuest((x) => ({
+                      ...x,
+                      expiresAt: value,
+                    }))
                   }
                 />
               </div>
@@ -280,11 +323,14 @@ export default function CorporateAdminWorkforcePage() {
                       {x.guestName} · {x.guestPhone}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {x.pickupAddress} → {x.destinationAddress}
+                      {x.pickupAddress} →{' '}
+                      {x.destinationAddress}
                     </p>
                   </div>
                   <div>
-                    <p className="font-medium">{formatMK(x.spendCap)}</p>
+                    <p className="font-medium">
+                      {formatMK(x.spendCap)}
+                    </p>
                     <p className="text-xs text-muted-foreground">
                       until{' '}
                       <span className="font-mono">
@@ -304,9 +350,13 @@ export default function CorporateAdminWorkforcePage() {
         <div className="grid gap-4 xl:grid-cols-[380px_minmax(0,1fr)]">
           <DataCard>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold">Publish shift manifest</h2>
+              <h2 className="text-sm font-semibold">
+                Publish shift manifest
+              </h2>
               <CorporateHelpButton
-                onClick={() => setHelpTopic('shift_manifests')}
+                onClick={() =>
+                  setHelpTopic('shift_manifests')
+                }
                 label="Help"
               />
             </div>
@@ -329,9 +379,14 @@ export default function CorporateAdminWorkforcePage() {
                   key={key}
                   label={label}
                   required
-                  value={String(manifest[key as keyof typeof manifest])}
+                  value={String(
+                    manifest[key as keyof typeof manifest],
+                  )}
                   onChange={(value) =>
-                    setManifest((current) => ({ ...current, [key]: value }))
+                    setManifest((current) => ({
+                      ...current,
+                      [key]: value,
+                    }))
                   }
                 />
               ))}
@@ -340,7 +395,10 @@ export default function CorporateAdminWorkforcePage() {
                 type="datetime-local"
                 value={manifest.serviceDate}
                 onChange={(value) =>
-                  setManifest((x) => ({ ...x, serviceDate: value }))
+                  setManifest((x) => ({
+                    ...x,
+                    serviceDate: value,
+                  }))
                 }
               />
               <div className="grid grid-cols-2 gap-2">
@@ -387,13 +445,15 @@ export default function CorporateAdminWorkforcePage() {
                   className="flex items-center justify-between gap-3 py-3"
                 >
                   <div>
-                    <p className="text-sm font-medium">{x.name}</p>
+                    <p className="text-sm font-medium">
+                      {x.name}
+                    </p>
                     <p className="text-xs text-muted-foreground">
                       <span className="font-mono">
                         {formatDate(x.serviceDate)}
                       </span>{' '}
-                      · {x.stops.length} stops · progress stop{' '}
-                      {x.currentStopIndex + 1}
+                      · {x.stops.length} stops · progress
+                      stop {x.currentStopIndex + 1}
                     </p>
                   </div>
                   <StatusPill status={x.status} />
@@ -409,10 +469,12 @@ export default function CorporateAdminWorkforcePage() {
           <DataCard>
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-semibold">Live company rides</h2>
+                <h2 className="text-sm font-semibold">
+                  Live company rides
+                </h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Real-time locations visible to authorized company safety
-                  dispatchers.
+                  Real-time locations visible to authorized
+                  company safety dispatchers.
                 </p>
               </div>
               <CorporateHelpButton
@@ -429,7 +491,8 @@ export default function CorporateAdminWorkforcePage() {
                 >
                   <div>
                     <p className="text-sm font-medium">
-                      {x.employee} · {x.driver ?? 'Matching driver'}
+                      {x.employee} ·{' '}
+                      {x.driver ?? 'Matching driver'}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {x.status}
@@ -445,9 +508,15 @@ export default function CorporateAdminWorkforcePage() {
                         : 'btn-secondary py-1 px-3 text-xs'
                     }
                     disabled={incidentMutation.isPending}
-                    onClick={() => incidentMutation.mutate({ rideId: x.id })}
+                    onClick={() =>
+                      incidentMutation.mutate({
+                        rideId: x.id,
+                      })
+                    }
                   >
-                    {x.overdue ? 'Escalate overdue' : 'Open incident'}
+                    {x.overdue
+                      ? 'Escalate overdue'
+                      : 'Open incident'}
                   </button>
                 </div>
               ))}
@@ -465,14 +534,19 @@ export default function CorporateAdminWorkforcePage() {
             </h2>
             <div className="mt-3 divide-y divide-border">
               {(duty.data?.incidents ?? []).map((x) => (
-                <div key={x.id} className="py-3">
+                <div
+                  key={x.id}
+                  className="py-3"
+                >
                   <div className="flex justify-between gap-2">
                     <p className="text-sm font-medium">
                       {x.incidentType.replace(/_/g, ' ')}
                     </p>
                     <StatusPill status={x.status} />
                   </div>
-                  <p className="mt-0 text-xs text-foreground">{x.summary}</p>
+                  <p className="mt-0 text-xs text-foreground">
+                    {x.summary}
+                  </p>
                 </div>
               ))}
             </div>

@@ -15,15 +15,25 @@ import {
   type RiderColumnMapping,
 } from '../utils/rider-phone-normalizer';
 import { createRequestId } from '../utils/request-id';
-import { CheckboxField, InputControl } from './form-controls';
+import {
+  CheckboxField,
+  InputControl,
+} from './form-controls';
 import { DataSelector } from './data-selector';
 
 function importError(error: unknown): string {
   const response = (
-    error as { response?: { status?: number; data?: { error?: string } } }
+    error as {
+      response?: {
+        status?: number;
+        data?: { error?: string };
+      };
+    }
   )?.response;
-  return response && [400, 403, 404, 409, 413].includes(response.status ?? 0)
-    ? (response.data?.error ?? 'Check the file and try again.')
+  return response &&
+    [400, 403, 404, 409, 413].includes(response.status ?? 0)
+    ? (response.data?.error ??
+        'Check the file and try again.')
     : 'The import could not be completed. Retry the same review to check its status.';
 }
 
@@ -32,19 +42,24 @@ export function RiderImportPreview({
   onBusyChange,
   disabled = false,
 }: {
-  onChange: (selection: RiderImportSelection | undefined) => void;
+  onChange: (
+    selection: RiderImportSelection | undefined,
+  ) => void;
   onBusyChange: (busy: boolean) => void;
   disabled?: boolean;
 }) {
   const [workbook, setWorkbook] = useState<WorkBook>();
   const [fileName, setFileName] = useState('');
   const [sheet, setSheet] = useState('');
-  const [mapping, setMapping] = useState<RiderColumnMapping>(emptyRiderMapping);
+  const [mapping, setMapping] =
+    useState<RiderColumnMapping>(emptyRiderMapping);
   const [review, setReview] = useState<RiderImportReview>();
   const [selected, setSelected] = useState<string[]>([]);
   const [prepare, setPrepare] = useState(false);
-  const [acknowledgeSkipped, setAcknowledgeSkipped] = useState(false);
-  const [preparationConfirmed, setPreparationConfirmed] = useState(false);
+  const [acknowledgeSkipped, setAcknowledgeSkipped] =
+    useState(false);
+  const [preparationConfirmed, setPreparationConfirmed] =
+    useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const generation = useRef(0);
@@ -82,14 +97,18 @@ export function RiderImportPreview({
     confirmed: boolean,
     skipped: boolean,
   ) => {
-    const rows = next.rows.filter((row) => ids.includes(row.id));
+    const rows = next.rows.filter((row) =>
+      ids.includes(row.id),
+    );
     const ready =
       rows.length > 0 &&
       (rows.length === next.rows.length || skipped) &&
       rows.every(
         (row) =>
           row.status === 'matched' ||
-          (row.status === 'prepared' && preparation && confirmed),
+          (row.status === 'prepared' &&
+            preparation &&
+            confirmed),
       );
     onChange(
       ready
@@ -98,8 +117,9 @@ export function RiderImportPreview({
             importSnapshotHash: next.snapshotHash,
             importRowIds: ids,
             recipientCount: rows.length,
-            preparedCount: rows.filter((row) => row.status === 'prepared')
-              .length,
+            preparedCount: rows.filter(
+              (row) => row.status === 'prepared',
+            ).length,
             defaultClaimDays: next.defaultClaimDays,
           }
         : undefined,
@@ -141,7 +161,11 @@ export function RiderImportPreview({
     onChange(undefined);
     working(true);
     try {
-      const rows = parseRiderWorksheet(workbook, sheet, mapping);
+      const rows = parseRiderWorksheet(
+        workbook,
+        sheet,
+        mapping,
+      );
       const next = await previewRiderImport(
         requestId.current,
         rows,
@@ -160,7 +184,8 @@ export function RiderImportPreview({
     } catch (failure) {
       if (current === generation.current)
         setError(
-          failure instanceof Error && !('response' in failure)
+          failure instanceof Error &&
+            !('response' in failure)
             ? failure.message
             : importError(failure),
         );
@@ -190,9 +215,16 @@ export function RiderImportPreview({
       if (current !== generation.current) return;
       setReview(next);
       setPreparationConfirmed(true);
-      selection(next, selected, true, true, acknowledgeSkipped);
+      selection(
+        next,
+        selected,
+        true,
+        true,
+        acknowledgeSkipped,
+      );
     } catch (failure) {
-      if (current === generation.current) setError(importError(failure));
+      if (current === generation.current)
+        setError(importError(failure));
     } finally {
       if (current === generation.current) working(false);
     }
@@ -200,7 +232,9 @@ export function RiderImportPreview({
   const chooseSheet = (value: string) => {
     reset();
     try {
-      const next = workbook ? riderSheetColumns(workbook, value) : [];
+      const next = workbook
+        ? riderSheetColumns(workbook, value)
+        : [];
       setSheet(value);
       setMapping(detectRiderColumns(next));
     } catch (failure) {
@@ -213,16 +247,22 @@ export function RiderImportPreview({
       );
     }
   };
-  const columns = workbook && sheet ? riderSheetColumns(workbook, sheet) : [];
+  const columns =
+    workbook && sheet
+      ? riderSheetColumns(workbook, sheet)
+      : [];
   return (
     <fieldset
       disabled={disabled || busy}
       className="space-y-3 rounded-lg border border-border p-4 bg-muted/20"
     >
-      <h3 className="text-sm font-semibold">Upload rider list (CSV / XLSX)</h3>
+      <h3 className="text-sm font-semibold">
+        Upload rider list (CSV / XLSX)
+      </h3>
       <p className="text-xs text-muted-foreground">
-        Phone is matched first. When phone is blank, email is used. Preparing an
-        account does not verify it or issue credit.
+        Phone is matched first. When phone is blank, email
+        is used. Preparing an account does not verify it or
+        issue credit.
       </p>
       <InputControl
         type="file"
@@ -234,7 +274,11 @@ export function RiderImportPreview({
           event.target.value = '';
         }}
       />
-      {fileName && <p className="text-xs text-muted-foreground">{fileName}</p>}
+      {fileName && (
+        <p className="text-xs text-muted-foreground">
+          {fileName}
+        </p>
+      )}
       {workbook && (
         <>
           <DataSelector
@@ -247,28 +291,36 @@ export function RiderImportPreview({
             onChange={chooseSheet}
           />
           <div className="grid gap-3 sm:grid-cols-2">
-            {(Object.keys(mapping) as Array<keyof RiderColumnMapping>).map(
-              (key) => (
-                <DataSelector
-                  key={key}
-                  label={
-                    {
-                      name: 'Full name column',
-                      firstName: 'First name column',
-                      lastName: 'Last name column',
-                      phone: 'Phone column',
-                      email: 'Email column',
-                    }[key]
-                  }
-                  value={mapping[key]}
-                  options={[{ value: '', label: 'Not provided' }, ...columns]}
-                  onChange={(value) => {
-                    reset();
-                    setMapping((current) => ({ ...current, [key]: value }));
-                  }}
-                />
-              ),
-            )}
+            {(
+              Object.keys(mapping) as Array<
+                keyof RiderColumnMapping
+              >
+            ).map((key) => (
+              <DataSelector
+                key={key}
+                label={
+                  {
+                    name: 'Full name column',
+                    firstName: 'First name column',
+                    lastName: 'Last name column',
+                    phone: 'Phone column',
+                    email: 'Email column',
+                  }[key]
+                }
+                value={mapping[key]}
+                options={[
+                  { value: '', label: 'Not provided' },
+                  ...columns,
+                ]}
+                onChange={(value) => {
+                  reset();
+                  setMapping((current) => ({
+                    ...current,
+                    [key]: value,
+                  }));
+                }}
+              />
+            ))}
           </div>
           <button
             type="button"
@@ -280,46 +332,84 @@ export function RiderImportPreview({
         </>
       )}
       {busy && (
-        <p role="status" className="text-xs">
+        <p
+          role="status"
+          className="text-xs"
+        >
           Reviewing rider identities…
         </p>
       )}
       {review && (
         <>
           <p className="text-xs text-muted-foreground">
-            {review.rows.filter((r) => r.status === 'matched').length} matched ·{' '}
-            {review.rows.filter((r) => r.status === 'prepared').length} prepared
-            · {review.rows.filter((r) => r.status === 'unmatched').length}{' '}
+            {
+              review.rows.filter(
+                (r) => r.status === 'matched',
+              ).length
+            }{' '}
+            matched ·{' '}
+            {
+              review.rows.filter(
+                (r) => r.status === 'prepared',
+              ).length
+            }{' '}
+            prepared ·{' '}
+            {
+              review.rows.filter(
+                (r) => r.status === 'unmatched',
+              ).length
+            }{' '}
             unmatched ·{' '}
             {
               review.rows.filter((r) =>
-                ['conflict', 'invalid', 'ineligible'].includes(r.status),
+                [
+                  'conflict',
+                  'invalid',
+                  'ineligible',
+                ].includes(r.status),
               ).length
             }{' '}
             require correction ·{' '}
-            {review.rows.filter((r) => r.status === 'duplicate').length}{' '}
+            {
+              review.rows.filter(
+                (r) => r.status === 'duplicate',
+              ).length
+            }{' '}
             duplicates
           </p>
           <CheckboxField
             label="Prepare unverified rider profiles for selected unmatched entries"
             checked={prepare}
-            disabled={!review.canPrepareAccounts || preparationConfirmed}
+            disabled={
+              !review.canPrepareAccounts ||
+              preparationConfirmed
+            }
             onChange={(value) => {
               setPrepare(value);
               const ids = review.rows
                 .filter(
                   (r) =>
                     r.status === 'matched' ||
-                    (value && ['unmatched', 'prepared'].includes(r.status)),
+                    (value &&
+                      ['unmatched', 'prepared'].includes(
+                        r.status,
+                      )),
                 )
                 .map((r) => r.id);
               setSelected(ids);
-              selection(review, ids, value, false, acknowledgeSkipped);
+              selection(
+                review,
+                ids,
+                value,
+                false,
+                acknowledgeSkipped,
+              );
             }}
           />
           {!review.canPrepareAccounts && (
             <p className="text-xs text-muted-foreground">
-              Account preparation is not enabled for this environment.
+              Account preparation is not enabled for this
+              environment.
             </p>
           )}
           <div
@@ -340,13 +430,17 @@ export function RiderImportPreview({
                     !(
                       row.status === 'matched' ||
                       (prepare &&
-                        ['unmatched', 'prepared'].includes(row.status))
+                        ['unmatched', 'prepared'].includes(
+                          row.status,
+                        ))
                     )
                   }
                   onChange={(event) => {
                     const ids = event.target.checked
                       ? [...selected, row.id]
-                      : selected.filter((id) => id !== row.id);
+                      : selected.filter(
+                          (id) => id !== row.id,
+                        );
                     setSelected(ids);
                     selection(
                       review,
@@ -359,7 +453,8 @@ export function RiderImportPreview({
                 />
                 <span className="min-w-0">
                   <span className="font-medium">
-                    Row {row.rowNumber}: {row.name || 'Name required at setup'}
+                    Row {row.rowNumber}:{' '}
+                    {row.name || 'Name required at setup'}
                   </span>
                   <span className="block text-muted-foreground">
                     {row.normalizedPhone ||
@@ -380,7 +475,13 @@ export function RiderImportPreview({
             checked={acknowledgeSkipped}
             onChange={(value) => {
               setAcknowledgeSkipped(value);
-              selection(review, selected, prepare, preparationConfirmed, value);
+              selection(
+                review,
+                selected,
+                prepare,
+                preparationConfirmed,
+                value,
+              );
             }}
           />
           {prepare && !preparationConfirmed && (
@@ -391,7 +492,9 @@ export function RiderImportPreview({
                 !review.rows.some(
                   (r) =>
                     selected.includes(r.id) &&
-                    ['prepared', 'unmatched'].includes(r.status),
+                    ['prepared', 'unmatched'].includes(
+                      r.status,
+                    ),
                 )
               }
               onClick={() => void prepareProfiles()}
@@ -401,14 +504,17 @@ export function RiderImportPreview({
           )}
           {preparationConfirmed && (
             <p className="text-xs text-muted-foreground">
-              Profiles prepared. Their awards will await verified claim after
-              admin authorization.
+              Profiles prepared. Their awards will await
+              verified claim after admin authorization.
             </p>
           )}
         </>
       )}
       {error && (
-        <p role="alert" className="text-xs text-destructive">
+        <p
+          role="alert"
+          className="text-xs text-destructive"
+        >
           {error}
         </p>
       )}

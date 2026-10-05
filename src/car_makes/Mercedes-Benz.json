@@ -1,57 +1,222 @@
 {
-  "Mercedes-Benz A200": { "VehicleType": "compact", "Capacity": 5 },
-  "Mercedes-Benz A200d": { "VehicleType": "compact", "Capacity": 5 },
-  "Mercedes-Benz A250": { "VehicleType": "compact", "Capacity": 5 },
-  "Mercedes-Benz AMG A35": { "VehicleType": "compact", "Capacity": 5 },
-  "Mercedes-Benz B200": { "VehicleType": "compact", "Capacity": 5 },
-  "Mercedes-Benz C200 Sedan": { "VehicleType": "sedan", "Capacity": 5 },
-  "Mercedes-Benz C220d Sedan": { "VehicleType": "sedan", "Capacity": 5 },
-  "Mercedes-Benz C300 Sedan": { "VehicleType": "sedan", "Capacity": 5 },
-  "Mercedes-Benz AMG C43 Sedan": { "VehicleType": "sedan", "Capacity": 5 },
-  "Mercedes-Benz C200 Coupe": { "VehicleType": "other", "Capacity": 4 },
-  "Mercedes-Benz C220d Coupe": { "VehicleType": "other", "Capacity": 4 },
-  "Mercedes-Benz C200 Cabriolet": { "VehicleType": "other", "Capacity": 4 },
-  "Mercedes-Benz E200 Sedan": { "VehicleType": "sedan", "Capacity": 5 },
-  "Mercedes-Benz E220d Sedan": { "VehicleType": "sedan", "Capacity": 5 },
-  "Mercedes-Benz E300 Sedan": { "VehicleType": "sedan", "Capacity": 5 },
-  "Mercedes-Benz E200 Coupe": { "VehicleType": "other", "Capacity": 4 },
-  "Mercedes-Benz E220d Cabriolet": { "VehicleType": "other", "Capacity": 4 },
-  "Mercedes-Benz S350d": { "VehicleType": "sedan", "Capacity": 5 },
-  "Mercedes-Benz S500": { "VehicleType": "sedan", "Capacity": 5 },
-  "Mercedes-Benz S400": { "VehicleType": "sedan", "Capacity": 5 },
-  "Mercedes-Maybach S580": { "VehicleType": "sedan", "Capacity": 5 },
-  "Mercedes-Benz CLA200": { "VehicleType": "sedan", "Capacity": 5 },
-  "Mercedes-Benz CLA220d": { "VehicleType": "sedan", "Capacity": 5 },
-  "Mercedes-Benz AMG CLA45 S": { "VehicleType": "sedan", "Capacity": 5 },
-  "Mercedes-Benz CLS400d": { "VehicleType": "sedan", "Capacity": 5 },
-  "Mercedes-Benz GLA200": { "VehicleType": "suv", "Capacity": 5 },
-  "Mercedes-Benz GLA200d": { "VehicleType": "suv", "Capacity": 5 },
-  "Mercedes-Benz GLB200": { "VehicleType": "suv", "Capacity": 7 },
-  "Mercedes-Benz GLB220d": { "VehicleType": "suv", "Capacity": 7 },
-  "Mercedes-Benz GLC220d": { "VehicleType": "suv", "Capacity": 5 },
-  "Mercedes-Benz GLC300d": { "VehicleType": "suv", "Capacity": 5 },
-  "Mercedes-Benz GLC300": { "VehicleType": "suv", "Capacity": 5 },
-  "Mercedes-Benz GLC220d Coupe": { "VehicleType": "suv", "Capacity": 5 },
-  "Mercedes-Benz GLC300d Coupe": { "VehicleType": "suv", "Capacity": 5 },
-  "Mercedes-Benz GLE300d": { "VehicleType": "suv", "Capacity": 5 },
-  "Mercedes-Benz GLE450d": { "VehicleType": "suv", "Capacity": 5 },
-  "Mercedes-Benz AMG GLE63 S": { "VehicleType": "suv", "Capacity": 5 },
-  "Mercedes-Benz GLE400d Coupe": { "VehicleType": "suv", "Capacity": 5 },
-  "Mercedes-Benz GLS450d": { "VehicleType": "suv", "Capacity": 7 },
-  "Mercedes-Benz GLS580": { "VehicleType": "suv", "Capacity": 7 },
-  "Mercedes-Benz G400d": { "VehicleType": "suv", "Capacity": 5 },
-  "Mercedes-Benz AMG G63": { "VehicleType": "suv", "Capacity": 5 },
-  "Mercedes-Benz EQB 350 4MATIC": { "VehicleType": "suv", "Capacity": 5 },
-  "Mercedes-Benz EQC 400 4MATIC": { "VehicleType": "suv", "Capacity": 5 },
-  "Mercedes-Benz EQE 350+ Sedan": { "VehicleType": "sedan", "Capacity": 5 },
-  "Mercedes-Benz EQE 350 4MATIC SUV": { "VehicleType": "suv", "Capacity": 5 },
-  "Mercedes-Benz EQS 450+ Sedan": { "VehicleType": "sedan", "Capacity": 5 },
-  "Mercedes-Benz EQS 450 4MATIC SUV": { "VehicleType": "suv", "Capacity": 5 },
-  "Mercedes-Benz AMG GT 43": { "VehicleType": "other", "Capacity": 2 },
-  "Mercedes-Benz AMG SL 43": { "VehicleType": "other", "Capacity": 2 },
-  "Mercedes-Benz V220d": { "VehicleType": "van", "Capacity": 7 },
-  "Mercedes-Benz V250d": { "VehicleType": "van", "Capacity": 7 },
-  "Mercedes-Benz V300d": { "VehicleType": "van", "Capacity": 7 },
-  "Mercedes-Benz Sprinter 315 CDI": { "VehicleType": "van", "Capacity": 15 },
-  "Mercedes-Benz Sprinter 515 CDI": { "VehicleType": "van", "Capacity": 22 }
+  "Mercedes-Benz A200": {
+    "VehicleType": "compact",
+    "Capacity": 5
+  },
+  "Mercedes-Benz A200d": {
+    "VehicleType": "compact",
+    "Capacity": 5
+  },
+  "Mercedes-Benz A250": {
+    "VehicleType": "compact",
+    "Capacity": 5
+  },
+  "Mercedes-Benz AMG A35": {
+    "VehicleType": "compact",
+    "Capacity": 5
+  },
+  "Mercedes-Benz B200": {
+    "VehicleType": "compact",
+    "Capacity": 5
+  },
+  "Mercedes-Benz C200 Sedan": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Mercedes-Benz C220d Sedan": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Mercedes-Benz C300 Sedan": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Mercedes-Benz AMG C43 Sedan": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Mercedes-Benz C200 Coupe": {
+    "VehicleType": "other",
+    "Capacity": 4
+  },
+  "Mercedes-Benz C220d Coupe": {
+    "VehicleType": "other",
+    "Capacity": 4
+  },
+  "Mercedes-Benz C200 Cabriolet": {
+    "VehicleType": "other",
+    "Capacity": 4
+  },
+  "Mercedes-Benz E200 Sedan": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Mercedes-Benz E220d Sedan": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Mercedes-Benz E300 Sedan": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Mercedes-Benz E200 Coupe": {
+    "VehicleType": "other",
+    "Capacity": 4
+  },
+  "Mercedes-Benz E220d Cabriolet": {
+    "VehicleType": "other",
+    "Capacity": 4
+  },
+  "Mercedes-Benz S350d": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Mercedes-Benz S500": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Mercedes-Benz S400": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Mercedes-Maybach S580": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Mercedes-Benz CLA200": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Mercedes-Benz CLA220d": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Mercedes-Benz AMG CLA45 S": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Mercedes-Benz CLS400d": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Mercedes-Benz GLA200": {
+    "VehicleType": "suv",
+    "Capacity": 5
+  },
+  "Mercedes-Benz GLA200d": {
+    "VehicleType": "suv",
+    "Capacity": 5
+  },
+  "Mercedes-Benz GLB200": {
+    "VehicleType": "suv",
+    "Capacity": 7
+  },
+  "Mercedes-Benz GLB220d": {
+    "VehicleType": "suv",
+    "Capacity": 7
+  },
+  "Mercedes-Benz GLC220d": {
+    "VehicleType": "suv",
+    "Capacity": 5
+  },
+  "Mercedes-Benz GLC300d": {
+    "VehicleType": "suv",
+    "Capacity": 5
+  },
+  "Mercedes-Benz GLC300": {
+    "VehicleType": "suv",
+    "Capacity": 5
+  },
+  "Mercedes-Benz GLC220d Coupe": {
+    "VehicleType": "suv",
+    "Capacity": 5
+  },
+  "Mercedes-Benz GLC300d Coupe": {
+    "VehicleType": "suv",
+    "Capacity": 5
+  },
+  "Mercedes-Benz GLE300d": {
+    "VehicleType": "suv",
+    "Capacity": 5
+  },
+  "Mercedes-Benz GLE450d": {
+    "VehicleType": "suv",
+    "Capacity": 5
+  },
+  "Mercedes-Benz AMG GLE63 S": {
+    "VehicleType": "suv",
+    "Capacity": 5
+  },
+  "Mercedes-Benz GLE400d Coupe": {
+    "VehicleType": "suv",
+    "Capacity": 5
+  },
+  "Mercedes-Benz GLS450d": {
+    "VehicleType": "suv",
+    "Capacity": 7
+  },
+  "Mercedes-Benz GLS580": {
+    "VehicleType": "suv",
+    "Capacity": 7
+  },
+  "Mercedes-Benz G400d": {
+    "VehicleType": "suv",
+    "Capacity": 5
+  },
+  "Mercedes-Benz AMG G63": {
+    "VehicleType": "suv",
+    "Capacity": 5
+  },
+  "Mercedes-Benz EQB 350 4MATIC": {
+    "VehicleType": "suv",
+    "Capacity": 5
+  },
+  "Mercedes-Benz EQC 400 4MATIC": {
+    "VehicleType": "suv",
+    "Capacity": 5
+  },
+  "Mercedes-Benz EQE 350+ Sedan": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Mercedes-Benz EQE 350 4MATIC SUV": {
+    "VehicleType": "suv",
+    "Capacity": 5
+  },
+  "Mercedes-Benz EQS 450+ Sedan": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Mercedes-Benz EQS 450 4MATIC SUV": {
+    "VehicleType": "suv",
+    "Capacity": 5
+  },
+  "Mercedes-Benz AMG GT 43": {
+    "VehicleType": "other",
+    "Capacity": 2
+  },
+  "Mercedes-Benz AMG SL 43": {
+    "VehicleType": "other",
+    "Capacity": 2
+  },
+  "Mercedes-Benz V220d": {
+    "VehicleType": "van",
+    "Capacity": 7
+  },
+  "Mercedes-Benz V250d": {
+    "VehicleType": "van",
+    "Capacity": 7
+  },
+  "Mercedes-Benz V300d": {
+    "VehicleType": "van",
+    "Capacity": 7
+  },
+  "Mercedes-Benz Sprinter 315 CDI": {
+    "VehicleType": "van",
+    "Capacity": 15
+  },
+  "Mercedes-Benz Sprinter 515 CDI": {
+    "VehicleType": "van",
+    "Capacity": 22
+  }
 }

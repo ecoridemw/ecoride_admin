@@ -24,7 +24,9 @@ export const useRiderDownloadUrl = () => {
       '';
 
     // Check for iOS (iPhone, iPad, iPod)
-    const isIOS = /iPad|iPhone|iPod/.test(userAgent) && !browserWindow.MSStream;
+    const isIOS =
+      /iPad|iPhone|iPod/.test(userAgent) &&
+      !browserWindow.MSStream;
 
     // Check for iPadOS (iPad on iOS 13+)
     const isIPadOS =

@@ -25,8 +25,14 @@ import {
   TableSurface,
   type CorporateHelpTopic,
 } from '../../components';
-import { formatMK, toChartNumber } from '../../utils/formatters';
-import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
+import {
+  formatMK,
+  toChartNumber,
+} from '../../utils/formatters';
+import {
+  adminPollingTiers,
+  adminQueryKeys,
+} from '../../utils/admin-query';
 import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
 
 export default function CorporateAdminDepartmentSpendingPage() {
@@ -37,10 +43,12 @@ export default function CorporateAdminDepartmentSpendingPage() {
     setPreset,
     setQuery: setPeriod,
   } = useCorporateReportingPeriod();
-  const [helpTopic, setHelpTopic] = useState<CorporateHelpTopic | null>(null);
+  const [helpTopic, setHelpTopic] =
+    useState<CorporateHelpTopic | null>(null);
 
   const overviewQuery = useQuery({
-    queryKey: adminQueryKeys.corporateAdmin.overview(period),
+    queryKey:
+      adminQueryKeys.corporateAdmin.overview(period),
     queryFn: () => getCorporateAdminOverview(period),
     staleTime: adminPollingTiers.standard,
   });
@@ -105,20 +113,33 @@ export default function CorporateAdminDepartmentSpendingPage() {
       <DataCard>
         <div className="flex items-start justify-between">
           <div>
-            <h2 className="text-sm font-semibold">Spending comparison</h2>
+            <h2 className="text-sm font-semibold">
+              Spending comparison
+            </h2>
             <p className="mt-0 text-xs text-foreground">
               Top departments by completed-ride spend.
             </p>
           </div>
-          <Link to="/company-employees" className="btn-primary">
+          <Link
+            to="/company-employees"
+            className="btn-primary"
+          >
             Manage employees
           </Link>
         </div>
         <div className="mt-3 h-[320px]">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer
+            width="100%"
+            height="100%"
+          >
             <BarChart
               data={overview.departments}
-              margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+              margin={{
+                top: 10,
+                right: 10,
+                left: 0,
+                bottom: 0,
+              }}
             >
               <CartesianGrid
                 strokeDasharray="3 3"
@@ -137,7 +158,11 @@ export default function CorporateAdminDepartmentSpendingPage() {
                 axisLine={false}
                 tickLine={false}
               />
-              <Tooltip formatter={(value) => formatMK(toChartNumber(value))} />
+              <Tooltip
+                formatter={(value) =>
+                  formatMK(toChartNumber(value))
+                }
+              />
               <Bar
                 dataKey="totalSpend"
                 name="Spend"
@@ -152,9 +177,12 @@ export default function CorporateAdminDepartmentSpendingPage() {
       <DataCard>
         <div className="flex items-start justify-between">
           <div>
-            <h2 className="text-sm font-semibold">Department detail</h2>
+            <h2 className="text-sm font-semibold">
+              Department detail
+            </h2>
             <p className="mt-0 text-xs text-foreground">
-              Select a department to inspect its people or rides.
+              Select a department to inspect its people or
+              rides.
             </p>
           </div>
         </div>
@@ -170,7 +198,9 @@ export default function CorporateAdminDepartmentSpendingPage() {
             <StandardTable className="w-full min-w-[900px] text-xs">
               <StandardTableHead>
                 <tr>
-                  <StandardHeadCell>Department</StandardHeadCell>
+                  <StandardHeadCell>
+                    Department
+                  </StandardHeadCell>
                   <StandardHeadCell className="text-right">
                     Employees
                   </StandardHeadCell>
@@ -216,19 +246,28 @@ export default function CorporateAdminDepartmentSpendingPage() {
                       {formatMK(department.totalSpend)}
                     </td>
                     <td className="px-4 py-2.5 text-right">
-                      {department.spendSharePercent.toFixed(1)}%
+                      {department.spendSharePercent.toFixed(
+                        1,
+                      )}
+                      %
                     </td>
                     <td
                       className={`px-4 py-2.5 text-right ${
                         department.spendChangePercent > 0
                           ? 'text-emerald-700 font-medium'
-                          : department.spendChangePercent < 0
+                          : department.spendChangePercent <
+                              0
                             ? 'text-red-700 font-medium'
                             : ''
                       }`}
                     >
-                      {department.spendChangePercent > 0 ? '+' : ''}
-                      {department.spendChangePercent.toFixed(1)}%
+                      {department.spendChangePercent > 0
+                        ? '+'
+                        : ''}
+                      {department.spendChangePercent.toFixed(
+                        1,
+                      )}
+                      %
                     </td>
                     <td className="px-4 py-2.5 text-right">
                       <button

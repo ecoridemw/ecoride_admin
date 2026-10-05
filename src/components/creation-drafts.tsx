@@ -23,21 +23,31 @@ export function CreationDrafts<T>({
 }) {
   const drafts = useQuery({
     queryKey: ['adminCreationDrafts', kind],
-    queryFn: ({ signal }) => getCreationDrafts<T>(kind, signal),
+    queryFn: ({ signal }) =>
+      getCreationDrafts<T>(kind, signal),
     refetchInterval: adminPollingTiers.standard,
     refetchOnMount: true,
   });
   if (drafts.isPending)
     return (
-      <p role="status" className="text-xs text-muted-foreground">
+      <p
+        role="status"
+        className="text-xs text-muted-foreground"
+      >
         Loading shared drafts…
       </p>
     );
   if (drafts.isError)
     return (
-      <p role="alert" className="text-xs text-destructive">
+      <p
+        role="alert"
+        className="text-xs text-destructive"
+      >
         Shared drafts could not be loaded.{' '}
-        <button className="btn-secondary" onClick={() => void drafts.refetch()}>
+        <button
+          className="btn-secondary"
+          onClick={() => void drafts.refetch()}
+        >
           Retry
         </button>
       </p>
@@ -45,13 +55,17 @@ export function CreationDrafts<T>({
   if (!drafts.data.length) return null;
   return (
     <DataCard>
-      <h3 className="px-4 py-3 text-sm font-semibold">Saved creation drafts</h3>
+      <h3 className="px-4 py-3 text-sm font-semibold">
+        Saved creation drafts
+      </h3>
       <TableSurface>
         <StandardTable>
           <StandardTableHead>
             <tr>
               <StandardHeadCell>Draft</StandardHeadCell>
-              <StandardHeadCell>Last saved</StandardHeadCell>
+              <StandardHeadCell>
+                Last saved
+              </StandardHeadCell>
               <StandardHeadCell className="text-right">
                 Actions
               </StandardHeadCell>
@@ -63,7 +77,8 @@ export function CreationDrafts<T>({
                 <td className="px-4 py-2 text-sm font-medium">
                   {draft.title}
                   <p className="text-xs text-muted-foreground">
-                    Shared with administrators · Not published
+                    Shared with administrators · Not
+                    published
                   </p>
                 </td>
                 <td className="px-4 py-2 text-xs font-mono text-muted-foreground">

@@ -2,7 +2,12 @@ import type { ReactNode } from 'react';
 import { toTitleCase } from '../components';
 
 export type StatusPillTone =
-  'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'brand';
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'neutral'
+  | 'brand';
 
 const statusToneMap: Record<string, StatusPillTone> = {
   active: 'success',
@@ -55,7 +60,10 @@ const statusToneMap: Record<string, StatusPillTone> = {
 export function getStatusPillTone(
   status: string | null | undefined,
 ): StatusPillTone {
-  return statusToneMap[status?.trim().toLowerCase() ?? ''] ?? 'neutral';
+  return (
+    statusToneMap[status?.trim().toLowerCase() ?? ''] ??
+    'neutral'
+  );
 }
 
 export function StatusPill({

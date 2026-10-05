@@ -12,7 +12,9 @@ import {
   EcorideLockOpenIcon,
 } from '@/icons-barrel';
 
-function joinClasses(...classes: Array<string | false | null | undefined>) {
+function joinClasses(
+  ...classes: Array<string | false | null | undefined>
+) {
   return classes.filter(Boolean).join(' ');
 }
 
@@ -24,7 +26,9 @@ function joinClasses(...classes: Array<string | false | null | undefined>) {
  */
 export const InputControl = forwardRef<
   HTMLInputElement,
-  InputHTMLAttributes<HTMLInputElement> & { onClear?: () => void }
+  InputHTMLAttributes<HTMLInputElement> & {
+    onClear?: () => void;
+  }
 >(function InputControl(
   { className, type = 'text', onClear, ...inputProps },
   ref,
@@ -41,7 +45,8 @@ export const InputControl = forwardRef<
   ].includes(type);
   const hasClearableValue =
     type === 'number'
-      ? inputProps.value !== undefined && inputProps.value !== ''
+      ? inputProps.value !== undefined &&
+        inputProps.value !== ''
       : Boolean(inputProps.value);
   const showClear =
     Boolean(onClear) &&
@@ -60,7 +65,8 @@ export const InputControl = forwardRef<
         !isChoice && !isFile && 'input',
         isFile &&
           'text-xs text-muted-foreground file:mr-2 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2 file:text-xs file:font-medium file:text-foreground',
-        showClear && (hasNativeTrailingControl ? '!pr-8' : '!pr-4'),
+        showClear &&
+          (hasNativeTrailingControl ? '!pr-8' : '!pr-4'),
         className,
       )}
     />
@@ -84,7 +90,9 @@ export const InputControl = forwardRef<
           }}
           className={joinClasses(
             'absolute top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors',
-            hasNativeTrailingControl ? 'right-2' : 'right-2',
+            hasNativeTrailingControl
+              ? 'right-2'
+              : 'right-2',
           )}
           aria-label="Clear field"
           title="Clear field"
@@ -101,7 +109,10 @@ export const InputControl = forwardRef<
 export const TextAreaControl = forwardRef<
   HTMLTextAreaElement,
   TextareaHTMLAttributes<HTMLTextAreaElement>
->(function TextAreaControl({ className, ...textAreaProps }, ref) {
+>(function TextAreaControl(
+  { className, ...textAreaProps },
+  ref,
+) {
   return (
     <textarea
       {...textAreaProps}
@@ -146,11 +157,19 @@ export function TextInputField({
   const inputId = inputProps.id ?? generatedId;
   const effectiveDisabled = isLocked || inputProps.disabled;
   const showClear =
-    allowClear && Boolean(value) && !effectiveDisabled && !inputProps.readOnly;
+    allowClear &&
+    Boolean(value) &&
+    !effectiveDisabled &&
+    !inputProps.readOnly;
   const showUnlock = isLocked && onUnlock;
 
   return (
-    <div className={joinClasses('block min-w-0', containerClassName)}>
+    <div
+      className={joinClasses(
+        'block min-w-0',
+        containerClassName,
+      )}
+    >
       <div className="mb-1 flex items-center justify-between gap-2">
         <label
           htmlFor={inputId}
@@ -194,7 +213,9 @@ export function TextInputField({
             disabled={effectiveDisabled}
             type={type}
             value={value}
-            onChange={(event) => onChange(event.target.value)}
+            onChange={(event) =>
+              onChange(event.target.value)
+            }
             className={joinClasses(
               'input-corporate w-full',
               showClear && 'pr-8',
@@ -249,7 +270,12 @@ export function NumberInputField({
   const showUnlock = isLocked && onUnlock;
 
   return (
-    <label className={joinClasses('block min-w-0', containerClassName)}>
+    <label
+      className={joinClasses(
+        'block min-w-0',
+        containerClassName,
+      )}
+    >
       <div className="mb-1 flex items-center justify-between gap-2">
         <span
           className={joinClasses(
@@ -279,7 +305,9 @@ export function NumberInputField({
         value={value ?? ''}
         onChange={(event) =>
           onChange(
-            event.target.value === '' ? undefined : Number(event.target.value),
+            event.target.value === ''
+              ? undefined
+              : Number(event.target.value),
           )
         }
         onClear={
@@ -290,7 +318,10 @@ export function NumberInputField({
               }
             : undefined
         }
-        className={joinClasses('input-corporate w-full', inputClassName)}
+        className={joinClasses(
+          'input-corporate w-full',
+          inputClassName,
+        )}
       />
     </label>
   );
@@ -304,7 +335,10 @@ export function TextAreaField({
   labelClassName,
   inputClassName,
   ...textAreaProps
-}: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange'> & {
+}: Omit<
+  TextareaHTMLAttributes<HTMLTextAreaElement>,
+  'value' | 'onChange'
+> & {
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -313,7 +347,12 @@ export function TextAreaField({
   inputClassName?: string;
 }) {
   return (
-    <label className={joinClasses('block min-w-0', containerClassName)}>
+    <label
+      className={joinClasses(
+        'block min-w-0',
+        containerClassName,
+      )}
+    >
       <span
         className={joinClasses(
           'mb-1 block text-xs font-medium text-muted-foreground',
@@ -326,7 +365,10 @@ export function TextAreaField({
         {...textAreaProps}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={joinClasses('input-corporate w-full', inputClassName)}
+        className={joinClasses(
+          'input-corporate w-full',
+          inputClassName,
+        )}
       />
     </label>
   );
@@ -372,7 +414,10 @@ export const HiddenFileInput = forwardRef<
     onFile: (file: File) => void;
     allowSameFile?: boolean;
   }
->(function HiddenFileInput({ accept, onFile, allowSameFile = true }, ref) {
+>(function HiddenFileInput(
+  { accept, onFile, allowSameFile = true },
+  ref,
+) {
   return (
     <InputControl
       ref={ref}

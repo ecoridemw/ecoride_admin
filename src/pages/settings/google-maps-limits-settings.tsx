@@ -59,13 +59,15 @@ const limitKey = (limit: GoogleMapsQuotaLimit) =>
 export function GoogleMapsLimitsSettings() {
   const [serviceFilter, setServiceFilter] = useState('all');
   const serviceMenu = useDropdownMenu();
-  const { data, isLoading, isError, isFetching, refetch } = useQuery({
-    queryKey: adminQueryKeys.configs.mapsLimits,
-    queryFn: ({ signal }) => getGoogleMapsPlatformLimits(true, signal),
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-    retry: 1,
-  });
+  const { data, isLoading, isError, isFetching, refetch } =
+    useQuery({
+      queryKey: adminQueryKeys.configs.mapsLimits,
+      queryFn: ({ signal }) =>
+        getGoogleMapsPlatformLimits(true, signal),
+      staleTime: 60_000,
+      refetchOnWindowFocus: false,
+      retry: 1,
+    });
   // Older API versions returned fabricated limits without a live-data status.
   const snapshot = data?.dataStatus ? data : undefined;
   const services = useMemo(() => {
@@ -78,24 +80,39 @@ export function GoogleMapsLimitsSettings() {
     );
     return [
       { value: 'all', label: 'All Maps Services' },
-      ...Array.from(names, ([value, label]) => ({ value, label })),
+      ...Array.from(names, ([value, label]) => ({
+        value,
+        label,
+      })),
     ];
   }, [snapshot]);
-  const filter = services.some((service) => service.value === serviceFilter)
+  const filter = services.some(
+    (service) => service.value === serviceFilter,
+  )
     ? serviceFilter
     : 'all';
   const usage = (snapshot?.usage ?? []).filter(
-    (item) => filter === 'all' || item.serviceName === filter,
+    (item) =>
+      filter === 'all' || item.serviceName === filter,
   );
   const limits = (snapshot?.limits ?? []).filter(
-    (item) => filter === 'all' || item.serviceName === filter,
+    (item) =>
+      filter === 'all' || item.serviceName === filter,
   );
-  const measured = usage.filter((item) => item.requests != null);
+  const measured = usage.filter(
+    (item) => item.requests != null,
+  );
   const totalRequests = measured.length
-    ? measured.reduce((total, item) => total + (item.requests ?? 0), 0)
+    ? measured.reduce(
+        (total, item) => total + (item.requests ?? 0),
+        0,
+      )
     : null;
   const totalErrors = measured.length
-    ? measured.reduce((total, item) => total + (item.errorRequests ?? 0), 0)
+    ? measured.reduce(
+        (total, item) => total + (item.errorRequests ?? 0),
+        0,
+      )
     : null;
   const refreshButton = (
     <button
@@ -106,7 +123,9 @@ export function GoogleMapsLimitsSettings() {
         void refetch();
       }}
     >
-      {isFetching ? 'Reading Google Cloud…' : 'Refresh limits and usage'}
+      {isFetching
+        ? 'Reading Google Cloud…'
+        : 'Refresh limits and usage'}
     </button>
   );
 
@@ -119,7 +138,10 @@ export function GoogleMapsLimitsSettings() {
   if (!snapshot)
     return (
       <DataCard>
-        <div className="space-y-2" role="alert">
+        <div
+          className="space-y-2"
+          role="alert"
+        >
           <p className="text-xs text-muted-foreground">
             {isError
               ? 'Maps monitoring could not be loaded. Please retry.'
@@ -142,7 +164,11 @@ export function GoogleMapsLimitsSettings() {
           }
           note={
             <StatusPill
-              tone={snapshot.isProjectIdConfigured ? 'success' : 'warning'}
+              tone={
+                snapshot.isProjectIdConfigured
+                  ? 'success'
+                  : 'warning'
+              }
             >
               {snapshot.isProjectIdConfigured
                 ? 'Project verified'
@@ -161,12 +187,20 @@ export function GoogleMapsLimitsSettings() {
         />
         <MetricCard
           label="Reported requests · last 24 hours"
-          value={totalRequests == null ? 'No samples' : count(totalRequests)}
+          value={
+            totalRequests == null
+              ? 'No samples'
+              : count(totalRequests)
+          }
           note={`${measured.length} of ${usage.length} services have samples`}
         />
         <MetricCard
           label="Reported errors · last 24 hours"
-          value={totalErrors == null ? 'No samples' : count(totalErrors)}
+          value={
+            totalErrors == null
+              ? 'No samples'
+              : count(totalErrors)
+          }
           note="Google-reported 4xx and 5xx responses"
         />
       </MetricsGrid>
@@ -178,9 +212,14 @@ export function GoogleMapsLimitsSettings() {
               <h3 className="text-sm font-semibold text-foreground">
                 Google Cloud connection
               </h3>
-              <MonitoringStatus status={snapshot.dataStatus ?? 'unavailable'} />
+              <MonitoringStatus
+                status={
+                  snapshot.dataStatus ?? 'unavailable'
+                }
+              />
               <p className="text-xs text-muted-foreground">
-                Snapshot: {formatDate(snapshot.checkedAtUtc)}
+                Snapshot:{' '}
+                {formatDate(snapshot.checkedAtUtc)}
                 {snapshot.isCached ? ' · Cached' : ''}
               </p>
             </div>
@@ -188,8 +227,12 @@ export function GoogleMapsLimitsSettings() {
           </div>
         </DataCardHeader>
         {isError && (
-          <p className="text-xs text-muted-foreground" role="alert">
-            Refresh failed. Showing the previous snapshot above.
+          <p
+            className="text-xs text-muted-foreground"
+            role="alert"
+          >
+            Refresh failed. Showing the previous snapshot
+            above.
           </p>
         )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -205,10 +248,16 @@ export function GoogleMapsLimitsSettings() {
             label="Usage window"
             value={`${formatDate(snapshot.windowStartUtc)} — ${formatDate(snapshot.windowEndUtc)}`}
           />
-          <DetailItem label="Maps API key" value={snapshot.apiKeyStatus} />
+          <DetailItem
+            label="Maps API key"
+            value={snapshot.apiKeyStatus}
+          />
         </div>
         {!!snapshot.issues?.length && (
-          <div className="space-y-2" role="alert">
+          <div
+            className="space-y-2"
+            role="alert"
+          >
             {snapshot.issues.map((issue, index) => (
               <p
                 key={`${issue.scope}-${issue.code}-${index}`}
@@ -223,8 +272,9 @@ export function GoogleMapsLimitsSettings() {
           </div>
         )}
         <p className="text-xs text-muted-foreground">
-          The service account reads quotas and usage. An API key being
-          configured does not validate it or grant access to these reports.
+          The service account reads quotas and usage. An API
+          key being configured does not validate it or grant
+          access to these reports.
         </p>
       </DataCard>
 
@@ -233,8 +283,9 @@ export function GoogleMapsLimitsSettings() {
           menuRef={serviceMenu.menuRef}
           isOpen={serviceMenu.isOpen}
           selectedLabel={
-            services.find((service) => service.value === filter)?.label ??
-            'All Maps Services'
+            services.find(
+              (service) => service.value === filter,
+            )?.label ?? 'All Maps Services'
           }
           options={services}
           onToggle={serviceMenu.toggleMenu}
@@ -252,14 +303,16 @@ export function GoogleMapsLimitsSettings() {
             Maps usage · last 24 hours
           </h3>
           <p className="text-xs text-muted-foreground">
-            Monitoring samples can arrive several minutes late. No samples means
-            unknown usage, not zero. Request counts are not billed units or
+            Monitoring samples can arrive several minutes
+            late. No samples means unknown usage, not zero.
+            Request counts are not billed units or
             quota-consumption percentages.
           </p>
         </DataCardHeader>
         {usage.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            No Maps usage data is available for this snapshot.
+            No Maps usage data is available for this
+            snapshot.
           </p>
         ) : (
           <ResponsiveDataSurface
@@ -268,11 +321,21 @@ export function GoogleMapsLimitsSettings() {
                 <StandardTable>
                   <StandardTableHead>
                     <tr>
-                      <StandardHeadCell>Maps Service</StandardHeadCell>
-                      <StandardHeadCell>Requests</StandardHeadCell>
-                      <StandardHeadCell>Reported Errors</StandardHeadCell>
-                      <StandardHeadCell>Last Sample</StandardHeadCell>
-                      <StandardHeadCell>Status</StandardHeadCell>
+                      <StandardHeadCell>
+                        Maps Service
+                      </StandardHeadCell>
+                      <StandardHeadCell>
+                        Requests
+                      </StandardHeadCell>
+                      <StandardHeadCell>
+                        Reported Errors
+                      </StandardHeadCell>
+                      <StandardHeadCell>
+                        Last Sample
+                      </StandardHeadCell>
+                      <StandardHeadCell>
+                        Status
+                      </StandardHeadCell>
                     </tr>
                   </StandardTableHead>
                   <tbody>
@@ -294,13 +357,17 @@ export function GoogleMapsLimitsSettings() {
                         </td>
                         <td
                           data-sort-type="date"
-                          data-sort-value={item.lastSampleUtc ?? ''}
+                          data-sort-value={
+                            item.lastSampleUtc ?? ''
+                          }
                           className="px-4 py-3 text-xs"
                         >
                           {formatDate(item.lastSampleUtc)}
                         </td>
                         <td className="px-4 py-3">
-                          <MonitoringStatus status={item.usageStatus} />
+                          <MonitoringStatus
+                            status={item.usageStatus}
+                          />
                         </td>
                       </tr>
                     ))}
@@ -319,7 +386,9 @@ export function GoogleMapsLimitsSettings() {
                       <span className="text-xs font-semibold">
                         {item.serviceTitle}
                       </span>
-                      <MonitoringStatus status={item.usageStatus} />
+                      <MonitoringStatus
+                        status={item.usageStatus}
+                      />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <DetailItem
@@ -351,12 +420,15 @@ export function GoogleMapsLimitsSettings() {
             Effective quota limits · {limits.length} buckets
           </h3>
           <p className="text-xs text-muted-foreground">
-            Project-specific limits returned by Google, including overrides.
-            Dimension-specific limits remain separate; a zero limit is disabled
-            and −1 means unlimited.
+            Project-specific limits returned by Google,
+            including overrides. Dimension-specific limits
+            remain separate; a zero limit is disabled and −1
+            means unlimited.
           </p>
         </DataCardHeader>
-        {usage.some((item) => item.quotaStatus !== 'live') && (
+        {usage.some(
+          (item) => item.quotaStatus !== 'live',
+        ) && (
           <div className="space-y-2">
             {usage
               .filter((item) => item.quotaStatus !== 'live')
@@ -377,8 +449,8 @@ export function GoogleMapsLimitsSettings() {
         )}
         {limits.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            No live quota limits are available. No default ceilings are
-            substituted.
+            No live quota limits are available. No default
+            ceilings are substituted.
           </p>
         ) : (
           <ResponsiveDataSurface
@@ -473,7 +545,10 @@ export function GoogleMapsLimitsSettings() {
                             : 'Live limit'}
                       </StatusPill>
                     </div>
-                    <DetailItem label="Quota" value={item.limitDisplayName} />
+                    <DetailItem
+                      label="Quota"
+                      value={item.limitDisplayName}
+                    />
                     <DetailItem
                       label="Effective / Default"
                       value={`${limitValue(item.maxLimit)} / ${limitValue(item.defaultLimit)}`}
@@ -483,7 +558,10 @@ export function GoogleMapsLimitsSettings() {
                       label="Unit / Window"
                       value={`${item.unit} · ${item.duration}`}
                     />
-                    <DetailItem label="Dimensions" value={dimensions(item)} />
+                    <DetailItem
+                      label="Dimensions"
+                      value={dimensions(item)}
+                    />
                   </div>
                 ))}
               </div>
@@ -499,16 +577,17 @@ export function GoogleMapsLimitsSettings() {
           </h3>
         </DataCardHeader>
         <p className="text-xs text-muted-foreground">
-          Use a service account with Service Usage Viewer and Monitoring Viewer
-          on the selected project. Enable the Service Usage, Cloud Monitoring
-          and Cloud Resource Manager APIs. The existing server credential file,
-          service-account JSON or attached service account can provide
-          authentication.
+          Use a service account with Service Usage Viewer
+          and Monitoring Viewer on the selected project.
+          Enable the Service Usage, Cloud Monitoring and
+          Cloud Resource Manager APIs. The existing server
+          credential file, service-account JSON or attached
+          service account can provide authentication.
         </p>
         <p className="text-xs text-muted-foreground">
-          Project selection uses GOOGLE_CLOUD_PROJECT_ID, GoogleMaps:ProjectId,
-          or the service account’s project. Credential keys stay on the API
-          host.
+          Project selection uses GOOGLE_CLOUD_PROJECT_ID,
+          GoogleMaps:ProjectId, or the service account’s
+          project. Credential keys stay on the API host.
         </p>
       </DataCard>
     </div>

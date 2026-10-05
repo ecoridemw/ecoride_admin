@@ -5,7 +5,12 @@ import {
   type ReactNode,
   type ElementType,
 } from 'react';
-import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import {
+  Outlet,
+  NavLink,
+  useNavigate,
+  useLocation,
+} from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
 import {
   useSignalR,
@@ -24,7 +29,10 @@ import {
   hasAnyAdminTier,
   hasAdminTier,
 } from '../utils/admin-access';
-import { adminQueryKeys, adminPollingTiers } from '../utils/admin-query';
+import {
+  adminQueryKeys,
+  adminPollingTiers,
+} from '../utils/admin-query';
 import { formatDate } from '../utils/formatters';
 import './layout.css';
 import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
@@ -113,11 +121,15 @@ function formatCompactRevenue(value: number) {
     return `${thousands >= 100 ? thousands.toFixed(0) : thousands.toFixed(1).replace(/\.0$/, '')}K`;
   }
 
-  return amount.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  return amount.toLocaleString('en-US', {
+    maximumFractionDigits: 0,
+  });
 }
 
 export default function Layout() {
-  const portalName = isCorporatePortal ? 'Corporate Portal' : 'Admin Portal';
+  const portalName = isCorporatePortal
+    ? 'Corporate Portal'
+    : 'Admin Portal';
   const { user } = useAuth();
   const {
     unreadCount,
@@ -131,32 +143,47 @@ export default function Layout() {
   const pageTransitionKey = `${location.pathname}${location.search}${location.hash}`;
   const primaryAdminRole = getPrimaryAdminRole(user);
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
-  const isCorporateAdmin = primaryAdminRole === 'corporate_admin';
-  const isFleetManager = primaryAdminRole === 'fleet_manager';
-  const isAdminTier = hasAnyAdminTier(user, ['admin', 'super_admin']);
+  const isCorporateAdmin =
+    primaryAdminRole === 'corporate_admin';
+  const isFleetManager =
+    primaryAdminRole === 'fleet_manager';
+  const isAdminTier = hasAnyAdminTier(user, [
+    'admin',
+    'super_admin',
+  ]);
   const showOperationalBadges =
     isAdminTier && !isCorporateAdmin && !isFleetManager;
 
-  const { isRefreshing, refreshPageData } = usePageRefresh();
+  const { isRefreshing, refreshPageData } =
+    usePageRefresh();
   const { canReplay, replayCurrentTour } = usePageTour();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [isNotificationCenterOpen, setIsNotificationCenterOpen] =
+  const [sidebarCollapsed, setSidebarCollapsed] =
     useState(false);
-  const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] =
+    useState(false);
+  const [
+    isNotificationCenterOpen,
+    setIsNotificationCenterOpen,
+  ] = useState(false);
+  const [isSearchModalOpen, setIsSearchModalOpen] =
+    useState(false);
   const [isDesktop, setIsDesktop] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
+    typeof window !== 'undefined'
+      ? window.innerWidth >= 1024
+      : true,
   );
   const sidebarNavRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const media = window.matchMedia('(min-width: 1024px)');
-    const updateMedia = (e: MediaQueryListEvent | MediaQueryList) =>
-      setIsDesktop(e.matches);
+    const updateMedia = (
+      e: MediaQueryListEvent | MediaQueryList,
+    ) => setIsDesktop(e.matches);
     updateMedia(media);
     if (media.addEventListener) {
       media.addEventListener('change', updateMedia);
-      return () => media.removeEventListener('change', updateMedia);
+      return () =>
+        media.removeEventListener('change', updateMedia);
     } else {
       media.addListener(updateMedia);
       return () => media.removeListener(updateMedia);
@@ -167,22 +194,34 @@ export default function Layout() {
 
   useEffect(() => {
     const handleKeyDown = (e: globalThis.KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === 'k'
+      ) {
         e.preventDefault();
         setIsSearchModalOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () =>
+      window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   // Group expansion states
-  const [criticalActionsExpanded, setCriticalActionsExpanded] = useState(true);
-  const [userCentreExpanded, setUserCentreExpanded] = useState(true);
-  const [financesExpanded, setFinancesExpanded] = useState(true);
-  const [ridesActivityExpanded, setRidesActivityExpanded] = useState(true);
-  const [servicesExpanded, setServicesExpanded] = useState(true);
-  const [controlCentreExpanded, setControlCentreExpanded] = useState(true);
+  const [
+    criticalActionsExpanded,
+    setCriticalActionsExpanded,
+  ] = useState(true);
+  const [userCentreExpanded, setUserCentreExpanded] =
+    useState(true);
+  const [financesExpanded, setFinancesExpanded] =
+    useState(true);
+  const [ridesActivityExpanded, setRidesActivityExpanded] =
+    useState(true);
+  const [servicesExpanded, setServicesExpanded] =
+    useState(true);
+  const [controlCentreExpanded, setControlCentreExpanded] =
+    useState(true);
 
   const { data: shellSummary } = useQuery({
     queryKey: adminQueryKeys.shell.summary,
@@ -192,13 +231,14 @@ export default function Layout() {
     enabled: showOperationalBadges,
   });
 
-  const { data: fleetPendingVehicleRequestsCountData } = useQuery({
-    queryKey: adminQueryKeys.shell.pendingVehicleRequests,
-    queryFn: getPendingVehicleRequestsCount,
-    refetchInterval: adminPollingTiers.standard,
-    staleTime: adminPollingTiers.standard,
-    enabled: isFleetManager,
-  });
+  const { data: fleetPendingVehicleRequestsCountData } =
+    useQuery({
+      queryKey: adminQueryKeys.shell.pendingVehicleRequests,
+      queryFn: getPendingVehicleRequestsCount,
+      refetchInterval: adminPollingTiers.standard,
+      staleTime: adminPollingTiers.standard,
+      enabled: isFleetManager,
+    });
 
   const { data: inboxUnread } = useQuery({
     queryKey: adminQueryKeys.messages.unreadCount,
@@ -220,15 +260,27 @@ export default function Layout() {
   const unreadMessageCount = isAdminTier
     ? (shellSummary?.unreadMessages ?? 0)
     : 0;
-  const weeklyCalendarEventCount = shellSummary?.upcomingCalendar ?? 0;
-  const unifiedUnreadCount = Math.max(unreadMessageCount, unreadCount);
-  const messagesBadgeCount = isAdminTier ? inboxUnread?.count : unreadCount;
+  const weeklyCalendarEventCount =
+    shellSummary?.upcomingCalendar ?? 0;
+  const unifiedUnreadCount = Math.max(
+    unreadMessageCount,
+    unreadCount,
+  );
+  const messagesBadgeCount = isAdminTier
+    ? inboxUnread?.count
+    : unreadCount;
   const normalRidesCount = shellSummary?.normalRides ?? 0;
-  const corporateRidesCount = shellSummary?.corporateRides ?? 0;
+  const corporateRidesCount =
+    shellSummary?.corporateRides ?? 0;
   const totalRevenue = shellSummary?.totalRevenueMwk;
-  const totalRevenueLabel = totalRevenue == null ? '—' : formatCompactRevenue(Math.round(totalRevenue));
-  const totalDriverPayments = shellSummary?.totalDriverPayments ?? '—';
-  const totalReferrals = shellSummary?.totalReferrals ?? '—';
+  const totalRevenueLabel =
+    totalRevenue == null
+      ? '—'
+      : formatCompactRevenue(Math.round(totalRevenue));
+  const totalDriverPayments =
+    shellSummary?.totalDriverPayments ?? '—';
+  const totalReferrals =
+    shellSummary?.totalReferrals ?? '—';
 
   // Keep "View Drivers" active for /drivers and /drivers/:id etc, but NOT for /drivers/new
   const driversNavActive =
@@ -237,7 +289,8 @@ export default function Layout() {
     !location.pathname.startsWith('/drivers/new');
 
   const ridersNavActive =
-    location.pathname === '/riders' || location.pathname.startsWith('/riders/');
+    location.pathname === '/riders' ||
+    location.pathname.startsWith('/riders/');
 
   // Super admin nav active for /super-admin and all its subroutess
   const superAdminNavActive =
@@ -255,47 +308,64 @@ export default function Layout() {
     const sidebarNav = sidebarNavRef.current;
     if (!sidebarNav) return;
 
-    const animationFrame = window.requestAnimationFrame(() => {
-      const activeLink = sidebarNav.querySelector<HTMLElement>(
-        '[data-sidebar-active="true"]',
-      );
-      if (!activeLink) return;
+    const animationFrame = window.requestAnimationFrame(
+      () => {
+        const activeLink =
+          sidebarNav.querySelector<HTMLElement>(
+            '[data-sidebar-active="true"]',
+          );
+        if (!activeLink) return;
 
-      const sidebarBounds = sidebarNav.getBoundingClientRect();
-      const activeLinkBounds = activeLink.getBoundingClientRect();
-      const revealMargin = 12;
-      const visibleTop = sidebarBounds.top + revealMargin;
-      const visibleBottom = sidebarBounds.bottom - revealMargin;
-      let nextScrollTop = sidebarNav.scrollTop;
+        const sidebarBounds =
+          sidebarNav.getBoundingClientRect();
+        const activeLinkBounds =
+          activeLink.getBoundingClientRect();
+        const revealMargin = 12;
+        const visibleTop = sidebarBounds.top + revealMargin;
+        const visibleBottom =
+          sidebarBounds.bottom - revealMargin;
+        let nextScrollTop = sidebarNav.scrollTop;
 
-      if (activeLinkBounds.top < visibleTop) {
-        nextScrollTop -= visibleTop - activeLinkBounds.top;
-      } else if (activeLinkBounds.bottom > visibleBottom) {
-        nextScrollTop += activeLinkBounds.bottom - visibleBottom;
-      } else {
-        return;
-      }
+        if (activeLinkBounds.top < visibleTop) {
+          nextScrollTop -=
+            visibleTop - activeLinkBounds.top;
+        } else if (
+          activeLinkBounds.bottom > visibleBottom
+        ) {
+          nextScrollTop +=
+            activeLinkBounds.bottom - visibleBottom;
+        } else {
+          return;
+        }
 
-      const prefersReducedMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)',
-      ).matches;
-      sidebarNav.scrollTo({
-        top: Math.max(0, nextScrollTop),
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-      });
-    });
+        const prefersReducedMotion = window.matchMedia(
+          '(prefers-reduced-motion: reduce)',
+        ).matches;
+        sidebarNav.scrollTo({
+          top: Math.max(0, nextScrollTop),
+          behavior: prefersReducedMotion
+            ? 'auto'
+            : 'smooth',
+        });
+      },
+    );
 
-    return () => window.cancelAnimationFrame(animationFrame);
+    return () =>
+      window.cancelAnimationFrame(animationFrame);
   }, [pageTransitionKey, mobileMenuOpen]);
 
   // Navigation items are rendered dynamically using custom lists below.
 
-  const handleNotificationSelect = (notification: AdminNotification) => {
+  const handleNotificationSelect = (
+    notification: AdminNotification,
+  ) => {
     markNotificationRead(notification.id);
     setIsNotificationCenterOpen(false);
 
     const target = `/messages?messageId=${encodeURIComponent(notification.id)}`;
-    if (target !== `${location.pathname}${location.search}`) {
+    if (
+      target !== `${location.pathname}${location.search}`
+    ) {
       navigate(target);
     }
   };
@@ -303,14 +373,19 @@ export default function Layout() {
   // Derive counts for the sidebar bubbles requested
   const totalDrivers = shellSummary?.totalDrivers ?? 0;
   const totalRiders = shellSummary?.totalRiders ?? 0;
-  const totalTransactions = shellSummary?.totalTransactions ?? 0;
+  const totalTransactions =
+    shellSummary?.totalTransactions ?? 0;
   const totalWallets = shellSummary?.totalWallets ?? 0;
-  const totalCriticality = shellSummary?.unassignedOpenCriticality ?? 0;
-  const totalPromotions = shellSummary?.totalPromotions ?? '—';
-  const totalMarketingShowcases = shellSummary?.totalMarketingShowcases ?? '—';
+  const totalCriticality =
+    shellSummary?.unassignedOpenCriticality ?? 0;
+  const totalPromotions =
+    shellSummary?.totalPromotions ?? '—';
+  const totalMarketingShowcases =
+    shellSummary?.totalMarketingShowcases ?? '—';
   const totalFleets = shellSummary?.totalFleets ?? '—';
   const totalCompanies = shellSummary?.totalCompanies ?? 0;
-  const totalRidesAllStatuses = shellSummary?.totalRides ?? 0;
+  const totalRidesAllStatuses =
+    shellSummary?.totalRides ?? 0;
 
   return (
     // Overall container with background and padding
@@ -376,12 +451,18 @@ export default function Layout() {
           >
             {isDesktop ? (
               isCollapsed ? (
-                <KeyboardDoubleArrowRightRoundedIcon sx={{ fontSize: 16 }} />
+                <KeyboardDoubleArrowRightRoundedIcon
+                  sx={{ fontSize: 16 }}
+                />
               ) : (
-                <KeyboardDoubleArrowLeftRoundedIcon sx={{ fontSize: 16 }} />
+                <KeyboardDoubleArrowLeftRoundedIcon
+                  sx={{ fontSize: 16 }}
+                />
               )
             ) : (
-              <KeyboardDoubleArrowLeftRoundedIcon sx={{ fontSize: 16 }} />
+              <KeyboardDoubleArrowLeftRoundedIcon
+                sx={{ fontSize: 16 }}
+              />
             )}
           </button>
         </div>
@@ -409,7 +490,9 @@ export default function Layout() {
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   {renderNavIcon(BusinessRoundedIcon)}
-                  {!isCollapsed && <span>Company Profile</span>}
+                  {!isCollapsed && (
+                    <span>Company Profile</span>
+                  )}
                 </SidebarNavLink>
                 <SidebarNavLink
                   to="/company-rides"
@@ -417,7 +500,9 @@ export default function Layout() {
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   {renderNavIcon(LocalTaxiRoundedIcon)}
-                  {!isCollapsed && <span>Ride History</span>}
+                  {!isCollapsed && (
+                    <span>Ride History</span>
+                  )}
                 </SidebarNavLink>
                 <SidebarNavLink
                   to="/company-spending"
@@ -425,7 +510,9 @@ export default function Layout() {
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   {renderNavIcon(MonetizationOnRoundedIcon)}
-                  {!isCollapsed && <span>Departmental Spending</span>}
+                  {!isCollapsed && (
+                    <span>Departmental Spending</span>
+                  )}
                 </SidebarNavLink>
                 <SidebarNavLink
                   to="/company-employees"
@@ -452,8 +539,12 @@ export default function Layout() {
                   collapsed={isCollapsed}
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  {renderNavIcon(SettingsSuggestRoundedIcon)}
-                  {!isCollapsed && <span>Policies & Budgets</span>}
+                  {renderNavIcon(
+                    SettingsSuggestRoundedIcon,
+                  )}
+                  {!isCollapsed && (
+                    <span>Policies & Budgets</span>
+                  )}
                 </SidebarNavLink>
                 <SidebarNavLink
                   to="/company-billing"
@@ -461,7 +552,9 @@ export default function Layout() {
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   {renderNavIcon(ReceiptLongRoundedIcon)}
-                  {!isCollapsed && <span>Billing & Reports</span>}
+                  {!isCollapsed && (
+                    <span>Billing & Reports</span>
+                  )}
                 </SidebarNavLink>
                 <SidebarNavLink
                   to="/messages"
@@ -493,7 +586,9 @@ export default function Layout() {
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   {renderNavIcon(GroupRoundedIcon)}
-                  {!isCollapsed && <span>Fleet Drivers</span>}
+                  {!isCollapsed && (
+                    <span>Fleet Drivers</span>
+                  )}
                 </SidebarNavLink>
                 <SidebarNavLink
                   to="/pending-approvals?tab=vehicles"
@@ -502,7 +597,9 @@ export default function Layout() {
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   {renderNavIcon(BadgeRoundedIcon)}
-                  {!isCollapsed && <span>Vehicle Requests</span>}
+                  {!isCollapsed && (
+                    <span>Vehicle Requests</span>
+                  )}
                 </SidebarNavLink>
                 <SidebarNavLink
                   to="/messages"
@@ -544,7 +641,9 @@ export default function Layout() {
               <div className="space-y-0">
                 <button
                   onClick={() =>
-                    setCriticalActionsExpanded(!criticalActionsExpanded)
+                    setCriticalActionsExpanded(
+                      !criticalActionsExpanded,
+                    )
                   }
                   className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                 >
@@ -561,19 +660,29 @@ export default function Layout() {
                       to="/pending-approvals"
                       collapsed={isCollapsed}
                       badge={pendingApprovalCount}
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
                     >
                       {renderNavIcon(HowToRegRounded)}
-                      {!isCollapsed && <span>Pending Approvals</span>}
+                      {!isCollapsed && (
+                        <span>Pending Approvals</span>
+                      )}
                     </SidebarNavLink>
                     <SidebarNavLink
                       to="/criticality"
                       collapsed={isCollapsed}
                       badge={totalCriticality}
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
                     >
-                      {renderNavIcon(WarningAmberRoundedIcon)}
-                      {!isCollapsed && <span>Criticality Centre</span>}
+                      {renderNavIcon(
+                        WarningAmberRoundedIcon,
+                      )}
+                      {!isCollapsed && (
+                        <span>Criticality Centre</span>
+                      )}
                     </SidebarNavLink>
                   </div>
                 )}
@@ -582,7 +691,11 @@ export default function Layout() {
               {/* Accordion: User Centre */}
               <div className="space-y-0">
                 <button
-                  onClick={() => setUserCentreExpanded(!userCentreExpanded)}
+                  onClick={() =>
+                    setUserCentreExpanded(
+                      !userCentreExpanded,
+                    )
+                  }
                   className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                 >
                   <span>User Centre</span>
@@ -599,7 +712,9 @@ export default function Layout() {
                       collapsed={isCollapsed}
                       badge={totalDrivers}
                       activeOverride={driversNavActive}
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
                     >
                       {renderNavIcon(Person)}
                       {!isCollapsed && <span>Drivers</span>}
@@ -609,7 +724,9 @@ export default function Layout() {
                       collapsed={isCollapsed}
                       badge={totalRiders}
                       activeOverride={ridersNavActive}
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
                     >
                       {renderNavIcon(Groups2Rounded)}
                       {!isCollapsed && <span>Riders</span>}
@@ -617,10 +734,14 @@ export default function Layout() {
                     <SidebarNavLink
                       to="/drivers/new"
                       collapsed={isCollapsed}
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
                     >
                       {renderNavIcon(PersonAddAlt1Rounded)}
-                      {!isCollapsed && <span>Register Driver</span>}
+                      {!isCollapsed && (
+                        <span>Register Driver</span>
+                      )}
                     </SidebarNavLink>
                   </div>
                 )}
@@ -629,7 +750,9 @@ export default function Layout() {
               {/* Accordion: Finances */}
               <div className="space-y-0">
                 <button
-                  onClick={() => setFinancesExpanded(!financesExpanded)}
+                  onClick={() =>
+                    setFinancesExpanded(!financesExpanded)
+                  }
                   className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Finances</span>
@@ -646,7 +769,9 @@ export default function Layout() {
                       end
                       collapsed={isCollapsed}
                       badge={totalRevenueLabel}
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
                     >
                       {renderNavIcon(MonetizationOnRounded)}
                       {!isCollapsed && <span>Summary</span>}
@@ -655,28 +780,46 @@ export default function Layout() {
                       to="/finances/transactions"
                       collapsed={isCollapsed}
                       badge={totalTransactions}
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
                     >
-                      {renderNavIcon(ReceiptLongRoundedIcon)}
-                      {!isCollapsed && <span>Transactions</span>}
+                      {renderNavIcon(
+                        ReceiptLongRoundedIcon,
+                      )}
+                      {!isCollapsed && (
+                        <span>Transactions</span>
+                      )}
                     </SidebarNavLink>
                     <SidebarNavLink
                       to="/finances/disbursements"
                       collapsed={isCollapsed}
                       badge={totalDriverPayments}
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
                     >
-                      {renderNavIcon(CurrencyExchangeRounded)}
-                      {!isCollapsed && <span>Driver Payments</span>}
+                      {renderNavIcon(
+                        CurrencyExchangeRounded,
+                      )}
+                      {!isCollapsed && (
+                        <span>Driver Payments</span>
+                      )}
                     </SidebarNavLink>
                     <SidebarNavLink
                       to="/admin/wallets"
                       collapsed={isCollapsed}
                       badge={totalWallets}
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
                     >
-                      {renderNavIcon(AccountBalanceWalletRoundedIcon)}
-                      {!isCollapsed && <span>Wallet Audit</span>}
+                      {renderNavIcon(
+                        AccountBalanceWalletRoundedIcon,
+                      )}
+                      {!isCollapsed && (
+                        <span>Wallet Audit</span>
+                      )}
                     </SidebarNavLink>
                   </div>
                 )}
@@ -686,11 +829,15 @@ export default function Layout() {
               <div className="space-y-0">
                 <button
                   onClick={() =>
-                    setRidesActivityExpanded(!ridesActivityExpanded)
+                    setRidesActivityExpanded(
+                      !ridesActivityExpanded,
+                    )
                   }
                   className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                 >
-                  <span>Rides Activity ({totalRidesAllStatuses})</span>
+                  <span>
+                    Rides Activity ({totalRidesAllStatuses})
+                  </span>
                   {ridesActivityExpanded ? (
                     <ExpandLessIcon sx={{ fontSize: 16 }} />
                   ) : (
@@ -704,27 +851,43 @@ export default function Layout() {
                       collapsed={isCollapsed}
                       badge={normalRidesCount}
                       activeOverride={
-                        location.pathname === '/rides-activity' &&
-                        (location.search.includes('scope=normal') ||
-                          !location.search.includes('scope=corporate'))
+                        location.pathname ===
+                          '/rides-activity' &&
+                        (location.search.includes(
+                          'scope=normal',
+                        ) ||
+                          !location.search.includes(
+                            'scope=corporate',
+                          ))
                       }
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
                     >
                       {renderNavIcon(HailRounded)}
-                      {!isCollapsed && <span>Normal Rides</span>}
+                      {!isCollapsed && (
+                        <span>Normal Rides</span>
+                      )}
                     </SidebarNavLink>
                     <SidebarNavLink
                       to="/rides-activity?scope=corporate"
                       collapsed={isCollapsed}
                       badge={corporateRidesCount}
                       activeOverride={
-                        location.pathname === '/rides-activity' &&
-                        location.search.includes('scope=corporate')
+                        location.pathname ===
+                          '/rides-activity' &&
+                        location.search.includes(
+                          'scope=corporate',
+                        )
                       }
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
                     >
                       {renderNavIcon(NextWeekRounded)}
-                      {!isCollapsed && <span>Corporate Rides</span>}
+                      {!isCollapsed && (
+                        <span>Corporate Rides</span>
+                      )}
                     </SidebarNavLink>
                   </div>
                 )}
@@ -733,7 +896,9 @@ export default function Layout() {
               {/* Accordion: Services */}
               <div className="space-y-0">
                 <button
-                  onClick={() => setServicesExpanded(!servicesExpanded)}
+                  onClick={() =>
+                    setServicesExpanded(!servicesExpanded)
+                  }
                   className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Services</span>
@@ -749,34 +914,48 @@ export default function Layout() {
                       to="/promotions"
                       collapsed={isCollapsed}
                       badge={totalPromotions}
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
                     >
                       {renderNavIcon(LocalOfferRoundedIcon)}
-                      {!isCollapsed && <span>Promotions</span>}
+                      {!isCollapsed && (
+                        <span>Promotions</span>
+                      )}
                     </SidebarNavLink>
                     <SidebarNavLink
                       to="/referrals"
                       collapsed={isCollapsed}
                       badge={totalReferrals}
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
                     >
                       {renderNavIcon(PersonAddAlt1Rounded)}
-                      {!isCollapsed && <span>Referrals</span>}
+                      {!isCollapsed && (
+                        <span>Referrals</span>
+                      )}
                     </SidebarNavLink>
                     <SidebarNavLink
                       to="/marketing-showcases"
                       collapsed={isCollapsed}
                       badge={totalMarketingShowcases}
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
                     >
                       {renderNavIcon(CampaignRoundedIcon)}
-                      {!isCollapsed && <span>Marketing Showcases</span>}
+                      {!isCollapsed && (
+                        <span>Marketing Showcases</span>
+                      )}
                     </SidebarNavLink>
                     <SidebarNavLink
                       to="/fleets"
                       collapsed={isCollapsed}
                       badge={totalFleets}
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
                     >
                       {renderNavIcon(CommuteRoundedIcon)}
                       {!isCollapsed && <span>Fleets</span>}
@@ -785,10 +964,14 @@ export default function Layout() {
                       to="/corporate"
                       collapsed={isCollapsed}
                       badge={totalCompanies}
-                      onClick={() => setMobileMenuOpen(false)}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
                     >
                       {renderNavIcon(BusinessRoundedIcon)}
-                      {!isCollapsed && <span>Corporate</span>}
+                      {!isCollapsed && (
+                        <span>Corporate</span>
+                      )}
                     </SidebarNavLink>
                   </div>
                 )}
@@ -799,15 +982,21 @@ export default function Layout() {
                 <div className="space-y-0">
                   <button
                     onClick={() =>
-                      setControlCentreExpanded(!controlCentreExpanded)
+                      setControlCentreExpanded(
+                        !controlCentreExpanded,
+                      )
                     }
                     className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                   >
                     <span>Control Centre</span>
                     {controlCentreExpanded ? (
-                      <ExpandLessIcon sx={{ fontSize: 16 }} />
+                      <ExpandLessIcon
+                        sx={{ fontSize: 16 }}
+                      />
                     ) : (
-                      <ExpandMoreIcon sx={{ fontSize: 16 }} />
+                      <ExpandMoreIcon
+                        sx={{ fontSize: 16 }}
+                      />
                     )}
                   </button>
                   {controlCentreExpanded && (
@@ -816,12 +1005,21 @@ export default function Layout() {
                         <SidebarNavLink
                           to="/super-admin"
                           collapsed={isCollapsed}
-                          badge={shellSummary?.totalAdminUsers ?? undefined}
-                          activeOverride={superAdminNavActive}
-                          onClick={() => setMobileMenuOpen(false)}
+                          badge={
+                            shellSummary?.totalAdminUsers ??
+                            undefined
+                          }
+                          activeOverride={
+                            superAdminNavActive
+                          }
+                          onClick={() =>
+                            setMobileMenuOpen(false)
+                          }
                         >
                           {renderNavIcon(ShieldRoundedIcon)}
-                          {!isCollapsed && <span>Super Admin</span>}
+                          {!isCollapsed && (
+                            <span>Super Admin</span>
+                          )}
                         </SidebarNavLink>
                       )}
                       {isAdminTier && (
@@ -829,28 +1027,48 @@ export default function Layout() {
                           <SidebarNavLink
                             to="/system-configs"
                             collapsed={isCollapsed}
-                            badge={shellSummary?.totalSystemConfigurations}
-                            onClick={() => setMobileMenuOpen(false)}
+                            badge={
+                              shellSummary?.totalSystemConfigurations
+                            }
+                            onClick={() =>
+                              setMobileMenuOpen(false)
+                            }
                           >
-                            {renderNavIcon(SettingsSuggestRoundedIcon)}
-                            {!isCollapsed && <span>System Configs</span>}
+                            {renderNavIcon(
+                              SettingsSuggestRoundedIcon,
+                            )}
+                            {!isCollapsed && (
+                              <span>System Configs</span>
+                            )}
                           </SidebarNavLink>
                           <SidebarNavLink
                             to="/external-balances"
                             collapsed={isCollapsed}
-                            onClick={() => setMobileMenuOpen(false)}
+                            onClick={() =>
+                              setMobileMenuOpen(false)
+                            }
                           >
-                            {renderNavIcon(TrendingUpRoundedIcon)}
-                            {!isCollapsed && <span>External Balances</span>}
+                            {renderNavIcon(
+                              TrendingUpRoundedIcon,
+                            )}
+                            {!isCollapsed && (
+                              <span>External Balances</span>
+                            )}
                           </SidebarNavLink>
                           <SidebarNavLink
                             to="/messages"
                             collapsed={isCollapsed}
                             badge={messagesBadgeCount}
-                            onClick={() => setMobileMenuOpen(false)}
+                            onClick={() =>
+                              setMobileMenuOpen(false)
+                            }
                           >
-                            {renderNavIcon(MailOutlineRoundedIcon)}
-                            {!isCollapsed && <span>Messages</span>}
+                            {renderNavIcon(
+                              MailOutlineRoundedIcon,
+                            )}
+                            {!isCollapsed && (
+                              <span>Messages</span>
+                            )}
                           </SidebarNavLink>
                         </>
                       )}
@@ -980,9 +1198,15 @@ export default function Layout() {
               >
                 <RefreshIcon
                   sx={{ fontSize: 16 }}
-                  className={isRefreshing ? 'animate-spin text-primary' : ''}
+                  className={
+                    isRefreshing
+                      ? 'animate-spin text-primary'
+                      : ''
+                  }
                 />
-                <span className="hidden sm:inline">Refresh Data</span>
+                <span className="hidden sm:inline">
+                  Refresh Data
+                </span>
               </button>
             </div>
           </div>
@@ -997,21 +1221,33 @@ export default function Layout() {
               aria-label="Replay this page guide"
               title="Replay this page guide"
             >
-              <HelpOutlineRoundedIcon sx={{ fontSize: 16 }} />
-              <span className="hidden sm:inline">Page guide</span>
+              <HelpOutlineRoundedIcon
+                sx={{ fontSize: 16 }}
+              />
+              <span className="hidden sm:inline">
+                Page guide
+              </span>
             </button>
 
             {/* Notification Bell Trigger */}
             <button
               type="button"
-              onClick={() => setIsNotificationCenterOpen((current) => !current)}
+              onClick={() =>
+                setIsNotificationCenterOpen(
+                  (current) => !current,
+                )
+              }
               className="btn-secondary-round relative !overflow-visible items-center justify-center rounded-lg border border-border/80 bg-background text-foreground shadow-sm transition hover:bg-muted"
               aria-label="Open notification center"
             >
-              <EcorideNotificationsActiveIcon sx={{ fontSize: 16 }} />
+              <EcorideNotificationsActiveIcon
+                sx={{ fontSize: 16 }}
+              />
               {unifiedUnreadCount > 0 ? (
                 <span className="absolute -top-1.5 -right-1.5 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-teal-600 px-1 text-[10px] font-semibold leading-none text-white shadow-sm ring-2 ring-card pointer-events-none">
-                  {unifiedUnreadCount > 99 ? '99+' : unifiedUnreadCount}
+                  {unifiedUnreadCount > 99
+                    ? '99+'
+                    : unifiedUnreadCount}
                 </span>
               ) : null}
             </button>
@@ -1046,7 +1282,9 @@ export default function Layout() {
         {isNotificationCenterOpen ? (
           <div
             className="fixed inset-0 z-[1400] bg-black/20 backdrop-blur-[1px] lg:bg-transparent"
-            onClick={() => setIsNotificationCenterOpen(false)}
+            onClick={() =>
+              setIsNotificationCenterOpen(false)
+            }
           >
             <div
               className="absolute right-4 top-20 w-[min(92vw,24rem)]"
@@ -1055,7 +1293,9 @@ export default function Layout() {
               <NotificationCenterPanel
                 notifications={notifications}
                 unreadCount={unifiedUnreadCount}
-                onClose={() => setIsNotificationCenterOpen(false)}
+                onClose={() =>
+                  setIsNotificationCenterOpen(false)
+                }
                 onSelect={handleNotificationSelect}
                 onMarkAllRead={markAllNotificationsRead}
                 onClear={clearNotifications}
@@ -1070,7 +1310,10 @@ export default function Layout() {
           className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain p-4 lg:p-5"
         >
           <div className="min-w-0 max-w-full">
-            <div key={pageTransitionKey} className="admin-page-transition">
+            <div
+              key={pageTransitionKey}
+              className="admin-page-transition"
+            >
               <Outlet />
             </div>
           </div>
@@ -1108,7 +1351,9 @@ function NotificationCenterPanel({
           <p className="text-xs font-medium text-slate-900">
             Admin Notifications
           </p>
-          <p className="text-xs text-slate-500">{unreadCount} unread</p>
+          <p className="text-xs text-slate-500">
+            {unreadCount} unread
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -1161,7 +1406,9 @@ function NotificationCenterPanel({
                       {notification.title}
                     </p>
                     <p className="mt-1 text-xs text-slate-500">
-                      {formatNotificationTimestamp(notification.createdAt)}
+                      {formatNotificationTimestamp(
+                        notification.createdAt,
+                      )}
                     </p>
                   </div>
                   {!notification.isRead ? (
@@ -1190,18 +1437,24 @@ function isSidebarRouteActive(
   destination: string,
   end = false,
 ): boolean {
-  const destinationPathname = destination.split(/[?#]/, 1)[0] || '/';
+  const destinationPathname =
+    destination.split(/[?#]/, 1)[0] || '/';
   const normalizedPathname =
-    pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+    pathname.length > 1
+      ? pathname.replace(/\/+$/, '')
+      : pathname;
   const normalizedDestination =
     destinationPathname.length > 1
       ? destinationPathname.replace(/\/+$/, '')
       : destinationPathname;
 
-  if (end) return normalizedPathname === normalizedDestination;
+  if (end)
+    return normalizedPathname === normalizedDestination;
   return (
     normalizedPathname === normalizedDestination ||
-    normalizedPathname.startsWith(`${normalizedDestination}/`)
+    normalizedPathname.startsWith(
+      `${normalizedDestination}/`,
+    )
   );
 }
 
@@ -1224,7 +1477,8 @@ function SidebarNavLink({
 }) {
   const location = useLocation();
   const computedIsActive =
-    activeOverride ?? isSidebarRouteActive(location.pathname, to, end);
+    activeOverride ??
+    isSidebarRouteActive(location.pathname, to, end);
 
   return (
     <NavLink
@@ -1232,7 +1486,9 @@ function SidebarNavLink({
       end={end}
       onClick={onClick}
       aria-current={computedIsActive ? 'page' : false}
-      data-sidebar-active={computedIsActive ? 'true' : undefined}
+      data-sidebar-active={
+        computedIsActive ? 'true' : undefined
+      }
       className={`
         relative mx-3 flex items-center gap-3 rounded-md border px-4 py-2.5 text-xs transition-all
         ${collapsed ? 'justify-center px-2' : ''}

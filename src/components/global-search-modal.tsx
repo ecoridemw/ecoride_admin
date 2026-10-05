@@ -23,7 +23,10 @@ interface GlobalSearchModalProps {
   onClose: () => void;
 }
 
-export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
+export function GlobalSearchModal({
+  isOpen,
+  onClose,
+}: GlobalSearchModalProps) {
   const panelTitleId = useId();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
@@ -31,7 +34,10 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const searchItems = useMemo(() => getSearchItems(isCorporatePortal), []);
+  const searchItems = useMemo(
+    () => getSearchItems(isCorporatePortal),
+    [],
+  );
 
   const filteredResults = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
@@ -40,13 +46,21 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
     }
 
     return searchItems.filter((item) => {
-      const titleMatch = item.title.toLowerCase().includes(trimmed);
-      const descMatch = item.description.toLowerCase().includes(trimmed);
-      const pathMatch = item.path.toLowerCase().includes(trimmed);
+      const titleMatch = item.title
+        .toLowerCase()
+        .includes(trimmed);
+      const descMatch = item.description
+        .toLowerCase()
+        .includes(trimmed);
+      const pathMatch = item.path
+        .toLowerCase()
+        .includes(trimmed);
       const keywordMatch = item.keywords.some((kw) =>
         kw.toLowerCase().includes(trimmed),
       );
-      return titleMatch || descMatch || pathMatch || keywordMatch;
+      return (
+        titleMatch || descMatch || pathMatch || keywordMatch
+      );
     });
   }, [query, searchItems]);
 
@@ -64,7 +78,10 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
 
   useEffect(() => {
     const handleKeyDown = (e: globalThis.KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === 'k'
+      ) {
         e.preventDefault();
         if (isOpen) {
           onClose();
@@ -74,7 +91,8 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () =>
+      window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
   const handleSelectResult = (item: SearchItem) => {
@@ -85,12 +103,18 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
       currentPath === item.path ||
       window.location.pathname === item.path.split('?')[0]
     ) {
-      if (item.category === 'table' && item.targetElementId) {
+      if (
+        item.category === 'table' &&
+        item.targetElementId
+      ) {
         highlightAndScrollToTable(item.targetElementId);
       }
     } else {
       navigate(item.path);
-      if (item.category === 'table' && item.targetElementId) {
+      if (
+        item.category === 'table' &&
+        item.targetElementId
+      ) {
         setTimeout(() => {
           highlightAndScrollToTable(item.targetElementId!);
         }, 350);
@@ -98,7 +122,9 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
     }
   };
 
-  const handleInputKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+  const handleInputKeyDown = (
+    e: KeyboardEvent<HTMLInputElement>,
+  ) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setSelectedIndex((prev) =>
@@ -122,8 +148,13 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
 
   // Keep active index visible in view scroll
   useEffect(() => {
-    if (listRef.current && listRef.current.children[selectedIndex]) {
-      const activeEl = listRef.current.children[selectedIndex] as HTMLElement;
+    if (
+      listRef.current &&
+      listRef.current.children[selectedIndex]
+    ) {
+      const activeEl = listRef.current.children[
+        selectedIndex
+      ] as HTMLElement;
       activeEl.scrollIntoView({ block: 'nearest' });
     }
   }, [selectedIndex]);
@@ -136,7 +167,10 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
       onClose={onClose}
       size="md"
     >
-      <h2 id={panelTitleId + '-1'} className="sr-only">
+      <h2
+        id={panelTitleId + '-1'}
+        className="sr-only"
+      >
         Search pages and tables
       </h2>
       <div
@@ -161,13 +195,18 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
         </div>
 
         {/* Search Results List */}
-        <div ref={listRef} className="max-h-[60vh] overflow-y-auto p-3">
+        <div
+          ref={listRef}
+          className="max-h-[60vh] overflow-y-auto p-3"
+        >
           {filteredResults.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted-foreground space-y-1">
               <p className="font-semibold text-foreground">
                 No pages or tables found
               </p>
-              <p className="text-xs">No entries matching &quot;{query}&quot;</p>
+              <p className="text-xs">
+                No entries matching &quot;{query}&quot;
+              </p>
             </div>
           ) : (
             filteredResults.map((item, index) => {
@@ -176,7 +215,9 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                 <div
                   key={item.id}
                   onClick={() => handleSelectResult(item)}
-                  onMouseEnter={() => setSelectedIndex(index)}
+                  onMouseEnter={() =>
+                    setSelectedIndex(index)
+                  }
                   className={`group flex items-center justify-between gap-3 rounded-lg p-3 cursor-pointer transition-colors ${
                     isSelected
                       ? 'bg-primary/10 text-primary border'
@@ -196,9 +237,13 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                       }`}
                     >
                       {item.category === 'table' ? (
-                        <TableChartOutlinedIcon sx={{ fontSize: 20 }} />
+                        <TableChartOutlinedIcon
+                          sx={{ fontSize: 20 }}
+                        />
                       ) : (
-                        <InsertDriveFileOutlinedIcon sx={{ fontSize: 20 }} />
+                        <InsertDriveFileOutlinedIcon
+                          sx={{ fontSize: 20 }}
+                        />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -213,7 +258,9 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                               : 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300'
                           }`}
                         >
-                          {item.category === 'table' ? 'Table' : 'Page'}
+                          {item.category === 'table'
+                            ? 'Table'
+                            : 'Page'}
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground truncate mt-0.5">

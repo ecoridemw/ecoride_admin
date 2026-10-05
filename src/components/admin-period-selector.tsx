@@ -8,7 +8,10 @@ import {
   type AdminPeriodSelection,
 } from '../utils/admin-periods';
 
-const periods: Array<{ value: AdminPeriodPreset; label: string }> = [
+const periods: Array<{
+  value: AdminPeriodPreset;
+  label: string;
+}> = [
   { value: 'today', label: 'Today' },
   { value: 'week', label: 'This week' },
   { value: 'month', label: 'This month' },
@@ -23,16 +26,24 @@ export function useAdminPeriod(
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const update = () => {
-      if (document.visibilityState === 'visible') setNow(new Date());
+      if (document.visibilityState === 'visible')
+        setNow(new Date());
     };
     const timer = window.setInterval(update, 60_000);
     document.addEventListener('visibilitychange', update);
     return () => {
       window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', update);
+      document.removeEventListener(
+        'visibilitychange',
+        update,
+      );
     };
   }, []);
-  return { period, setPeriod, bounds: getAdminPeriodBounds(period, now) };
+  return {
+    period,
+    setPeriod,
+    bounds: getAdminPeriodBounds(period, now),
+  };
 }
 
 export function AdminPeriodSelector({
@@ -47,12 +58,18 @@ export function AdminPeriodSelector({
   const id = useId();
   const error = getAdminPeriodBounds(value).error;
   return (
-    <div className="space-y-2" role="group" aria-label={label}>
+    <div
+      className="space-y-2"
+      role="group"
+      aria-label={label}
+    >
       {/* <p className="text-xs font-medium text-muted-foreground">{label} · Malawi time</p> */}
       <ClickableSelectorTab
         items={periods}
         activeValue={value.preset}
-        onChange={(preset) => onChange({ ...value, preset })}
+        onChange={(preset) =>
+          onChange({ ...value, preset })
+        }
         ariaLabel={`${label} period`}
       />
       {value.preset === 'custom' && (
@@ -62,7 +79,9 @@ export function AdminPeriodSelector({
             label="From"
             value={value.from}
             max={value.to || undefined}
-            onChange={(from) => onChange({ ...value, from })}
+            onChange={(from) =>
+              onChange({ ...value, from })
+            }
           />
           <DateInputField
             id={`${id}-to`}
@@ -74,7 +93,10 @@ export function AdminPeriodSelector({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-xs text-red-700 dark:text-red-400">
+        <p
+          role="alert"
+          className="text-xs text-red-700 dark:text-red-400"
+        >
           {error}
         </p>
       )}

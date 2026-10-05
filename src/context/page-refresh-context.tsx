@@ -15,9 +15,14 @@ interface PageRefreshContextValue {
   ) => () => void;
 }
 
-const PageRefreshContext = createContext<PageRefreshContextValue | null>(null);
+const PageRefreshContext =
+  createContext<PageRefreshContextValue | null>(null);
 
-export function PageRefreshProvider({ children }: { children: ReactNode }) {
+export function PageRefreshProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
   const queryClient = useQueryClient();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [customHandler, setCustomHandler] = useState<
@@ -42,7 +47,9 @@ export function PageRefreshProvider({ children }: { children: ReactNode }) {
         await customHandler();
       } else {
         // Refetch active queries on the current page
-        await queryClient.refetchQueries({ type: 'active' });
+        await queryClient.refetchQueries({
+          type: 'active',
+        });
       }
     } catch (err) {
       console.warn('Page refresh error:', err);
@@ -57,7 +64,11 @@ export function PageRefreshProvider({ children }: { children: ReactNode }) {
 
   return (
     <PageRefreshContext.Provider
-      value={{ isRefreshing, refreshPageData, registerPageRefreshHandler }}
+      value={{
+        isRefreshing,
+        refreshPageData,
+        registerPageRefreshHandler,
+      }}
     >
       {children}
     </PageRefreshContext.Provider>
@@ -67,7 +78,9 @@ export function PageRefreshProvider({ children }: { children: ReactNode }) {
 export function usePageRefresh() {
   const context = useContext(PageRefreshContext);
   if (!context) {
-    throw new Error('usePageRefresh must be used within a PageRefreshProvider');
+    throw new Error(
+      'usePageRefresh must be used within a PageRefreshProvider',
+    );
   }
   return context;
 }

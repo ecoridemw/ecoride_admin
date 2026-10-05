@@ -2,9 +2,16 @@ import { PhoneInputControl } from '@/components/phone-input-control';
 import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { GoogleMapsLimitsSettings } from './google-maps-limits-settings';
-import { InputControl, TextAreaControl } from '../../components/form-controls';
+import {
+  InputControl,
+  TextAreaControl,
+} from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   ConfigChangelogEntry,
   ConfirmSystemChangesRequest,
@@ -67,24 +74,29 @@ type ChangelogTarget =
   | { type: 'pricing'; id: string; title: string };
 type ConfigCategory = 'all' | string;
 
-type LocalPendingPricingChange = PendingPricingRuleChange & {
-  localKey: string;
-};
+type LocalPendingPricingChange =
+  PendingPricingRuleChange & {
+    localKey: string;
+  };
 
 const RIDE_TYPE_LABELS: Record<string, string> = {
   ecoride_fast: 'Ecoride Fast',
   ecoride_luxury: 'Ecoride Luxury',
 };
 
-const pricingRideTypeOptions = Object.entries(RIDE_TYPE_LABELS).map(
-  ([value, label]) => ({ value, label }),
-);
+const pricingRideTypeOptions = Object.entries(
+  RIDE_TYPE_LABELS,
+).map(([value, label]) => ({ value, label }));
 
 function requiresSuperAdminConfig(
   key: string,
   category?: string | null,
 ): boolean {
-  return category === 'Disbursements' || key.startsWith('DriverAutoRating:') || key === 'Safety:DistressPhoneNumber';
+  return (
+    category === 'Disbursements' ||
+    key.startsWith('DriverAutoRating:') ||
+    key === 'Safety:DistressPhoneNumber'
+  );
 }
 
 function validateConfigValue(
@@ -100,21 +112,49 @@ function validateConfigValue(
   }
   if (configKey === 'NotifyPrimaryAdminOperations') {
     if (!value.trim()) return null;
-    const addresses = value.split(',').map((address) => address.trim());
-    if (addresses.length > 20) return 'Enter at most 20 email addresses.';
-    if (addresses.some((address) => address.length > 254 || !/^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$/.test(address))) {
+    const addresses = value
+      .split(',')
+      .map((address) => address.trim());
+    if (addresses.length > 20)
+      return 'Enter at most 20 email addresses.';
+    if (
+      addresses.some(
+        (address) =>
+          address.length > 254 ||
+          !/^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$/.test(
+            address,
+          ),
+      )
+    ) {
       return 'Enter valid email addresses separated by commas, without display names or empty entries.';
     }
     return null;
   }
-  if (configKey === 'DriverPresence:OnlinePresenceType' && !['Persist', 'Normal', 'Strict'].includes(value)) {
+  if (
+    configKey === 'DriverPresence:OnlinePresenceType' &&
+    !['Persist', 'Normal', 'Strict'].includes(value)
+  ) {
     return 'Choose Persist, Normal or Strict.';
   }
-  if (['Dispatch:FirstRoundMinutes', 'Dispatch:RetryRoundMinutes', 'Dispatch:MaxRedispatches'].includes(configKey)) {
+  if (
+    [
+      'Dispatch:FirstRoundMinutes',
+      'Dispatch:RetryRoundMinutes',
+      'Dispatch:MaxRedispatches',
+    ].includes(configKey)
+  ) {
     const number = Number(value);
-    const retryCount = configKey === 'Dispatch:MaxRedispatches';
-    if (!/^\d+$/.test(value.trim()) || !Number.isInteger(number) || number < (retryCount ? 0 : 1) || number > (retryCount ? 3 : 20)) {
-      return retryCount ? 'Choose 0 to 3 redispatches.' : 'Choose a whole number of minutes from 1 to 20.';
+    const retryCount =
+      configKey === 'Dispatch:MaxRedispatches';
+    if (
+      !/^\d+$/.test(value.trim()) ||
+      !Number.isInteger(number) ||
+      number < (retryCount ? 0 : 1) ||
+      number > (retryCount ? 3 : 20)
+    ) {
+      return retryCount
+        ? 'Choose 0 to 3 redispatches.'
+        : 'Choose a whole number of minutes from 1 to 20.';
     }
   }
   if (configKey === 'DriverPresence:OnlineDurationHours') {
@@ -143,7 +183,11 @@ function validateConfigValue(
     return 'Enter a valid support email address.';
   }
 
-  if (dataType === 'bool' && value !== 'true' && value !== 'false') {
+  if (
+    dataType === 'bool' &&
+    value !== 'true' &&
+    value !== 'false'
+  ) {
     return 'Boolean values must be either true or false.';
   }
 
@@ -182,7 +226,10 @@ function ConfigValueInput({
         value={value}
         onChange={onChange}
         options={[
-          { value: "Africa's Talking", label: "Africa's Talking" },
+          {
+            value: "Africa's Talking",
+            label: "Africa's Talking",
+          },
           { value: 'Twilio', label: 'Twilio' },
         ]}
       />
@@ -204,10 +251,12 @@ function ConfigValueInput({
         ariaLabel="Online Presence Type"
         value={value}
         onChange={onChange}
-        options={['Persist', 'Normal', 'Strict'].map((mode) => ({
-          value: mode,
-          label: mode,
-        }))}
+        options={['Persist', 'Normal', 'Strict'].map(
+          (mode) => ({
+            value: mode,
+            label: mode,
+          }),
+        )}
       />
     );
   }
@@ -222,7 +271,10 @@ function ConfigValueInput({
     );
   }
 
-  if (configKey === 'Disbursements:Cadence' || configKey === 'DriverAutoRating:Cadence') {
+  if (
+    configKey === 'Disbursements:Cadence' ||
+    configKey === 'DriverAutoRating:Cadence'
+  ) {
     return (
       <DataSelector
         ariaLabel="Configuration value"
@@ -237,7 +289,10 @@ function ConfigValueInput({
     );
   }
 
-  if (configKey === 'Disbursements:WeeklyRunDay' || configKey === 'DriverAutoRating:WeeklyRunDay') {
+  if (
+    configKey === 'Disbursements:WeeklyRunDay' ||
+    configKey === 'DriverAutoRating:WeeklyRunDay'
+  ) {
     return (
       <DataSelector
         ariaLabel="Configuration value"
@@ -259,7 +314,10 @@ function ConfigValueInput({
     );
   }
 
-  if (configKey === 'Disbursements:RunLocalTime' || configKey === 'DriverAutoRating:RunLocalTime') {
+  if (
+    configKey === 'Disbursements:RunLocalTime' ||
+    configKey === 'DriverAutoRating:RunLocalTime'
+  ) {
     return (
       <DateInputField
         label="Configuration value"
@@ -292,10 +350,26 @@ function ConfigValueInput({
         aria-label="Configuration value"
         type="number"
         step="1"
-        min={configKey === 'Dispatch:MaxRedispatches' ? 0 :
-          ['Dispatch:FirstRoundMinutes', 'Dispatch:RetryRoundMinutes'].includes(configKey) ? 1 : undefined}
-        max={configKey === 'Dispatch:MaxRedispatches' ? 3 :
-          ['Dispatch:FirstRoundMinutes', 'Dispatch:RetryRoundMinutes'].includes(configKey) ? 20 : undefined}
+        min={
+          configKey === 'Dispatch:MaxRedispatches'
+            ? 0
+            : [
+                  'Dispatch:FirstRoundMinutes',
+                  'Dispatch:RetryRoundMinutes',
+                ].includes(configKey)
+              ? 1
+              : undefined
+        }
+        max={
+          configKey === 'Dispatch:MaxRedispatches'
+            ? 3
+            : [
+                  'Dispatch:FirstRoundMinutes',
+                  'Dispatch:RetryRoundMinutes',
+                ].includes(configKey)
+              ? 20
+              : undefined
+        }
         className="input-corporate"
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -330,7 +404,9 @@ function ConfigValueInput({
   );
 }
 
-function pendingBadge(operation: 'create' | 'update' | 'delete') {
+function pendingBadge(
+  operation: 'create' | 'update' | 'delete',
+) {
   if (operation === 'create') return 'badge-blue';
   if (operation === 'delete') return 'badge-red';
   return 'badge-gray';
@@ -365,16 +441,23 @@ export default function SystemConfigsPage() {
   const configKeyMenu = useDropdownMenu();
   const configCategoryMenu = useDropdownMenu();
 
-  const [activeTab, setActiveTab] = useState<TabType>('configs');
-  const [selectedConfigCategory, setSelectedConfigCategory] =
-    useState<ConfigCategory>('all');
-  const [configSearchInput, setConfigSearchInput] = useState('');
-  const [sendEmailNotification, setSendEmailNotification] = useState(false);
+  const [activeTab, setActiveTab] =
+    useState<TabType>('configs');
+  const [
+    selectedConfigCategory,
+    setSelectedConfigCategory,
+  ] = useState<ConfigCategory>('all');
+  const [configSearchInput, setConfigSearchInput] =
+    useState('');
+  const [sendEmailNotification, setSendEmailNotification] =
+    useState(false);
 
-  const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
+  const [isConfigModalOpen, setIsConfigModalOpen] =
+    useState(false);
   const [editingConfig, setEditingConfig] =
     useState<SystemConfiguration | null>(null);
-  const [configFormError, setConfigFormError] = useState('');
+  const [configFormError, setConfigFormError] =
+    useState('');
   const [configForm, setConfigForm] =
     useState<CreateUpdateSystemConfigurationDto>({
       key: '',
@@ -384,87 +467,126 @@ export default function SystemConfigsPage() {
       isActive: true,
     });
 
-  const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
-  const [editingRule, setEditingRule] = useState<PricingRule | null>(null);
-  const [pricingForm, setPricingForm] = useState<CreateUpdatePricingRuleDto>({
-    rideType: 'ecoride_fast',
-    baseFare: 1500,
-    perKmRate: 750,
-    perMinuteRate: 150,
-    minimumFare: 3500,
-    surgeMultiplier: 1.0,
-    luxuryMarkupPercent: 65,
-    isActive: true,
-    effectiveFrom: null,
-    effectiveUntil: null,
-  });
+  const [isPricingModalOpen, setIsPricingModalOpen] =
+    useState(false);
+  const [editingRule, setEditingRule] =
+    useState<PricingRule | null>(null);
+  const [pricingForm, setPricingForm] =
+    useState<CreateUpdatePricingRuleDto>({
+      rideType: 'ecoride_fast',
+      baseFare: 1500,
+      perKmRate: 750,
+      perMinuteRate: 150,
+      minimumFare: 3500,
+      surgeMultiplier: 1.0,
+      luxuryMarkupPercent: 65,
+      isActive: true,
+      effectiveFrom: null,
+      effectiveUntil: null,
+    });
 
-  const [pendingConfigChanges, setPendingConfigChanges] = useState<
-    PendingSystemConfigurationChange[]
-  >([]);
-  const [pendingPricingChanges, setPendingPricingChanges] = useState<
-    LocalPendingPricingChange[]
-  >([]);
+  const [pendingConfigChanges, setPendingConfigChanges] =
+    useState<PendingSystemConfigurationChange[]>([]);
+  const [pendingPricingChanges, setPendingPricingChanges] =
+    useState<LocalPendingPricingChange[]>([]);
 
   const [changelogTarget, setChangelogTarget] =
     useState<ChangelogTarget | null>(null);
 
-  const { data: configs = [], isLoading: configsLoading } = useQuery({
-    queryKey: adminQueryKeys.configs.system,
-    queryFn: getSystemConfigurations,
-  });
+  const { data: configs = [], isLoading: configsLoading } =
+    useQuery({
+      queryKey: adminQueryKeys.configs.system,
+      queryFn: getSystemConfigurations,
+    });
 
-  const { data: pricingRules = [], isLoading: pricingLoading } = useQuery({
+  const {
+    data: pricingRules = [],
+    isLoading: pricingLoading,
+  } = useQuery({
     queryKey: adminQueryKeys.configs.pricing,
     queryFn: getPricingRules,
   });
 
-  const { data: configCatalogue = [], isLoading: configCatalogueLoading } =
-    useQuery({
-      queryKey: adminQueryKeys.configs.catalogue,
-      queryFn: getConfigCatalogue,
-    });
+  const {
+    data: configCatalogue = [],
+    isLoading: configCatalogueLoading,
+  } = useQuery({
+    queryKey: adminQueryKeys.configs.catalogue,
+    queryFn: getConfigCatalogue,
+  });
 
-  const { data: paymentProviders = [], isLoading: paymentProvidersLoading } =
-    useQuery({
-      queryKey: adminQueryKeys.configs.paymentProviders,
-      queryFn: getPaymentProviders,
-    });
+  const {
+    data: paymentProviders = [],
+    isLoading: paymentProvidersLoading,
+  } = useQuery({
+    queryKey: adminQueryKeys.configs.paymentProviders,
+    queryFn: getPaymentProviders,
+  });
 
-  const { data: configChangelog = [], isLoading: configChangelogLoading } =
-    useQuery({
-      queryKey: adminQueryKeys.configs.systemChangelog(
-        changelogTarget?.type === 'config' ? changelogTarget.key : null,
+  const {
+    data: configChangelog = [],
+    isLoading: configChangelogLoading,
+  } = useQuery({
+    queryKey: adminQueryKeys.configs.systemChangelog(
+      changelogTarget?.type === 'config'
+        ? changelogTarget.key
+        : null,
+    ),
+    queryFn: () =>
+      getSystemConfigurationChangelog(
+        (changelogTarget as { type: 'config'; key: string })
+          .key,
       ),
-      queryFn: () =>
-        getSystemConfigurationChangelog(
-          (changelogTarget as { type: 'config'; key: string }).key,
-        ),
-      enabled: !!changelogTarget && changelogTarget.type === 'config',
-    });
+    enabled:
+      !!changelogTarget &&
+      changelogTarget.type === 'config',
+  });
 
-  const { data: pricingChangelog = [], isLoading: pricingChangelogLoading } =
-    useQuery({
-      queryKey: adminQueryKeys.configs.pricingChangelog(
-        changelogTarget?.type === 'pricing' ? changelogTarget.id : null,
+  const {
+    data: pricingChangelog = [],
+    isLoading: pricingChangelogLoading,
+  } = useQuery({
+    queryKey: adminQueryKeys.configs.pricingChangelog(
+      changelogTarget?.type === 'pricing'
+        ? changelogTarget.id
+        : null,
+    ),
+    queryFn: () =>
+      getPricingRuleChangelog(
+        (changelogTarget as { type: 'pricing'; id: string })
+          .id,
       ),
-      queryFn: () =>
-        getPricingRuleChangelog(
-          (changelogTarget as { type: 'pricing'; id: string }).id,
-        ),
-      enabled: !!changelogTarget && changelogTarget.type === 'pricing',
-    });
+    enabled:
+      !!changelogTarget &&
+      changelogTarget.type === 'pricing',
+  });
 
   const tabs: ScrollableTabNavItem<TabType>[] = [
-    { value: 'configs', label: 'General Settings', count: configs.length },
-    { value: 'pricing', label: 'Pricing Rules', count: pricingRules.length },
-    { value: 'corporate_billing', label: 'Corporate Billing', count: 1 },
+    {
+      value: 'configs',
+      label: 'General Settings',
+      count: configs.length,
+    },
+    {
+      value: 'pricing',
+      label: 'Pricing Rules',
+      count: pricingRules.length,
+    },
+    {
+      value: 'corporate_billing',
+      label: 'Corporate Billing',
+      count: 1,
+    },
     {
       value: 'mobile_money',
       label: 'Mobile Money Settings',
       count: paymentProviders.length,
     },
-    { value: 'app_version', label: 'Driver App Version Policy', count: 1 },
+    {
+      value: 'app_version',
+      label: 'Driver App Version Policy',
+      count: 1,
+    },
     { value: 'maps_limits', label: 'Maps Limits + Policy' },
   ];
 
@@ -483,7 +605,11 @@ export default function SystemConfigsPage() {
     .filter((entry) => !configuredKeys.has(entry.key))
     .filter(
       (entry) =>
-        isSuperAdmin || !requiresSuperAdminConfig(entry.key, entry.category),
+        isSuperAdmin ||
+        !requiresSuperAdminConfig(
+          entry.key,
+          entry.category,
+        ),
     )
     .map((entry) => ({
       value: entry.key,
@@ -492,7 +618,9 @@ export default function SystemConfigsPage() {
     }));
 
   const selectedCatalogueEntry =
-    configCatalogue.find((entry) => entry.key === configForm.key) ?? null;
+    configCatalogue.find(
+      (entry) => entry.key === configForm.key,
+    ) ?? null;
 
   const confirmChangesMutation = useMutation({
     mutationFn: (payload: ConfirmSystemChangesRequest) =>
@@ -504,7 +632,9 @@ export default function SystemConfigsPage() {
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.configs.pricing,
       });
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.summary });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.shell.summary,
+      });
       setPendingConfigChanges([]);
       setPendingPricingChanges([]);
       setSendEmailNotification(false);
@@ -512,8 +642,13 @@ export default function SystemConfigsPage() {
   });
 
   const toggleProviderMutation = useMutation({
-    mutationFn: ({ code, isActive }: { code: string; isActive: boolean }) =>
-      setPaymentProviderActive(code, isActive),
+    mutationFn: ({
+      code,
+      isActive,
+    }: {
+      code: string;
+      isActive: boolean;
+    }) => setPaymentProviderActive(code, isActive),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.configs.paymentProviders,
@@ -576,7 +711,9 @@ export default function SystemConfigsPage() {
     setConfigFormError('');
 
     if (!configForm.key.trim()) {
-      setConfigFormError('Select a configuration key before staging.');
+      setConfigFormError(
+        'Select a configuration key before staging.',
+      );
       return;
     }
 
@@ -609,7 +746,8 @@ export default function SystemConfigsPage() {
   const handleSubmitPricing = (e: React.FormEvent) => {
     e.preventDefault();
 
-    const localKey = editingRule?.id ?? `create:${Date.now()}`;
+    const localKey =
+      editingRule?.id ?? `create:${Date.now()}`;
     upsertPendingPricingChange({
       localKey,
       operation: editingRule ? 'update' : 'create',
@@ -631,7 +769,9 @@ export default function SystemConfigsPage() {
     resetPricingForm();
   };
 
-  const handleStageConfigDelete = (config: SystemConfiguration) => {
+  const handleStageConfigDelete = (
+    config: SystemConfiguration,
+  ) => {
     upsertPendingConfigChange({
       operation: 'delete',
       key: config.key,
@@ -668,11 +808,13 @@ export default function SystemConfigsPage() {
 
     const payload: ConfirmSystemChangesRequest = {
       configChanges: pendingConfigChanges,
-      pricingRuleChanges: pendingPricingChanges.map((change) => {
-        const { localKey, ...rest } = change;
-        void localKey;
-        return rest as PendingPricingRuleChange;
-      }),
+      pricingRuleChanges: pendingPricingChanges.map(
+        (change) => {
+          const { localKey, ...rest } = change;
+          void localKey;
+          return rest as PendingPricingRuleChange;
+        },
+      ),
       sendEmailNotification,
     };
 
@@ -690,7 +832,8 @@ export default function SystemConfigsPage() {
         c.key,
         {
           ...c,
-          pendingOperation: null as null | 'create' | 'update' | 'delete',
+          pendingOperation: null as
+            null | 'create' | 'update' | 'delete',
         },
       ]),
     );
@@ -716,12 +859,16 @@ export default function SystemConfigsPage() {
       if (!current) continue;
 
       if (pending.operation === 'delete') {
-        byKey.set(pending.key, { ...current, pendingOperation: 'delete' });
+        byKey.set(pending.key, {
+          ...current,
+          pendingOperation: 'delete',
+        });
       } else {
         byKey.set(pending.key, {
           ...current,
           value: pending.value ?? current.value,
-          description: pending.description ?? current.description,
+          description:
+            pending.description ?? current.description,
           dataType: pending.dataType ?? current.dataType,
           isActive: pending.isActive ?? current.isActive,
           pendingOperation: 'update',
@@ -735,7 +882,10 @@ export default function SystemConfigsPage() {
   }, [configs, pendingConfigChanges]);
 
   const catalogueByKey = useMemo(
-    () => new Map(configCatalogue.map((entry) => [entry.key, entry])),
+    () =>
+      new Map(
+        configCatalogue.map((entry) => [entry.key, entry]),
+      ),
     [configCatalogue],
   );
 
@@ -743,7 +893,9 @@ export default function SystemConfigsPage() {
     const counts = new Map<string, number>();
     for (const config of displayConfigs) {
       const category =
-        config.category ?? catalogueByKey.get(config.key)?.category ?? 'Other';
+        config.category ??
+        catalogueByKey.get(config.key)?.category ??
+        'Other';
       counts.set(category, (counts.get(category) ?? 0) + 1);
     }
 
@@ -760,7 +912,8 @@ export default function SystemConfigsPage() {
     {
       value: 'all',
       label: `All categories (${displayConfigs.length})`,
-      description: 'Show every persisted system configuration.',
+      description:
+        'Show every persisted system configuration.',
     },
     ...configCategories.map(({ category, count }) => ({
       value: category,
@@ -778,11 +931,16 @@ export default function SystemConfigsPage() {
       : `${selectedConfigCategory} (${configCategories.find(({ category }) => category === selectedConfigCategory)?.count ?? 0})`;
 
   const filteredDisplayConfigs = useMemo(() => {
-    const normalizedSearch = configSearchInput.trim().toLowerCase();
+    const normalizedSearch = configSearchInput
+      .trim()
+      .toLowerCase();
 
     return displayConfigs.filter((config) => {
       const catalogueEntry = catalogueByKey.get(config.key);
-      const category = config.category ?? catalogueEntry?.category ?? 'Other';
+      const category =
+        config.category ??
+        catalogueEntry?.category ??
+        'Other';
 
       if (
         selectedConfigCategory !== 'all' &&
@@ -802,15 +960,26 @@ export default function SystemConfigsPage() {
       const configLabel = config.label ?? '';
       const catalogueLabel = catalogueEntry?.label ?? '';
       const configDesc = config.description ?? '';
-      const catalogueDesc = catalogueEntry?.description ?? '';
+      const catalogueDesc =
+        catalogueEntry?.description ?? '';
 
       return (
         rawKey.toLowerCase().includes(normalizedSearch) ||
-        configLabel.toLowerCase().includes(normalizedSearch) ||
-        catalogueLabel.toLowerCase().includes(normalizedSearch) ||
-        formattedName.toLowerCase().includes(normalizedSearch) ||
-        configDesc.toLowerCase().includes(normalizedSearch) ||
-        catalogueDesc.toLowerCase().includes(normalizedSearch)
+        configLabel
+          .toLowerCase()
+          .includes(normalizedSearch) ||
+        catalogueLabel
+          .toLowerCase()
+          .includes(normalizedSearch) ||
+        formattedName
+          .toLowerCase()
+          .includes(normalizedSearch) ||
+        configDesc
+          .toLowerCase()
+          .includes(normalizedSearch) ||
+        catalogueDesc
+          .toLowerCase()
+          .includes(normalizedSearch)
       );
     });
   }, [
@@ -826,7 +995,8 @@ export default function SystemConfigsPage() {
         r.id,
         {
           ...r,
-          pendingOperation: null as null | 'create' | 'update' | 'delete',
+          pendingOperation: null as
+            null | 'create' | 'update' | 'delete',
         },
       ]),
     );
@@ -843,7 +1013,9 @@ export default function SystemConfigsPage() {
           surgeMultiplier: pending.surgeMultiplier,
           luxuryMarkupPercent: pending.luxuryMarkupPercent,
           isActive: pending.isActive,
-          effectiveFrom: pending.effectiveFrom ?? new Date().toISOString(),
+          effectiveFrom:
+            pending.effectiveFrom ??
+            new Date().toISOString(),
           effectiveUntil: pending.effectiveUntil ?? null,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
@@ -856,7 +1028,10 @@ export default function SystemConfigsPage() {
       if (!existing) continue;
 
       if (pending.operation === 'delete') {
-        byId.set(pending.localKey, { ...existing, pendingOperation: 'delete' });
+        byId.set(pending.localKey, {
+          ...existing,
+          pendingOperation: 'delete',
+        });
       } else {
         byId.set(pending.localKey, {
           ...existing,
@@ -868,8 +1043,11 @@ export default function SystemConfigsPage() {
           surgeMultiplier: pending.surgeMultiplier,
           luxuryMarkupPercent: pending.luxuryMarkupPercent,
           isActive: pending.isActive,
-          effectiveFrom: pending.effectiveFrom ?? existing.effectiveFrom,
-          effectiveUntil: pending.effectiveUntil ?? existing.effectiveUntil,
+          effectiveFrom:
+            pending.effectiveFrom ?? existing.effectiveFrom,
+          effectiveUntil:
+            pending.effectiveUntil ??
+            existing.effectiveUntil,
           pendingOperation: 'update',
         });
       }
@@ -879,9 +1057,12 @@ export default function SystemConfigsPage() {
   }, [pricingRules, pendingPricingChanges]);
 
   const pendingTotal =
-    pendingConfigChanges.length + pendingPricingChanges.length;
+    pendingConfigChanges.length +
+    pendingPricingChanges.length;
   const changelogEntries =
-    changelogTarget?.type === 'config' ? configChangelog : pricingChangelog;
+    changelogTarget?.type === 'config'
+      ? configChangelog
+      : pricingChangelog;
   const changelogLoading =
     changelogTarget?.type === 'config'
       ? configChangelogLoading
@@ -917,17 +1098,28 @@ export default function SystemConfigsPage() {
         </div>
       ) : null}
 
-      {confirmChangesMutation.isSuccess && confirmChangesMutation.data ? (
+      {confirmChangesMutation.isSuccess &&
+      confirmChangesMutation.data ? (
         <div className="mb-3 rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-800">
-          Applied {confirmChangesMutation.data.appliedSummaries.length} staged
-          change
-          {confirmChangesMutation.data.appliedSummaries.length === 1 ? '' : 's'}
+          Applied{' '}
+          {
+            confirmChangesMutation.data.appliedSummaries
+              .length
+          }{' '}
+          staged change
+          {confirmChangesMutation.data.appliedSummaries
+            .length === 1
+            ? ''
+            : 's'}
           .
-          {confirmChangesMutation.data.adminHubNotificationSent
+          {confirmChangesMutation.data
+            .adminHubNotificationSent
             ? ' Admin notification sent.'
             : ' Admin notification could not be sent.'}
-          {confirmChangesMutation.data.emailNotificationRequested
-            ? confirmChangesMutation.data.emailNotificationSent
+          {confirmChangesMutation.data
+            .emailNotificationRequested
+            ? confirmChangesMutation.data
+                .emailNotificationSent
               ? ` Email sent to ${confirmChangesMutation.data.emailRecipients.length} recipient${confirmChangesMutation.data.emailRecipients.length === 1 ? '' : 's'}.`
               : ' Email was requested but not sent.'
             : ' Email not requested.'}
@@ -936,13 +1128,19 @@ export default function SystemConfigsPage() {
 
       {confirmChangesMutation.data?.conflictCount ? (
         <div className="mb-3 rounded-md border border-orange-200 bg-orange-50 px-3 py-2 text-xs text-orange-700">
-          {confirmChangesMutation.data.conflicts.join(' | ')}
+          {confirmChangesMutation.data.conflicts.join(
+            ' | ',
+          )}
         </div>
       ) : null}
 
-      {activeTab === 'maps_limits' && <GoogleMapsLimitsSettings />}
+      {activeTab === 'maps_limits' && (
+        <GoogleMapsLimitsSettings />
+      )}
 
-      {activeTab === 'corporate_billing' && <CorporateBillingSettings />}
+      {activeTab === 'corporate_billing' && (
+        <CorporateBillingSettings />
+      )}
 
       {activeTab === 'configs' && (
         <div>
@@ -967,7 +1165,9 @@ export default function SystemConfigsPage() {
                   type="text"
                   placeholder="Search config names or descriptions..."
                   value={configSearchInput}
-                  onChange={(event) => setConfigSearchInput(event.target.value)}
+                  onChange={(event) =>
+                    setConfigSearchInput(event.target.value)
+                  }
                   className="input-corporate rounded-full pr-8"
                   style={{ paddingLeft: '2.6rem' }}
                   aria-label="Search configurations by name or description"
@@ -984,7 +1184,9 @@ export default function SystemConfigsPage() {
                     title="Clear search"
                     aria-label="Clear search"
                   >
-                    <EcorideCloseIcon sx={{ fontSize: 16 }} />
+                    <EcorideCloseIcon
+                      sx={{ fontSize: 16 }}
+                    />
                   </button>
                 ) : null}
               </div>
@@ -1008,7 +1210,8 @@ export default function SystemConfigsPage() {
                 type="button"
                 onClick={confirmPendingChanges}
                 disabled={
-                  pendingTotal === 0 || confirmChangesMutation.isPending
+                  pendingTotal === 0 ||
+                  confirmChangesMutation.isPending
                 }
                 className="btn-green disabled:opacity-50"
               >
@@ -1019,12 +1222,17 @@ export default function SystemConfigsPage() {
             </div>
           </div>
 
-          {configSearchInput.trim() && filteredDisplayConfigs.length > 0 ? (
+          {configSearchInput.trim() &&
+          filteredDisplayConfigs.length > 0 ? (
             <div className="mb-3 flex items-center gap-2 text-xs text-muted-foreground">
               <span>
-                Showing {filteredDisplayConfigs.length} configuration
-                {filteredDisplayConfigs.length === 1 ? '' : 's'} matching
-                &ldquo;{configSearchInput.trim()}&rdquo;
+                Showing {filteredDisplayConfigs.length}{' '}
+                configuration
+                {filteredDisplayConfigs.length === 1
+                  ? ''
+                  : 's'}{' '}
+                matching &ldquo;{configSearchInput.trim()}
+                &rdquo;
                 {selectedConfigCategory !== 'all'
                   ? ` in ${selectedConfigCategory}`
                   : ''}
@@ -1109,103 +1317,130 @@ export default function SystemConfigsPage() {
           ) : (
             // ResponsiveDataSurface is a custom component that takes care of rendering a table on desktop and a card layout on mobile. It accepts two props: 'mobile' and 'desktop', which are the respective JSX elements to render for each view.
             <ResponsiveDataSurface
-              mobile={filteredDisplayConfigs.map((config) => {
-                const catalogueEntry = catalogueByKey.get(config.key);
-                return (
-                  <div key={config.id} className="admin-mobile-data-card">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p
-                          className="truncate text-sm font-semibold text-foreground"
-                          title={config.key}
-                        >
-                          {formatConfigName(
-                            config.label || catalogueEntry?.label || config.key,
-                          )}
-                        </p>
-                        <p className="mt-1 break-words text-2xl md:text-xs lg:text-xs xl-text-xs sm:text-xs font-semibold text-muted-foreground">
-                          <ConfigValue value={config.value} />
-                        </p>
-                        {!config.isActive && config.effectiveValue ? (
-                          <p className="mt-1 text-xs font-medium text-blue-700">
-                            Effective fallback:{' '}
-                            <ConfigValue value={config.effectiveValue} />
-                          </p>
-                        ) : null}
-                      </div>
-                      <div className="flex flex-col items-end gap-1">
-                        <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-xs ${config.isActive ? 'badge-green' : 'badge-yellow'}`}
-                        >
-                          {config.isActive
-                            ? 'Database Override'
-                            : `${config.effectiveSource ?? 'Environment'} Fallback`}
-                        </span>
-                        {config.pendingOperation ? (
-                          <span
-                            className={`inline-flex rounded-full px-2 py-0.5 text-xs ${pendingBadge(config.pendingOperation)}`}
+              mobile={filteredDisplayConfigs.map(
+                (config) => {
+                  const catalogueEntry = catalogueByKey.get(
+                    config.key,
+                  );
+                  return (
+                    <div
+                      key={config.id}
+                      className="admin-mobile-data-card"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p
+                            className="truncate text-sm font-semibold text-foreground"
+                            title={config.key}
                           >
-                            Pending {config.pendingOperation}
+                            {formatConfigName(
+                              config.label ||
+                                catalogueEntry?.label ||
+                                config.key,
+                            )}
+                          </p>
+                          <p className="mt-1 break-words text-2xl md:text-xs lg:text-xs xl-text-xs sm:text-xs font-semibold text-muted-foreground">
+                            <ConfigValue
+                              value={config.value}
+                            />
+                          </p>
+                          {!config.isActive &&
+                          config.effectiveValue ? (
+                            <p className="mt-1 text-xs font-medium text-blue-700">
+                              Effective fallback:{' '}
+                              <ConfigValue
+                                value={
+                                  config.effectiveValue
+                                }
+                              />
+                            </p>
+                          ) : null}
+                        </div>
+                        <div className="flex flex-col items-end gap-1">
+                          <span
+                            className={`inline-flex rounded-full px-2 py-0.5 text-xs ${config.isActive ? 'badge-green' : 'badge-yellow'}`}
+                          >
+                            {config.isActive
+                              ? 'Database Override'
+                              : `${config.effectiveSource ?? 'Environment'} Fallback`}
                           </span>
-                        ) : null}
+                          {config.pendingOperation ? (
+                            <span
+                              className={`inline-flex rounded-full px-2 py-0.5 text-xs ${pendingBadge(config.pendingOperation)}`}
+                            >
+                              Pending{' '}
+                              {config.pendingOperation}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      {config.description ? (
+                        <p className="mt-3 text-xs text-muted-foreground">
+                          {config.description}
+                        </p>
+                      ) : null}
+
+                      <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
+                        <RowActionsMenu
+                          items={[
+                            {
+                              label: 'Changelog',
+                              onSelect: () =>
+                                setChangelogTarget({
+                                  type: 'config',
+                                  key: config.key,
+                                  title: formatConfigName(
+                                    config.label ||
+                                      catalogueEntry?.label ||
+                                      config.key,
+                                  ),
+                                }),
+                            },
+                            ...(!requiresSuperAdminConfig(
+                              config.key,
+                              config.category ??
+                                catalogueEntry?.category,
+                            ) || isSuperAdmin
+                              ? [
+                                  {
+                                    label: 'Edit',
+                                    onSelect: () => {
+                                      setEditingConfig(
+                                        config,
+                                      );
+                                      setConfigForm({
+                                        key: config.key,
+                                        value: config.value,
+                                        description:
+                                          config.description,
+                                        dataType:
+                                          config.dataType,
+                                        isActive:
+                                          config.isActive,
+                                      });
+                                      setIsConfigModalOpen(
+                                        true,
+                                      );
+                                    },
+                                  } as const,
+                                  {
+                                    label: 'Stage Delete',
+                                    tone: 'danger',
+                                    onSelect: () =>
+                                      handleStageConfigDelete(
+                                        config,
+                                      ),
+                                  } as const,
+                                ]
+                              : []),
+                          ]}
+                        />
                       </div>
                     </div>
-
-                    {config.description ? (
-                      <p className="mt-3 text-xs text-muted-foreground">
-                        {config.description}
-                      </p>
-                    ) : null}
-
-                    <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
-                      <RowActionsMenu
-                        items={[
-                          {
-                            label: 'Changelog',
-                            onSelect: () =>
-                              setChangelogTarget({
-                                type: 'config',
-                                key: config.key,
-                                title: formatConfigName(
-                                  config.label ||
-                                    catalogueEntry?.label ||
-                                    config.key,
-                                ),
-                              }),
-                          },
-                          ...(!requiresSuperAdminConfig(
-                            config.key,
-                            config.category ?? catalogueEntry?.category,
-                          ) || isSuperAdmin
-                            ? [
-                                {
-                                  label: 'Edit',
-                                  onSelect: () => {
-                                    setEditingConfig(config);
-                                    setConfigForm({
-                                      key: config.key,
-                                      value: config.value,
-                                      description: config.description,
-                                      dataType: config.dataType,
-                                      isActive: config.isActive,
-                                    });
-                                    setIsConfigModalOpen(true);
-                                  },
-                                } as const,
-                                {
-                                  label: 'Stage Delete',
-                                  tone: 'danger',
-                                  onSelect: () =>
-                                    handleStageConfigDelete(config),
-                                } as const,
-                              ]
-                            : []),
-                        ]}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                },
+              )}
               desktop={
                 <TableSurface id="table-system-configs-keys">
                   <StandardTable>
@@ -1229,104 +1464,136 @@ export default function SystemConfigsPage() {
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
-                      {filteredDisplayConfigs.map((config) => {
-                        const catalogueEntry = catalogueByKey.get(config.key);
-                        return (
-                          <tr key={config.id} className="hover:bg-muted/40">
-                            <td className="px-4 py-2 text-xs text-foreground">
-                              <div
-                                className="font-semibold text-xs"
-                                title={config.key}
-                              >
-                                {formatConfigName(
-                                  config.label ||
-                                    catalogueEntry?.label ||
-                                    config.key,
-                                )}
-                              </div>
-                            </td>
-                            <td className="px-4 py-2 text-xs font-semibold text-foreground">
-                              <div>
-                                <ConfigValue value={config.value} />
-                              </div>
-                              {!config.isActive && config.effectiveValue ? (
-                                <div className="mt-1 whitespace-nowrap text-xs font-medium text-blue-700">
-                                  Effective:{' '}
-                                  <ConfigValue value={config.effectiveValue} />
-                                </div>
-                              ) : null}
-                            </td>
-                            <td className="px-4 py-2 whitespace-normal text-xs text-muted-foreground">
-                              {config.description}
-                            </td>
-                            {/* Status pill */}
-                            <td className="px-4 py-2 whitespace-nowrap text-xs">
-                              <div className="flex items-center gap-2">
-                                <span
-                                  className={`inline-flex rounded-full px-2 py-0.5 text-xs ${config.isActive ? 'badge-green' : 'badge-yellow'}`}
+                      {filteredDisplayConfigs.map(
+                        (config) => {
+                          const catalogueEntry =
+                            catalogueByKey.get(config.key);
+                          return (
+                            <tr
+                              key={config.id}
+                              className="hover:bg-muted/40"
+                            >
+                              <td className="px-4 py-2 text-xs text-foreground">
+                                <div
+                                  className="font-semibold text-xs"
+                                  title={config.key}
                                 >
-                                  {config.isActive
-                                    ? 'Database override'
-                                    : `${config.effectiveSource ?? 'environment'} fallback`}
-                                </span>
-                                {config.pendingOperation ? (
-                                  <span
-                                    className={`inline-flex rounded-full px-2 py-0.5 text-xs badge-primary ${pendingBadge(config.pendingOperation)}`}
-                                  >
-                                    Pending {config.pendingOperation}
-                                  </span>
+                                  {formatConfigName(
+                                    config.label ||
+                                      catalogueEntry?.label ||
+                                      config.key,
+                                  )}
+                                </div>
+                              </td>
+                              <td className="px-4 py-2 text-xs font-semibold text-foreground">
+                                <div>
+                                  <ConfigValue
+                                    value={config.value}
+                                  />
+                                </div>
+                                {!config.isActive &&
+                                config.effectiveValue ? (
+                                  <div className="mt-1 whitespace-nowrap text-xs font-medium text-blue-700">
+                                    Effective:{' '}
+                                    <ConfigValue
+                                      value={
+                                        config.effectiveValue
+                                      }
+                                    />
+                                  </div>
                                 ) : null}
-                              </div>
-                            </td>
-                            <td className="sticky-actions-cell whitespace-nowrap px-4 py-2 text-right text-xs font-semibold">
-                              <RowActionsMenu
-                                items={[
-                                  {
-                                    label: 'Changelog',
-                                    onSelect: () =>
-                                      setChangelogTarget({
-                                        type: 'config',
-                                        key: config.key,
-                                        title: formatConfigName(
-                                          config.label ||
-                                            catalogueEntry?.label ||
-                                            config.key,
-                                        ),
-                                      }),
-                                  },
-                                  ...(!requiresSuperAdminConfig(
-                                    config.key,
-                                    config.category ?? catalogueEntry?.category,
-                                  ) || isSuperAdmin
-                                    ? [
-                                        {
-                                          label: 'Edit',
-                                          onSelect: () => {
-                                            setEditingConfig(config);
-                                            setConfigForm({
-                                              key: config.key,
-                                              value: config.value,
-                                              description: config.description,
-                                              dataType: config.dataType,
-                                              isActive: config.isActive,
-                                            });
-                                            setIsConfigModalOpen(true);
-                                          },
-                                        } as const,
-                                        {
-                                          label: 'Stage Delete',
-                                          tone: 'danger',
-                                          onSelect: () =>
-                                            handleStageConfigDelete(config),
-                                        } as const,
-                                      ]
-                                    : []),
-                                ]}
-                              />
-                            </td>
-                          </tr>
-                        );
-                      })}
+                              </td>
+                              <td className="px-4 py-2 whitespace-normal text-xs text-muted-foreground">
+                                {config.description}
+                              </td>
+                              {/* Status pill */}
+                              <td className="px-4 py-2 whitespace-nowrap text-xs">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`inline-flex rounded-full px-2 py-0.5 text-xs ${config.isActive ? 'badge-green' : 'badge-yellow'}`}
+                                  >
+                                    {config.isActive
+                                      ? 'Database override'
+                                      : `${config.effectiveSource ?? 'environment'} fallback`}
+                                  </span>
+                                  {config.pendingOperation ? (
+                                    <span
+                                      className={`inline-flex rounded-full px-2 py-0.5 text-xs badge-primary ${pendingBadge(config.pendingOperation)}`}
+                                    >
+                                      Pending{' '}
+                                      {
+                                        config.pendingOperation
+                                      }
+                                    </span>
+                                  ) : null}
+                                </div>
+                              </td>
+                              <td className="sticky-actions-cell whitespace-nowrap px-4 py-2 text-right text-xs font-semibold">
+                                <RowActionsMenu
+                                  items={[
+                                    {
+                                      label: 'Changelog',
+                                      onSelect: () =>
+                                        setChangelogTarget({
+                                          type: 'config',
+                                          key: config.key,
+                                          title:
+                                            formatConfigName(
+                                              config.label ||
+                                                catalogueEntry?.label ||
+                                                config.key,
+                                            ),
+                                        }),
+                                    },
+                                    ...(!requiresSuperAdminConfig(
+                                      config.key,
+                                      config.category ??
+                                        catalogueEntry?.category,
+                                    ) || isSuperAdmin
+                                      ? [
+                                          {
+                                            label: 'Edit',
+                                            onSelect:
+                                              () => {
+                                                setEditingConfig(
+                                                  config,
+                                                );
+                                                setConfigForm(
+                                                  {
+                                                    key: config.key,
+                                                    value:
+                                                      config.value,
+                                                    description:
+                                                      config.description,
+                                                    dataType:
+                                                      config.dataType,
+                                                    isActive:
+                                                      config.isActive,
+                                                  },
+                                                );
+                                                setIsConfigModalOpen(
+                                                  true,
+                                                );
+                                              },
+                                          } as const,
+                                          {
+                                            label:
+                                              'Stage Delete',
+                                            tone: 'danger',
+                                            onSelect: () =>
+                                              handleStageConfigDelete(
+                                                config,
+                                              ),
+                                          } as const,
+                                        ]
+                                      : []),
+                                  ]}
+                                />
+                              </td>
+                            </tr>
+                          );
+                        },
+                      )}
                     </tbody>
                   </StandardTable>
                 </TableSurface>
@@ -1358,7 +1625,8 @@ export default function SystemConfigsPage() {
                 type="button"
                 onClick={confirmPendingChanges}
                 disabled={
-                  pendingTotal === 0 || confirmChangesMutation.isPending
+                  pendingTotal === 0 ||
+                  confirmChangesMutation.isPending
                 }
                 className="btn-green disabled:opacity-50"
               >
@@ -1377,7 +1645,8 @@ export default function SystemConfigsPage() {
                 No pricing rules configured yet.
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Add a pricing rule to set base fare, per km rate, etc.
+                Add a pricing rule to set base fare, per km
+                rate, etc.
               </p>
             </div>
           ) : (
@@ -1390,12 +1659,15 @@ export default function SystemConfigsPage() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <h3 className="text-sm font-semibold text-foreground">
-                        {RIDE_TYPE_LABELS[rule.rideType] || rule.rideType}
+                        {RIDE_TYPE_LABELS[rule.rideType] ||
+                          rule.rideType}
                       </h3>
                       <span
                         className={`rounded-full px-2 py-0.5 text-xs ${rule.isActive ? 'badge-green' : 'badge-yellow'}`}
                       >
-                        {rule.isActive ? 'Active' : 'Inactive'}
+                        {rule.isActive
+                          ? 'Active'
+                          : 'Inactive'}
                       </span>
                       {rule.pendingOperation ? (
                         <span
@@ -1417,8 +1689,9 @@ export default function SystemConfigsPage() {
                                       type: 'pricing',
                                       id: rule.id,
                                       title:
-                                        RIDE_TYPE_LABELS[rule.rideType] ||
-                                        rule.rideType,
+                                        RIDE_TYPE_LABELS[
+                                          rule.rideType
+                                        ] || rule.rideType,
                                     }),
                                 },
                               ]
@@ -1426,22 +1699,34 @@ export default function SystemConfigsPage() {
                           {
                             label: 'Edit',
                             onSelect: () => {
-                              setEditingRule(rule as PricingRule);
+                              setEditingRule(
+                                rule as PricingRule,
+                              );
                               setPricingForm({
                                 rideType: rule.rideType,
                                 baseFare: rule.baseFare,
                                 perKmRate: rule.perKmRate,
-                                perMinuteRate: rule.perMinuteRate,
-                                minimumFare: rule.minimumFare,
-                                surgeMultiplier: rule.surgeMultiplier,
-                                luxuryMarkupPercent: rule.luxuryMarkupPercent,
+                                perMinuteRate:
+                                  rule.perMinuteRate,
+                                minimumFare:
+                                  rule.minimumFare,
+                                surgeMultiplier:
+                                  rule.surgeMultiplier,
+                                luxuryMarkupPercent:
+                                  rule.luxuryMarkupPercent,
                                 isActive: rule.isActive,
-                                effectiveFrom: rule.effectiveFrom
-                                  ? rule.effectiveFrom.split('T')[0]
-                                  : null,
-                                effectiveUntil: rule.effectiveUntil
-                                  ? rule.effectiveUntil.split('T')[0]
-                                  : null,
+                                effectiveFrom:
+                                  rule.effectiveFrom
+                                    ? rule.effectiveFrom.split(
+                                        'T',
+                                      )[0]
+                                    : null,
+                                effectiveUntil:
+                                  rule.effectiveUntil
+                                    ? rule.effectiveUntil.split(
+                                        'T',
+                                      )[0]
+                                    : null,
                               });
                               setIsPricingModalOpen(true);
                             },
@@ -1450,7 +1735,9 @@ export default function SystemConfigsPage() {
                             label: 'Delete',
                             tone: 'danger',
                             onSelect: () =>
-                              handleStagePricingDelete(rule as PricingRule),
+                              handleStagePricingDelete(
+                                rule as PricingRule,
+                              ),
                           },
                         ]}
                       />
@@ -1490,12 +1777,17 @@ export default function SystemConfigsPage() {
                     />
                     <MetricCard
                       label="Effective Until"
-                      value={formatDate(rule.effectiveUntil, {
-                        emptyText: 'No end date',
-                      })}
+                      value={formatDate(
+                        rule.effectiveUntil,
+                        {
+                          emptyText: 'No end date',
+                        },
+                      )}
                     />
                   </MetricsGrid>
-                  <span className="mt-3 text-xs">Last updated:</span>
+                  <span className="mt-3 text-xs">
+                    Last updated:
+                  </span>
                   <span className="mt-3 text-xs font-mono text-muted-foreground">
                     {' '}
                     {formatDate(rule.updatedAt)}
@@ -1515,8 +1807,9 @@ export default function SystemConfigsPage() {
                 Mobile Money Providers
               </h2>
               <p className="mt-0 text-xs text-muted-foreground">
-                Enable or disable supported mobile money operators used for
-                rider payments and collections.
+                Enable or disable supported mobile money
+                operators used for rider payments and
+                collections.
               </p>
             </div>
             {toggleProviderMutation.isPending ? (
@@ -1571,7 +1864,10 @@ export default function SystemConfigsPage() {
                   </tr>
                 ) : (
                   paymentProviders.map((provider) => (
-                    <tr key={provider.code} className="hover:bg-muted/40">
+                    <tr
+                      key={provider.code}
+                      className="hover:bg-muted/40"
+                    >
                       <td className="px-4 py-3 font-semibold text-xs text-foreground">
                         {provider.name}
                       </td>
@@ -1589,16 +1885,21 @@ export default function SystemConfigsPage() {
                           <span
                             className={`badge ${provider.isActive ? 'badge-green' : 'badge-red'}`}
                           >
-                            {provider.isActive ? 'Active' : 'Inactive'}
+                            {provider.isActive
+                              ? 'Active'
+                              : 'Inactive'}
                           </span>
                           <InputControl
                             type="checkbox"
                             checked={provider.isActive}
                             onChange={(event) =>
-                              toggleProviderMutation.mutate({
-                                code: provider.code,
-                                isActive: event.target.checked,
-                              })
+                              toggleProviderMutation.mutate(
+                                {
+                                  code: provider.code,
+                                  isActive:
+                                    event.target.checked,
+                                },
+                              )
                             }
                             aria-label={`Toggle ${provider.name} active`}
                           />
@@ -1613,7 +1914,9 @@ export default function SystemConfigsPage() {
         </div>
       )}
 
-      {activeTab === 'app_version' && <DriverAppVersionPolicySection />}
+      {activeTab === 'app_version' && (
+        <DriverAppVersionPolicySection />
+      )}
 
       {isConfigModalOpen && (
         <AdminSidePanel
@@ -1631,7 +1934,9 @@ export default function SystemConfigsPage() {
                   id={panelTitleId + '-1'}
                   className="mb-4 text-base font-semibold text-foreground"
                 >
-                  {editingConfig ? 'Edit Configuration' : 'Add Configuration'}
+                  {editingConfig
+                    ? 'Edit Configuration'
+                    : 'Add Configuration'}
                 </h3>
                 {configFormError ? (
                   <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
@@ -1701,19 +2006,27 @@ export default function SystemConfigsPage() {
                     dataType={configForm.dataType}
                     value={configForm.value}
                     onChange={(value) =>
-                      setConfigForm({ ...configForm, value })
+                      setConfigForm({
+                        ...configForm,
+                        value,
+                      })
                     }
                   />
-                  {selectedCatalogueEntry && (
-                    configForm.key === 'DriverPresence:OnlinePresenceType' ||
-                    configForm.key === 'Sms:MalawiPhoneNumberSmsRouter' ||
-                    ['Dispatch:FirstRoundMinutes', 'Dispatch:RetryRoundMinutes',
-                      'Dispatch:MaxRedispatches', 'Dispatch:AutomaticRedispatchEnabled'].includes(configForm.key)
-                  ) && (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {selectedCatalogueEntry.description}
-                    </p>
-                  )}
+                  {selectedCatalogueEntry &&
+                    (configForm.key ===
+                      'DriverPresence:OnlinePresenceType' ||
+                      configForm.key ===
+                        'Sms:MalawiPhoneNumberSmsRouter' ||
+                      [
+                        'Dispatch:FirstRoundMinutes',
+                        'Dispatch:RetryRoundMinutes',
+                        'Dispatch:MaxRedispatches',
+                        'Dispatch:AutomaticRedispatchEnabled',
+                      ].includes(configForm.key)) && (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {selectedCatalogueEntry.description}
+                      </p>
+                    )}
                 </div>
                 <div className="mb-4">
                   <label className="mb-2 block text-xs font-semibold text-foreground">
@@ -1764,12 +2077,17 @@ export default function SystemConfigsPage() {
                 </div>
               </div>
               <div className="bg-gray-50 px-4 pb-4 py-4 sm:flex sm:flex-row-reverse gap-3">
-                <button type="submit" className="btn-green">
+                <button
+                  type="submit"
+                  className="btn-green"
+                >
                   Stage
                 </button>
                 <button
                   type="button"
-                  onClick={() => setIsConfigModalOpen(false)}
+                  onClick={() =>
+                    setIsConfigModalOpen(false)
+                  }
                   className="btn-outline"
                 >
                   Cancel
@@ -1796,7 +2114,9 @@ export default function SystemConfigsPage() {
                   id={panelTitleId + '-2'}
                   className="mb-4 text-base font-semibold text-foreground"
                 >
-                  {editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}
+                  {editingRule
+                    ? 'Edit Pricing Rule'
+                    : 'Add Pricing Rule'}
                 </h3>
 
                 <div className="mb-4 border-t border-border px-5 -mx-5">
@@ -1807,12 +2127,19 @@ export default function SystemConfigsPage() {
                     menuRef={pricingRideTypeMenu.menuRef}
                     isOpen={pricingRideTypeMenu.isOpen}
                     selectedLabel={
-                      RIDE_TYPE_LABELS[pricingForm.rideType] ?? 'Ecoride Fast'
+                      RIDE_TYPE_LABELS[
+                        pricingForm.rideType
+                      ] ?? 'Ecoride Fast'
                     }
                     options={pricingRideTypeOptions}
-                    onToggle={pricingRideTypeMenu.toggleMenu}
+                    onToggle={
+                      pricingRideTypeMenu.toggleMenu
+                    }
                     onSelect={(value) => {
-                      setPricingForm({ ...pricingForm, rideType: value });
+                      setPricingForm({
+                        ...pricingForm,
+                        rideType: value,
+                      });
                       pricingRideTypeMenu.closeMenu();
                     }}
                     wrapperClassName="w-full"
@@ -1832,7 +2159,8 @@ export default function SystemConfigsPage() {
                       onChange={(e) =>
                         setPricingForm({
                           ...pricingForm,
-                          baseFare: parseFloat(e.target.value) || 0,
+                          baseFare:
+                            parseFloat(e.target.value) || 0,
                         })
                       }
                       required
@@ -1851,7 +2179,8 @@ export default function SystemConfigsPage() {
                       onChange={(e) =>
                         setPricingForm({
                           ...pricingForm,
-                          perKmRate: parseFloat(e.target.value) || 0,
+                          perKmRate:
+                            parseFloat(e.target.value) || 0,
                         })
                       }
                       required
@@ -1870,7 +2199,8 @@ export default function SystemConfigsPage() {
                       onChange={(e) =>
                         setPricingForm({
                           ...pricingForm,
-                          perMinuteRate: parseFloat(e.target.value) || 0,
+                          perMinuteRate:
+                            parseFloat(e.target.value) || 0,
                         })
                       }
                       required
@@ -1889,7 +2219,8 @@ export default function SystemConfigsPage() {
                       onChange={(e) =>
                         setPricingForm({
                           ...pricingForm,
-                          minimumFare: parseFloat(e.target.value) || 0,
+                          minimumFare:
+                            parseFloat(e.target.value) || 0,
                         })
                       }
                       required
@@ -1908,7 +2239,8 @@ export default function SystemConfigsPage() {
                       onChange={(e) =>
                         setPricingForm({
                           ...pricingForm,
-                          surgeMultiplier: parseFloat(e.target.value) || 1,
+                          surgeMultiplier:
+                            parseFloat(e.target.value) || 1,
                         })
                       }
                       required
@@ -1923,11 +2255,14 @@ export default function SystemConfigsPage() {
                       type="number"
                       step="0.01"
                       className="input-corporate"
-                      value={pricingForm.luxuryMarkupPercent}
+                      value={
+                        pricingForm.luxuryMarkupPercent
+                      }
                       onChange={(e) =>
                         setPricingForm({
                           ...pricingForm,
-                          luxuryMarkupPercent: parseFloat(e.target.value) || 0,
+                          luxuryMarkupPercent:
+                            parseFloat(e.target.value) || 0,
                         })
                       }
                       required
@@ -1992,7 +2327,9 @@ export default function SystemConfigsPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setIsPricingModalOpen(false)}
+                  onClick={() =>
+                    setIsPricingModalOpen(false)
+                  }
                   className="mt-3 w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-foreground shadow-sm hover:bg-gray-50 sm:ml-3 sm:mt-0 sm:w-auto sm:text-xs"
                 >
                   Cancel
@@ -2039,17 +2376,23 @@ export default function SystemConfigsPage() {
               ) : (
                 <div className="space-y-3">
                   {changelogEntries.map((entry) => (
-                    <div key={entry.auditId} className="">
+                    <div
+                      key={entry.auditId}
+                      className=""
+                    >
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
                         <span>
-                          {entry.actorName || entry.actorEmail || 'system'}
+                          {entry.actorName ||
+                            entry.actorEmail ||
+                            'system'}
                         </span>
                         <span className="font-mono">
                           {formatDate(entry.createdAt)}
                         </span>
                       </div>
                       <p className="mt-2 text-xs font-semibold text-foreground">
-                        {entry.description || formatChangelogLine(entry)}
+                        {entry.description ||
+                          formatChangelogLine(entry)}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {formatChangelogLine(entry)}
@@ -2073,7 +2416,8 @@ function DriverAppVersionPolicySection() {
     queryFn: getDriverAppVersionPolicy,
   });
 
-  const [form, setForm] = useState<DriverAppVersionPolicy | null>(null);
+  const [form, setForm] =
+    useState<DriverAppVersionPolicy | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   useEffect(() => {
@@ -2089,9 +2433,12 @@ function DriverAppVersionPolicySection() {
       setForm(updated);
       setSaveSuccess(true);
       queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.configs.driverAppVersionPolicy,
+        queryKey:
+          adminQueryKeys.configs.driverAppVersionPolicy,
       });
-      queryClient.invalidateQueries({ queryKey: ['system-configurations'] });
+      queryClient.invalidateQueries({
+        queryKey: ['system-configurations'],
+      });
       setTimeout(() => setSaveSuccess(false), 4000);
     },
   });
@@ -2104,7 +2451,8 @@ function DriverAppVersionPolicySection() {
     );
   }
 
-  const currentRef = form.currentVersion.trim() || 'Not configured';
+  const currentRef =
+    form.currentVersion.trim() || 'Not configured';
 
   return (
     <div className="space-y-4">
@@ -2126,7 +2474,8 @@ function DriverAppVersionPolicySection() {
               <span className="font-mono font-semibold text-primary">
                 {currentRef}
               </span>
-              ), platform minimum required versions, and SMS download links.
+              ), platform minimum required versions, and SMS
+              download links.
             </p>
           </div>
           <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium badge-blue self-start sm:self-auto">
@@ -2150,7 +2499,10 @@ function DriverAppVersionPolicySection() {
                 type="text"
                 value={form.currentVersion || ''}
                 onChange={(e) =>
-                  setForm({ ...form, currentVersion: e.target.value })
+                  setForm({
+                    ...form,
+                    currentVersion: e.target.value,
+                  })
                 }
                 className="input w-full font-mono font-semibold"
                 placeholder="1.0.26.78"
@@ -2169,7 +2521,10 @@ function DriverAppVersionPolicySection() {
                 type="text"
                 value={form.minVersionAndroid}
                 onChange={(e) =>
-                  setForm({ ...form, minVersionAndroid: e.target.value })
+                  setForm({
+                    ...form,
+                    minVersionAndroid: e.target.value,
+                  })
                 }
                 className="input w-full font-mono"
                 required
@@ -2187,7 +2542,10 @@ function DriverAppVersionPolicySection() {
                 type="text"
                 value={form.minVersionIos}
                 onChange={(e) =>
-                  setForm({ ...form, minVersionIos: e.target.value })
+                  setForm({
+                    ...form,
+                    minVersionIos: e.target.value,
+                  })
                 }
                 className="input w-full font-mono"
                 required
@@ -2207,7 +2565,10 @@ function DriverAppVersionPolicySection() {
                 type="url"
                 value={form.androidDownloadUrl || ''}
                 onChange={(e) =>
-                  setForm({ ...form, androidDownloadUrl: e.target.value })
+                  setForm({
+                    ...form,
+                    androidDownloadUrl: e.target.value,
+                  })
                 }
                 className="input w-full font-mono text-xs"
                 placeholder="https://ecoride.co.za/download/driver/android"
@@ -2225,7 +2586,10 @@ function DriverAppVersionPolicySection() {
                 type="url"
                 value={form.iosDownloadUrl || ''}
                 onChange={(e) =>
-                  setForm({ ...form, iosDownloadUrl: e.target.value })
+                  setForm({
+                    ...form,
+                    iosDownloadUrl: e.target.value,
+                  })
                 }
                 className="input w-full font-mono text-xs"
                 placeholder="https://apps.apple.com/za/app/ecoride-driver/id6765518718"
@@ -2243,7 +2607,10 @@ function DriverAppVersionPolicySection() {
             <TextAreaControl
               value={form.mandatoryUpdateMessage || ''}
               onChange={(e) =>
-                setForm({ ...form, mandatoryUpdateMessage: e.target.value })
+                setForm({
+                  ...form,
+                  mandatoryUpdateMessage: e.target.value,
+                })
               }
               rows={4}
               className="input w-full text-xs"
@@ -2257,17 +2624,24 @@ function DriverAppVersionPolicySection() {
               id="enforceMin"
               checked={form.enforceMinVersion}
               onChange={(e) =>
-                setForm({ ...form, enforceMinVersion: e.target.checked })
+                setForm({
+                  ...form,
+                  enforceMinVersion: e.target.checked,
+                })
               }
               className="h-4 w-4 rounded text-primary"
             />
-            <label htmlFor="enforceMin" className="cursor-pointer">
+            <label
+              htmlFor="enforceMin"
+              className="cursor-pointer"
+            >
               <span className="font-semibold block text-foreground">
                 Strict Version Gate Enforcement
               </span>
               <span className="text-muted-foreground text-[11px]">
-                When checked, drivers on outdated versions will be automatically
-                blocked from going online or receiving ride requests.
+                When checked, drivers on outdated versions
+                will be automatically blocked from going
+                online or receiving ride requests.
               </span>
             </label>
           </div>

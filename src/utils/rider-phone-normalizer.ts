@@ -18,18 +18,23 @@ export function normalizeUploadedRiderPhone(
   rawPhone: unknown,
   defaultDialCode = '+265',
 ): string {
-  if (rawPhone === null || rawPhone === undefined) return '';
+  if (rawPhone === null || rawPhone === undefined)
+    return '';
   const str = String(rawPhone).trim();
   if (!str) return '';
 
-  const international = str.startsWith('+') || str.startsWith('00');
+  const international =
+    str.startsWith('+') || str.startsWith('00');
   let digits = phoneDigits(str);
   if (str.startsWith('00')) digits = digits.slice(2);
 
   // If explicit international prefix was provided
   if (international) {
     const split = splitPhoneNumber(str);
-    if (split.country.dialCode && split.country.dialCode !== '+') {
+    if (
+      split.country.dialCode &&
+      split.country.dialCode !== '+'
+    ) {
       return joinPhoneNumber(split.country, split.national);
     }
     return `+${digits}`;
@@ -71,7 +76,8 @@ export function normalizeUploadedRiderPhone(
   }
 
   // Fallback to default dial code (Malawi)
-  const dial = defaultPhoneCountry.dialCode || defaultDialCode;
+  const dial =
+    defaultPhoneCountry.dialCode || defaultDialCode;
   const national = digits.replace(/^0+/, '');
   return `${dial}${national}`;
 }
@@ -102,9 +108,16 @@ export const emptyRiderMapping: RiderColumnMapping = {
 };
 const MAX_ROWS = 10_000;
 
-export async function readRiderWorkbook(file: File): Promise<XLSX.WorkBook> {
-  if (!/\.(csv|xlsx|xls)$/i.test(file.name) || file.size > 10 * 1024 * 1024)
-    throw new Error('Choose a CSV or Excel file no larger than 10 MB.');
+export async function readRiderWorkbook(
+  file: File,
+): Promise<XLSX.WorkBook> {
+  if (
+    !/\.(csv|xlsx|xls)$/i.test(file.name) ||
+    file.size > 10 * 1024 * 1024
+  )
+    throw new Error(
+      'Choose a CSV or Excel file no larger than 10 MB.',
+    );
   return XLSX.read(await file.arrayBuffer(), {
     type: 'array',
     sheetRows: MAX_ROWS + 2,
@@ -120,11 +133,19 @@ export function riderSheetColumns(
   if (!worksheet?.['!ref']) return [];
   const range = XLSX.utils.decode_range(worksheet['!ref']);
   if (range.e.c - range.s.c > 100)
-    throw new Error('Choose a sheet with at most 101 columns.');
+    throw new Error(
+      'Choose a sheet with at most 101 columns.',
+    );
   const headers = [];
-  for (let column = range.s.c; column <= range.e.c; column++) {
+  for (
+    let column = range.s.c;
+    column <= range.e.c;
+    column++
+  ) {
     const value = XLSX.utils.format_cell(
-      worksheet[XLSX.utils.encode_cell({ r: range.s.r, c: column })] ?? {},
+      worksheet[
+        XLSX.utils.encode_cell({ r: range.s.r, c: column })
+      ] ?? {},
     );
     headers.push({
       value: String(column),
@@ -138,7 +159,9 @@ export function detectRiderColumns(
   columns: Array<{ value: string; label: string }>,
 ): RiderColumnMapping {
   const find = (pattern: RegExp) =>
-    columns.find((column) => pattern.test(column.label.trim()))?.value ?? '';
+    columns.find((column) =>
+      pattern.test(column.label.trim()),
+    )?.value ?? '';
   return {
     name: find(
       /^(rider( name)?|name|full[ _-]*name|passenger|user|customer)$/i,
@@ -166,19 +189,31 @@ export function parseRiderWorksheet(
     worksheet['!fullref'] ?? worksheet['!ref'],
   );
   if (fullRange.e.r - range.s.r > MAX_ROWS)
-    throw new Error(`Import at most ${MAX_ROWS.toLocaleString()} rows.`);
+    throw new Error(
+      `Import at most ${MAX_ROWS.toLocaleString()} rows.`,
+    );
   const rows: ParsedRiderRow[] = [];
   for (let r = range.s.r + 1; r <= range.e.r; r++) {
     const errors: string[] = [];
-    const read = (column: string, identity = false): string => {
+    const read = (
+      column: string,
+      identity = false,
+    ): string => {
       if (column === '') return '';
-      const cell = worksheet[XLSX.utils.encode_cell({ r, c: Number(column) })];
+      const cell =
+        worksheet[
+          XLSX.utils.encode_cell({ r, c: Number(column) })
+        ];
       if (!cell) return '';
-      if (cell.f) errors.push('Replace formulas with explicit values.');
+      if (cell.f)
+        errors.push(
+          'Replace formulas with explicit values.',
+        );
       if (
         identity &&
         cell.t === 'n' &&
-        (!Number.isSafeInteger(cell.v) || String(cell.v).length > 15)
+        (!Number.isSafeInteger(cell.v) ||
+          String(cell.v).length > 15)
       )
         errors.push(
           'Identity digits lost precision; enter the contact as text.',
@@ -192,8 +227,13 @@ export function parseRiderWorksheet(
           .join(' ');
     const phone = read(mapping.phone, true);
     const email = read(mapping.email, true);
-    if (!name && !phone && !email && !errors.length) continue;
-    if (name.length > 201 || phone.length > 64 || email.length > 254)
+    if (!name && !phone && !email && !errors.length)
+      continue;
+    if (
+      name.length > 201 ||
+      phone.length > 64 ||
+      email.length > 254
+    )
       errors.push('A name or contact value is too long.');
     rows.push({
       rowNumber: r + 1,
@@ -201,8 +241,11 @@ export function parseRiderWorksheet(
       name: name.slice(0, 201),
       phone: phone.slice(0, 64),
       email: email.slice(0, 254),
-      normalizedPhone: phone ? normalizeUploadedRiderPhone(phone) : '',
-      parseError: [...new Set(errors)].join(' ') || undefined,
+      normalizedPhone: phone
+        ? normalizeUploadedRiderPhone(phone)
+        : '',
+      parseError:
+        [...new Set(errors)].join(' ') || undefined,
     });
   }
   return rows;
@@ -218,7 +261,9 @@ export async function parseRiderSpreadsheet(
     ? parseRiderWorksheet(
         workbook,
         sheet,
-        detectRiderColumns(riderSheetColumns(workbook, sheet)),
+        detectRiderColumns(
+          riderSheetColumns(workbook, sheet),
+        ),
       )
     : [];
 }

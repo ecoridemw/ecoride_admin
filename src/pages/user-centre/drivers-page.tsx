@@ -3,8 +3,16 @@ import { DriverActivityDrawer } from '../../components/driver-activity-drawer';
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import { InputControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import {
+  Link,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
 import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
@@ -49,8 +57,14 @@ import type {
   ListDriversQuery,
 } from '../../types';
 import { hasAdminTier } from '../../utils/admin-access';
-import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
-import { formatDate, formatMK } from '../../utils/formatters';
+import {
+  adminPollingTiers,
+  adminQueryKeys,
+} from '../../utils/admin-query';
+import {
+  formatDate,
+  formatMK,
+} from '../../utils/formatters';
 import { isDriverVersionOutdated } from '../../utils/version-utils';
 import { EcorideSearchIcon } from '@/icons-barrel';
 import { LINK_STYLE_1 } from '../../components/shared-classes-2';
@@ -87,15 +101,23 @@ const corporateFilterOptions = [
   { value: 'false', label: 'Individual' },
 ];
 
-function buildVersionComplianceFilterOptions(currentVersion: string | null) {
+function buildVersionComplianceFilterOptions(
+  currentVersion: string | null,
+) {
   if (!currentVersion) {
     return [{ value: 'all', label: 'All App Versions' }];
   }
 
   return [
     { value: 'all', label: 'All App Versions' },
-    { value: 'up_to_date', label: `Current (v${currentVersion}+)` },
-    { value: 'outdated', label: `Outdated Version (< v${currentVersion})` },
+    {
+      value: 'up_to_date',
+      label: `Current (v${currentVersion}+)`,
+    },
+    {
+      value: 'outdated',
+      label: `Outdated Version (< v${currentVersion})`,
+    },
   ];
 }
 
@@ -106,12 +128,18 @@ const platformFilterOptions = [
 ];
 
 type DriverDirectoryView =
-  'active' | 'deactivated' | 'flagged' | 'restricted' | 'unrestricted';
+  | 'active'
+  | 'deactivated'
+  | 'flagged'
+  | 'restricted'
+  | 'unrestricted';
 
 function normalizeDriverPlatform(
   platform?: string,
 ): 'android' | 'ios' | 'other' {
-  const normalizedPlatform = (platform ?? '').trim().toLowerCase();
+  const normalizedPlatform = (platform ?? '')
+    .trim()
+    .toLowerCase();
   if (
     normalizedPlatform.includes('ios') ||
     normalizedPlatform.includes('apple') ||
@@ -119,7 +147,8 @@ function normalizeDriverPlatform(
   ) {
     return 'ios';
   }
-  if (normalizedPlatform.includes('android')) return 'android';
+  if (normalizedPlatform.includes('android'))
+    return 'android';
   return 'other';
 }
 
@@ -136,7 +165,10 @@ function driverFinancialPosition(driver: {
     };
   }
   if (status === 'method_required') {
-    return { label: 'Method required', className: 'badge-yellow' };
+    return {
+      label: 'Method required',
+      className: 'badge-yellow',
+    };
   }
   if (status === 'payout_hold') {
     return { label: 'Payout hold', className: 'badge-red' };
@@ -156,10 +188,16 @@ function driverFinancialPosition(driver: {
   return { label: 'Settled', className: 'badge-gray' };
 }
 
-function useDebouncedValue<T>(value: T, delayMs: number = 300): T {
+function useDebouncedValue<T>(
+  value: T,
+  delayMs: number = 300,
+): T {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delayMs);
+    const timer = setTimeout(
+      () => setDebounced(value),
+      delayMs,
+    );
     return () => clearTimeout(timer);
   }, [value, delayMs]);
   return debounced;
@@ -169,7 +207,8 @@ export default function DriversPage() {
   const dialog = useAdminDialog();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
-  const canTriggerDisbursement = isSuperAdmin || hasAdminTier(user, 'admin');
+  const canTriggerDisbursement =
+    isSuperAdmin || hasAdminTier(user, 'admin');
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -179,7 +218,9 @@ export default function DriversPage() {
   const versionMenu = useDropdownMenu();
   const platformMenu = useDropdownMenu();
 
-  const viewParam = (searchParams.get('view') ?? '').toLowerCase();
+  const viewParam = (
+    searchParams.get('view') ?? ''
+  ).toLowerCase();
   const view: DriverDirectoryView =
     viewParam === 'deactivated'
       ? 'deactivated'
@@ -207,7 +248,10 @@ export default function DriversPage() {
     versionStatus: 'all',
   });
   const [searchInput, setSearchInput] = useState('');
-  const debouncedSearch = useDebouncedValue(searchInput, 300);
+  const debouncedSearch = useDebouncedValue(
+    searchInput,
+    300,
+  );
 
   useEffect(() => {
     const trimmed = debouncedSearch.trim() || undefined;
@@ -220,43 +264,46 @@ export default function DriversPage() {
     url: string;
     name: string;
   } | null>(null);
-  const [openActionsDriverId, setOpenActionsDriverId] = useState<string | null>(
-    null,
-  );
+  const [openActionsDriverId, setOpenActionsDriverId] =
+    useState<string | null>(null);
   const [disbursementDriver, setDisbursementDriver] =
     useState<DriverFinancialPositionCandidate | null>(null);
-  const [suspendTarget, setSuspendTarget] = useState<DriverSummary | null>(
-    null,
-  );
-  const [restrictTarget, setRestrictTarget] = useState<DriverSummary | null>(
-    null,
-  );
-  const [smsTarget, setSmsTarget] = useState<DriverSummary | null>(null);
-  const [activityDriver, setActivityDriver] = useState<DriverSummary | null>(null);
-  const [selectedDriversById, setSelectedDriversById] = useState<
-    Map<string, DriverSummary>
-  >(new Map());
+  const [suspendTarget, setSuspendTarget] =
+    useState<DriverSummary | null>(null);
+  const [restrictTarget, setRestrictTarget] =
+    useState<DriverSummary | null>(null);
+  const [smsTarget, setSmsTarget] =
+    useState<DriverSummary | null>(null);
+  const [activityDriver, setActivityDriver] =
+    useState<DriverSummary | null>(null);
+  const [selectedDriversById, setSelectedDriversById] =
+    useState<Map<string, DriverSummary>>(new Map());
   const selectedDriverIds = useMemo(
     () => new Set(selectedDriversById.keys()),
     [selectedDriversById],
   );
-  const [bulkSmsDrivers, setBulkSmsDrivers] = useState<DriverSummary[] | null>(
+  const [bulkSmsDrivers, setBulkSmsDrivers] = useState<
+    DriverSummary[] | null
+  >(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(
     null,
   );
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const [statusActionError, setStatusActionError] = useState<string | null>(
-    null,
-  );
+  const [statusActionError, setStatusActionError] =
+    useState<string | null>(null);
 
   useEffect(() => {
     setQuery((prev) => ({
       ...prev,
       isActive:
-        isFlaggedView || isRestrictedView || isUnrestrictedView
+        isFlaggedView ||
+        isRestrictedView ||
+        isUnrestrictedView
           ? undefined
           : isActiveView,
       approvalStatus:
-        isFlaggedView || isRestrictedView || isUnrestrictedView
+        isFlaggedView ||
+        isRestrictedView ||
+        isUnrestrictedView
           ? undefined
           : isActiveView
             ? 'approved'
@@ -269,7 +316,12 @@ export default function DriversPage() {
           : undefined,
       page: 1,
     }));
-  }, [isActiveView, isFlaggedView, isRestrictedView, isUnrestrictedView]);
+  }, [
+    isActiveView,
+    isFlaggedView,
+    isRestrictedView,
+    isUnrestrictedView,
+  ]);
 
   const { data, isLoading, error } = useQuery({
     queryKey: adminQueryKeys.drivers.list(query),
@@ -283,16 +335,21 @@ export default function DriversPage() {
     refetchInterval: adminPollingTiers.frequent,
   });
 
-  const { data: driverAppVersionPolicy, error: driverAppVersionPolicyError } =
-    useQuery({
-      queryKey: adminQueryKeys.configs.driverAppVersionPolicy,
-      queryFn: getDriverAppVersionPolicy,
-      staleTime: adminPollingTiers.slow,
-    });
+  const {
+    data: driverAppVersionPolicy,
+    error: driverAppVersionPolicyError,
+  } = useQuery({
+    queryKey: adminQueryKeys.configs.driverAppVersionPolicy,
+    queryFn: getDriverAppVersionPolicy,
+    staleTime: adminPollingTiers.slow,
+  });
   const currentDriverAppVersion =
     driverAppVersionPolicy?.currentVersion.trim() || null;
   const versionComplianceFilterOptions = useMemo(
-    () => buildVersionComplianceFilterOptions(currentDriverAppVersion),
+    () =>
+      buildVersionComplianceFilterOptions(
+        currentDriverAppVersion,
+      ),
     [currentDriverAppVersion],
   );
 
@@ -304,17 +361,28 @@ export default function DriversPage() {
     },
     onSuccess: () => {
       setToastMsg('Driver sent Offline.');
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.stats.all,
+      });
     },
-    onError: () => setStatusActionError('Could not send this driver offline. Check that they have no active ride and try again.'),
+    onError: () =>
+      setStatusActionError(
+        'Could not send this driver offline. Check that they have no active ride and try again.',
+      ),
   });
 
   const activateMutation = useMutation({
     mutationFn: activateDriver,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.stats.all,
+      });
     },
   });
 
@@ -326,9 +394,15 @@ export default function DriversPage() {
     },
     onSuccess: () => {
       setToastMsg('Driver returned Online.');
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
-      queryClient.invalidateQueries({ queryKey: ['adminLiveRides'] });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.stats.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['adminLiveRides'],
+      });
     },
     onError: (mutationError) => {
       setStatusActionError(
@@ -340,7 +414,8 @@ export default function DriversPage() {
   });
 
   const activeDriversCount =
-    stats?.activeDrivers ?? (isActiveView ? data?.totalCount : undefined);
+    stats?.activeDrivers ??
+    (isActiveView ? data?.totalCount : undefined);
   const deactivatedDriversCount = stats
     ? Math.max(stats.totalDrivers - stats.activeDrivers, 0)
     : !isActiveView && !isFlaggedView
@@ -348,19 +423,32 @@ export default function DriversPage() {
       : undefined;
   const flaggedAccountsCount =
     stats?.flaggedDriversCount ??
-    (stats?.pendingKycCount ?? 0) + (stats?.expiringLicensesCount ?? 0);
+    (stats?.pendingKycCount ?? 0) +
+      (stats?.expiringLicensesCount ?? 0);
 
-  const tabs: ScrollableTabNavItem<DriverDirectoryView>[] = [
-    { value: 'active', label: 'Active Drivers', count: activeDriversCount },
-    {
-      value: 'deactivated',
-      label: 'Deactivated/Removed',
-      count: deactivatedDriversCount,
-    },
-    { value: 'flagged', label: 'Flagged Drivers', count: flaggedAccountsCount },
-    { value: 'restricted', label: 'Restricted Access' },
-    { value: 'unrestricted', label: 'Unrestricted Access' },
-  ];
+  const tabs: ScrollableTabNavItem<DriverDirectoryView>[] =
+    [
+      {
+        value: 'active',
+        label: 'Active Drivers',
+        count: activeDriversCount,
+      },
+      {
+        value: 'deactivated',
+        label: 'Deactivated/Removed',
+        count: deactivatedDriversCount,
+      },
+      {
+        value: 'flagged',
+        label: 'Flagged Drivers',
+        count: flaggedAccountsCount,
+      },
+      { value: 'restricted', label: 'Restricted Access' },
+      {
+        value: 'unrestricted',
+        label: 'Unrestricted Access',
+      },
+    ];
 
   const displayedDrivers = useMemo(() => {
     let list = data?.drivers ?? [];
@@ -374,7 +462,8 @@ export default function DriversPage() {
         searchDigits.length >= 8
           ? searchDigits.startsWith('0')
             ? searchDigits.slice(1)
-            : searchDigits.startsWith('265') && searchDigits.length >= 11
+            : searchDigits.startsWith('265') &&
+                searchDigits.length >= 11
               ? searchDigits.slice(3)
               : searchDigits
           : searchDigits.length > 0
@@ -382,18 +471,24 @@ export default function DriversPage() {
             : '';
 
       list = list.filter((driver) => {
-        const fullName = driver.fullName?.toLowerCase() ?? '';
+        const fullName =
+          driver.fullName?.toLowerCase() ?? '';
         const email = driver.email?.toLowerCase() ?? '';
         const phone = driver.phone?.toLowerCase() ?? '';
-        const phoneDigits = driver.phone ? driver.phone.replace(/\D/g, '') : '';
-        const license = driver.licenseNumber?.toLowerCase() ?? '';
-        const nationalId = driver.nationalId?.toLowerCase() ?? '';
+        const phoneDigits = driver.phone
+          ? driver.phone.replace(/\D/g, '')
+          : '';
+        const license =
+          driver.licenseNumber?.toLowerCase() ?? '';
+        const nationalId =
+          driver.nationalId?.toLowerCase() ?? '';
 
         return (
           fullName.includes(activeSearch) ||
           email.includes(activeSearch) ||
           phone.includes(activeSearch) ||
-          (localPhone !== '' && phoneDigits.includes(localPhone)) ||
+          (localPhone !== '' &&
+            phoneDigits.includes(localPhone)) ||
           license.includes(activeSearch) ||
           nationalId.includes(activeSearch)
         );
@@ -402,19 +497,29 @@ export default function DriversPage() {
 
     if (query.isCorporateDriver !== undefined) {
       list = list.filter(
-        (driver) => driver.isCorporateDriver === query.isCorporateDriver,
+        (driver) =>
+          driver.isCorporateDriver ===
+          query.isCorporateDriver,
       );
     }
 
     if (query.platform) {
       list = list.filter(
-        (driver) => normalizeDriverPlatform(driver.platform) === query.platform,
+        (driver) =>
+          normalizeDriverPlatform(driver.platform) ===
+          query.platform,
       );
     }
 
-    if (currentDriverAppVersion && query.versionStatus === 'outdated') {
+    if (
+      currentDriverAppVersion &&
+      query.versionStatus === 'outdated'
+    ) {
       list = list.filter((driver) =>
-        isDriverVersionOutdated(driver.appVersion, currentDriverAppVersion),
+        isDriverVersionOutdated(
+          driver.appVersion,
+          currentDriverAppVersion,
+        ),
       );
     } else if (
       currentDriverAppVersion &&
@@ -422,14 +527,21 @@ export default function DriversPage() {
     ) {
       list = list.filter(
         (driver) =>
-          !isDriverVersionOutdated(driver.appVersion, currentDriverAppVersion),
+          !isDriverVersionOutdated(
+            driver.appVersion,
+            currentDriverAppVersion,
+          ),
       );
     }
 
     if (query.isRestricted === true) {
-      list = list.filter((driver) => driver.isAccessRestricted);
+      list = list.filter(
+        (driver) => driver.isAccessRestricted,
+      );
     } else if (query.isRestricted === false) {
-      list = list.filter((driver) => !driver.isAccessRestricted);
+      list = list.filter(
+        (driver) => !driver.isAccessRestricted,
+      );
     }
 
     return list;
@@ -462,7 +574,9 @@ export default function DriversPage() {
   };
 
   const openDisbursement = (driver: DriverSummary) => {
-    const ineligibilityReason = !isDriverOwed(driver.currentNetBalance)
+    const ineligibilityReason = !isDriverOwed(
+      driver.currentNetBalance,
+    )
       ? 'This driver is not currently owed money.'
       : driver.matureAvailableBalance <= 0
         ? 'No mature balance is currently available.'
@@ -480,7 +594,8 @@ export default function DriversPage() {
       phone: driver.phone,
       currentNetBalance: driver.currentNetBalance,
       matureAvailableBalance: driver.matureAvailableBalance,
-      pendingReservedAmount: driver.pendingDisbursementAmount,
+      pendingReservedAmount:
+        driver.pendingDisbursementAmount,
       position: isDriverOwed(driver.currentNetBalance)
         ? 'owed'
         : isDriverOwing(driver.currentNetBalance)
@@ -497,7 +612,9 @@ export default function DriversPage() {
   if (error) {
     return (
       <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-        <p className="text-sm text-red-500">Failed to load drivers</p>
+        <p className="text-sm text-red-500">
+          Failed to load drivers
+        </p>
       </div>
     );
   }
@@ -550,8 +667,9 @@ export default function DriversPage() {
           className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800"
           role="status"
         >
-          Driver app-version policy is unavailable. Version compliance labels
-          and filters are paused until it reloads.
+          Driver app-version policy is unavailable. Version
+          compliance labels and filters are paused until it
+          reloads.
         </div>
       ) : null}
 
@@ -559,25 +677,39 @@ export default function DriversPage() {
 
       <MetricsGrid>
         <MetricCard
-          icon={<SupervisorAccountOutlinedIcon sx={{ fontSize: 16 }} />}
+          icon={
+            <SupervisorAccountOutlinedIcon
+              sx={{ fontSize: 16 }}
+            />
+          }
           label="Total Active Drivers"
           value={stats?.activeDrivers ?? 0}
           note="currently verified and enabled"
         />
         <MetricCard
-          icon={<OnlinePredictionOutlinedIcon sx={{ fontSize: 16 }} />}
+          icon={
+            <OnlinePredictionOutlinedIcon
+              sx={{ fontSize: 16 }}
+            />
+          }
           label="Online Drivers"
           value={onlineDrivers}
           note="currently available for rides"
         />
         <MetricCard
-          icon={<LocalTaxiOutlinedIcon sx={{ fontSize: 16 }} />}
+          icon={
+            <LocalTaxiOutlinedIcon sx={{ fontSize: 16 }} />
+          }
           label="Drivers On Trip"
           value={driversOnTrip}
           note="in-progress rides right now"
         />
         <MetricCard
-          icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+          icon={
+            <ErrorOutlineOutlinedIcon
+              sx={{ fontSize: 16 }}
+            />
+          }
           label="Flagged Accounts"
           value={flaggedAccountsCount}
           note="KYC + expiring license risks"
@@ -586,7 +718,10 @@ export default function DriversPage() {
 
       <DataCard>
         <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_135px_135px_135px_240px_180px]">
-          <form onSubmit={onSearch} className="relative">
+          <form
+            onSubmit={onSearch}
+            className="relative"
+          >
             <InputControl
               type="text"
               value={searchInput}
@@ -596,7 +731,11 @@ export default function DriversPage() {
                 if (!nextValue.trim()) {
                   setQuery((prev) =>
                     prev.search
-                      ? { ...prev, search: undefined, page: 1 }
+                      ? {
+                          ...prev,
+                          search: undefined,
+                          page: 1,
+                        }
                       : prev,
                   );
                 }
@@ -614,7 +753,11 @@ export default function DriversPage() {
                 type="button"
                 onClick={() => {
                   setSearchInput('');
-                  setQuery((prev) => ({ ...prev, search: undefined, page: 1 }));
+                  setQuery((prev) => ({
+                    ...prev,
+                    search: undefined,
+                    page: 1,
+                  }));
                 }}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 title="Clear search"
@@ -650,14 +793,18 @@ export default function DriversPage() {
             menuRef={sortMenu.menuRef}
             isOpen={sortMenu.isOpen}
             selectedLabel={
-              driverSortOptions.find((option) => option.value === sortValue)
-                ?.label ?? 'Rating (Trips)'
+              driverSortOptions.find(
+                (option) => option.value === sortValue,
+              )?.label ?? 'Rating (Trips)'
             }
             options={driverSortOptions}
             onToggle={sortMenu.toggleMenu}
             onSelect={(value) => {
               const nextSort = value;
-              const preferredSortOrder: Record<string, 'asc' | 'desc'> = {
+              const preferredSortOrder: Record<
+                string,
+                'asc' | 'desc'
+              > = {
                 created_at: 'desc',
                 name: 'asc',
                 app_version: 'desc',
@@ -668,7 +815,8 @@ export default function DriversPage() {
               setQuery((prev) => ({
                 ...prev,
                 sortBy: nextSort,
-                sortOrder: preferredSortOrder[nextSort] ?? 'desc',
+                sortOrder:
+                  preferredSortOrder[nextSort] ?? 'desc',
                 page: 1,
               }));
               sortMenu.closeMenu();
@@ -689,7 +837,10 @@ export default function DriversPage() {
             onSelect={(value) => {
               setQuery((prev) => ({
                 ...prev,
-                isCorporateDriver: value === '' ? undefined : value === 'true',
+                isCorporateDriver:
+                  value === ''
+                    ? undefined
+                    : value === 'true',
                 page: 1,
               }));
               corporateMenu.closeMenu();
@@ -702,7 +853,9 @@ export default function DriversPage() {
             isOpen={versionMenu.isOpen}
             selectedLabel={
               versionComplianceFilterOptions.find(
-                (option) => option.value === (query.versionStatus || 'all'),
+                (option) =>
+                  option.value ===
+                  (query.versionStatus || 'all'),
               )?.label ?? 'All App Versions'
             }
             options={versionComplianceFilterOptions}
@@ -710,7 +863,8 @@ export default function DriversPage() {
             onSelect={(value) => {
               setQuery((prev) => ({
                 ...prev,
-                versionStatus: value as 'all' | 'outdated' | 'up_to_date',
+                versionStatus: value as
+                  'all' | 'outdated' | 'up_to_date',
                 page: 1,
               }));
               versionMenu.closeMenu();
@@ -723,7 +877,8 @@ export default function DriversPage() {
             isOpen={platformMenu.isOpen}
             selectedLabel={
               platformFilterOptions.find(
-                (option) => option.value === (query.platform ?? ''),
+                (option) =>
+                  option.value === (query.platform ?? ''),
               )?.label ?? 'All Platforms'
             }
             options={platformFilterOptions}
@@ -745,12 +900,17 @@ export default function DriversPage() {
             <div className="flex items-center gap-3">
               <span className="text-foreground">
                 {selectedDriverIds.size} driver
-                {selectedDriverIds.size === 1 ? '' : 's'} selected
+                {selectedDriverIds.size === 1
+                  ? ''
+                  : 's'}{' '}
+                selected
               </span>
               <button
                 type="button"
                 className="text-xs text-blue-700 underline"
-                onClick={() => setSelectedDriversById(new Map())}
+                onClick={() =>
+                  setSelectedDriversById(new Map())
+                }
               >
                 Clear selection
               </button>
@@ -760,10 +920,13 @@ export default function DriversPage() {
                 type="button"
                 className="btn-green"
                 onClick={() => {
-                  setBulkSmsDrivers([...selectedDriversById.values()]);
+                  setBulkSmsDrivers([
+                    ...selectedDriversById.values(),
+                  ]);
                 }}
               >
-                Send Bulk App Update SMS ({selectedDriverIds.size})
+                Send Bulk App Update SMS (
+                {selectedDriverIds.size})
               </button>
             </div>
           </div>
@@ -781,13 +944,18 @@ export default function DriversPage() {
                 sort={{
                   key: query.sortBy ?? 'performance',
                   direction:
-                    query.sortOrder === 'asc' ? 'ascending' : 'descending',
+                    query.sortOrder === 'asc'
+                      ? 'ascending'
+                      : 'descending',
                 }}
                 onSortChange={(next) =>
                   setQuery((current) => ({
                     ...current,
                     sortBy: next.key,
-                    sortOrder: next.direction === 'ascending' ? 'asc' : 'desc',
+                    sortOrder:
+                      next.direction === 'ascending'
+                        ? 'asc'
+                        : 'desc',
                     page: 1,
                   }))
                 }
@@ -801,18 +969,29 @@ export default function DriversPage() {
                         checked={
                           displayedDrivers.length > 0 &&
                           displayedDrivers.every((driver) =>
-                            selectedDriverIds.has(driver.id),
+                            selectedDriverIds.has(
+                              driver.id,
+                            ),
                           )
                         }
                         onChange={(e) => {
-                          setSelectedDriversById((current) => {
-                            const next = new Map(current);
-                            displayedDrivers.forEach((driver) => {
-                              if (e.target.checked) next.set(driver.id, driver);
-                              else next.delete(driver.id);
-                            });
-                            return next;
-                          });
+                          setSelectedDriversById(
+                            (current) => {
+                              const next = new Map(current);
+                              displayedDrivers.forEach(
+                                (driver) => {
+                                  if (e.target.checked)
+                                    next.set(
+                                      driver.id,
+                                      driver,
+                                    );
+                                  else
+                                    next.delete(driver.id);
+                                },
+                              );
+                              return next;
+                            },
+                          );
                         }}
                         className="h-4 w-4 rounded border-border text-primary"
                       />
@@ -857,16 +1036,16 @@ export default function DriversPage() {
                       Driver Type
                     </StandardHeadCell>
                     {/* <StandardHeadCell className="w-[54px]" sortKey="vehicles"> */}
-                      {/* <span className="inline-flex items-center justify-end gap-1 w-full whitespace-nowrap"> */}
-                        {/* Vehicles */}
-                        {/* <span className="text-[10px]">
+                    {/* <span className="inline-flex items-center justify-end gap-1 w-full whitespace-nowrap"> */}
+                    {/* Vehicles */}
+                    {/* <span className="text-[10px]">
                           {query.sortBy === 'vehicles'
                             ? query.sortOrder === 'desc'
                               ? '▼'
                               : '▲'
                             : '↕'}
                         </span> */}
-                      {/* </span> */}
+                    {/* </span> */}
                     {/* </StandardHeadCell> */}
                     <StandardHeadCell
                       className="w-[110px] text-right cursor-pointer select-none hover:text-foreground"
@@ -884,7 +1063,10 @@ export default function DriversPage() {
                         </span> */}
                       </span>
                     </StandardHeadCell>
-                    <StandardHeadCell sortKey="earnings" className="w-[120px] text-right">
+                    <StandardHeadCell
+                      sortKey="earnings"
+                      className="w-[120px] text-right"
+                    >
                       Earnings
                     </StandardHeadCell>
                     <StandardHeadCell className="w-[132px] text-left">
@@ -905,18 +1087,30 @@ export default function DriversPage() {
                       onClick={(event) => {
                         if (
                           event.target instanceof Element &&
-                          event.target.closest('button, a, input, select, textarea, label, [role="button"], [role="menu"]')
-                        ) return;
+                          event.target.closest(
+                            'button, a, input, select, textarea, label, [role="button"], [role="menu"]',
+                          )
+                        )
+                          return;
                         setActivityDriver(driver);
                       }}
                       onKeyDown={(event) => {
-                        if (event.target !== event.currentTarget) return;
-                        if (event.key === 'Enter' || event.key === ' ') {
+                        if (
+                          event.target !==
+                          event.currentTarget
+                        )
+                          return;
+                        if (
+                          event.key === 'Enter' ||
+                          event.key === ' '
+                        ) {
                           event.preventDefault();
                           setActivityDriver(driver);
                         }
                       }}
-                      onLongPress={() => setOpenActionsDriverId(driver.id)}
+                      onLongPress={() =>
+                        setOpenActionsDriverId(driver.id)
+                      }
                     >
                       <td
                         className="w-[40px] px-2 text-center"
@@ -925,14 +1119,24 @@ export default function DriversPage() {
                         <InputControl
                           type="checkbox"
                           aria-label={`Select ${driver.fullName}`}
-                          checked={selectedDriverIds.has(driver.id)}
+                          checked={selectedDriverIds.has(
+                            driver.id,
+                          )}
                           onChange={(e) => {
-                            setSelectedDriversById((current) => {
-                              const next = new Map(current);
-                              if (e.target.checked) next.set(driver.id, driver);
-                              else next.delete(driver.id);
-                              return next;
-                            });
+                            setSelectedDriversById(
+                              (current) => {
+                                const next = new Map(
+                                  current,
+                                );
+                                if (e.target.checked)
+                                  next.set(
+                                    driver.id,
+                                    driver,
+                                  );
+                                else next.delete(driver.id);
+                                return next;
+                              },
+                            );
                           }}
                           className="h-4 w-4 rounded border-border text-primary"
                         />
@@ -952,7 +1156,9 @@ export default function DriversPage() {
                               aria-label={`View ${driver.fullName}'s profile picture`}
                             >
                               <img
-                                src={driver.profilePictureUrl}
+                                src={
+                                  driver.profilePictureUrl
+                                }
                                 alt=""
                                 className="h-10 w-10 rounded-full object-cover"
                               />
@@ -1002,7 +1208,9 @@ export default function DriversPage() {
                         <DriverPlatformValue
                           platform={driver.platform}
                           appVersion={driver.appVersion}
-                          referenceVersion={currentDriverAppVersion}
+                          referenceVersion={
+                            currentDriverAppVersion
+                          }
                         />
                       </td>
                       {/* Access Status Cell */}
@@ -1010,7 +1218,10 @@ export default function DriversPage() {
                         {driver.isAccessRestricted ? (
                           <span
                             className="badge badge-red"
-                            title={driver.restrictionReason || 'Restricted'}
+                            title={
+                              driver.restrictionReason ||
+                              'Restricted'
+                            }
                           >
                             🔒 Restricted
                           </span>
@@ -1052,9 +1263,12 @@ export default function DriversPage() {
                       </td>
                       <td className="px-4 py-2">
                         {(() => {
-                          const position = driverFinancialPosition(driver);
+                          const position =
+                            driverFinancialPosition(driver);
                           return (
-                            <span className={`badge ${position.className}`}>
+                            <span
+                              className={`badge ${position.className}`}
+                            >
                               {position.label}
                             </span>
                           );
@@ -1063,20 +1277,27 @@ export default function DriversPage() {
                       {/* Vehicle count */}
                       <td className="sticky-actions-cell px-4 py-2 text-right">
                         <RowActionsMenu
-                          open={openActionsDriverId === driver.id}
+                          open={
+                            openActionsDriverId ===
+                            driver.id
+                          }
                           onOpenChange={(open) =>
-                            setOpenActionsDriverId((current) =>
-                              open
-                                ? driver.id
-                                : current === driver.id
-                                  ? null
-                                  : current,
+                            setOpenActionsDriverId(
+                              (current) =>
+                                open
+                                  ? driver.id
+                                  : current === driver.id
+                                    ? null
+                                    : current,
                             )
                           }
                           items={[
                             {
                               label: 'View Details',
-                              onSelect: () => navigate(`/drivers/${driver.id}`),
+                              onSelect: () =>
+                                navigate(
+                                  `/drivers/${driver.id}`,
+                                ),
                             },
                             {
                               label: 'View Live Map',
@@ -1086,50 +1307,65 @@ export default function DriversPage() {
                                 ),
                             },
                             {
-                              label: driver.isAccessRestricted
-                                ? 'Lift Restriction'
-                                : 'Restrict Access / Deactivate',
-                              onSelect: () => setRestrictTarget(driver),
+                              label:
+                                driver.isAccessRestricted
+                                  ? 'Lift Restriction'
+                                  : 'Restrict Access / Deactivate',
+                              onSelect: () =>
+                                setRestrictTarget(driver),
                             },
                             ...(isSuperAdmin &&
-                            driver.approvalStatus === 'approved'
+                            driver.approvalStatus ===
+                              'approved'
                               ? [
                                   {
                                     label:
                                       driver.suspendedUntil &&
                                       new Date(
                                         driver.suspendedUntil,
-                                      ).getTime() > Date.now()
+                                      ).getTime() >
+                                        Date.now()
                                         ? `Suspended until ${formatDate(driver.suspendedUntil)}`
                                         : 'Temporarily Suspend',
                                     disabled: Boolean(
                                       driver.suspendedUntil &&
                                       new Date(
                                         driver.suspendedUntil,
-                                      ).getTime() > Date.now(),
+                                      ).getTime() >
+                                        Date.now(),
                                     ),
-                                    onSelect: () => setSuspendTarget(driver),
+                                    onSelect: () =>
+                                      setSuspendTarget(
+                                        driver,
+                                      ),
                                   },
                                 ]
                               : []),
                             {
                               label: 'Send Update SMS',
-                              onSelect: () => setSmsTarget(driver),
+                              onSelect: () =>
+                                setSmsTarget(driver),
                             },
                             ...(canTriggerDisbursement
                               ? [
                                   {
-                                    label: 'Trigger Disbursement',
-                                    onSelect: () => openDisbursement(driver),
+                                    label:
+                                      'Trigger Disbursement',
+                                    onSelect: () =>
+                                      openDisbursement(
+                                        driver,
+                                      ),
                                   },
                                 ]
                               : []),
                             ...(isSuperAdmin &&
-                            driver.status.toLowerCase() === 'on_trip' &&
+                            driver.status.toLowerCase() ===
+                              'on_trip' &&
                             !driver.inProgressRideId
                               ? [
                                   {
-                                    label: 'Return Online (stale On Trip)',
+                                    label:
+                                      'Return Online (stale On Trip)',
                                     disabled:
                                       releaseStaleOnTripMutation.isPending,
                                     onSelect: async () => {
@@ -1150,21 +1386,28 @@ export default function DriversPage() {
                               ? {
                                   label: 'Send Offline',
                                   tone: 'danger',
-                                  disabled: !isSuperAdmin || sendOfflineMutation.isPending,
+                                  disabled:
+                                    !isSuperAdmin ||
+                                    sendOfflineMutation.isPending,
                                   onSelect: async () => {
                                     if (
                                       await dialog.confirm(
                                         'Send this driver offline? Their account stays active; the selected presence policy controls returning online.',
                                       )
                                     )
-                                      sendOfflineMutation.mutate(driver.id);
+                                      sendOfflineMutation.mutate(
+                                        driver.id,
+                                      );
                                   },
                                 }
                               : {
                                   label: 'Activate Driver',
-                                  disabled: activateMutation.isPending,
+                                  disabled:
+                                    activateMutation.isPending,
                                   onSelect: () =>
-                                    activateMutation.mutate(driver.id),
+                                    activateMutation.mutate(
+                                      driver.id,
+                                    ),
                                 },
                           ]}
                           // triggerClassName="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -1201,11 +1444,18 @@ export default function DriversPage() {
                   }))
                 }
                 onNext={() =>
-                  setQuery((prev) => ({ ...prev, page: (prev.page ?? 1) + 1 }))
+                  setQuery((prev) => ({
+                    ...prev,
+                    page: (prev.page ?? 1) + 1,
+                  }))
                 }
                 pageSize={query.pageSize ?? 10}
                 onPageSizeChange={(size) =>
-                  setQuery((prev) => ({ ...prev, pageSize: size, page: 1 }))
+                  setQuery((prev) => ({
+                    ...prev,
+                    pageSize: size,
+                    page: 1,
+                  }))
                 }
                 pageSizeOptions={[10, 20, 50, 100]}
                 totalCount={data.totalCount}
@@ -1219,7 +1469,9 @@ export default function DriversPage() {
           key={activityDriver.id}
           driverId={activityDriver.id}
           driverName={activityDriver.fullName}
-          profilePictureUrl={activityDriver.profilePictureUrl}
+          profilePictureUrl={
+            activityDriver.profilePictureUrl
+          }
           metric="activity"
           period="all"
           onClose={() => setActivityDriver(null)}
@@ -1250,8 +1502,12 @@ export default function DriversPage() {
           phoneNumber={restrictTarget.phone}
           platform={restrictTarget.platform}
           currentAppVersion={restrictTarget.appVersion}
-          requiredAppVersion={currentDriverAppVersion ?? undefined}
-          isCurrentlyRestricted={restrictTarget.isAccessRestricted}
+          requiredAppVersion={
+            currentDriverAppVersion ?? undefined
+          }
+          isCurrentlyRestricted={
+            restrictTarget.isAccessRestricted
+          }
           existingReason={restrictTarget.restrictionReason}
           onClose={() => setRestrictTarget(null)}
           onSuccess={(msg) => setToastMsg(msg)}
@@ -1264,7 +1520,9 @@ export default function DriversPage() {
           phoneNumber={smsTarget.phone}
           platform={smsTarget.platform}
           currentAppVersion={smsTarget.appVersion}
-          defaultTargetVersion={currentDriverAppVersion ?? undefined}
+          defaultTargetVersion={
+            currentDriverAppVersion ?? undefined
+          }
           onClose={() => setSmsTarget(null)}
           onSuccess={(msg) => setToastMsg(msg)}
         />
@@ -1273,7 +1531,9 @@ export default function DriversPage() {
         <SendDriverUpdateSmsDialog
           bulkDrivers={bulkSmsDrivers}
           driverOptions={displayedDrivers}
-          defaultTargetVersion={currentDriverAppVersion ?? undefined}
+          defaultTargetVersion={
+            currentDriverAppVersion ?? undefined
+          }
           onClose={() => setBulkSmsDrivers(null)}
           onSuccess={(msg) => {
             setToastMsg(msg);
@@ -1349,11 +1609,13 @@ function DriverPlatformValue({
 }) {
   const normPlatform = (platform || '').toLowerCase();
   const Icon =
-    normPlatform.includes('ios') || normPlatform.includes('apple')
+    normPlatform.includes('ios') ||
+    normPlatform.includes('apple')
       ? AppleIcon
       : AndroidIcon;
   const platformLabel =
-    normPlatform.includes('ios') || normPlatform.includes('apple')
+    normPlatform.includes('ios') ||
+    normPlatform.includes('apple')
       ? 'iOS'
       : 'Android';
   const isOutdated = referenceVersion

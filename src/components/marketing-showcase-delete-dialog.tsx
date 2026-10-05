@@ -50,8 +50,8 @@ export function MarketingShowcaseDeleteDialog({
               id="delete-showcase-description"
               className="mt-1 text-sm text-muted-foreground"
             >
-              This removes the card from Admin and the Rider carousel. This
-              action cannot be undone.
+              This removes the card from Admin and the Rider
+              carousel. This action cannot be undone.
             </p>
           </div>
         </div>
@@ -92,7 +92,9 @@ export function MarketingShowcaseDeleteDialog({
             disabled={isDeleting}
             onClick={onConfirm}
           >
-            {isDeleting ? 'Deleting showcase...' : 'Permanently delete'}
+            {isDeleting
+              ? 'Deleting showcase...'
+              : 'Permanently delete'}
           </button>
         </div>
       </div>

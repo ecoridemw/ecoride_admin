@@ -2,10 +2,24 @@ import { PhoneInputControl } from '@/components/phone-input-control';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useId } from 'react';
 import { useAdminDialog } from '../../context/admin-dialog-context';
-import { InputControl, TextAreaControl } from '../../components/form-controls';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import {
+  InputControl,
+  TextAreaControl,
+} from '../../components/form-controls';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
+import {
+  useMutation,
+  useQuery,
+} from '@tanstack/react-query';
 import {
   registerDriver,
   uploadDriverLicense,
@@ -14,7 +28,10 @@ import {
   uploadAdminProfilePicture,
   sendDriverAppUpdateSms,
 } from '../../api';
-import { DateInputField, PageHeader } from '../../components';
+import {
+  DateInputField,
+  PageHeader,
+} from '../../components';
 import { SelectorMenu } from '../../components/selector-menu';
 import { DriverDocumentCropDialog } from '../../components/driver-document-crop-dialog';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
@@ -50,9 +67,11 @@ import {
   type DriverDocumentCropPresetKey,
 } from '../../utils/driver-document-image';
 
-const DRIVER_REGISTRATION_DRAFT_KEY = 'ecoride_draft_driver_registration';
+const DRIVER_REGISTRATION_DRAFT_KEY =
+  'ecoride_draft_driver_registration';
 const DRIVER_REGISTRATION_DRAFT_VERSION = 1;
-const CARD_CLASS = '-mx-5 border-t border-border px-5 pt-4 pb-5';
+const CARD_CLASS =
+  '-mx-5 border-t border-border px-5 pt-4 pb-5';
 const TIP_CLASS = 'mt-1 text-[11px] text-muted-foreground';
 
 export interface DriverRegistrationDraft {
@@ -101,7 +120,8 @@ function hasDriverRegistrationDraftContent(draft: {
   cofData: VehicleDocumentRequest;
   insuranceData: VehicleDocumentRequest;
 }): boolean {
-  const { formData, selectedMake, cofData, insuranceData } = draft;
+  const { formData, selectedMake, cofData, insuranceData } =
+    draft;
   return Boolean(
     formData.firstName?.trim() ||
     formData.lastName?.trim() ||
@@ -127,9 +147,13 @@ function hasDriverRegistrationDraftContent(draft: {
 function readDriverRegistrationDraft(): DriverRegistrationDraft | null {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = window.localStorage.getItem(DRIVER_REGISTRATION_DRAFT_KEY);
+    const raw = window.localStorage.getItem(
+      DRIVER_REGISTRATION_DRAFT_KEY,
+    );
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<DriverRegistrationDraft>;
+    const parsed = JSON.parse(
+      raw,
+    ) as Partial<DriverRegistrationDraft>;
     if (!parsed.formData) return null;
     const emptyForm = createEmptyDriverFormData();
     const defaultVehicle = emptyForm.vehicle!;
@@ -141,24 +165,39 @@ function readDriverRegistrationDraft(): DriverRegistrationDraft | null {
         ...parsed.formData,
         vehicle: draftVehicle
           ? {
-              make: draftVehicle.make ?? defaultVehicle.make,
-              model: draftVehicle.model ?? defaultVehicle.model,
-              year: draftVehicle.year ?? defaultVehicle.year,
-              color: draftVehicle.color ?? defaultVehicle.color,
+              make:
+                draftVehicle.make ?? defaultVehicle.make,
+              model:
+                draftVehicle.model ?? defaultVehicle.model,
+              year:
+                draftVehicle.year ?? defaultVehicle.year,
+              color:
+                draftVehicle.color ?? defaultVehicle.color,
               licensePlate:
-                draftVehicle.licensePlate ?? defaultVehicle.licensePlate,
+                draftVehicle.licensePlate ??
+                defaultVehicle.licensePlate,
               licensePlateColor:
                 draftVehicle.licensePlateColor ??
                 defaultVehicle.licensePlateColor,
               vehicleType:
-                draftVehicle.vehicleType ?? defaultVehicle.vehicleType,
-              capacity: draftVehicle.capacity ?? defaultVehicle.capacity,
+                draftVehicle.vehicleType ??
+                defaultVehicle.vehicleType,
+              capacity:
+                draftVehicle.capacity ??
+                defaultVehicle.capacity,
             }
           : defaultVehicle,
       },
-      selectedMake: parsed.selectedMake ?? parsed.formData.vehicle?.make ?? '',
-      includeVehicle: Boolean(parsed.includeVehicle ?? true),
-      includeComplianceDocs: Boolean(parsed.includeComplianceDocs ?? false),
+      selectedMake:
+        parsed.selectedMake ??
+        parsed.formData.vehicle?.make ??
+        '',
+      includeVehicle: Boolean(
+        parsed.includeVehicle ?? true,
+      ),
+      includeComplianceDocs: Boolean(
+        parsed.includeComplianceDocs ?? false,
+      ),
       cofData: parsed.cofData ?? {
         documentType: 'cof',
         cofNumber: '',
@@ -185,7 +224,10 @@ function readDriverRegistrationDraft(): DriverRegistrationDraft | null {
 }
 
 function writeDriverRegistrationDraft(
-  draft: Omit<DriverRegistrationDraft, 'version' | 'savedAt'>,
+  draft: Omit<
+    DriverRegistrationDraft,
+    'version' | 'savedAt'
+  >,
 ): boolean {
   if (typeof window === 'undefined') return false;
   try {
@@ -206,7 +248,9 @@ function writeDriverRegistrationDraft(
 function removeDriverRegistrationDraft(): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.removeItem(DRIVER_REGISTRATION_DRAFT_KEY);
+    window.localStorage.removeItem(
+      DRIVER_REGISTRATION_DRAFT_KEY,
+    );
   } catch {
     // Ignore storage deletion errors
   }
@@ -221,7 +265,10 @@ export default function RegisterDriverPage() {
   const registrationType = (
     searchParams.get('type') ?? 'individual'
   ).toLowerCase();
-  const initialDraft = useMemo(() => readDriverRegistrationDraft(), []);
+  const initialDraft = useMemo(
+    () => readDriverRegistrationDraft(),
+    [],
+  );
   const [draftStatus, setDraftStatus] = useState(
     initialDraft ? 'Draft restored' : '',
   );
@@ -235,71 +282,84 @@ export default function RegisterDriverPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   // Profile picture state
-  const [profilePictureFile, setProfilePictureFile] = useState<File | null>(
-    null,
-  );
-  const [profilePicturePreviewUrl, setProfilePicturePreviewUrl] = useState<
-    string | null
-  >(null);
+  const [profilePictureFile, setProfilePictureFile] =
+    useState<File | null>(null);
+  const [
+    profilePicturePreviewUrl,
+    setProfilePicturePreviewUrl,
+  ] = useState<string | null>(null);
   const [profilePictureSource, setProfilePictureSource] =
     useState<DocumentImageSource | null>(null);
-  const [profilePictureUploadError, setProfilePictureUploadError] =
-    useState<string>('');
-  const profilePictureInputRef = useRef<HTMLInputElement>(null);
+  const [
+    profilePictureUploadError,
+    setProfilePictureUploadError,
+  ] = useState<string>('');
+  const profilePictureInputRef =
+    useRef<HTMLInputElement>(null);
 
   // Notification channels state
-  const [notifyViaPhone, setNotifyViaPhone] = useState<boolean>(
-    () => initialDraft?.notifyViaPhone ?? true,
-  );
-  const [notifyViaEmail, setNotifyViaEmail] = useState<boolean>(
-    () => initialDraft?.notifyViaEmail ?? true,
-  );
+  const [notifyViaPhone, setNotifyViaPhone] =
+    useState<boolean>(
+      () => initialDraft?.notifyViaPhone ?? true,
+    );
+  const [notifyViaEmail, setNotifyViaEmail] =
+    useState<boolean>(
+      () => initialDraft?.notifyViaEmail ?? true,
+    );
 
   // License document state
-  const [licenseFile, setLicenseFile] = useState<File | null>(null);
-  const [licensePreviewUrl, setLicensePreviewUrl] = useState<string | null>(
-    null,
-  );
+  const [licenseFile, setLicenseFile] =
+    useState<File | null>(null);
+  const [licensePreviewUrl, setLicensePreviewUrl] =
+    useState<string | null>(null);
   const [licenseSource, setLicenseSource] =
     useState<DocumentImageSource | null>(null);
-  const [licenseUploadError, setLicenseUploadError] = useState('');
+  const [licenseUploadError, setLicenseUploadError] =
+    useState('');
   const licenseInputRef = useRef<HTMLInputElement>(null);
 
   // Compliance documents state
-  const [includeComplianceDocs, setIncludeComplianceDocs] = useState(
-    () => initialDraft?.includeComplianceDocs ?? false,
-  );
-  const [cofData, setCofData] = useState<VehicleDocumentRequest>(
-    () =>
-      initialDraft?.cofData ?? {
-        documentType: 'cof',
-        cofNumber: '',
-        cofExpiryDate: '',
-        cofPictureUrl: '',
-      },
-  );
-  const [insuranceData, setInsuranceData] = useState<VehicleDocumentRequest>(
-    () =>
-      initialDraft?.insuranceData ?? {
-        documentType: 'insurance',
-        insuranceNumber: '',
-        insuranceProvider: '',
-        insuranceExpiryDate: '',
-        insurancePictureUrl: '',
-      },
-  );
+  const [includeComplianceDocs, setIncludeComplianceDocs] =
+    useState(
+      () => initialDraft?.includeComplianceDocs ?? false,
+    );
+  const [cofData, setCofData] =
+    useState<VehicleDocumentRequest>(
+      () =>
+        initialDraft?.cofData ?? {
+          documentType: 'cof',
+          cofNumber: '',
+          cofExpiryDate: '',
+          cofPictureUrl: '',
+        },
+    );
+  const [insuranceData, setInsuranceData] =
+    useState<VehicleDocumentRequest>(
+      () =>
+        initialDraft?.insuranceData ?? {
+          documentType: 'insurance',
+          insuranceNumber: '',
+          insuranceProvider: '',
+          insuranceExpiryDate: '',
+          insurancePictureUrl: '',
+        },
+    );
 
   const [cofFile, setCofFile] = useState<File | null>(null);
-  const [cofPreviewUrl, setCofPreviewUrl] = useState<string | null>(null);
-  const [cofSource, setCofSource] = useState<DocumentImageSource | null>(null);
-  const [insuranceFile, setInsuranceFile] = useState<File | null>(null);
-  const [insurancePreviewUrl, setInsurancePreviewUrl] = useState<string | null>(
-    null,
-  );
+  const [cofPreviewUrl, setCofPreviewUrl] = useState<
+    string | null
+  >(null);
+  const [cofSource, setCofSource] =
+    useState<DocumentImageSource | null>(null);
+  const [insuranceFile, setInsuranceFile] =
+    useState<File | null>(null);
+  const [insurancePreviewUrl, setInsurancePreviewUrl] =
+    useState<string | null>(null);
   const [insuranceSource, setInsuranceSource] =
     useState<DocumentImageSource | null>(null);
   const [cofUploadError, setCofUploadError] = useState('');
-  const [insuranceUploadError, setInsuranceUploadError] = useState('');
+  const [insuranceUploadError, setInsuranceUploadError] =
+    useState('');
   const cofInputRef = useRef<HTMLInputElement>(null);
   const insuranceInputRef = useRef<HTMLInputElement>(null);
 
@@ -318,7 +378,9 @@ export default function RegisterDriverPage() {
   const insuranceProviderMenu = useDropdownMenu();
 
   // Fetch insurance companies from API (with local fallback)
-  const { data: insuranceCompanies = [] } = useQuery<InsuranceCompany[]>({
+  const { data: insuranceCompanies = [] } = useQuery<
+    InsuranceCompany[]
+  >({
     queryKey: ['insuranceCompanies'],
     queryFn: async () => {
       try {
@@ -340,9 +402,12 @@ export default function RegisterDriverPage() {
     return getModelsForMake(selectedMake);
   }, [selectedMake]);
 
-  const [formData, setFormData] = useState<RegisterDriverRequest>(
-    () => initialDraft?.formData ?? createEmptyDriverFormData(),
-  );
+  const [formData, setFormData] =
+    useState<RegisterDriverRequest>(
+      () =>
+        initialDraft?.formData ??
+        createEmptyDriverFormData(),
+    );
 
   const makeOptions = carMakes.map((make) => ({
     value: make.id,
@@ -352,41 +417,57 @@ export default function RegisterDriverPage() {
     value: model.displayName,
     label: model.displayName,
   }));
-  const vehicleColorOptions = VEHICLE_COLORS.map((color) => ({
-    value: color,
-    label: color,
-  }));
-  const insuranceProviderOptions = insuranceCompanies.map((company) => ({
-    value: company.code,
-    label: company.displayName,
-  }));
+  const vehicleColorOptions = VEHICLE_COLORS.map(
+    (color) => ({
+      value: color,
+      label: color,
+    }),
+  );
+  const insuranceProviderOptions = insuranceCompanies.map(
+    (company) => ({
+      value: company.code,
+      label: company.displayName,
+    }),
+  );
   const selectedMakeLabel =
-    makeOptions.find((option) => option.value === selectedMake)?.label ??
-    'Select Make';
+    makeOptions.find(
+      (option) => option.value === selectedMake,
+    )?.label ?? 'Select Make';
   const selectedModelLabel =
     modelOptions.find(
-      (option) => option.value === (formData.vehicle?.model || ''),
-    )?.label ?? (selectedMake ? 'Select Model' : 'Select Make first');
+      (option) =>
+        option.value === (formData.vehicle?.model || ''),
+    )?.label ??
+    (selectedMake ? 'Select Model' : 'Select Make first');
   const selectedColorLabel =
     vehicleColorOptions.find(
-      (option) => option.value === (formData.vehicle?.color || ''),
+      (option) =>
+        option.value === (formData.vehicle?.color || ''),
     )?.label ?? 'Select Color';
   const selectedLicensePlateColorLabel =
     LICENSE_PLATE_COLOR_OPTIONS.find(
       (option) =>
-        option.value === (formData.vehicle?.licensePlateColor || 'blackyellow'),
+        option.value ===
+        (formData.vehicle?.licensePlateColor ||
+          'blackyellow'),
     )?.label ?? 'Black / Yellow';
   const selectedVehicleTypeLabel =
     VEHICLE_TYPE_OPTIONS.find(
-      (option) => option.value === (formData.vehicle?.vehicleType || 'sedan'),
+      (option) =>
+        option.value ===
+        (formData.vehicle?.vehicleType || 'sedan'),
     )?.label ?? 'Sedan';
   const selectedCapacityLabel =
     PASSENGER_CAPACITY_OPTIONS.find(
-      (option) => option.value === String(formData.vehicle?.capacity || 4),
+      (option) =>
+        option.value ===
+        String(formData.vehicle?.capacity || 4),
     )?.label ?? '4 passengers';
   const selectedInsuranceProviderLabel =
     insuranceProviderOptions.find(
-      (option) => option.value === (insuranceData.insuranceProvider || ''),
+      (option) =>
+        option.value ===
+        (insuranceData.insuranceProvider || ''),
     )?.label ?? 'Select Provider';
 
   // Password strength UI
@@ -403,9 +484,15 @@ export default function RegisterDriverPage() {
       if (profilePictureFile) {
         try {
           const targetUserId = driver.userId || driver.id;
-          await uploadAdminProfilePicture(targetUserId, profilePictureFile);
+          await uploadAdminProfilePicture(
+            targetUserId,
+            profilePictureFile,
+          );
         } catch (err) {
-          console.error('Profile picture upload failed:', err);
+          console.error(
+            'Profile picture upload failed:',
+            err,
+          );
           // Non-blocking
         }
       }
@@ -431,14 +518,21 @@ export default function RegisterDriverPage() {
         } else {
           const uploadFailures: string[] = [];
 
-          if (cofFile && cofData.cofNumber && cofData.cofExpiryDate) {
+          if (
+            cofFile &&
+            cofData.cofNumber &&
+            cofData.cofExpiryDate
+          ) {
             try {
-              await uploadVehicleComplianceDocument(vehicleId, {
-                documentType: 'cof',
-                file: cofFile,
-                cofNumber: cofData.cofNumber,
-                cofExpiryDate: cofData.cofExpiryDate,
-              });
+              await uploadVehicleComplianceDocument(
+                vehicleId,
+                {
+                  documentType: 'cof',
+                  file: cofFile,
+                  cofNumber: cofData.cofNumber,
+                  cofExpiryDate: cofData.cofExpiryDate,
+                },
+              );
             } catch (err) {
               console.error('COF upload failed:', err);
               uploadFailures.push('COF upload failed');
@@ -452,16 +546,27 @@ export default function RegisterDriverPage() {
             insuranceData.insuranceExpiryDate
           ) {
             try {
-              await uploadVehicleComplianceDocument(vehicleId, {
-                documentType: 'insurance',
-                file: insuranceFile,
-                insuranceNumber: insuranceData.insuranceNumber,
-                insuranceProvider: insuranceData.insuranceProvider,
-                insuranceExpiryDate: insuranceData.insuranceExpiryDate,
-              });
+              await uploadVehicleComplianceDocument(
+                vehicleId,
+                {
+                  documentType: 'insurance',
+                  file: insuranceFile,
+                  insuranceNumber:
+                    insuranceData.insuranceNumber,
+                  insuranceProvider:
+                    insuranceData.insuranceProvider,
+                  insuranceExpiryDate:
+                    insuranceData.insuranceExpiryDate,
+                },
+              );
             } catch (err) {
-              console.error('Insurance upload failed:', err);
-              uploadFailures.push('Insurance upload failed');
+              console.error(
+                'Insurance upload failed:',
+                err,
+              );
+              uploadFailures.push(
+                'Insurance upload failed',
+              );
             }
           }
 
@@ -567,7 +672,9 @@ export default function RegisterDriverPage() {
     }
 
     const saved = writeDriverRegistrationDraft(draft);
-    setDraftStatus(saved ? 'Draft saved' : 'Draft could not be saved');
+    setDraftStatus(
+      saved ? 'Draft saved' : 'Draft could not be saved',
+    );
   };
 
   const clearDraft = () => {
@@ -626,7 +733,9 @@ export default function RegisterDriverPage() {
     // Validate compliance docs before registration (so we don't create a driver and then immediately fail validation)
     if (includeVehicle && includeComplianceDocs) {
       const wantsCof = Boolean(
-        cofData.cofNumber || cofData.cofExpiryDate || cofFile,
+        cofData.cofNumber ||
+        cofData.cofExpiryDate ||
+        cofFile,
       );
       const wantsInsurance = Boolean(
         insuranceData.insuranceNumber ||
@@ -664,7 +773,9 @@ export default function RegisterDriverPage() {
           return;
         }
         if (!insuranceFile) {
-          setError('Please select an Insurance file to upload.');
+          setError(
+            'Please select an Insurance file to upload.',
+          );
           return;
         }
         if (insuranceUploadError) {
@@ -675,7 +786,8 @@ export default function RegisterDriverPage() {
     }
 
     // Build vehicle with compliance documents if included
-    let vehicleWithDocs: VehicleRequest | undefined = undefined;
+    let vehicleWithDocs: VehicleRequest | undefined =
+      undefined;
     if (includeVehicle && formData.vehicle) {
       vehicleWithDocs = {
         ...formData.vehicle,
@@ -694,13 +806,19 @@ export default function RegisterDriverPage() {
     return () => {
       if (licenseSource?.objectUrl)
         URL.revokeObjectURL(licenseSource.objectUrl);
-      if (cofSource?.objectUrl) URL.revokeObjectURL(cofSource.objectUrl);
+      if (cofSource?.objectUrl)
+        URL.revokeObjectURL(cofSource.objectUrl);
       if (insuranceSource?.objectUrl)
         URL.revokeObjectURL(insuranceSource.objectUrl);
       if (profilePictureSource?.objectUrl)
         URL.revokeObjectURL(profilePictureSource.objectUrl);
     };
-  }, [licenseSource, cofSource, insuranceSource, profilePictureSource]);
+  }, [
+    licenseSource,
+    cofSource,
+    insuranceSource,
+    profilePictureSource,
+  ]);
 
   const handleDocumentFilePick = async (
     file: File | undefined,
@@ -712,15 +830,19 @@ export default function RegisterDriverPage() {
     if (field === 'license') setLicenseUploadError('');
     if (field === 'cof') setCofUploadError('');
     if (field === 'insurance') setInsuranceUploadError('');
-    if (field === 'profilePicture') setProfilePictureUploadError('');
+    if (field === 'profilePicture')
+      setProfilePictureUploadError('');
 
     // 10MB limit (matches backend limit)
     if (file.size > 10 * 1024 * 1024) {
       const errorMsg = 'File size must be less than 10MB';
-      if (field === 'license') setLicenseUploadError(errorMsg);
+      if (field === 'license')
+        setLicenseUploadError(errorMsg);
       if (field === 'cof') setCofUploadError(errorMsg);
-      if (field === 'insurance') setInsuranceUploadError(errorMsg);
-      if (field === 'profilePicture') setProfilePictureUploadError(errorMsg);
+      if (field === 'insurance')
+        setInsuranceUploadError(errorMsg);
+      if (field === 'profilePicture')
+        setProfilePictureUploadError(errorMsg);
       if (inputRef.current) inputRef.current.value = '';
       return;
     }
@@ -756,26 +878,35 @@ export default function RegisterDriverPage() {
 
     // Images: decode and launch crop dialog
     try {
-      const source = await prepareDriverDocumentImageSource(file);
+      const source =
+        await prepareDriverDocumentImageSource(file);
       if (field === 'license') setLicenseSource(source);
       if (field === 'cof') setCofSource(source);
       if (field === 'insurance') setInsuranceSource(source);
-      if (field === 'profilePicture') setProfilePictureSource(source);
+      if (field === 'profilePicture')
+        setProfilePictureSource(source);
 
       setActiveCropTarget({ field, source });
     } catch (err) {
       const errorMsg =
-        err instanceof Error ? err.message : 'Invalid image file';
-      if (field === 'license') setLicenseUploadError(errorMsg);
+        err instanceof Error
+          ? err.message
+          : 'Invalid image file';
+      if (field === 'license')
+        setLicenseUploadError(errorMsg);
       if (field === 'cof') setCofUploadError(errorMsg);
-      if (field === 'insurance') setInsuranceUploadError(errorMsg);
-      if (field === 'profilePicture') setProfilePictureUploadError(errorMsg);
+      if (field === 'insurance')
+        setInsuranceUploadError(errorMsg);
+      if (field === 'profilePicture')
+        setProfilePictureUploadError(errorMsg);
     } finally {
       if (inputRef.current) inputRef.current.value = '';
     }
   };
 
-  const handleCropConfirm = (processed: ProcessedDocumentImage) => {
+  const handleCropConfirm = (
+    processed: ProcessedDocumentImage,
+  ) => {
     if (!activeCropTarget) return;
     const { field } = activeCropTarget;
 
@@ -817,12 +948,16 @@ export default function RegisterDriverPage() {
     setActiveCropTarget(null);
   };
 
-  const handleReCrop = async (field: DriverDocumentCropPresetKey) => {
+  const handleReCrop = async (
+    field: DriverDocumentCropPresetKey,
+  ) => {
     let source: DocumentImageSource | null = null;
     if (field === 'license') source = licenseSource;
     else if (field === 'cof') source = cofSource;
-    else if (field === 'insurance') source = insuranceSource;
-    else if (field === 'profilePicture') source = profilePictureSource;
+    else if (field === 'insurance')
+      source = insuranceSource;
+    else if (field === 'profilePicture')
+      source = profilePictureSource;
 
     if (source) {
       setActiveCropTarget({ field, source });
@@ -838,45 +973,66 @@ export default function RegisterDriverPage() {
             ? insuranceFile
             : profilePictureFile;
 
-    if (currentFile && currentFile.type.startsWith('image/')) {
+    if (
+      currentFile &&
+      currentFile.type.startsWith('image/')
+    ) {
       try {
-        const newSource = await prepareDriverDocumentImageSource(currentFile);
-        if (field === 'license') setLicenseSource(newSource);
+        const newSource =
+          await prepareDriverDocumentImageSource(
+            currentFile,
+          );
+        if (field === 'license')
+          setLicenseSource(newSource);
         if (field === 'cof') setCofSource(newSource);
-        if (field === 'insurance') setInsuranceSource(newSource);
-        if (field === 'profilePicture') setProfilePictureSource(newSource);
+        if (field === 'insurance')
+          setInsuranceSource(newSource);
+        if (field === 'profilePicture')
+          setProfilePictureSource(newSource);
         setActiveCropTarget({ field, source: newSource });
       } catch {
         if (field === 'license' && licenseInputRef.current)
           licenseInputRef.current.click();
-        if (field === 'cof' && cofInputRef.current) cofInputRef.current.click();
-        if (field === 'insurance' && insuranceInputRef.current)
+        if (field === 'cof' && cofInputRef.current)
+          cofInputRef.current.click();
+        if (
+          field === 'insurance' &&
+          insuranceInputRef.current
+        )
           insuranceInputRef.current.click();
-        if (field === 'profilePicture' && profilePictureInputRef.current)
+        if (
+          field === 'profilePicture' &&
+          profilePictureInputRef.current
+        )
           profilePictureInputRef.current.click();
       }
     }
   };
 
-  const handleClearDocument = (field: DriverDocumentCropPresetKey) => {
+  const handleClearDocument = (
+    field: DriverDocumentCropPresetKey,
+  ) => {
     if (field === 'license') {
       setLicenseFile(null);
       setLicensePreviewUrl(null);
       setLicenseSource(null);
       setLicenseUploadError('');
-      if (licenseInputRef.current) licenseInputRef.current.value = '';
+      if (licenseInputRef.current)
+        licenseInputRef.current.value = '';
     } else if (field === 'cof') {
       setCofFile(null);
       setCofPreviewUrl(null);
       setCofSource(null);
       setCofUploadError('');
-      if (cofInputRef.current) cofInputRef.current.value = '';
+      if (cofInputRef.current)
+        cofInputRef.current.value = '';
     } else if (field === 'insurance') {
       setInsuranceFile(null);
       setInsurancePreviewUrl(null);
       setInsuranceSource(null);
       setInsuranceUploadError('');
-      if (insuranceInputRef.current) insuranceInputRef.current.value = '';
+      if (insuranceInputRef.current)
+        insuranceInputRef.current.value = '';
     } else if (field === 'profilePicture') {
       setProfilePictureFile(null);
       setProfilePicturePreviewUrl(null);
@@ -892,7 +1048,11 @@ export default function RegisterDriverPage() {
     value: RegisterDriverRequest[keyof RegisterDriverRequest],
   ) => {
     setFormData(
-      (prev) => ({ ...prev, [field]: value }) as RegisterDriverRequest,
+      (prev) =>
+        ({
+          ...prev,
+          [field]: value,
+        }) as RegisterDriverRequest,
     );
   };
 
@@ -902,7 +1062,10 @@ export default function RegisterDriverPage() {
   ) => {
     setFormData((prev) => ({
       ...prev,
-      vehicle: { ...(prev.vehicle ?? ({} as VehicleRequest)), [field]: value },
+      vehicle: {
+        ...(prev.vehicle ?? ({} as VehicleRequest)),
+        [field]: value,
+      },
     }));
   };
 
@@ -930,9 +1093,14 @@ export default function RegisterDriverPage() {
       };
 
       if (selectedMake && modelValue) {
-        const spec = findModelSpec(selectedMake, modelValue);
+        const spec = findModelSpec(
+          selectedMake,
+          modelValue,
+        );
         if (spec) {
-          const allowedVehicleTypes: Array<VehicleRequest['vehicleType']> = [
+          const allowedVehicleTypes: Array<
+            VehicleRequest['vehicleType']
+          > = [
             'compact',
             'sedan',
             'suv',
@@ -941,12 +1109,15 @@ export default function RegisterDriverPage() {
             'luxury',
             'other',
           ];
-          const normalizedVehicleType = String(spec.vehicleType).toLowerCase();
-          nextVehicle.vehicleType = allowedVehicleTypes.includes(
-            normalizedVehicleType as VehicleRequest['vehicleType'],
-          )
-            ? (normalizedVehicleType as VehicleRequest['vehicleType'])
-            : 'other';
+          const normalizedVehicleType = String(
+            spec.vehicleType,
+          ).toLowerCase();
+          nextVehicle.vehicleType =
+            allowedVehicleTypes.includes(
+              normalizedVehicleType as VehicleRequest['vehicleType'],
+            )
+              ? (normalizedVehicleType as VehicleRequest['vehicleType'])
+              : 'other';
           nextVehicle.capacity = spec.capacity;
         }
       }
@@ -1012,7 +1183,10 @@ export default function RegisterDriverPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-0">
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-0"
+      >
         {/* Personal Information */}
         <div className={`space-y-4 ${CARD_CLASS}`}>
           <div>
@@ -1020,8 +1194,8 @@ export default function RegisterDriverPage() {
               Personal Information
             </h2>
             <p className="text-xs text-muted-foreground">
-              Provide personal details and optional profile photo for the
-              driver.
+              Provide personal details and optional profile
+              photo for the driver.
             </p>
           </div>
 
@@ -1072,14 +1246,18 @@ export default function RegisterDriverPage() {
                       </span>
                     </div>
                     <p className="text-[11px] text-muted-foreground mt-0.5">
-                      {formatDocumentBytes(profilePictureFile.size)}
+                      {formatDocumentBytes(
+                        profilePictureFile.size,
+                      )}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 self-end sm:self-center">
                   <button
                     type="button"
-                    onClick={() => void handleReCrop('profilePicture')}
+                    onClick={() =>
+                      void handleReCrop('profilePicture')
+                    }
                     className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
                     title="Adjust crop and zoom"
                   >
@@ -1100,7 +1278,9 @@ export default function RegisterDriverPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => profilePictureInputRef.current?.click()}
+                    onClick={() =>
+                      profilePictureInputRef.current?.click()
+                    }
                     className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
                     title="Replace image"
                   >
@@ -1121,7 +1301,9 @@ export default function RegisterDriverPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleClearDocument('profilePicture')}
+                    onClick={() =>
+                      handleClearDocument('profilePicture')
+                    }
                     className="admin-icon-button text-red-600 hover:text-red-700 hover:bg-red-50 p-1.5"
                     title="Remove profile picture"
                     aria-label="Remove profile picture"
@@ -1162,7 +1344,9 @@ export default function RegisterDriverPage() {
                 <div>
                   <button
                     type="button"
-                    onClick={() => profilePictureInputRef.current?.click()}
+                    onClick={() =>
+                      profilePictureInputRef.current?.click()
+                    }
                     className="btn-secondary inline-flex items-center gap-2 text-xs py-1.5 px-3"
                   >
                     <svg
@@ -1181,8 +1365,8 @@ export default function RegisterDriverPage() {
                     <span>Upload Profile Picture</span>
                   </button>
                   <p className={TIP_CLASS}>
-                    JPEG, PNG or WebP (Max 10MB). Image will open in the 1:1
-                    facial crop tool.
+                    JPEG, PNG or WebP (Max 10MB). Image will
+                    open in the 1:1 facial crop tool.
                   </p>
                 </div>
               </div>
@@ -1204,12 +1388,17 @@ export default function RegisterDriverPage() {
                 required
                 value={formData.firstName}
                 onChange={(e) =>
-                  updateField('firstName', toTitleCase(e.target.value))
+                  updateField(
+                    'firstName',
+                    toTitleCase(e.target.value),
+                  )
                 }
                 className="input"
                 placeholder="John"
               />
-              <p className={TIP_CLASS}>Auto-formatted to Title Case</p>
+              <p className={TIP_CLASS}>
+                Auto-formatted to Title Case
+              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">
@@ -1220,12 +1409,17 @@ export default function RegisterDriverPage() {
                 required
                 value={formData.lastName}
                 onChange={(e) =>
-                  updateField('lastName', toTitleCase(e.target.value))
+                  updateField(
+                    'lastName',
+                    toTitleCase(e.target.value),
+                  )
                 }
                 className="input"
                 placeholder="Doe"
               />
-              <p className={TIP_CLASS}>Auto-formatted to Title Case</p>
+              <p className={TIP_CLASS}>
+                Auto-formatted to Title Case
+              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">
@@ -1236,12 +1430,17 @@ export default function RegisterDriverPage() {
                 required
                 value={formData.email}
                 onChange={(e) =>
-                  updateField('email', toLowerCase(e.target.value))
+                  updateField(
+                    'email',
+                    toLowerCase(e.target.value),
+                  )
                 }
                 className="input"
                 placeholder="driver@example.com"
               />
-              <p className={TIP_CLASS}>Auto-formatted to lowercase</p>
+              <p className={TIP_CLASS}>
+                Auto-formatted to lowercase
+              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">
@@ -1250,12 +1449,15 @@ export default function RegisterDriverPage() {
               <PhoneInputControl
                 aria-label="Phone number"
                 value={formData.phone || ''}
-                onChange={(phone) => updateField('phone', phone)}
+                onChange={(phone) =>
+                  updateField('phone', phone)
+                }
                 className="input"
                 placeholder="+265912345678"
               />
               <p className={TIP_CLASS}>
-                Choose a country, then enter the phone number
+                Choose a country, then enter the phone
+                number
               </p>
             </div>
 
@@ -1268,12 +1470,17 @@ export default function RegisterDriverPage() {
                 required
                 value={formData.nationalId}
                 onChange={(e) =>
-                  updateField('nationalId', toUpperCase(e.target.value))
+                  updateField(
+                    'nationalId',
+                    toUpperCase(e.target.value),
+                  )
                 }
                 className="input"
                 placeholder="e.g., AB123456"
               />
-              <p className={TIP_CLASS}>Auto-formatted to UPPERCASE</p>
+              <p className={TIP_CLASS}>
+                Auto-formatted to UPPERCASE
+              </p>
             </div>
             <div className="">
               <label className="block text-xs font-medium text-foreground mb-1">
@@ -1285,15 +1492,23 @@ export default function RegisterDriverPage() {
                   autoComplete="new-password"
                   required
                   value={formData.password}
-                  onChange={(e) => updateField('password', e.target.value)}
+                  onChange={(e) =>
+                    updateField('password', e.target.value)
+                  }
                   className="input pr-10"
                   placeholder="Min 8 characters"
                   minLength={8}
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() =>
+                    setShowPassword(!showPassword)
+                  }
+                  aria-label={
+                    showPassword
+                      ? 'Hide password'
+                      : 'Show password'
+                  }
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-muted-foreground"
                 >
                   {showPassword ? (
@@ -1377,17 +1592,23 @@ export default function RegisterDriverPage() {
                 </div>
               )}
               <p className={TIP_CLASS}>
-                The driver will use this password to log in. A welcome email
-                with credentials will be sent automatically.
+                The driver will use this password to log in.
+                A welcome email with credentials will be
+                sent automatically.
               </p>
             </div>
             <div className="md:col-span-2">
               <label className="flex items-center gap-3 p-3 rounded-lg border border-border bg-gray-50">
                 <InputControl
                   type="checkbox"
-                  checked={Boolean(formData.isCorporateDriver)}
+                  checked={Boolean(
+                    formData.isCorporateDriver,
+                  )}
                   onChange={(e) =>
-                    updateField('isCorporateDriver', e.target.checked)
+                    updateField(
+                      'isCorporateDriver',
+                      e.target.checked,
+                    )
                   }
                   className="h-4 w-4"
                 />
@@ -1406,7 +1627,9 @@ export default function RegisterDriverPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {/* License Information */}
-          <div className={`space-y-4 ${CARD_CLASS} border-r border-borde`}>
+          <div
+            className={`space-y-4 ${CARD_CLASS} border-r border-borde`}
+          >
             <h2 className="text-base font-semibold text-foreground mb-3">
               License Information
             </h2>
@@ -1420,19 +1643,26 @@ export default function RegisterDriverPage() {
                   required
                   value={formData.licenseNumber}
                   onChange={(e) =>
-                    updateField('licenseNumber', toUpperCase(e.target.value))
+                    updateField(
+                      'licenseNumber',
+                      toUpperCase(e.target.value),
+                    )
                   }
                   className="input"
                   placeholder="DL1234567890"
                 />
-                <p className={TIP_CLASS}>Auto-formatted to UPPERCASE</p>
+                <p className={TIP_CLASS}>
+                  Auto-formatted to UPPERCASE
+                </p>
               </div>
               <DateInputField
                 id="licenseExpiry"
                 label="License Expiry Date *"
                 required
                 value={formData.licenseExpiry}
-                onChange={(value) => updateField('licenseExpiry', value)}
+                onChange={(value) =>
+                  updateField('licenseExpiry', value)
+                }
                 inputClassName="input"
                 min={new Date().toISOString().split('T')[0]}
               />
@@ -1482,17 +1712,23 @@ export default function RegisterDriverPage() {
                           </span>
                         </div>
                         <p className="text-[11px] text-muted-foreground mt-0.5">
-                          {formatDocumentBytes(licenseFile.size)}
+                          {formatDocumentBytes(
+                            licenseFile.size,
+                          )}
                         </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 self-end sm:self-center">
-                      {licenseFile.type.startsWith('image/') ||
+                      {licenseFile.type.startsWith(
+                        'image/',
+                      ) ||
                       licenseSource ||
                       licensePreviewUrl ? (
                         <button
                           type="button"
-                          onClick={() => void handleReCrop('license')}
+                          onClick={() =>
+                            void handleReCrop('license')
+                          }
                           className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
                           title="Adjust crop and rotation"
                         >
@@ -1514,7 +1750,9 @@ export default function RegisterDriverPage() {
                       ) : null}
                       <button
                         type="button"
-                        onClick={() => licenseInputRef.current?.click()}
+                        onClick={() =>
+                          licenseInputRef.current?.click()
+                        }
                         className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
                         title="Replace file"
                       >
@@ -1535,7 +1773,9 @@ export default function RegisterDriverPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleClearDocument('license')}
+                        onClick={() =>
+                          handleClearDocument('license')
+                        }
                         className="admin-icon-button text-red-600 hover:text-red-700 hover:bg-red-50 p-1.5"
                         title="Remove document"
                         aria-label="Remove license file"
@@ -1578,8 +1818,9 @@ export default function RegisterDriverPage() {
                       <span>Upload License Scan</span>
                     </label>
                     <p className={TIP_CLASS}>
-                      Accepted formats: JPEG, PNG, WebP, GIF, PDF (Max 10MB).
-                      Image uploads will launch the 16:10 crop tool.
+                      Accepted formats: JPEG, PNG, WebP,
+                      GIF, PDF (Max 10MB). Image uploads
+                      will launch the 16:10 crop tool.
                     </p>
                   </div>
                 )}
@@ -1604,9 +1845,15 @@ export default function RegisterDriverPage() {
                   checked={!!formData.registrationFeePaid}
                   onChange={(e) => {
                     const paid = e.target.checked;
-                    updateField('registrationFeePaid', paid);
+                    updateField(
+                      'registrationFeePaid',
+                      paid,
+                    );
                     if (!paid) {
-                      updateField('registrationFeeAmountMwk', undefined);
+                      updateField(
+                        'registrationFeeAmountMwk',
+                        undefined,
+                      );
                     }
                   }}
                   className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
@@ -1626,18 +1873,25 @@ export default function RegisterDriverPage() {
                     </label>
                     <InputControl
                       type="number"
-                      value={formData.registrationFeeAmountMwk ?? ''}
+                      value={
+                        formData.registrationFeeAmountMwk ??
+                        ''
+                      }
                       onChange={(e) => {
                         const raw = e.target.value;
                         updateField(
                           'registrationFeeAmountMwk',
-                          raw === '' ? undefined : Number(raw),
+                          raw === ''
+                            ? undefined
+                            : Number(raw),
                         );
                       }}
                       className="input"
                       min={0}
                       step={0.01}
-                      disabled={!formData.registrationFeePaid}
+                      disabled={
+                        !formData.registrationFeePaid
+                      }
                       placeholder="e.g., 5000"
                     />
                   </div>
@@ -1660,7 +1914,8 @@ export default function RegisterDriverPage() {
                   </div> */}
                 </div>
                 <p className={TIP_CLASS}>
-                  If not captured, the driver remains pending.
+                  If not captured, the driver remains
+                  pending.
                 </p>
               </div>
               <div className="md:col-span-2">
@@ -1668,9 +1923,14 @@ export default function RegisterDriverPage() {
                   Notes (optional)
                 </label>
                 <TextAreaControl
-                  value={formData.registrationFeeNotes ?? ''}
+                  value={
+                    formData.registrationFeeNotes ?? ''
+                  }
                   onChange={(e) =>
-                    updateField('registrationFeeNotes', e.target.value)
+                    updateField(
+                      'registrationFeeNotes',
+                      e.target.value,
+                    )
                   }
                   className="input w-full h-24 resize-y"
                   placeholder="Receipt number, payment method, etc."
@@ -1691,7 +1951,9 @@ export default function RegisterDriverPage() {
               <InputControl
                 type="checkbox"
                 checked={includeVehicle}
-                onChange={(e) => setIncludeVehicle(e.target.checked)}
+                onChange={(e) =>
+                  setIncludeVehicle(e.target.checked)
+                }
                 className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
               />
               <span className="text-xs text-muted-foreground">
@@ -1746,7 +2008,9 @@ export default function RegisterDriverPage() {
                   disabled={!selectedMake}
                 />
                 {!selectedMake && (
-                  <p className={TIP_CLASS}>Select a make first to see models</p>
+                  <p className={TIP_CLASS}>
+                    Select a make first to see models
+                  </p>
                 )}
               </div>
 
@@ -1764,7 +2028,10 @@ export default function RegisterDriverPage() {
                   required={includeVehicle}
                   value={formData.vehicle?.year || ''}
                   onChange={(e) =>
-                    updateVehicleField('year', parseInt(e.target.value))
+                    updateVehicleField(
+                      'year',
+                      parseInt(e.target.value),
+                    )
                   }
                   className="input"
                   min={2000}
@@ -1802,7 +2069,9 @@ export default function RegisterDriverPage() {
                 <InputControl
                   type="text"
                   required={includeVehicle}
-                  value={formData.vehicle?.licensePlate || ''}
+                  value={
+                    formData.vehicle?.licensePlate || ''
+                  }
                   onChange={(e) =>
                     updateVehicleField(
                       'licensePlate',
@@ -1812,7 +2081,9 @@ export default function RegisterDriverPage() {
                   className="input"
                   placeholder="ABC 123 GP"
                 />
-                <p className={TIP_CLASS}>Auto-formatted to UPPERCASE</p>
+                <p className={TIP_CLASS}>
+                  Auto-formatted to UPPERCASE
+                </p>
               </div>
 
               {/* License Plate Color */}
@@ -1826,9 +2097,13 @@ export default function RegisterDriverPage() {
                 <SelectorMenu
                   menuRef={licensePlateColorMenu.menuRef}
                   isOpen={licensePlateColorMenu.isOpen}
-                  selectedLabel={selectedLicensePlateColorLabel}
+                  selectedLabel={
+                    selectedLicensePlateColorLabel
+                  }
                   options={LICENSE_PLATE_COLOR_OPTIONS}
-                  onToggle={licensePlateColorMenu.toggleMenu}
+                  onToggle={
+                    licensePlateColorMenu.toggleMenu
+                  }
                   onSelect={(value) => {
                     updateVehicleField(
                       'licensePlateColor',
@@ -1863,11 +2138,12 @@ export default function RegisterDriverPage() {
                   }}
                   wrapperClassName="w-full"
                 />
-                {selectedMake && formData.vehicle?.model && (
-                  <p className="mt-1 text-xs text-green-600">
-                    Auto-selected based on model
-                  </p>
-                )}
+                {selectedMake &&
+                  formData.vehicle?.model && (
+                    <p className="mt-1 text-xs text-green-600">
+                      Auto-selected based on model
+                    </p>
+                  )}
               </div>
 
               {/* Passenger Capacity */}
@@ -1885,23 +2161,28 @@ export default function RegisterDriverPage() {
                   options={PASSENGER_CAPACITY_OPTIONS}
                   onToggle={capacityMenu.toggleMenu}
                   onSelect={(value) => {
-                    updateVehicleField('capacity', parseInt(value, 10));
+                    updateVehicleField(
+                      'capacity',
+                      parseInt(value, 10),
+                    );
                     capacityMenu.closeMenu();
                   }}
                   wrapperClassName="w-full"
                 />
-                {selectedMake && formData.vehicle?.model && (
-                  <p className="mt-1 text-xs text-green-600">
-                    Auto-selected based on model
-                  </p>
-                )}
+                {selectedMake &&
+                  formData.vehicle?.model && (
+                    <p className="mt-1 text-xs text-green-600">
+                      Auto-selected based on model
+                    </p>
+                  )}
               </div>
             </div>
           )}
 
           {!includeVehicle && (
             <p className="text-xs text-muted-foreground">
-              You can add vehicles later from the driver&apos;s detail page.
+              You can add vehicles later from the
+              driver&apos;s detail page.
             </p>
           )}
         </div>
@@ -1922,7 +2203,11 @@ export default function RegisterDriverPage() {
                 <InputControl
                   type="checkbox"
                   checked={includeComplianceDocs}
-                  onChange={(e) => setIncludeComplianceDocs(e.target.checked)}
+                  onChange={(e) =>
+                    setIncludeComplianceDocs(
+                      e.target.checked,
+                    )
+                  }
                   className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
                 />
                 <span className="text-xs text-muted-foreground">
@@ -1966,7 +2251,9 @@ export default function RegisterDriverPage() {
                         onChange={(e) =>
                           setCofData((prev) => ({
                             ...prev,
-                            cofNumber: toUpperCase(e.target.value),
+                            cofNumber: toUpperCase(
+                              e.target.value,
+                            ),
                           }))
                         }
                         className="input"
@@ -1984,7 +2271,11 @@ export default function RegisterDriverPage() {
                         }))
                       }
                       inputClassName="input"
-                      min={new Date().toISOString().split('T')[0]}
+                      min={
+                        new Date()
+                          .toISOString()
+                          .split('T')[0]
+                      }
                     />
                     <div className="md:col-span-2">
                       <label
@@ -2035,17 +2326,23 @@ export default function RegisterDriverPage() {
                                 </span>
                               </div>
                               <p className="text-[11px] text-muted-foreground mt-0.5">
-                                {formatDocumentBytes(cofFile.size)}
+                                {formatDocumentBytes(
+                                  cofFile.size,
+                                )}
                               </p>
                             </div>
                           </div>
                           <div className="flex items-center gap-2 self-end sm:self-center">
-                            {cofFile.type.startsWith('image/') ||
+                            {cofFile.type.startsWith(
+                              'image/',
+                            ) ||
                             cofSource ||
                             cofPreviewUrl ? (
                               <button
                                 type="button"
-                                onClick={() => void handleReCrop('cof')}
+                                onClick={() =>
+                                  void handleReCrop('cof')
+                                }
                                 className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
                                 title="Adjust crop and rotation"
                               >
@@ -2067,7 +2364,9 @@ export default function RegisterDriverPage() {
                             ) : null}
                             <button
                               type="button"
-                              onClick={() => cofInputRef.current?.click()}
+                              onClick={() =>
+                                cofInputRef.current?.click()
+                              }
                               className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
                               title="Replace file"
                             >
@@ -2088,7 +2387,9 @@ export default function RegisterDriverPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleClearDocument('cof')}
+                              onClick={() =>
+                                handleClearDocument('cof')
+                              }
                               className="admin-icon-button text-red-600 hover:text-red-700 hover:bg-red-50 p-1.5"
                               title="Remove document"
                               aria-label="Remove COF file"
@@ -2113,7 +2414,9 @@ export default function RegisterDriverPage() {
                         <div>
                           <button
                             type="button"
-                            onClick={() => cofInputRef.current?.click()}
+                            onClick={() =>
+                              cofInputRef.current?.click()
+                            }
                             className="btn-secondary inline-flex items-center gap-2"
                           >
                             <svg
@@ -2132,9 +2435,10 @@ export default function RegisterDriverPage() {
                             <span>Upload COF Document</span>
                           </button>
                           <p className={TIP_CLASS}>
-                            Accepted formats: JPEG, PNG, WebP, GIF, PDF (Max
-                            10MB). Image uploads will launch the 1:1 badge crop
-                            tool.
+                            Accepted formats: JPEG, PNG,
+                            WebP, GIF, PDF (Max 10MB). Image
+                            uploads will launch the 1:1
+                            badge crop tool.
                           </p>
                         </div>
                       )}
@@ -2176,11 +2480,16 @@ export default function RegisterDriverPage() {
                       <InputControl
                         id="insuranceNumber"
                         type="text"
-                        value={insuranceData.insuranceNumber || ''}
+                        value={
+                          insuranceData.insuranceNumber ||
+                          ''
+                        }
                         onChange={(e) =>
                           setInsuranceData((prev) => ({
                             ...prev,
-                            insuranceNumber: toUpperCase(e.target.value),
+                            insuranceNumber: toUpperCase(
+                              e.target.value,
+                            ),
                           }))
                         }
                         className="input"
@@ -2195,11 +2504,19 @@ export default function RegisterDriverPage() {
                         Insurance Provider
                       </label>
                       <SelectorMenu
-                        menuRef={insuranceProviderMenu.menuRef}
-                        isOpen={insuranceProviderMenu.isOpen}
-                        selectedLabel={selectedInsuranceProviderLabel}
+                        menuRef={
+                          insuranceProviderMenu.menuRef
+                        }
+                        isOpen={
+                          insuranceProviderMenu.isOpen
+                        }
+                        selectedLabel={
+                          selectedInsuranceProviderLabel
+                        }
                         options={insuranceProviderOptions}
-                        onToggle={insuranceProviderMenu.toggleMenu}
+                        onToggle={
+                          insuranceProviderMenu.toggleMenu
+                        }
                         onSelect={(value) => {
                           setInsuranceData((prev) => ({
                             ...prev,
@@ -2213,7 +2530,10 @@ export default function RegisterDriverPage() {
                     <DateInputField
                       id="insuranceExpiryDate"
                       label="Insurance Expiry Date"
-                      value={insuranceData.insuranceExpiryDate || ''}
+                      value={
+                        insuranceData.insuranceExpiryDate ||
+                        ''
+                      }
                       onChange={(value) =>
                         setInsuranceData((prev) => ({
                           ...prev,
@@ -2221,7 +2541,11 @@ export default function RegisterDriverPage() {
                         }))
                       }
                       inputClassName="input"
-                      min={new Date().toISOString().split('T')[0]}
+                      min={
+                        new Date()
+                          .toISOString()
+                          .split('T')[0]
+                      }
                     />
                     <div>
                       <label
@@ -2272,17 +2596,25 @@ export default function RegisterDriverPage() {
                                 </span>
                               </div>
                               <p className="text-[11px] text-muted-foreground mt-0.5">
-                                {formatDocumentBytes(insuranceFile.size)}
+                                {formatDocumentBytes(
+                                  insuranceFile.size,
+                                )}
                               </p>
                             </div>
                           </div>
                           <div className="flex items-center gap-2 self-end sm:self-center">
-                            {insuranceFile.type.startsWith('image/') ||
+                            {insuranceFile.type.startsWith(
+                              'image/',
+                            ) ||
                             insuranceSource ||
                             insurancePreviewUrl ? (
                               <button
                                 type="button"
-                                onClick={() => void handleReCrop('insurance')}
+                                onClick={() =>
+                                  void handleReCrop(
+                                    'insurance',
+                                  )
+                                }
                                 className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
                                 title="Adjust crop and rotation"
                               >
@@ -2304,7 +2636,9 @@ export default function RegisterDriverPage() {
                             ) : null}
                             <button
                               type="button"
-                              onClick={() => insuranceInputRef.current?.click()}
+                              onClick={() =>
+                                insuranceInputRef.current?.click()
+                              }
                               className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
                               title="Replace file"
                             >
@@ -2325,7 +2659,11 @@ export default function RegisterDriverPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleClearDocument('insurance')}
+                              onClick={() =>
+                                handleClearDocument(
+                                  'insurance',
+                                )
+                              }
                               className="admin-icon-button text-red-600 hover:text-red-700 hover:bg-red-50 p-1.5"
                               title="Remove document"
                               aria-label="Remove insurance file"
@@ -2350,7 +2688,9 @@ export default function RegisterDriverPage() {
                         <div>
                           <button
                             type="button"
-                            onClick={() => insuranceInputRef.current?.click()}
+                            onClick={() =>
+                              insuranceInputRef.current?.click()
+                            }
                             className="btn-secondary inline-flex items-center gap-2"
                           >
                             <svg
@@ -2366,12 +2706,15 @@ export default function RegisterDriverPage() {
                                 d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
                               />
                             </svg>
-                            <span>Upload Insurance Badge</span>
+                            <span>
+                              Upload Insurance Badge
+                            </span>
                           </button>
                           <p className={TIP_CLASS}>
-                            Accepted formats: JPEG, PNG, WebP, GIF, PDF (Max
-                            10MB). Image uploads will launch the 1:1 badge crop
-                            tool.
+                            Accepted formats: JPEG, PNG,
+                            WebP, GIF, PDF (Max 10MB). Image
+                            uploads will launch the 1:1
+                            badge crop tool.
                           </p>
                         </div>
                       )}
@@ -2386,10 +2729,11 @@ export default function RegisterDriverPage() {
 
                 <div className="p-3 bg-amber-50 rounded-lg border border-amber-200">
                   <p className="text-xs text-amber-800">
-                    <strong>Note:</strong> Documents added during registration
-                    will require admin approval before the driver can go online.
-                    Drivers must have valid COF and Insurance documents to
-                    accept rides.
+                    <strong>Note:</strong> Documents added
+                    during registration will require admin
+                    approval before the driver can go
+                    online. Drivers must have valid COF and
+                    Insurance documents to accept rides.
                   </p>
                 </div>
               </div>
@@ -2397,8 +2741,9 @@ export default function RegisterDriverPage() {
 
             {!includeComplianceDocs && (
               <p className="text-xs text-muted-foreground">
-                *Compliance documents can be added later. Drivers cannot go
-                online until documents are uploaded and approved.
+                *Compliance documents can be added later.
+                Drivers cannot go online until documents are
+                uploaded and approved.
               </p>
             )}
           </div>
@@ -2411,8 +2756,9 @@ export default function RegisterDriverPage() {
               Send Notification to Driver via
             </h2>
             <p className="text-xs text-muted-foreground">
-              Notify the driver with registration confirmation and instructions
-              to log into the Ecoride Driver app.
+              Notify the driver with registration
+              confirmation and instructions to log into the
+              Ecoride Driver app.
             </p>
           </div>
 
@@ -2422,7 +2768,9 @@ export default function RegisterDriverPage() {
                 <InputControl
                   type="checkbox"
                   checked={notifyViaPhone}
-                  onChange={(e) => setNotifyViaPhone(e.target.checked)}
+                  onChange={(e) =>
+                    setNotifyViaPhone(e.target.checked)
+                  }
                   className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 h-4 w-4"
                 />
                 <div className="flex items-center gap-3">
@@ -2437,7 +2785,9 @@ export default function RegisterDriverPage() {
                 <InputControl
                   type="checkbox"
                   checked={notifyViaEmail}
-                  onChange={(e) => setNotifyViaEmail(e.target.checked)}
+                  onChange={(e) =>
+                    setNotifyViaEmail(e.target.checked)
+                  }
                   className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 h-4 w-4"
                 />
                 <div className="flex items-center gap-3">
@@ -2451,8 +2801,8 @@ export default function RegisterDriverPage() {
 
             {!notifyViaPhone && !notifyViaEmail && (
               <p className="text-xs text-red-600 font-medium pt-1">
-                At least one notification method (Phone or Email) must be
-                selected.
+                At least one notification method (Phone or
+                Email) must be selected.
               </p>
             )}
           </div>
@@ -2524,7 +2874,10 @@ export default function RegisterDriverPage() {
           onClose={handleClose}
           size="xl"
         >
-          <h2 id={panelTitleId + '-1'} className="sr-only">
+          <h2
+            id={panelTitleId + '-1'}
+            className="sr-only"
+          >
             Register driver
           </h2>
           <div

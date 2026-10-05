@@ -7,7 +7,11 @@ import {
   type AdminCompleteRideResponse,
   type AdminLiveRide,
 } from '../api';
-import { CheckboxField, NumberInputField, TextAreaField } from './form-controls';
+import {
+  CheckboxField,
+  NumberInputField,
+  TextAreaField,
+} from './form-controls';
 
 type ApiError = {
   response?: { data?: { error?: string } };
@@ -23,7 +27,9 @@ function getErrorMessage(error: unknown): string {
   );
 }
 
-function formatMoney(value: number | null | undefined): string {
+function formatMoney(
+  value: number | null | undefined,
+): string {
   return value === null || value === undefined
     ? '—'
     : `MWK ${value.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
@@ -36,23 +42,34 @@ export function RideCompletionDialog({
 }: {
   ride: AdminLiveRide;
   onClose: () => void;
-  onCompleted: (response: AdminCompleteRideResponse) => void;
+  onCompleted: (
+    response: AdminCompleteRideResponse,
+  ) => void;
 }) {
   const [reason, setReason] = useState('');
-  const [cashReceived, setCashReceived] = useState<number>();
+  const [cashReceived, setCashReceived] =
+    useState<number>();
   const [error, setError] = useState('');
-  const [removeWalletCredit, setRemoveWalletCredit] = useState(false);
-  const isCash = !ride.paymentType || ride.paymentType.toLowerCase() === 'cash';
+  const [removeWalletCredit, setRemoveWalletCredit] =
+    useState(false);
+  const isCash =
+    !ride.paymentType ||
+    ride.paymentType.toLowerCase() === 'cash';
 
   const mutation = useMutation({
     mutationFn: () =>
       adminCompleteRide(ride.id, {
         reason: reason.trim(),
-        ...(isCash && removeWalletCredit ? { removeWalletCredit: true } : {}),
-        ...(isCash && cashReceived !== undefined ? { cashReceived } : {}),
+        ...(isCash && removeWalletCredit
+          ? { removeWalletCredit: true }
+          : {}),
+        ...(isCash && cashReceived !== undefined
+          ? { cashReceived }
+          : {}),
       }),
     onSuccess: onCompleted,
-    onError: (mutationError) => setError(getErrorMessage(mutationError)),
+    onError: (mutationError) =>
+      setError(getErrorMessage(mutationError)),
   });
 
   return (
@@ -66,7 +83,10 @@ export function RideCompletionDialog({
         className="space-y-4 p-6"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!mutation.isPending && reason.trim().length >= 3)
+          if (
+            !mutation.isPending &&
+            reason.trim().length >= 3
+          )
             mutation.mutate();
         }}
       >
@@ -75,13 +95,17 @@ export function RideCompletionDialog({
             <TaskAltOutlinedIcon sx={{ fontSize: 22 }} />
           </span>
           <div>
-            <h2 id="complete-ride-title" className="text-base font-semibold">
+            <h2
+              id="complete-ride-title"
+              className="text-base font-semibold"
+            >
               Complete ride
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              This emergency action finalizes the normal ride ledger, waives
-              pending additional fare, releases the driver, and records your
-              identity and reason in the audit trail.
+              This emergency action finalizes the normal
+              ride ledger, waives pending additional fare,
+              releases the driver, and records your identity
+              and reason in the audit trail.
             </p>
           </div>
         </div>
@@ -104,11 +128,15 @@ export function RideCompletionDialog({
             {ride.paymentType.replace(/_/g, ' ')}
           </p>
           <p>
-            <span className="font-semibold">Current fare:</span>{' '}
+            <span className="font-semibold">
+              Current fare:
+            </span>{' '}
             {formatMoney(ride.actualFare ?? ride.fare)}
           </p>
           <p>
-            <span className="font-semibold">Pending additional:</span>{' '}
+            <span className="font-semibold">
+              Pending additional:
+            </span>{' '}
             {formatMoney(ride.pendingAdditionalFare)}
           </p>
         </div>
@@ -158,21 +186,26 @@ export function RideCompletionDialog({
               placeholder="Blank means exact recalculated fare"
             />
             <p className="mt-1 text-[11px] text-muted-foreground">
-              A shortfall becomes RideHub debt; an excess is recorded as change
-              returned.
+              A shortfall becomes RideHub debt; an excess is
+              recorded as change returned.
             </p>
             <p
               className="mt-3 rounded-lg border border-border bg-muted/40 p-3 text-sm"
               aria-live="polite"
             >
               {cashReceived === undefined ? (
-                removeWalletCredit
-                  ? 'Cash collection will equal the final recalculated fare without wallet credit.'
-                  : 'Cash collection will equal the final recalculated fare.'
+                removeWalletCredit ? (
+                  'Cash collection will equal the final recalculated fare without wallet credit.'
+                ) : (
+                  'Cash collection will equal the final recalculated fare.'
+                )
               ) : (
                 <>
                   Cash collection to record:{' '}
-                  <strong>{formatMoney(cashReceived)}</strong>.
+                  <strong>
+                    {formatMoney(cashReceived)}
+                  </strong>
+                  .
                 </>
               )}
             </p>
@@ -200,9 +233,13 @@ export function RideCompletionDialog({
           <button
             type="submit"
             className="btn-primary"
-            disabled={mutation.isPending || reason.trim().length < 3}
+            disabled={
+              mutation.isPending || reason.trim().length < 3
+            }
           >
-            {mutation.isPending ? 'Completing ride…' : 'Confirm completion'}
+            {mutation.isPending
+              ? 'Completing ride…'
+              : 'Confirm completion'}
           </button>
         </div>
       </form>

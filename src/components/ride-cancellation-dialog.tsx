@@ -1,13 +1,21 @@
 import { useCallback, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
-import { adminCancelRide, type AdminLiveRide } from '../api';
+import {
+  adminCancelRide,
+  type AdminLiveRide,
+} from '../api';
 import { AdminSidePanel } from './admin-side-panel';
 import { TextAreaField } from './form-controls';
 import { ActionSnackbar } from './action-snackbar';
 
 export function canCancelRide(status: string): boolean {
-  return !!status && !['completed', 'cancelled'].includes(status.toLowerCase());
+  return (
+    !!status &&
+    !['completed', 'cancelled'].includes(
+      status.toLowerCase(),
+    )
+  );
 }
 
 export function RideCancellationDialog({
@@ -21,9 +29,13 @@ export function RideCancellationDialog({
 }) {
   const [reason, setReason] = useState('');
   const [showError, setShowError] = useState(false);
-  const dismissError = useCallback(() => setShowError(false), []);
+  const dismissError = useCallback(
+    () => setShowError(false),
+    [],
+  );
   const mutation = useMutation({
-    mutationFn: () => adminCancelRide(ride.id, { reason: reason.trim() }),
+    mutationFn: () =>
+      adminCancelRide(ride.id, { reason: reason.trim() }),
     onSuccess: onCancelled,
     onError: () => setShowError(true),
   });
@@ -52,14 +64,18 @@ export function RideCancellationDialog({
               <CancelOutlinedIcon sx={{ fontSize: 22 }} />
             </span>
             <div>
-              <h2 id="cancel-ride-title" className="text-base font-semibold">
+              <h2
+                id="cancel-ride-title"
+                className="text-base font-semibold"
+              >
                 Cancel ride?
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                The ride will be marked Cancelled and kept in ride history. The
-                assigned driver will be released, applicable wallet reservations
-                and refunds handled, and your reason recorded. No cancellation
-                fee is applied.
+                The ride will be marked Cancelled and kept
+                in ride history. The assigned driver will be
+                released, applicable wallet reservations and
+                refunds handled, and your reason recorded.
+                No cancellation fee is applied.
               </p>
             </div>
           </div>
@@ -113,7 +129,9 @@ export function RideCancellationDialog({
                 !canCancelRide(ride.status)
               }
             >
-              {mutation.isPending ? 'Cancelling ride…' : 'Confirm cancellation'}
+              {mutation.isPending
+                ? 'Cancelling ride…'
+                : 'Confirm cancellation'}
             </button>
           </div>
         </form>

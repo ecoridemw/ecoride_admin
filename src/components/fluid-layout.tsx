@@ -11,7 +11,9 @@ export const FluidLayout: React.FC<FluidLayoutProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`fluid-background-container ${className}`}>
+    <div
+      className={`fluid-background-container ${className}`}
+    >
       {/* This overlay adds a subtle noise texture if you want 
          extra realism (Optional) 
       */}
@@ -26,7 +28,13 @@ export const FluidLayout: React.FC<FluidLayoutProps> = ({
       />
 
       {/* The actual page content (Login form, etc) */}
-      <div style={{ zIndex: 1, position: 'relative', width: '100%' }}>
+      <div
+        style={{
+          zIndex: 1,
+          position: 'relative',
+          width: '100%',
+        }}
+      >
         {children}
       </div>
     </div>

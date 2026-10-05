@@ -12,11 +12,19 @@ export function ProfilePicturePortal({
   onClose: () => void;
 }) {
   const titleId = useId();
-  if (!imageUrl || typeof document === 'undefined') return null;
+  if (!imageUrl || typeof document === 'undefined')
+    return null;
 
   return (
-    <AdminSidePanel labelledBy={titleId} onClose={onClose} size="lg">
-      <h2 id={titleId} className="sr-only">
+    <AdminSidePanel
+      labelledBy={titleId}
+      onClose={onClose}
+      size="lg"
+    >
+      <h2
+        id={titleId}
+        className="sr-only"
+      >
         {alt} profile picture
       </h2>
       <div className="relative flex min-h-full items-center justify-center p-6">

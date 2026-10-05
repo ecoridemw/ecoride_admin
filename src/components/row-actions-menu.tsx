@@ -63,7 +63,8 @@ export function RowActionsMenu({
       return;
     }
 
-    const menuWidth = menuRef.current?.offsetWidth ?? MENU_WIDTH;
+    const menuWidth =
+      menuRef.current?.offsetWidth ?? MENU_WIDTH;
     const menuHeight = menuRef.current?.offsetHeight ?? 0;
 
     const maxLeft = Math.max(
@@ -78,12 +79,16 @@ export function RowActionsMenu({
     let top = rect.bottom + MENU_GAP;
     if (
       menuHeight > 0 &&
-      top + menuHeight > window.innerHeight - VIEWPORT_MARGIN &&
+      top + menuHeight >
+        window.innerHeight - VIEWPORT_MARGIN &&
       rect.top - MENU_GAP - menuHeight >= VIEWPORT_MARGIN
     ) {
       top = rect.top - MENU_GAP - menuHeight;
     } else if (menuHeight > 0) {
-      top = Math.min(top, window.innerHeight - menuHeight - VIEWPORT_MARGIN);
+      top = Math.min(
+        top,
+        window.innerHeight - menuHeight - VIEWPORT_MARGIN,
+      );
     }
     top = Math.max(VIEWPORT_MARGIN, top);
 
@@ -102,9 +107,12 @@ export function RowActionsMenu({
   useEffect(() => {
     if (!isOpen) return undefined;
 
-    const handleDocumentMouseDown = (event: globalThis.MouseEvent) => {
+    const handleDocumentMouseDown = (
+      event: globalThis.MouseEvent,
+    ) => {
       // Responsive surfaces can share open state. A hidden copy must not dismiss the visible menu.
-      if (!triggerRef.current?.getClientRects().length) return;
+      if (!triggerRef.current?.getClientRects().length)
+        return;
       const target = event.target as Node | null;
       if (!target) return;
 
@@ -118,24 +126,50 @@ export function RowActionsMenu({
       setOpen(false);
     };
 
-    const handleDocumentKeyDown = (event: KeyboardEvent) => {
-      if (!triggerRef.current?.getClientRects().length) return;
+    const handleDocumentKeyDown = (
+      event: KeyboardEvent,
+    ) => {
+      if (!triggerRef.current?.getClientRects().length)
+        return;
       if (event.key === 'Escape') {
         setOpen(false);
         triggerRef.current?.focus();
       }
     };
 
-    document.addEventListener('mousedown', handleDocumentMouseDown);
-    document.addEventListener('keydown', handleDocumentKeyDown);
+    document.addEventListener(
+      'mousedown',
+      handleDocumentMouseDown,
+    );
+    document.addEventListener(
+      'keydown',
+      handleDocumentKeyDown,
+    );
     window.addEventListener('resize', updateMenuPosition);
-    window.addEventListener('scroll', updateMenuPosition, true);
+    window.addEventListener(
+      'scroll',
+      updateMenuPosition,
+      true,
+    );
 
     return () => {
-      document.removeEventListener('mousedown', handleDocumentMouseDown);
-      document.removeEventListener('keydown', handleDocumentKeyDown);
-      window.removeEventListener('resize', updateMenuPosition);
-      window.removeEventListener('scroll', updateMenuPosition, true);
+      document.removeEventListener(
+        'mousedown',
+        handleDocumentMouseDown,
+      );
+      document.removeEventListener(
+        'keydown',
+        handleDocumentKeyDown,
+      );
+      window.removeEventListener(
+        'resize',
+        updateMenuPosition,
+      );
+      window.removeEventListener(
+        'scroll',
+        updateMenuPosition,
+        true,
+      );
     };
   }, [isOpen, setOpen, updateMenuPosition]);
 
@@ -151,7 +185,9 @@ export function RowActionsMenu({
     setOpen(false);
   };
 
-  const handleTriggerClick = (event: MouseEvent<HTMLButtonElement>) => {
+  const handleTriggerClick = (
+    event: MouseEvent<HTMLButtonElement>,
+  ) => {
     event.preventDefault();
     event.stopPropagation();
     setOpen(!isOpen);
@@ -165,7 +201,9 @@ export function RowActionsMenu({
     : true;
 
   const menu =
-    isOpen && isTriggerVisible && typeof document !== 'undefined'
+    isOpen &&
+    isTriggerVisible &&
+    typeof document !== 'undefined'
       ? createPortal(
           <div
             ref={menuRef}
@@ -175,7 +213,9 @@ export function RowActionsMenu({
               position: 'fixed',
               top: menuPosition?.top ?? 0,
               left: menuPosition?.left ?? 0,
-              visibility: menuPosition ? 'visible' : 'hidden',
+              visibility: menuPosition
+                ? 'visible'
+                : 'hidden',
               width: MENU_WIDTH,
             }}
             className="z-[10000] rounded-md border border-border bg-white p-1 text-left shadow-lg dark:bg-slate-950"
@@ -195,7 +235,9 @@ export function RowActionsMenu({
                 type="button"
                 role="menuitem"
                 disabled={action.disabled}
-                onClick={(event) => handleActionClick(event, action)}
+                onClick={(event) =>
+                  handleActionClick(event, action)
+                }
                 className={`block w-full rounded-sm px-3 py-2 text-left text-xs hover:bg-muted ${
                   action.tone === 'danger'
                     ? 'text-red-600 hover:text-red-700'
@@ -206,7 +248,9 @@ export function RowActionsMenu({
               </button>
             ))}
           </div>,
-          triggerRef.current?.closest('.admin-side-panel') ?? document.body,
+          triggerRef.current?.closest(
+            '.admin-side-panel',
+          ) ?? document.body,
         )
       : null;
 

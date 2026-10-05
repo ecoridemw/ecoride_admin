@@ -19,7 +19,10 @@ export function RouteSnapshotImage({
 
   if (failedUrl === requestUrl) {
     return (
-      <div className="space-y-2" role="alert">
+      <div
+        className="space-y-2"
+        role="alert"
+      >
         <p className="text-xs text-muted-foreground">
           Route snapshot could not be loaded.
         </p>

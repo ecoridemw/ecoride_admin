@@ -17,7 +17,9 @@ export interface SelectorMenuOption {
 
 type SelectorMenuVariant = 'form' | 'compact';
 
-function joinClasses(...classes: Array<string | false | null | undefined>) {
+function joinClasses(
+  ...classes: Array<string | false | null | undefined>
+) {
   return classes.filter(Boolean).join(' ');
 }
 
@@ -61,7 +63,8 @@ export function SelectorMenu({
   align?: 'left' | 'right';
 }) {
   const [search, setSearch] = useState('');
-  const [autoAlignRight, setAutoAlignRight] = useState(false);
+  const [autoAlignRight, setAutoAlignRight] =
+    useState(false);
   const visibleOptions = options.filter(
     (option) =>
       !searchPlaceholder ||
@@ -72,10 +75,13 @@ export function SelectorMenu({
   const menuId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (isOpen && searchPlaceholder) searchRef.current?.focus();
+    if (isOpen && searchPlaceholder)
+      searchRef.current?.focus();
   }, [isOpen, searchPlaceholder]);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const optionRefs = useRef<
+    Array<HTMLButtonElement | null>
+  >([]);
   const isCompact = variant === 'compact';
 
   useEffect(() => {
@@ -92,12 +98,26 @@ export function SelectorMenu({
   }, [isOpen, align, menuRef]);
 
   const resolvedAlign =
-    align ?? (isCompact ? 'right' : autoAlignRight ? 'right' : 'left');
+    align ??
+    (isCompact
+      ? 'right'
+      : autoAlignRight
+        ? 'right'
+        : 'left');
 
-  const focusOption = (index: number, direction: 1 | -1 = 1) => {
+  const focusOption = (
+    index: number,
+    direction: 1 | -1 = 1,
+  ) => {
     if (visibleOptions.length === 0) return;
-    let candidate = (index + visibleOptions.length) % visibleOptions.length;
-    for (let attempt = 0; attempt < visibleOptions.length; attempt += 1) {
+    let candidate =
+      (index + visibleOptions.length) %
+      visibleOptions.length;
+    for (
+      let attempt = 0;
+      attempt < visibleOptions.length;
+      attempt += 1
+    ) {
       if (!visibleOptions[candidate]?.disabled) {
         window.requestAnimationFrame(() =>
           optionRefs.current[candidate]?.focus(),
@@ -105,25 +125,35 @@ export function SelectorMenu({
         return;
       }
       candidate =
-        (candidate + direction + visibleOptions.length) % visibleOptions.length;
+        (candidate + direction + visibleOptions.length) %
+        visibleOptions.length;
     }
   };
 
-  const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+  const handleTriggerKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+  ) => {
     if (event.key === 'Escape' && isOpen) {
       event.preventDefault();
       event.stopPropagation();
       onToggle();
       return;
     }
-    if (!['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) return;
+    if (
+      !['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(
+        event.key,
+      )
+    )
+      return;
     event.preventDefault();
     if (!isOpen) {
       setSearch('');
       onToggle();
     }
     focusOption(
-      event.key === 'ArrowUp' ? visibleOptions.length - 1 : 0,
+      event.key === 'ArrowUp'
+        ? visibleOptions.length - 1
+        : 0,
       event.key === 'ArrowUp' ? -1 : 1,
     );
   };
@@ -153,7 +183,9 @@ export function SelectorMenu({
     if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault();
       focusOption(
-        event.key === 'Home' ? 0 : visibleOptions.length - 1,
+        event.key === 'Home'
+          ? 0
+          : visibleOptions.length - 1,
         event.key === 'Home' ? 1 : -1,
       );
       return;
@@ -168,7 +200,10 @@ export function SelectorMenu({
   return (
     <div
       ref={menuRef}
-      className={joinClasses('relative min-w-0', wrapperClassName)}
+      className={joinClasses(
+        'relative min-w-0',
+        wrapperClassName,
+      )}
     >
       <button
         ref={triggerRef}
@@ -194,7 +229,9 @@ export function SelectorMenu({
           {selectedColorSwatch ? (
             <span
               className="h-3.5 w-3.5 rounded-full border border-black/20 shadow-sm flex-shrink-0 dark:border-white/30"
-              style={{ backgroundColor: selectedColorSwatch }}
+              style={{
+                backgroundColor: selectedColorSwatch,
+              }}
               aria-hidden="true"
             />
           ) : null}
@@ -219,7 +256,9 @@ export function SelectorMenu({
         <div
           className={joinClasses(
             'selector-menu',
-            resolvedAlign === 'right' ? 'right-0' : 'left-0',
+            resolvedAlign === 'right'
+              ? 'right-0'
+              : 'left-0',
             'min-w-full w-max max-w-[calc(100vw-2rem)]',
             menuClassName,
           )}
@@ -231,7 +270,9 @@ export function SelectorMenu({
               aria-label={searchPlaceholder}
               placeholder={searchPlaceholder}
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) =>
+                setSearch(event.target.value)
+              }
               onKeyDown={(event) => {
                 if (event.key === 'Escape') {
                   event.preventDefault();
@@ -265,21 +306,29 @@ export function SelectorMenu({
                   triggerRef.current?.focus();
                 }}
                 onKeyDown={(event) =>
-                  handleOptionKeyDown(event, index, option.value)
+                  handleOptionKeyDown(
+                    event,
+                    index,
+                    option.value,
+                  )
                 }
                 className={joinClasses(
                   'selector-option flex items-center gap-2',
                   optionClassName,
                 )}
                 role="option"
-                aria-selected={option.value === selectedValue}
+                aria-selected={
+                  option.value === selectedValue
+                }
                 aria-disabled={option.disabled || undefined}
                 disabled={option.disabled}
               >
                 {option.colorSwatch ? (
                   <span
                     className="h-3.5 w-3.5 rounded-full border border-black/20 shadow-sm flex-shrink-0 dark:border-white/30"
-                    style={{ backgroundColor: option.colorSwatch }}
+                    style={{
+                      backgroundColor: option.colorSwatch,
+                    }}
                     aria-hidden="true"
                   />
                 ) : null}
@@ -287,7 +336,8 @@ export function SelectorMenu({
                   <span className="text-xs font-semibold text-foreground truncate">
                     {option.label}
                   </span>
-                  {showDescriptions && option.description ? (
+                  {showDescriptions &&
+                  option.description ? (
                     <span className="text-xs text-muted-foreground truncate">
                       {option.description}
                     </span>
@@ -297,7 +347,10 @@ export function SelectorMenu({
             ))}
           </div>
           {visibleOptions.length === 0 ? (
-            <p className="p-2 text-xs text-muted-foreground" role="status">
+            <p
+              className="p-2 text-xs text-muted-foreground"
+              role="status"
+            >
               No matching countries
             </p>
           ) : null}

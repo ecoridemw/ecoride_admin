@@ -1,4 +1,7 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   Area,
   AreaChart,
@@ -40,14 +43,19 @@ import {
   formatStatus,
   toChartNumber,
 } from '../../utils/formatters';
-import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
+import {
+  adminPollingTiers,
+  adminQueryKeys,
+} from '../../utils/admin-query';
 import { formatCorporatePeriod } from '../../utils/corporate-reporting';
 import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
 
 function ChangeNote({ change }: { change: number }) {
   if (change === 0)
     return (
-      <span className="text-muted-foreground">No change vs prior period</span>
+      <span className="text-muted-foreground">
+        No change vs prior period
+      </span>
     );
   return (
     <span
@@ -73,7 +81,8 @@ export default function CorporateAdminDashboardPage() {
     setQuery: setPeriod,
   } = useCorporateReportingPeriod();
   const overviewQuery = useQuery({
-    queryKey: adminQueryKeys.corporateAdmin.overview(period),
+    queryKey:
+      adminQueryKeys.corporateAdmin.overview(period),
     queryFn: () => getCorporateAdminOverview(period),
     staleTime: adminPollingTiers.standard,
     refetchInterval: adminPollingTiers.standard,
@@ -104,13 +113,15 @@ export default function CorporateAdminDashboardPage() {
   if (overviewQuery.error || !overview)
     return (
       <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        Unable to load company operations. Refresh the page or check access
-        permissions.
+        Unable to load company operations. Refresh the page
+        or check access permissions.
       </div>
     );
 
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ['corporateAdmin'] });
+    void queryClient.invalidateQueries({
+      queryKey: ['corporateAdmin'],
+    });
   };
 
   return (
@@ -138,7 +149,11 @@ export default function CorporateAdminDashboardPage() {
             <button
               type="button"
               className="btn-secondary"
-              onClick={() => void downloadCorporateAdminOverviewExport(period)}
+              onClick={() =>
+                void downloadCorporateAdminOverviewExport(
+                  period,
+                )
+              }
             >
               Export report
             </button>
@@ -151,13 +166,23 @@ export default function CorporateAdminDashboardPage() {
           icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />}
           label="Spend"
           value={formatMK(overview.totalSpend.value)}
-          note={<ChangeNote change={overview.totalSpend.changePercent} />}
+          note={
+            <ChangeNote
+              change={overview.totalSpend.changePercent}
+            />
+          }
         />
         <MetricCard
-          icon={<LocalTaxiOutlinedIcon sx={{ fontSize: 16 }} />}
+          icon={
+            <LocalTaxiOutlinedIcon sx={{ fontSize: 16 }} />
+          }
           label="Completed rides"
           value={overview.completedRides.value.toLocaleString()}
-          note={<ChangeNote change={overview.completedRides.changePercent} />}
+          note={
+            <ChangeNote
+              change={overview.completedRides.changePercent}
+            />
+          }
         />
         <MetricCard
           icon={<RouteOutlinedIcon sx={{ fontSize: 16 }} />}
@@ -181,7 +206,8 @@ export default function CorporateAdminDashboardPage() {
                 Spend and ride activity
               </h2>
               <p className="mt-0 text-xs text-foreground">
-                Daily corporate activity for the selected period.
+                Daily corporate activity for the selected
+                period.
               </p>
             </div>
             <div className="text-right text-xs text-muted-foreground">
@@ -192,10 +218,18 @@ export default function CorporateAdminDashboardPage() {
             </div>
           </div>
           <div className="mt-3 h-[280px]">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+            >
               <AreaChart
                 data={overview.trend}
-                margin={{ top: 10, right: 8, left: 0, bottom: 0 }}
+                margin={{
+                  top: 10,
+                  right: 8,
+                  left: 0,
+                  bottom: 0,
+                }}
               >
                 <defs>
                   <linearGradient
@@ -238,7 +272,8 @@ export default function CorporateAdminDashboardPage() {
                 />
                 <Tooltip
                   formatter={(value, name) => {
-                    const numericValue = toChartNumber(value);
+                    const numericValue =
+                      toChartNumber(value);
                     return name === 'Spend'
                       ? formatMK(numericValue)
                       : numericValue;
@@ -271,19 +306,25 @@ export default function CorporateAdminDashboardPage() {
           </h2>
           <dl className="mt-4 space-y-2 text-xs">
             <div className="flex items-center justify-between">
-              <dt className="text-muted-foreground">Billing cycle</dt>
+              <dt className="text-muted-foreground">
+                Billing cycle
+              </dt>
               <dd className="font-medium capitalize">
                 {overview.billingCycle}
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-muted-foreground">Outstanding balance</dt>
+              <dt className="text-muted-foreground">
+                Outstanding balance
+              </dt>
               <dd className="font-semibold">
                 {formatMK(overview.currentBalance)}
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-muted-foreground">Credit limit</dt>
+              <dt className="text-muted-foreground">
+                Credit limit
+              </dt>
               <dd className="font-medium">
                 {overview.creditLimit == null
                   ? 'Unlimited'
@@ -293,16 +334,23 @@ export default function CorporateAdminDashboardPage() {
             {overview.creditLimit != null && (
               <>
                 <div className="flex items-center justify-between">
-                  <dt className="text-muted-foreground">Available credit</dt>
+                  <dt className="text-muted-foreground">
+                    Available credit
+                  </dt>
                   <dd className="font-semibold">
-                    {formatMK(overview.remainingCredit ?? 0)}
+                    {formatMK(
+                      overview.remainingCredit ?? 0,
+                    )}
                   </dd>
                 </div>
                 <div>
                   <div className="mb-1 flex justify-between text-xs text-muted-foreground">
                     <span>Credit utilised</span>
                     <span>
-                      {overview.creditUtilisationPercent?.toFixed(1)}%
+                      {overview.creditUtilisationPercent?.toFixed(
+                        1,
+                      )}
+                      %
                     </span>
                   </div>
                   <div className="h-2 overflow-hidden rounded bg-muted">
@@ -345,23 +393,37 @@ export default function CorporateAdminDashboardPage() {
                 Completed rides in the selected period.
               </p>
             </div>
-            <Link to="/company-spending" className="btn-primary">
+            <Link
+              to="/company-spending"
+              className="btn-primary"
+            >
               View detailed analysis
             </Link>
           </div>
           <div className="mt-3 h-[200px]">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+            >
               <BarChart
                 data={overview.departments.slice(0, 6)}
                 layout="vertical"
-                margin={{ top: 6, right: 8, left: 8, bottom: 0 }}
+                margin={{
+                  top: 6,
+                  right: 8,
+                  left: 8,
+                  bottom: 0,
+                }}
               >
                 <CartesianGrid
                   strokeDasharray="3 3"
                   stroke="var(--admin-chart-grid)"
                   horizontal={false}
                 />
-                <XAxis type="number" hide />
+                <XAxis
+                  type="number"
+                  hide
+                />
                 <YAxis
                   dataKey="department"
                   type="category"
@@ -371,7 +433,9 @@ export default function CorporateAdminDashboardPage() {
                   tickLine={false}
                 />
                 <Tooltip
-                  formatter={(value) => formatMK(toChartNumber(value))}
+                  formatter={(value) =>
+                    formatMK(toChartNumber(value))
+                  }
                 />
                 <Bar
                   dataKey="totalSpend"
@@ -396,7 +460,8 @@ export default function CorporateAdminDashboardPage() {
           <div className="mt-3 space-y-3">
             {overview.attentionItems.length === 0 ? (
               <p className="rounded-md border border-dashed border-border p-5 text-center text-xs text-muted-foreground">
-                No exceptions need attention for this period.
+                No exceptions need attention for this
+                period.
               </p>
             ) : (
               overview.attentionItems.map((item) => (
@@ -409,7 +474,9 @@ export default function CorporateAdminDashboardPage() {
                   <p className="text-xs font-semibold text-foreground">
                     {item.title}
                   </p>
-                  <p className="mt-0 text-xs text-foreground">{item.detail}</p>
+                  <p className="mt-0 text-xs text-foreground">
+                    {item.detail}
+                  </p>
                 </button>
               ))
             )}
@@ -424,10 +491,14 @@ export default function CorporateAdminDashboardPage() {
               Recent activity
             </h2>
             <p className="mt-0 text-xs text-foreground">
-              Latest requested corporate rides in the selected period.
+              Latest requested corporate rides in the
+              selected period.
             </p>
           </div>
-          <Link to="/company-rides" className="btn-primary">
+          <Link
+            to="/company-rides"
+            className="btn-primary"
+          >
             View all rides
           </Link>
         </div>
@@ -435,7 +506,8 @@ export default function CorporateAdminDashboardPage() {
           <p className="py-8 text-center text-sm text-muted-foreground">
             Loading recent activity...
           </p>
-        ) : (recentRidesQuery.data?.rides.length ?? 0) === 0 ? (
+        ) : (recentRidesQuery.data?.rides.length ?? 0) ===
+          0 ? (
           <p className="mt-3 rounded-md border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
             No rides in the selected period.
           </p>
@@ -444,51 +516,73 @@ export default function CorporateAdminDashboardPage() {
             <StandardTable className="w-full min-w-[760px] text-sm">
               <StandardTableHead>
                 <tr>
-                  <StandardHeadCell>Requested</StandardHeadCell>
-                  <StandardHeadCell>Employee</StandardHeadCell>
+                  <StandardHeadCell>
+                    Requested
+                  </StandardHeadCell>
+                  <StandardHeadCell>
+                    Employee
+                  </StandardHeadCell>
                   <StandardHeadCell>Route</StandardHeadCell>
-                  <StandardHeadCell>Driver</StandardHeadCell>
-                  <StandardHeadCell>Status</StandardHeadCell>
+                  <StandardHeadCell>
+                    Driver
+                  </StandardHeadCell>
+                  <StandardHeadCell>
+                    Status
+                  </StandardHeadCell>
                   <StandardHeadCell className="text-right">
                     Fare
                   </StandardHeadCell>
                 </tr>
               </StandardTableHead>
               <tbody className="divide-y divide-border">
-                {recentRidesQuery.data?.rides.map((ride) => (
-                  <tr key={ride.rideId} className="hover:bg-muted/40">
-                    <td
-                      data-sort-type="date"
-                      data-sort-value={ride.requestedAt ?? ''}
-                      className="px-4 py-2 text-xs font-mono"
+                {recentRidesQuery.data?.rides.map(
+                  (ride) => (
+                    <tr
+                      key={ride.rideId}
+                      className="hover:bg-muted/40"
                     >
-                      {formatDate(ride.requestedAt)}
-                    </td>
-                    <td className="px-4 py-2">
-                      <p className="text-sm font-medium">{ride.riderName}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {ride.riderDepartment ?? 'Unassigned'}
-                      </p>
-                    </td>
-                    <td className="max-w-[220px] px-4 py-2 text-xs">
-                      <p className="truncate">{ride.pickupAddress}</p>
-                      <p className="truncate text-muted-foreground">
-                        to {ride.dropoffAddress}
-                      </p>
-                    </td>
-                    <td className="px-4 py-2 text-xs">
-                      {ride.driverName ?? 'Unassigned'}
-                    </td>
-                    <td className="px-4 py-2">
-                      <StatusPill status={ride.status}>
-                        {formatStatus(ride.status)}
-                      </StatusPill>
-                    </td>
-                    <td className="px-4 py-2 text-right text-sm font-medium">
-                      {ride.fare == null ? '—' : formatMK(ride.fare)}
-                    </td>
-                  </tr>
-                ))}
+                      <td
+                        data-sort-type="date"
+                        data-sort-value={
+                          ride.requestedAt ?? ''
+                        }
+                        className="px-4 py-2 text-xs font-mono"
+                      >
+                        {formatDate(ride.requestedAt)}
+                      </td>
+                      <td className="px-4 py-2">
+                        <p className="text-sm font-medium">
+                          {ride.riderName}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {ride.riderDepartment ??
+                            'Unassigned'}
+                        </p>
+                      </td>
+                      <td className="max-w-[220px] px-4 py-2 text-xs">
+                        <p className="truncate">
+                          {ride.pickupAddress}
+                        </p>
+                        <p className="truncate text-muted-foreground">
+                          to {ride.dropoffAddress}
+                        </p>
+                      </td>
+                      <td className="px-4 py-2 text-xs">
+                        {ride.driverName ?? 'Unassigned'}
+                      </td>
+                      <td className="px-4 py-2">
+                        <StatusPill status={ride.status}>
+                          {formatStatus(ride.status)}
+                        </StatusPill>
+                      </td>
+                      <td className="px-4 py-2 text-right text-sm font-medium">
+                        {ride.fare == null
+                          ? '—'
+                          : formatMK(ride.fare)}
+                      </td>
+                    </tr>
+                  ),
+                )}
               </tbody>
             </StandardTable>
           </TableSurface>

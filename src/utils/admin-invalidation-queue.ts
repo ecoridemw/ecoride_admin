@@ -15,8 +15,11 @@ export function createAdminInvalidationQueue(
   return {
     enqueue: (...keys: Array<readonly unknown[]>) => {
       if (disposed) return;
-      keys.forEach((key) => pending.set(JSON.stringify(key), key));
-      if (timer === undefined) timer = setTimeout(flush, delay);
+      keys.forEach((key) =>
+        pending.set(JSON.stringify(key), key),
+      );
+      if (timer === undefined)
+        timer = setTimeout(flush, delay);
     },
     dispose: () => {
       disposed = true;

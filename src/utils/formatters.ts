@@ -1,4 +1,5 @@
-type DateFormatMode = 'date' | 'dateTime' | 'dateTimeWithYear';
+type DateFormatMode =
+  'date' | 'dateTime' | 'dateTimeWithYear';
 
 type FormatDateOptions = {
   locale?: string;
@@ -12,7 +13,10 @@ function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-export function formatMoney(amount: number | null, currency = 'MWK'): string {
+export function formatMoney(
+  amount: number | null,
+  currency = 'MWK',
+): string {
   try {
     return new Intl.NumberFormat(undefined, {
       style: 'currency',
@@ -24,33 +28,45 @@ export function formatMoney(amount: number | null, currency = 'MWK'): string {
   }
 }
 
-export function formatMK(value: number | null | undefined): string {
-  if (value === null || value === undefined) return NO_VALUE;
+export function formatMK(
+  value: number | null | undefined,
+): string {
+  if (value === null || value === undefined)
+    return NO_VALUE;
 
-  return `MWK ${value?.toLocaleString('en-US', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }) ?? NO_VALUE}`;
+  return `MWK ${
+    value?.toLocaleString('en-US', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }) ?? NO_VALUE
+  }`;
 }
 
-export function formatMKDecimal(value: number | null | undefined): string {
-  if (value === null || value === undefined) return NO_VALUE;
+export function formatMKDecimal(
+  value: number | null | undefined,
+): string {
+  if (value === null || value === undefined)
+    return NO_VALUE;
 
-  return `MWK ${value?.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }) ?? NO_VALUE}`;
+  return `MWK ${
+    value?.toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }) ?? NO_VALUE
+  }`;
 }
 
 export function toChartNumber(value: unknown): number {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'number' && Number.isFinite(value))
+    return value;
 
   if (typeof value === 'string' && value.trim() !== '') {
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : 0;
   }
 
-  if (Array.isArray(value) && value.length > 0) return toChartNumber(value[0]);
+  if (Array.isArray(value) && value.length > 0)
+    return toChartNumber(value[0]);
 
   return 0;
 }
@@ -82,7 +98,9 @@ export function formatStatus(
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-export function formatLocalDateTimeForInput(date: Date): string {
+export function formatLocalDateTimeForInput(
+  date: Date,
+): string {
   const y = date.getFullYear();
   const m = pad2(date.getMonth() + 1);
   const d = pad2(date.getDate());
@@ -92,7 +110,9 @@ export function formatLocalDateTimeForInput(date: Date): string {
   return `${y}-${m}-${d}T${hh}:${mm}`;
 }
 
-export function formatDateForInput(dateStr: string | undefined): string {
+export function formatDateForInput(
+  dateStr: string | undefined,
+): string {
   if (!dateStr) return '';
 
   const date = new Date(dateStr);
@@ -106,10 +126,14 @@ export function dateStrToUtcIsoStart(
 ): string | undefined {
   if (!dateStr) return undefined;
 
-  const [year, month, day] = dateStr.split('-').map((part) => Number(part));
+  const [year, month, day] = dateStr
+    .split('-')
+    .map((part) => Number(part));
   if (!year || !month || !day) return undefined;
 
-  return new Date(Date.UTC(year, month - 1, day, 0, 0, 0)).toISOString();
+  return new Date(
+    Date.UTC(year, month - 1, day, 0, 0, 0),
+  ).toISOString();
 }
 
 export function dateStrToUtcIsoNextDay(
@@ -117,20 +141,28 @@ export function dateStrToUtcIsoNextDay(
 ): string | undefined {
   if (!dateStr) return undefined;
 
-  const [year, month, day] = dateStr.split('-').map((part) => Number(part));
+  const [year, month, day] = dateStr
+    .split('-')
+    .map((part) => Number(part));
   if (!year || !month || !day) return undefined;
 
-  return new Date(Date.UTC(year, month - 1, day + 1, 0, 0, 0)).toISOString();
+  return new Date(
+    Date.UTC(year, month - 1, day + 1, 0, 0, 0),
+  ).toISOString();
 }
 
-export function formatRideType(value: string | null | undefined): string {
+export function formatRideType(
+  value: string | null | undefined,
+): string {
   if (!value) return '—';
   return value
     .replace(/_/g, ' ')
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-export function formatDistance(distanceMeters: number | null | undefined): string {
+export function formatDistance(
+  distanceMeters: number | null | undefined,
+): string {
   if (
     distanceMeters === null ||
     distanceMeters === undefined ||
@@ -140,21 +172,36 @@ export function formatDistance(distanceMeters: number | null | undefined): strin
   return `${(distanceMeters / 1000).toFixed(1)} km`;
 }
 
-export function formatDuration(seconds: number | null | undefined): string {
-  if (seconds === null || seconds === undefined || !Number.isFinite(seconds))
+export function formatDuration(
+  seconds: number | null | undefined,
+): string {
+  if (
+    seconds === null ||
+    seconds === undefined ||
+    !Number.isFinite(seconds)
+  )
     return '—';
   const minutes = Math.max(1, Math.round(seconds / 60));
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
   const remainder = minutes % 60;
-  return remainder === 0 ? `${hours} hr` : `${hours} hr ${remainder} min`;
+  return remainder === 0
+    ? `${hours} hr`
+    : `${hours} hr ${remainder} min`;
 }
 
 // function formatMoney(value: number | null | undefined): string {
 //   return value === null || value === undefined ? '—' : formatMK(value);
 // }
-export function formatSpeed(kmh: number | null | undefined): string {
-  if (kmh === null || kmh === undefined || !Number.isFinite(kmh)) return '—';
+export function formatSpeed(
+  kmh: number | null | undefined,
+): string {
+  if (
+    kmh === null ||
+    kmh === undefined ||
+    !Number.isFinite(kmh)
+  )
+    return '—';
   return `${kmh.toFixed(1)} km/h`;
 }
 
@@ -175,7 +222,9 @@ export function formatCoordinates(
   return `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
 }
 
-export function formatYesNo(value: boolean | null | undefined): string {
+export function formatYesNo(
+  value: boolean | null | undefined,
+): string {
   if (value === null || value === undefined) return '—';
   return value ? 'Yes' : 'No';
 }

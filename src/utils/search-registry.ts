@@ -1,5 +1,6 @@
 export type SearchCategory = 'page' | 'table';
-export type PortalScopeType = 'all' | 'operations' | 'corporate';
+export type PortalScopeType =
+  'all' | 'operations' | 'corporate';
 
 export interface SearchItem {
   id: string;
@@ -108,7 +109,12 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     category: 'page',
     path: '/deactivated-drivers',
     portalScope: 'operations',
-    keywords: ['deactivated', 'suspended', 'blocked drivers', 'reinstatement'],
+    keywords: [
+      'deactivated',
+      'suspended',
+      'blocked drivers',
+      'reinstatement',
+    ],
   },
   {
     id: 'page-grant-admin',
@@ -168,7 +174,12 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     category: 'page',
     path: '/rides-activity?scope=regular',
     portalScope: 'operations',
-    keywords: ['normal rides', 'fast rides', 'regular trips', 'on-demand'],
+    keywords: [
+      'normal rides',
+      'fast rides',
+      'regular trips',
+      'on-demand',
+    ],
   },
   {
     id: 'page-corporate-rides-log',
@@ -303,21 +314,34 @@ export const SEARCH_REGISTRY: SearchItem[] = [
   {
     id: 'page-referrals',
     title: 'Referrals',
-    description: 'Track referral codes, referrers, referred riders and credited rewards.',
+    description:
+      'Track referral codes, referrers, referred riders and credited rewards.',
     category: 'page',
     path: '/referrals',
     portalScope: 'operations',
-    keywords: ['referrals', 'referrer', 'invites', 'referral rewards'],
+    keywords: [
+      'referrals',
+      'referrer',
+      'invites',
+      'referral rewards',
+    ],
   },
   {
     id: 'table-referrals-list',
     title: 'Referrals Table',
-    description: 'Search and audit all referral events and reward amounts.',
+    description:
+      'Search and audit all referral events and reward amounts.',
     category: 'table',
     path: '/referrals',
     targetElementId: 'table-referrals-list',
     portalScope: 'operations',
-    keywords: ['referrals', 'codes', 'rewards', 'credited', 'pending'],
+    keywords: [
+      'referrals',
+      'codes',
+      'rewards',
+      'credited',
+      'pending',
+    ],
   },
   {
     id: 'page-marketing-showcases',
@@ -343,7 +367,12 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     category: 'page',
     path: '/fleets',
     portalScope: 'operations',
-    keywords: ['fleets', 'fleet partners', 'vehicle quotas', 'fleet managers'],
+    keywords: [
+      'fleets',
+      'fleet partners',
+      'vehicle quotas',
+      'fleet managers',
+    ],
   },
   {
     id: 'page-corporate',
@@ -401,7 +430,13 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     category: 'page',
     path: '/messages',
     portalScope: 'all',
-    keywords: ['messages', 'notifications', 'sms', 'broadcasts', 'alerts'],
+    keywords: [
+      'messages',
+      'notifications',
+      'sms',
+      'broadcasts',
+      'alerts',
+    ],
   },
   {
     id: 'page-external-balances',
@@ -447,7 +482,13 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     category: 'page',
     path: '/account',
     portalScope: 'all',
-    keywords: ['account', 'profile', 'password', 'credentials', 'avatar'],
+    keywords: [
+      'account',
+      'profile',
+      'password',
+      'credentials',
+      'avatar',
+    ],
   },
 
   // Corporate Portal Pages
@@ -507,7 +548,13 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     category: 'page',
     path: '/company-employees',
     portalScope: 'corporate',
-    keywords: ['employees', 'staff', 'allowance caps', 'roster', 'workforce'],
+    keywords: [
+      'employees',
+      'staff',
+      'allowance caps',
+      'roster',
+      'workforce',
+    ],
   },
   {
     id: 'page-corporate-drivers',
@@ -532,7 +579,13 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     category: 'page',
     path: '/company-policies',
     portalScope: 'corporate',
-    keywords: ['policies', 'budgets', 'cost centres', 'approvals', 'rules'],
+    keywords: [
+      'policies',
+      'budgets',
+      'cost centres',
+      'approvals',
+      'rules',
+    ],
   },
   {
     id: 'page-corporate-billing',
@@ -626,7 +679,8 @@ export const SEARCH_REGISTRY: SearchItem[] = [
   {
     id: 'table-wallet-ledger-audit',
     title: 'Wallet Transaction Audit Ledger Table',
-    description: 'Read-only log of P2P transfers, top-ups, and wallet debits.',
+    description:
+      'Read-only log of P2P transfers, top-ups, and wallet debits.',
     category: 'table',
     path: '/wallet-audit',
     targetElementId: 'table-wallet-ledger-audit',
@@ -716,7 +770,11 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     path: '/pending-approvals?tab=vehicles',
     targetElementId: 'table-vehicle-approvals',
     portalScope: 'operations',
-    keywords: ['pending vehicle requests', 'vehicle approvals', 'fleet cars'],
+    keywords: [
+      'pending vehicle requests',
+      'vehicle approvals',
+      'fleet cars',
+    ],
   },
 
   // Deactivated Drivers Table
@@ -868,7 +926,11 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     path: '/fleets',
     targetElementId: 'table-fleets-directory',
     portalScope: 'operations',
-    keywords: ['fleets directory table', 'fleet partners', 'fleet operators'],
+    keywords: [
+      'fleets directory table',
+      'fleet partners',
+      'fleet operators',
+    ],
   },
 
   // Corporate Companies Directory Table
@@ -912,7 +974,8 @@ export const SEARCH_REGISTRY: SearchItem[] = [
       'Corporate bank payments, transaction references, allocation credit, and clearance.',
     category: 'table',
     path: '/corporate/:companyId',
-    targetElementId: 'table-corporate-payment-reconciliation',
+    targetElementId:
+      'table-corporate-payment-reconciliation',
     portalScope: 'all',
     keywords: [
       'payment reconciliation table',
@@ -930,7 +993,11 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     path: '/corporate/:companyId',
     targetElementId: 'table-corporate-allocated-drivers',
     portalScope: 'all',
-    keywords: ['allocated drivers table', 'preferred drivers', 'dispatch pool'],
+    keywords: [
+      'allocated drivers table',
+      'preferred drivers',
+      'dispatch pool',
+    ],
   },
   {
     id: 'table-corporate-travel-policy',
@@ -941,14 +1008,20 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     path: '/corporate/:companyId',
     targetElementId: 'table-corporate-travel-policy',
     portalScope: 'all',
-    keywords: ['travel policy table', 'billing rates', 'vat rate', 'fare caps'],
+    keywords: [
+      'travel policy table',
+      'billing rates',
+      'vat rate',
+      'fare caps',
+    ],
   },
 
   // Corporate Admin Portal Tables
   {
     id: 'table-corporate-recent-rides',
     title: 'Recent Corporate Rides Table',
-    description: 'Latest employee trips billed to the corporate account.',
+    description:
+      'Latest employee trips billed to the corporate account.',
     category: 'table',
     path: '/',
     targetElementId: 'table-corporate-recent-rides',
@@ -1007,7 +1080,8 @@ export const SEARCH_REGISTRY: SearchItem[] = [
   {
     id: 'table-corporate-preferred-drivers',
     title: 'Corporate Preferred Drivers Table',
-    description: 'Assigned drivers eligible to serve corporate trips.',
+    description:
+      'Assigned drivers eligible to serve corporate trips.',
     category: 'table',
     path: '/company-drivers',
     targetElementId: 'table-corporate-preferred-drivers',
@@ -1036,7 +1110,8 @@ export const SEARCH_REGISTRY: SearchItem[] = [
   {
     id: 'table-corporate-cost-centres',
     title: 'Corporate Cost Centres Table',
-    description: 'Registered cost centres, project codes, and accounting tags.',
+    description:
+      'Registered cost centres, project codes, and accounting tags.',
     category: 'table',
     path: '/company-policies',
     targetElementId: 'table-corporate-cost-centres',
@@ -1056,12 +1131,17 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     path: '/company-policies',
     targetElementId: 'table-corporate-budgets',
     portalScope: 'corporate',
-    keywords: ['corporate budgets table', 'budget caps', 'spending limits'],
+    keywords: [
+      'corporate budgets table',
+      'budget caps',
+      'spending limits',
+    ],
   },
   {
     id: 'table-corporate-approvals',
     title: 'Corporate Trip Approvals Table',
-    description: 'Pending and decided trip authorization requests.',
+    description:
+      'Pending and decided trip authorization requests.',
     category: 'table',
     path: '/company-policies',
     targetElementId: 'table-corporate-approvals',
@@ -1096,7 +1176,11 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     path: '/company-workforce',
     targetElementId: 'table-corporate-guest-trips',
     portalScope: 'corporate',
-    keywords: ['guest ride links', 'guest trips table', 'visitor passes'],
+    keywords: [
+      'guest ride links',
+      'guest trips table',
+      'visitor passes',
+    ],
   },
 
   // System Configs & Super Admin Tables
@@ -1155,7 +1239,11 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     path: '/messages',
     targetElementId: 'table-admin-messages',
     portalScope: 'all',
-    keywords: ['admin messages log', 'notifications table', 'system alerts'],
+    keywords: [
+      'admin messages log',
+      'notifications table',
+      'system alerts',
+    ],
   },
   {
     id: 'table-criticality-cases',
@@ -1174,23 +1262,33 @@ export const SEARCH_REGISTRY: SearchItem[] = [
   },
 ];
 
-export function getSearchItems(isCorporate: boolean): SearchItem[] {
+export function getSearchItems(
+  isCorporate: boolean,
+): SearchItem[] {
   const currentScope: PortalScopeType = isCorporate
     ? 'corporate'
     : 'operations';
   return SEARCH_REGISTRY.filter(
-    (item) => item.portalScope === 'all' || item.portalScope === currentScope,
+    (item) =>
+      item.portalScope === 'all' ||
+      item.portalScope === currentScope,
   );
 }
 
-export function highlightAndScrollToTable(targetElementId: string): void {
+export function highlightAndScrollToTable(
+  targetElementId: string,
+): void {
   let attempts = 0;
   const maxAttempts = 15;
 
   const attemptScroll = () => {
-    const element = document.getElementById(targetElementId);
+    const element =
+      document.getElementById(targetElementId);
     if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      element.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
       element.classList.remove('search-target-highlight');
       // Trigger reflow to restart animation
       void element.offsetWidth;

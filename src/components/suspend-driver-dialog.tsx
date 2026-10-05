@@ -1,5 +1,8 @@
 import { useId, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import { suspendDriver } from '../api';
 import { AdminSidePanel } from './admin-side-panel';
@@ -23,15 +26,23 @@ export function SuspendDriverDialog({
   const [reason, setReason] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const mutation = useMutation({
-    mutationFn: () => suspendDriver(driverId, Number(days), reason.trim()),
+    mutationFn: () =>
+      suspendDriver(driverId, Number(days), reason.trim()),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['driver', driverId] });
-      void queryClient.invalidateQueries({ queryKey: ['drivers'] });
-      void queryClient.invalidateQueries({ queryKey: ['stats'] });
+      void queryClient.invalidateQueries({
+        queryKey: ['driver', driverId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ['drivers'],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ['stats'],
+      });
       onClose();
     },
   });
-  const validReason = reason.trim().length > 0 && reason.trim().length <= 500;
+  const validReason =
+    reason.trim().length > 0 && reason.trim().length <= 500;
   return (
     <AdminSidePanel
       labelledBy={titleId}
@@ -44,15 +55,21 @@ export function SuspendDriverDialog({
         onSubmit={(event) => {
           event.preventDefault();
           setSubmitted(true);
-          if (validReason && !mutation.isPending) mutation.mutate();
+          if (validReason && !mutation.isPending)
+            mutation.mutate();
         }}
       >
         <div className="flex items-center justify-between gap-4 border-b border-border p-5">
           <div>
-            <h2 id={titleId} className="text-lg font-semibold">
+            <h2
+              id={titleId}
+              className="text-lg font-semibold"
+            >
               Temporarily Suspend Driver
             </h2>
-            <p className="text-xs text-muted-foreground">{driverName}</p>
+            <p className="text-xs text-muted-foreground">
+              {driverName}
+            </p>
           </div>
           <button
             type="button"
@@ -66,9 +83,10 @@ export function SuspendDriverDialog({
         </div>
         <div className="space-y-4 p-5">
           <p className="text-xs text-muted-foreground">
-            The driver will not receive or accept new ride requests during this
-            period. An existing ride can finish. Access resumes when the
-            suspension expires, subject to normal eligibility.
+            The driver will not receive or accept new ride
+            requests during this period. An existing ride
+            can finish. Access resumes when the suspension
+            expires, subject to normal eligibility.
           </p>
           <DataSelector
             label="Suspension period"
@@ -83,7 +101,9 @@ export function SuspendDriverDialog({
           <p className="text-xs text-muted-foreground">
             Expected end:{' '}
             {formatDate(
-              new Date(Date.now() + Number(days) * 86400000).toISOString(),
+              new Date(
+                Date.now() + Number(days) * 86400000,
+              ).toISOString(),
             )}
           </p>
           <div>
@@ -96,14 +116,18 @@ export function SuspendDriverDialog({
             <TextAreaControl
               id={reasonId}
               value={reason}
-              onChange={(event) => setReason(event.target.value)}
+              onChange={(event) =>
+                setReason(event.target.value)
+              }
               disabled={mutation.isPending}
               maxLength={500}
               className="input w-full"
               rows={3}
               aria-invalid={submitted && !validReason}
               aria-describedby={
-                submitted && !validReason ? `${reasonId}-error` : undefined
+                submitted && !validReason
+                  ? `${reasonId}-error`
+                  : undefined
               }
             />
             {submitted && !validReason && (
@@ -116,9 +140,13 @@ export function SuspendDriverDialog({
             )}
           </div>
           {mutation.isError && (
-            <p role="alert" className="text-xs text-destructive">
-              Unable to suspend this driver. Refresh their details to check for
-              an existing suspension, then try again.
+            <p
+              role="alert"
+              className="text-xs text-destructive"
+            >
+              Unable to suspend this driver. Refresh their
+              details to check for an existing suspension,
+              then try again.
             </p>
           )}
         </div>

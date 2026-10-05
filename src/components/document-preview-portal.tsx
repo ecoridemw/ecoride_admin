@@ -3,10 +3,18 @@ import { useRef, useState } from 'react';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 
-function getDownloadFilename(documentUrl: string, fallbackName: string) {
+function getDownloadFilename(
+  documentUrl: string,
+  fallbackName: string,
+) {
   try {
-    const pathname = new URL(documentUrl, window.location.origin).pathname;
-    const extension = pathname.match(/\.([a-z0-9]{2,5})$/i)?.[1];
+    const pathname = new URL(
+      documentUrl,
+      window.location.origin,
+    ).pathname;
+    const extension = pathname.match(
+      /\.([a-z0-9]{2,5})$/i,
+    )?.[1];
     return extension
       ? `${fallbackName}.${extension.toLowerCase()}`
       : fallbackName;
@@ -43,12 +51,19 @@ export function DocumentPreviewPortal({
     try {
       const response = await fetch(documentUrl);
       if (!response.ok)
-        throw new Error(`Download failed with status ${response.status}.`);
+        throw new Error(
+          `Download failed with status ${response.status}.`,
+        );
 
-      const objectUrl = window.URL.createObjectURL(await response.blob());
+      const objectUrl = window.URL.createObjectURL(
+        await response.blob(),
+      );
       const anchor = document.createElement('a');
       anchor.href = objectUrl;
-      anchor.download = getDownloadFilename(documentUrl, downloadName);
+      anchor.download = getDownloadFilename(
+        documentUrl,
+        downloadName,
+      );
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -62,7 +77,8 @@ export function DocumentPreviewPortal({
     }
   };
 
-  if (!documentUrl || typeof document === 'undefined') return null;
+  if (!documentUrl || typeof document === 'undefined')
+    return null;
 
   return (
     <AdminSidePanel
@@ -75,7 +91,9 @@ export function DocumentPreviewPortal({
         className="relative z-10 flex w-full flex-col overflow-hidden border border-border bg-card text-card-foreground min-h-full"
 
         aria-describedby={
-          description ? 'document-preview-description' : undefined
+          description
+            ? 'document-preview-description'
+            : undefined
         }
       >
         <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
@@ -117,7 +135,10 @@ export function DocumentPreviewPortal({
         <div className="flex min-h-[72px] items-center justify-end border-t border-border bg-card px-5 py-4 sm:px-6">
           <div className="flex flex-col items-end gap-2">
             {downloadError ? (
-              <p className="text-xs text-destructive" role="alert">
+              <p
+                className="text-xs text-destructive"
+                role="alert"
+              >
                 {downloadError}
               </p>
             ) : null}

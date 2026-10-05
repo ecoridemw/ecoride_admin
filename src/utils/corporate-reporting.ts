@@ -40,9 +40,17 @@ export function getCorporatePeriodQuery(
 ): CorporateReportingQuery {
   const today = dateInBusinessTimezone(now);
   if (preset === 'today')
-    return { from: today, to: today, timezone: BUSINESS_TIMEZONE };
+    return {
+      from: today,
+      to: today,
+      timezone: BUSINESS_TIMEZONE,
+    };
   if (preset === 'last_7_days')
-    return { from: addDays(today, -6), to: today, timezone: BUSINESS_TIMEZONE };
+    return {
+      from: addDays(today, -6),
+      to: today,
+      timezone: BUSINESS_TIMEZONE,
+    };
   if (preset === 'last_30_days')
     return {
       from: addDays(today, -29),
@@ -50,9 +58,15 @@ export function getCorporatePeriodQuery(
       timezone: BUSINESS_TIMEZONE,
     };
   if (preset === 'previous_month') {
-    const currentMonthStart = new Date(`${monthStart(today)}T12:00:00Z`);
-    currentMonthStart.setUTCMonth(currentMonthStart.getUTCMonth() - 1);
-    const from = currentMonthStart.toISOString().slice(0, 10);
+    const currentMonthStart = new Date(
+      `${monthStart(today)}T12:00:00Z`,
+    );
+    currentMonthStart.setUTCMonth(
+      currentMonthStart.getUTCMonth() - 1,
+    );
+    const from = currentMonthStart
+      .toISOString()
+      .slice(0, 10);
     const to = new Date(
       Date.UTC(
         currentMonthStart.getUTCFullYear(),
@@ -64,10 +78,16 @@ export function getCorporatePeriodQuery(
       .slice(0, 10);
     return { from, to, timezone: BUSINESS_TIMEZONE };
   }
-  return { from: monthStart(today), to: today, timezone: BUSINESS_TIMEZONE };
+  return {
+    from: monthStart(today),
+    to: today,
+    timezone: BUSINESS_TIMEZONE,
+  };
 }
 
-export function formatCorporatePeriod(query: CorporateReportingQuery) {
+export function formatCorporatePeriod(
+  query: CorporateReportingQuery,
+) {
   if (!query.from || !query.to) return 'This month';
   return `${formatDate(`${query.from}T00:00:00`)} - ${formatDate(`${query.to}T23:59:59`)}`;
 }

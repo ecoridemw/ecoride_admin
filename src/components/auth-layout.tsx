@@ -7,7 +7,9 @@ import './layout.css';
 export default function AuthLayout() {
   const location = useLocation();
   const pageTransitionKey = `${location.pathname}${location.search}${location.hash}`;
-  const background = isCorporatePortal ? corporateBackground : adminBackground;
+  const background = isCorporatePortal
+    ? corporateBackground
+    : adminBackground;
 
   return (
     <div className="relative min-h-screen overflow-hidden">

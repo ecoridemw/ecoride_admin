@@ -8,16 +8,22 @@ export interface ParsedEmailEntries {
   invalidEmails: string[];
 }
 
-export function parseEmailEntries(values: string[]): ParsedEmailEntries {
+export function parseEmailEntries(
+  values: string[],
+): ParsedEmailEntries {
   const entries = values
     .flatMap((value) => value.split(/[;,]/))
     .map((value) => value.trim().toLowerCase())
     .filter(Boolean);
   const emails = Array.from(
-    new Set(entries.filter((value) => EMAIL_PATTERN.test(value))),
+    new Set(
+      entries.filter((value) => EMAIL_PATTERN.test(value)),
+    ),
   );
   const invalidEmails = Array.from(
-    new Set(entries.filter((value) => !EMAIL_PATTERN.test(value))),
+    new Set(
+      entries.filter((value) => !EMAIL_PATTERN.test(value)),
+    ),
   );
   return { emails, invalidEmails };
 }
@@ -51,7 +57,9 @@ export function EmailListField({
       return;
     }
     if (parsed.emails.length > 20) {
-      onValidationError('A company can have at most 20 contact emails.');
+      onValidationError(
+        'A company can have at most 20 contact emails.',
+      );
       return;
     }
     onEmailsChange(parsed.emails);
@@ -86,7 +94,11 @@ export function EmailListField({
                   aria-label={`Remove ${email}`}
                   disabled={disabled}
                   onClick={() =>
-                    onEmailsChange(emails.filter((value) => value !== email))
+                    onEmailsChange(
+                      emails.filter(
+                        (value) => value !== email,
+                      ),
+                    )
                   }
                 >
                   <EcorideCloseIcon sx={{ fontSize: 14 }} />
@@ -108,7 +120,9 @@ export function EmailListField({
               ? 'admin@company.com; finance@company.com'
               : 'Add another email'
           }
-          onChange={(event) => onDraftChange(event.target.value)}
+          onChange={(event) =>
+            onDraftChange(event.target.value)
+          }
           onBlur={commitDraft}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
@@ -119,8 +133,8 @@ export function EmailListField({
         />
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        Separate addresses with a comma or semicolon. They become removable
-        badges when you leave the field.
+        Separate addresses with a comma or semicolon. They
+        become removable badges when you leave the field.
       </p>
     </div>
   );

@@ -9,7 +9,10 @@ import {
   useAdminPeriod,
 } from '../../components/admin-period-selector';
 import { InputControl } from '../../components/form-controls';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useQuery,
+} from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AndroidIcon from '@mui/icons-material/Android';
@@ -47,7 +50,10 @@ import type {
 } from '../../types';
 import { hasAnyAdminTier } from '../../utils/admin-access';
 import { adminQueryKeys } from '../../utils/admin-query';
-import { formatDate, formatMoney } from '../../utils/formatters';
+import {
+  formatDate,
+  formatMoney,
+} from '../../utils/formatters';
 import { EcorideSearchIcon } from '@/icons-barrel';
 import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dialog';
 import type { BookingPassenger } from '../../admin-bookings-api';
@@ -66,7 +72,10 @@ const riderSortOptions = [
   { value: 'name', label: 'Name' },
   { value: 'rides', label: 'Most rides' },
   { value: 'spent', label: 'Highest spend' },
-  { value: 'wallet_balance', label: 'Highest wallet balance' },
+  {
+    value: 'wallet_balance',
+    label: 'Highest wallet balance',
+  },
   { value: 'app_version', label: 'App Version' },
 ];
 
@@ -83,10 +92,16 @@ function getRiderStatusBadge(isActive: boolean) {
   return isActive ? 'badge badge-green' : 'badge badge-red';
 }
 
-function formatPlatformRatio(androidRiders: number, iosRiders: number) {
-  if (iosRiders === 0) return androidRiders === 0 ? '—' : '∞ : 1';
+function formatPlatformRatio(
+  androidRiders: number,
+  iosRiders: number,
+) {
+  if (iosRiders === 0)
+    return androidRiders === 0 ? '—' : '∞ : 1';
 
-  const ratio = (androidRiders / iosRiders).toFixed(1).replace(/\.0$/, '');
+  const ratio = (androidRiders / iosRiders)
+    .toFixed(1)
+    .replace(/\.0$/, '');
   return `${ratio} : 1`;
 }
 
@@ -105,7 +120,12 @@ function PlatformValue({
         ? AppleIcon
         : null;
 
-  if (!Icon) return <span className="text-sm text-muted-foreground">—</span>;
+  if (!Icon)
+    return (
+      <span className="text-sm text-muted-foreground">
+        —
+      </span>
+    );
 
   return (
     <div
@@ -113,7 +133,9 @@ function PlatformValue({
       title={`${normalizedPlatform}${appVersion ? ` ${appVersion}` : ''}`}
     >
       {appVersion ? (
-        <span className="font-medium font-mono">v{appVersion.replace(/^v/i, '')}</span>
+        <span className="font-medium font-mono">
+          v{appVersion.replace(/^v/i, '')}
+        </span>
       ) : null}
       <Icon
         sx={{ fontSize: 16 }}
@@ -126,7 +148,10 @@ function PlatformValue({
 
 export default function RidersPage() {
   const { user } = useAuth();
-  const canAuditWallets = hasAnyAdminTier(user, ['admin', 'super_admin']);
+  const canAuditWallets = hasAnyAdminTier(user, [
+    'admin',
+    'super_admin',
+  ]);
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState<ListRidersQuery>({
     page: 1,
@@ -141,13 +166,12 @@ export default function RidersPage() {
     url: string;
     name: string;
   } | null>(null);
-  const [openActionsRiderId, setOpenActionsRiderId] = useState<string | null>(
-    null,
-  );
-  const [bookingRider, setBookingRider] = useState<BookingPassenger | null>(
-    null,
-  );
-  const [walletRider, setWalletRider] = useState<RiderSummary | null>(null);
+  const [openActionsRiderId, setOpenActionsRiderId] =
+    useState<string | null>(null);
+  const [bookingRider, setBookingRider] =
+    useState<BookingPassenger | null>(null);
+  const [walletRider, setWalletRider] =
+    useState<RiderSummary | null>(null);
   const selectedRiderId = searchParams.get('riderId');
 
   const setSelectedRiderId = (riderId: string | null) => {
@@ -181,14 +205,16 @@ export default function RidersPage() {
   const riders = ridersQuery.data?.riders ?? [];
   const totalPages = ridersQuery.data?.totalPages ?? 1;
   const sessionMetrics = ridersQuery.data?.sessionMetrics;
-  const acquisition = parseRiderAcquisitionMetrics(sessionMetrics);
+  const acquisition =
+    parseRiderAcquisitionMetrics(sessionMetrics);
   const selectedAcquisition =
     !bounds.error &&
     !ridersQuery.isPlaceholderData &&
     acquisitionMatchesSelection(acquisition, request)
       ? acquisition
       : undefined;
-  const lifecycleMetrics = ridersQuery.data?.lifecycleMetrics;
+  const lifecycleMetrics =
+    ridersQuery.data?.lifecycleMetrics;
   const androidRiders = sessionMetrics?.androidRiders ?? 0;
   const iosRiders = sessionMetrics?.iosRiders ?? 0;
 
@@ -205,7 +231,9 @@ export default function RidersPage() {
   if (ridersQuery.isError) {
     return (
       <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-        <p className="text-sm text-red-600">Failed to load riders.</p>
+        <p className="text-sm text-red-600">
+          Failed to load riders.
+        </p>
       </div>
     );
   }
@@ -220,26 +248,44 @@ export default function RidersPage() {
 
         <MetricsGridFive>
           <MetricCard
-            icon={<PersonOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+            icon={
+              <PersonOutlineOutlinedIcon
+                sx={{ fontSize: 16 }}
+              />
+            }
             label="Total Riders"
-            value={ridersQuery.data?.totalCount?.toLocaleString() ?? '—'}
+            value={
+              ridersQuery.data?.totalCount?.toLocaleString() ??
+              '—'
+            }
             note="all accounts in current filter scope"
           />
           <MetricCard
-            icon={<HistoryOutlinedIcon sx={{ fontSize: 16 }} />}
+            icon={
+              <HistoryOutlinedIcon sx={{ fontSize: 16 }} />
+            }
             label="Active / Deleted Accounts %"
             value={
               lifecycleMetrics ? (
                 <>
-                  <span className="text-green-700" aria-label="Active accounts">
-                    {lifecycleMetrics.activePercentage.toFixed(1)}%
+                  <span
+                    className="text-green-700"
+                    aria-label="Active accounts"
+                  >
+                    {lifecycleMetrics.activePercentage.toFixed(
+                      1,
+                    )}
+                    %
                   </span>
                   {' / '}
                   <span
                     className="text-red-600"
                     aria-label="Permanently deleted accounts"
                   >
-                    {lifecycleMetrics.deletedPercentage.toFixed(1)}%
+                    {lifecycleMetrics.deletedPercentage.toFixed(
+                      1,
+                    )}
+                    %
                   </span>
                 </>
               ) : (
@@ -269,13 +315,19 @@ export default function RidersPage() {
             }
           />
           <MetricCard
-            icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />}
+            icon={
+              <PaidOutlinedIcon sx={{ fontSize: 16 }} />
+            }
             label="Spend On Page"
             value={formatMoney(pageTotals.totalSpent)}
             note="total rider spend in view"
           />
           <MetricCard
-            icon={<PersonOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+            icon={
+              <PersonOutlineOutlinedIcon
+                sx={{ fontSize: 16 }}
+              />
+            }
             label="Recent Acquisitions %"
             value={
               selectedAcquisition
@@ -292,7 +344,10 @@ export default function RidersPage() {
             label="Android : iOS in Riders"
             value={
               sessionMetrics
-                ? formatPlatformRatio(androidRiders, iosRiders)
+                ? formatPlatformRatio(
+                    androidRiders,
+                    iosRiders,
+                  )
                 : '—'
             }
             note={
@@ -348,7 +403,10 @@ export default function RidersPage() {
                 onSelect={(value) => {
                   setQuery((current) => ({
                     ...current,
-                    isActive: value === 'all' ? undefined : value === 'active',
+                    isActive:
+                      value === 'all'
+                        ? undefined
+                        : value === 'active',
                     page: 1,
                   }));
                   statusMenu.closeMenu();
@@ -361,17 +419,23 @@ export default function RidersPage() {
                 isOpen={sortMenu.isOpen}
                 selectedLabel={
                   riderSortOptions.find(
-                    (option) => option.value === (query.sortBy ?? 'created_at'),
+                    (option) =>
+                      option.value ===
+                      (query.sortBy ?? 'created_at'),
                   )?.label ?? 'Newest first'
                 }
                 options={riderSortOptions}
                 onToggle={sortMenu.toggleMenu}
                 onSelect={(selectedValue) => {
-                  const value = (selectedValue || 'created_at') as Exclude<
+                  const value = (selectedValue ||
+                    'created_at') as Exclude<
                     ListRidersQuery['sortBy'],
                     undefined
                   >;
-                  const nextSortOrder: Record<string, 'asc' | 'desc'> = {
+                  const nextSortOrder: Record<
+                    string,
+                    'asc' | 'desc'
+                  > = {
                     rating: 'desc',
                     created_at: 'desc',
                     name: 'asc',
@@ -384,7 +448,8 @@ export default function RidersPage() {
                   setQuery((current) => ({
                     ...current,
                     sortBy: value,
-                    sortOrder: nextSortOrder[value] ?? 'desc',
+                    sortOrder:
+                      nextSortOrder[value] ?? 'desc',
                     page: 1,
                   }));
                   sortMenu.closeMenu();
@@ -397,7 +462,10 @@ export default function RidersPage() {
               value={period}
               onChange={(next) => {
                 setPeriod(next);
-                setQuery((current) => ({ ...current, page: 1 }));
+                setQuery((current) => ({
+                  ...current,
+                  page: 1,
+                }));
               }}
             />
           </DataCardHeader>
@@ -418,13 +486,19 @@ export default function RidersPage() {
                 sort={{
                   key: query.sortBy ?? 'created_at',
                   direction:
-                    query.sortOrder === 'asc' ? 'ascending' : 'descending',
+                    query.sortOrder === 'asc'
+                      ? 'ascending'
+                      : 'descending',
                 }}
                 onSortChange={(sort) =>
                   setQuery((current) => ({
                     ...current,
-                    sortBy: sort.key as ListRidersQuery['sortBy'],
-                    sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc',
+                    sortBy:
+                      sort.key as ListRidersQuery['sortBy'],
+                    sortOrder:
+                      sort.direction === 'ascending'
+                        ? 'asc'
+                        : 'desc',
                     page: 1,
                   }))
                 }
@@ -432,7 +506,10 @@ export default function RidersPage() {
               >
                 <StandardTableHead>
                   <tr>
-                    <StandardHeadCell sortKey="name" className="w-[224px]">
+                    <StandardHeadCell
+                      sortKey="name"
+                      className="w-[224px]"
+                    >
                       Rider
                     </StandardHeadCell>
                     <StandardHeadCell
@@ -477,8 +554,8 @@ export default function RidersPage() {
                     >
                       Joined
                     </StandardHeadCell>
-                    <StandardHeadCell 
-                      sortKey="last_ride" 
+                    <StandardHeadCell
+                      sortKey="last_ride"
                       className="w-[132px]"
                     >
                       Last Ride
@@ -489,8 +566,7 @@ export default function RidersPage() {
                     >
                       Last Session
                     </StandardHeadCell>
-                    <StandardHeadCell 
-                      className="sticky-actions-head w-[80px] text-right">
+                    <StandardHeadCell className="sticky-actions-head w-[80px] text-right">
                       Actions
                     </StandardHeadCell>
                   </tr>
@@ -503,7 +579,9 @@ export default function RidersPage() {
                       <LongPressTableRow
                         key={riderId}
                         className="hover:bg-muted/40"
-                        onLongPress={() => setOpenActionsRiderId(riderId)}
+                        onLongPress={() =>
+                          setOpenActionsRiderId(riderId)
+                        }
                       >
                         <td className="px-4 py-2">
                           <div className="flex items-center gap-3">
@@ -520,7 +598,9 @@ export default function RidersPage() {
                                 aria-label={`View ${rider.fullName}'s profile picture`}
                               >
                                 <img
-                                  src={rider.profilePictureUrl}
+                                  src={
+                                    rider.profilePictureUrl
+                                  }
                                   alt=""
                                   className="h-10 w-10 rounded-full object-cover"
                                 />
@@ -529,17 +609,27 @@ export default function RidersPage() {
                               <button
                                 type="button"
                                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
-                                onClick={() => setSelectedRiderId(riderId)}
+                                onClick={() =>
+                                  setSelectedRiderId(
+                                    riderId,
+                                  )
+                                }
                                 aria-label={`View ${rider.fullName}`}
                               >
-                                {getInitials(rider.fullName)}
+                                {getInitials(
+                                  rider.fullName,
+                                )}
                               </button>
                             )}
                             <div className="min-w-0">
                               <button
                                 type="button"
                                 className={`block max-w-full ${LINK_STYLE_1}`}
-                                onClick={() => setSelectedRiderId(riderId)}
+                                onClick={() =>
+                                  setSelectedRiderId(
+                                    riderId,
+                                  )
+                                }
                               >
                                 {rider.fullName}
                               </button>
@@ -555,8 +645,14 @@ export default function RidersPage() {
                         </td>
                         {/* Active status */}
                         <td className="px-4 py-2">
-                          <span className={getRiderStatusBadge(rider.isActive)}>
-                            {rider.isActive ? 'Active' : 'Inactive'}
+                          <span
+                            className={getRiderStatusBadge(
+                              rider.isActive,
+                            )}
+                          >
+                            {rider.isActive
+                              ? 'Active'
+                              : 'Inactive'}
                           </span>
                         </td>
                         {/* Platform & App Version */}
@@ -569,7 +665,10 @@ export default function RidersPage() {
                         {/* Rating */}
                         <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                            ★ {rider.rating == null ? '—' : rider.rating.toFixed(2)}
+                            ★{' '}
+                            {rider.rating == null
+                              ? '—'
+                              : rider.rating.toFixed(2)}
                           </span>
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
                             {rider.totalRides.toLocaleString()}
@@ -580,44 +679,57 @@ export default function RidersPage() {
                           {rider.totalRides.toLocaleString()}
                         </td> */}
                         <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
-                          {formatMoney(rider.totalAmountSpent)}
+                          {formatMoney(
+                            rider.totalAmountSpent,
+                          )}
                         </td>
                         <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
                           {rider.totalWalletBalance == null
                             ? '—'
-                            : formatMoney(rider.totalWalletBalance)}
+                            : formatMoney(
+                                rider.totalWalletBalance,
+                              )}
                         </td>
                         <td
                           data-sort-type="date"
-                          data-sort-value={rider.createdAt ?? ''}
+                          data-sort-value={
+                            rider.createdAt ?? ''
+                          }
                           className="px-4 py-2 text-xs font-mono text-muted-foreground"
                         >
                           {formatDate(rider.createdAt)}
                         </td>
                         <td
                           data-sort-type="date"
-                          data-sort-value={rider.lastRideAt ?? ''}
+                          data-sort-value={
+                            rider.lastRideAt ?? ''
+                          }
                           className="px-4 py-2 text-xs font-mono text-muted-foreground"
                         >
                           {formatDate(rider.lastRideAt)}
                         </td>
                         <td
                           data-sort-type="date"
-                          data-sort-value={rider.lastSessionAt ?? ''}
+                          data-sort-value={
+                            rider.lastSessionAt ?? ''
+                          }
                           className="px-4 py-2 text-xs font-mono text-muted-foreground"
                         >
                           {formatDate(rider.lastSessionAt)}
                         </td>
                         <td className="sticky-actions-cell px-4 py-2 text-right">
                           <RowActionsMenu
-                            open={openActionsRiderId === riderId}
+                            open={
+                              openActionsRiderId === riderId
+                            }
                             onOpenChange={(open) =>
-                              setOpenActionsRiderId((current) =>
-                                open
-                                  ? riderId
-                                  : current === riderId
-                                    ? null
-                                    : current,
+                              setOpenActionsRiderId(
+                                (current) =>
+                                  open
+                                    ? riderId
+                                    : current === riderId
+                                      ? null
+                                      : current,
                               )
                             }
                             items={[
@@ -632,13 +744,19 @@ export default function RidersPage() {
                               },
                               {
                                 label: 'View Details',
-                                onSelect: () => setSelectedRiderId(riderId),
+                                onSelect: () =>
+                                  setSelectedRiderId(
+                                    riderId,
+                                  ),
                               },
                               ...(canAuditWallets
                                 ? [
                                     {
                                       label: 'View Wallet',
-                                      onSelect: () => setWalletRider(rider),
+                                      onSelect: () =>
+                                        setWalletRider(
+                                          rider,
+                                        ),
                                     },
                                   ]
                                 : []),
@@ -672,7 +790,11 @@ export default function RidersPage() {
             }
             pageSize={query.pageSize ?? 12}
             onPageSizeChange={(size) =>
-              setQuery((current) => ({ ...current, pageSize: size, page: 1 }))
+              setQuery((current) => ({
+                ...current,
+                pageSize: size,
+                page: 1,
+              }))
             }
             pageSizeOptions={[12, 24, 48, 96]}
             totalCount={ridersQuery.data?.totalCount}

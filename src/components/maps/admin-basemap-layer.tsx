@@ -1,4 +1,10 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  memo,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { TileLayer, useMap } from 'react-leaflet';
@@ -16,29 +22,40 @@ import {
   type TileViewport,
 } from '../../utils/google-map-tiles';
 
-function AdminBasemapLayer({ isDarkMode }: { isDarkMode: boolean }) {
+function AdminBasemapLayer({
+  isDarkMode,
+}: {
+  isDarkMode: boolean;
+}) {
   const map = useMap();
   const provider = getMapTileProvider();
   const tileRef = useRef<L.TileLayer>(null);
   const [tileError, setTileError] = useState(false);
-  const [viewport, setViewport] = useState<TileViewport | null>(null);
+  const [viewport, setViewport] =
+    useState<TileViewport | null>(null);
   const tileConfig = getLeafletTileConfig(isDarkMode);
   const session = useQuery({
     queryKey: ['google-tile-session', isDarkMode],
-    queryFn: ({ signal }) => createGoogleTileSession(isDarkMode, signal),
-    enabled: provider === 'google' && Boolean(googleMapsTilesApiKey),
+    queryFn: ({ signal }) =>
+      createGoogleTileSession(isDarkMode, signal),
+    enabled:
+      provider === 'google' &&
+      Boolean(googleMapsTilesApiKey),
     placeholderData: (previous) => previous,
     staleTime: (query) =>
       Math.max(
         0,
-        (query.state.data?.expiresAt ?? 0) - query.state.dataUpdatedAt - 60_000,
+        (query.state.data?.expiresAt ?? 0) -
+          query.state.dataUpdatedAt -
+          60_000,
       ),
     refetchInterval: (query) =>
       query.state.status === 'error'
         ? 60_000
         : Math.max(
             1000,
-            (query.state.data?.expiresAt ?? Date.now() + 120_000) -
+            (query.state.data?.expiresAt ??
+              Date.now() + 120_000) -
               Date.now() -
               60_000,
           ),
@@ -82,7 +99,8 @@ function AdminBasemapLayer({ isDarkMode }: { isDarkMode: boolean }) {
       setViewport((previous) =>
         previous &&
         Object.entries(next).every(
-          ([name, value]) => previous[name as keyof TileViewport] === value,
+          ([name, value]) =>
+            previous[name as keyof TileViewport] === value,
         )
           ? previous
           : next,
@@ -100,16 +118,23 @@ function AdminBasemapLayer({ isDarkMode }: { isDarkMode: boolean }) {
   }, [map, provider]);
 
   const attribution = useQuery({
-    queryKey: ['google-tile-attribution', session.data?.session, viewport],
+    queryKey: [
+      'google-tile-attribution',
+      session.data?.session,
+      viewport,
+    ],
     queryFn: ({ signal }) => {
-      if (!session.data || !viewport) throw new Error('Basemap is not ready.');
+      if (!session.data || !viewport)
+        throw new Error('Basemap is not ready.');
       return getGoogleViewportAttribution(
         session.data.session,
         viewport,
         signal,
       );
     },
-    enabled: provider === 'google' && Boolean(session.data && viewport),
+    enabled:
+      provider === 'google' &&
+      Boolean(session.data && viewport),
     staleTime: 60_000,
     gcTime: 60_000,
     retry: 1,
@@ -133,24 +158,34 @@ function AdminBasemapLayer({ isDarkMode }: { isDarkMode: boolean }) {
   useEffect(() => {
     setTileError(false);
   }, [url]);
-  const handlers = useMemo(() => ({ tileerror: () => setTileError(true) }), []);
+  const handlers = useMemo(
+    () => ({ tileerror: () => setTileError(true) }),
+    [],
+  );
   const failed =
-    !configured || session.isError || attribution.isError || tileError;
+    !configured ||
+    session.isError ||
+    attribution.isError ||
+    tileError;
 
   return (
     <>
-      {configured && url && (provider !== 'google' || copyright) && (
-        <TileLayer
-          ref={tileRef}
-          url={url}
-          attribution={
-            provider === 'google' ? googleAttribution : tileConfig.attribution
-          }
-          maxZoom={provider === 'google' ? 22 : 19}
-          keepBuffer={0}
-          eventHandlers={handlers}
-        />
-      )}
+      {configured &&
+        url &&
+        (provider !== 'google' || copyright) && (
+          <TileLayer
+            ref={tileRef}
+            url={url}
+            attribution={
+              provider === 'google'
+                ? googleAttribution
+                : tileConfig.attribution
+            }
+            maxZoom={provider === 'google' ? 22 : 19}
+            keepBuffer={0}
+            eventHandlers={handlers}
+          />
+        )}
       {failed &&
         createPortal(
           <div
@@ -173,7 +208,8 @@ function AdminBasemapLayer({ isDarkMode }: { isDarkMode: boolean }) {
                   setTileError(false);
                   tileRef.current?.redraw();
                   if (provider === 'google') {
-                    if (session.isError) void session.refetch();
+                    if (session.isError)
+                      void session.refetch();
                     else void attribution.refetch();
                   }
                 }}

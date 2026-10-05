@@ -1,6 +1,9 @@
 import { AdminDialogProvider } from './context/admin-dialog-context';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider, useAuth } from './context/auth-context';
+import {
+  AuthProvider,
+  useAuth,
+} from './context/auth-context';
 import { SignalRProvider } from './context/signal-r-context';
 import { PageRefreshProvider } from './context/page-refresh-context';
 import AuthLayout from './components/auth-layout';
@@ -43,7 +46,10 @@ import RidesActivityPage from './pages/rides/rides-activity-page';
 import AllTransactionsPage from './pages/finances/all-transactions-page';
 import CriticalityCentrePage from './pages/services/criticality-centre-page';
 import AdminWalletAuditPage from './pages/finances/admin-wallet-audit-page';
-import { getPrimaryAdminRole, hasAnyAdminTier } from './utils/admin-access';
+import {
+  getPrimaryAdminRole,
+  hasAnyAdminTier,
+} from './utils/admin-access';
 import {
   isCorporatePortal,
   isExpectedCorporateHost,
@@ -65,8 +71,8 @@ function DeploymentConfigurationGate({
             Corporate portal configuration error
           </h1>
           <p className="mt-3 text-sm text-slate-300">
-            This corporate build is not running on its configured hostname.
-            Access has been disabled.
+            This corporate build is not running on its
+            configured hostname. Access has been disabled.
           </p>
         </section>
       </main>
@@ -75,37 +81,63 @@ function DeploymentConfigurationGate({
   return children;
 }
 
-function CorporatePortalRoute({ children }: { children: React.ReactNode }) {
+function CorporatePortalRoute({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const { user } = useAuth();
   return isCorporatePortal &&
     isExpectedCorporateHost() &&
     isPortalCompatibleUser(user) ? (
     children
   ) : (
-    <Navigate to="/" replace />
+    <Navigate
+      to="/"
+      replace
+    />
   );
 }
 
-function OperationsPortalRoute({ children }: { children: React.ReactNode }) {
+function OperationsPortalRoute({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const { user } = useAuth();
-  return !isCorporatePortal && isPortalCompatibleUser(user) ? (
+  return !isCorporatePortal &&
+    isPortalCompatibleUser(user) ? (
     children
   ) : (
-    <Navigate to="/" replace />
+    <Navigate
+      to="/"
+      replace
+    />
   );
 }
 
-function AdminTierRoute({ children }: { children: React.ReactNode }) {
+function AdminTierRoute({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const { user } = useAuth();
   return !isCorporatePortal &&
     hasAnyAdminTier(user, ['admin', 'super_admin']) ? (
     children
   ) : (
-    <Navigate to="/" replace />
+    <Navigate
+      to="/"
+      replace
+    />
   );
 }
 
-function GrantAdminRoute({ children }: { children: React.ReactNode }) {
+function GrantAdminRoute({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const { user } = useAuth();
   const role = getPrimaryAdminRole(user);
   const canGrant = isCorporatePortal
@@ -113,10 +145,21 @@ function GrantAdminRoute({ children }: { children: React.ReactNode }) {
       role === 'corporate_admin' &&
       Boolean(user?.companyId)
     : role === 'super_admin';
-  return canGrant ? children : <Navigate to="/" replace />;
+  return canGrant ? (
+    children
+  ) : (
+    <Navigate
+      to="/"
+      replace
+    />
+  );
 }
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+function ProtectedRoute({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
@@ -128,7 +171,12 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+      />
+    );
   }
 
   return <SignalRProvider>{children}</SignalRProvider>;
@@ -139,7 +187,10 @@ function RoleBasedDashboard() {
   const { user } = useAuth();
   const primaryAdminRole = getPrimaryAdminRole(user);
 
-  if (isCorporatePortal && primaryAdminRole === 'corporate_admin') {
+  if (
+    isCorporatePortal &&
+    primaryAdminRole === 'corporate_admin'
+  ) {
     return <CorporateAdminDashboardPage />;
   }
 
@@ -155,8 +206,14 @@ function AppRoutes() {
   return (
     <Routes>
       <Route element={<AuthLayout />}>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route
+          path="/login"
+          element={<LoginPage />}
+        />
+        <Route
+          path="/forgot-password"
+          element={<ForgotPasswordPage />}
+        />
       </Route>
       <Route
         path="/"
@@ -168,7 +225,10 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       >
-        <Route index element={<RoleBasedDashboard />} />
+        <Route
+          index
+          element={<RoleBasedDashboard />}
+        />
         <Route
           path="calendar"
           element={
@@ -177,7 +237,10 @@ function AppRoutes() {
             </OperationsPortalRoute>
           }
         />
-        <Route path="account" element={<AccountSettingsPage />} />
+        <Route
+          path="account"
+          element={<AccountSettingsPage />}
+        />
         <Route
           path="pending-approvals"
           element={
@@ -244,7 +307,11 @@ function AppRoutes() {
         />
         <Route
           path="referrals"
-          element={<AdminTierRoute><ReferralsPage /></AdminTierRoute>}
+          element={
+            <AdminTierRoute>
+              <ReferralsPage />
+            </AdminTierRoute>
+          }
         />
         <Route
           path="marketing-showcases"
@@ -262,7 +329,10 @@ function AppRoutes() {
             </OperationsPortalRoute>
           }
         />
-        <Route path="messages" element={<AdminMessagesPage />} />
+        <Route
+          path="messages"
+          element={<AdminMessagesPage />}
+        />
         <Route
           path="rides-activity"
           element={
@@ -275,7 +345,10 @@ function AppRoutes() {
           path="finances/payments"
           element={
             <OperationsPortalRoute>
-              <Navigate to="/finances/transactions" replace />
+              <Navigate
+                to="/finances/transactions"
+                replace
+              />
             </OperationsPortalRoute>
           }
         />
@@ -315,7 +388,10 @@ function AppRoutes() {
           path="vehicle-requests"
           element={
             <OperationsPortalRoute>
-              <Navigate to="/pending-approvals?tab=vehicles" replace />
+              <Navigate
+                to="/pending-approvals?tab=vehicles"
+                replace
+              />
             </OperationsPortalRoute>
           }
         />
@@ -436,7 +512,10 @@ function AppRoutes() {
           path="company-budgets"
           element={
             <CorporatePortalRoute>
-              <Navigate to="/company-policies" replace />
+              <Navigate
+                to="/company-policies"
+                replace
+              />
             </CorporatePortalRoute>
           }
         />
@@ -444,7 +523,10 @@ function AppRoutes() {
           path="company-approvals"
           element={
             <CorporatePortalRoute>
-              <Navigate to="/company-policies" replace />
+              <Navigate
+                to="/company-policies"
+                replace
+              />
             </CorporatePortalRoute>
           }
         />
@@ -459,7 +541,15 @@ function AppRoutes() {
         {/* <Route path="company-workforce" element={<CorporatePortalRoute><CorporateAdminWorkforcePage /></CorporatePortalRoute>} /> */}
         {/* <Route path="company-safety" element={<CorporatePortalRoute><CorporateAdminWorkforcePage /></CorporatePortalRoute>} /> */}
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route
+        path="*"
+        element={
+          <Navigate
+            to="/"
+            replace
+          />
+        }
+      />
     </Routes>
   );
 }

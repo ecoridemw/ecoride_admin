@@ -1,7 +1,16 @@
 import { AdminSidePanel } from './admin-side-panel';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   createAdminMessageCampaign,
   getAdminMessageRecipients,
@@ -10,7 +19,10 @@ import {
 } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
 import { createRequestId } from '../utils/request-id';
-import { InputControl, TextAreaControl } from './form-controls';
+import {
+  InputControl,
+  TextAreaControl,
+} from './form-controls';
 
 type Audience = 'driver' | 'rider';
 type Channel = 'push' | 'sms' | 'email';
@@ -22,12 +34,18 @@ const CHANNELS: Array<{ value: Channel; label: string }> = [
 ];
 
 function recipientKey(
-  recipient: Pick<AdminMessageRecipient, 'audience' | 'userId'>,
+  recipient: Pick<
+    AdminMessageRecipient,
+    'audience' | 'userId'
+  >,
 ) {
   return `${recipient.audience}:${recipient.userId}`;
 }
 
-function channelAvailable(recipient: AdminMessageRecipient, channel: Channel) {
+function channelAvailable(
+  recipient: AdminMessageRecipient,
+  channel: Channel,
+) {
   if (channel === 'push') return recipient.hasPushDevice;
   if (channel === 'sms') return recipient.hasSmsDestination;
   return recipient.hasEmailDestination;
@@ -41,18 +59,23 @@ export function SendCustomMessageDialog({
   onSuccess?: (message: string) => void;
 }) {
   const queryClient = useQueryClient();
-  const [audience, setAudience] = useState<Audience>('driver');
+  const [audience, setAudience] =
+    useState<Audience>('driver');
   const [search, setSearch] = useState('');
-  const [includeInactive, setIncludeInactive] = useState(false);
+  const [includeInactive, setIncludeInactive] =
+    useState(false);
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<Map<string, AdminMessageRecipient>>(
-    new Map(),
+  const [selected, setSelected] = useState<
+    Map<string, AdminMessageRecipient>
+  >(new Map());
+  const [channels, setChannels] = useState<Set<Channel>>(
+    new Set(['push']),
   );
-  const [channels, setChannels] = useState<Set<Channel>>(new Set(['push']));
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [confirming, setConfirming] = useState(false);
-  const [acknowledgeInactive, setAcknowledgeInactive] = useState(false);
+  const [acknowledgeInactive, setAcknowledgeInactive] =
+    useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [clientRequestId] = useState(createRequestId);
   const [isLoadingAll, setIsLoadingAll] = useState(false);
@@ -76,21 +99,33 @@ export function SendCustomMessageDialog({
   });
   const recipients = recipientsQuery.data?.items ?? [];
   const totalRecipients = recipientsQuery.data?.total ?? 0;
-  const totalPages = Math.max(1, Math.ceil(totalRecipients / 50));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(totalRecipients / 50),
+  );
   const maxSelectable = Math.min(500, totalRecipients);
   const isAllSelected =
     maxSelectable > 0 &&
     selected.size >= maxSelectable &&
-    recipients.every((recipient) => selected.has(recipientKey(recipient)));
-  const isIndeterminate = selected.size > 0 && !isAllSelected;
+    recipients.every((recipient) =>
+      selected.has(recipientKey(recipient)),
+    );
+  const isIndeterminate =
+    selected.size > 0 && !isAllSelected;
 
   useEffect(() => {
     if (selectAllRef.current) {
       selectAllRef.current.indeterminate = isIndeterminate;
     }
   }, [isIndeterminate]);
-  const selectedRecipients = useMemo(() => [...selected.values()], [selected]);
-  const selectedChannels = useMemo(() => [...channels], [channels]);
+  const selectedRecipients = useMemo(
+    () => [...selected.values()],
+    [selected],
+  );
+  const selectedChannels = useMemo(
+    () => [...channels],
+    [channels],
+  );
   const inactiveCount = selectedRecipients.filter(
     (recipient) => !recipient.isActive,
   ).length;
@@ -100,7 +135,8 @@ export function SendCustomMessageDialog({
         selectedChannels.map((channel) => [
           channel,
           selectedRecipients.filter(
-            (recipient) => !channelAvailable(recipient, channel),
+            (recipient) =>
+              !channelAvailable(recipient, channel),
           ).length,
         ]),
       ) as Record<Channel, number>,
@@ -123,14 +159,18 @@ export function SendCustomMessageDialog({
       return createAdminMessageCampaign(request);
     },
     onSuccess: (campaign) => {
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.messages.all });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.messages.all,
+      });
       onSuccess?.(
         `Message queued for ${campaign.recipientCount} recipient${campaign.recipientCount === 1 ? '' : 's'} across ${campaign.channels.length} channel${campaign.channels.length === 1 ? '' : 's'}.`,
       );
       onClose();
     },
     onError: (error: Error) =>
-      setErrorMessage(error.message || 'Unable to queue this message.'),
+      setErrorMessage(
+        error.message || 'Unable to queue this message.',
+      ),
   });
 
   const toggleRecipient = (
@@ -179,8 +219,13 @@ export function SendCustomMessageDialog({
     try {
       const targetCount = Math.min(500, totalRecipients);
       const fetchPageSize = 100;
-      const pagesCount = Math.ceil(targetCount / fetchPageSize);
-      const pageNumbers = Array.from({ length: pagesCount }, (_, i) => i + 1);
+      const pagesCount = Math.ceil(
+        targetCount / fetchPageSize,
+      );
+      const pageNumbers = Array.from(
+        { length: pagesCount },
+        (_, i) => i + 1,
+      );
 
       const responses = await Promise.all(
         pageNumbers.map((p) =>
@@ -211,7 +256,9 @@ export function SendCustomMessageDialog({
       setSelected(next);
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : 'Unable to select all recipients.';
+        err instanceof Error
+          ? err.message
+          : 'Unable to select all recipients.';
       setErrorMessage(message);
     } finally {
       setIsLoadingAll(false);
@@ -223,7 +270,9 @@ export function SendCustomMessageDialog({
     selectedChannels.length > 0 &&
     title.trim() &&
     body.trim();
-  const canSend = canReview && (inactiveCount === 0 || acknowledgeInactive);
+  const canSend =
+    canReview &&
+    (inactiveCount === 0 || acknowledgeInactive);
 
   return (
     <AdminSidePanel
@@ -242,11 +291,13 @@ export function SendCustomMessageDialog({
             id="custom-message-title"
             className="text-base font-semibold text-foreground"
           >
-            {confirming ? 'Confirm Custom Message' : 'Compose Custom Message'}
+            {confirming
+              ? 'Confirm Custom Message'
+              : 'Compose Custom Message'}
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
-            Send one shared message to selected drivers and riders using their
-            contact details on file.
+            Send one shared message to selected drivers and
+            riders using their contact details on file.
           </p>
         </div>
 
@@ -299,7 +350,10 @@ export function SendCustomMessageDialog({
                         ref={selectAllRef}
                         type="checkbox"
                         checked={isAllSelected}
-                        disabled={isLoadingAll || totalRecipients === 0}
+                        disabled={
+                          isLoadingAll ||
+                          totalRecipients === 0
+                        }
                         onChange={handleToggleSelectAll}
                       />
                       <span>
@@ -311,7 +365,9 @@ export function SendCustomMessageDialog({
                     {selected.size > 0 && (
                       <button
                         type="button"
-                        onClick={() => setSelected(new Map())}
+                        onClick={() =>
+                          setSelected(new Map())
+                        }
                         className="text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
                       >
                         Clear
@@ -324,7 +380,9 @@ export function SendCustomMessageDialog({
                       type="checkbox"
                       checked={includeInactive}
                       onChange={(event) => {
-                        setIncludeInactive(event.target.checked);
+                        setIncludeInactive(
+                          event.target.checked,
+                        );
                         setPage(1);
                       }}
                     />
@@ -357,7 +415,10 @@ export function SendCustomMessageDialog({
                             type="checkbox"
                             checked={selected.has(key)}
                             onChange={(event) =>
-                              toggleRecipient(recipient, event.target.checked)
+                              toggleRecipient(
+                                recipient,
+                                event.target.checked,
+                              )
                             }
                           />
                           <span className="min-w-0 flex-1">
@@ -372,7 +433,10 @@ export function SendCustomMessageDialog({
                               ) : null}
                               {recipient.driverStatus ? (
                                 <span className="badge badge-gray capitalize">
-                                  {recipient.driverStatus.replace(/_/g, ' ')}
+                                  {recipient.driverStatus.replace(
+                                    /_/g,
+                                    ' ',
+                                  )}
                                 </span>
                               ) : null}
                             </span>
@@ -381,8 +445,12 @@ export function SendCustomMessageDialog({
                               {recipient.hasPushDevice
                                 ? 'available'
                                 : 'unavailable'}{' '}
-                              · SMS {recipient.maskedPhone ?? 'unavailable'} ·
-                              Email {recipient.maskedEmail ?? 'unavailable'}
+                              · SMS{' '}
+                              {recipient.maskedPhone ??
+                                'unavailable'}{' '}
+                              · Email{' '}
+                              {recipient.maskedEmail ??
+                                'unavailable'}
                             </span>
                           </span>
                         </label>
@@ -397,7 +465,9 @@ export function SendCustomMessageDialog({
                     className="btn-secondary"
                     disabled={page <= 1}
                     onClick={() =>
-                      setPage((current) => Math.max(1, current - 1))
+                      setPage((current) =>
+                        Math.max(1, current - 1),
+                      )
                     }
                   >
                     Previous
@@ -410,7 +480,9 @@ export function SendCustomMessageDialog({
                     className="btn-secondary"
                     disabled={page >= totalPages}
                     onClick={() =>
-                      setPage((current) => Math.min(totalPages, current + 1))
+                      setPage((current) =>
+                        Math.min(totalPages, current + 1),
+                      )
                     }
                   >
                     Next
@@ -431,12 +503,16 @@ export function SendCustomMessageDialog({
                       >
                         <InputControl
                           type="checkbox"
-                          checked={channels.has(channel.value)}
+                          checked={channels.has(
+                            channel.value,
+                          )}
                           onChange={(event) =>
                             setChannels((current) => {
                               const next = new Set(current);
-                              if (event.target.checked) next.add(channel.value);
-                              else next.delete(channel.value);
+                              if (event.target.checked)
+                                next.add(channel.value);
+                              else
+                                next.delete(channel.value);
                               return next;
                             })
                           }
@@ -454,7 +530,9 @@ export function SendCustomMessageDialog({
                   <InputControl
                     value={title}
                     maxLength={120}
-                    onChange={(event) => setTitle(event.target.value)}
+                    onChange={(event) =>
+                      setTitle(event.target.value)
+                    }
                     className="w-full text-xs"
                     placeholder="Important update"
                   />
@@ -471,13 +549,16 @@ export function SendCustomMessageDialog({
                     value={body}
                     maxLength={1000}
                     rows={9}
-                    onChange={(event) => setBody(event.target.value)}
+                    onChange={(event) =>
+                      setBody(event.target.value)
+                    }
                     className="w-full text-xs"
                     placeholder="Write the message recipients should receive..."
                   />
                   <span className="mt-1 flex justify-between text-[11px] text-muted-foreground">
                     <span>
-                      Use {'{FirstName}'} to personalize each delivery.
+                      Use {'{FirstName}'} to personalize
+                      each delivery.
                     </span>
                     <span>{body.length}/1000</span>
                   </span>
@@ -489,19 +570,32 @@ export function SendCustomMessageDialog({
                   </p>
                   <p className="text-muted-foreground">
                     {selectedRecipients.length} recipient
-                    {selectedRecipients.length === 1 ? '' : 's'} ·{' '}
-                    {selectedChannels.length} channel
-                    {selectedChannels.length === 1 ? '' : 's'} ·{' '}
-                    {selectedRecipients.length * selectedChannels.length}{' '}
+                    {selectedRecipients.length === 1
+                      ? ''
+                      : 's'}{' '}
+                    · {selectedChannels.length} channel
+                    {selectedChannels.length === 1
+                      ? ''
+                      : 's'}{' '}
+                    ·{' '}
+                    {selectedRecipients.length *
+                      selectedChannels.length}{' '}
                     delivery attempts
                   </p>
                   {selectedChannels.map((channel) =>
                     unavailableCounts[channel] > 0 ? (
-                      <p key={channel} className="text-amber-700">
-                        {unavailableCounts[channel]} recipient
-                        {unavailableCounts[channel] === 1 ? '' : 's'} cannot
-                        receive {channel.toUpperCase()} and will be recorded as
-                        skipped.
+                      <p
+                        key={channel}
+                        className="text-amber-700"
+                      >
+                        {unavailableCounts[channel]}{' '}
+                        recipient
+                        {unavailableCounts[channel] === 1
+                          ? ''
+                          : 's'}{' '}
+                        cannot receive{' '}
+                        {channel.toUpperCase()} and will be
+                        recorded as skipped.
                       </p>
                     ) : null,
                   )}
@@ -533,18 +627,23 @@ export function SendCustomMessageDialog({
                   Attempts
                 </p>
                 <p className="font-semibold text-foreground">
-                  {selectedRecipients.length * selectedChannels.length}
+                  {selectedRecipients.length *
+                    selectedChannels.length}
                 </p>
               </div>
               <div className="admin-panel-muted p-3">
                 <p className="text-[10px] uppercase text-muted-foreground">
                   Inactive
                 </p>
-                <p className="font-semibold text-foreground">{inactiveCount}</p>
+                <p className="font-semibold text-foreground">
+                  {inactiveCount}
+                </p>
               </div>
             </div>
             <div className="rounded-md border border-border bg-background p-4">
-              <p className="text-sm font-semibold text-foreground">{title}</p>
+              <p className="text-sm font-semibold text-foreground">
+                {title}
+              </p>
               <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
                 {body}
               </p>
@@ -555,11 +654,15 @@ export function SendCustomMessageDialog({
                   type="checkbox"
                   checked={acknowledgeInactive}
                   onChange={(event) =>
-                    setAcknowledgeInactive(event.target.checked)
+                    setAcknowledgeInactive(
+                      event.target.checked,
+                    )
                   }
                 />
-                I understand that {inactiveCount} inactive account
-                {inactiveCount === 1 ? '' : 's'} are included in this campaign.
+                I understand that {inactiveCount} inactive
+                account
+                {inactiveCount === 1 ? '' : 's'} are
+                included in this campaign.
               </label>
             ) : null}
           </div>
@@ -594,7 +697,9 @@ export function SendCustomMessageDialog({
             type="button"
             className="btn-outline"
             disabled={sendMutation.isPending}
-            onClick={() => (confirming ? setConfirming(false) : onClose())}
+            onClick={() =>
+              confirming ? setConfirming(false) : onClose()
+            }
           >
             {confirming ? 'Back' : 'Cancel'}
           </button>

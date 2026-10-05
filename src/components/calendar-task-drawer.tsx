@@ -1,7 +1,11 @@
 import { useId } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
 import { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import {
   createAdminCalendarTask,
@@ -13,7 +17,10 @@ import {
 import { useAuth } from '../context/auth-context';
 import type { AdminUserSummary } from '../types';
 import { adminQueryKeys } from '../utils/admin-query';
-import { InputControl, TextAreaControl } from './form-controls';
+import {
+  InputControl,
+  TextAreaControl,
+} from './form-controls';
 import { DataSelector } from './data-selector';
 import { DateInputField } from './date-controls';
 
@@ -27,7 +34,8 @@ interface CalendarTaskDrawerProps {
   onSaved?: (task: AdminCalendarTaskResponse) => void;
 }
 
-type TaskStatus = 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
+type TaskStatus =
+  'scheduled' | 'in_progress' | 'completed' | 'cancelled';
 
 const taskStatusOptions: Array<{
   value: TaskStatus;
@@ -49,15 +57,27 @@ const taskStatusOptions: Array<{
     label: 'Completed',
     description: 'Finished and closed out',
   },
-  { value: 'cancelled', label: 'Cancelled', description: 'No longer active' },
+  {
+    value: 'cancelled',
+    label: 'Cancelled',
+    description: 'No longer active',
+  },
 ];
 
-function isAssignableCalendarAdmin(admin: AdminUserSummary) {
-  const roles = admin.adminRoles?.length ? admin.adminRoles : [admin.adminRole];
-  return roles.includes('admin') || roles.includes('super_admin');
+function isAssignableCalendarAdmin(
+  admin: AdminUserSummary,
+) {
+  const roles = admin.adminRoles?.length
+    ? admin.adminRoles
+    : [admin.adminRole];
+  return (
+    roles.includes('admin') || roles.includes('super_admin')
+  );
 }
 
-function formatDateTimeLocal(value: string | Date | null | undefined) {
+function formatDateTimeLocal(
+  value: string | Date | null | undefined,
+) {
   if (!value) {
     return '';
   }
@@ -67,7 +87,11 @@ function formatDateTimeLocal(value: string | Date | null | undefined) {
 
 function buildDefaultWindow(initialDate?: Date | null) {
   const seed = initialDate ? dayjs(initialDate) : dayjs();
-  const start = seed.hour(9).minute(0).second(0).millisecond(0);
+  const start = seed
+    .hour(9)
+    .minute(0)
+    .second(0)
+    .millisecond(0);
   const end = start.add(1, 'hour');
 
   return {
@@ -93,12 +117,20 @@ export function CalendarTaskDrawer({
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [startAt, setStartAt] = useState(defaultWindow.startAt);
+  const [startAt, setStartAt] = useState(
+    defaultWindow.startAt,
+  );
   const [endAt, setEndAt] = useState(defaultWindow.endAt);
-  const [status, setStatus] = useState<TaskStatus>('scheduled');
-  const [ownerAdminId, setOwnerAdminId] = useState<string>('');
-  const [watcherAdminIds, setWatcherAdminIds] = useState<string[]>([]);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [status, setStatus] =
+    useState<TaskStatus>('scheduled');
+  const [ownerAdminId, setOwnerAdminId] =
+    useState<string>('');
+  const [watcherAdminIds, setWatcherAdminIds] = useState<
+    string[]
+  >([]);
+  const [errorMessage, setErrorMessage] = useState<
+    string | null
+  >(null);
 
   const assignableAdminsQuery = useQuery({
     queryKey: adminQueryKeys.calendar.assignableAdmins,
@@ -175,7 +207,9 @@ export function CalendarTaskDrawer({
     setStatus(taskQuery.data.status as TaskStatus);
     setOwnerAdminId(taskQuery.data.ownerAdminId);
     setWatcherAdminIds(
-      taskQuery.data.watchers.map((watcher) => watcher.adminUserId),
+      taskQuery.data.watchers.map(
+        (watcher) => watcher.adminUserId,
+      ),
     );
   }, [taskQuery.data]);
 
@@ -189,15 +223,23 @@ export function CalendarTaskDrawer({
         throw new Error('Select an owner for this task.');
       }
 
-      if (!startAt || !endAt || !dayjs(endAt).isAfter(dayjs(startAt))) {
-        throw new Error('End time must be after start time.');
+      if (
+        !startAt ||
+        !endAt ||
+        !dayjs(endAt).isAfter(dayjs(startAt))
+      ) {
+        throw new Error(
+          'End time must be after start time.',
+        );
       }
 
       if (mode === 'edit' && taskId) {
         return updateAdminCalendarTask(taskId, {
           title: title.trim(),
           description: description.trim() || undefined,
-          startAt: dayjs(startAt).format('YYYY-MM-DDTHH:mm:ss'),
+          startAt: dayjs(startAt).format(
+            'YYYY-MM-DDTHH:mm:ss',
+          ),
           endAt: dayjs(endAt).format('YYYY-MM-DDTHH:mm:ss'),
           ownerAdminId,
           watcherAdminIds,
@@ -208,7 +250,9 @@ export function CalendarTaskDrawer({
       return createAdminCalendarTask({
         title: title.trim(),
         description: description.trim() || undefined,
-        startAt: dayjs(startAt).format('YYYY-MM-DDTHH:mm:ss'),
+        startAt: dayjs(startAt).format(
+          'YYYY-MM-DDTHH:mm:ss',
+        ),
         endAt: dayjs(endAt).format('YYYY-MM-DDTHH:mm:ss'),
         ownerAdminId,
         watcherAdminIds,
@@ -226,24 +270,35 @@ export function CalendarTaskDrawer({
       onSaved?.(task);
     },
     onError: (error: Error) => {
-      setErrorMessage(error.message || 'Unable to save the task right now.');
+      setErrorMessage(
+        error.message ||
+          'Unable to save the task right now.',
+      );
     },
   });
 
   const availableWatchers = useMemo(
-    () => assignableAdmins.filter((admin) => admin.id !== ownerAdminId),
+    () =>
+      assignableAdmins.filter(
+        (admin) => admin.id !== ownerAdminId,
+      ),
     [assignableAdmins, ownerAdminId],
   );
 
   const toggleWatcher = (adminId: string) => {
     setWatcherAdminIds((current) =>
       current.includes(adminId)
-        ? current.filter((watcherId) => watcherId !== adminId)
+        ? current.filter(
+            (watcherId) => watcherId !== adminId,
+          )
         : [...current, adminId],
     );
   };
 
-  const titleLabel = mode === 'edit' ? 'Edit admin task' : 'Create admin task';
+  const titleLabel =
+    mode === 'edit'
+      ? 'Edit admin task'
+      : 'Create admin task';
 
   return (
     <>
@@ -262,8 +317,8 @@ export function CalendarTaskDrawer({
               {titleLabel}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground dark:text-muted-foreground">
-              Plan internal work on the shared operations calendar without
-              leaving the page.
+              Plan internal work on the shared operations
+              calendar without leaving the page.
             </p>
           </div>
           <button
@@ -321,7 +376,9 @@ export function CalendarTaskDrawer({
               required
               maxLength={160}
               value={title}
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={(event) =>
+                setTitle(event.target.value)
+              }
               className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
               placeholder="e.g. Review onboarding backlog"
             />
@@ -338,7 +395,9 @@ export function CalendarTaskDrawer({
               id="calendar-task-description"
               rows={4}
               value={description}
-              onChange={(event) => setDescription(event.target.value)}
+              onChange={(event) =>
+                setDescription(event.target.value)
+              }
               className="w-full resize-none rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
               placeholder="Add context, dependencies, or expected outcomes."
             />
@@ -373,7 +432,9 @@ export function CalendarTaskDrawer({
               onChange={(value) => {
                 setOwnerAdminId(value);
                 setWatcherAdminIds((current) =>
-                  current.filter((watcherId) => watcherId !== value),
+                  current.filter(
+                    (watcherId) => watcherId !== value,
+                  ),
                 );
               }}
               options={assignableAdmins.map((admin) => ({
@@ -385,11 +446,15 @@ export function CalendarTaskDrawer({
             <DataSelector
               label="Status *"
               value={status}
-              onChange={(value) => setStatus(value as TaskStatus)}
-              options={taskStatusOptions.map(({ value, label }) => ({
-                value,
-                label,
-              }))}
+              onChange={(value) =>
+                setStatus(value as TaskStatus)
+              }
+              options={taskStatusOptions.map(
+                ({ value, label }) => ({
+                  value,
+                  label,
+                }),
+              )}
             />
           </div>
 
@@ -400,8 +465,8 @@ export function CalendarTaskDrawer({
                   Watchers
                 </p>
                 <p className="text-xs text-muted-foreground dark:text-muted-foreground">
-                  Optional collaborators who should see this task in their
-                  calendar feed.
+                  Optional collaborators who should see this
+                  task in their calendar feed.
                 </p>
               </div>
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-white/5 dark:text-white/70">
@@ -412,11 +477,14 @@ export function CalendarTaskDrawer({
             <div className="max-h-56 space-y-2 overflow-y-auto rounded-lg border border-border bg-slate-50/70 p-3 dark:border-gray-700 dark:bg-gray-800/60">
               {availableWatchers.length === 0 ? (
                 <p className="text-xs text-muted-foreground dark:text-muted-foreground">
-                  No additional admin or super admin users available.
+                  No additional admin or super admin users
+                  available.
                 </p>
               ) : (
                 availableWatchers.map((admin) => {
-                  const checked = watcherAdminIds.includes(admin.id);
+                  const checked = watcherAdminIds.includes(
+                    admin.id,
+                  );
                   return (
                     <label
                       key={admin.id}
@@ -425,7 +493,9 @@ export function CalendarTaskDrawer({
                       <InputControl
                         type="checkbox"
                         checked={checked}
-                        onChange={() => toggleWatcher(admin.id)}
+                        onChange={() =>
+                          toggleWatcher(admin.id)
+                        }
                         className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                       />
                       <span className="min-w-0">

@@ -10,9 +10,16 @@ import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import { SpecialRewards } from '../../components/special-rewards';
 import { ClickableSelectorTab } from '../../components/clickable-selector-tabs';
-import { InputControl, TextAreaControl } from '../../components/form-controls';
+import {
+  InputControl,
+  TextAreaControl,
+} from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   getPromotions,
   createPromotion,
@@ -52,11 +59,11 @@ import {
 } from '../../utils/formatters';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { EcorideSearchIcon } from '@/icons-barrel';
-import { 
-  PANEL_BOTTOM_STYLE, 
-  SUBTITLE_STYLE_3, 
-  SUBTITLE_STYLE_4_SUPER, 
-  GRID_STYLE_PROMOS 
+import {
+  PANEL_BOTTOM_STYLE,
+  SUBTITLE_STYLE_3,
+  SUBTITLE_STYLE_4_SUPER,
+  GRID_STYLE_PROMOS,
 } from '@/components/shared-classes-2';
 
 // Some important enums and types for the promotions page
@@ -68,7 +75,12 @@ type RideTypeView =
   | 'ecoride_corporate'
   | 'all';
 type PromotionStatusFilter =
-  'all' | 'active' | 'paused' | 'stopped' | 'expired' | 'scheduled';
+  | 'all'
+  | 'active'
+  | 'paused'
+  | 'stopped'
+  | 'expired'
+  | 'scheduled';
 
 // Data structure for the promotion form, used for both creating and editing promotions
 interface PromotionFormData {
@@ -112,7 +124,8 @@ const defaultFormData: PromotionFormData = {
   sendRiderPushOverride: true,
 };
 
-const CREATE_PROMOTION_DRAFT_KEY = 'ecoride_draft_create_promotion';
+const CREATE_PROMOTION_DRAFT_KEY =
+  'ecoride_draft_create_promotion';
 const CREATE_PROMOTION_DRAFT_VERSION = 1;
 
 export interface CreatePromotionDraft {
@@ -122,7 +135,9 @@ export interface CreatePromotionDraft {
   sharedDraft?: CreationDraft<PromotionFormData>;
 }
 
-function hasPromotionDraftContent(form: PromotionFormData): boolean {
+function hasPromotionDraftContent(
+  form: PromotionFormData,
+): boolean {
   return Boolean(
     form.code.trim() ||
     form.title.trim() ||
@@ -141,9 +156,13 @@ function hasPromotionDraftContent(form: PromotionFormData): boolean {
 function readCreatePromotionDraft(): CreatePromotionDraft | null {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = window.localStorage.getItem(CREATE_PROMOTION_DRAFT_KEY);
+    const raw = window.localStorage.getItem(
+      CREATE_PROMOTION_DRAFT_KEY,
+    );
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<CreatePromotionDraft>;
+    const parsed = JSON.parse(
+      raw,
+    ) as Partial<CreatePromotionDraft>;
     if (!parsed.formData) return null;
     return {
       version: CREATE_PROMOTION_DRAFT_VERSION,
@@ -186,7 +205,9 @@ function writeCreatePromotionDraft(
 function removeCreatePromotionDraft(): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.removeItem(CREATE_PROMOTION_DRAFT_KEY);
+    window.localStorage.removeItem(
+      CREATE_PROMOTION_DRAFT_KEY,
+    );
   } catch {
     // Ignore storage deletion errors
   }
@@ -221,7 +242,8 @@ const rideTypeOptions: Array<{
   {
     value: 'all',
     label: 'All Rides (Fast, Luxury & Corporate)',
-    description: 'Includes all ride types: Fast, Luxury, and Corporate',
+    description:
+      'Includes all ride types: Fast, Luxury, and Corporate',
   },
 ];
 
@@ -238,17 +260,20 @@ const paymentMethodOptions: Array<{
   {
     value: 'cash',
     label: 'Cash Only',
-    description: 'Cash rides, including partial wallet payments',
+    description:
+      'Cash rides, including partial wallet payments',
   },
   {
     value: 'wallet',
     label: 'Wallet Only',
-    description: 'Wallet credit covers the full discounted fare',
+    description:
+      'Wallet credit covers the full discounted fare',
   },
   {
     value: 'mobile_money',
     label: 'Mobile Money Only',
-    description: 'Mobile money rides, including partial wallet payments',
+    description:
+      'Mobile money rides, including partial wallet payments',
   },
 ];
 
@@ -266,46 +291,76 @@ const discountTypeOptions: Array<{
 const formatPromotionDate = (dateStr: string | undefined) =>
   formatDate(dateStr, { emptyText: 'No expiry' });
 
-function splitLocalDateTime(value: string): { date: string; time: string } {
+function splitLocalDateTime(value: string): {
+  date: string;
+  time: string;
+} {
   if (!value) return { date: '', time: '' };
   const [date, time] = value.split('T');
-  return { date: date || '', time: (time || '').slice(0, 5) };
+  return {
+    date: date || '',
+    time: (time || '').slice(0, 5),
+  };
 }
 
-function mergeLocalDateTime(date: string, time: string): string {
+function mergeLocalDateTime(
+  date: string,
+  time: string,
+): string {
   if (!date) return '';
   const normalizedTime = time || '00:00';
   return `${date}T${normalizedTime}`;
 }
 
-function derivePromoStatsDays(fromDate: string, toDate: string): number {
+function derivePromoStatsDays(
+  fromDate: string,
+  toDate: string,
+): number {
   const today = new Date();
-  const end = toDate ? new Date(`${toDate}T23:59:59.999`) : today;
+  const end = toDate
+    ? new Date(`${toDate}T23:59:59.999`)
+    : today;
 
   const fallbackStart = new Date(end);
   fallbackStart.setDate(fallbackStart.getDate() - 29);
 
-  const start = fromDate ? new Date(`${fromDate}T00:00:00`) : fallbackStart;
+  const start = fromDate
+    ? new Date(`${fromDate}T00:00:00`)
+    : fallbackStart;
 
   const millisecondsPerDay = 24 * 60 * 60 * 1000;
   const diffDays =
-    Math.floor((end.getTime() - start.getTime()) / millisecondsPerDay) + 1;
+    Math.floor(
+      (end.getTime() - start.getTime()) /
+        millisecondsPerDay,
+    ) + 1;
   return Math.max(1, Math.min(365, diffDays));
 }
 
 function promotionRideTypesLabel(value?: string): string {
   const normalized = value ?? 'all_normal';
-  return rideTypeOptions.find((option) => option.value === normalized)?.label
-    ?? normalized.replace(/_/g, ' ');
+  return (
+    rideTypeOptions.find(
+      (option) => option.value === normalized,
+    )?.label ?? normalized.replace(/_/g, ' ')
+  );
 }
 
-function promotionPaymentMethodsLabel(value?: PromotionPaymentMethods): string {
-  return paymentMethodOptions.find((option) => option.value === (value ?? 'all'))?.label
-    ?? 'All Payment Methods';
+function promotionPaymentMethodsLabel(
+  value?: PromotionPaymentMethods,
+): string {
+  return (
+    paymentMethodOptions.find(
+      (option) => option.value === (value ?? 'all'),
+    )?.label ?? 'All Payment Methods'
+  );
 }
 
 // Helper function to generate a badge text based on the promotion's discount type and value
-function getDiscountBadge(type: PromotionDiscountType, value: number): string {
+function getDiscountBadge(
+  type: PromotionDiscountType,
+  value: number,
+): string {
   switch (type) {
     case 'percentage':
       return `${value}% OFF`;
@@ -319,12 +374,18 @@ function getDiscountBadge(type: PromotionDiscountType, value: number): string {
 }
 
 // Helper function to determine the status of a promotion based on its properties and the current date
-function getStatusBadge(promo: Promotion): { text: string; className: string } {
+function getStatusBadge(promo: Promotion): {
+  text: string;
+  className: string;
+} {
   const now = new Date();
   const startsAt = new Date(promo.startsAt);
-  const expiresAt = promo.expiresAt ? new Date(promo.expiresAt) : null;
+  const expiresAt = promo.expiresAt
+    ? new Date(promo.expiresAt)
+    : null;
 
-  if (promo.stoppedAt) return { text: 'Stopped', className: 'badge-red' };
+  if (promo.stoppedAt)
+    return { text: 'Stopped', className: 'badge-red' };
   if (!promo.isActive) {
     return { text: 'Paused', className: 'badge-yellow' };
   }
@@ -334,20 +395,32 @@ function getStatusBadge(promo: Promotion): { text: string; className: string } {
   if (expiresAt && expiresAt < now) {
     return { text: 'Expired', className: 'badge-red' };
   }
-  if (promo.totalMaxUses && promo.usageCount >= promo.totalMaxUses) {
-    return { text: 'Limit Reached', className: 'badge-yellow' };
+  if (
+    promo.totalMaxUses &&
+    promo.usageCount >= promo.totalMaxUses
+  ) {
+    return {
+      text: 'Limit Reached',
+      className: 'badge-yellow',
+    };
   }
   return { text: 'Active', className: 'badge-green' };
 }
 
 // Helper function to determine if a click event target is an interactive element
 // (like a button or link) to prevent triggering row clicks when interacting with these elements
-function isInteractiveTarget(target: EventTarget | null): boolean {
+function isInteractiveTarget(
+  target: EventTarget | null,
+): boolean {
   if (!(target instanceof HTMLElement)) {
     return false;
   }
 
-  return Boolean(target.closest('button, a, input, select, textarea, label'));
+  return Boolean(
+    target.closest(
+      'button, a, input, select, textarea, label',
+    ),
+  );
 }
 
 // The main promotions management page component
@@ -357,22 +430,26 @@ function NormalPromotionsPage() {
   const queryClient = useQueryClient();
 
   // State for controlling which modal is open (create, edit, view, or closed)
-  const [modalMode, setModalMode] = useState<ModalMode>('closed');
+  const [modalMode, setModalMode] =
+    useState<ModalMode>('closed');
 
   // State for the currently selected promotion when viewing or editing,
   // the form data for the create/edit form, and whether to include inactive promotions in the list
-  const [selectedPromotion, setSelectedPromotion] = useState<Promotion | null>(
+  const [selectedPromotion, setSelectedPromotion] =
+    useState<Promotion | null>(null);
+  const [formData, setFormData] =
+    useState<PromotionFormData>(defaultFormData);
+  const [draftStatus, setDraftStatus] = useState('');
+  const [formError, setFormError] = useState<string | null>(
     null,
   );
-  const [formData, setFormData] = useState<PromotionFormData>(defaultFormData);
-  const [draftStatus, setDraftStatus] = useState('');
-  const [formError, setFormError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] =
     useState<PromotionStatusFilter>('all');
   const [sharedDraft, setSharedDraft] =
     useState<CreationDraft<PromotionFormData>>();
-  const [sharedDraftId, setSharedDraftId] = useState(createRequestId);
+  const [sharedDraftId, setSharedDraftId] =
+    useState(createRequestId);
   const saveDraft = useMutation({
     mutationFn: () =>
       saveCreationDraft(
@@ -384,10 +461,15 @@ function NormalPromotionsPage() {
       ),
     onSuccess: (value) => {
       setSharedDraft(value);
-      setDraftStatus('Draft saved and shared with administrators.');
-      void queryClient.invalidateQueries({ queryKey: ['adminCreationDrafts'] });
+      setDraftStatus(
+        'Draft saved and shared with administrators.',
+      );
+      void queryClient.invalidateQueries({
+        queryKey: ['adminCreationDrafts'],
+      });
     },
-    onError: (error) => setFormError(creationDraftError(error)),
+    onError: (error) =>
+      setFormError(creationDraftError(error)),
   });
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
@@ -413,15 +495,18 @@ function NormalPromotionsPage() {
   // Derive labels for the currently selected options to display in the UI
   const rideTypeLabel =
     rideTypeOptions.find(
-      (option) => option.value === formData.eligibleRideTypes,
+      (option) =>
+        option.value === formData.eligibleRideTypes,
     )?.label ?? 'All ride types';
   const paymentMethodLabel =
     paymentMethodOptions.find(
-      (option) => option.value === formData.eligiblePaymentMethods,
+      (option) =>
+        option.value === formData.eligiblePaymentMethods,
     )?.label ?? 'All Payment Methods';
   const discountTypeLabel =
-    discountTypeOptions.find((option) => option.value === formData.discountType)
-      ?.label ?? 'Percentage (%)';
+    discountTypeOptions.find(
+      (option) => option.value === formData.discountType,
+    )?.label ?? 'Percentage (%)';
 
   // Fetch promotions from the server, including inactive ones based on the filter state
   const {
@@ -439,47 +524,85 @@ function NormalPromotionsPage() {
   );
 
   const promoStatsQuery = useQuery({
-    queryKey: adminQueryKeys.dashboard.promoStats(promoStatsDays),
+    queryKey:
+      adminQueryKeys.dashboard.promoStats(promoStatsDays),
     queryFn: () => getPromoStats(promoStatsDays),
     staleTime: 60_000,
   });
 
   const filteredPromotions = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLowerCase();
-    const fromBoundary = fromDate ? new Date(`${fromDate}T00:00:00`) : null;
-    const toBoundary = toDate ? new Date(`${toDate}T23:59:59.999`) : null;
+    const normalizedSearch = searchTerm
+      .trim()
+      .toLowerCase();
+    const fromBoundary = fromDate
+      ? new Date(`${fromDate}T00:00:00`)
+      : null;
+    const toBoundary = toDate
+      ? new Date(`${toDate}T23:59:59.999`)
+      : null;
 
     return promotions.filter((promo) => {
       if (fromBoundary || toBoundary) {
         const startsAt = new Date(promo.startsAt);
         if (Number.isNaN(startsAt.getTime())) return false;
-        if (fromBoundary && startsAt < fromBoundary) return false;
-        if (toBoundary && startsAt > toBoundary) return false;
+        if (fromBoundary && startsAt < fromBoundary)
+          return false;
+        if (toBoundary && startsAt > toBoundary)
+          return false;
       }
 
       if (normalizedSearch) {
-        const searchableText = [promo.code, promo.title, promo.description]
+        const searchableText = [
+          promo.code,
+          promo.title,
+          promo.description,
+        ]
           .filter(Boolean)
           .join(' ')
           .toLowerCase();
-        if (!searchableText.includes(normalizedSearch)) return false;
+        if (!searchableText.includes(normalizedSearch))
+          return false;
       }
 
       if (statusFilter !== 'all') {
-        const statusText = getStatusBadge(promo).text.toLowerCase();
-        if (statusFilter === 'active' && statusText !== 'active') return false;
-        if (statusFilter === 'paused' && statusText !== 'paused') return false;
-        if (statusFilter === 'stopped' && statusText !== 'stopped')
+        const statusText =
+          getStatusBadge(promo).text.toLowerCase();
+        if (
+          statusFilter === 'active' &&
+          statusText !== 'active'
+        )
           return false;
-        if (statusFilter === 'expired' && statusText !== 'expired')
+        if (
+          statusFilter === 'paused' &&
+          statusText !== 'paused'
+        )
           return false;
-        if (statusFilter === 'scheduled' && statusText !== 'scheduled')
+        if (
+          statusFilter === 'stopped' &&
+          statusText !== 'stopped'
+        )
+          return false;
+        if (
+          statusFilter === 'expired' &&
+          statusText !== 'expired'
+        )
+          return false;
+        if (
+          statusFilter === 'scheduled' &&
+          statusText !== 'scheduled'
+        )
           return false;
       }
 
       return true;
     });
-  }, [promotions, searchTerm, statusFilter, fromDate, toDate]);
+  }, [
+    promotions,
+    searchTerm,
+    statusFilter,
+    fromDate,
+    toDate,
+  ]);
 
   const persistDraftNow = () => {
     setFormError(null);
@@ -491,15 +614,21 @@ function NormalPromotionsPage() {
     setFormData(defaultFormData);
     setSharedDraft(undefined);
     setSharedDraftId(createRequestId());
-    setDraftStatus('Form cleared. Shared saved drafts remain available.');
+    setDraftStatus(
+      'Form cleared. Shared saved drafts remain available.',
+    );
   };
 
   const createMutation = useMutation({
     mutationFn: createPromotion,
     onSuccess: () => {
       removeCreatePromotionDraft();
-      queryClient.invalidateQueries({ queryKey: ['promotions'] });
-      queryClient.invalidateQueries({ queryKey: ['adminCreationDrafts'] });
+      queryClient.invalidateQueries({
+        queryKey: ['promotions'],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['adminCreationDrafts'],
+      });
       closeModal();
     },
     onError: (err: Error) => {
@@ -510,14 +639,23 @@ function NormalPromotionsPage() {
   // Mutation for updating a promotion, which takes the promotion ID and the updated data,
   // and invalidates the promotions query on success to refresh the list
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdatePromotionRequest }) =>
-      updatePromotion(id, data),
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: UpdatePromotionRequest;
+    }) => updatePromotion(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['promotions'] });
+      queryClient.invalidateQueries({
+        queryKey: ['promotions'],
+      });
       closeModal();
     },
     onError: (err: Error) => {
-      setFormError(err.message || 'Failed to update promotion');
+      setFormError(
+        err.message || 'Failed to update promotion',
+      );
     },
   });
 
@@ -538,7 +676,9 @@ function NormalPromotionsPage() {
             sendRiderPushOverride: notify,
           }),
     onSuccess: (value) => {
-      void queryClient.invalidateQueries({ queryKey: ['promotions'] });
+      void queryClient.invalidateQueries({
+        queryKey: ['promotions'],
+      });
       setSelectedPromotion((current) =>
         current?.id === value.id ? value : current,
       );
@@ -558,7 +698,9 @@ function NormalPromotionsPage() {
   const openCreateModal = () => {
     const draft = readCreatePromotionDraft();
     setSharedDraft(draft?.sharedDraft);
-    setSharedDraftId(draft?.sharedDraft?.id ?? createRequestId());
+    setSharedDraftId(
+      draft?.sharedDraft?.id ?? createRequestId(),
+    );
     if (draft) {
       setFormData(draft.formData);
       setDraftStatus(
@@ -582,14 +724,18 @@ function NormalPromotionsPage() {
       discountValue: promo.discountValue.toString(),
       maxDiscount: promo.maxDiscount?.toString() || '',
       minRideFare: promo.minRideFare?.toString() || '',
-      maxUsesPerUser: promo.maxUsesPerUser?.toString() || '',
-      minCompletedRidesForPush: promo.minCompletedRidesForPush.toString(),
+      maxUsesPerUser:
+        promo.maxUsesPerUser?.toString() || '',
+      minCompletedRidesForPush:
+        promo.minCompletedRidesForPush.toString(),
       totalMaxUses: promo.totalMaxUses?.toString() || '',
       icon: promo.icon || '🎉',
       startsAt: formatDateForInput(promo.startsAt),
       expiresAt: formatDateForInput(promo.expiresAt),
-      eligibleRideTypes: promo.eligibleRideTypes || 'all_normal',
-      eligiblePaymentMethods: promo.eligiblePaymentMethods || 'all',
+      eligibleRideTypes:
+        promo.eligibleRideTypes || 'all_normal',
+      eligiblePaymentMethods:
+        promo.eligiblePaymentMethods || 'all',
       isReferralPromo: promo.isReferralPromo,
       sendRiderPushOverride: false,
     });
@@ -610,9 +756,13 @@ function NormalPromotionsPage() {
       return;
     }
 
-    const discountValue = parseFloat(formData.discountValue);
+    const discountValue = parseFloat(
+      formData.discountValue,
+    );
     if (isNaN(discountValue) || discountValue <= 0) {
-      setFormError('Discount value must be a positive number');
+      setFormError(
+        'Discount value must be a positive number',
+      );
       return;
     }
 
@@ -624,7 +774,9 @@ function NormalPromotionsPage() {
       Number.isNaN(minCompletedRidesForPush) ||
       minCompletedRidesForPush < 0
     ) {
-      setFormError('Minimum completed rides for push must be zero or greater');
+      setFormError(
+        'Minimum completed rides for push must be zero or greater',
+      );
       return;
     }
 
@@ -658,7 +810,8 @@ function NormalPromotionsPage() {
           ? new Date(formData.expiresAt).toISOString()
           : undefined,
         eligibleRideTypes: formData.eligibleRideTypes,
-        eligiblePaymentMethods: formData.eligiblePaymentMethods,
+        eligiblePaymentMethods:
+          formData.eligiblePaymentMethods,
         isReferralPromo: formData.isReferralPromo,
         sendRiderPushOverride: formData.isReferralPromo
           ? false
@@ -691,10 +844,15 @@ function NormalPromotionsPage() {
           ? new Date(formData.expiresAt).toISOString()
           : undefined,
         eligibleRideTypes: formData.eligibleRideTypes,
-        eligiblePaymentMethods: formData.eligiblePaymentMethods,
-        sendRiderPushOverride: formData.sendRiderPushOverride,
+        eligiblePaymentMethods:
+          formData.eligiblePaymentMethods,
+        sendRiderPushOverride:
+          formData.sendRiderPushOverride,
       };
-      updateMutation.mutate({ id: selectedPromotion.id, data: request });
+      updateMutation.mutate({
+        id: selectedPromotion.id,
+        data: request,
+      });
     }
   };
 
@@ -740,7 +898,9 @@ function NormalPromotionsPage() {
   if (error) {
     return (
       <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <p className="text-red-600">Failed to load promotions</p>
+        <p className="text-red-600">
+          Failed to load promotions
+        </p>
       </div>
     );
   }
@@ -751,8 +911,12 @@ function NormalPromotionsPage() {
   const expiredCount = filteredPromotions.filter(
     (p) => getStatusBadge(p).text === 'Expired',
   ).length;
-  const totalDiscountImpact = promoStatsQuery.data?.totalDiscountMwk ?? 0;
-  const totalRedemptions = promotions.reduce((sum, promo) => sum + promo.usageCount, 0);
+  const totalDiscountImpact =
+    promoStatsQuery.data?.totalDiscountMwk ?? 0;
+  const totalRedemptions = promotions.reduce(
+    (sum, promo) => sum + promo.usageCount,
+    0,
+  );
 
   return (
     <div className="space-y-4">
@@ -779,7 +943,11 @@ function NormalPromotionsPage() {
         />
         <MetricCard
           label="Total Redemptions"
-          value={isLoading ? '—' : totalRedemptions.toLocaleString()}
+          value={
+            isLoading
+              ? '—'
+              : totalRedemptions.toLocaleString()
+          }
           note="all time across all promotions"
         />
       </MetricsGridFive>
@@ -793,7 +961,9 @@ function NormalPromotionsPage() {
                   type="text"
                   placeholder="Search by code, title, or description..."
                   value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
+                  onChange={(event) =>
+                    setSearchTerm(event.target.value)
+                  }
                   className="input-corporate rounded-full"
                   style={{ paddingLeft: '2.6rem' }}
                 />
@@ -823,11 +993,16 @@ function NormalPromotionsPage() {
                     { value: 'paused', label: 'Paused' },
                     { value: 'stopped', label: 'Stopped' },
                     { value: 'expired', label: 'Expired' },
-                    { value: 'scheduled', label: 'Scheduled' },
+                    {
+                      value: 'scheduled',
+                      label: 'Scheduled',
+                    },
                   ]}
                   onToggle={statusFilterMenu.toggleMenu}
                   onSelect={(value) => {
-                    setStatusFilter(value as PromotionStatusFilter);
+                    setStatusFilter(
+                      value as PromotionStatusFilter,
+                    );
                     statusFilterMenu.closeMenu();
                   }}
                   wrapperClassName="w-full"
@@ -890,9 +1065,12 @@ function NormalPromotionsPage() {
         </DataCardHeader>
 
         {lifecycle.isError && (
-          <p role="alert" className="text-xs text-destructive px-4 py-3">
-            The promotion could not be updated. Refresh its status and try
-            again.
+          <p
+            role="alert"
+            className="text-xs text-destructive px-4 py-3"
+          >
+            The promotion could not be updated. Refresh its
+            status and try again.
           </p>
         )}
         {/* Promotions Table */}
@@ -907,7 +1085,8 @@ function NormalPromotionsPage() {
               No promotions yet
             </h3>
             <p className="text-muted-foreground mb-4">
-              Create your first promotional code to get started
+              Create your first promotional code to get
+              started
             </p>
             <button
               onClick={openCreateModal}
@@ -943,7 +1122,10 @@ function NormalPromotionsPage() {
                       return;
                     }
 
-                    if (e.key === 'Enter' || e.key === ' ') {
+                    if (
+                      e.key === 'Enter' ||
+                      e.key === ' '
+                    ) {
                       e.preventDefault();
                       openViewModal(promo);
                     }
@@ -954,7 +1136,9 @@ function NormalPromotionsPage() {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-start gap-3">
-                      <span className="text-2xl">{promo.icon || '🎉'}</span>
+                      <span className="text-2xl">
+                        {promo.icon || '🎉'}
+                      </span>
                       <div className="min-w-0">
                         <div className="truncate text-sm font-medium text-foreground">
                           {promo.title}
@@ -968,14 +1152,18 @@ function NormalPromotionsPage() {
                       </div>
                     </div>
                     {/* Status */}
-                    <span className={`badge ${status.className}`}>
+                    <span
+                      className={`badge ${status.className}`}
+                    >
                       {status.text}
                     </span>
                   </div>
 
                   <div className="mt-3 grid grid-cols-2 gap-3">
                     <div>
-                      <p className="admin-mobile-stat-label">Discount</p>
+                      <p className="admin-mobile-stat-label">
+                        Discount
+                      </p>
                       <p className="admin-mobile-stat-value font-medium">
                         {getDiscountBadge(
                           promo.discountType,
@@ -984,35 +1172,58 @@ function NormalPromotionsPage() {
                       </p>
                     </div>
                     <div>
-                      <p className="admin-mobile-stat-label">Valid Until</p>
+                      <p className="admin-mobile-stat-label">
+                        Valid Until
+                      </p>
                       <p className="admin-mobile-stat-value font-mono">
-                        {formatPromotionDate(promo.expiresAt)}
+                        {formatPromotionDate(
+                          promo.expiresAt,
+                        )}
                       </p>
                     </div>
                   </div>
 
                   <div className="mt-3 grid grid-cols-2 gap-3">
                     <div>
-                      <p className="admin-mobile-stat-label">Eligible Ride Types</p>
-                      <p className="admin-mobile-stat-value">{promotionRideTypesLabel(promo.eligibleRideTypes)}</p>
+                      <p className="admin-mobile-stat-label">
+                        Eligible Ride Types
+                      </p>
+                      <p className="admin-mobile-stat-value">
+                        {promotionRideTypesLabel(
+                          promo.eligibleRideTypes,
+                        )}
+                      </p>
                     </div>
                     <div>
-                      <p className="admin-mobile-stat-label">Eligible Payment Methods</p>
-                      <p className="admin-mobile-stat-value">{promotionPaymentMethodsLabel(promo.eligiblePaymentMethods)}</p>
+                      <p className="admin-mobile-stat-label">
+                        Eligible Payment Methods
+                      </p>
+                      <p className="admin-mobile-stat-value">
+                        {promotionPaymentMethodsLabel(
+                          promo.eligiblePaymentMethods,
+                        )}
+                      </p>
                     </div>
                     <div>
-                      <p className="admin-mobile-stat-label">Redemptions</p>
-                      <p className="admin-mobile-stat-value">{promo.usageCount.toLocaleString()}</p>
+                      <p className="admin-mobile-stat-label">
+                        Redemptions
+                      </p>
+                      <p className="admin-mobile-stat-value">
+                        {promo.usageCount.toLocaleString()}
+                      </p>
                     </div>
                   </div>
                   <div className="mt-3">
                     <p className="admin-mobile-stat-label">
-                      Discount Impact · Lifetime completed rides
+                      Discount Impact · Lifetime completed
+                      rides
                     </p>
                     <p className="admin-mobile-stat-value">
                       {promo.discountImpactMwk == null
                         ? '—'
-                        : formatMoney(promo.discountImpactMwk)}
+                        : formatMoney(
+                            promo.discountImpactMwk,
+                          )}
                     </p>
                   </div>
                   <div className="mt-4 flex items-center justify-end border-t border-gray-700 pt-3">
@@ -1020,20 +1231,24 @@ function NormalPromotionsPage() {
                       items={[
                         {
                           label: 'View details',
-                          onSelect: () => openViewModal(promo),
+                          onSelect: () =>
+                            openViewModal(promo),
                         },
                         {
                           label: 'Edit',
                           disabled:
-                            Boolean(promo.stoppedAt) || lifecycle.isPending,
-                          onSelect: () => openEditModal(promo),
+                            Boolean(promo.stoppedAt) ||
+                            lifecycle.isPending,
+                          onSelect: () =>
+                            openEditModal(promo),
                         },
                         {
                           label: promo.isActive
                             ? 'Pause promo'
                             : 'Resume promo',
                           disabled:
-                            Boolean(promo.stoppedAt) || lifecycle.isPending,
+                            Boolean(promo.stoppedAt) ||
+                            lifecycle.isPending,
                           onSelect: () => {
                             void handleToggleActive(promo);
                           },
@@ -1041,7 +1256,8 @@ function NormalPromotionsPage() {
                         {
                           label: 'Stop promo',
                           disabled:
-                            Boolean(promo.stoppedAt) || lifecycle.isPending,
+                            Boolean(promo.stoppedAt) ||
+                            lifecycle.isPending,
                           tone: 'danger',
                           onSelect: () => {
                             void handleStop(promo);
@@ -1102,13 +1318,20 @@ function NormalPromotionsPage() {
                         <tr
                           key={promo.id}
                           className="cursor-pointer hover:bg-gray-50"
-                          onClick={() => openViewModal(promo)}
+                          onClick={() =>
+                            openViewModal(promo)
+                          }
                           onKeyDown={(e) => {
-                            if (isInteractiveTarget(e.target)) {
+                            if (
+                              isInteractiveTarget(e.target)
+                            ) {
                               return;
                             }
 
-                            if (e.key === 'Enter' || e.key === ' ') {
+                            if (
+                              e.key === 'Enter' ||
+                              e.key === ' '
+                            ) {
                               e.preventDefault();
                               openViewModal(promo);
                             }
@@ -1150,66 +1373,95 @@ function NormalPromotionsPage() {
                       </td> */}
                           {/* Status pill */}
                           <td className="px-4 py-2 whitespace-nowrap">
-                            <span className={`badge ${status.className}`}>
+                            <span
+                              className={`badge ${status.className}`}
+                            >
                               {status.text}
                             </span>
-                          </td>
-                          <td className="px-4 py-2 whitespace-nowrap text-xs"
-                            data-sort-type="number" data-sort-value={promo.usageCount}>
-                            {promo.usageCount.toLocaleString()}
-                          </td>
-                          <td className="px-4 py-2 text-xs">
-                            {promotionRideTypesLabel(promo.eligibleRideTypes)}
-                          </td>
-                          <td className="px-4 py-2 text-xs">
-                            {promotionPaymentMethodsLabel(promo.eligiblePaymentMethods)}
                           </td>
                           <td
                             className="px-4 py-2 whitespace-nowrap text-xs"
                             data-sort-type="number"
-                            data-sort-value={promo.discountImpactMwk ?? ''}
+                            data-sort-value={
+                              promo.usageCount
+                            }
+                          >
+                            {promo.usageCount.toLocaleString()}
+                          </td>
+                          <td className="px-4 py-2 text-xs">
+                            {promotionRideTypesLabel(
+                              promo.eligibleRideTypes,
+                            )}
+                          </td>
+                          <td className="px-4 py-2 text-xs">
+                            {promotionPaymentMethodsLabel(
+                              promo.eligiblePaymentMethods,
+                            )}
+                          </td>
+                          <td
+                            className="px-4 py-2 whitespace-nowrap text-xs"
+                            data-sort-type="number"
+                            data-sort-value={
+                              promo.discountImpactMwk ?? ''
+                            }
                             title="Lifetime discounts on completed rides"
                           >
                             {promo.discountImpactMwk == null
                               ? '—'
-                              : formatMoney(promo.discountImpactMwk)}
+                              : formatMoney(
+                                  promo.discountImpactMwk,
+                                )}
                           </td>
                           <td
                             data-sort-type="date"
-                            data-sort-value={promo.expiresAt ?? ''}
+                            data-sort-value={
+                              promo.expiresAt ?? ''
+                            }
                             className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground"
                           >
-                            {formatPromotionDate(promo.expiresAt)}
+                            {formatPromotionDate(
+                              promo.expiresAt,
+                            )}
                           </td>
                           <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right text-xs font-medium">
                             <RowActionsMenu
                               items={[
                                 {
                                   label: 'View details',
-                                  onSelect: () => openViewModal(promo),
+                                  onSelect: () =>
+                                    openViewModal(promo),
                                 },
                                 {
                                   label: 'Edit',
                                   disabled:
-                                    Boolean(promo.stoppedAt) ||
+                                    Boolean(
+                                      promo.stoppedAt,
+                                    ) ||
                                     lifecycle.isPending,
-                                  onSelect: () => openEditModal(promo),
+                                  onSelect: () =>
+                                    openEditModal(promo),
                                 },
                                 {
                                   label: promo.isActive
                                     ? 'Pause promo'
                                     : 'Resume promo',
                                   disabled:
-                                    Boolean(promo.stoppedAt) ||
+                                    Boolean(
+                                      promo.stoppedAt,
+                                    ) ||
                                     lifecycle.isPending,
                                   onSelect: () => {
-                                    void handleToggleActive(promo);
+                                    void handleToggleActive(
+                                      promo,
+                                    );
                                   },
                                 },
                                 {
                                   label: 'Stop promo',
                                   disabled:
-                                    Boolean(promo.stoppedAt) ||
+                                    Boolean(
+                                      promo.stoppedAt,
+                                    ) ||
                                     lifecycle.isPending,
                                   tone: 'danger',
                                   onSelect: () => {
@@ -1235,7 +1487,10 @@ function NormalPromotionsPage() {
         onOpen={(draft) => {
           setSharedDraft(draft);
           setSharedDraftId(draft.id);
-          setFormData({ ...defaultFormData, ...draft.payload });
+          setFormData({
+            ...defaultFormData,
+            ...draft.payload,
+          });
           setFormError(null);
           setDraftStatus(
             'Shared draft opened. Save changes before handing it to another administrator.',
@@ -1263,9 +1518,11 @@ function NormalPromotionsPage() {
                   id={panelTitleId + '-1'}
                   className={SUBTITLE_STYLE_3}
                 >
-                  {modalMode === 'create' && 'Create New Promotion'}
+                  {modalMode === 'create' &&
+                    'Create New Promotion'}
                   {modalMode === 'edit' && 'Edit Promotion'}
-                  {modalMode === 'view' && 'Promotion Details'}
+                  {modalMode === 'view' &&
+                    'Promotion Details'}
                 </h3>
                 {modalMode === 'create' && draftStatus && (
                   <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
@@ -1303,7 +1560,7 @@ function NormalPromotionsPage() {
                   </span>
                   <div>
                     <h4 className={SUBTITLE_STYLE_4_SUPER}>
-                      {selectedPromotion.title} 
+                      {selectedPromotion.title}
                       <span className="text-xs font-medium ml-2">
                         {selectedPromotion.code}
                       </span>
@@ -1311,7 +1568,10 @@ function NormalPromotionsPage() {
                     <span
                       className={`badge ${getStatusBadge(selectedPromotion).className} ml-auto`}
                     >
-                      {getStatusBadge(selectedPromotion).text}
+                      {
+                        getStatusBadge(selectedPromotion)
+                          .text
+                      }
                     </span>
                     {/* <code className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded">
                       {selectedPromotion.code}
@@ -1378,7 +1638,9 @@ function NormalPromotionsPage() {
                       Starts At
                     </div>
                     <div className="font-medium">
-                      {formatPromotionDate(selectedPromotion.startsAt)}
+                      {formatPromotionDate(
+                        selectedPromotion.startsAt,
+                      )}
                     </div>
                   </div>
                   <div>
@@ -1386,7 +1648,9 @@ function NormalPromotionsPage() {
                       Expires At
                     </div>
                     <div className="font-medium">
-                      {formatPromotionDate(selectedPromotion.expiresAt)}
+                      {formatPromotionDate(
+                        selectedPromotion.expiresAt,
+                      )}
                     </div>
                   </div>
                   <div>
@@ -1395,7 +1659,8 @@ function NormalPromotionsPage() {
                     </div>
                     <div className="font-medium capitalize">
                       {(
-                        selectedPromotion.eligibleRideTypes || 'all_normal'
+                        selectedPromotion.eligibleRideTypes ||
+                        'all_normal'
                       ).replace(/_/g, ' ')}
                     </div>
                   </div>
@@ -1408,7 +1673,8 @@ function NormalPromotionsPage() {
                         paymentMethodOptions.find(
                           (option) =>
                             option.value ===
-                            (selectedPromotion.eligiblePaymentMethods || 'all'),
+                            (selectedPromotion.eligiblePaymentMethods ||
+                              'all'),
                         )?.label
                       }
                     </div>
@@ -1418,7 +1684,9 @@ function NormalPromotionsPage() {
                       Min Completed Rides For Push
                     </div>
                     <div className="font-medium">
-                      {selectedPromotion.minCompletedRidesForPush}
+                      {
+                        selectedPromotion.minCompletedRidesForPush
+                      }
                     </div>
                   </div>
                   <div>
@@ -1426,17 +1694,26 @@ function NormalPromotionsPage() {
                       Referral Promo
                     </div>
                     <div className="font-medium">
-                      {selectedPromotion.isReferralPromo ? 'Yes' : 'No'}
+                      {selectedPromotion.isReferralPromo
+                        ? 'Yes'
+                        : 'No'}
                     </div>
                   </div>
                 </div>
                 <div className={PANEL_BOTTOM_STYLE}>
-                  <button onClick={closeModal} className="btn-secondary">
+                  <button
+                    onClick={closeModal}
+                    className="btn-secondary"
+                  >
                     Close
                   </button>
                   <button
-                    disabled={Boolean(selectedPromotion.stoppedAt)}
-                    onClick={() => openEditModal(selectedPromotion)}
+                    disabled={Boolean(
+                      selectedPromotion.stoppedAt,
+                    )}
+                    onClick={() =>
+                      openEditModal(selectedPromotion)
+                    }
                     className="btn-green"
                   >
                     Edit Promotion
@@ -1446,8 +1723,12 @@ function NormalPromotionsPage() {
             )}
 
             {/* Create/Edit Form */}
-            {(modalMode === 'create' || modalMode === 'edit') && (
-              <form onSubmit={handleSubmit} className="space-y-3">
+            {(modalMode === 'create' ||
+              modalMode === 'edit') && (
+              <form
+                onSubmit={handleSubmit}
+                className="space-y-3"
+              >
                 {formError && (
                   <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-red-600 text-xs">
                     {formError}
@@ -1458,7 +1739,10 @@ function NormalPromotionsPage() {
                   {/* Code - only editable on create */}
                   <div>
                     <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Promo Code <span className="text-red-500">*</span>
+                      Promo Code{' '}
+                      <span className="text-red-500">
+                        *
+                      </span>
                     </label>
                     <InputControl
                       type="text"
@@ -1485,7 +1769,10 @@ function NormalPromotionsPage() {
                       type="text"
                       value={formData.icon}
                       onChange={(e) =>
-                        setFormData({ ...formData, icon: e.target.value })
+                        setFormData({
+                          ...formData,
+                          icon: e.target.value,
+                        })
                       }
                       className="input-promotion"
                       placeholder="🎉"
@@ -1497,13 +1784,17 @@ function NormalPromotionsPage() {
                 {/* Title */}
                 <div className="text-xs">
                   <label className="block text-xs font-medium text-gray-700 mb-1">
-                    Title <span className="text-red-500">*</span>
+                    Title{' '}
+                    <span className="text-red-500">*</span>
                   </label>
                   <InputControl
                     type="text"
                     value={formData.title}
                     onChange={(e) =>
-                      setFormData({ ...formData, title: e.target.value })
+                      setFormData({
+                        ...formData,
+                        title: e.target.value,
+                      })
                     }
                     className="input-promotion"
                     placeholder="First Ride Discount"
@@ -1518,7 +1809,10 @@ function NormalPromotionsPage() {
                   <TextAreaControl
                     value={formData.description}
                     onChange={(e) =>
-                      setFormData({ ...formData, description: e.target.value })
+                      setFormData({
+                        ...formData,
+                        description: e.target.value,
+                      })
                     }
                     rows={2}
                     className="input-promotion"
@@ -1530,7 +1824,10 @@ function NormalPromotionsPage() {
                   {/* Discount Type */}
                   <div>
                     <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Discount Type <span className="text-red-500">*</span>
+                      Discount Type{' '}
+                      <span className="text-red-500">
+                        *
+                      </span>
                     </label>
                     <SelectorMenu
                       menuRef={discountTypeMenu.menuRef}
@@ -1541,7 +1838,8 @@ function NormalPromotionsPage() {
                       onSelect={(value) => {
                         setFormData({
                           ...formData,
-                          discountType: value as PromotionDiscountType,
+                          discountType:
+                            value as PromotionDiscountType,
                         });
                         discountTypeMenu.closeMenu();
                       }}
@@ -1552,7 +1850,10 @@ function NormalPromotionsPage() {
                   {/* Discount Value */}
                   <div>
                     <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Discount Value <span className="text-red-500">*</span>
+                      Discount Value{' '}
+                      <span className="text-red-500">
+                        *
+                      </span>
                     </label>
                     <InputControl
                       type="number"
@@ -1565,7 +1866,10 @@ function NormalPromotionsPage() {
                       }
                       className="input-promotion"
                       placeholder={
-                        formData.discountType === 'percentage' ? '20' : '500'
+                        formData.discountType ===
+                        'percentage'
+                          ? '20'
+                          : '500'
                       }
                       min="0"
                       step="0.01"
@@ -1659,15 +1963,19 @@ function NormalPromotionsPage() {
                   {/* Min Completed Rides For Push */}
                   <div>
                     <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Minimum Completed Rides to Send Push Notification
+                      Minimum Completed Rides to Send Push
+                      Notification
                     </label>
                     <InputControl
                       type="number"
-                      value={formData.minCompletedRidesForPush}
+                      value={
+                        formData.minCompletedRidesForPush
+                      }
                       onChange={(e) =>
                         setFormData({
                           ...formData,
-                          minCompletedRidesForPush: e.target.value,
+                          minCompletedRidesForPush:
+                            e.target.value,
                         })
                       }
                       className="input-promotion"
@@ -1678,11 +1986,14 @@ function NormalPromotionsPage() {
                       <InputControl
                         type="checkbox"
                         id="sendRiderPushOverride"
-                        checked={formData.sendRiderPushOverride}
+                        checked={
+                          formData.sendRiderPushOverride
+                        }
                         onChange={(e) =>
                           setFormData({
                             ...formData,
-                            sendRiderPushOverride: e.target.checked,
+                            sendRiderPushOverride:
+                              e.target.checked,
                           })
                         }
                         disabled={formData.isReferralPromo}
@@ -1709,21 +2020,37 @@ function NormalPromotionsPage() {
                     label="Starts At"
                     dateId="promoStartsAtDate"
                     timeId="promoStartsAtTime"
-                    dateValue={splitLocalDateTime(formData.startsAt).date}
-                    timeValue={splitLocalDateTime(formData.startsAt).time}
+                    dateValue={
+                      splitLocalDateTime(formData.startsAt)
+                        .date
+                    }
+                    timeValue={
+                      splitLocalDateTime(formData.startsAt)
+                        .time
+                    }
                     onDateChange={(value) => {
                       const next = mergeLocalDateTime(
                         value,
-                        splitLocalDateTime(formData.startsAt).time,
+                        splitLocalDateTime(
+                          formData.startsAt,
+                        ).time,
                       );
-                      setFormData({ ...formData, startsAt: next });
+                      setFormData({
+                        ...formData,
+                        startsAt: next,
+                      });
                     }}
                     onTimeChange={(value) => {
                       const next = mergeLocalDateTime(
-                        splitLocalDateTime(formData.startsAt).date,
+                        splitLocalDateTime(
+                          formData.startsAt,
+                        ).date,
                         value,
                       );
-                      setFormData({ ...formData, startsAt: next });
+                      setFormData({
+                        ...formData,
+                        startsAt: next,
+                      });
                     }}
                     helperText="You can type the time directly (HH:MM)"
                     dateInputClassName="input-promotion"
@@ -1737,21 +2064,43 @@ function NormalPromotionsPage() {
                     label="Expires At"
                     dateId="promoExpiresAtDate"
                     timeId="promoExpiresAtTime"
-                    dateValue={splitLocalDateTime(formData.expiresAt).date}
-                    timeValue={splitLocalDateTime(formData.expiresAt).time}
+                    dateValue={
+                      splitLocalDateTime(formData.expiresAt)
+                        .date
+                    }
+                    timeValue={
+                      splitLocalDateTime(formData.expiresAt)
+                        .time
+                    }
                     onDateChange={(value) => {
-                      const current = splitLocalDateTime(formData.expiresAt);
+                      const current = splitLocalDateTime(
+                        formData.expiresAt,
+                      );
                       const next = value
-                        ? mergeLocalDateTime(value, current.time)
+                        ? mergeLocalDateTime(
+                            value,
+                            current.time,
+                          )
                         : '';
-                      setFormData({ ...formData, expiresAt: next });
+                      setFormData({
+                        ...formData,
+                        expiresAt: next,
+                      });
                     }}
                     onTimeChange={(value) => {
-                      const current = splitLocalDateTime(formData.expiresAt);
+                      const current = splitLocalDateTime(
+                        formData.expiresAt,
+                      );
                       const next = current.date
-                        ? mergeLocalDateTime(current.date, value)
+                        ? mergeLocalDateTime(
+                            current.date,
+                            value,
+                          )
                         : '';
-                      setFormData({ ...formData, expiresAt: next });
+                      setFormData({
+                        ...formData,
+                        expiresAt: next,
+                      });
                     }}
                     helperText="Leave blank for no expiry"
                     dateInputClassName="input-promotion"
@@ -1759,7 +2108,9 @@ function NormalPromotionsPage() {
                     timeInputProps={{
                       step: 60,
                       'aria-label': 'Expires at time',
-                      disabled: !splitLocalDateTime(formData.expiresAt).date,
+                      disabled: !splitLocalDateTime(
+                        formData.expiresAt,
+                      ).date,
                     }}
                   />
                 </div>
@@ -1781,15 +2132,20 @@ function NormalPromotionsPage() {
                       options={rideTypeOptions}
                       onToggle={rideTypeMenu.toggleMenu}
                       onSelect={(value) => {
-                        setFormData({ ...formData, eligibleRideTypes: value });
+                        setFormData({
+                          ...formData,
+                          eligibleRideTypes: value,
+                        });
                         rideTypeMenu.closeMenu();
                       }}
                       wrapperClassName="w-full"
                     />
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
-                    &quot;All Normal&quot; excludes corporate rides. Use
-                    &quot;Corporate Only&quot; for corporate-exclusive promos.
+                    &quot;All Normal&quot; excludes
+                    corporate rides. Use &quot;Corporate
+                    Only&quot; for corporate-exclusive
+                    promos.
                   </p>
                 </div>
 
@@ -1804,15 +2160,19 @@ function NormalPromotionsPage() {
                       isOpen={paymentMethodMenu.isOpen}
                       selectedLabel={paymentMethodLabel}
                       options={paymentMethodOptions}
-                      onToggle={paymentMethodMenu.toggleMenu}
+                      onToggle={
+                        paymentMethodMenu.toggleMenu
+                      }
                       onSelect={(value) => {
-                        const option = paymentMethodOptions.find(
-                          (item) => item.value === value,
-                        );
+                        const option =
+                          paymentMethodOptions.find(
+                            (item) => item.value === value,
+                          );
                         if (option) {
                           setFormData({
                             ...formData,
-                            eligiblePaymentMethods: option.value,
+                            eligiblePaymentMethods:
+                              option.value,
                           });
                         }
                         paymentMethodMenu.closeMenu();
@@ -1822,8 +2182,9 @@ function NormalPromotionsPage() {
                     />
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Wallet Only requires wallet credit to cover the full
-                    discounted fare. Partial wallet payments follow the remaining
+                    Wallet Only requires wallet credit to
+                    cover the full discounted fare. Partial
+                    wallet payments follow the remaining
                     cash or mobile money method.
                   </p>
                 </div>
@@ -1839,7 +2200,8 @@ function NormalPromotionsPage() {
                         setFormData({
                           ...formData,
                           isReferralPromo: e.target.checked,
-                          sendRiderPushOverride: e.target.checked
+                          sendRiderPushOverride: e.target
+                            .checked
                             ? false
                             : formData.sendRiderPushOverride,
                         })
@@ -1850,8 +2212,8 @@ function NormalPromotionsPage() {
                       htmlFor="isReferralPromo"
                       className="text-xs text-gray-700"
                     >
-                      This is a referral promotion (auto-granted to referred
-                      users)
+                      This is a referral promotion
+                      (auto-granted to referred users)
                     </label>
                   </div>
                 )}
@@ -1865,7 +2227,8 @@ function NormalPromotionsPage() {
                           type="button"
                           onClick={persistDraftNow}
                           disabled={
-                            saveDraft.isPending || createMutation.isPending
+                            saveDraft.isPending ||
+                            createMutation.isPending
                           }
                           className="btn-secondary text-xs py-1.5 px-3"
                           title="Save current progress as draft"
@@ -1876,7 +2239,8 @@ function NormalPromotionsPage() {
                           type="button"
                           onClick={clearDraft}
                           disabled={
-                            saveDraft.isPending || createMutation.isPending
+                            saveDraft.isPending ||
+                            createMutation.isPending
                           }
                           className="btn-secondary text-xs py-1.5 px-3 text-red-600 hover:text-red-700"
                           title="Clear the form without deleting shared drafts"
@@ -1942,7 +2306,9 @@ function NormalPromotionsPage() {
 }
 
 export default function PromotionsPage() {
-  const [section, setSection] = useState<'normal' | 'special'>('normal');
+  const [section, setSection] = useState<
+    'normal' | 'special'
+  >('normal');
   return (
     <div className="space-y-4">
       <PageHeader
@@ -1958,7 +2324,11 @@ export default function PromotionsPage() {
         onChange={setSection}
         ariaLabel="Promotion type"
       />
-      {section === 'normal' ? <NormalPromotionsPage /> : <SpecialRewards />}
+      {section === 'normal' ? (
+        <NormalPromotionsPage />
+      ) : (
+        <SpecialRewards />
+      )}
     </div>
   );
 }

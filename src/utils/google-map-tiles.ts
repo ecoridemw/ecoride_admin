@@ -1,6 +1,9 @@
 import { googleMapsTilesApiKey } from './map-tiles';
 
-export type GoogleTileSession = { session: string; expiresAt: number };
+export type GoogleTileSession = {
+  session: string;
+  expiresAt: number;
+};
 export type TileViewport = {
   north: number;
   south: number;
@@ -14,7 +17,9 @@ export async function createGoogleTileSession(
   signal: AbortSignal,
 ): Promise<GoogleTileSession> {
   if (!googleMapsTilesApiKey)
-    throw new Error('Google basemap key is not configured.');
+    throw new Error(
+      'Google basemap key is not configured.',
+    );
   const response = await fetch(
     `https://tile.googleapis.com/v1/createSession?key=${encodeURIComponent(googleMapsTilesApiKey)}`,
     {
@@ -28,7 +33,10 @@ export async function createGoogleTileSession(
         ...(isDarkMode
           ? {
               styles: [
-                { elementType: 'geometry', stylers: [{ color: '#080c15' }] },
+                {
+                  elementType: 'geometry',
+                  stylers: [{ color: '#080c15' }],
+                },
                 {
                   elementType: 'labels.text.fill',
                   stylers: [{ color: '#a9b4c7' }],
@@ -53,7 +61,10 @@ export async function createGoogleTileSession(
       }),
     },
   );
-  if (!response.ok) throw new Error('Google basemap session is unavailable.');
+  if (!response.ok)
+    throw new Error(
+      'Google basemap session is unavailable.',
+    );
   const data: unknown = await response.json();
   if (
     !data ||
@@ -72,7 +83,10 @@ export async function createGoogleTileSession(
   ) {
     throw new Error('Google basemap session is invalid.');
   }
-  return { session: data.session, expiresAt: Number(data.expiry) * 1000 };
+  return {
+    session: data.session,
+    expiresAt: Number(data.expiry) * 1000,
+  };
 }
 
 export function googleTileUrl(session: string): string {
@@ -84,7 +98,10 @@ export async function getGoogleViewportAttribution(
   viewport: TileViewport,
   signal: AbortSignal,
 ): Promise<string> {
-  const params = new URLSearchParams({ session, key: googleMapsTilesApiKey });
+  const params = new URLSearchParams({
+    session,
+    key: googleMapsTilesApiKey,
+  });
   Object.entries(viewport).forEach(([name, value]) =>
     params.set(name, String(value)),
   );
@@ -92,7 +109,8 @@ export async function getGoogleViewportAttribution(
     `https://tile.googleapis.com/tile/v1/viewport?${params}`,
     { signal },
   );
-  if (!response.ok) throw new Error('Basemap attribution is unavailable.');
+  if (!response.ok)
+    throw new Error('Basemap attribution is unavailable.');
   const data: unknown = await response.json();
   if (
     !data ||

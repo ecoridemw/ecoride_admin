@@ -40,11 +40,14 @@ type TableSortContextValue = {
   toggleColumn: (column: number, key?: string) => void;
 };
 
-const TableSortContext = createContext<TableSortContextValue | null>(null);
+const TableSortContext =
+  createContext<TableSortContextValue | null>(null);
 
 function textContent(node: ReactNode): string {
-  if (typeof node === 'string' || typeof node === 'number') return String(node);
-  if (Array.isArray(node)) return node.map(textContent).join(' ');
+  if (typeof node === 'string' || typeof node === 'number')
+    return String(node);
+  if (Array.isArray(node))
+    return node.map(textContent).join(' ');
   if (isValidElement<{ children?: ReactNode }>(node))
     return textContent(node.props.children);
   return '';
@@ -54,7 +57,8 @@ function sortableRowValue(
   row: ReactNode,
   column: number,
 ): TableSortValue | null {
-  if (!isValidElement<{ children?: ReactNode }>(row)) return null;
+  if (!isValidElement<{ children?: ReactNode }>(row))
+    return null;
 
   // Some tables use a row component for touch interactions, while expandable
   // tables group a primary row and its detail row in a Fragment. Sort the
@@ -63,13 +67,19 @@ function sortableRowValue(
     row.type === Fragment
       ? Children.toArray(row.props.children).find(
           (child) =>
-            isValidElement<{ children?: ReactNode }>(child) &&
-            child.type === 'tr',
+            isValidElement<{ children?: ReactNode }>(
+              child,
+            ) && child.type === 'tr',
         )
       : row;
-  if (!isValidElement<{ children?: ReactNode }>(sortableRow)) return null;
+  if (
+    !isValidElement<{ children?: ReactNode }>(sortableRow)
+  )
+    return null;
 
-  const cells = Children.toArray(sortableRow.props.children);
+  const cells = Children.toArray(
+    sortableRow.props.children,
+  );
   const cell = cells[column];
   if (
     !isValidElement<{
@@ -99,7 +109,8 @@ function sortTableRows(
     index,
     value: sortableRowValue(row, column),
   }));
-  if (sortableRows.some(({ value }) => value === null)) return children;
+  if (sortableRows.some(({ value }) => value === null))
+    return children;
 
   return sortableRows
     .sort((left, right) => {
@@ -108,13 +119,16 @@ function sortTableRows(
         right.value!,
         direction,
       );
-      return comparison === 0 ? left.index - right.index : comparison;
+      return comparison === 0
+        ? left.index - right.index
+        : comparison;
     })
     .map(({ row }) => row);
 }
 
 const AlignmentMap = {
-  center: 'w-full items-center justify-center text-center sm:justify-center',
+  center:
+    'w-full items-center justify-center text-center sm:justify-center',
   left: 'items-start justify-start sm:justify-between',
   right: 'items-end justify-end sm:justify-between',
 };
@@ -192,18 +206,27 @@ export function PageHeader({
           : 'sm:flex-row sm:justify-between'
       } ${AlignmentMap[align]}`}
     >
-      <div className={`min-w-0 ${isCentered ? 'w-full' : ''} ${textAlignment}`}>
+      <div
+        className={`min-w-0 ${isCentered ? 'w-full' : ''} ${textAlignment}`}
+      >
         <h1
           className={`text-base font-semibold tracking-tight ${titleProps?.className || ''}`}
         >
           {title}
         </h1>
         {subtitle ? (
-          <p className={`${microProps?.className || 'text-xs'}`}>{subtitle}</p>
+          <p
+            className={`${microProps?.className || 'text-xs'}`}
+          >
+            {subtitle}
+          </p>
         ) : null}
       </div>
       {right ? (
-        <div data-tour="page-primary-action" className="min-w-0 max-w-full">
+        <div
+          data-tour="page-primary-action"
+          className="min-w-0 max-w-full"
+        >
           {right}
         </div>
       ) : null}
@@ -257,24 +280,33 @@ export function MetricCard({
   note?: ReactNode;
   icon?: ReactNode;
   link?: string;
-  onClick?: MouseEventHandler<HTMLButtonElement | HTMLDivElement>;
+  onClick?: MouseEventHandler<
+    HTMLButtonElement | HTMLDivElement
+  >;
 }) {
   const content = (
     <div className="bg-card flex flex-col shadow-0 space-y-0 pb-0.5 border-l-4 border-teal-600 pl-3 text-left">
       {/* <div className="mb-1 flex items-center gap-2 text-muted-foreground">
         {icon ? <span className="text-primary">{icon}</span> : null}
       </div> */}
-      <span className="text-xl font-semibold text-foreground">{value}</span>
+      <span className="text-xl font-semibold text-foreground">
+        {value}
+      </span>
       <span className="text-xs">{label}</span>
       {note ? (
-        <span className="mt-0.5 text-xs text-muted-foreground">{note}</span>
+        <span className="mt-0.5 text-xs text-muted-foreground">
+          {note}
+        </span>
       ) : null}
     </div>
   );
 
   if (link) {
     return (
-      <Link className="block w-full" to={link}>
+      <Link
+        className="block w-full"
+        to={link}
+      >
         {content}
       </Link>
     );
@@ -315,9 +347,16 @@ export function DataCard({
   );
 }
 
-export function DataCardHeader({ children }: { children: ReactNode }) {
+export function DataCardHeader({
+  children,
+}: {
+  children: ReactNode;
+}) {
   return (
-    <div data-tour="page-filters" className="space-y-3">
+    <div
+      data-tour="page-filters"
+      className="space-y-3"
+    >
       {children}
     </div>
   );
@@ -359,10 +398,14 @@ export function StandardTable({
     const thead = Children.toArray(children).find(
       (child) =>
         isValidElement<{ children?: ReactNode }>(child) &&
-        (child.type === 'thead' || child.type === StandardTableHead),
+        (child.type === 'thead' ||
+          child.type === StandardTableHead),
     );
     return (
-      textContent(thead).replace(/\s+/g, ' ').trim().toLowerCase() || 'table'
+      textContent(thead)
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase() || 'table'
     );
   }, [children]);
   const storageKey = `admin-table-sort:${window.location.pathname}:${id ?? headerSignature}`;
@@ -376,32 +419,42 @@ export function StandardTable({
       } | null;
       if (
         parsed &&
-        (typeof parsed.column === 'number' || parsed.column === null) &&
-        (parsed.direction === 'ascending' || parsed.direction === 'descending')
+        (typeof parsed.column === 'number' ||
+          parsed.column === null) &&
+        (parsed.direction === 'ascending' ||
+          parsed.direction === 'descending')
       ) {
-        return { column: parsed.column, direction: parsed.direction };
+        return {
+          column: parsed.column,
+          direction: parsed.direction,
+        };
       }
     } catch {
       // Storage unavailable or invalid payload.
     }
     return null;
   }, [storageKey]);
-  const [sortColumn, setSortColumn] = useState<number | null>(
-    () => storedSort?.column ?? null,
-  );
-  const [sortDirection, setSortDirection] = useState<SortDirection>(
-    () => storedSort?.direction ?? 'ascending',
-  );
+  const [sortColumn, setSortColumn] = useState<
+    number | null
+  >(() => storedSort?.column ?? null);
+  const [sortDirection, setSortDirection] =
+    useState<SortDirection>(
+      () => storedSort?.direction ?? 'ascending',
+    );
   useEffect(() => {
     setSortColumn(storedSort?.column ?? null);
     setSortDirection(storedSort?.direction ?? 'ascending');
   }, [storageKey, storedSort]);
   useEffect(() => {
-    if (sortMode !== 'client' || sortColumn === null) return;
+    if (sortMode !== 'client' || sortColumn === null)
+      return;
     try {
       sessionStorage.setItem(
         storageKey,
-        JSON.stringify({ column: sortColumn, direction: sortDirection }),
+        JSON.stringify({
+          column: sortColumn,
+          direction: sortDirection,
+        }),
       );
     } catch {
       // Sorting remains usable when browser storage is disabled or full.
@@ -413,14 +466,20 @@ export function StandardTable({
         if (
           sortMode !== 'client' ||
           sortColumn === null ||
-          !isValidElement<{ children?: ReactNode }>(child) ||
+          !isValidElement<{ children?: ReactNode }>(
+            child,
+          ) ||
           child.type !== 'tbody'
         )
           return child;
         return cloneElement(
           child,
           undefined,
-          sortTableRows(child.props.children, sortColumn, sortDirection),
+          sortTableRows(
+            child.props.children,
+            sortColumn,
+            sortDirection,
+          ),
         );
       }),
     [children, sortColumn, sortDirection, sortMode],
@@ -432,7 +491,8 @@ export function StandardTable({
         onSortChange?.({
           key,
           direction:
-            sort?.key === key && sort.direction === 'ascending'
+            sort?.key === key &&
+            sort.direction === 'ascending'
               ? 'descending'
               : 'ascending',
         });
@@ -440,7 +500,9 @@ export function StandardTable({
     }
     if (sortColumn === column) {
       setSortDirection((current) =>
-        current === 'ascending' ? 'descending' : 'ascending',
+        current === 'ascending'
+          ? 'descending'
+          : 'ascending',
       );
       return;
     }
@@ -468,7 +530,11 @@ export function StandardTable({
   );
 }
 
-export function StandardTableHead({ children }: { children: ReactNode }) {
+export function StandardTableHead({
+  children,
+}: {
+  children: ReactNode;
+}) {
   return (
     <thead className="sticky top-0 z-10 bg-muted-fg-bg-color text-foreground border-b border-border">
       {children}
@@ -584,7 +650,8 @@ export function DataPagination({
       <div>
         {summary ? (
           summary
-        ) : totalCount !== undefined && pageSize !== undefined ? (
+        ) : totalCount !== undefined &&
+          pageSize !== undefined ? (
           <p>
             Showing{' '}
             <span className="font-medium text-foreground">
@@ -594,12 +661,19 @@ export function DataPagination({
             <span className="font-medium text-foreground">
               {Math.min(page * pageSize, totalCount)}
             </span>{' '}
-            of <span className="font-medium text-foreground">{totalCount}</span>{' '}
+            of{' '}
+            <span className="font-medium text-foreground">
+              {totalCount}
+            </span>{' '}
             entries
           </p>
         ) : (
           <p>
-            Page <span className="font-medium text-foreground">{page}</span> of{' '}
+            Page{' '}
+            <span className="font-medium text-foreground">
+              {page}
+            </span>{' '}
+            of{' '}
             <span className="font-medium text-foreground">
               {Math.max(totalPages, 1)}
             </span>
@@ -609,7 +683,10 @@ export function DataPagination({
 
       <div className="flex flex-wrap items-center gap-4">
         {pageSize !== undefined && onPageSizeChange && (
-          <div ref={menu.menuRef} className="relative flex items-center gap-2">
+          <div
+            ref={menu.menuRef}
+            className="relative flex items-center gap-2"
+          >
             <span>Rows per page:</span>
             <button
               type="button"

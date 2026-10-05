@@ -61,17 +61,23 @@ export type BookingResult = {
 };
 export type BookingEstimate = {
   expiresAt?: string;
-  options: { rideType: string; pricing: { totalFare: number } }[];
+  options: {
+    rideType: string;
+    pricing: { totalFare: number };
+  }[];
 };
 export const searchBookingRiders = async (
   search: string,
   signal?: AbortSignal,
 ) =>
   (
-    await api.get<BookingRider[]>('/admin/ride-bookings/riders', {
-      params: { search },
-      signal,
-    })
+    await api.get<BookingRider[]>(
+      '/admin/ride-bookings/riders',
+      {
+        params: { search },
+        signal,
+      },
+    )
   ).data;
 export const searchBookingDrivers = async (
   search: string,
@@ -82,17 +88,40 @@ export const searchBookingDrivers = async (
 ) =>
   (
     await api.get<
-      { driverId: string; name: string; vehicle: string; capacity: number }[]
+      {
+        driverId: string;
+        name: string;
+        vehicle: string;
+        capacity: number;
+      }[]
     >('/admin/ride-bookings/drivers', {
-      params: { search, partySize, corporatePayerUserId, rideType },
+      params: {
+        search,
+        partySize,
+        corporatePayerUserId,
+        rideType,
+      },
       signal,
     })
   ).data;
-export const estimateAdminBooking = async (request: BookingRequest) =>
-  (await api.post<BookingEstimate>('/admin/ride-bookings/estimate', request))
-    .data;
-export const createAdminBooking = async (request: BookingRequest) =>
-  (await api.post<BookingResult>('/admin/ride-bookings', request)).data;
+export const estimateAdminBooking = async (
+  request: BookingRequest,
+) =>
+  (
+    await api.post<BookingEstimate>(
+      '/admin/ride-bookings/estimate',
+      request,
+    )
+  ).data;
+export const createAdminBooking = async (
+  request: BookingRequest,
+) =>
+  (
+    await api.post<BookingResult>(
+      '/admin/ride-bookings',
+      request,
+    )
+  ).data;
 export const getAdminBooking = async (id: string) =>
   (
     await api.get<BookingResult>(
@@ -113,15 +142,19 @@ export const searchBookingPlaces = async (
   signal?: AbortSignal,
 ) =>
   (
-    await api.get<{ predictions: { placeId: string; description: string }[] }>(
-      '/places/autocomplete',
-      {
-        params: { input },
-        signal,
-      },
-    )
+    await api.get<{
+      predictions: {
+        placeId: string;
+        description: string;
+      }[];
+    }>('/places/autocomplete', {
+      params: { input },
+      signal,
+    })
   ).data.predictions;
-export const getBookingPlace = async (id: string): Promise<BookingLocation> => {
+export const getBookingPlace = async (
+  id: string,
+): Promise<BookingLocation> => {
   const { data } = await api.get<{
     latitude: number;
     longitude: number;
