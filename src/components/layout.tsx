@@ -212,12 +212,10 @@ export default function Layout() {
   const unifiedUnreadCount = Math.max(unreadMessageCount, unreadCount);
   const normalRidesCount = shellSummary?.normalRides ?? 0;
   const corporateRidesCount = shellSummary?.corporateRides ?? 0;
-  const totalRevenue = Math.round(shellSummary?.totalRevenueLast30DaysMwk ?? 0);
-  const totalRevenueLabel = formatCompactRevenue(totalRevenue);
-  const owedOrOwingDriversCount =
-    (shellSummary?.driversOwed ?? 0) +
-    (shellSummary?.driversOwing ?? 0) +
-    (shellSummary?.disbursementsRequiringReview ?? 0);
+  const totalRevenue = shellSummary?.totalRevenueMwk;
+  const totalRevenueLabel = totalRevenue == null ? '—' : formatCompactRevenue(Math.round(totalRevenue));
+  const totalDriverPayments = shellSummary?.totalDriverPayments ?? '—';
+  const totalReferrals = shellSummary?.totalReferrals ?? '—';
 
   // Keep "View Drivers" active for /drivers and /drivers/:id etc, but NOT for /drivers/new
   const driversNavActive =
@@ -295,9 +293,9 @@ export default function Layout() {
   const totalTransactions = shellSummary?.totalTransactions ?? 0;
   const totalWallets = shellSummary?.totalWallets ?? 0;
   const totalCriticality = shellSummary?.unassignedOpenCriticality ?? 0;
-  const activePromotions = shellSummary?.activePromotions ?? 0;
-  const activeMarketingShowcases = shellSummary?.activeMarketingShowcases ?? 0;
-  const activeFleets = shellSummary?.activeFleets ?? 0;
+  const totalPromotions = shellSummary?.totalPromotions ?? '—';
+  const totalMarketingShowcases = shellSummary?.totalMarketingShowcases ?? '—';
+  const totalFleets = shellSummary?.totalFleets ?? '—';
   const totalCompanies = shellSummary?.totalCompanies ?? 0;
   const totalRidesAllStatuses = shellSummary?.totalRides ?? 0;
 
@@ -652,7 +650,7 @@ export default function Layout() {
                     <SidebarNavLink
                       to="/finances/disbursements"
                       collapsed={isCollapsed}
-                      badge={owedOrOwingDriversCount}
+                      badge={totalDriverPayments}
                       onClick={() => setMobileMenuOpen(false)}
                     >
                       {renderNavIcon(CurrencyExchangeRounded)}
@@ -737,16 +735,25 @@ export default function Layout() {
                     <SidebarNavLink
                       to="/promotions"
                       collapsed={isCollapsed}
-                      badge={activePromotions}
+                      badge={totalPromotions}
                       onClick={() => setMobileMenuOpen(false)}
                     >
                       {renderNavIcon(LocalOfferRoundedIcon)}
                       {!isCollapsed && <span>Promotions</span>}
                     </SidebarNavLink>
                     <SidebarNavLink
+                      to="/referrals"
+                      collapsed={isCollapsed}
+                      badge={totalReferrals}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      {renderNavIcon(PersonAddAlt1Rounded)}
+                      {!isCollapsed && <span>Referrals</span>}
+                    </SidebarNavLink>
+                    <SidebarNavLink
                       to="/marketing-showcases"
                       collapsed={isCollapsed}
-                      badge={activeMarketingShowcases}
+                      badge={totalMarketingShowcases}
                       onClick={() => setMobileMenuOpen(false)}
                     >
                       {renderNavIcon(CampaignRoundedIcon)}
@@ -755,7 +762,7 @@ export default function Layout() {
                     <SidebarNavLink
                       to="/fleets"
                       collapsed={isCollapsed}
-                      badge={activeFleets}
+                      badge={totalFleets}
                       onClick={() => setMobileMenuOpen(false)}
                     >
                       {renderNavIcon(CommuteRoundedIcon)}

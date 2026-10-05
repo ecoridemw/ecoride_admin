@@ -25,7 +25,7 @@ import {
   DataCardHeader,
   DateInputField,
   MetricCard,
-  MetricsGrid,
+  MetricsGridFive,
   PageHeader,
   ResponsiveDataSurface,
   RowActionsMenu,
@@ -291,6 +291,17 @@ function derivePromoStatsDays(fromDate: string, toDate: string): number {
   const diffDays =
     Math.floor((end.getTime() - start.getTime()) / millisecondsPerDay) + 1;
   return Math.max(1, Math.min(365, diffDays));
+}
+
+function promotionRideTypesLabel(value?: string): string {
+  const normalized = value ?? 'all_normal';
+  return rideTypeOptions.find((option) => option.value === normalized)?.label
+    ?? normalized.replace(/_/g, ' ');
+}
+
+function promotionPaymentMethodsLabel(value?: PromotionPaymentMethods): string {
+  return paymentMethodOptions.find((option) => option.value === (value ?? 'all'))?.label
+    ?? 'All Payment Methods';
 }
 
 // Helper function to generate a badge text based on the promotion's discount type and value
@@ -741,10 +752,11 @@ function NormalPromotionsPage() {
     (p) => getStatusBadge(p).text === 'Expired',
   ).length;
   const totalDiscountImpact = promoStatsQuery.data?.totalDiscountMwk ?? 0;
+  const totalRedemptions = promotions.reduce((sum, promo) => sum + promo.usageCount, 0);
 
   return (
     <div className="space-y-4">
-      <MetricsGrid>
+      <MetricsGridFive>
         <MetricCard
           label="Visible Promotions"
           value={filteredPromotions.length}
@@ -765,7 +777,12 @@ function NormalPromotionsPage() {
           value={formatMoney(totalDiscountImpact)}
           note="discount granted in range"
         />
-      </MetricsGrid>
+        <MetricCard
+          label="Total Redemptions"
+          value={isLoading ? '—' : totalRedemptions.toLocaleString()}
+          note="all time across all promotions"
+        />
+      </MetricsGridFive>
 
       <DataCard>
         <DataCardHeader>
@@ -974,6 +991,20 @@ function NormalPromotionsPage() {
                     </div>
                   </div>
 
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    <div>
+                      <p className="admin-mobile-stat-label">Eligible Ride Types</p>
+                      <p className="admin-mobile-stat-value">{promotionRideTypesLabel(promo.eligibleRideTypes)}</p>
+                    </div>
+                    <div>
+                      <p className="admin-mobile-stat-label">Eligible Payment Methods</p>
+                      <p className="admin-mobile-stat-value">{promotionPaymentMethodsLabel(promo.eligiblePaymentMethods)}</p>
+                    </div>
+                    <div>
+                      <p className="admin-mobile-stat-label">Redemptions</p>
+                      <p className="admin-mobile-stat-value">{promo.usageCount.toLocaleString()}</p>
+                    </div>
+                  </div>
                   <div className="mt-3">
                     <p className="admin-mobile-stat-label">
                       Discount Impact · Lifetime completed rides
@@ -1024,7 +1055,7 @@ function NormalPromotionsPage() {
             })}
             desktop={
               <TableSurface id="table-promotions-list">
-                <StandardTable>
+                <StandardTable className="w-full min-w-[1780px] table-fixed text-sm">
                   <StandardTableHead>
                     <tr>
                       <StandardHeadCell className="w-[320px]">
@@ -1041,6 +1072,15 @@ function NormalPromotionsPage() {
                   </th> */}
                       <StandardHeadCell className="w-[140px]">
                         Status
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[140px]">
+                        Redemptions
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[240px]">
+                        Eligible Ride Types
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[210px]">
+                        Eligible Payment Methods
                       </StandardHeadCell>
                       <StandardHeadCell className="w-[160px]">
                         <span title="Lifetime discounts on completed rides">
@@ -1113,6 +1153,16 @@ function NormalPromotionsPage() {
                             <span className={`badge ${status.className}`}>
                               {status.text}
                             </span>
+                          </td>
+                          <td className="px-4 py-2 whitespace-nowrap text-xs"
+                            data-sort-type="number" data-sort-value={promo.usageCount}>
+                            {promo.usageCount.toLocaleString()}
+                          </td>
+                          <td className="px-4 py-2 text-xs">
+                            {promotionRideTypesLabel(promo.eligibleRideTypes)}
+                          </td>
+                          <td className="px-4 py-2 text-xs">
+                            {promotionPaymentMethodsLabel(promo.eligiblePaymentMethods)}
                           </td>
                           <td
                             className="px-4 py-2 whitespace-nowrap text-xs"

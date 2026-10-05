@@ -3,7 +3,7 @@ import {
   DataCardHeader,
   DateInputField,
   MetricCard,
-  MetricsGrid,
+  MetricsGridFive,
   ResponsiveDataSurface,
   RowActionsMenu,
   SelectorMenu,
@@ -1601,7 +1601,7 @@ export function SpecialRewards() {
   }));
   return (
     <section className="space-y-4" aria-label="Special wallet rewards">
-      <MetricsGrid>
+      <MetricsGridFive>
         <MetricCard
           label="Visible Rewards"
           value={visible.length}
@@ -1624,7 +1624,14 @@ export function SpecialRewards() {
           )}
           note="original budget in current filters"
         />
-      </MetricsGrid>
+        <MetricCard
+          label="Discount Impact"
+          value={campaigns.isPending || campaigns.isError || visible.some((item) => item.discountImpactMwk == null)
+            ? '—'
+            : formatMoney(visible.reduce((sum, item) => sum + (item.discountImpactMwk ?? 0), 0))}
+          note="reward credit consumed in current filters"
+        />
+      </MetricsGridFive>
       <DataCard>
         <DataCardHeader>
           <div className="flex flex-col gap-4">
@@ -1797,6 +1804,10 @@ export function SpecialRewards() {
                     {formatMoney(item.budget)}
                   </p>
                 </div>
+                <div className="mt-3">
+                  <p className="admin-mobile-stat-label">Discount Impact · Lifetime consumed credit</p>
+                  <p className="admin-mobile-stat-value">{item.discountImpactMwk == null ? '—' : formatMoney(item.discountImpactMwk)}</p>
+                </div>
                 <div className="mt-4 flex items-center justify-end border-t border-gray-700 pt-3">
                   <RowActionsMenu items={actions(item)} />
                 </div>
@@ -1818,6 +1829,9 @@ export function SpecialRewards() {
                       </StandardHeadCell>
                       <StandardHeadCell className="w-[160px]">
                         Reward Budget
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[160px]">
+                        <span title="Lifetime reward credit consumed on rides">Discount Impact</span>
                       </StandardHeadCell>
                       <StandardHeadCell className="w-[150px]">
                         Valid Until
@@ -1877,6 +1891,11 @@ export function SpecialRewards() {
                           data-sort-value={item.budget}
                         >
                           {formatMoney(item.budget)}
+                        </td>
+                        <td className="px-4 py-2 whitespace-nowrap text-xs"
+                          data-sort-type="number" data-sort-value={item.discountImpactMwk ?? ''}
+                          title="Lifetime reward credit consumed on rides">
+                          {item.discountImpactMwk == null ? '—' : formatMoney(item.discountImpactMwk)}
                         </td>
                         <td
                           data-sort-type="date"

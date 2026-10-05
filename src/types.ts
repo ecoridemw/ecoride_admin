@@ -1036,6 +1036,12 @@ export interface AdminShellSummary {
   totalDrivers: number;
   totalRiders: number;
   totalTransactions: number;
+  totalDriverPayments?: number;
+  totalRevenueMwk?: number;
+  totalPromotions?: number;
+  totalMarketingShowcases?: number;
+  totalFleets?: number;
+  totalReferrals?: number;
   totalWallets: number;
   unassignedOpenCriticality: number;
   activePromotions: number;
@@ -3128,4 +3134,49 @@ export interface UnmatchedSpecialRewardRiderDto {
 export interface MatchSpecialRewardRidersResponse {
   matched: MatchedSpecialRewardRiderDto[];
   unmatched: UnmatchedSpecialRewardRiderDto[];
+}
+
+export interface AdminReferral {
+  id: string;
+  referralCodeId: string;
+  code: string;
+  codeIsActive: boolean;
+  referrerUserId: string;
+  referrerName: string;
+  referrerPhone?: string | null;
+  referrerWalletHandle?: string | null;
+  referredUserId: string;
+  referredName: string;
+  referredPhone?: string | null;
+  referredWalletHandle?: string | null;
+  status: string;
+  referrerReward: number;
+  referredReward: number;
+  createdAt: string;
+  completedAt?: string | null;
+}
+
+export interface AdminReferralPage {
+  items: AdminReferral[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  summary: {
+    totalReferrals: number;
+    pendingReferrals: number;
+    completedReferrals: number;
+    expiredReferrals: number;
+    rewardsCreditedMwk: number;
+  };
+}
+
+export interface AdminReferralQuery {
+  search?: string;
+  status?: string;
+  fromUtc?: string;
+  toUtc?: string;
+  page: number;
+  pageSize: number;
+  sortBy: string;
+  sortOrder: 'asc' | 'desc';
 }

@@ -39,6 +39,8 @@ import type {
   RidersListResponse,
   AdminStats,
   AdminShellSummary,
+  AdminReferralPage,
+  AdminReferralQuery,
   AdminChartsResponse,
   AdminPulse,
   AdminGrowthFinance,
@@ -2485,6 +2487,13 @@ export async function deleteAdminRide(
 // =====================================================
 // Promotions API
 // =====================================================
+
+export async function getAdminReferrals(
+  query: AdminReferralQuery,
+  signal?: AbortSignal,
+): Promise<AdminReferralPage> {
+  return (await api.get<AdminReferralPage>('/admin/referrals', { params: query, signal })).data;
+}
 
 export async function getPromotions(
   includeInactive = true,
