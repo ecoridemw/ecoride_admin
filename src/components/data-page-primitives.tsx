@@ -147,7 +147,8 @@ export const toTitleCase = (str: string): string => {
 
   return str
     .toLowerCase()
-    .split(/\s+/) // Splits by any spacing or multiple spaces
+    .split(/[\s_]+/) // Splits by whitespace, underscores, or runs of both
+    .filter(Boolean) // Prevents empty strings from leading/trailing delimiters
     .map((word, index) => {
       // Always capitalize the first word, otherwise check exceptions
       if (index > 0 && minorWords.has(word)) {

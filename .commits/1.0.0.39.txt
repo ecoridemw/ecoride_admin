@@ -1,0 +1,75 @@
+Ecoride Admin v1.0.0.39 Release Notes
+====================================
+Release Date: October 5, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.39] - 2026-10-05
+
+Diff Baseline
+=============
+
+- **Formatting reference / previous documented version:** [1.0.0.38.txt](1.0.0.38.txt), selected after inspecting `1.0.0.38` and `1.0.0.37`. Reuse release metadata, section hierarchy, technical detail, linked matrix and validation layout.
+- **Git baseline:** dereferenced `1.0.0.38` tag and clean task-entry HEAD `6c12e3b5fca0ae369f91a8bafa6dfbc027c328a5` on `main`.
+- **Version mapping:** `1.0.0.38` → requested `1.0.0.39`; `package.json` remains `1.0.0`. No commit, tag or deployment is created.
+- **Scope:** correct ride completion outcome and verify existing live refresh. Earlier settings, sidebar, operations reminder and tour work is in the baseline. All inventoried edits belong to this task. Notes exclude themselves; all changes are text.
+
+| Scope | Paths | Text lines |
+| --- | ---: | --- |
+| Tracked task changes | 2 | `+22/-7` |
+| Untracked task additions | 1 | `+137/-0` |
+| Effective task scope | 3 | `+159/-7` |
+
+Inventory captured at 2026-10-05 11:57:19 UTC. Source scope commands:
+
+```bash
+git diff 6c12e3b5fca0ae369f91a8bafa6dfbc027c328a5 -- . ':(exclude).commits/**'
+git diff 6c12e3b5fca0ae369f91a8bafa6dfbc027c328a5 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Correct active-trip completion presentation
+
+- In `RidesActivityPage`, use page-local `getCompletionOutcome(AdminLiveRide)` before presenting **Completion Outcome**. An active **In Progress** ride now shows the established em dash instead of the entity's default **Completed** classification. Requested, scheduled, matching, accepted, arrival and cancelled rides also do not present a normal completion outcome.
+- Completed rides retain their classification, with `completed` fallback for an absent legacy value. Preserve real `ended_early` while awaiting cash/additional collection. Status/classification comparisons are case-insensitive.
+- Reuse this same gate for the existing **Ended Early** badge override, dropoff/duration selection and completed-trip rating/audit section. Stale early-end classification cannot override an active lifecycle.
+- Update the centralized `AdminLiveRide.completionOutcome` transport type to accept `null`; the page's optional access handles absent older payloads. No mobile models or unrelated API contracts change.
+
+## Reuse existing live queries without reload
+
+- The existing `SignalRProvider` already handles `AdminDataChanged` with domain `rides`, coalesces bursts and invalidates `adminQueryKeys.rideActivity.all`, live rides and stats. Both the activity table and period metrics use this prefix; expanded details derive from current query rows instead of a stale selected snapshot.
+- Companion API fixes suppressed post-commit invalidations from driver arrival/start and defers financial refresh to its existing commit queue. No duplicate event handler, new transport, optimistic lifecycle guess or additional polling timer is added to the admin.
+- Keep the existing 15-second polling fallback and reconnect/visibility catch-up. Table scope, sorting, pagination and expanded-row state remain unchanged.
+- Preserve the source reference [rides-activity-page.tsx](../src/pages/rides/rides-activity-page.tsx), `DetailItem`, existing badge classes, `StandardTable`, `TableSurface` and shared query/SignalR controller. No deliberate visual deviation or shared primitive edits.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [scripts/check-rides-activity-live.mjs](../scripts/check-rides-activity-live.mjs) | New, untracked | `+137/-0` | Real page/SignalR controller with local hub: normal/corporate refresh without reload. |
+| [src/api.ts](../src/api.ts) | Modified | `+1/-1` | Accept nullable completion outcome in the existing admin transport type. |
+| [src/pages/rides/rides-activity-page.tsx](../src/pages/rides/rides-activity-page.tsx) | Modified | `+21/-6` | Defensive lifecycle gating across identity, status badge and trip-ending fields. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy companion API [1.00.048-beta](../../ecoride/.commits/1.00.048-beta.txt) for reliable arrival/start event publication and lifecycle-aware admin response classification. This admin also guards old API classification; older APIs still rely on polling when their event is suppressed.
+- No new migration, configuration, dependency, authentication, route or app metadata change. Live updates need the existing authenticated admin SignalR connection; table polling remains available during outages.
+- No production data/provider traffic, commit, tag or deployment was performed. The browser regression uses intercepted API requests and a local hub speaking the SignalR JSON protocol.
+
+Validation Performed
+====================
+
+- **Passed:** `npm run build` — TypeScript check and Vite production build. Existing large-chunk advisory remains. No lint/ESLint was run, per repository instructions.
+- **Passed:** `node scripts/check-rides-activity-live.mjs` — defensive lifecycle gates and actual `RidesActivityPage` inside the existing `SignalRProvider`/React Query controller. Local hub events refresh accepted → arrived → in-progress → early-ended awaiting collection → completed → cancelled in normal/corporate scopes. Assert badges, expanded identity and both table/period query refreshes within five seconds, without reload or expansion loss; polling fallback is 15 seconds.
+- **Passed:** `node scripts/test-rides-activity-spend.mjs` — completed/cancelled totals, pagination, normal/corporate scopes, empty windows and query failures.
+- **Passed:** `node scripts/check-realtime-recovery.mjs` — eight recovery, room-join/catch-up, outage, authentication and disposal tests.
+- **Passed:** scoped `git diff --check`, scope/inventory/link verification and Markdown parser validation. Local logs: `/tmp/ecoride-admin39-live.log`, `/tmp/ecoride-admin39-build.log`.
+- **Companion API:** build and all `20` new regression cases pass; broader suite retains the two independently reproduced baseline reward-range failures documented in API notes.
+- **Not run:** production SignalR/ride operations or real PostgreSQL concurrency/device testing. The local hub validates the admin subscription/refetch/UI path, not production delivery latency.

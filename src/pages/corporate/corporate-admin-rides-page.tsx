@@ -223,7 +223,7 @@ function CorporateRideDetailsPanel({
         />
       </DetailSection>
 
-      <DetailSection title="Payment And Fare">
+      <DetailSection title="Payment and Fare">
         <DetailItem label="Payment Type" value={ride.paymentType || '—'} />
         <DetailItem label="Payment Status" value={ride.paymentStatus || '—'} />
         <DetailItem

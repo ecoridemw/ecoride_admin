@@ -52,7 +52,7 @@ try {
  await page.click('[aria-label="More actions"]');await page.locator('button::-p-text(View Ride Log)').click();await page.waitForFunction(()=>document.body.innerText.includes('Ride was dispatched for'));
  assert(await page.evaluate(()=>document.body.innerText.includes('Driver rated the rider 1/5.')&&document.body.innerText.includes('Superseded by a real rider rating.')));
  assert.equal(await page.$$eval('button',els=>els.filter(el=>el.textContent.trim()==='System').length),0);
- assert(!await page.evaluate(()=>document.body.innerText.includes('Payment And Fare')));
+ assert(!await page.evaluate(()=>document.body.innerText.includes('Payment and Fare')));
  await page.screenshot({path:'/tmp/ecoride-ride-log.png',fullPage:true});
  assert.equal(await page.$$eval('a[href="/drivers/driver-2"]',els=>els.length),3);
  await page.locator('button::-p-text(Test Admin)').click();await page.waitForFunction(()=>document.body.innerText.includes('Recorded actions'));

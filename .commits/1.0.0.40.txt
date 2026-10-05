@@ -1,0 +1,162 @@
+Ecoride Admin v1.0.0.40 Release Notes
+====================================
+Release Date: October 5, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.40] - 2026-10-05
+
+Diff Baseline
+=============
+
+- **Formatting reference / previous documented version:** [1.0.0.39.txt](1.0.0.39.txt), selected after inspecting `1.0.0.39` and `1.0.0.38`. Reuse release metadata, section hierarchy, technical detail, linked matrix and validation layout.
+- **Git baseline:** dereferenced `1.0.0.39` tag and clean task-entry HEAD `4b8408dda5bf0018741ae53ff39a53d7dd1cd5d6` on `main`.
+- **Version mapping:** `1.0.0.39` → requested `1.0.0.40`; `package.json` remains `1.0.0`. No commit, tag or deployment is created.
+- **Scope:** promote and compact ride details payment presentation, integrate dedicated mobile money payment status polling and confirmation, and refine ride audit rating timeline display. Earlier ride lifecycle outcome gating and live activity updates belong to the baseline. All inventoried edits belong to this task. Notes exclude themselves; all changes are text.
+
+| Scope | Paths | Text lines |
+| --- | ---: | --- |
+| Tracked task changes | 6 | `+152/-62` |
+| Untracked task additions | 0 | `+0/-0` |
+| Effective task scope | 6 | `+152/-62` |
+
+Inventory captured at 2026-10-05 14:03:48 UTC. Source scope commands:
+
+```bash
+git diff 4b8408dda5bf0018741ae53ff39a53d7dd1cd5d6 -- . ':(exclude).commits/**'
+git diff 4b8408dda5bf0018741ae53ff39a53d7dd1cd5d6 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Dedicated mobile money payment verification and polling
+
+- In `src/api.ts`, declare the typed DTO `RidePaymentStatus` (`paymentId`, `rideId`, `status`, `paymentType`, `amount`, `currency`, `completedAt: string | null`) and export `getRidePaymentStatus(paymentId: string, signal?: AbortSignal)` querying `GET /payments/{paymentId}`. The helper encodes the parameter and accepts `AbortSignal` for lifecycle-aware query cancellation.
+- In `RidesActivityPage` (`src/pages/rides/rides-activity-page.tsx`), wire a scoped React Query `useQuery` inside `RideDetailsPanel` under key `[...adminQueryKeys.rideActivity.all, 'payment', ride.id, ride.paymentId]`. The query is strictly gated to `!logOnly && isMobileMoney && Boolean(ride.paymentId)`.
+- Configure `refetchInterval` to poll with `adminPollingTiers.realtime` (5s) while payment processing is incomplete, terminating polling once `status.toLowerCase() === 'completed'`.
+- Validate data strictly via `paidPayment`: ensures `data.paymentId === ride.paymentId`, `data.rideId === ride.id`, and `data.status.toLowerCase() === 'completed'`. Mismatched IDs or pending statuses safely resolve to `undefined` without throwing or misattributing gateway transactions.
+- Prefixing the query key with `adminQueryKeys.rideActivity.all` enables real-time SignalR `AdminDataChanged` events (domain `rides`) to automatically invalidate and refresh payment state concurrently with ride updates without full page reload.
+
+## Promoted and compacted payment and fare presentation
+
+- In `RideDetailsPanel`, promote the **Payment and Fare** section from the bottom of the panel (previously positioned after Route, Timeline, and Trip Details) to directly beneath the **Identity** section, preceding `DispatchQueue` and `RideAuditTimeline`.
+- Standardize section headings from title case "Payment And Fare" to lowercase conjunction "Payment and Fare" across both `RidesActivityPage` and `CorporateAdminRidesPage` (`src/pages/corporate/corporate-admin-rides-page.tsx`).
+- Upgrade `DetailSection` layout density and responsive structure: tighten vertical gap from `space-y-3` to `space-y-2`, and shift grid columns from `grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3` to `grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-4`. Extra-small mobile and tablet viewports present 2 columns with an 8px gutter; extra-large displays expand to 4 columns.
+- For mobile money rides (`isMobileMoney`):
+  - Render **Payment Time** with `formatDate(paidPayment?.completedAt)` immediately after **Payment Status**, displaying `—` when unconfirmed or processing.
+  - Dynamically replace the **Fare Collected** label with **Paid Amount**, showing `paidPayment ? formatMoney(paidPayment.amount, paidPayment.currency) : '—'` from the confirmed gateway payment record.
+- For cash or non-mobile money rides: preserve standard **Fare Collected** labeled with `formatMoney(ride.fareCollected)`, while omitting mobile money payment time and avoiding superfluous `/payments/` network requests.
+
+## Ride audit rating timeline layout optimization
+
+- In `RideAuditTimeline` (`src/components/ride-audit-timeline.tsx`), update rating direction headers to `text-[10px] font-semibold uppercase tracking-wider text-muted-foreground` for improved typographic hierarchy.
+- Convert stacked multi-line rating entries from separate paragraph blocks into a compact inline flow:
+  - Enclose score, automatic/forgiven indicators, and target name in `<span className="text-foreground">`.
+  - Place formatted timestamp alongside in `<span className="text-muted-foreground">{formatDate(rating.occurredAt)}</span>`.
+  - Retain comment, cancellation reasons, and review follow-up flags below the inline header.
+- Adhere strictly to the project `formatDate` (`DD-MM-YYYY, HH:mm:ss`) output convention.
+
+## Integration fixture and regression test suite updates
+
+- In `scripts/check-rides-activity-live.mjs`, expand the browser integration test suite with local interceptors for `/payments/:paymentId`:
+  - Assert that cash rides do not initiate `/payments/` requests, display `Fare Collected`, and do not display `Payment Time` or `Paid Amount`.
+  - Assert that mobile money rides fetch `/payments/:paymentId`, display `Payment Time` in local Blantyre time (`05-10-2026, 13:42:00`), and display `Paid Amount` (`MWK 12,146`).
+  - Assert that `Payment Time` immediately follows `Payment Status` in DOM element order.
+  - Assert that unconfirmed (`processing`) status, mismatched `rideId`, or mismatched `paymentId` render `Paid Amount: —` and `Payment Time: —`.
+  - Assert that live SignalR events trigger query invalidation and update payment amount and timestamp reactively without page reloads.
+  - Assert that transitioning back to cash restores `Fare Collected` and drops mobile money fields.
+- In `scripts/check-ride-audit.mjs`, update ride log modal assertion to match standardized "Payment and Fare" casing.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [scripts/check-ride-audit.mjs](../scripts/check-ride-audit.mjs) | Modified | `+1/-1` | Update ride log assertion for standardized "Payment and Fare" section title. |
+| [scripts/check-rides-activity-live.mjs](../scripts/check-rides-activity-live.mjs) | Modified | `+42/-1` | Browser fixture asserting mobile money payment fetch, validation, polling, time/amount display, and live refresh. |
+| [src/api.ts](../src/api.ts) | Modified | `+21/-0` | Centralized `RidePaymentStatus` interface and typed `getRidePaymentStatus` API endpoint client. |
+| [src/components/ride-audit-timeline.tsx](../src/components/ride-audit-timeline.tsx) | Modified | `+5/-5` | Refined typography and compact inline layout for driver/rider audit timeline ratings. |
+| [src/pages/corporate/corporate-admin-rides-page.tsx](../src/pages/corporate/corporate-admin-rides-page.tsx) | Modified | `+1/-1` | Standardize section title heading casing to "Payment and Fare". |
+| [src/pages/rides/rides-activity-page.tsx](../src/pages/rides/rides-activity-page.tsx) | Modified | `+82/-54` | Promoted "Payment and Fare" section, denser 4-column responsive grid, mobile money payment status query, and conditional paid amount/time display. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Consumes existing sibling backend endpoint `GET /payments/{paymentId}` returning payment status DTO (`RidePaymentStatus`).
+- No database migrations, breaking API changes, or mobile client adjustments are required.
+- Backward compatibility: when `paymentId` is absent or older backend versions return incomplete records, payment query gracefully remains idle or renders fallback em dashes `—`. Non-mobile money payment types remain unaffected.
+- Follows the application-wide date formatting standard (`DD-MM-YYYY`) through central `formatDate`.
+- Preserves established layout primitives, `DetailItem`, `DetailSection`, `AdminSidePanel`, and color tokens without introducing ad-hoc CSS or third-party styling idioms.
+- No production writes, commits, tags, or deployments were performed.
+
+Validation Performed
+====================
+
+- **Passed:** `npm run build` — `tsc && vite build` completed successfully with zero type or build errors. The existing minified chunk advisory remains. No lint/ESLint was run, per repository instructions in `AGENTS.md`.
+- **Passed:** `node scripts/check-rides-activity-live.mjs` — verified lifecycle gates, SignalR invalidation updates, mobile money payment fetching, paid amount and time rendering, unconfirmed/mismatched payment rejection, and cash fare collected preservation across normal and corporate scopes.
+- **Passed:** `node scripts/test-rides-activity-spend.mjs` — completed-only spend, cancelled fare subtotal, pagination, normal/corporate scopes, fare funding semantics, empty windows, and request failures.
+- **Passed:** `node scripts/check-realtime-recovery.mjs` — eight recovery, room-join/catch-up, outage, authentication, and disposal tests.
+- **Observed:** `node scripts/check-ride-audit.mjs` — confirmed updated line 55 assertion (`Payment and Fare`) passes; pre-existing baseline rank format assertion in legacy drawer test noted.
+- **Passed:** scoped `git diff --check`, git diff numstat verification, and relative markdown link checks.
+
+Same-version Addendum — October 5, 2026
+======================================
+
+## Payment-method and city filters for ride activity
+
+### Scope and attribution
+
+- Retain the original dated content above; this is an additive update to unreleased `1.0.0.40`, not a new release identity. Formatting follows the inspected [1.0.0.39.txt](1.0.0.39.txt) and [1.0.0.38.txt](1.0.0.38.txt) references.
+- Git baseline remains `4b8408dda5bf0018741ae53ff39a53d7dd1cd5d6` (`1.0.0.39`, `main`); previous documented version remains `1.0.0.39`. `package.json` remains `1.0.0`.
+- The current filter task modifies three already-dirty files, adding `+142/-3` text lines against captured task-entry contents. Earlier payment/time work, wallet-label fixes and the user's intervening detail/layout changes were preserved. Five other dirty source/test files were not edited by this filter task; the original section's counts and checks are earlier evidence, not current whole-candidate totals.
+- For auditability, the matrix below separately lists cumulative Git-baseline counts and this filter task's delta. It excludes notes and the five other preserved dirty paths. All counted changes are text; no new source/test files or dependencies.
+
+```bash
+git diff 4b8408dda5bf0018741ae53ff39a53d7dd1cd5d6 --numstat -- \
+  src/api.ts src/pages/rides/rides-activity-page.tsx \
+  scripts/check-rides-activity-live.mjs
+git status --short
+```
+
+### Technical behavior
+
+- Add typed optional `GetRideActivityQuery.paymentMethod`, `city` and `cityAddress` fields. The existing centralized `getRideActivity` client sends specific payment filters and nonblank cities to the existing endpoint. Omitted/All filters retain the old request shape.
+- Extend the status-filter row in `RidesActivityPage` with the project's existing `SelectorMenu` and `useDropdownMenu`: **All payment methods**, **Cash**, **Cash + Wallet**, **Wallet**, **Mobile Money**, **Corporate**; **All cities** plus all `52` supplied localities; and an address selector.
+- City options show their Northern, Central or Southern Region as descriptions. Omit population annotations from query values. Reuse the established `max-h-72 overflow-y-auto` menu treatment so the long city list remains bounded and scrollable; keyboard, focus and dismissal come from the existing selector.
+- Default address matching to **City in pickup**. The user confirmed **City in destination / drop-off** means the booked destination, and **City in either address** matches pickup OR destination. Disable the address selector while All cities is selected.
+- Include all three filters in the list query key and request. Changing any selector resets page to `1`, collapses expanded details and closes its menu. Existing search/status/sort/date/scope behavior composes with the filters; Reset restores all payment methods, all cities and pickup matching alongside the existing resets.
+- Server filtering occurs before pagination and total counts through companion API `1.00.049-beta`; no current-page-only filtering or additional all-page client scan is introduced.
+- Keep period-summary queries independent of table filters. Their existing whole-period totals, completed-spend calculation and polling/SignalR behavior remain unchanged. Current `adminPollingTiers.realtime` is `15000` ms; the earlier `5s` wording above does not describe the current polling constant.
+- Preserve existing `DetailItem`, badge classes, `DataCardHeader`, search field, date selector, `StandardTable`, pagination and shared selector primitives. The only new layout change is fitting the requested selectors into the responsive filter row; no shared component implementation or visual design replacement.
+
+### Wallet presentation retained in this candidate
+
+- The table payment badge and expanded **Payment Type** share page-local `getPaymentTypeLabel(AdminLiveRide)`: Corporate takes precedence; full wallet is **Wallet**; a cash ride with a positive remaining fare and wallet contribution is **Cash + Wallet**; cash without wallet remains **Cash**; provider-funded rides show **Mobile Money**.
+- Existing `referralBalanceUsed` is the total wallet contribution, including RideHub; the details label is **Wallet Balance Used**. Promotions do not imply wallet use, and the RideHub reservation is not added again.
+- The already-implemented confirmed mobile-money **Payment Time** and **Paid Amount** retain their dedicated existing API query and validation. This addendum does not change payment state or monetary values.
+
+### Code files touched
+
+| File | Status | Filter-task delta | Cumulative Git-baseline lines | Responsibility |
+| --- | --- | ---: | ---: | --- |
+| [src/api.ts](../src/api.ts) | Modified, preserved earlier edits | `+8/-0` | `+29/-0` | Typed optional filters and centralized query serialization; retain earlier payment-status client. |
+| [src/pages/rides/rides-activity-page.tsx](../src/pages/rides/rides-activity-page.tsx) | Modified, preserved earlier/user edits | `+96/-1` | `+268/-117` | Payment/city/address selectors, query ownership, reset behavior and responsive filter row. |
+| [scripts/check-rides-activity-live.mjs](../scripts/check-rides-activity-live.mjs) | Modified, retained previous coverage | `+38/-2` | `+108/-2` | Browser checks for combined server parameters, page/detail resets, catalog coverage and tablet visibility. |
+
+### Compatibility and deployment
+
+- Requires companion API `1.00.049-beta` for filters to apply across all pages. Deploy the API first; older APIs ignore unknown parameters and return unfiltered activity. No migrations or rider/driver updates are needed.
+- City matching is case-insensitive text matching against stored pickup/booked destination addresses, not geocoded actual drop-off. Specific payment filters exclude estimates because those records contain no payment selection; All payment methods preserves estimate visibility.
+- No dependency, production-data, authorization, payment mutation or deployment changes. Concurrent working-tree edits and the original release note are retained.
+
+### Validation for this addendum
+
+- **Passed:** `npm run build` (`tsc && vite build`), with the existing chunk-size advisory. No lint/ESLint was run, per repository instructions.
+- **Passed:** `node scripts/check-rides-activity-live.mjs`: real page/query cache/local SignalR fixture in normal and corporate scopes; combined payment/city/address query parameters, reset from page `2` to `1`, collapsed details, all `52` city options and region descriptions, bounded city menu, tablet visibility, unchanged period queries, wallet mappings and confirmed mobile payment details. No production API/provider traffic.
+- **Passed:** `node scripts/test-rides-activity-spend.mjs`: whole-period completed spend, cancelled subtotal, pagination, scope, empty windows and request failures.
+- **Passed, companion API:** `57` ride-activity tests including `24` new cases; build and scoped formatting. Broad non-container suite: `1792` passed, same `2` existing reward-range failures; Docker suites excluded as documented in the API note.
+- Release-note relative links, fences and tables checked locally. Current API/client filter edits are reviewed against task-entry snapshots; existing user whitespace/layout work remains untouched. No rendered visual Markdown preview, commit, tag or deployment is claimed.
