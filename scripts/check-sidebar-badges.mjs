@@ -1,0 +1,60 @@
+// Render the existing admin UI against local fixtures; no live requests are sent.
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import path from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'vite';
+import react from '@vitejs/plugin-react';
+import puppeteer from 'puppeteer';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const temporary = await mkdtemp(path.join(tmpdir(), 'ecoride-sidebar-badges-'));
+const html = `<html><meta name="viewport" content="width=device-width, initial-scale=1"><body><div id="root"></div><script type="module">
+import React from 'react';import {createRoot} from 'react-dom/client';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import {MemoryRouter} from 'react-router-dom';
+import {AuthContext} from '/src/context/auth-context-state.ts';
+import Layout from '/src/components/layout.tsx';
+import {Routes,Route} from 'react-router-dom';
+import {PageRefreshProvider} from '/src/context/page-refresh-context.tsx';
+import {SignalRProvider} from '/src/context/signal-r-context.tsx';
+import {adminQueryKeys} from '/src/utils/admin-query.ts';
+import api from '/src/api.ts';import '/src/index.css';
+const h=React.createElement;window.requests=[];window.inboxCount=4;
+api.defaults.adapter=async config=>{window.requests.push({url:config.url,method:config.method});let data={};
+ if(config.url==='/admin/shell-summary')data={totalAdminUsers:7,totalSystemConfigurations:42,unreadMessages:141};
+ else if(config.url==='/admin/messages/unread-count')data={count:window.inboxCount};
+ else if(config.url==='/admin/vehicle-requests/pending-count')data={count:0};
+ return {data,status:200,statusText:'OK',headers:{},config};};
+const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+window.changeUnread=count=>{window.inboxCount=count;client.setQueryData(adminQueryKeys.messages.unreadCount,{count});};
+const tier=new URLSearchParams(location.search).get('tier')||'super_admin';
+createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client},h(AuthContext.Provider,{value:{user:{id:'admin',role:'admin',accountContext:'admin',adminRole:tier,firstName:'Fixture',lastName:'Admin'}}},h(MemoryRouter,null,h(PageRefreshProvider,null,h(SignalRProvider,null,h(Routes,null,h(Route,{element:h(Layout)},h(Route,{path:'/',element:h('p',null,'Fixture page')})))))))));
+</script></body></html>`;
+const server = await createServer({root,configFile:false,envDir:temporary,cacheDir:path.join(temporary,'cache'),plugins:[react(),{name:'policy-configs-fixture',configureServer(server){server.middlewares.use('/__configs_check',async(req,res)=>{res.setHeader('Content-Type','text/html');res.end(await server.transformIndexHtml('/__configs_check',html));});}}],define:{'import.meta.env.VITE_API_URL':JSON.stringify('/api')},resolve:{alias:{'@':path.join(root,'src')}},server:{host:'127.0.0.1',port:0}});
+let browser;
+try {
+ await server.listen();const base=server.resolvedUrls.local[0];browser=await puppeteer.launch({headless:true});const page=await browser.newPage();const errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ await page.setRequestInterception(true);page.on('request',request=>new URL(request.url()).origin===new URL(base).origin?request.continue():request.abort());
+ await page.evaluateOnNewDocument(()=>{localStorage.setItem('ecoride_admin_notifications:admin',JSON.stringify(Array.from({length:141},(_,i)=>({id:'n'+i,type:'admin_activity',title:'Notice',message:'Test',severity:'info',createdAt:new Date().toISOString(),isRead:false}))));localStorage.setItem('ecoride_admin_token','fixture');localStorage.setItem('ecoride_admin_expires_at',new Date(Date.now()+3600000).toISOString());});
+ await page.setViewport({width:1440,height:1000});await page.goto(base+'__configs_check');
+ const badge=async route=>page.$eval('nav a[href="'+route+'"]',el=>el.querySelector('span.bg-teal-600')?.textContent.trim());
+ await page.waitForFunction(()=>document.querySelector('nav a[href="/messages"] span.bg-teal-600')?.textContent.trim()==='4');
+ assert.equal(await badge('/messages'),'4');
+ assert.equal(await badge('/super-admin'),'7');
+ assert.equal(await badge('/system-configs'),'42');
+ await page.click('[title="Collapse sidebar"]');assert.equal(await badge('/messages'),'4');assert.equal(await badge('/super-admin'),'7');await page.click('[title="Expand sidebar"]');
+ assert.equal(await page.evaluate(()=>window.requests.some(r=>r.url==='/admin/users'||r.url==='/admin/system-configurations')),false);
+ await page.evaluate(()=>window.changeUnread(3));await page.waitForFunction(()=>document.querySelector('nav a[href="/messages"] span.bg-teal-600')?.textContent.trim()==='3');
+ await page.evaluate(()=>window.changeUnread(0));await page.waitForFunction(()=>!document.querySelector('nav a[href="/messages"] span.bg-teal-600'));
+ await page.setViewport({width:390,height:844});
+ await page.evaluate(()=>window.changeUnread(2));await page.waitForFunction(()=>document.querySelector('nav a[href="/messages"] span.bg-teal-600')?.textContent.trim()==='2');
+ assert.equal(await badge('/system-configs'),'42');
+ await page.goto(base+'__configs_check?tier=admin');
+ await page.waitForFunction(()=>document.querySelector('nav a[href="/messages"] span.bg-teal-600')?.textContent.trim()==='4');
+ assert.equal(await page.$('nav a[href="/super-admin"]'),null);
+ assert.equal(await badge('/system-configs'),'42');
+ assert.deepEqual(errors,[]);console.log('PASS: unread inbox count overrides 141 local notifications, admin/config counts render, read/zero cache updates and mounted responsive badges stay consistent, ordinary admin cannot see Super Admin, no full resource-list requests.');
+
+} finally {if(browser)await browser.close();await server.close();await rm(temporary,{recursive:true,force:true});}

@@ -1,0 +1,89 @@
+Ecoride Admin v1.0.0.38 Release Notes
+====================================
+Release Date: October 5, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.38] - 2026-10-05
+
+Diff Baseline
+=============
+
+- **Formatting reference / previous documented version:** [1.0.0.37.txt](1.0.0.37.txt), selected after inspecting `1.0.0.37`, `1.0.0.36` and `1.0.0.34`. Preserve release metadata, detailed sections, linked inventory and validation layout.
+- **Git baseline:** dereferenced `1.0.0.37` tag and entry/current HEAD `34430212e134d1b265b0c5fd06541d4208ad0804` on `main`. Earlier Joyride/operations/SMS work belongs to that baseline.
+- **Version mapping:** `1.0.0.37` → requested `1.0.0.38`; `package.json` remains `1.0.0`. No commit, tag or deployment is created.
+- **Scope:** Malawi OTP router selector, Messages/Super Admin/System Configs badges, and the manual pending-approvals operations reminder. Working tree was clean at entry. Concurrent user table-column edits in `src/pages/services/admin-messages-page.tsx` (`+3/-3`) are preserved and excluded from task totals. Notes exclude themselves; all counted files are text.
+
+| Scope | Paths | Text lines |
+| --- | ---: | --- |
+| Tracked task changes | 7 | `+99/-4` |
+| Untracked task additions | 3 | `+167/-0` |
+| Effective task scope | 10 | `+266/-4` |
+
+Inventory captured at 2026-10-05 11:36:18 UTC. Source scope commands:
+
+```bash
+git diff 34430212e134d1b265b0c5fd06541d4208ad0804 -- . ':(exclude).commits/**' ':(exclude)src/pages/services/admin-messages-page.tsx'
+git diff 34430212e134d1b265b0c5fd06541d4208ad0804 --numstat -- . ':(exclude).commits/**' ':(exclude)src/pages/services/admin-messages-page.tsx'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Malawi phone verification provider selector
+
+- Add **Malawi Phone Number SMS Router** to existing `ConfigValueInput` handling for `Sms:MalawiPhoneNumberSmsRouter`. Reuse `DataSelector` with `Africa's Talking` and `Twilio`, exact client validation, catalogue guidance and the existing `AdminSidePanel` editor/stage/approve workflow.
+- Africa’s Talking is the catalogue/backend default; the API selects the active DB policy for new `+265` OTP attempts. Existing pending codes keep their recorded provider, ordinary SMS/email routes remain stable and Twilio uses the existing Verify service. The admin does not choose providers locally or bypass backend verification.
+- Preserve the existing panel, inputs, field guidance, colors, focus/scrolling and action placement. No shared component or unrelated settings redesign. Invalidate shell summary after confirmed settings changes so persisted-setting badges update.
+
+## Correct sidebar counter meanings
+
+- `Layout` fetches the existing `getAdminUnreadMessageCount` endpoint under shared `adminQueryKeys.messages.unreadCount`, with the existing standard 60-second cache/poll tier and admin/super-admin enablement. Reading messages updates this same cache; zero/unknown counts use existing hidden-badge behavior.
+- Messages shows unread inbox count, without inflating it from local activity notifications. Notification Center retains its existing notification behavior; corporate/fleet message navigation retains existing local counts where the admin inbox API is unavailable.
+- Super Admin displays additive `totalAdminUsers` when supplied for its privileged directory; System Configs displays additive `totalSystemConfigurations`. Directory counts include inactive accounts and persisted-setting counts include inactive rows. Optional fields allow older APIs to omit unavailable counters instead of inventing a value.
+- Reuse `SidebarNavLink` styles and collapsed/expanded treatment. No full users/configuration fetch is introduced. Invalidate shell summary after admin account updates and approved settings mutations.
+
+## Manual operations reminder on Pending Approvals
+
+- Use the named `PendingDriversPage` / **Pending Driver Registrations** header and existing `PageHeader.right` to place **Send admin email reminder** opposite the title/subtitle, in the established responsive space-between row. The requested action uses `btn-green`; the header's existing mobile stacking remains unchanged. The action is available to admin/super-admin roles across approval tabs.
+- Central `sendPendingApprovalsReminder` posts to `/admin/operations/pending-approvals-reminder`, returning typed `emailId`, `recipientCount` and `status: 'queued'`. Generate a UUID with existing `createRequestId`, including its fallback for the user's plain-HTTP development host where `crypto.randomUUID` may be unavailable.
+- Disable the action during the mutation and label it **Sending reminder…**. Report accepted work as **queued** for the recipient count, through existing `useAdminDialog` / `AdminSidePanel` feedback. Show actionable configured-recipient/disabled-mail conflicts; unexpected failures use a safe operation message.
+- The backend reuses configured operations recipients, existing digest rendering/links/outbox/retries and captures all four outstanding queues independently of browser filters. The UI does not send directly to providers, claim delivery on queue acceptance or change approval state.
+- Intentional visual extension is only the requested header action. Existing `PageHeader`, `DataSelector`, `AdminSidePanel`, sidebar badges and feedback shell remain the source references; no additional visual deviations were introduced.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [scripts/check-malawi-phone-router.mjs](../scripts/check-malawi-phone-router.mjs) | New, untracked | `+50/-0` | Mocked existing settings panel switching/staging regression. |
+| [scripts/check-pending-approvals-reminder.mjs](../scripts/check-pending-approvals-reminder.mjs) | New, untracked | `+57/-0` | Mocked header placement, UUID, loading guard, feedback and mobile width. |
+| [scripts/check-sidebar-badges.mjs](../scripts/check-sidebar-badges.mjs) | New, untracked | `+60/-0` | Real layout fixture covering counts, shared cache, collapsed mode and tier restrictions. |
+| [src/api.ts](../src/api.ts) | Modified | `+22/-0` | Central typed manual reminder call, existing UUID fallback and safe error feedback. |
+| [src/components/layout.tsx](../src/components/layout.tsx) | Modified | `+19/-4` | Shared unread inbox query and existing sidebar badge rendering for all three counts. |
+| [src/pages/settings/system-configs-page.tsx](../src/pages/settings/system-configs-page.tsx) | Modified | `+21/-0` | Existing DataSelector, exact validation, guidance and shell-count invalidation. |
+| [src/pages/user-centre/pending-drivers-page.tsx](../src/pages/user-centre/pending-drivers-page.tsx) | Modified | `+21/-0` | Header action, mutation/loading guard and established dialog feedback. |
+| [src/pages/user-centre/super-admin-page.tsx](../src/pages/user-centre/super-admin-page.tsx) | Modified | `+2/-0` | Invalidate shell aggregates after account updates. |
+| [src/types.ts](../src/types.ts) | Modified | `+2/-0` | Optional additive shell counts for mixed API versions. |
+| [system-config-readme.md](../system-config-readme.md) | Modified | `+12/-0` | Provider configuration, reminder operation and count definitions. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy companion API [1.00.047-beta](../../ecoride/.commits/1.00.047-beta.txt) for provider validation, new shell counts and manual reminder endpoint. Apply **189** for the safe router seed; retain operations email migration **187**, configured `NotifyPrimaryAdminOperations`, enabled email transport and workers.
+- Selecting Twilio requires the existing backend Verify enablement, service SID, credentials, proof-hash key and deployment delivery verification. No rider/driver payload update is necessary. See [Malawi routing](../../ecoride/docs/operations/malawi-phone-verification-router.md) and [operations delivery](../../ecoride/docs/operations/primary-admin-operations-emails.md).
+- Older APIs omit optional new aggregate counts; existing sidebar treatment hides them. Manual reminder and new configuration publication require the companion API. No dependency, authentication architecture or app-version metadata change.
+- No live provider mail/SMS, production writes, commits, tags or deployments were performed. Browser fixtures intercept/mock operation requests and do not publish settings.
+
+Validation Performed
+====================
+
+- **Passed:** final `npm run build` (`tsc -b` + Vite production build). Existing large-chunk advisory remains; no type or build errors. No lint/ESLint was run, as required by repository instructions.
+- **Passed:** `node scripts/check-malawi-phone-router.mjs` — existing settings shell, Africa’s Talking default, staged Twilio selection/back-switch, guidance and no publication.
+- **Passed:** `node scripts/check-sidebar-badges.mjs` — four unread inbox messages despite 141 local notifications, admin/settings counts, collapsed mode, cache decrement/zero behavior, mounted responsive counts, ordinary-admin restriction and absence of full resource-list requests. Real mobile navigation exposure and live SignalR delivery are outside this check; local hub negotiation is intentionally not a live-backend test.
+- **Passed:** `node scripts/check-pending-approvals-reminder.mjs` — requested header alignment/`btn-green`, loading guard, UUID payload, existing queued/configuration feedback panels and mobile button width; all email requests mocked.
+- **Passed:** scoped `git diff --check`, exact inventory/link verification and Markdown parser checks. Companion API focused tests pass; its broader suite has the two independently reproduced baseline reward-range failures recorded in the API notes.
+- **Not run:** live SMS/Verify/email, production configuration/approval mutations, PostgreSQL concurrent retries or deployment. Queued reminders and stored provider state are locally tested with mocks; external delivery remains a deployment check.

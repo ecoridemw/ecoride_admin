@@ -1035,6 +1035,8 @@ export interface AdminShellSummary {
   upcomingCalendar: number;
   totalDrivers: number;
   totalRiders: number;
+  totalAdminUsers?: number | null;
+  totalSystemConfigurations?: number;
   totalTransactions: number;
   totalDriverPayments?: number;
   totalRevenueMwk?: number;

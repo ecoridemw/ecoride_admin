@@ -234,3 +234,15 @@ The SMS row uses locally recorded live Africa’s Talking acceptances for the cu
 ### Page guide runtime
 
 The existing page guide controller now uses React Joyride 3.2.0. Guide cards retain the application's existing buttons, colors, progress, first-visit record and replay action. Seen guides remain seen after the engine change. Nested page/table scrolling reveals partially or fully clipped controls before positioning a step; expanded finance, transaction, disbursement, criticality and external-balance guides cover lower tables and off-screen columns. Vite prebundles Joyride at startup to avoid late dependency discovery; refresh open development tabs after replacing the tour dependency.
+
+### Malawi Phone Number SMS Router
+
+In **System Configs → Authentication**, edit `Sms:MalawiPhoneNumberSmsRouter` using the existing selector, staging and approval panel. Choose **Africa's Talking** (default) or **Twilio**. Only new `+265` phone verification attempts switch; pending codes keep their recorded provider, and ordinary SMS and email are unaffected. The API validates both values and reads the active DB setting per request; missing/inactive settings use Africa’s Talking.
+
+Deploy API `1.00.047-beta` and apply migration `189_MalawiPhoneNumberSmsRouter.sql`. Twilio requires the existing Verify enable flag, service SID, credentials and OTP proof-hash key. See the [routing guide](../ecoride/docs/operations/malawi-phone-verification-router.md) for rollout and pending-code behavior.
+
+### Manual operations reminder and navigation counters
+
+Pending Approvals has a **Send admin email reminder** `btn-green` action beside the tab title. Admin/super-admin users can queue the same outstanding-approvals digest sent automatically at 08:00/12:00, at any time. It uses **Notify Primary Admin Operations**, includes every outstanding approval category, and retains the scheduled email's links and retry behavior. Loading disables repeat clicks. The existing shared feedback panel distinguishes queued work from unavailable email configuration; queued does not mean delivered.
+
+Messages shows the shared unread-inbox count, including immediate cache updates when messages are read. Super Admin shows the total accounts in its directory, including inactive accounts; System Configs shows total persisted rows, including inactive settings. Zero or unavailable counts remain hidden, using the existing sidebar badge treatment. Corporate/fleet portals keep their existing local-notification behavior. API shell counts are aggregate queries; the sidebar does not fetch full account/configuration lists. See [operations delivery](../ecoride/docs/operations/primary-admin-operations-emails.md).

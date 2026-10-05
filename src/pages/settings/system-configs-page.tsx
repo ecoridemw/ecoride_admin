@@ -92,6 +92,12 @@ function validateConfigValue(
   dataType: string,
   value: string,
 ): string | null {
+  if (
+    configKey === 'Sms:MalawiPhoneNumberSmsRouter' &&
+    !["Africa's Talking", 'Twilio'].includes(value)
+  ) {
+    return "Choose Africa's Talking or Twilio for Malawi phone verification.";
+  }
   if (configKey === 'NotifyPrimaryAdminOperations') {
     if (!value.trim()) return null;
     const addresses = value.split(',').map((address) => address.trim());
@@ -169,6 +175,19 @@ function ConfigValueInput({
   value: string;
   onChange: (nextValue: string) => void;
 }) {
+  if (configKey === 'Sms:MalawiPhoneNumberSmsRouter') {
+    return (
+      <DataSelector
+        ariaLabel="Malawi Phone Number SMS Router"
+        value={value}
+        onChange={onChange}
+        options={[
+          { value: "Africa's Talking", label: "Africa's Talking" },
+          { value: 'Twilio', label: 'Twilio' },
+        ]}
+      />
+    );
+  }
   if (configKey === 'NotifyPrimaryAdminOperations') {
     return (
       <InputControl
@@ -485,6 +504,7 @@ export default function SystemConfigsPage() {
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.configs.pricing,
       });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.summary });
       setPendingConfigChanges([]);
       setPendingPricingChanges([]);
       setSendEmailNotification(false);
@@ -1686,6 +1706,7 @@ export default function SystemConfigsPage() {
                   />
                   {selectedCatalogueEntry && (
                     configForm.key === 'DriverPresence:OnlinePresenceType' ||
+                    configForm.key === 'Sms:MalawiPhoneNumberSmsRouter' ||
                     ['Dispatch:FirstRoundMinutes', 'Dispatch:RetryRoundMinutes',
                       'Dispatch:MaxRedispatches', 'Dispatch:AutomaticRedispatchEnabled'].includes(configForm.key)
                   ) && (
