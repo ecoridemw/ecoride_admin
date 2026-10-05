@@ -105,6 +105,19 @@ function formatStatus(value: string | null | undefined): string {
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
+function getCompletionOutcome(ride: AdminLiveRide): string | null {
+  const status = ride.status.toLowerCase();
+  const outcome = ride.completionOutcome?.toLowerCase();
+  if (status === 'completed') return outcome || 'completed';
+  if (
+    outcome === 'ended_early' &&
+    ['awaiting_payment', 'awaiting_additional_payment'].includes(status)
+  ) {
+    return outcome;
+  }
+  return null;
+}
+
 function statusPill(status: string | null | undefined) {
   const value = (status ?? '').toLowerCase();
   if (value === 'completed') return 'badge badge-deep-green';
@@ -259,6 +272,7 @@ function RideDetailsPanel({
       </div>
     );
   const driver = resolvedDriver(ride);
+  const completionOutcome = getCompletionOutcome(ride);
   
   const estimatedAverageSpeedKmh = useMemo(() => {
     const distanceKm = (ride.estimatedDistanceMeters ?? 0) / 1000;
@@ -311,13 +325,13 @@ function RideDetailsPanel({
         />
         <DetailItem
           label="Completion Outcome"
-          value={formatStatus(ride.completionOutcome)}
+          value={formatStatus(completionOutcome)}
         />
       </DetailSection>
 
       <DispatchQueue ride={ride} />
 
-      {(ride.status === 'completed' || ride.completionOutcome === 'ended_early') && (
+      {(ride.status === 'completed' || completionOutcome === 'ended_early') && (
         <RideAuditTimeline rideId={ride.id} onAdminSelected={setAdminId} showRatings />
       )}
 
@@ -1309,6 +1323,7 @@ export default function RidesActivityPage() {
 
                   const ride = item.ride;
                   const driver = resolvedDriver(ride);
+                  const completionOutcome = getCompletionOutcome(ride);
                   const canCompleteRide =
                     canCompleteRides &&
                     Boolean(ride.driverId) &&
@@ -1319,12 +1334,12 @@ export default function RidesActivityPage() {
                       'driver_arrived',
                     ].includes(ride.status.toLowerCase());
                   const displayedStatus =
-                    ride.completionOutcome === 'ended_early'
+                    completionOutcome === 'ended_early'
                       ? 'Ended Early'
                       : formatStatus(ride.status);
                   const rideTerminatedAt =
                     ride.status == 'completed' ||
-                    ride.completionOutcome == 'ended_early'
+                    completionOutcome == 'ended_early'
                       ? ride.dropoffTime
                       : ride.cancelledAt;
                   const ridePickupAt =
@@ -1335,12 +1350,12 @@ export default function RidesActivityPage() {
                       'driver_arrived',
                       'completed',
                     ].includes(ride.status.toLowerCase())
-                    || ride.completionOutcome == 'ended_early'
+                    || completionOutcome == 'ended_early'
                       ? ride.pickupTime
                       : '-';
                   const actualEtaMinutes =
                     ride.status == 'completed' ||
-                    ride.completionOutcome == 'ended_early'
+                    completionOutcome == 'ended_early'
                       ? formatDuration(ride.actualDurationSeconds)
                       : formatDuration(ride.etaMinutes);
 

@@ -2041,7 +2041,7 @@ export type AdminLiveRide = {
   lastAssignedDriverName: string | null;
   dispatchOffers: AdminRideDispatchOffer[];
   status: LiveRideStatus | string;
-  completionOutcome: 'completed' | 'ended_early' | string;
+  completionOutcome: 'completed' | 'ended_early' | string | null;
   rideType: string;
   driverSelectionMode: string;
   pickupLabel: string;
