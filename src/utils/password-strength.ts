@@ -10,7 +10,9 @@ export interface PasswordStrengthResult {
  * Calculate password strength score (0-3)
  * Based on length, character variety, and complexity
  */
-export function calculatePasswordStrength(password: string): number {
+export function calculatePasswordStrength(
+  password: string,
+): number {
   const p = password.trim();
   if (!p) return 0;
 

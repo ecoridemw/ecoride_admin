@@ -1,7 +1,11 @@
 import { AdminSidePanel } from './admin-side-panel';
 import { useId } from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   getAdminCorporateDriverAssignments,
   getAdminCorporateDriverCandidates,
@@ -15,7 +19,11 @@ import type {
   UpdateCorporateDriverAssignmentInput,
 } from '../types';
 import { formatDate } from '../utils/formatters';
-import { CheckboxField, TextAreaField, TextInputField } from './form-controls';
+import {
+  CheckboxField,
+  TextAreaField,
+  TextInputField,
+} from './form-controls';
 import { DataSelector } from './data-selector';
 import {
   DataCard,
@@ -46,9 +54,10 @@ const accessStatusOptions = [
   { value: 'disabled', label: 'Disabled' },
 ];
 
-type AssignmentDraft = UpdateCorporateDriverAssignmentInput & {
-  driver: CorporatePreferredDriver;
-};
+type AssignmentDraft =
+  UpdateCorporateDriverAssignmentInput & {
+    driver: CorporatePreferredDriver;
+  };
 type AccessDraft = UpdateCorporateDriverAccessInput & {
   driver: CorporatePreferredDriver;
 };
@@ -61,20 +70,33 @@ export function CorporateDriverAssignmentsCard({
   const panelTitleId = useId();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
-  const [selectedDriverIds, setSelectedDriverIds] = useState<string[]>([]);
+  const [selectedDriverIds, setSelectedDriverIds] =
+    useState<string[]>([]);
   const [assignmentDraft, setAssignmentDraft] =
     useState<AssignmentDraft | null>(null);
-  const [accessDraft, setAccessDraft] = useState<AccessDraft | null>(null);
+  const [accessDraft, setAccessDraft] =
+    useState<AccessDraft | null>(null);
 
   const assignments = useQuery({
-    queryKey: ['adminCorporateDriverAssignments', companyId],
-    queryFn: () => getAdminCorporateDriverAssignments(companyId),
+    queryKey: [
+      'adminCorporateDriverAssignments',
+      companyId,
+    ],
+    queryFn: () =>
+      getAdminCorporateDriverAssignments(companyId),
     enabled: Boolean(companyId),
   });
   const candidates = useQuery({
-    queryKey: ['adminCorporateDriverCandidates', companyId, search],
+    queryKey: [
+      'adminCorporateDriverCandidates',
+      companyId,
+      search,
+    ],
     queryFn: () =>
-      getAdminCorporateDriverCandidates(companyId, search || undefined),
+      getAdminCorporateDriverCandidates(
+        companyId,
+        search || undefined,
+      ),
     enabled: Boolean(companyId),
   });
 
@@ -82,17 +104,25 @@ export function CorporateDriverAssignmentsCard({
     if (!assignments.data) return;
     setSelectedDriverIds(
       assignments.data
-        .filter((driver) => driver.assignmentStatus === 'active')
+        .filter(
+          (driver) => driver.assignmentStatus === 'active',
+        )
         .map((driver) => driver.driverId),
     );
   }, [assignments.data]);
 
   const invalidate = () => {
     void queryClient.invalidateQueries({
-      queryKey: ['adminCorporateDriverAssignments', companyId],
+      queryKey: [
+        'adminCorporateDriverAssignments',
+        companyId,
+      ],
     });
     void queryClient.invalidateQueries({
-      queryKey: ['adminCorporateDriverCandidates', companyId],
+      queryKey: [
+        'adminCorporateDriverCandidates',
+        companyId,
+      ],
     });
     void queryClient.invalidateQueries({
       queryKey: ['corporateAllocatedDrivers'],
@@ -101,18 +131,26 @@ export function CorporateDriverAssignmentsCard({
 
   const allocationMutation = useMutation({
     mutationFn: () =>
-      replaceAdminCorporateAllocatedDrivers(companyId, selectedDriverIds),
+      replaceAdminCorporateAllocatedDrivers(
+        companyId,
+        selectedDriverIds,
+      ),
     onSuccess: invalidate,
   });
   const assignmentMutation = useMutation({
     mutationFn: (draft: AssignmentDraft) =>
-      updateAdminCorporateDriverAssignment(companyId, draft.driver.driverId, {
-        assignmentStatus: draft.assignmentStatus,
-        priorityStatus: draft.priorityStatus,
-        statusReason: draft.statusReason || undefined,
-        nextAction: draft.nextAction || undefined,
-        complianceExpiresAt: draft.complianceExpiresAt || undefined,
-      }),
+      updateAdminCorporateDriverAssignment(
+        companyId,
+        draft.driver.driverId,
+        {
+          assignmentStatus: draft.assignmentStatus,
+          priorityStatus: draft.priorityStatus,
+          statusReason: draft.statusReason || undefined,
+          nextAction: draft.nextAction || undefined,
+          complianceExpiresAt:
+            draft.complianceExpiresAt || undefined,
+        },
+      ),
     onSuccess: () => {
       setAssignmentDraft(null);
       invalidate();
@@ -120,12 +158,17 @@ export function CorporateDriverAssignmentsCard({
   });
   const accessMutation = useMutation({
     mutationFn: (draft: AccessDraft) =>
-      updateAdminCorporateDriverAccess(draft.driver.driverId, {
-        status: draft.status,
-        restrictionCode: draft.restrictionCode || undefined,
-        restrictionMessage: draft.restrictionMessage || undefined,
-        nextAction: draft.nextAction || undefined,
-      }),
+      updateAdminCorporateDriverAccess(
+        draft.driver.driverId,
+        {
+          status: draft.status,
+          restrictionCode:
+            draft.restrictionCode || undefined,
+          restrictionMessage:
+            draft.restrictionMessage || undefined,
+          nextAction: draft.nextAction || undefined,
+        },
+      ),
     onSuccess: () => {
       setAccessDraft(null);
       invalidate();
@@ -146,11 +189,15 @@ export function CorporateDriverAssignmentsCard({
   return (
     <DataCard>
       <div>
-        <h2 className="text-sm font-semibold">Corporate driver assignments</h2>
+        <h2 className="text-sm font-semibold">
+          Corporate driver assignments
+        </h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Active company drivers receive eligible company requests first. If
-          none are available, dispatch can use another enrolled corporate
-          driver; completing that trip adds a standard assignment here.
+          Active company drivers receive eligible company
+          requests first. If none are available, dispatch
+          can use another enrolled corporate driver;
+          completing that trip adds a standard assignment
+          here.
         </p>
       </div>
 
@@ -170,7 +217,8 @@ export function CorporateDriverAssignmentsCard({
         </p>
       ) : (assignments.data?.length ?? 0) === 0 ? (
         <p className="rounded-md border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
-          No drivers have served or been assigned to this company yet.
+          No drivers have served or been assigned to this
+          company yet.
         </p>
       ) : (
         <TableSurface id="table-corporate-driver-assignments">
@@ -178,40 +226,63 @@ export function CorporateDriverAssignmentsCard({
             <StandardTableHead>
               <tr>
                 <StandardHeadCell>Driver</StandardHeadCell>
-                <StandardHeadCell>Assignment</StandardHeadCell>
-                <StandardHeadCell>Partner priority</StandardHeadCell>
-                <StandardHeadCell>Corporate access</StandardHeadCell>
+                <StandardHeadCell>
+                  Assignment
+                </StandardHeadCell>
+                <StandardHeadCell>
+                  Partner priority
+                </StandardHeadCell>
+                <StandardHeadCell>
+                  Corporate access
+                </StandardHeadCell>
                 <StandardHeadCell>Started</StandardHeadCell>
-                <StandardHeadCell>Reason / next action</StandardHeadCell>
+                <StandardHeadCell>
+                  Reason / next action
+                </StandardHeadCell>
                 <StandardHeadCell>Actions</StandardHeadCell>
               </tr>
             </StandardTableHead>
             <tbody className="divide-y divide-border">
               {assignments.data?.map((driver) => (
-                <tr key={driver.driverId} className="hover:bg-muted/40">
+                <tr
+                  key={driver.driverId}
+                  className="hover:bg-muted/40"
+                >
                   <td className="px-4 py-2">
-                    <p className="font-semibold">{driver.fullName}</p>
+                    <p className="font-semibold">
+                      {driver.fullName}
+                    </p>
                     <p className="text-xs text-muted-foreground">
                       {driver.rating.toFixed(1)} rating ·{' '}
                       {driver.complianceStatus}
                     </p>
                   </td>
                   <td className="px-4 py-2">
-                    <StatusPill status={driver.assignmentStatus} />
+                    <StatusPill
+                      status={driver.assignmentStatus}
+                    />
                   </td>
                   <td className="px-4 py-2">
-                    <StatusPill status={driver.priorityStatus} />
+                    <StatusPill
+                      status={driver.priorityStatus}
+                    />
                   </td>
                   <td className="px-4 py-2">
-                    <StatusPill status={driver.corporateAccessStatus} />
+                    <StatusPill
+                      status={driver.corporateAccessStatus}
+                    />
                   </td>
                   <td
                     data-sort-type="date"
-                    data-sort-value={driver.assignmentStartedAt ?? ''}
+                    data-sort-value={
+                      driver.assignmentStartedAt ?? ''
+                    }
                     className="px-4 py-2 text-xs font-mono"
                   >
                     {driver.assignmentStartedAt
-                      ? formatDate(driver.assignmentStartedAt)
+                      ? formatDate(
+                          driver.assignmentStartedAt,
+                        )
                       : '—'}
                   </td>
                   <td className="max-w-[260px] px-4 py-2 text-xs">
@@ -230,11 +301,16 @@ export function CorporateDriverAssignmentsCard({
                         onClick={() =>
                           setAssignmentDraft({
                             driver,
-                            assignmentStatus: driver.assignmentStatus,
-                            priorityStatus: driver.priorityStatus,
-                            statusReason: driver.statusReason ?? '',
-                            nextAction: driver.nextAction ?? '',
-                            complianceExpiresAt: driver.complianceExpiresAt,
+                            assignmentStatus:
+                              driver.assignmentStatus,
+                            priorityStatus:
+                              driver.priorityStatus,
+                            statusReason:
+                              driver.statusReason ?? '',
+                            nextAction:
+                              driver.nextAction ?? '',
+                            complianceExpiresAt:
+                              driver.complianceExpiresAt,
                           })
                         }
                       >
@@ -246,12 +322,17 @@ export function CorporateDriverAssignmentsCard({
                         onClick={() =>
                           setAccessDraft({
                             driver,
-                            status: driver.corporateAccessStatus,
+                            status:
+                              driver.corporateAccessStatus,
                             restrictionCode:
-                              driver.corporateAccessRestrictionCode ?? '',
+                              driver.corporateAccessRestrictionCode ??
+                              '',
                             restrictionMessage:
-                              driver.corporateAccessRestrictionMessage ?? '',
-                            nextAction: driver.corporateAccessNextAction ?? '',
+                              driver.corporateAccessRestrictionMessage ??
+                              '',
+                            nextAction:
+                              driver.corporateAccessNextAction ??
+                              '',
                           })
                         }
                       >
@@ -272,8 +353,9 @@ export function CorporateDriverAssignmentsCard({
             Set the active company-first pool
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
-            Removing a selected driver ends that partner assignment. The
-            ordinary ride account remains unchanged.
+            Removing a selected driver ends that partner
+            assignment. The ordinary ride account remains
+            unchanged.
           </p>
         </div>
         <TextInputField
@@ -294,18 +376,30 @@ export function CorporateDriverAssignmentsCard({
               className="justify-between rounded p-2 hover:bg-muted"
               label={
                 <span>
-                  <span className="font-semibold">{driver.fullName}</span>
+                  <span className="font-semibold">
+                    {driver.fullName}
+                  </span>
                   <span className="ml-2 text-muted-foreground">
-                    {driver.rating.toFixed(1)} · {driver.complianceStatus}
+                    {driver.rating.toFixed(1)} ·{' '}
+                    {driver.complianceStatus}
                   </span>
                 </span>
               }
-              checked={selectedDriverIds.includes(driver.driverId)}
+              checked={selectedDriverIds.includes(
+                driver.driverId,
+              )}
               onChange={(checked) =>
                 setSelectedDriverIds((current) =>
                   checked
-                    ? [...new Set([...current, driver.driverId])]
-                    : current.filter((id) => id !== driver.driverId),
+                    ? [
+                        ...new Set([
+                          ...current,
+                          driver.driverId,
+                        ]),
+                      ]
+                    : current.filter(
+                        (id) => id !== driver.driverId,
+                      ),
                 )
               }
             />
@@ -313,7 +407,8 @@ export function CorporateDriverAssignmentsCard({
         </div>
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
-            {selectedDriverIds.length} active company drivers
+            {selectedDriverIds.length} active company
+            drivers
           </p>
           <button
             type="button"
@@ -336,11 +431,15 @@ export function CorporateDriverAssignmentsCard({
         >
           <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full">
             <div>
-              <h3 id={panelTitleId + '-1'} className="text-lg font-semibold">
+              <h3
+                id={panelTitleId + '-1'}
+                className="text-lg font-semibold"
+              >
                 {assignmentDraft.driver.fullName}
               </h3>
               <p className="text-sm text-muted-foreground">
-                Update only the selected company assignment and priority.
+                Update only the selected company assignment
+                and priority.
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -381,7 +480,9 @@ export function CorporateDriverAssignmentsCard({
                 value={assignmentDraft.statusReason ?? ''}
                 onChange={(value) =>
                   setAssignmentDraft((current) =>
-                    current ? { ...current, statusReason: value } : current,
+                    current
+                      ? { ...current, statusReason: value }
+                      : current,
                   )
                 }
                 rows={3}
@@ -391,7 +492,9 @@ export function CorporateDriverAssignmentsCard({
                 value={assignmentDraft.nextAction ?? ''}
                 onChange={(value) =>
                   setAssignmentDraft((current) =>
-                    current ? { ...current, nextAction: value } : current,
+                    current
+                      ? { ...current, nextAction: value }
+                      : current,
                   )
                 }
                 rows={3}
@@ -409,9 +512,13 @@ export function CorporateDriverAssignmentsCard({
                 type="button"
                 className="btn-primary"
                 disabled={assignmentMutation.isPending}
-                onClick={() => assignmentMutation.mutate(assignmentDraft)}
+                onClick={() =>
+                  assignmentMutation.mutate(assignmentDraft)
+                }
               >
-                {assignmentMutation.isPending ? 'Saving...' : 'Save assignment'}
+                {assignmentMutation.isPending
+                  ? 'Saving...'
+                  : 'Save assignment'}
               </button>
             </div>
           </div>
@@ -426,12 +533,16 @@ export function CorporateDriverAssignmentsCard({
         >
           <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full">
             <div>
-              <h3 id={panelTitleId + '-2'} className="text-lg font-semibold">
-                Corporate access · {accessDraft.driver.fullName}
+              <h3
+                id={panelTitleId + '-2'}
+                className="text-lg font-semibold"
+              >
+                Corporate access ·{' '}
+                {accessDraft.driver.fullName}
               </h3>
               <p className="text-sm text-muted-foreground">
-                This applies across corporate partners only. Ordinary ride
-                eligibility is unchanged.
+                This applies across corporate partners only.
+                Ordinary ride eligibility is unchanged.
               </p>
             </div>
             <DataSelector
@@ -441,7 +552,11 @@ export function CorporateDriverAssignmentsCard({
               onChange={(value) =>
                 setAccessDraft((current) =>
                   current
-                    ? { ...current, status: value as AccessDraft['status'] }
+                    ? {
+                        ...current,
+                        status:
+                          value as AccessDraft['status'],
+                      }
                     : current,
                 )
               }
@@ -454,18 +569,26 @@ export function CorporateDriverAssignmentsCard({
                   onChange={(value) =>
                     setAccessDraft((current) =>
                       current
-                        ? { ...current, restrictionCode: value }
+                        ? {
+                            ...current,
+                            restrictionCode: value,
+                          }
                         : current,
                     )
                   }
                 />
                 <TextAreaField
                   label="Driver-facing message"
-                  value={accessDraft.restrictionMessage ?? ''}
+                  value={
+                    accessDraft.restrictionMessage ?? ''
+                  }
                   onChange={(value) =>
                     setAccessDraft((current) =>
                       current
-                        ? { ...current, restrictionMessage: value }
+                        ? {
+                            ...current,
+                            restrictionMessage: value,
+                          }
                         : current,
                     )
                   }
@@ -476,7 +599,9 @@ export function CorporateDriverAssignmentsCard({
                   value={accessDraft.nextAction ?? ''}
                   onChange={(value) =>
                     setAccessDraft((current) =>
-                      current ? { ...current, nextAction: value } : current,
+                      current
+                        ? { ...current, nextAction: value }
+                        : current,
                     )
                   }
                   rows={3}
@@ -496,9 +621,13 @@ export function CorporateDriverAssignmentsCard({
                 type="button"
                 className="btn-primary"
                 disabled={accessMutation.isPending}
-                onClick={() => accessMutation.mutate(accessDraft)}
+                onClick={() =>
+                  accessMutation.mutate(accessDraft)
+                }
               >
-                {accessMutation.isPending ? 'Saving...' : 'Save access'}
+                {accessMutation.isPending
+                  ? 'Saving...'
+                  : 'Save access'}
               </button>
             </div>
           </div>

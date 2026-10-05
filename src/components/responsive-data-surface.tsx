@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 
-function joinClasses(...classes: Array<string | false | null | undefined>) {
+function joinClasses(
+  ...classes: Array<string | false | null | undefined>
+) {
   return classes.filter(Boolean).join(' ');
 }
 
@@ -36,7 +38,12 @@ export function ResponsiveDataSurface({
       >
         {mobile}
       </div>
-      <div className={joinClasses('hidden sm:block', desktopClassName)}>
+      <div
+        className={joinClasses(
+          'hidden sm:block',
+          desktopClassName,
+        )}
+      >
         {desktop}
       </div>
     </div>

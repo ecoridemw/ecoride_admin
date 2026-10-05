@@ -14,9 +14,16 @@ type ApiError = {
   message?: string;
 };
 
-function getErrorMessage(error: unknown, fallback: string): string {
+function getErrorMessage(
+  error: unknown,
+  fallback: string,
+): string {
   const apiError = error as ApiError;
-  return apiError.response?.data?.error ?? apiError.message ?? fallback;
+  return (
+    apiError.response?.data?.error ??
+    apiError.message ??
+    fallback
+  );
 }
 
 export function RideDeletionDialog({
@@ -43,14 +50,19 @@ export function RideDeletionDialog({
     },
     onError: (mutationError) => {
       setError(
-        getErrorMessage(mutationError, 'Could not send the verification code.'),
+        getErrorMessage(
+          mutationError,
+          'Could not send the verification code.',
+        ),
       );
     },
   });
 
   const deleteRide = useMutation({
-    mutationFn: () => deleteAdminRide(ride.id, otpDigits.join('')),
-    onSuccess: (response) => onDeleted(response.driverReleasedFromOnTrip),
+    mutationFn: () =>
+      deleteAdminRide(ride.id, otpDigits.join('')),
+    onSuccess: (response) =>
+      onDeleted(response.driverReleasedFromOnTrip),
     onError: (mutationError) => {
       setError(
         getErrorMessage(
@@ -61,7 +73,8 @@ export function RideDeletionDialog({
     },
   });
 
-  const isBusy = requestOtp.isPending || deleteRide.isPending;
+  const isBusy =
+    requestOtp.isPending || deleteRide.isPending;
   const otpCode = otpDigits.join('');
 
   return (
@@ -74,7 +87,9 @@ export function RideDeletionDialog({
       <div className="p-6">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/40">
-            <DeleteForeverOutlinedIcon sx={{ fontSize: 22 }} />
+            <DeleteForeverOutlinedIcon
+              sx={{ fontSize: 22 }}
+            />
           </span>
           <div>
             <h2
@@ -84,9 +99,10 @@ export function RideDeletionDialog({
               Permanently delete ride?
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              This removes the ride and all linked operational, payment,
-              corporate, safety, and financial records. A linked driver
-              currently marked On Trip will be returned Online.
+              This removes the ride and all linked
+              operational, payment, corporate, safety, and
+              financial records. A linked driver currently
+              marked On Trip will be returned Online.
             </p>
           </div>
         </div>
@@ -110,7 +126,9 @@ export function RideDeletionDialog({
           <div className="mt-5 space-y-3">
             <p className="text-sm text-muted-foreground">
               Enter the 6-digit code sent to{' '}
-              <span className="font-semibold text-foreground">{emailHint}</span>
+              <span className="font-semibold text-foreground">
+                {emailHint}
+              </span>
               .
             </p>
             <OtpCodeInput
@@ -123,8 +141,8 @@ export function RideDeletionDialog({
           </div>
         ) : (
           <p className="mt-5 text-sm text-muted-foreground">
-            To continue, send a single-use verification code to your super-admin
-            email.
+            To continue, send a single-use verification code
+            to your super-admin email.
           </p>
         )}
 
@@ -165,12 +183,16 @@ export function RideDeletionDialog({
                 disabled={isBusy}
                 onClick={() => requestOtp.mutate()}
               >
-                {requestOtp.isPending ? 'Sending...' : 'Resend code'}
+                {requestOtp.isPending
+                  ? 'Sending...'
+                  : 'Resend code'}
               </button>
               <button
                 type="button"
                 className="btn-danger"
-                disabled={isBusy || otpCode.length !== OTP_LENGTH}
+                disabled={
+                  isBusy || otpCode.length !== OTP_LENGTH
+                }
                 onClick={() => deleteRide.mutate()}
               >
                 {deleteRide.isPending

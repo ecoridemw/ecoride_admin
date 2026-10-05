@@ -4,10 +4,26 @@ import { getPrimaryAdminRole } from '../utils/admin-access';
 
 export const PAGE_TOUR_ROUTE_MANIFEST = [
   { pageId: 'dashboard', canonicalPath: '/', aliases: [] },
-  { pageId: 'account', canonicalPath: '/account', aliases: [] },
-  { pageId: 'messages', canonicalPath: '/messages', aliases: [] },
-  { pageId: 'grant-admin', canonicalPath: '/grant-admin', aliases: [] },
-  { pageId: 'calendar', canonicalPath: '/calendar', aliases: [] },
+  {
+    pageId: 'account',
+    canonicalPath: '/account',
+    aliases: [],
+  },
+  {
+    pageId: 'messages',
+    canonicalPath: '/messages',
+    aliases: [],
+  },
+  {
+    pageId: 'grant-admin',
+    canonicalPath: '/grant-admin',
+    aliases: [],
+  },
+  {
+    pageId: 'calendar',
+    canonicalPath: '/calendar',
+    aliases: [],
+  },
   {
     pageId: 'pending-approvals',
     canonicalPath: '/pending-approvals',
@@ -18,16 +34,36 @@ export const PAGE_TOUR_ROUTE_MANIFEST = [
     canonicalPath: '/drivers',
     aliases: ['/drivers/deactivated'],
   },
-  { pageId: 'driver-register', canonicalPath: '/drivers/new', aliases: [] },
-  { pageId: 'driver-detail', canonicalPath: '/drivers/:id', aliases: [] },
+  {
+    pageId: 'driver-register',
+    canonicalPath: '/drivers/new',
+    aliases: [],
+  },
+  {
+    pageId: 'driver-detail',
+    canonicalPath: '/drivers/:id',
+    aliases: [],
+  },
   {
     pageId: 'driver-live-tracking',
     canonicalPath: '/drivers/:id/live-tracking',
     aliases: [],
   },
-  { pageId: 'riders-directory', canonicalPath: '/riders', aliases: [] },
-  { pageId: 'rides-activity', canonicalPath: '/rides-activity', aliases: [] },
-  { pageId: 'finances', canonicalPath: '/finances', aliases: [] },
+  {
+    pageId: 'riders-directory',
+    canonicalPath: '/riders',
+    aliases: [],
+  },
+  {
+    pageId: 'rides-activity',
+    canonicalPath: '/rides-activity',
+    aliases: [],
+  },
+  {
+    pageId: 'finances',
+    canonicalPath: '/finances',
+    aliases: [],
+  },
   {
     pageId: 'transactions',
     canonicalPath: '/finances/transactions',
@@ -38,31 +74,71 @@ export const PAGE_TOUR_ROUTE_MANIFEST = [
     canonicalPath: '/finances/disbursements',
     aliases: [],
   },
-  { pageId: 'wallet-audit', canonicalPath: '/admin/wallets', aliases: [] },
-  { pageId: 'promotions', canonicalPath: '/promotions', aliases: [] },
-  { pageId: 'referrals', canonicalPath: '/referrals', aliases: [] },
+  {
+    pageId: 'wallet-audit',
+    canonicalPath: '/admin/wallets',
+    aliases: [],
+  },
+  {
+    pageId: 'promotions',
+    canonicalPath: '/promotions',
+    aliases: [],
+  },
+  {
+    pageId: 'referrals',
+    canonicalPath: '/referrals',
+    aliases: [],
+  },
   {
     pageId: 'marketing-showcases',
     canonicalPath: '/marketing-showcases',
     aliases: [],
   },
-  { pageId: 'fleets', canonicalPath: '/fleets', aliases: [] },
-  { pageId: 'corporate-program', canonicalPath: '/corporate', aliases: [] },
+  {
+    pageId: 'fleets',
+    canonicalPath: '/fleets',
+    aliases: [],
+  },
+  {
+    pageId: 'corporate-program',
+    canonicalPath: '/corporate',
+    aliases: [],
+  },
   {
     pageId: 'corporate-company-detail',
     canonicalPath: '/corporate/:companyId',
     aliases: [],
   },
-  { pageId: 'criticality', canonicalPath: '/criticality', aliases: [] },
-  { pageId: 'super-admin', canonicalPath: '/super-admin', aliases: [] },
-  { pageId: 'system-configs', canonicalPath: '/system-configs', aliases: [] },
-  { pageId: 'external-balances', canonicalPath: '/external-balances', aliases: [] },
+  {
+    pageId: 'criticality',
+    canonicalPath: '/criticality',
+    aliases: [],
+  },
+  {
+    pageId: 'super-admin',
+    canonicalPath: '/super-admin',
+    aliases: [],
+  },
+  {
+    pageId: 'system-configs',
+    canonicalPath: '/system-configs',
+    aliases: [],
+  },
+  {
+    pageId: 'external-balances',
+    canonicalPath: '/external-balances',
+    aliases: [],
+  },
   {
     pageId: 'company-profile',
     canonicalPath: '/company-detail',
     aliases: ['/company-profile'],
   },
-  { pageId: 'company-rides', canonicalPath: '/company-rides', aliases: [] },
+  {
+    pageId: 'company-rides',
+    canonicalPath: '/company-rides',
+    aliases: [],
+  },
   {
     pageId: 'company-spending',
     canonicalPath: '/company-spending',
@@ -73,20 +149,30 @@ export const PAGE_TOUR_ROUTE_MANIFEST = [
     canonicalPath: '/company-employees',
     aliases: [],
   },
-  { pageId: 'company-drivers', canonicalPath: '/company-drivers', aliases: [] },
+  {
+    pageId: 'company-drivers',
+    canonicalPath: '/company-drivers',
+    aliases: [],
+  },
   {
     pageId: 'company-policies',
     canonicalPath: '/company-policies',
     aliases: ['/company-budgets', '/company-approvals'],
   },
-  { pageId: 'company-billing', canonicalPath: '/company-billing', aliases: [] },
+  {
+    pageId: 'company-billing',
+    canonicalPath: '/company-billing',
+    aliases: [],
+  },
 ] as const;
 
 export type PageTourPageId =
   (typeof PAGE_TOUR_ROUTE_MANIFEST)[number]['pageId'];
 
 export type PageTourTarget =
-  string | { current: HTMLElement | null } | (() => HTMLElement | null);
+  | string
+  | { current: HTMLElement | null }
+  | (() => HTMLElement | null);
 
 export interface PageTourStepDefinition {
   id: string;
@@ -121,7 +207,8 @@ const PAGE_TABS = '[data-tour="page-tabs"]';
 const PAGE_FILTERS = '[data-tour="page-filters"]';
 const PAGE_TABLE = '[data-tour="page-table"]';
 const PAGE_DATA = '[data-tour="page-data"]';
-const PAGE_PRIMARY_ACTION = '[data-tour="page-primary-action"]';
+const PAGE_PRIMARY_ACTION =
+  '[data-tour="page-primary-action"]';
 const PAGE_CONTENT = '[data-tour="page-content"]';
 
 function firstAvailableTarget(
@@ -131,7 +218,12 @@ function firstAvailableTarget(
     if (typeof document === 'undefined') return null;
     for (const selector of selectors) {
       const element = document.querySelector(selector);
-      if (element instanceof HTMLElement && element.getClientRects().length && getComputedStyle(element).visibility !== 'hidden') return element;
+      if (
+        element instanceof HTMLElement &&
+        element.getClientRects().length &&
+        getComputedStyle(element).visibility !== 'hidden'
+      )
+        return element;
     }
     return null;
   };
@@ -145,7 +237,13 @@ function step(
   content: string,
   placement: PageTourStepDefinition['placement'] = 'bottom',
 ): PageTourStepDefinition {
-  return { id: `${pageId}.${id}`, target, title, content, placement };
+  return {
+    id: `${pageId}.${id}`,
+    target,
+    title,
+    content,
+    placement,
+  };
 }
 
 function definition(
@@ -161,7 +259,9 @@ function definition(
   };
 }
 
-function dashboardDefinition(user: User): PageTourDefinition {
+function dashboardDefinition(
+  user: User,
+): PageTourDefinition {
   const role = getPrimaryAdminRole(user);
   if (isCorporatePortal || role === 'corporate_admin') {
     return definition(
@@ -177,21 +277,33 @@ function dashboardDefinition(user: User): PageTourDefinition {
         step(
           'dashboard-corporate',
           'period',
-          firstAvailableTarget(PAGE_PRIMARY_ACTION, PAGE_FILTERS, PAGE_HEADER),
+          firstAvailableTarget(
+            PAGE_PRIMARY_ACTION,
+            PAGE_FILTERS,
+            PAGE_HEADER,
+          ),
           'Reporting period',
           'Change the reporting period here. Corporate pages share the selected period so figures stay comparable.',
         ),
         step(
           'dashboard-corporate',
           'metrics',
-          firstAvailableTarget(PAGE_METRICS, PAGE_DATA, PAGE_CONTENT),
+          firstAvailableTarget(
+            PAGE_METRICS,
+            PAGE_DATA,
+            PAGE_CONTENT,
+          ),
           'Company health at a glance',
           'Review ride volume, spend, credit position, trends, and outstanding operational attention.',
         ),
         step(
           'dashboard-corporate',
           'workspace',
-          firstAvailableTarget(PAGE_TABLE, PAGE_DATA, PAGE_CONTENT),
+          firstAvailableTarget(
+            PAGE_TABLE,
+            PAGE_DATA,
+            PAGE_CONTENT,
+          ),
           'Drill into activity',
           'Use the detailed sections to investigate department use, recent rides, and policy exceptions.',
         ),
@@ -213,14 +325,22 @@ function dashboardDefinition(user: User): PageTourDefinition {
         step(
           'dashboard-fleet',
           'summary',
-          firstAvailableTarget(PAGE_METRICS, PAGE_DATA, PAGE_CONTENT),
+          firstAvailableTarget(
+            PAGE_METRICS,
+            PAGE_DATA,
+            PAGE_CONTENT,
+          ),
           'Fleet status',
           'Use the headline figures to spot driver, vehicle, and ride issues that need attention.',
         ),
         step(
           'dashboard-fleet',
           'activity',
-          firstAvailableTarget(PAGE_TABLE, PAGE_DATA, PAGE_CONTENT),
+          firstAvailableTarget(
+            PAGE_TABLE,
+            PAGE_DATA,
+            PAGE_CONTENT,
+          ),
           'Recent operations',
           'Review the current week, month, pending items, and recent rides from this workspace.',
         ),
@@ -241,7 +361,11 @@ function dashboardDefinition(user: User): PageTourDefinition {
       step(
         'dashboard-operations',
         'metrics',
-        firstAvailableTarget(PAGE_METRICS, PAGE_DATA, PAGE_CONTENT),
+        firstAvailableTarget(
+          PAGE_METRICS,
+          PAGE_DATA,
+          PAGE_CONTENT,
+        ),
         'Operational health',
         'Use the headline cards and time-window controls to compare today with recent performance.',
       ),
@@ -302,7 +426,11 @@ const DEFINITIONS: Record<
     step(
       'account',
       'contact',
-      firstAvailableTarget('#account-contact-value', PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#account-contact-value',
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Verified contact details',
       'Email and phone changes can require OTP verification before they become active.',
     ),
@@ -318,14 +446,22 @@ const DEFINITIONS: Record<
     step(
       'messages',
       'filters',
-      firstAvailableTarget(PAGE_FILTERS, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_FILTERS,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Find the right message',
       'Search and filter by read state, source, or message details to focus the queue.',
     ),
     step(
       'messages',
       'table',
-      firstAvailableTarget('#table-admin-messages', PAGE_TABLE, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-admin-messages',
+        PAGE_TABLE,
+        PAGE_CONTENT,
+      ),
       'Message queue',
       'Open a message for context and mark individual or all unread items as read.',
     ),
@@ -383,7 +519,11 @@ const DEFINITIONS: Record<
     step(
       'calendar',
       'views',
-      firstAvailableTarget(PAGE_TABS, PAGE_FILTERS, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_TABS,
+        PAGE_FILTERS,
+        PAGE_CONTENT,
+      ),
       'Views and filters',
       'Switch calendar views, search loaded events, and filter the queue by status.',
     ),
@@ -453,7 +593,12 @@ const DEFINITIONS: Record<
     step(
       'drivers-directory',
       'filters',
-      firstAvailableTarget(PAGE_TABS, PAGE_FILTERS, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_TABS,
+        PAGE_FILTERS,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Views and filters',
       'Switch lifecycle views and filter by status, corporate eligibility, app version, or access restriction.',
     ),
@@ -480,7 +625,11 @@ const DEFINITIONS: Record<
     step(
       'driver-register',
       'identity',
-      firstAvailableTarget('form .card', 'form', PAGE_CONTENT),
+      firstAvailableTarget(
+        'form .card',
+        'form',
+        PAGE_CONTENT,
+      ),
       'Personal information',
       'Enter verified contact and identity details. Formatting helpers normalise common fields.',
     ),
@@ -550,44 +699,51 @@ const DEFINITIONS: Record<
       'Inspect linked vehicles and their compliance documents before adding or changing records.',
     ),
   ]),
-  'driver-live-tracking': definition('driver-live-tracking', [
-    step(
-      'driver-live-tracking',
-      'welcome',
-      PAGE_HEADER,
-      'Live driver tracking',
-      'Follow the latest privileged location snapshot, connection state, and active-ride context for this driver.',
-    ),
-    step(
-      'driver-live-tracking',
-      'controls',
-      firstAvailableTarget(PAGE_PRIMARY_ACTION, PAGE_HEADER, PAGE_CONTENT),
-      'Tracking controls',
-      'Pause or resume automatic map following, and resync when you need a fresh server snapshot.',
-    ),
-    step(
-      'driver-live-tracking',
-      'map',
-      firstAvailableTarget(
-        '#driver-live-tracking-map',
-        PAGE_DATA,
-        PAGE_CONTENT,
+  'driver-live-tracking': definition(
+    'driver-live-tracking',
+    [
+      step(
+        'driver-live-tracking',
+        'welcome',
+        PAGE_HEADER,
+        'Live driver tracking',
+        'Follow the latest privileged location snapshot, connection state, and active-ride context for this driver.',
       ),
-      'Location and route context',
-      'Use the map and breadcrumbs to understand recent movement without treating an old location as live.',
-    ),
-    step(
-      'driver-live-tracking',
-      'state',
-      firstAvailableTarget(
-        '#driver-live-tracking-state',
-        PAGE_DATA,
-        PAGE_CONTENT,
+      step(
+        'driver-live-tracking',
+        'controls',
+        firstAvailableTarget(
+          PAGE_PRIMARY_ACTION,
+          PAGE_HEADER,
+          PAGE_CONTENT,
+        ),
+        'Tracking controls',
+        'Pause or resume automatic map following, and resync when you need a fresh server snapshot.',
       ),
-      'Operational state',
-      'Review location age, reporting source, driver status, and active-ride context together.',
-    ),
-  ]),
+      step(
+        'driver-live-tracking',
+        'map',
+        firstAvailableTarget(
+          '#driver-live-tracking-map',
+          PAGE_DATA,
+          PAGE_CONTENT,
+        ),
+        'Location and route context',
+        'Use the map and breadcrumbs to understand recent movement without treating an old location as live.',
+      ),
+      step(
+        'driver-live-tracking',
+        'state',
+        firstAvailableTarget(
+          '#driver-live-tracking-state',
+          PAGE_DATA,
+          PAGE_CONTENT,
+        ),
+        'Operational state',
+        'Review location age, reporting source, driver status, and active-ride context together.',
+      ),
+    ],
+  ),
   'riders-directory': definition('riders-directory', [
     step(
       'riders-directory',
@@ -606,14 +762,22 @@ const DEFINITIONS: Record<
     step(
       'riders-directory',
       'filters',
-      firstAvailableTarget(PAGE_FILTERS, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_FILTERS,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Search and sort',
       'Find riders by identity, filter account state, and sort by joining date, activity, or spend.',
     ),
     step(
       'riders-directory',
       'directory',
-      firstAvailableTarget('#table-riders-directory', PAGE_TABLE, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-riders-directory',
+        PAGE_TABLE,
+        PAGE_CONTENT,
+      ),
       'Rider directory',
       'Open a rider for ride history and account context; row actions provide available administrative operations.',
     ),
@@ -636,7 +800,11 @@ const DEFINITIONS: Record<
     step(
       'rides-activity',
       'filters',
-      firstAvailableTarget(PAGE_FILTERS, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_FILTERS,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Filter the monitoring window',
       'Change status, dates, and search terms without creating a different page guide.',
     ),
@@ -660,32 +828,78 @@ const DEFINITIONS: Record<
       'Financial oversight',
       'Track revenue, payouts, fees, and ledger movement across the selected reporting window.',
     ),
-    step('finances', 'period', '#finance-period', 'Choose the reporting period', 'The period controls headline figures, charts and ledger results. Check the dates before comparing totals.'),
+    step(
+      'finances',
+      'period',
+      '#finance-period',
+      'Choose the reporting period',
+      'The period controls headline figures, charts and ledger results. Check the dates before comparing totals.',
+    ),
     step(
       'finances',
       'metrics',
-      firstAvailableTarget(PAGE_METRICS, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_METRICS,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Financial health',
       'Use headline metrics to identify balances, revenue movement, and payout exposure.',
     ),
     step(
       'finances',
       'analysis',
-      firstAvailableTarget('#finance-overview-chart', PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#finance-overview-chart',
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Charts and composition',
       'Compare revenue and disbursements, then review how earnings are composed.',
     ),
-    step('finances', 'category', '#finance-ledger-category', 'Choose the ledger category', 'Switch between ride payments, driver positions and other financial activity. Each category has its own filters.'),
-    step('finances', 'search', '#finance-ledger-filters', 'Find the underlying entries', 'Search recent transactions and filter the selected category before opening a driver ledger.'),
+    step(
+      'finances',
+      'category',
+      '#finance-ledger-category',
+      'Choose the ledger category',
+      'Switch between ride payments, driver positions and other financial activity. Each category has its own filters.',
+    ),
+    step(
+      'finances',
+      'search',
+      '#finance-ledger-filters',
+      'Find the underlying entries',
+      'Search recent transactions and filter the selected category before opening a driver ledger.',
+    ),
     step(
       'finances',
       'ledger',
-      firstAvailableTarget('#table-finance-overview', '#finance-ledger .admin-mobile-data-card', '#finance-ledger'),
+      firstAvailableTarget(
+        '#table-finance-overview',
+        '#finance-ledger .admin-mobile-data-card',
+        '#finance-ledger',
+      ),
       'Ledger drill-down',
       'Open a driver ledger for payout history and the ride transactions behind a position.',
     ),
-    step('finances', 'columns', firstAvailableTarget('#table-finance-overview thead th:last-child', '#finance-ledger .admin-mobile-data-card', '#finance-ledger'), 'Read the full ledger', 'Review amount, status and payment method. Wide tables scroll horizontally; mobile cards show the same record details.'),
-    step('finances', 'pagination', '#finance-ledger-pagination', 'Continue through the ledger', 'Check the result count and move between pages without changing the selected period or filters.'),
+    step(
+      'finances',
+      'columns',
+      firstAvailableTarget(
+        '#table-finance-overview thead th:last-child',
+        '#finance-ledger .admin-mobile-data-card',
+        '#finance-ledger',
+      ),
+      'Read the full ledger',
+      'Review amount, status and payment method. Wide tables scroll horizontally; mobile cards show the same record details.',
+    ),
+    step(
+      'finances',
+      'pagination',
+      '#finance-ledger-pagination',
+      'Continue through the ledger',
+      'Check the result count and move between pages without changing the selected period or filters.',
+    ),
   ]),
   transactions: definition('transactions', [
     step(
@@ -698,19 +912,45 @@ const DEFINITIONS: Record<
     step(
       'transactions',
       'filters',
-      firstAvailableTarget(PAGE_FILTERS, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_FILTERS,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Find a transaction',
       'Search customer or provider references and filter by intent, status, or ordering.',
     ),
     step(
       'transactions',
       'table',
-      firstAvailableTarget('#table-all-transactions', PAGE_TABLE, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-all-transactions',
+        PAGE_TABLE,
+        PAGE_CONTENT,
+      ),
       'Trace fulfilment',
       'Review amount, status, fulfilment, provider reference, and linked criticality case together.',
     ),
-    step('transactions', 'columns', firstAvailableTarget('#table-all-transactions thead th:last-child', '#transactions-workspace'), 'References and fulfilment', 'Follow provider references and linked criticality cases. Scroll across the table to inspect every column before deciding on an action.'),
-    step('transactions', 'pages', firstAvailableTarget('#transactions-pagination', '#transactions-workspace'), 'Review more results', 'Use the page controls beneath the table to inspect the remaining transactions. Sorting and filters apply across the result set.'),
+    step(
+      'transactions',
+      'columns',
+      firstAvailableTarget(
+        '#table-all-transactions thead th:last-child',
+        '#transactions-workspace',
+      ),
+      'References and fulfilment',
+      'Follow provider references and linked criticality cases. Scroll across the table to inspect every column before deciding on an action.',
+    ),
+    step(
+      'transactions',
+      'pages',
+      firstAvailableTarget(
+        '#transactions-pagination',
+        '#transactions-workspace',
+      ),
+      'Review more results',
+      'Use the page controls beneath the table to inspect the remaining transactions. Sorting and filters apply across the result set.',
+    ),
   ]),
   disbursements: definition('disbursements', [
     step(
@@ -723,25 +963,47 @@ const DEFINITIONS: Record<
     step(
       'disbursements',
       'workspace',
-      firstAvailableTarget(PAGE_TABS, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_TABS,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Choose the finance view',
       'Move between driver positions, disbursements, batches, imports, and review queues.',
     ),
     step(
       'disbursements',
       'filters',
-      firstAvailableTarget(PAGE_FILTERS, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_FILTERS,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Scope the ledger',
       'Use the available filters before selecting records or starting a payout operation.',
     ),
     step(
       'disbursements',
       'audit',
-      firstAvailableTarget(PAGE_TABLE, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_TABLE,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Preview before mutation',
       'Review calculated amounts, references, and audit context before any privileged payout action.',
     ),
-    step('disbursements', 'columns', firstAvailableTarget('[data-tour="page-table"] thead th:last-child', PAGE_FILTERS, PAGE_CONTENT), 'Inspect payout details', 'Check statuses and references across the full table. Execution and retry actions remain subject to your existing permissions.'),
+    step(
+      'disbursements',
+      'columns',
+      firstAvailableTarget(
+        '[data-tour="page-table"] thead th:last-child',
+        PAGE_FILTERS,
+        PAGE_CONTENT,
+      ),
+      'Inspect payout details',
+      'Check statuses and references across the full table. Execution and retry actions remain subject to your existing permissions.',
+    ),
   ]),
   'wallet-audit': definition('wallet-audit', [
     step(
@@ -754,7 +1016,11 @@ const DEFINITIONS: Record<
     step(
       'wallet-audit',
       'search',
-      firstAvailableTarget('#wallet-audit-search', PAGE_FILTERS, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#wallet-audit-search',
+        PAGE_FILTERS,
+        PAGE_CONTENT,
+      ),
       'Find a wallet',
       'Search by the supported user or wallet identifiers; avoid relying on display names alone.',
     ),
@@ -794,27 +1060,59 @@ const DEFINITIONS: Record<
     step(
       'promotions',
       'table',
-      firstAvailableTarget('#table-promotions-list', PAGE_TABLE, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-promotions-list',
+        PAGE_TABLE,
+        PAGE_CONTENT,
+      ),
       'Promotion lifecycle',
       'Open row actions to inspect, edit, activate, deactivate, or delete according to your permissions.',
     ),
     step(
       'promotions',
       'create',
-      firstAvailableTarget(PAGE_PRIMARY_ACTION, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_PRIMARY_ACTION,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Author carefully',
       'New promotions can target riders and send notifications. Review audience and activation options before saving.',
     ),
   ]),
   referrals: definition('referrals', [
-    step('referrals', 'welcome', PAGE_HEADER, 'Referral tracking',
-      'Review referral codes, referrers, invited riders and the rewards already credited.'),
-    step('referrals', 'metrics', PAGE_METRICS, 'All-time referral totals',
-      'These totals cover every referral, independently of table filters and pagination.'),
-    step('referrals', 'filters', firstAvailableTarget(PAGE_FILTERS, PAGE_CONTENT), 'Find referrals',
-      'Search names, codes, phones or wallet handles and filter by status and referral date.'),
-    step('referrals', 'table', firstAvailableTarget('#table-referrals-list', PAGE_TABLE, PAGE_CONTENT), 'Audit a referral',
-      'Sort and page through records, then open details to inspect reward amounts and credit timing.'),
+    step(
+      'referrals',
+      'welcome',
+      PAGE_HEADER,
+      'Referral tracking',
+      'Review referral codes, referrers, invited riders and the rewards already credited.',
+    ),
+    step(
+      'referrals',
+      'metrics',
+      PAGE_METRICS,
+      'All-time referral totals',
+      'These totals cover every referral, independently of table filters and pagination.',
+    ),
+    step(
+      'referrals',
+      'filters',
+      firstAvailableTarget(PAGE_FILTERS, PAGE_CONTENT),
+      'Find referrals',
+      'Search names, codes, phones or wallet handles and filter by status and referral date.',
+    ),
+    step(
+      'referrals',
+      'table',
+      firstAvailableTarget(
+        '#table-referrals-list',
+        PAGE_TABLE,
+        PAGE_CONTENT,
+      ),
+      'Audit a referral',
+      'Sort and page through records, then open details to inspect reward amounts and credit timing.',
+    ),
   ]),
   'marketing-showcases': definition('marketing-showcases', [
     step(
@@ -827,7 +1125,11 @@ const DEFINITIONS: Record<
     step(
       'marketing-showcases',
       'filters',
-      firstAvailableTarget(PAGE_FILTERS, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_FILTERS,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Search and segment',
       'Use filters to review showcase status, placement, and audience coverage.',
     ),
@@ -845,7 +1147,11 @@ const DEFINITIONS: Record<
     step(
       'marketing-showcases',
       'editor',
-      firstAvailableTarget(PAGE_PRIMARY_ACTION, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_PRIMARY_ACTION,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Create a showcase',
       'Prepare imagery and audience rules, then review the preview before publishing.',
     ),
@@ -861,7 +1167,11 @@ const DEFINITIONS: Record<
     step(
       'fleets',
       'summary',
-      firstAvailableTarget(PAGE_METRICS, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_METRICS,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Fleet summary',
       'Use the available totals and filters to understand the active fleet population.',
     ),
@@ -880,7 +1190,11 @@ const DEFINITIONS: Record<
     step(
       'fleets',
       'create',
-      firstAvailableTarget(PAGE_PRIMARY_ACTION, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_PRIMARY_ACTION,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Create and assign',
       'Use the fleet editor to capture the organisation before assigning drivers or vehicles.',
     ),
@@ -896,7 +1210,11 @@ const DEFINITIONS: Record<
     step(
       'corporate-program',
       'summary',
-      firstAvailableTarget(PAGE_METRICS, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_METRICS,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Programme health',
       'Review company counts, status, and employee participation before opening a client.',
     ),
@@ -924,50 +1242,53 @@ const DEFINITIONS: Record<
       'Company creation and employee imports affect tenant-scoped access. Review every association before saving.',
     ),
   ]),
-  'corporate-company-detail': definition('corporate-company-detail', [
-    step(
-      'corporate-company-detail',
-      'welcome',
-      PAGE_HEADER,
-      'Corporate account',
-      'This platform-admin view combines company identity, policy, drivers, artwork, billing, and reconciliation.',
-    ),
-    step(
-      'corporate-company-detail',
-      'profile',
-      firstAvailableTarget(
-        '#table-corporate-company-profile',
-        PAGE_DATA,
-        PAGE_CONTENT,
+  'corporate-company-detail': definition(
+    'corporate-company-detail',
+    [
+      step(
+        'corporate-company-detail',
+        'welcome',
+        PAGE_HEADER,
+        'Corporate account',
+        'This platform-admin view combines company identity, policy, drivers, artwork, billing, and reconciliation.',
       ),
-      'Company profile and artwork',
-      'Maintain authoritative client details and the artwork presented in the Rider corporate hub.',
-    ),
-    step(
-      'corporate-company-detail',
-      'billing',
-      firstAvailableTarget(
-        '#table-corporate-invoices',
-        PAGE_TABLE,
-        PAGE_DATA,
-        PAGE_CONTENT,
+      step(
+        'corporate-company-detail',
+        'profile',
+        firstAvailableTarget(
+          '#table-corporate-company-profile',
+          PAGE_DATA,
+          PAGE_CONTENT,
+        ),
+        'Company profile and artwork',
+        'Maintain authoritative client details and the artwork presented in the Rider corporate hub.',
       ),
-      'Billing documents',
-      'Review invoices and digital logbooks for the selected reporting period.',
-    ),
-    step(
-      'corporate-company-detail',
-      'reconciliation',
-      firstAvailableTarget(
-        '#table-corporate-payment-reconciliation',
-        '#table-corporate-travel-policy',
-        PAGE_DATA,
-        PAGE_CONTENT,
+      step(
+        'corporate-company-detail',
+        'billing',
+        firstAvailableTarget(
+          '#table-corporate-invoices',
+          PAGE_TABLE,
+          PAGE_DATA,
+          PAGE_CONTENT,
+        ),
+        'Billing documents',
+        'Review invoices and digital logbooks for the selected reporting period.',
       ),
-      'Policy and reconciliation',
-      'Only cleared payments reduce balances. Review policy and rate changes before saving.',
-    ),
-  ]),
+      step(
+        'corporate-company-detail',
+        'reconciliation',
+        firstAvailableTarget(
+          '#table-corporate-payment-reconciliation',
+          '#table-corporate-travel-policy',
+          PAGE_DATA,
+          PAGE_CONTENT,
+        ),
+        'Policy and reconciliation',
+        'Only cleared payments reduce balances. Review policy and rate changes before saving.',
+      ),
+    ],
+  ),
   criticality: definition('criticality', [
     step(
       'criticality',
@@ -979,12 +1300,28 @@ const DEFINITIONS: Record<
     step(
       'criticality',
       'detectors',
-      firstAvailableTarget(PAGE_PRIMARY_ACTION, PAGE_FILTERS, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_PRIMARY_ACTION,
+        PAGE_FILTERS,
+        PAGE_CONTENT,
+      ),
       'Detect and filter',
       'Run detectors when authorised, then filter cases by severity, status, assignment, or search terms.',
     ),
-    step('criticality', 'status', PAGE_TABS, 'Choose the case stage', 'Move between case stages to distinguish new work, investigations, verification and resolved cases.'),
-    step('criticality', 'filters', '#criticality-filters', 'Narrow the queue', 'Search a case or customer, then choose severity and sort order to prioritise the cases that need attention.'),
+    step(
+      'criticality',
+      'status',
+      PAGE_TABS,
+      'Choose the case stage',
+      'Move between case stages to distinguish new work, investigations, verification and resolved cases.',
+    ),
+    step(
+      'criticality',
+      'filters',
+      '#criticality-filters',
+      'Narrow the queue',
+      'Search a case or customer, then choose severity and sort order to prioritise the cases that need attention.',
+    ),
     step(
       'criticality',
       'cases',
@@ -999,7 +1336,11 @@ const DEFINITIONS: Record<
     step(
       'criticality',
       'audit',
-      firstAvailableTarget('#table-criticality-cases thead th:last-child', '#table-criticality-cases', PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-criticality-cases thead th:last-child',
+        '#table-criticality-cases',
+        PAGE_CONTENT,
+      ),
       'Preserve the audit trail',
       'Record decisions and outcomes in the case timeline rather than resolving issues outside the workflow.',
     ),
@@ -1022,7 +1363,11 @@ const DEFINITIONS: Record<
     step(
       'super-admin',
       'filters',
-      firstAvailableTarget(PAGE_FILTERS, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_FILTERS,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Find an administrator',
       'Search and filter by role before opening a record.',
     ),
@@ -1039,11 +1384,47 @@ const DEFINITIONS: Record<
     ),
   ]),
   'external-balances': definition('external-balances', [
-    step('external-balances', 'welcome', PAGE_HEADER, 'External balances', 'Check provider balances, allowances and monitored usage in one place.'),
-    step('external-balances', 'refresh', firstAvailableTarget(PAGE_PRIMARY_ACTION, PAGE_HEADER), 'Refresh provider data', 'Refresh the balances when you need a new provider check. Each resource shows its checked time and availability.'),
-    step('external-balances', 'metrics', PAGE_METRICS, 'Provider summary', 'Read the email allowance, prepaid SMS balance and Google services reporting usage.'),
-    step('external-balances', 'resources', firstAvailableTarget(PAGE_TABLE, PAGE_DATA), 'Compare periods and scope', 'Read usage alongside its period and quota scope. SMS usage covers this month; remaining messages and days are estimates at MWK 25/message beside the actual wallet balance.'),
-    step('external-balances', 'status', firstAvailableTarget('[data-tour="page-table"] thead th:last-child', PAGE_TABLE), 'Check freshness', 'Use each row’s status and checked time before relying on a balance or allowance.'),
+    step(
+      'external-balances',
+      'welcome',
+      PAGE_HEADER,
+      'External balances',
+      'Check provider balances, allowances and monitored usage in one place.',
+    ),
+    step(
+      'external-balances',
+      'refresh',
+      firstAvailableTarget(
+        PAGE_PRIMARY_ACTION,
+        PAGE_HEADER,
+      ),
+      'Refresh provider data',
+      'Refresh the balances when you need a new provider check. Each resource shows its checked time and availability.',
+    ),
+    step(
+      'external-balances',
+      'metrics',
+      PAGE_METRICS,
+      'Provider summary',
+      'Read the email allowance, prepaid SMS balance and Google services reporting usage.',
+    ),
+    step(
+      'external-balances',
+      'resources',
+      firstAvailableTarget(PAGE_TABLE, PAGE_DATA),
+      'Compare periods and scope',
+      'Read usage alongside its period and quota scope. SMS usage covers this month; remaining messages and days are estimates at MWK 25/message beside the actual wallet balance.',
+    ),
+    step(
+      'external-balances',
+      'status',
+      firstAvailableTarget(
+        '[data-tour="page-table"] thead th:last-child',
+        PAGE_TABLE,
+      ),
+      'Check freshness',
+      'Use each row’s status and checked time before relying on a balance or allowance.',
+    ),
   ]),
   'system-configs': definition('system-configs', [
     step(
@@ -1138,14 +1519,22 @@ const DEFINITIONS: Record<
     step(
       'company-rides',
       'period',
-      firstAvailableTarget(PAGE_PRIMARY_ACTION, PAGE_FILTERS, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_PRIMARY_ACTION,
+        PAGE_FILTERS,
+        PAGE_CONTENT,
+      ),
       'Period and policy context',
       'Change the reporting window and use policy guidance when reviewing unusual activity.',
     ),
     step(
       'company-rides',
       'summary',
-      firstAvailableTarget(PAGE_METRICS, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_METRICS,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Ride summary',
       'Compare total, completed, active, cancelled, and spend figures before drilling down.',
     ),
@@ -1172,14 +1561,22 @@ const DEFINITIONS: Record<
     step(
       'company-spending',
       'period',
-      firstAvailableTarget(PAGE_PRIMARY_ACTION, PAGE_FILTERS, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_PRIMARY_ACTION,
+        PAGE_FILTERS,
+        PAGE_CONTENT,
+      ),
       'Reporting window',
       'Use the shared period controls so spending comparisons match other corporate pages.',
     ),
     step(
       'company-spending',
       'comparison',
-      firstAvailableTarget(PAGE_METRICS, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_METRICS,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Spend comparison',
       'Review changes and select a department to inspect its detail.',
     ),
@@ -1206,7 +1603,11 @@ const DEFINITIONS: Record<
     step(
       'company-employees',
       'actions',
-      firstAvailableTarget(PAGE_PRIMARY_ACTION, PAGE_FILTERS, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_PRIMARY_ACTION,
+        PAGE_FILTERS,
+        PAGE_CONTENT,
+      ),
       'Add or import employees',
       'Use manual editing for individual records and the roster import for controlled bulk changes.',
     ),
@@ -1290,7 +1691,11 @@ const DEFINITIONS: Record<
     step(
       'company-policies',
       'budgets',
-      firstAvailableTarget('#table-corporate-budgets', PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-corporate-budgets',
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Budgets and approvals',
       'Define warning or hard-stop limits, then review pending exceptions before deciding.',
     ),
@@ -1306,7 +1711,11 @@ const DEFINITIONS: Record<
     step(
       'company-billing',
       'period',
-      firstAvailableTarget(PAGE_PRIMARY_ACTION, PAGE_FILTERS, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_PRIMARY_ACTION,
+        PAGE_FILTERS,
+        PAGE_CONTENT,
+      ),
       'Shared reporting period',
       'Change the period to align finance documents with corporate ride and spending reports.',
     ),
@@ -1335,7 +1744,9 @@ const DEFINITIONS: Record<
 function matchesDynamicPath(
   pathname: string,
   pattern:
-    '/drivers/:id' | '/drivers/:id/live-tracking' | '/corporate/:companyId',
+    | '/drivers/:id'
+    | '/drivers/:id/live-tracking'
+    | '/corporate/:companyId',
 ): boolean {
   if (pattern === '/drivers/:id/live-tracking') {
     const prefix = '/drivers/';
@@ -1348,10 +1759,15 @@ function matchesDynamicPath(
       segments[1] === 'live-tracking'
     );
   }
-  const prefix = pattern === '/drivers/:id' ? '/drivers/' : '/corporate/';
+  const prefix =
+    pattern === '/drivers/:id'
+      ? '/drivers/'
+      : '/corporate/';
   const suffix = pathname.slice(prefix.length);
   return (
-    pathname.startsWith(prefix) && suffix.length > 0 && !suffix.includes('/')
+    pathname.startsWith(prefix) &&
+    suffix.length > 0 &&
+    !suffix.includes('/')
   );
 }
 
@@ -1360,10 +1776,16 @@ export function resolvePageTour(
   user: User,
 ): PageTourDefinition | null {
   if (pathname === '/') return dashboardDefinition(user);
-  if (pathname === '/drivers/new') return DEFINITIONS['driver-register'];
+  if (pathname === '/drivers/new')
+    return DEFINITIONS['driver-register'];
   if (pathname === '/drivers/deactivated')
     return DEFINITIONS['drivers-directory'];
-  if (matchesDynamicPath(pathname, '/drivers/:id/live-tracking'))
+  if (
+    matchesDynamicPath(
+      pathname,
+      '/drivers/:id/live-tracking',
+    )
+  )
     return DEFINITIONS['driver-live-tracking'];
   if (matchesDynamicPath(pathname, '/drivers/:id'))
     return DEFINITIONS['driver-detail'];
@@ -1371,10 +1793,16 @@ export function resolvePageTour(
     return DEFINITIONS['corporate-company-detail'];
 
   for (const route of PAGE_TOUR_ROUTE_MANIFEST) {
-    if (route.pageId === 'dashboard' || route.canonicalPath.includes(':'))
+    if (
+      route.pageId === 'dashboard' ||
+      route.canonicalPath.includes(':')
+    )
       continue;
     const aliases: readonly string[] = route.aliases;
-    if (pathname === route.canonicalPath || aliases.includes(pathname)) {
+    if (
+      pathname === route.canonicalPath ||
+      aliases.includes(pathname)
+    ) {
       return DEFINITIONS[route.pageId];
     }
   }

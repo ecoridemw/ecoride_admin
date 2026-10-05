@@ -5,7 +5,10 @@ import {
 } from '../../components/admin-period-selector';
 import type { StandardTableSort } from '../../components/data-page-primitives';
 import { InputControl } from '../../components/form-controls';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useQuery,
+} from '@tanstack/react-query';
 import { useDeferredValue, useMemo, useState } from 'react';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import ClearOutlinedIcon from '@mui/icons-material/ClearOutlined';
@@ -36,7 +39,10 @@ import { useAuth } from '../../context/auth-context';
 import type { AdminWalletSearchItem } from '../../types';
 import { hasAnyAdminTier } from '../../utils/admin-access';
 import { adminQueryKeys } from '../../utils/admin-query';
-import { formatDate, formatMoney } from '../../utils/formatters';
+import {
+  formatDate,
+  formatMoney,
+} from '../../utils/formatters';
 import { EcorideSearchIcon } from '@/icons-barrel';
 
 type SortOptionValue =
@@ -53,7 +59,10 @@ type SortOptionValue =
   | 'reserved_desc'
   | 'reserved_asc';
 
-const walletSortOptions: Array<{ value: SortOptionValue; label: string }> = [
+const walletSortOptions: Array<{
+  value: SortOptionValue;
+  label: string;
+}> = [
   { value: 'activity_desc', label: 'Newest Activity' },
   { value: 'activity_asc', label: 'Oldest Activity' },
   { value: 'handle_asc', label: 'Wallet Handle (A-Z)' },
@@ -70,18 +79,22 @@ const walletSortOptions: Array<{ value: SortOptionValue; label: string }> = [
 
 export default function AdminWalletAuditPage() {
   const { user } = useAuth();
-  const canAuditWallets = hasAnyAdminTier(user, ['admin', 'super_admin']);
-  const [allocationOpen, setAllocationOpen] = useState(false);
+  const canAuditWallets = hasAnyAdminTier(user, [
+    'admin',
+    'super_admin',
+  ]);
+  const [allocationOpen, setAllocationOpen] =
+    useState(false);
   const [allocationWallet, setAllocationWallet] =
     useState<AdminWalletSearchItem | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const deferredSearch = useDeferredValue(searchInput);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [sortBy, setSortBy] = useState<SortOptionValue>('activity_desc');
-  const [openActionsWalletId, setOpenActionsWalletId] = useState<string | null>(
-    null,
-  );
+  const [sortBy, setSortBy] =
+    useState<SortOptionValue>('activity_desc');
+  const [openActionsWalletId, setOpenActionsWalletId] =
+    useState<string | null>(null);
   const [selectedWallet, setSelectedWallet] =
     useState<AdminWalletSearchItem | null>(null);
 
@@ -89,7 +102,9 @@ export default function AdminWalletAuditPage() {
   const { period, setPeriod, bounds } = useAdminPeriod();
   const sort: StandardTableSort = {
     key: sortBy.split('_')[0],
-    direction: sortBy.endsWith('_asc') ? 'ascending' : 'descending',
+    direction: sortBy.endsWith('_asc')
+      ? 'ascending'
+      : 'descending',
   };
 
   const searchParams = useMemo(
@@ -101,12 +116,20 @@ export default function AdminWalletAuditPage() {
       fromUtc: bounds.fromUtc,
       toUtc: bounds.toUtc,
     }),
-    [deferredSearch, page, pageSize, sortBy, bounds.fromUtc, bounds.toUtc],
+    [
+      deferredSearch,
+      page,
+      pageSize,
+      sortBy,
+      bounds.fromUtc,
+      bounds.toUtc,
+    ],
   );
 
   const walletsQuery = useQuery({
     queryKey: adminQueryKeys.wallets.search(searchParams),
-    queryFn: ({ signal }) => searchAdminWallets(searchParams, signal),
+    queryFn: ({ signal }) =>
+      searchAdminWallets(searchParams, signal),
     placeholderData: keepPreviousData,
     enabled: canAuditWallets && !bounds.error,
   });
@@ -134,7 +157,8 @@ export default function AdminWalletAuditPage() {
           subtitle="This workspace is available to finance administrators."
         />
         <div className="admin-panel p-8 text-center text-xs text-muted-foreground">
-          You do not have permission to inspect user wallets.
+          You do not have permission to inspect user
+          wallets.
         </div>
       </div>
     );
@@ -162,13 +186,24 @@ export default function AdminWalletAuditPage() {
 
         <MetricsGrid>
           <MetricCard
-            icon={<PeopleOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+            icon={
+              <PeopleOutlineOutlinedIcon
+                sx={{ fontSize: 16 }}
+              />
+            }
             label="Total User Wallets"
-            value={metrics?.totalUserWallets.toLocaleString() ?? '—'}
+            value={
+              metrics?.totalUserWallets.toLocaleString() ??
+              '—'
+            }
             note="wallet handles allocated"
           />
           <MetricCard
-            icon={<AccountBalanceWalletOutlinedIcon sx={{ fontSize: 16 }} />}
+            icon={
+              <AccountBalanceWalletOutlinedIcon
+                sx={{ fontSize: 16 }}
+              />
+            }
             label="Gross Circulating Wallet Balance"
             value={
               metrics
@@ -181,17 +216,29 @@ export default function AdminWalletAuditPage() {
             note="positive RideHub balances"
           />
           <MetricCard
-            icon={<CompareArrowsOutlinedIcon sx={{ fontSize: 16 }} />}
+            icon={
+              <CompareArrowsOutlinedIcon
+                sx={{ fontSize: 16 }}
+              />
+            }
             label="Active P2P Transfers"
-            value={metrics?.activeP2pTransfers.toLocaleString() ?? '—'}
+            value={
+              metrics?.activeP2pTransfers.toLocaleString() ??
+              '—'
+            }
             note="completed in the last 24 hours"
           />
           <MetricCard
-            icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />}
+            icon={
+              <PaidOutlinedIcon sx={{ fontSize: 16 }} />
+            }
             label="Total P2P Volume"
             value={
               metrics
-                ? formatMoney(metrics.totalP2pVolume, metrics.currency)
+                ? formatMoney(
+                    metrics.totalP2pVolume,
+                    metrics.currency,
+                  )
                 : '—'
             }
             note="completed zero-fee transfers"
@@ -202,7 +249,10 @@ export default function AdminWalletAuditPage() {
           <DataCardHeader>
             <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_220px]">
               <div className="relative">
-                <label htmlFor="wallet-audit-search" className="sr-only">
+                <label
+                  htmlFor="wallet-audit-search"
+                  className="sr-only"
+                >
                   Search wallets
                 </label>
                 <InputControl
@@ -231,7 +281,9 @@ export default function AdminWalletAuditPage() {
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     title="Clear search"
                   >
-                    <ClearOutlinedIcon sx={{ fontSize: 16 }} />
+                    <ClearOutlinedIcon
+                      sx={{ fontSize: 16 }}
+                    />
                   </button>
                 ) : null}
               </div>
@@ -240,8 +292,9 @@ export default function AdminWalletAuditPage() {
                 menuRef={sortMenu.menuRef}
                 isOpen={sortMenu.isOpen}
                 selectedLabel={
-                  walletSortOptions.find((o) => o.value === sortBy)?.label ??
-                  'Sort wallets'
+                  walletSortOptions.find(
+                    (o) => o.value === sortBy,
+                  )?.label ?? 'Sort wallets'
                 }
                 options={walletSortOptions}
                 onToggle={sortMenu.toggleMenu}
@@ -263,7 +316,8 @@ export default function AdminWalletAuditPage() {
             />
           </DataCardHeader>
 
-          {bounds.error ? null : walletsQuery.isLoading && !data ? (
+          {bounds.error ? null : walletsQuery.isLoading &&
+            !data ? (
             <div
               className="rounded-md border border-border p-8 text-center text-xs text-muted-foreground"
               role="status"
@@ -292,7 +346,9 @@ export default function AdminWalletAuditPage() {
                     <div className="min-w-0">
                       <button
                         type="button"
-                        onClick={() => setSelectedWallet(wallet)}
+                        onClick={() =>
+                          setSelectedWallet(wallet)
+                        }
                         className="font-mono text-xs font-semibold text-primary hover:underline text-left block"
                       >
                         {wallet.walletHandle}
@@ -309,12 +365,21 @@ export default function AdminWalletAuditPage() {
                     </div>
                     <div className="flex flex-col items-end gap-2">
                       <StatusPill
-                        status={wallet.isActive ? 'active' : 'inactive'}
+                        status={
+                          wallet.isActive
+                            ? 'active'
+                            : 'inactive'
+                        }
                       >
-                        {wallet.isActive ? 'Active' : 'Inactive'}
+                        {wallet.isActive
+                          ? 'Active'
+                          : 'Inactive'}
                       </StatusPill>
                       <RowActionsMenu
-                        open={openActionsWalletId === wallet.userId}
+                        open={
+                          openActionsWalletId ===
+                          wallet.userId
+                        }
                         onOpenChange={(open) =>
                           setOpenActionsWalletId((curr) =>
                             open
@@ -327,10 +392,12 @@ export default function AdminWalletAuditPage() {
                         items={[
                           {
                             label: 'View Wallet',
-                            onSelect: () => setSelectedWallet(wallet),
+                            onSelect: () =>
+                              setSelectedWallet(wallet),
                           },
                           {
-                            label: 'Allocate User Wallet Funds',
+                            label:
+                              'Allocate User Wallet Funds',
                             onSelect: () => {
                               setAllocationWallet(wallet);
                               setAllocationOpen(true);
@@ -342,29 +409,46 @@ export default function AdminWalletAuditPage() {
                   </div>
                   <dl className="mt-3 grid grid-cols-4 gap-2 text-xs">
                     <div>
-                      <dt className="text-muted-foreground">Total</dt>
+                      <dt className="text-muted-foreground">
+                        Total
+                      </dt>
                       <dd className="font-medium text-foreground">
-                        {wallet.totalDisplayedBalance === undefined
+                        {wallet.totalDisplayedBalance ===
+                        undefined
                           ? '—'
-                          : formatMoney(wallet.totalDisplayedBalance)}
+                          : formatMoney(
+                              wallet.totalDisplayedBalance,
+                            )}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-muted-foreground">Reserved</dt>
+                      <dt className="text-muted-foreground">
+                        Reserved
+                      </dt>
                       <dd className="font-medium text-amber-700 dark:text-amber-400">
-                        {formatMoney(wallet.reservedBalance)}
+                        {formatMoney(
+                          wallet.reservedBalance,
+                        )}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-muted-foreground">Spendable</dt>
+                      <dt className="text-muted-foreground">
+                        Spendable
+                      </dt>
                       <dd className="font-medium text-foreground">
-                        {formatMoney(wallet.availableBalance)}
+                        {formatMoney(
+                          wallet.availableBalance,
+                        )}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-muted-foreground">Last Activity</dt>
+                      <dt className="text-muted-foreground">
+                        Last Activity
+                      </dt>
                       <dd className="text-xs font-mono text-muted-foreground">
-                        {formatDate(wallet.lastTransactionAt)}
+                        {formatDate(
+                          wallet.lastTransactionAt,
+                        )}
                       </dd>
                     </div>
                   </dl>
@@ -433,9 +517,14 @@ export default function AdminWalletAuditPage() {
                         <tr
                           key={wallet.userId}
                           className="cursor-pointer hover:bg-muted/40"
-                          onClick={() => setSelectedWallet(wallet)}
+                          onClick={() =>
+                            setSelectedWallet(wallet)
+                          }
                           onKeyDown={(event) => {
-                            if (event.key === 'Enter' || event.key === ' ') {
+                            if (
+                              event.key === 'Enter' ||
+                              event.key === ' '
+                            ) {
                               event.preventDefault();
                               setSelectedWallet(wallet);
                             }
@@ -459,54 +548,86 @@ export default function AdminWalletAuditPage() {
                           </td>
                           <td
                             data-sort-type="date"
-                            data-sort-value={wallet.lastTransactionAt ?? ''}
+                            data-sort-value={
+                              wallet.lastTransactionAt ?? ''
+                            }
                             className="px-4 py-2 text-xs font-mono text-muted-foreground whitespace-nowrap"
                           >
-                            {formatDate(wallet.lastTransactionAt)}
+                            {formatDate(
+                              wallet.lastTransactionAt,
+                            )}
                           </td>
                           <td className="px-4 py-2 text-right text-xs font-medium text-foreground whitespace-nowrap">
-                            {wallet.totalDisplayedBalance === undefined
+                            {wallet.totalDisplayedBalance ===
+                            undefined
                               ? '—'
-                              : formatMoney(wallet.totalDisplayedBalance)}
+                              : formatMoney(
+                                  wallet.totalDisplayedBalance,
+                                )}
                           </td>
                           <td className="px-4 py-2 text-right text-xs font-medium text-amber-700 dark:text-amber-400 whitespace-nowrap">
-                            {formatMoney(wallet.reservedBalance)}
+                            {formatMoney(
+                              wallet.reservedBalance,
+                            )}
                           </td>
                           <td className="px-4 py-2 text-right text-xs font-semibold text-foreground whitespace-nowrap">
-                            {formatMoney(wallet.availableBalance)}
+                            {formatMoney(
+                              wallet.availableBalance,
+                            )}
                           </td>
                           <td className="px-4 py-2 whitespace-nowrap">
                             <StatusPill
-                              status={wallet.isActive ? 'active' : 'inactive'}
+                              status={
+                                wallet.isActive
+                                  ? 'active'
+                                  : 'inactive'
+                              }
                             >
-                              {wallet.isActive ? 'Active' : 'Inactive'}
+                              {wallet.isActive
+                                ? 'Active'
+                                : 'Inactive'}
                             </StatusPill>
                           </td>
                           <td
                             className="sticky-actions-cell px-4 py-2 text-right whitespace-nowrap"
-                            onClick={(e) => e.stopPropagation()}
-                            onKeyDown={(e) => e.stopPropagation()}
+                            onClick={(e) =>
+                              e.stopPropagation()
+                            }
+                            onKeyDown={(e) =>
+                              e.stopPropagation()
+                            }
                           >
                             <RowActionsMenu
-                              open={openActionsWalletId === wallet.userId}
+                              open={
+                                openActionsWalletId ===
+                                wallet.userId
+                              }
                               onOpenChange={(open) =>
-                                setOpenActionsWalletId((curr) =>
-                                  open
-                                    ? wallet.userId
-                                    : curr === wallet.userId
-                                      ? null
-                                      : curr,
+                                setOpenActionsWalletId(
+                                  (curr) =>
+                                    open
+                                      ? wallet.userId
+                                      : curr ===
+                                          wallet.userId
+                                        ? null
+                                        : curr,
                                 )
                               }
                               items={[
                                 {
                                   label: 'View Wallet',
-                                  onSelect: () => setSelectedWallet(wallet),
+                                  onSelect: () =>
+                                    setSelectedWallet(
+                                      wallet,
+                                    ),
                                 },
                                 {
-                                  label: 'Allocate User Wallet Funds',
+                                  label:
+                                    'Allocate User Wallet Funds',
                                   onSelect: () => {
-                                    setAllocationWallet(wallet);
+                                    setAllocationWallet(
+                                      wallet,
+                                    );
                                     setAllocationOpen(true);
                                   },
                                 },
@@ -535,9 +656,15 @@ export default function AdminWalletAuditPage() {
               pageSizeOptions={[10, 20, 50, 100]}
               canPrev={data.page > 1}
               canNext={data.page < data.totalPages}
-              onPrev={() => setPage((current) => Math.max(1, current - 1))}
+              onPrev={() =>
+                setPage((current) =>
+                  Math.max(1, current - 1),
+                )
+              }
               onNext={() =>
-                setPage((current) => Math.min(data.totalPages, current + 1))
+                setPage((current) =>
+                  Math.min(data.totalPages, current + 1),
+                )
               }
             />
           ) : null}

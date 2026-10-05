@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { DayPicker, type DateRange } from 'react-day-picker';
+import {
+  DayPicker,
+  type DateRange,
+} from 'react-day-picker';
 import 'react-day-picker/dist/style.css';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 
@@ -14,7 +17,10 @@ function toDate(value: string | undefined) {
 
 function toIsoDate(value: Date) {
   const year = value.getFullYear();
-  const month = String(value.getMonth() + 1).padStart(2, '0');
+  const month = String(value.getMonth() + 1).padStart(
+    2,
+    '0',
+  );
   const day = String(value.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
@@ -34,7 +40,10 @@ export function DateRangeTabs<Value extends string>({
   from?: string;
   to?: string;
   onTabChange: (value: Value) => void;
-  onRangeChange: (range: { from: string; to: string }) => void;
+  onRangeChange: (range: {
+    from: string;
+    to: string;
+  }) => void;
   customValue: Value;
   label?: string;
 }) {
@@ -43,11 +52,14 @@ export function DateRangeTabs<Value extends string>({
     () => ({ from: toDate(from), to: toDate(to) }),
     [from, to],
   );
-  const [draftRange, setDraftRange] = useState<DateRange | undefined>(
-    selectedRange,
-  );
+  const [draftRange, setDraftRange] = useState<
+    DateRange | undefined
+  >(selectedRange);
 
-  useEffect(() => setDraftRange(selectedRange), [selectedRange]);
+  useEffect(
+    () => setDraftRange(selectedRange),
+    [selectedRange],
+  );
 
   const selectTab = (value: Value) => {
     onTabChange(value);
@@ -61,7 +73,11 @@ export function DateRangeTabs<Value extends string>({
       aria-label={label}
     >
       <div className="date-range-tabs-scroll min-w-0 flex-1">
-        <div className="date-range-tabs-list" role="tablist" aria-label={label}>
+        <div
+          className="date-range-tabs-list"
+          role="tablist"
+          aria-label={label}
+        >
           {tabs.map((tab) => {
             const active = activeValue === tab.value;
 
@@ -82,7 +98,10 @@ export function DateRangeTabs<Value extends string>({
       </div>
 
       {/* {activeValue === customValue ? ( */}
-      <div ref={calendar.menuRef} className="relative w-[180px] shrink-0">
+      <div
+        ref={calendar.menuRef}
+        className="relative w-[180px] shrink-0"
+      >
         <button
           type="button"
           className="date-range-summary selector-trigger w-full"
@@ -91,7 +110,9 @@ export function DateRangeTabs<Value extends string>({
           aria-haspopup="dialog"
         >
           <span className="truncate">
-            {from && to ? `${from} – ${to}` : 'Choose a date range'}
+            {from && to
+              ? `${from} – ${to}`
+              : 'Choose a date range'}
           </span>
         </button>
 

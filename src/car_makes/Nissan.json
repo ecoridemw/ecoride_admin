@@ -1,23 +1,65 @@
 {
-  "Nissan Note": { "VehicleType": "hatchback", "Capacity": 5 },
-  "Nissan Dayz": { "VehicleType": "compact", "Capacity": 4 },
-  "Nissan March": { "VehicleType": "compact", "Capacity": 4 },
-  "Nissan NV350 Urvan": { "VehicleType": "van", "Capacity": 15 },
-  "Nissan Caravan": { "VehicleType": "van", "Capacity": 15 },
+  "Nissan Note": {
+    "VehicleType": "hatchback",
+    "Capacity": 5
+  },
+  "Nissan Dayz": {
+    "VehicleType": "compact",
+    "Capacity": 4
+  },
+  "Nissan March": {
+    "VehicleType": "compact",
+    "Capacity": 4
+  },
+  "Nissan NV350 Urvan": {
+    "VehicleType": "van",
+    "Capacity": 15
+  },
+  "Nissan Caravan": {
+    "VehicleType": "van",
+    "Capacity": 15
+  },
   "Nissan X-Trail": { "VehicleType": "suv", "Capacity": 5 },
   "Nissan Serena": { "VehicleType": "van", "Capacity": 8 },
-  "Nissan Navara": { "VehicleType": "truck", "Capacity": 5 },
+  "Nissan Navara": {
+    "VehicleType": "truck",
+    "Capacity": 5
+  },
   "Nissan Magnite": { "VehicleType": "suv", "Capacity": 5 },
   "Nissan Patrol": { "VehicleType": "suv", "Capacity": 7 },
-  "Nissan AD Van": { "VehicleType": "wagon", "Capacity": 5 },
-  "Nissan Roox": { "VehicleType": "compact", "Capacity": 4 },
-  "Nissan Otti": { "VehicleType": "compact", "Capacity": 4 },
-  "Nissan Sakura": { "VehicleType": "compact", "Capacity": 4 },
+  "Nissan AD Van": {
+    "VehicleType": "wagon",
+    "Capacity": 5
+  },
+  "Nissan Roox": {
+    "VehicleType": "compact",
+    "Capacity": 4
+  },
+  "Nissan Otti": {
+    "VehicleType": "compact",
+    "Capacity": 4
+  },
+  "Nissan Sakura": {
+    "VehicleType": "compact",
+    "Capacity": 4
+  },
   "Nissan Qashqai": { "VehicleType": "suv", "Capacity": 5 },
   "Nissan Juke": { "VehicleType": "suv", "Capacity": 5 },
-  "Nissan Tiida": { "VehicleType": "hatchback", "Capacity": 5 },
-  "Nissan Skyline": { "VehicleType": "sedan", "Capacity": 5 },
-  "Nissan Almera": { "VehicleType": "sedan", "Capacity": 5 },
-  "Nissan Pathfinder": { "VehicleType": "suv", "Capacity": 7 },
+  "Nissan Tiida": {
+    "VehicleType": "hatchback",
+    "Capacity": 5
+  },
+  "Nissan Skyline": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Nissan Almera": {
+    "VehicleType": "sedan",
+    "Capacity": 5
+  },
+  "Nissan Pathfinder": {
+    "VehicleType": "suv",
+    "Capacity": 7
+  },
   "Nissan NP200": { "VehicleType": "truck", "Capacity": 2 }
 }

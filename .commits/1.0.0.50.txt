@@ -1,0 +1,81 @@
+Ecoride Admin v1.0.0.50 Release Notes
+====================================
+Release Date: October 5, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.50] - 2026-10-05
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [1.0.0.40.txt](1.0.0.40.txt), selected after inspecting `1.0.0.40` and `1.0.0.39`. Reuse release metadata, section hierarchy, linked file matrix, compatibility and validation layout.
+- **Previous documented version / Git baseline:** `1.0.0.40`, with task-entry HEAD `1083ab8a03a7a1c9a24f431a8452562add9c6572` on `main`, also tagged `1.0.0.40`. The admin working tree was clean at task entry.
+- **Version mapping:** latest available documented `1.0.0.40` → explicitly requested `1.0.0.50`. There are no local notes for intervening versions; do not invent an incremental `1.0.0.49` baseline. `package.json` remains `1.0.0`.
+- **Scope:** fix incomplete/stale Criticality Centre lists and misleading driver review dates. All inventoried edits belong to this task; earlier work is in the baseline. Exclude release notes from their own totals. All changes are text; no generated output, dependency or backend change.
+
+| Scope | Paths | Text lines |
+| --- | ---: | --- |
+| Tracked task changes | 3 | `+103/-73` |
+| Untracked task additions | 1 | `+148/-0` |
+| Effective task scope | 4 | `+251/-73` |
+
+Inventory captured at `2026-10-05 18:54:25 UTC`. Source scope commands:
+
+```bash
+git diff 1083ab8a03a7a1c9a24f431a8452562add9c6572 -- . ':(exclude).commits/**'
+git diff 1083ab8a03a7a1c9a24f431a8452562add9c6572 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+wc -l scripts/check-criticality-and-reviews.mjs
+```
+
+Detailed Technical Changes
+==========================
+
+## Complete Criticality Centre data and automatic refresh
+
+- The existing `GET /admin/criticality/cases` caps pages at `100` and sorts by resolved state, severity, priority score and ascending creation time. The page previously fetched only the first page before applying **Newest (Last Audit)**, search and severity filters. Newly emailed cases outside that priority-ordered page were absent from the table; open/status counts also described only that subset.
+- Page-local `getAllCriticalityCases(AbortSignal)` now walks the existing paginated endpoint using its `pageSize` and `totalCount`. Deduplicate by case ID and publish the resulting array only after the complete request sequence succeeds. A later-page failure cannot replace the last complete snapshot with a partial list.
+- Use one React Query snapshot under `['criticality', 'all', 'complete']`. Derive status tabs, counts, search and sorting from that same full array, replacing separate status queries and overlapping first-page query observers. The distinct suffix avoids reusing an older cached response object as an array.
+- Use the existing `adminPollingTiers.realtime` interval (`15,000` milliseconds) for both the full list and the selected case details. Active status tabs receive newly created cases and remove cases whose status changes without reloading. Existing `['criticality']` invalidation continues to refresh mutations; email `?case=` links and the open drawer remain intact.
+- Extend the existing `getCriticalityCases` client with optional `signal?: AbortSignal`, forwarding it to Axios. Existing callers remain compatible. Cancellation can stop the paginated query when its consumer unmounts or the query is superseded.
+- On fetch failure, reuse the established red inline alert treatment and **Try again** action; preserve previously loaded cases with explicit stale-data wording. No raw infrastructure exception is displayed.
+- Preserve the named reference [criticality-centre-page.tsx](../src/pages/services/criticality-centre-page.tsx): `ScrollableTabNav`, `PageHeader`, `MetricCard`, `SelectorMenu`, `InputControl`, sortable `StandardTable`, `TableSurface` and `AdminSidePanel`. No redesign, sorting primitive change or deliberate visual deviation; the only added presentation is the requested flow's fetch-failure feedback.
+
+## Recorded driver review dates
+
+- Pending Drivers previously selected `approvedAt`, `rejectedAt`, `updatedAt`, then `createdAt` for **Reviewed**. The current driver summary response omits approval time, so approved registrations could display their registration date; profile update time also does not establish a review decision.
+- Page-local `getDriverReviewedAt` selects timestamps by decision: `approvedAt` for approved drivers; `registrationRejectedAt`, with legacy `rejectedAt` fallback, for rejected drivers. A previous approval never overrides a later rejection. Never substitute profile modification, fee payment or registration time.
+- Page-local `DriverReviewMetadata` reuses `getDriver(id)` and `adminQueryKeys.drivers.byId(id)` when summary decision metadata is absent. Existing populated summary timestamps avoid additional detail requests; responsive copies share the existing query cache. Use a `60,000`-millisecond stale window for these detail reads.
+- Both reviewed-card placements preserve the original panel classes, reviewer/rejection presentation and shared `formatDate` (`DD-MM-YYYY`, local timezone). While loading, show **Loading…**; missing decision timestamps or failed detail reads show the established em dash.
+- Preserve the source reference [pending-drivers-page.tsx](../src/pages/user-centre/pending-drivers-page.tsx) and its existing responsive card/layout primitives. No deliberate visual deviation or change to approval/rejection actions.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [src/api.ts](../src/api.ts) | Modified | `+10/-7` | Optional cancellation signal on the existing criticality list client. |
+| [src/pages/services/criticality-centre-page.tsx](../src/pages/services/criticality-centre-page.tsx) | Modified | `+48/-22` | Complete paginated snapshot, shared filters/counts, list/detail polling and recoverable query errors. |
+| [src/pages/user-centre/pending-drivers-page.tsx](../src/pages/user-centre/pending-drivers-page.tsx) | Modified | `+45/-44` | Decision-specific review timestamps from existing summary/detail data in both card placements. |
+| [scripts/check-criticality-and-reviews.mjs](../scripts/check-criticality-and-reviews.mjs) | New, untracked | `+148/-0` | Real components and query cache exercised with local API fixtures. |
+
+Compatibility and Deployment Notes
+==================================
+
+- **Admin-only release:** no backend changes or deployment prerequisite. Reuse existing criticality pagination and driver-details endpoints; no migration, configuration, route, permission, dependency or application-version metadata change.
+- Criticality refresh is polling, not a newly implemented push event. A visible mounted page checks every `15` seconds, plus existing query refresh/invalidation behavior. Background throttling, network failures and request latency can delay appearance; this does not guarantee immediate email-to-table synchronization.
+- At `261` cases, a list refresh makes three paginated requests; an open drawer also refreshes its own details. The existing client-side table/filter UX requires the complete list. Pagination is not a transactional server snapshot; concurrent insertions/reordering can be reconciled on the next refresh, and duplicate IDs are removed.
+- Reviewed cards without summary approval metadata need the existing driver-details read. A missing historical review timestamp is shown as unavailable, not reconstructed from another date. No production history or data is repaired.
+- No production API/provider traffic, email delivery, commit, tag or deployment was performed. Local fixtures block non-local browser requests.
+
+Validation Performed
+====================
+
+- **Passed:** `npm run build` — TypeScript check and Vite production build. Existing large-chunk advisory remains. No lint/ESLint was run, per repository instructions.
+- **Passed:** `node scripts/check-criticality-and-reviews.mjs` — actual Criticality Centre with `261` fixture cases over three API pages. Verify newest audit beyond page one, full-list search/counts, live creation and status movement on the **New** tab, selected drawer refresh at the actual `15`-second polling interval, no page reload, retained complete data after page-two failure, empty results and an email deep link outside page one.
+- **Passed:** the same browser check exercises actual `DriverReviewMetadata`: recorded `05-10-2026, 20:34:46` approval instead of `29-09-2026` registration, rejection-specific time despite an older approval, missing timestamps as an em dash, shared cache across responsive copies, and no detail request when the summary already supplies a decision timestamp.
+- **Passed:** scoped `git diff --check`, inventory/count/link verification and Markdown structure validation. Logs: `/tmp/ecoride-admin50-build.log`, `/tmp/ecoride-admin50-check.log`.
+- **Not run:** production case creation/approval operations, real email delivery or backend tests (no backend changes). Local browser fixtures validate rendering and query behavior, not production latency. Release-note visual preview was not performed.

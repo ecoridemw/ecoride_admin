@@ -1,5 +1,8 @@
 import type { ListRidersQuery } from '../types';
-import type { AdminPeriodBounds, AdminPeriodSelection } from './admin-periods';
+import type {
+  AdminPeriodBounds,
+  AdminPeriodSelection,
+} from './admin-periods';
 
 export type RiderAcquisitionMetrics = {
   acquisitionWindowDays: number;
@@ -10,10 +13,15 @@ export type RiderAcquisitionMetrics = {
   recentAcquisitionPercentage: number;
 };
 
-export function acquisitionDays(bounds: AdminPeriodBounds): number {
-  if (!bounds.fromUtc || !bounds.toUtc || bounds.error) return 0;
+export function acquisitionDays(
+  bounds: AdminPeriodBounds,
+): number {
+  if (!bounds.fromUtc || !bounds.toUtc || bounds.error)
+    return 0;
   return Math.round(
-    (Date.parse(bounds.toUtc) - Date.parse(bounds.fromUtc)) / 86_400_000,
+    (Date.parse(bounds.toUtc) -
+      Date.parse(bounds.fromUtc)) /
+      86_400_000,
   );
 }
 
@@ -27,9 +35,12 @@ export function parseRiderAcquisitionMetrics(
   const count = data.recentlyAcquiredRiders;
   const percentage = data.recentAcquisitionPercentage;
   const mode = data.acquisitionMode;
-  const validBound = (bound: unknown): bound is string | null =>
+  const validBound = (
+    bound: unknown,
+  ): bound is string | null =>
     bound === null ||
-    (typeof bound === 'string' && Number.isFinite(Date.parse(bound)));
+    (typeof bound === 'string' &&
+      Number.isFinite(Date.parse(bound)));
   if (
     typeof days !== 'number' ||
     !Number.isSafeInteger(days) ||
@@ -41,7 +52,8 @@ export function parseRiderAcquisitionMetrics(
     !Number.isFinite(percentage) ||
     percentage < 0 ||
     percentage > 100 ||
-    (mode !== 'selected_period' && mode !== 'legacy_rolling') ||
+    (mode !== 'selected_period' &&
+      mode !== 'legacy_rolling') ||
     !validBound(data.acquisitionFromUtc) ||
     !validBound(data.acquisitionToUtc)
   )
@@ -60,20 +72,30 @@ export function acquisitionMatchesSelection(
   metrics: RiderAcquisitionMetrics | undefined,
   request: ListRidersQuery,
 ): boolean {
-  const sameBound = (actual: string | null, expected: string | undefined) =>
+  const sameBound = (
+    actual: string | null,
+    expected: string | undefined,
+  ) =>
     expected
-      ? actual !== null && Date.parse(actual) === Date.parse(expected)
+      ? actual !== null &&
+        Date.parse(actual) === Date.parse(expected)
       : actual === null;
   return (
     !!metrics &&
     metrics.acquisitionMode === 'selected_period' &&
-    metrics.acquisitionWindowDays === request.acquisitionWindowDays &&
-    sameBound(metrics.acquisitionFromUtc, request.fromUtc) &&
+    metrics.acquisitionWindowDays ===
+      request.acquisitionWindowDays &&
+    sameBound(
+      metrics.acquisitionFromUtc,
+      request.fromUtc,
+    ) &&
     sameBound(metrics.acquisitionToUtc, request.toUtc)
   );
 }
 
-export function acquisitionPeriodLabel(period: AdminPeriodSelection): string {
+export function acquisitionPeriodLabel(
+  period: AdminPeriodSelection,
+): string {
   return {
     today: 'today',
     week: 'this week',

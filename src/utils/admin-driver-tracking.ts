@@ -13,26 +13,32 @@ import type {
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const OPERATIONAL_STATES = new Set<AdminDriverOperationalState>([
-  'available',
-  'engaged',
-  'busy',
-  'offline',
-  'unknown',
-]);
-const SNAPSHOT_SOURCES = new Set<AdminDriverTrackingSource>([
-  'ride_signalr',
-  'driver_rest',
-  'ride_snapshot',
-  'driver_persisted',
-]);
-const EVENT_SOURCES = new Set<AdminDriverLocationUpdated['source']>([
-  'ride_signalr',
-  'driver_rest',
-]);
+const OPERATIONAL_STATES =
+  new Set<AdminDriverOperationalState>([
+    'available',
+    'engaged',
+    'busy',
+    'offline',
+    'unknown',
+  ]);
+const SNAPSHOT_SOURCES = new Set<AdminDriverTrackingSource>(
+  [
+    'ride_signalr',
+    'driver_rest',
+    'ride_snapshot',
+    'driver_persisted',
+  ],
+);
+const EVENT_SOURCES = new Set<
+  AdminDriverLocationUpdated['source']
+>(['ride_signalr', 'driver_rest']);
 
-function toRecord(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
+function toRecord(
+  value: unknown,
+): Record<string, unknown> | null {
+  return value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
 }
@@ -46,50 +52,84 @@ function read(
 }
 
 function toString(value: unknown): string | null {
-  return typeof value === 'string' && value.trim() ? value.trim() : null;
+  return typeof value === 'string' && value.trim()
+    ? value.trim()
+    : null;
 }
 
 function toNullableString(value: unknown): string | null {
-  return value === null || value === undefined ? null : toString(value);
+  return value === null || value === undefined
+    ? null
+    : toString(value);
 }
 
 function toFiniteNumber(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  return typeof value === 'number' && Number.isFinite(value)
+    ? value
+    : null;
 }
 
-function toNullableFiniteNumber(value: unknown): number | null {
-  return value === null || value === undefined ? null : toFiniteNumber(value);
+function toNullableFiniteNumber(
+  value: unknown,
+): number | null {
+  return value === null || value === undefined
+    ? null
+    : toFiniteNumber(value);
 }
 
 function toNullableInteger(value: unknown): number | null {
   const number = toNullableFiniteNumber(value);
-  return number === null || !Number.isInteger(number) ? null : number;
+  return number === null || !Number.isInteger(number)
+    ? null
+    : number;
 }
 
-function isValidTimestamp(value: string | null): value is string {
-  return value !== null && Number.isFinite(Date.parse(value));
+function isValidTimestamp(
+  value: string | null,
+): value is string {
+  return (
+    value !== null && Number.isFinite(Date.parse(value))
+  );
 }
 
-function parseOperationalState(value: unknown): AdminDriverOperationalState {
+function parseOperationalState(
+  value: unknown,
+): AdminDriverOperationalState {
   const state = toString(value)?.toLowerCase() as
     AdminDriverOperationalState | undefined;
-  return state && OPERATIONAL_STATES.has(state) ? state : 'unknown';
+  return state && OPERATIONAL_STATES.has(state)
+    ? state
+    : 'unknown';
 }
 
-function parseTrackingSource(value: unknown): AdminDriverTrackingSource | null {
+function parseTrackingSource(
+  value: unknown,
+): AdminDriverTrackingSource | null {
   const source = toString(value)?.toLowerCase() as
     AdminDriverTrackingSource | undefined;
-  return source && SNAPSHOT_SOURCES.has(source) ? source : null;
+  return source && SNAPSHOT_SOURCES.has(source)
+    ? source
+    : null;
 }
 
-function parseCoordinate(value: unknown): AdminDriverCoordinate | null {
+function parseCoordinate(
+  value: unknown,
+): AdminDriverCoordinate | null {
   const record = toRecord(value);
   if (!record) return null;
 
-  const latitude = toFiniteNumber(read(record, 'latitude', 'Latitude'));
-  const longitude = toFiniteNumber(read(record, 'longitude', 'Longitude'));
-  const heading = toNullableFiniteNumber(read(record, 'heading', 'Heading'));
-  const speed = toNullableFiniteNumber(read(record, 'speed', 'Speed'));
+  const latitude = toFiniteNumber(
+    read(record, 'latitude', 'Latitude'),
+  );
+  const longitude = toFiniteNumber(
+    read(record, 'longitude', 'Longitude'),
+  );
+  const heading = toNullableFiniteNumber(
+    read(record, 'heading', 'Heading'),
+  );
+  const speed = toNullableFiniteNumber(
+    read(record, 'speed', 'Speed'),
+  );
 
   if (
     latitude === null ||
@@ -104,14 +144,25 @@ function parseCoordinate(value: unknown): AdminDriverCoordinate | null {
   return { latitude, longitude, heading, speed };
 }
 
-function parseTrackedDriver(value: unknown): AdminTrackedDriver | null {
+function parseTrackedDriver(
+  value: unknown,
+): AdminTrackedDriver | null {
   const record = toRecord(value);
   if (!record) return null;
 
-  const driverId = toString(read(record, 'driverId', 'DriverId'));
-  const displayName = toString(read(record, 'displayName', 'DisplayName'));
+  const driverId = toString(
+    read(record, 'driverId', 'DriverId'),
+  );
+  const displayName = toString(
+    read(record, 'displayName', 'DisplayName'),
+  );
   const status = toString(read(record, 'status', 'Status'));
-  if (!driverId || !isValidUuid(driverId) || !displayName || !status)
+  if (
+    !driverId ||
+    !isValidUuid(driverId) ||
+    !displayName ||
+    !status
+  )
     return null;
 
   return {
@@ -124,14 +175,20 @@ function parseTrackedDriver(value: unknown): AdminTrackedDriver | null {
   };
 }
 
-function parseActiveRide(value: unknown): AdminDriverActiveRide | null {
+function parseActiveRide(
+  value: unknown,
+): AdminDriverActiveRide | null {
   const record = toRecord(value);
   if (!record) return null;
 
   const rideId = toString(read(record, 'rideId', 'RideId'));
   const status = toString(read(record, 'status', 'Status'));
-  const rideType = toString(read(record, 'rideType', 'RideType'));
-  const pickup = parseCoordinate(read(record, 'pickup', 'Pickup'));
+  const rideType = toString(
+    read(record, 'rideType', 'RideType'),
+  );
+  const pickup = parseCoordinate(
+    read(record, 'pickup', 'Pickup'),
+  );
   const destination = parseCoordinate(
     read(record, 'destination', 'Destination'),
   );
@@ -149,42 +206,69 @@ function parseActiveRide(value: unknown): AdminDriverActiveRide | null {
     rideId,
     status,
     rideType,
-    routePhase: toNullableString(read(record, 'routePhase', 'RoutePhase')),
+    routePhase: toNullableString(
+      read(record, 'routePhase', 'RoutePhase'),
+    ),
     pickup,
     destination,
     pickupLabel:
-      toString(read(record, 'pickupLabel', 'PickupLabel')) ?? 'Pickup',
+      toString(
+        read(record, 'pickupLabel', 'PickupLabel'),
+      ) ?? 'Pickup',
     destinationLabel:
-      toString(read(record, 'destinationLabel', 'DestinationLabel')) ??
-      'Destination',
+      toString(
+        read(
+          record,
+          'destinationLabel',
+          'DestinationLabel',
+        ),
+      ) ?? 'Destination',
     routePolyline: toNullableString(
       read(record, 'routePolyline', 'RoutePolyline'),
     ),
-    routeSource: parseRouteSource(read(record, 'routeSource', 'RouteSource')),
+    routeSource: parseRouteSource(
+      read(record, 'routeSource', 'RouteSource'),
+    ),
     routeUpdatedAt: toNullableString(
       read(record, 'routeUpdatedAt', 'RouteUpdatedAt'),
     ),
-    etaSource: parseRouteSource(read(record, 'etaSource', 'EtaSource')),
-    etaSeconds: toNullableInteger(read(record, 'etaSeconds', 'EtaSeconds')),
+    etaSource: parseRouteSource(
+      read(record, 'etaSource', 'EtaSource'),
+    ),
+    etaSeconds: toNullableInteger(
+      read(record, 'etaSeconds', 'EtaSeconds'),
+    ),
     distanceMeters: toNullableInteger(
       read(record, 'distanceMeters', 'DistanceMeters'),
     ),
   };
 }
 
-function parseMapDriver(value: unknown): AdminDriverMapLocation | null {
+function parseMapDriver(
+  value: unknown,
+): AdminDriverMapLocation | null {
   const record = toRecord(value);
   if (!record) return null;
 
-  const driverId = toString(read(record, 'driverId', 'DriverId'));
-  const displayName = toString(read(record, 'displayName', 'DisplayName'));
+  const driverId = toString(
+    read(record, 'driverId', 'DriverId'),
+  );
+  const displayName = toString(
+    read(record, 'displayName', 'DisplayName'),
+  );
   const status = toString(read(record, 'status', 'Status'));
-  const location = parseCoordinate(read(record, 'location', 'Location'));
+  const location = parseCoordinate(
+    read(record, 'location', 'Location'),
+  );
   const activeRideId = toNullableString(
     read(record, 'activeRideId', 'ActiveRideId'),
   );
   const locationUpdatedAtUtc = toNullableString(
-    read(record, 'locationUpdatedAtUtc', 'LocationUpdatedAtUtc'),
+    read(
+      record,
+      'locationUpdatedAtUtc',
+      'LocationUpdatedAtUtc',
+    ),
   );
 
   if (
@@ -194,7 +278,8 @@ function parseMapDriver(value: unknown): AdminDriverMapLocation | null {
     !status ||
     !location ||
     (activeRideId !== null && !isValidUuid(activeRideId)) ||
-    (locationUpdatedAtUtc !== null && !isValidTimestamp(locationUpdatedAtUtc))
+    (locationUpdatedAtUtc !== null &&
+      !isValidTimestamp(locationUpdatedAtUtc))
   ) {
     return null;
   }
@@ -207,7 +292,9 @@ function parseMapDriver(value: unknown): AdminDriverMapLocation | null {
       read(record, 'operationalState', 'OperationalState'),
     ),
     activeRideId,
-    rideStatus: toNullableString(read(record, 'rideStatus', 'RideStatus')),
+    rideStatus: toNullableString(
+      read(record, 'rideStatus', 'RideStatus'),
+    ),
     location,
     locationUpdatedAtUtc,
   };
@@ -236,9 +323,13 @@ export function parseAdminDriverMapLocationsResponse(
 ): AdminDriverMapLocationsResponse {
   const record = toRecord(value);
   const generatedAtUtc = record
-    ? toString(read(record, 'generatedAtUtc', 'GeneratedAtUtc'))
+    ? toString(
+        read(record, 'generatedAtUtc', 'GeneratedAtUtc'),
+      )
     : null;
-  const rawDrivers = record ? read(record, 'drivers', 'Drivers') : null;
+  const rawDrivers = record
+    ? read(record, 'drivers', 'Drivers')
+    : null;
   if (
     !record ||
     !isValidTimestamp(generatedAtUtc) ||
@@ -249,9 +340,16 @@ export function parseAdminDriverMapLocationsResponse(
 
   const drivers = rawDrivers
     .map(parseMapDriver)
-    .filter((driver): driver is AdminDriverMapLocation => driver !== null);
-  const total = toFiniteNumber(read(record, 'total', 'Total'));
-  const limit = toFiniteNumber(read(record, 'limit', 'Limit'));
+    .filter(
+      (driver): driver is AdminDriverMapLocation =>
+        driver !== null,
+    );
+  const total = toFiniteNumber(
+    read(record, 'total', 'Total'),
+  );
+  const limit = toFiniteNumber(
+    read(record, 'limit', 'Limit'),
+  );
   const truncated = read(record, 'truncated', 'Truncated');
   if (
     total === null ||
@@ -262,10 +360,18 @@ export function parseAdminDriverMapLocationsResponse(
     limit < 1 ||
     typeof truncated !== 'boolean'
   ) {
-    throw new Error('The driver map response metadata was invalid.');
+    throw new Error(
+      'The driver map response metadata was invalid.',
+    );
   }
 
-  return { generatedAtUtc, total, limit, truncated, drivers };
+  return {
+    generatedAtUtc,
+    total,
+    limit,
+    truncated,
+    drivers,
+  };
 }
 
 export function parseAdminDriverTrackingSnapshot(
@@ -273,43 +379,68 @@ export function parseAdminDriverTrackingSnapshot(
 ): AdminDriverTrackingSnapshot {
   const record = toRecord(value);
   const generatedAtUtc = record
-    ? toString(read(record, 'generatedAtUtc', 'GeneratedAtUtc'))
+    ? toString(
+        read(record, 'generatedAtUtc', 'GeneratedAtUtc'),
+      )
     : null;
   const driver = record
     ? parseTrackedDriver(read(record, 'driver', 'Driver'))
     : null;
-  if (!record || !isValidTimestamp(generatedAtUtc) || !driver) {
-    throw new Error('The driver tracking response was invalid.');
+  if (
+    !record ||
+    !isValidTimestamp(generatedAtUtc) ||
+    !driver
+  ) {
+    throw new Error(
+      'The driver tracking response was invalid.',
+    );
   }
 
   const rawLocation = read(record, 'location', 'Location');
   const locationRecord = toRecord(rawLocation);
-  let location: AdminDriverTrackingSnapshot['location'] = null;
+  let location: AdminDriverTrackingSnapshot['location'] =
+    null;
   if (rawLocation !== null && rawLocation !== undefined) {
     const coordinate = parseCoordinate(rawLocation);
     const timestamp = locationRecord
-      ? toNullableString(read(locationRecord, 'timestamp', 'Timestamp'))
+      ? toNullableString(
+          read(locationRecord, 'timestamp', 'Timestamp'),
+        )
       : null;
     const source = locationRecord
-      ? parseTrackingSource(read(locationRecord, 'source', 'Source'))
+      ? parseTrackingSource(
+          read(locationRecord, 'source', 'Source'),
+        )
       : null;
     if (
       !coordinate ||
       !source ||
       (timestamp !== null && !isValidTimestamp(timestamp))
     ) {
-      throw new Error('The driver tracking location was invalid.');
+      throw new Error(
+        'The driver tracking location was invalid.',
+      );
     }
     location = { ...coordinate, timestamp, source };
   }
 
-  const rawActiveRide = read(record, 'activeRide', 'ActiveRide');
+  const rawActiveRide = read(
+    record,
+    'activeRide',
+    'ActiveRide',
+  );
   const activeRide =
     rawActiveRide === null || rawActiveRide === undefined
       ? null
       : parseActiveRide(rawActiveRide);
-  if (rawActiveRide !== null && rawActiveRide !== undefined && !activeRide) {
-    throw new Error('The active ride tracking response was invalid.');
+  if (
+    rawActiveRide !== null &&
+    rawActiveRide !== undefined &&
+    !activeRide
+  ) {
+    throw new Error(
+      'The active ride tracking response was invalid.',
+    );
   }
 
   return { generatedAtUtc, driver, location, activeRide };
@@ -321,12 +452,24 @@ export function parseAdminDriverLocationUpdated(
   const record = toRecord(value);
   if (!record) return null;
 
-  const driverId = toString(read(record, 'driverId', 'DriverId'));
-  const rideId = toNullableString(read(record, 'rideId', 'RideId'));
-  const driverStatus = toString(read(record, 'driverStatus', 'DriverStatus'));
-  const location = parseCoordinate(read(record, 'location', 'Location'));
-  const timestamp = toString(read(record, 'timestamp', 'Timestamp'));
-  const source = toString(read(record, 'source', 'Source'))?.toLowerCase() as
+  const driverId = toString(
+    read(record, 'driverId', 'DriverId'),
+  );
+  const rideId = toNullableString(
+    read(record, 'rideId', 'RideId'),
+  );
+  const driverStatus = toString(
+    read(record, 'driverStatus', 'DriverStatus'),
+  );
+  const location = parseCoordinate(
+    read(record, 'location', 'Location'),
+  );
+  const timestamp = toString(
+    read(record, 'timestamp', 'Timestamp'),
+  );
+  const source = toString(
+    read(record, 'source', 'Source'),
+  )?.toLowerCase() as
     AdminDriverLocationUpdated['source'] | undefined;
 
   if (
@@ -346,7 +489,9 @@ export function parseAdminDriverLocationUpdated(
     driverId,
     rideId,
     driverStatus,
-    rideStatus: toNullableString(read(record, 'rideStatus', 'RideStatus')),
+    rideStatus: toNullableString(
+      read(record, 'rideStatus', 'RideStatus'),
+    ),
     operationalState: parseOperationalState(
       read(record, 'operationalState', 'OperationalState'),
     ),
@@ -354,8 +499,12 @@ export function parseAdminDriverLocationUpdated(
     routePolyline: toNullableString(
       read(record, 'routePolyline', 'RoutePolyline'),
     ),
-    routePhase: toNullableString(read(record, 'routePhase', 'RoutePhase')),
-    etaSeconds: toNullableInteger(read(record, 'etaSeconds', 'EtaSeconds')),
+    routePhase: toNullableString(
+      read(record, 'routePhase', 'RoutePhase'),
+    ),
+    etaSeconds: toNullableInteger(
+      read(record, 'etaSeconds', 'EtaSeconds'),
+    ),
     distanceMeters: toNullableInteger(
       read(record, 'distanceMeters', 'DistanceMeters'),
     ),
@@ -370,13 +519,21 @@ export function parseAdminDriverTrackingStateChanged(
   const record = toRecord(value);
   if (!record) return null;
 
-  const driverId = toString(read(record, 'driverId', 'DriverId'));
+  const driverId = toString(
+    read(record, 'driverId', 'DriverId'),
+  );
   const activeRideId = toNullableString(
     read(record, 'activeRideId', 'ActiveRideId'),
   );
-  const driverStatus = toString(read(record, 'driverStatus', 'DriverStatus'));
-  const rideStatus = toString(read(record, 'rideStatus', 'RideStatus'));
-  const timestamp = toString(read(record, 'timestamp', 'Timestamp'));
+  const driverStatus = toString(
+    read(record, 'driverStatus', 'DriverStatus'),
+  );
+  const rideStatus = toString(
+    read(record, 'rideStatus', 'RideStatus'),
+  );
+  const timestamp = toString(
+    read(record, 'timestamp', 'Timestamp'),
+  );
   if (
     !driverId ||
     !isValidUuid(driverId) ||
@@ -388,7 +545,13 @@ export function parseAdminDriverTrackingStateChanged(
     return null;
   }
 
-  return { driverId, activeRideId, driverStatus, rideStatus, timestamp };
+  return {
+    driverId,
+    activeRideId,
+    driverStatus,
+    rideStatus,
+    timestamp,
+  };
 }
 
 export function decodeGooglePolyline(
@@ -406,7 +569,8 @@ export function decodeGooglePolyline(
     let shift = 0;
     let byte: number;
     do {
-      if (index >= encoded.length || shift > 30) return null;
+      if (index >= encoded.length || shift > 30)
+        return null;
       byte = encoded.charCodeAt(index++) - 63;
       if (byte < 0 || byte > 63) return null;
       result |= (byte & 0x1f) << shift;
@@ -419,11 +583,15 @@ export function decodeGooglePolyline(
   while (index < encoded.length) {
     const latitudeDelta = decodeValue();
     const longitudeDelta = decodeValue();
-    if (latitudeDelta === null || longitudeDelta === null) return [];
+    if (latitudeDelta === null || longitudeDelta === null)
+      return [];
 
     latitude += latitudeDelta;
     longitude += longitudeDelta;
-    const point: [number, number] = [latitude / 100_000, longitude / 100_000];
+    const point: [number, number] = [
+      latitude / 100_000,
+      longitude / 100_000,
+    ];
     if (!isValidCoordinate(point[0], point[1])) return [];
     points.push(point);
   }
@@ -435,7 +603,11 @@ export function mergeAdminDriverTrackingEvent(
   snapshot: AdminDriverTrackingSnapshot | undefined,
   event: AdminDriverLocationUpdated | null,
 ): AdminDriverTrackingSnapshot | undefined {
-  if (!snapshot || !event || snapshot.driver.driverId !== event.driverId)
+  if (
+    !snapshot ||
+    !event ||
+    snapshot.driver.driverId !== event.driverId
+  )
     return snapshot;
   const snapshotTimestamp = snapshot.location?.timestamp
     ? Date.parse(snapshot.location.timestamp)
@@ -463,12 +635,15 @@ export function mergeAdminDriverTrackingEvent(
     phaseFromStatus ??
     snapshot.activeRide?.routePhase ??
     null;
-  const phaseChanged = nextPhase !== snapshot.activeRide?.routePhase;
+  const phaseChanged =
+    nextPhase !== snapshot.activeRide?.routePhase;
   const activeRide =
-    event.rideId && snapshot.activeRide?.rideId === event.rideId
+    event.rideId &&
+    snapshot.activeRide?.rideId === event.rideId
       ? {
           ...snapshot.activeRide,
-          status: event.rideStatus ?? snapshot.activeRide.status,
+          status:
+            event.rideStatus ?? snapshot.activeRide.status,
           routePhase: nextPhase,
           routeSource: event.routePolyline
             ? ('live' as const)
@@ -488,13 +663,19 @@ export function mergeAdminDriverTrackingEvent(
                 : snapshot.activeRide.etaSource,
           routePolyline:
             event.routePolyline ??
-            (phaseChanged ? null : snapshot.activeRide.routePolyline),
+            (phaseChanged
+              ? null
+              : snapshot.activeRide.routePolyline),
           etaSeconds:
             event.etaSeconds ??
-            (phaseChanged ? null : snapshot.activeRide.etaSeconds),
+            (phaseChanged
+              ? null
+              : snapshot.activeRide.etaSeconds),
           distanceMeters:
             event.distanceMeters ??
-            (phaseChanged ? null : snapshot.activeRide.distanceMeters),
+            (phaseChanged
+              ? null
+              : snapshot.activeRide.distanceMeters),
         }
       : null;
 
@@ -515,6 +696,10 @@ export function mergeAdminDriverTrackingEvent(
   };
 }
 
-function parseRouteSource(value: unknown): 'live' | 'booked' | null {
-  return value === 'live' || value === 'booked' ? value : null;
+function parseRouteSource(
+  value: unknown,
+): 'live' | 'booked' | null {
+  return value === 'live' || value === 'booked'
+    ? value
+    : null;
 }

@@ -51,14 +51,21 @@ import type {
   FinanceOverviewMetric,
   FinanceOverviewResponse,
 } from '../../types';
-import { formatDate, formatMoney } from '../../utils/formatters';
+import {
+  formatDate,
+  formatMoney,
+} from '../../utils/formatters';
 import { adminQueryKeys } from '../../utils/admin-query';
-import { EcorideCloseIcon, EcorideSearchIcon } from '@/icons-barrel';
+import {
+  EcorideCloseIcon,
+  EcorideSearchIcon,
+} from '@/icons-barrel';
 import { Link } from 'react-router-dom';
 
 type FinanceChartMode =
   'driverEarnings' | 'revenueTypes' | 'discountsBreakdown';
-type FinanceRevenueView = 'all' | 'fast' | 'luxury' | 'corporate';
+type FinanceRevenueView =
+  'all' | 'fast' | 'luxury' | 'corporate';
 type FinanceDiscountView = 'amount' | 'count';
 type FinanceLedgerCategory = 'rides' | 'riders' | 'drivers';
 
@@ -70,7 +77,8 @@ const chartModeOptions: Array<{
   {
     value: 'driverEarnings',
     label: 'Driver Earnings',
-    description: 'Fleet, corporate, and solo earnings splits',
+    description:
+      'Fleet, corporate, and solo earnings splits',
   },
   {
     value: 'revenueTypes',
@@ -93,7 +101,8 @@ const revenueViewOptions: Array<{
   {
     value: 'all',
     label: 'All ride fares',
-    description: 'Fast, luxury, and corporate fare totals together',
+    description:
+      'Fast, luxury, and corporate fare totals together',
   },
   {
     value: 'fast',
@@ -120,17 +129,20 @@ const ledgerCategoryOptions: Array<{
   {
     value: 'rides',
     label: 'Ride Activity',
-    description: 'Ride fares across fast, luxury, and corporate trips',
+    description:
+      'Ride fares across fast, luxury, and corporate trips',
   },
   {
     value: 'riders',
     label: 'Ecoride Wallet Activity',
-    description: 'Wallet deposits, refunds, referrals, and ride spend',
+    description:
+      'Wallet deposits, refunds, referrals, and ride spend',
   },
   {
     value: 'drivers',
     label: 'Overall Driver Finances',
-    description: 'Driver due, owing, and disbursement transactions',
+    description:
+      'Driver due, owing, and disbursement transactions',
   },
 ];
 
@@ -151,11 +163,17 @@ const ledgerFilters: Record<
     { value: 'refunds', label: 'Refunds & reversals' },
     { value: 'referral_credit', label: 'Referral credits' },
     { value: 'admin_credit', label: 'Admin credits' },
-    { value: 'admin_credit_deallocation', label: 'Ride credit deallocations' },
+    {
+      value: 'admin_credit_deallocation',
+      label: 'Ride credit deallocations',
+    },
     { value: 'ride_spend', label: 'Ride spend' },
   ],
   drivers: [
-    { value: 'due_owing', label: 'Due/Owing disbursements' },
+    {
+      value: 'due_owing',
+      label: 'Due/Owing disbursements',
+    },
     { value: 'all', label: 'All disbursements' },
     { value: 'mobile_money', label: 'Mobile money' },
     { value: 'bank', label: 'Bank' },
@@ -181,9 +199,13 @@ const fallbackPieColors = [
   '#06b6d4',
 ];
 
-function getPieSliceColor(slice: FinanceBreakdownSlice, index: number) {
+function getPieSliceColor(
+  slice: FinanceBreakdownSlice,
+  index: number,
+) {
   return (
-    pieColors[slice.key] ?? fallbackPieColors[index % fallbackPieColors.length]
+    pieColors[slice.key] ??
+    fallbackPieColors[index % fallbackPieColors.length]
   );
 }
 
@@ -194,7 +216,10 @@ function formatCompactMoney(amount: number) {
   }).format(amount);
 }
 
-function formatSlicePercentage(value: number, total: number) {
+function formatSlicePercentage(
+  value: number,
+  total: number,
+) {
   if (total <= 0) {
     return '0%';
   }
@@ -223,7 +248,9 @@ function formatDurationSeconds(seconds?: number) {
 
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+  return minutes > 0
+    ? `${hours}h ${minutes}m`
+    : `${hours}h`;
 }
 
 function formatDistanceMeters(meters?: number) {
@@ -238,8 +265,13 @@ function formatDistanceMeters(meters?: number) {
   return `${(meters / 1000).toFixed(1)} km`;
 }
 
-function getMetric(metrics: FinanceOverviewMetric[], key: string) {
-  return metrics.find((metric) => metric.key === key) ?? null;
+function getMetric(
+  metrics: FinanceOverviewMetric[],
+  key: string,
+) {
+  return (
+    metrics.find((metric) => metric.key === key) ?? null
+  );
 }
 
 // A function to determine the appropriate background and text color classes for a given finance item status.
@@ -286,7 +318,10 @@ function getStatusClasses(status: string) {
 
 // Format ledger ammounts
 function formatLedgerAmount(item: AdminFinanceLedgerItem) {
-  const absolute = formatMoney(Math.abs(item.amount), item.currency);
+  const absolute = formatMoney(
+    Math.abs(item.amount),
+    item.currency,
+  );
 
   if (item.category === 'drivers') {
     const normalizedStatus = item.status.toLowerCase();
@@ -309,7 +344,9 @@ function formatLedgerAmount(item: AdminFinanceLedgerItem) {
 
 // For rider-related ledger items, we want to show positive amounts
 // in green and negative amounts in red. For other categories, we'll use a neutral color.
-function getLedgerAmountClasses(item: AdminFinanceLedgerItem) {
+function getLedgerAmountClasses(
+  item: AdminFinanceLedgerItem,
+) {
   if (item.category === 'drivers') {
     const normalizedStatus = item.status.toLowerCase();
     if (normalizedStatus === 'due') {
@@ -322,20 +359,25 @@ function getLedgerAmountClasses(item: AdminFinanceLedgerItem) {
   }
 
   if (item.category === 'riders') {
-    return item.amount < 0 ? 'text-red-600' : 'text-green-700';
+    return item.amount < 0
+      ? 'text-red-600'
+      : 'text-green-700';
   }
 
   return 'text-foreground';
 }
 
 // Determine the appropriate label to display for a given ledger item based on its category, payment type, and provider code.
-function getPaymentMethodLabel(item: AdminFinanceLedgerItem) {
+function getPaymentMethodLabel(
+  item: AdminFinanceLedgerItem,
+) {
   if (!item.paymentType) {
     return '—';
   }
 
   const normalizedType = item.paymentType.toLowerCase();
-  const normalizedProvider = item.providerCode?.toLowerCase();
+  const normalizedProvider =
+    item.providerCode?.toLowerCase();
   const isUuidProvider = Boolean(
     normalizedProvider &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
@@ -381,7 +423,10 @@ export default function FinancesPage() {
   const panelTitleId = useId();
   const { user } = useAuth();
 
-  const isAdminTier = hasAnyAdminTier(user, ['admin', 'super_admin']);
+  const isAdminTier = hasAnyAdminTier(user, [
+    'admin',
+    'super_admin',
+  ]);
 
   const { period, setPeriod, bounds } = useAdminPeriod({
     preset: 'month',
@@ -390,13 +435,15 @@ export default function FinancesPage() {
   });
   const [chartMode, setChartMode] =
     useState<FinanceChartMode>('driverEarnings');
-  const [revenueView, setRevenueView] = useState<FinanceRevenueView>('all');
+  const [revenueView, setRevenueView] =
+    useState<FinanceRevenueView>('all');
   const [discountView, setDiscountView] =
     useState<FinanceDiscountView>('amount');
   const [ledgerCategory, setLedgerCategory] =
     useState<FinanceLedgerCategory>('rides');
   const [ledgerFilter, setLedgerFilter] = useState('all');
-  const [ledgerSearchTerm, setLedgerSearchTerm] = useState('');
+  const [ledgerSearchTerm, setLedgerSearchTerm] =
+    useState('');
   const [ledgerPage, setLedgerPage] = useState(1);
   const [ledgerSort, setLedgerSort] = useState({
     key: 'created_at',
@@ -409,17 +456,23 @@ export default function FinancesPage() {
   const ledgerCategoryMenu = useDropdownMenu();
   const ledgerFilterMenu = useDropdownMenu();
 
-  const availableLedgerFilters = ledgerFilters[ledgerCategory];
+  const availableLedgerFilters =
+    ledgerFilters[ledgerCategory];
   const ledgerFilterLabel =
-    availableLedgerFilters.find((option) => option.value === ledgerFilter)
-      ?.label ?? 'All';
+    availableLedgerFilters.find(
+      (option) => option.value === ledgerFilter,
+    )?.label ?? 'All';
 
   // Reset ledger filter to 'all' if the current filter is not valid for the newly selected category
   useEffect(() => {
     if (
-      !availableLedgerFilters.some((option) => option.value === ledgerFilter)
+      !availableLedgerFilters.some(
+        (option) => option.value === ledgerFilter,
+      )
     ) {
-      setLedgerFilter(availableLedgerFilters[0]?.value ?? 'all');
+      setLedgerFilter(
+        availableLedgerFilters[0]?.value ?? 'all',
+      );
     }
   }, [availableLedgerFilters, ledgerFilter]);
 
@@ -433,7 +486,8 @@ export default function FinancesPage() {
       ...adminQueryKeys.finances.overview(fromUtc, toUtc),
       unboundedFrom,
     ],
-    queryFn: () => getFinanceOverview({ fromUtc, toUtc, unboundedFrom }),
+    queryFn: () =>
+      getFinanceOverview({ fromUtc, toUtc, unboundedFrom }),
     enabled: isAdminTier && !bounds.error,
     staleTime: 30_000,
   });
@@ -463,33 +517,39 @@ export default function FinancesPage() {
         page: ledgerPage,
         search: ledgerSearchTerm,
         sortBy: ledgerSort.key,
-        sortOrder: ledgerSort.direction === 'ascending' ? 'asc' : 'desc',
+        sortOrder:
+          ledgerSort.direction === 'ascending'
+            ? 'asc'
+            : 'desc',
         pageSize: 12,
       }),
     enabled: isAdminTier && !bounds.error,
     staleTime: 15_000,
   });
 
-  const driverDetailQuery = useQuery<DriverLedgerDetailResponse>({
-    queryKey: [
-      ...adminQueryKeys.finances.driverDetail(
-        driverLedgerTarget?.reference,
-        fromUtc,
-        toUtc,
-      ),
-      unboundedFrom,
-    ],
-    queryFn: () =>
-      getDriverLedgerDetail({
-        driverId: driverLedgerTarget!.reference!,
-        fromUtc,
-        toUtc,
+  const driverDetailQuery =
+    useQuery<DriverLedgerDetailResponse>({
+      queryKey: [
+        ...adminQueryKeys.finances.driverDetail(
+          driverLedgerTarget?.reference,
+          fromUtc,
+          toUtc,
+        ),
         unboundedFrom,
-      }),
-    enabled:
-      isAdminTier && !bounds.error && Boolean(driverLedgerTarget?.reference),
-    staleTime: 30_000,
-  });
+      ],
+      queryFn: () =>
+        getDriverLedgerDetail({
+          driverId: driverLedgerTarget!.reference!,
+          fromUtc,
+          toUtc,
+          unboundedFrom,
+        }),
+      enabled:
+        isAdminTier &&
+        !bounds.error &&
+        Boolean(driverLedgerTarget?.reference),
+      staleTime: 30_000,
+    });
 
   // Derive commonly used values from the overview query for easier access
   const overview = overviewQuery.data;
@@ -497,19 +557,25 @@ export default function FinancesPage() {
     ? getMetric(overview.headlineMetrics, 'total_revenue')
     : null;
   const disbursementMetric = overview
-    ? getMetric(overview.headlineMetrics, 'driver_disbursements')
+    ? getMetric(
+        overview.headlineMetrics,
+        'driver_disbursements',
+      )
     : null;
 
   // Derive labels for the currently selected options
   const chartModeLabel =
-    chartModeOptions.find((option) => option.value === chartMode)?.label ??
-    'Driver Earnings';
+    chartModeOptions.find(
+      (option) => option.value === chartMode,
+    )?.label ?? 'Driver Earnings';
   const revenueViewLabel =
-    revenueViewOptions.find((option) => option.value === revenueView)?.label ??
-    'All ride fares';
+    revenueViewOptions.find(
+      (option) => option.value === revenueView,
+    )?.label ?? 'All ride fares';
   const ledgerCategoryLabel =
-    ledgerCategoryOptions.find((option) => option.value === ledgerCategory)
-      ?.label ?? 'Rides';
+    ledgerCategoryOptions.find(
+      (option) => option.value === ledgerCategory,
+    )?.label ?? 'Rides';
   const totalLedgerPages = Math.max(
     1,
     Math.ceil((ledgerQuery.data?.totalCount ?? 0) / 12),
@@ -541,8 +607,11 @@ export default function FinancesPage() {
     if (chartMode === 'driverEarnings') {
       return {
         title: 'Driver earnings mix',
-        subtitle: 'Fleet, corporate, and solo earnings across completed rides.',
-        totalLabel: formatMoney(overview.driverEarnings.total),
+        subtitle:
+          'Fleet, corporate, and solo earnings across completed rides.',
+        totalLabel: formatMoney(
+          overview.driverEarnings.total,
+        ),
         data: overview.driverEarnings.slices,
         activeKey: null as string | null,
         clickable: false,
@@ -572,7 +641,8 @@ export default function FinancesPage() {
             : (focusSlice?.value ?? 0),
         ),
         data: overview.revenueTypes.slices,
-        activeKey: revenueView === 'all' ? null : revenueView,
+        activeKey:
+          revenueView === 'all' ? null : revenueView,
         clickable: false,
       };
     }
@@ -583,32 +653,51 @@ export default function FinancesPage() {
             {
               key: 'discounted',
               label: 'Discounted rides',
-              value: overview.discountsBreakdown.discountedRideRevenue,
-              count: overview.discountsBreakdown.discountedRideCount,
+              value:
+                overview.discountsBreakdown
+                  .discountedRideRevenue,
+              count:
+                overview.discountsBreakdown
+                  .discountedRideCount,
             },
             {
               key: 'full_fare',
               label: 'Full-fare rides',
-              value: overview.discountsBreakdown.fullFareRideRevenue,
-              count: overview.discountsBreakdown.fullFareRideCount,
+              value:
+                overview.discountsBreakdown
+                  .fullFareRideRevenue,
+              count:
+                overview.discountsBreakdown
+                  .fullFareRideCount,
             },
           ]
         : [
             {
               key: 'discounted',
               label: 'Discounted rides',
-              value: overview.discountsBreakdown.discountedRideCount,
-              count: overview.discountsBreakdown.discountedRideCount,
+              value:
+                overview.discountsBreakdown
+                  .discountedRideCount,
+              count:
+                overview.discountsBreakdown
+                  .discountedRideCount,
             },
             {
               key: 'full_fare',
               label: 'Full-fare rides',
-              value: overview.discountsBreakdown.fullFareRideCount,
-              count: overview.discountsBreakdown.fullFareRideCount,
+              value:
+                overview.discountsBreakdown
+                  .fullFareRideCount,
+              count:
+                overview.discountsBreakdown
+                  .fullFareRideCount,
             },
           ];
 
-    const total = discountSlices.reduce((sum, slice) => sum + slice.value, 0);
+    const total = discountSlices.reduce(
+      (sum, slice) => sum + slice.value,
+      0,
+    );
 
     return {
       title:
@@ -626,9 +715,12 @@ export default function FinancesPage() {
     };
   }, [chartMode, discountView, overview, revenueView]);
 
-  const hasPieValues = pieState.data.some((slice) => slice.value > 0);
+  const hasPieValues = pieState.data.some(
+    (slice) => slice.value > 0,
+  );
   const pieCenterLabel =
-    chartMode === 'discountsBreakdown' && discountView === 'count'
+    chartMode === 'discountsBreakdown' &&
+    discountView === 'count'
       ? 'Rides'
       : 'Earnings';
   const pieTotalValue = pieState.data.reduce(
@@ -636,7 +728,8 @@ export default function FinancesPage() {
     0,
   );
   const pieCenterValue =
-    chartMode === 'discountsBreakdown' && discountView === 'count'
+    chartMode === 'discountsBreakdown' &&
+    discountView === 'count'
       ? pieTotalValue.toLocaleString()
       : formatCompactMoney(pieTotalValue);
 
@@ -648,14 +741,18 @@ export default function FinancesPage() {
           subtitle="Financial reporting and payout oversight."
         />
         <p className="mt-2 text-muted-foreground">
-          Access denied. This page is only available to admin and super_admin.
+          Access denied. This page is only available to
+          admin and super_admin.
         </p>
       </div>
     );
   }
 
   const periodHeader = (
-    <div id="finance-period" className="flex flex-col gap-4 border-b border-border -mx-5 pb-5 px-5">
+    <div
+      id="finance-period"
+      className="flex flex-col gap-4 border-b border-border -mx-5 pb-5 px-5"
+    >
       <PageHeader
         title="Financial Oversight"
         subtitle="Track finance health, payouts, and ledger movement across selected windows."
@@ -703,12 +800,18 @@ export default function FinancesPage() {
 
         <div className="flex flex-col items-start justify-between gap-4 2xl:flex-row 2xl:items-end 2xl:gap-4">
           {/* Headline Metrics */}
-          <div data-tour="page-metrics" className="grid w-full grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+          <div
+            data-tour="page-metrics"
+            className="grid w-full grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6"
+          >
             {overview.headlineMetrics.map((metric) => (
               <FinanceHeadlineCard
                 key={metric.key}
                 label={metric.label}
-                value={formatMoney(metric.currentValue, metric.currency)}
+                value={formatMoney(
+                  metric.currentValue,
+                  metric.currency,
+                )}
                 deltaPercent={metric.deltaPercent}
                 previousValue={formatMoney(
                   metric.previousValue,
@@ -725,7 +828,10 @@ export default function FinancesPage() {
 
         {/* Left side */}
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2.2fr)_minmax(300px,0.9fr)] pt-5 -mx-5 px-5 border-t border-border">
-          <DataCard id="finance-overview-chart" className="border-r border-border -mt-5 pt-5 pr-5 -mb-4">
+          <DataCard
+            id="finance-overview-chart"
+            className="border-r border-border -mt-5 pt-5 pr-5 -mb-4"
+          >
             <div className="flex flex-col gap-2">
               <h2 className="text-sm font-semibold text-foreground">
                 Revenue vs. Disbursements · selected period
@@ -734,11 +840,15 @@ export default function FinancesPage() {
                 <span className="mx-2">
                   Revenue{' '}
                   {revenueMetric
-                    ? formatCompactMoney(revenueMetric.currentValue)
+                    ? formatCompactMoney(
+                        revenueMetric.currentValue,
+                      )
                     : '0'}{' '}
                   • Disbursed{' '}
                   {disbursementMetric
-                    ? formatCompactMoney(disbursementMetric.currentValue)
+                    ? formatCompactMoney(
+                        disbursementMetric.currentValue,
+                      )
                     : '0'}
                 </span>
               </div>
@@ -746,10 +856,18 @@ export default function FinancesPage() {
 
             {/* Chart */}
             <div className="mt-4 h-[360px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer
+                width="100%"
+                height="100%"
+              >
                 <AreaChart
                   data={trendSeries}
-                  margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+                  margin={{
+                    top: 10,
+                    right: 10,
+                    left: 0,
+                    bottom: 0,
+                  }}
                 >
                   <defs>
                     <linearGradient
@@ -814,18 +932,26 @@ export default function FinancesPage() {
                     }
                   />
                   <Tooltip
-                    content={({ active, payload, label }) => {
+                    content={({
+                      active,
+                      payload,
+                      label,
+                    }) => {
                       if (!active || !payload?.length) {
                         return null;
                       }
 
                       const revenueValue = Number(
-                        payload.find((entry) => entry.dataKey === 'revenue')
-                          ?.value ?? 0,
+                        payload.find(
+                          (entry) =>
+                            entry.dataKey === 'revenue',
+                        )?.value ?? 0,
                       );
                       const disbursementValue = Number(
                         payload.find(
-                          (entry) => entry.dataKey === 'disbursements',
+                          (entry) =>
+                            entry.dataKey ===
+                            'disbursements',
                         )?.value ?? 0,
                       );
 
@@ -836,7 +962,9 @@ export default function FinancesPage() {
                           </div>
                           <div className="mt-2 space-y-1 text-xs text-muted-foreground">
                             <div className="flex items-center justify-between gap-4">
-                              <span className="text-[#2c9c8e]">Revenue</span>
+                              <span className="text-[#2c9c8e]">
+                                Revenue
+                              </span>
                               <span className="font-semibold text-foreground">
                                 {formatMoney(revenueValue)}
                               </span>
@@ -846,7 +974,9 @@ export default function FinancesPage() {
                                 Disbursements
                               </span>
                               <span className="font-semibold text-foreground">
-                                {formatMoney(disbursementValue)}
+                                {formatMoney(
+                                  disbursementValue,
+                                )}
                               </span>
                             </div>
                           </div>
@@ -907,7 +1037,9 @@ export default function FinancesPage() {
                       options={revenueViewOptions}
                       onToggle={revenueViewMenu.toggleMenu}
                       onSelect={(value) => {
-                        setRevenueView(value as FinanceRevenueView);
+                        setRevenueView(
+                          value as FinanceRevenueView,
+                        );
                         revenueViewMenu.closeMenu();
                       }}
                       variant="compact"
@@ -925,26 +1057,38 @@ export default function FinancesPage() {
                 onClick={() => {
                   if (chartMode === 'discountsBreakdown') {
                     setDiscountView((current) =>
-                      current === 'amount' ? 'count' : 'amount',
+                      current === 'amount'
+                        ? 'count'
+                        : 'amount',
                     );
                   }
                 }}
-                role={pieState.clickable ? 'button' : undefined}
-                tabIndex={pieState.clickable ? 0 : undefined}
+                role={
+                  pieState.clickable ? 'button' : undefined
+                }
+                tabIndex={
+                  pieState.clickable ? 0 : undefined
+                }
                 onKeyDown={(event) => {
                   if (
                     pieState.clickable &&
-                    (event.key === 'Enter' || event.key === ' ')
+                    (event.key === 'Enter' ||
+                      event.key === ' ')
                   ) {
                     event.preventDefault();
                     setDiscountView((current) =>
-                      current === 'amount' ? 'count' : 'amount',
+                      current === 'amount'
+                        ? 'count'
+                        : 'amount',
                     );
                   }
                 }}
               >
                 {/* Center Label and Pie Chart */}
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer
+                  width="100%"
+                  height="100%"
+                >
                   <PieChart>
                     <Pie
                       data={[{ key: 'track', value: 1 }]}
@@ -959,15 +1103,22 @@ export default function FinancesPage() {
                       <Cell fill="#eef2f7" />
                     </Pie>
                     <Tooltip
-                      wrapperStyle={{ zIndex: 3000, pointerEvents: 'none' }}
+                      wrapperStyle={{
+                        zIndex: 3000,
+                        pointerEvents: 'none',
+                      }}
                       content={({ active, payload }) => {
                         if (!active || !payload?.length) {
                           return null;
                         }
 
-                        const entry = payload[0]?.payload as
+                        const entry = payload[0]
+                          ?.payload as
                           FinanceBreakdownSlice | undefined;
-                        if (!entry || typeof entry.label !== 'string') {
+                        if (
+                          !entry ||
+                          typeof entry.label !== 'string'
+                        ) {
                           return null;
                         }
 
@@ -980,16 +1131,20 @@ export default function FinancesPage() {
                             <div className="mt-2 text-xs text-muted-foreground">
                               <div className="flex items-center justify-between gap-4">
                                 <span>
-                                  {chartMode === 'discountsBreakdown' &&
+                                  {chartMode ===
+                                    'discountsBreakdown' &&
                                   discountView === 'count'
                                     ? 'Rides'
                                     : 'Value'}
                                 </span>
                                 <span className="font-semibold text-foreground">
-                                  {chartMode === 'discountsBreakdown' &&
+                                  {chartMode ===
+                                    'discountsBreakdown' &&
                                   discountView === 'count'
                                     ? `${entry.value.toLocaleString()} rides`
-                                    : formatMoney(entry.value)}
+                                    : formatMoney(
+                                        entry.value,
+                                      )}
                                 </span>
                               </div>
                               <div className="mt-1 flex items-center justify-between gap-4">
@@ -1020,18 +1175,24 @@ export default function FinancesPage() {
                         paddingAngle={4}
                         stroke="none"
                       >
-                        {pieState.data.map((slice, index) => (
-                          <Cell
-                            key={slice.key}
-                            fill={getPieSliceColor(slice, index)}
-                            fillOpacity={
-                              pieState.activeKey &&
-                              pieState.activeKey !== slice.key
-                                ? 0.3
-                                : 1
-                            }
-                          />
-                        ))}
+                        {pieState.data.map(
+                          (slice, index) => (
+                            <Cell
+                              key={slice.key}
+                              fill={getPieSliceColor(
+                                slice,
+                                index,
+                              )}
+                              fillOpacity={
+                                pieState.activeKey &&
+                                pieState.activeKey !==
+                                  slice.key
+                                  ? 0.3
+                                  : 1
+                              }
+                            />
+                          ),
+                        )}
                       </Pie>
                     ) : null}
                   </PieChart>
@@ -1059,7 +1220,10 @@ export default function FinancesPage() {
                       <span
                         className="mt-0.5 h-10 w-1 flex-none rounded-0"
                         style={{
-                          backgroundColor: getPieSliceColor(slice, index),
+                          backgroundColor: getPieSliceColor(
+                            slice,
+                            index,
+                          ),
                         }}
                       />
                       <div className="min-w-0">
@@ -1067,7 +1231,10 @@ export default function FinancesPage() {
                           {slice.label}
                         </div>
                         <div className="text-xl font-semibold text-foreground">
-                          {formatSlicePercentage(slice.value, pieTotalValue)}
+                          {formatSlicePercentage(
+                            slice.value,
+                            pieTotalValue,
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1082,7 +1249,10 @@ export default function FinancesPage() {
       </div>   */}
 
         {/* Ledger Table */}
-        <DataCard id="finance-ledger" className="flex flex-col gap-4 pt-5 -mx-5 px-5 border-t border-border">
+        <DataCard
+          id="finance-ledger"
+          className="flex flex-col gap-4 pt-5 -mx-5 px-5 border-t border-border"
+        >
           <DataCardHeader>
             <div>
               <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
@@ -1091,17 +1261,23 @@ export default function FinancesPage() {
                     Recent Financial Transactions
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    A ledger of recent financial activity across the platform,
-                    including ride payments, driver payouts, and adjustments.
+                    A ledger of recent financial activity
+                    across the platform, including ride
+                    payments, driver payouts, and
+                    adjustments.
                   </p>
                   <Link
                     to="/finances/transactions"
                     className="-mt-1 inline-flex text-xs font-medium text-primary underline"
                   >
-                    View All Transactions, including unhonoured rides
+                    View All Transactions, including
+                    unhonoured rides
                   </Link>
                 </div>
-                <div id="finance-ledger-category" className="w-[335px] pt-2">
+                <div
+                  id="finance-ledger-category"
+                  className="w-[335px] pt-2"
+                >
                   <SelectorMenu
                     menuRef={ledgerCategoryMenu.menuRef}
                     isOpen={ledgerCategoryMenu.isOpen}
@@ -1109,10 +1285,13 @@ export default function FinancesPage() {
                     options={ledgerCategoryOptions}
                     onToggle={ledgerCategoryMenu.toggleMenu}
                     onSelect={(value) => {
-                      setLedgerCategory(value as FinanceLedgerCategory);
+                      setLedgerCategory(
+                        value as FinanceLedgerCategory,
+                      );
                       setLedgerFilter(
-                        ledgerFilters[value as FinanceLedgerCategory][0]
-                          ?.value ?? 'all',
+                        ledgerFilters[
+                          value as FinanceLedgerCategory
+                        ][0]?.value ?? 'all',
                       );
                       setLedgerPage(1);
                       ledgerCategoryMenu.closeMenu();
@@ -1123,14 +1302,19 @@ export default function FinancesPage() {
                 </div>
               </div>
 
-              <div id="finance-ledger-filters" className="flex flex-col gap-4 md:flex-row md:items-end pt-2">
+              <div
+                id="finance-ledger-filters"
+                className="flex flex-col gap-4 md:flex-row md:items-end pt-2"
+              >
                 <div className="relative w-full md:flex-1">
                   <InputControl
                     type="text"
                     placeholder="Search recent transactions..."
                     value={ledgerSearchTerm}
                     onChange={(event) => {
-                      setLedgerSearchTerm(event.target.value);
+                      setLedgerSearchTerm(
+                        event.target.value,
+                      );
                       setLedgerPage(1);
                     }}
                     className="input rounded-full"
@@ -1174,87 +1358,103 @@ export default function FinancesPage() {
                 Failed to load finance ledger.
               </div>
               <div className="mt-2 text-xs text-muted-foreground">
-                {String((ledgerQuery.error as Error)?.message ?? '')}
+                {String(
+                  (ledgerQuery.error as Error)?.message ??
+                    '',
+                )}
               </div>
             </div>
           ) : (
             <>
               {filteredLedgerItems.length === 0 ? (
                 <div className="px-5 py-12 text-center text-xs text-muted-foreground">
-                  No financial activity found for this selection.
+                  No financial activity found for this
+                  selection.
                 </div>
               ) : (
                 <ResponsiveDataSurface
                   className="border-0 bg-transparent shadow-none"
-                  mobile={filteredLedgerItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className={`admin-mobile-data-card ${ledgerCategory === 'drivers' && ledgerFilter === 'due_owing' ? 'cursor-pointer hover:bg-gray-50 transition-colors' : ''}`}
-                      onClick={() => {
-                        if (
-                          ledgerCategory === 'drivers' &&
-                          ledgerFilter === 'due_owing'
-                        ) {
-                          setDriverLedgerTarget(item);
-                        }
-                      }}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold text-foreground">
-                            {item.subject}
-                          </p>
-                          <p className="mt-1 text-xs font-mono text-muted-foreground">
-                            {formatDate(item.createdAt)}
-                          </p>
-                        </div>
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${getStatusClasses(item.status)}`}
-                        >
-                          {item.status}
-                        </span>
-                      </div>
-
-                      {item.detail ? (
-                        <p className="mt-3 text-xs text-muted-foreground">
-                          {item.detail}
-                        </p>
-                      ) : null}
-
-                      <div className="mt-3 grid grid-cols-2 gap-3">
-                        <div>
-                          <p className="admin-mobile-stat-label">Type</p>
-                          <p className="admin-mobile-stat-value">{item.type}</p>
-                        </div>
-                        <div>
-                          <p className="admin-mobile-stat-label">Amount</p>
-                          <p
-                            className={`admin-mobile-stat-value font-semibold ${getLedgerAmountClasses(item)}`}
+                  mobile={filteredLedgerItems.map(
+                    (item) => (
+                      <div
+                        key={item.id}
+                        className={`admin-mobile-data-card ${ledgerCategory === 'drivers' && ledgerFilter === 'due_owing' ? 'cursor-pointer hover:bg-gray-50 transition-colors' : ''}`}
+                        onClick={() => {
+                          if (
+                            ledgerCategory === 'drivers' &&
+                            ledgerFilter === 'due_owing'
+                          ) {
+                            setDriverLedgerTarget(item);
+                          }
+                        }}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-foreground">
+                              {item.subject}
+                            </p>
+                            <p className="mt-1 text-xs font-mono text-muted-foreground">
+                              {formatDate(item.createdAt)}
+                            </p>
+                          </div>
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${getStatusClasses(item.status)}`}
                           >
-                            {formatLedgerAmount(item)}
-                          </p>
+                            {item.status}
+                          </span>
                         </div>
-                        {ledgerCategory === 'rides' ? (
-                          <div className="col-span-2">
+
+                        {item.detail ? (
+                          <p className="mt-3 text-xs text-muted-foreground">
+                            {item.detail}
+                          </p>
+                        ) : null}
+
+                        <div className="mt-3 grid grid-cols-2 gap-3">
+                          <div>
                             <p className="admin-mobile-stat-label">
-                              Payment Method
+                              Type
                             </p>
                             <p className="admin-mobile-stat-value">
-                              {getPaymentMethodLabel(item)}
+                              {item.type}
                             </p>
                           </div>
-                        ) : null}
-                        {item.reference ? (
-                          <div className="col-span-2">
-                            <p className="admin-mobile-stat-label">Reference</p>
-                            <p className="admin-mobile-stat-value">
-                              {item.reference}
+                          <div>
+                            <p className="admin-mobile-stat-label">
+                              Amount
+                            </p>
+                            <p
+                              className={`admin-mobile-stat-value font-semibold ${getLedgerAmountClasses(item)}`}
+                            >
+                              {formatLedgerAmount(item)}
                             </p>
                           </div>
-                        ) : null}
+                          {ledgerCategory === 'rides' ? (
+                            <div className="col-span-2">
+                              <p className="admin-mobile-stat-label">
+                                Payment Method
+                              </p>
+                              <p className="admin-mobile-stat-value">
+                                {getPaymentMethodLabel(
+                                  item,
+                                )}
+                              </p>
+                            </div>
+                          ) : null}
+                          {item.reference ? (
+                            <div className="col-span-2">
+                              <p className="admin-mobile-stat-label">
+                                Reference
+                              </p>
+                              <p className="admin-mobile-stat-value">
+                                {item.reference}
+                              </p>
+                            </div>
+                          ) : null}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ),
+                  )}
                   desktop={
                     <TableSurface id="table-finance-overview">
                       <StandardTable
@@ -1308,66 +1508,81 @@ export default function FinancesPage() {
                           </tr>
                         </StandardTableHead>
                         <tbody className="divide-y divide-border">
-                          {filteredLedgerItems.map((item) => (
-                            <tr
-                              key={item.id}
-                              className={`${ledgerCategory === 'drivers' && ledgerFilter === 'due_owing' ? 'cursor-pointer transition-colors hover:bg-muted/40' : 'hover:bg-muted/40'}`}
-                              onClick={() => {
-                                if (
-                                  ledgerCategory === 'drivers' &&
-                                  ledgerFilter === 'due_owing'
-                                ) {
-                                  setDriverLedgerTarget(item);
-                                }
-                              }}
-                            >
-                              <td
-                                data-sort-type="date"
-                                data-sort-value={item.createdAt ?? ''}
-                                className="px-4 py-4 align-top text-xs font-mono text-muted-foreground"
+                          {filteredLedgerItems.map(
+                            (item) => (
+                              <tr
+                                key={item.id}
+                                className={`${ledgerCategory === 'drivers' && ledgerFilter === 'due_owing' ? 'cursor-pointer transition-colors hover:bg-muted/40' : 'hover:bg-muted/40'}`}
+                                onClick={() => {
+                                  if (
+                                    ledgerCategory ===
+                                      'drivers' &&
+                                    ledgerFilter ===
+                                      'due_owing'
+                                  ) {
+                                    setDriverLedgerTarget(
+                                      item,
+                                    );
+                                  }
+                                }}
                               >
-                                <div>{formatDate(item.createdAt)}</div>
-                              </td>
-                              <td className="px-4 py-2 align-top">
-                                <div className="text-xs font-semibold text-foreground">
-                                  {item.subject}
-                                </div>
-                                {item.detail ? (
-                                  <div className="mt-0 max-w-[540px] text-xs text-muted-foreground">
-                                    {item.detail}
-                                  </div>
-                                ) : null}
-                                {item.reference ? (
-                                  <div className="mt-0 text-xs text-muted-foreground">
-                                    Ref: {item.reference}
-                                  </div>
-                                ) : null}
-                              </td>
-                              <td className="px-4 py-2 align-top">
-                                <div className="text-xs text-foreground">
-                                  {item.type}
-                                </div>
-                              </td>
-                              <td
-                                className={`px-4 py-2 align-top text-xs font-semibold ${getLedgerAmountClasses(item)}`}
-                              >
-                                {formatLedgerAmount(item)}
-                              </td>
-                              {/* Status pill */}
-                              <td className="px-4 py-2 align-top">
-                                <span
-                                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${getStatusClasses(item.status)}`}
+                                <td
+                                  data-sort-type="date"
+                                  data-sort-value={
+                                    item.createdAt ?? ''
+                                  }
+                                  className="px-4 py-4 align-top text-xs font-mono text-muted-foreground"
                                 >
-                                  {item.status}
-                                </span>
-                              </td>
-                              {ledgerCategory === 'rides' ? (
-                                <td className="px-4 py-2 align-top text-xs text-foreground">
-                                  {getPaymentMethodLabel(item)}
+                                  <div>
+                                    {formatDate(
+                                      item.createdAt,
+                                    )}
+                                  </div>
                                 </td>
-                              ) : null}
-                            </tr>
-                          ))}
+                                <td className="px-4 py-2 align-top">
+                                  <div className="text-xs font-semibold text-foreground">
+                                    {item.subject}
+                                  </div>
+                                  {item.detail ? (
+                                    <div className="mt-0 max-w-[540px] text-xs text-muted-foreground">
+                                      {item.detail}
+                                    </div>
+                                  ) : null}
+                                  {item.reference ? (
+                                    <div className="mt-0 text-xs text-muted-foreground">
+                                      Ref: {item.reference}
+                                    </div>
+                                  ) : null}
+                                </td>
+                                <td className="px-4 py-2 align-top">
+                                  <div className="text-xs text-foreground">
+                                    {item.type}
+                                  </div>
+                                </td>
+                                <td
+                                  className={`px-4 py-2 align-top text-xs font-semibold ${getLedgerAmountClasses(item)}`}
+                                >
+                                  {formatLedgerAmount(item)}
+                                </td>
+                                {/* Status pill */}
+                                <td className="px-4 py-2 align-top">
+                                  <span
+                                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${getStatusClasses(item.status)}`}
+                                  >
+                                    {item.status}
+                                  </span>
+                                </td>
+                                {ledgerCategory ===
+                                'rides' ? (
+                                  <td className="px-4 py-2 align-top text-xs text-foreground">
+                                    {getPaymentMethodLabel(
+                                      item,
+                                    )}
+                                  </td>
+                                ) : null}
+                              </tr>
+                            ),
+                          )}
                         </tbody>
                       </StandardTable>
                     </TableSurface>
@@ -1376,14 +1591,20 @@ export default function FinancesPage() {
               )}
 
               {/* Pagination */}
-              <div id="finance-ledger-pagination" className="flex flex-col gap-3 px-4 py-2 sm:flex-row sm:items-center sm:justify-between">
+              <div
+                id="finance-ledger-pagination"
+                className="flex flex-col gap-3 px-4 py-2 sm:flex-row sm:items-center sm:justify-between"
+              >
                 <div className="text-xs text-muted-foreground">
                   Showing{' '}
                   {ledgerQuery.data?.items.length
                     ? (ledgerPage - 1) * 12 + 1
                     : 0}
                   –
-                  {Math.min(ledgerPage * 12, ledgerQuery.data?.totalCount ?? 0)}{' '}
+                  {Math.min(
+                    ledgerPage * 12,
+                    ledgerQuery.data?.totalCount ?? 0,
+                  )}{' '}
                   of {ledgerQuery.data?.totalCount ?? 0}
                 </div>
                 <div className="flex items-center gap-2">
@@ -1392,7 +1613,9 @@ export default function FinancesPage() {
                     className="btn-secondary"
                     disabled={ledgerPage <= 1}
                     onClick={() =>
-                      setLedgerPage((current) => Math.max(1, current - 1))
+                      setLedgerPage((current) =>
+                        Math.max(1, current - 1),
+                      )
                     }
                   >
                     Prev
@@ -1403,10 +1626,15 @@ export default function FinancesPage() {
                   <button
                     type="button"
                     className="btn-secondary"
-                    disabled={ledgerPage >= totalLedgerPages}
+                    disabled={
+                      ledgerPage >= totalLedgerPages
+                    }
                     onClick={() =>
                       setLedgerPage((current) =>
-                        Math.min(totalLedgerPages, current + 1),
+                        Math.min(
+                          totalLedgerPages,
+                          current + 1,
+                        ),
                       )
                     }
                   >
@@ -1484,42 +1712,48 @@ export default function FinancesPage() {
                     <MetricCard
                       label="Gross Fare"
                       value={formatMoney(
-                        driverDetailQuery.data.grossFareTotal,
+                        driverDetailQuery.data
+                          .grossFareTotal,
                         driverDetailQuery.data.currency,
                       )}
                     />
                     <MetricCard
                       label="Actual Fare"
                       value={formatMoney(
-                        driverDetailQuery.data.actualFareTotal,
+                        driverDetailQuery.data
+                          .actualFareTotal,
                         driverDetailQuery.data.currency,
                       )}
                     />
                     <MetricCard
                       label="Net Entitled"
                       value={formatMoney(
-                        driverDetailQuery.data.netEntitledTotal,
+                        driverDetailQuery.data
+                          .netEntitledTotal,
                         driverDetailQuery.data.currency,
                       )}
                     />
                     <MetricCard
                       label="Mature Available"
                       value={formatMoney(
-                        driverDetailQuery.data.matureAvailableBalance,
+                        driverDetailQuery.data
+                          .matureAvailableBalance,
                         driverDetailQuery.data.currency,
                       )}
                     />
                     <MetricCard
                       label="Payout Reserved"
                       value={formatMoney(
-                        driverDetailQuery.data.pendingReservedAmount,
+                        driverDetailQuery.data
+                          .pendingReservedAmount,
                         driverDetailQuery.data.currency,
                       )}
                     />
                     <MetricCard
                       label="Lifetime Disbursed"
                       value={formatMoney(
-                        driverDetailQuery.data.lifetimeDisbursedAmount,
+                        driverDetailQuery.data
+                          .lifetimeDisbursedAmount,
                         driverDetailQuery.data.currency,
                       )}
                     />
@@ -1530,39 +1764,57 @@ export default function FinancesPage() {
                       Payout History
                     </h3>
                     <div className="space-y-2">
-                      {driverDetailQuery.data.disbursements.length === 0 ? (
+                      {driverDetailQuery.data.disbursements
+                        .length === 0 ? (
                         <p className="py-3 text-xs text-muted-foreground">
                           No payouts in this period.
                         </p>
                       ) : (
-                        driverDetailQuery.data.disbursements.map((payout) => (
-                          <div
-                            key={payout.id}
-                            className="flex items-center justify-between rounded-xl border border-gray-100 p-3"
-                          >
-                            <div>
-                              <div className="text-xs font-semibold capitalize">
-                                {payout.source.replace(/_/g, ' ')} ·{' '}
-                                {payout.methodType.replace(/_/g, ' ')}
+                        driverDetailQuery.data.disbursements.map(
+                          (payout) => (
+                            <div
+                              key={payout.id}
+                              className="flex items-center justify-between rounded-xl border border-gray-100 p-3"
+                            >
+                              <div>
+                                <div className="text-xs font-semibold capitalize">
+                                  {payout.source.replace(
+                                    /_/g,
+                                    ' ',
+                                  )}{' '}
+                                  ·{' '}
+                                  {payout.methodType.replace(
+                                    /_/g,
+                                    ' ',
+                                  )}
+                                </div>
+                                <div className="text-xs text-muted-foreground">
+                                  {
+                                    payout.maskedAccountNumber
+                                  }{' '}
+                                  ·{' '}
+                                  {payout.reference ??
+                                    formatDate(
+                                      payout.createdAtUtc,
+                                    )}
+                                </div>
                               </div>
-                              <div className="text-xs text-muted-foreground">
-                                {payout.maskedAccountNumber} ·{' '}
-                                {payout.reference ??
-                                  formatDate(payout.createdAtUtc)}
+                              <div className="text-right">
+                                <div className="text-xs font-semibold">
+                                  {formatMoney(
+                                    payout.amountMwk,
+                                    payout.currency,
+                                  )}
+                                </div>
+                                <span
+                                  className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${getStatusClasses(payout.status)}`}
+                                >
+                                  {payout.status}
+                                </span>
                               </div>
                             </div>
-                            <div className="text-right">
-                              <div className="text-xs font-semibold">
-                                {formatMoney(payout.amountMwk, payout.currency)}
-                              </div>
-                              <span
-                                className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${getStatusClasses(payout.status)}`}
-                              >
-                                {payout.status}
-                              </span>
-                            </div>
-                          </div>
-                        ))
+                          ),
+                        )
                       )}
                     </div>
                   </div>
@@ -1572,7 +1824,8 @@ export default function FinancesPage() {
                     <h3 className="mb-2 text-sm font-semibold">
                       Ride Transactions
                     </h3>
-                    {driverDetailQuery.data.rides.length === 0 ? (
+                    {driverDetailQuery.data.rides.length ===
+                    0 ? (
                       <p className="py-6 text-center text-xs text-muted-foreground">
                         No rides in this period.
                       </p>
@@ -1611,145 +1864,186 @@ export default function FinancesPage() {
                             </tr>
                           </StandardTableHead>
                           <tbody>
-                            {driverDetailQuery.data.rides.map((ride) => {
-                              const rideBalance =
-                                ride.netEntitled - ride.cashCollected;
-                              const isCorporateRide = ride.isCorporateRide;
-                              const rowClassName = isCorporateRide
-                                ? 'border-t border-[#2196F3] bg-[#2196F3]'
-                                : 'border-t border-gray-100';
-                              const textClassName = isCorporateRide
-                                ? 'text-white'
-                                : 'text-muted-foreground';
-                              const subTextClassName = isCorporateRide
-                                ? 'text-white/90'
-                                : 'text-muted-foreground';
-                              const mutedTextClassName = isCorporateRide
-                                ? 'text-white/80'
-                                : 'text-muted-foreground';
-                              const balanceClassName =
-                                rideBalance > 0
-                                  ? isCorporateRide
+                            {driverDetailQuery.data.rides.map(
+                              (ride) => {
+                                const rideBalance =
+                                  ride.netEntitled -
+                                  ride.cashCollected;
+                                const isCorporateRide =
+                                  ride.isCorporateRide;
+                                const rowClassName =
+                                  isCorporateRide
+                                    ? 'border-t border-[#2196F3] bg-[#2196F3]'
+                                    : 'border-t border-gray-100';
+                                const textClassName =
+                                  isCorporateRide
                                     ? 'text-white'
-                                    : 'text-orange-600'
-                                  : rideBalance < 0
+                                    : 'text-muted-foreground';
+                                const subTextClassName =
+                                  isCorporateRide
+                                    ? 'text-white/90'
+                                    : 'text-muted-foreground';
+                                const mutedTextClassName =
+                                  isCorporateRide
+                                    ? 'text-white/80'
+                                    : 'text-muted-foreground';
+                                const balanceClassName =
+                                  rideBalance > 0
                                     ? isCorporateRide
                                       ? 'text-white'
-                                      : 'text-red-600'
-                                    : isCorporateRide
-                                      ? 'text-white/90'
-                                      : 'text-muted-foreground';
-                              return (
-                                <tr key={ride.rideId} className={rowClassName}>
-                                  <td
-                                    className={`px-4 py-2 text-xs ${subTextClassName}`}
+                                      : 'text-orange-600'
+                                    : rideBalance < 0
+                                      ? isCorporateRide
+                                        ? 'text-white'
+                                        : 'text-red-600'
+                                      : isCorporateRide
+                                        ? 'text-white/90'
+                                        : 'text-muted-foreground';
+                                return (
+                                  <tr
+                                    key={ride.rideId}
+                                    className={rowClassName}
                                   >
-                                    <div className="flex items-start gap-3">
-                                      {ride.routeSnapshotUrl ? (
-                                        <RouteSnapshotImage
-                                          src={ride.routeSnapshotUrl}
-                                          className="h-14 w-14 rounded-2xl border border-border object-cover"
-                                        />
-                                      ) : (
-                                        <div
-                                          className={`flex h-14 w-14 items-center justify-center rounded-2xl border border-dashed ${isCorporateRide ? 'border-white/40 bg-white/10 text-white/70' : 'border-gray-200 bg-gray-50 text-muted-foreground'}`}
-                                        >
-                                          Map
-                                        </div>
-                                      )}
-                                      <div>
-                                        <div
-                                          className={`text-xs font-semibold capitalize ${textClassName}`}
-                                        >
-                                          {ride.rideType.replace(/_/g, ' ')}
-                                        </div>
-                                        <div
-                                          className={`mt-1 text-[11px] ${subTextClassName}`}
-                                        >
-                                          {ride.riderName ??
-                                            'Rider unavailable'}
-                                        </div>
-                                        <div
-                                          className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${isCorporateRide ? 'bg-white/15 text-white' : 'bg-gray-100 text-muted-foreground'}`}
-                                        >
-                                          {isCorporateRide
-                                            ? 'Corporate ride'
-                                            : 'Standard ride'}
+                                    <td
+                                      className={`px-4 py-2 text-xs ${subTextClassName}`}
+                                    >
+                                      <div className="flex items-start gap-3">
+                                        {ride.routeSnapshotUrl ? (
+                                          <RouteSnapshotImage
+                                            src={
+                                              ride.routeSnapshotUrl
+                                            }
+                                            className="h-14 w-14 rounded-2xl border border-border object-cover"
+                                          />
+                                        ) : (
+                                          <div
+                                            className={`flex h-14 w-14 items-center justify-center rounded-2xl border border-dashed ${isCorporateRide ? 'border-white/40 bg-white/10 text-white/70' : 'border-gray-200 bg-gray-50 text-muted-foreground'}`}
+                                          >
+                                            Map
+                                          </div>
+                                        )}
+                                        <div>
+                                          <div
+                                            className={`text-xs font-semibold capitalize ${textClassName}`}
+                                          >
+                                            {ride.rideType.replace(
+                                              /_/g,
+                                              ' ',
+                                            )}
+                                          </div>
+                                          <div
+                                            className={`mt-1 text-[11px] ${subTextClassName}`}
+                                          >
+                                            {ride.riderName ??
+                                              'Rider unavailable'}
+                                          </div>
+                                          <div
+                                            className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${isCorporateRide ? 'bg-white/15 text-white' : 'bg-gray-100 text-muted-foreground'}`}
+                                          >
+                                            {isCorporateRide
+                                              ? 'Corporate ride'
+                                              : 'Standard ride'}
+                                          </div>
                                         </div>
                                       </div>
-                                    </div>
-                                  </td>
-                                  <td
-                                    data-sort-type="date"
-                                    data-sort-value={ride.startedAt ?? ''}
-                                    className={`px-4 py-2 text-xs font-mono ${subTextClassName}`}
-                                  >
-                                    <div>
-                                      Started {formatDate(ride.startedAt)}
-                                    </div>
-                                    <div
-                                      className={`mt-1 text-[11px] ${mutedTextClassName}`}
+                                    </td>
+                                    <td
+                                      data-sort-type="date"
+                                      data-sort-value={
+                                        ride.startedAt ?? ''
+                                      }
+                                      className={`px-4 py-2 text-xs font-mono ${subTextClassName}`}
                                     >
-                                      Ended {formatDate(ride.completedAt)}
-                                    </div>
-                                    <div
-                                      className={`mt-2 text-[11px] font-medium ${textClassName}`}
+                                      <div>
+                                        Started{' '}
+                                        {formatDate(
+                                          ride.startedAt,
+                                        )}
+                                      </div>
+                                      <div
+                                        className={`mt-1 text-[11px] ${mutedTextClassName}`}
+                                      >
+                                        Ended{' '}
+                                        {formatDate(
+                                          ride.completedAt,
+                                        )}
+                                      </div>
+                                      <div
+                                        className={`mt-2 text-[11px] font-medium ${textClassName}`}
+                                      >
+                                        {formatDurationSeconds(
+                                          ride.durationSeconds,
+                                        )}{' '}
+                                        •{' '}
+                                        {formatDistanceMeters(
+                                          ride.distanceMeters,
+                                        )}
+                                      </div>
+                                    </td>
+                                    <td
+                                      className={`px-4 py-2 text-xs ${subTextClassName}`}
                                     >
-                                      {formatDurationSeconds(
-                                        ride.durationSeconds,
-                                      )}{' '}
-                                      •{' '}
-                                      {formatDistanceMeters(
-                                        ride.distanceMeters,
+                                      <div className="max-w-[220px] truncate">
+                                        {ride.pickupLabel ??
+                                          'Pickup'}
+                                      </div>
+                                      <div
+                                        className={`mt-1 max-w-[220px] truncate text-[11px] ${mutedTextClassName}`}
+                                      >
+                                        to{' '}
+                                        {ride.dropoffLabel ??
+                                          'Dropoff'}
+                                      </div>
+                                    </td>
+                                    <td
+                                      className={`px-4 py-2 text-right text-xs ${textClassName}`}
+                                    >
+                                      {formatMoney(
+                                        ride.grossFare,
                                       )}
-                                    </div>
-                                  </td>
-                                  <td
-                                    className={`px-4 py-2 text-xs ${subTextClassName}`}
-                                  >
-                                    <div className="max-w-[220px] truncate">
-                                      {ride.pickupLabel ?? 'Pickup'}
-                                    </div>
-                                    <div
-                                      className={`mt-1 max-w-[220px] truncate text-[11px] ${mutedTextClassName}`}
+                                    </td>
+                                    <td
+                                      className={`px-4 py-2 text-right text-xs ${textClassName}`}
                                     >
-                                      to {ride.dropoffLabel ?? 'Dropoff'}
-                                    </div>
-                                  </td>
-                                  <td
-                                    className={`px-4 py-2 text-right text-xs ${textClassName}`}
-                                  >
-                                    {formatMoney(ride.grossFare)}
-                                  </td>
-                                  <td
-                                    className={`px-4 py-2 text-right text-xs ${textClassName}`}
-                                  >
-                                    {formatMoney(ride.actualFare)}
-                                  </td>
-                                  <td
-                                    className={`px-4 py-2 text-right text-xs ${textClassName}`}
-                                  >
-                                    {formatMoney(ride.netEntitled)}
-                                  </td>
-                                  <td
-                                    className={`px-4 py-2 text-right text-xs ${textClassName}`}
-                                  >
-                                    {formatMoney(ride.estCorporateEarnings)}
-                                  </td>
-                                  <td
-                                    className={`px-4 py-2 text-right text-xs ${textClassName}`}
-                                  >
-                                    {formatMoney(ride.cashCollected)}
-                                  </td>
-                                  <td
-                                    className={`px-4 py-2 text-right text-xs font-semibold ${balanceClassName}`}
-                                  >
-                                    {rideBalance > 0 ? '+' : ''}
-                                    {formatMoney(rideBalance)}
-                                  </td>
-                                </tr>
-                              );
-                            })}
+                                      {formatMoney(
+                                        ride.actualFare,
+                                      )}
+                                    </td>
+                                    <td
+                                      className={`px-4 py-2 text-right text-xs ${textClassName}`}
+                                    >
+                                      {formatMoney(
+                                        ride.netEntitled,
+                                      )}
+                                    </td>
+                                    <td
+                                      className={`px-4 py-2 text-right text-xs ${textClassName}`}
+                                    >
+                                      {formatMoney(
+                                        ride.estCorporateEarnings,
+                                      )}
+                                    </td>
+                                    <td
+                                      className={`px-4 py-2 text-right text-xs ${textClassName}`}
+                                    >
+                                      {formatMoney(
+                                        ride.cashCollected,
+                                      )}
+                                    </td>
+                                    <td
+                                      className={`px-4 py-2 text-right text-xs font-semibold ${balanceClassName}`}
+                                    >
+                                      {rideBalance > 0
+                                        ? '+'
+                                        : ''}
+                                      {formatMoney(
+                                        rideBalance,
+                                      )}
+                                    </td>
+                                  </tr>
+                                );
+                              },
+                            )}
                           </tbody>
                           <tfoot className="border-t border-border bg-gray-50">
                             <tr>
@@ -1761,17 +2055,20 @@ export default function FinancesPage() {
                               </td>
                               <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
                                 {formatMoney(
-                                  driverDetailQuery.data.grossFareTotal,
+                                  driverDetailQuery.data
+                                    .grossFareTotal,
                                 )}
                               </td>
                               <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
                                 {formatMoney(
-                                  driverDetailQuery.data.actualFareTotal,
+                                  driverDetailQuery.data
+                                    .actualFareTotal,
                                 )}
                               </td>
                               <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
                                 {formatMoney(
-                                  driverDetailQuery.data.netEntitledTotal,
+                                  driverDetailQuery.data
+                                    .netEntitledTotal,
                                 )}
                               </td>
                               <td className="px-4 py-2 text-right text-xs font-semibold text-blue-600">
@@ -1782,16 +2079,21 @@ export default function FinancesPage() {
                               </td>
                               <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
                                 {formatMoney(
-                                  driverDetailQuery.data.cashCollectedTotal,
+                                  driverDetailQuery.data
+                                    .cashCollectedTotal,
                                 )}
                               </td>
                               <td
                                 className={`px-4 py-2 text-right text-xs font-semibold ${driverDetailQuery.data.netBalance > 0 ? 'text-orange-600' : 'text-red-600'}`}
                               >
-                                {driverDetailQuery.data.netBalance > 0
+                                {driverDetailQuery.data
+                                  .netBalance > 0
                                   ? '+'
                                   : ''}
-                                {formatMoney(driverDetailQuery.data.netBalance)}
+                                {formatMoney(
+                                  driverDetailQuery.data
+                                    .netBalance,
+                                )}
                               </td>
                             </tr>
                           </tfoot>

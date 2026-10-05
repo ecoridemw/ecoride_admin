@@ -31,14 +31,23 @@ const DialogContext = createContext<{
 } | null>(null);
 
 /** Reuses the same focus-trapped right panel for former native browser dialogs. */
-export function AdminDialogProvider({ children }: { children: ReactNode }) {
+export function AdminDialogProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
   const queue = useRef<DialogRequest[]>([]);
   const sequence = useRef(0);
-  const [active, setActive] = useState<DialogRequest | null>(null);
+  const [active, setActive] =
+    useState<DialogRequest | null>(null);
   const request = useCallback(
     (input: DialogInput) =>
       new Promise<DialogResult>((resolve) => {
-        const next = { ...input, id: ++sequence.current, resolve };
+        const next = {
+          ...input,
+          id: ++sequence.current,
+          resolve,
+        };
         queue.current.push(next);
         if (queue.current.length === 1) setActive(next);
       }),
@@ -50,22 +59,34 @@ export function AdminDialogProvider({ children }: { children: ReactNode }) {
     current?.resolve(value);
   }, []);
   const cancelOwner = useCallback((owner: string) => {
-    const removed = queue.current.filter((item) => item.owner === owner);
-    queue.current = queue.current.filter((item) => item.owner !== owner);
+    const removed = queue.current.filter(
+      (item) => item.owner === owner,
+    );
+    queue.current = queue.current.filter(
+      (item) => item.owner !== owner,
+    );
     setActive(queue.current[0] ?? null);
     removed.forEach((item) => item.resolve(null));
   }, []);
   useEffect(
     () => () => {
-      queue.current.splice(0).forEach((item) => item.resolve(null));
+      queue.current
+        .splice(0)
+        .forEach((item) => item.resolve(null));
     },
     [],
   );
   return (
-    <DialogContext.Provider value={{ request, cancelOwner }}>
+    <DialogContext.Provider
+      value={{ request, cancelOwner }}
+    >
       {children}
       {active && (
-        <DialogPanel key={active.id} request={active} finish={finish} />
+        <DialogPanel
+          key={active.id}
+          request={active}
+          finish={finish}
+        />
       )}
     </DialogContext.Provider>
   );
@@ -80,9 +101,15 @@ function DialogPanel({
 }) {
   const titleId = useId();
   const inputId = useId();
-  const [value, setValue] = useState(request.initialValue ?? '');
+  const [value, setValue] = useState(
+    request.initialValue ?? '',
+  );
   return (
-    <AdminSidePanel labelledBy={titleId} size="sm" onClose={() => finish(null)}>
+    <AdminSidePanel
+      labelledBy={titleId}
+      size="sm"
+      onClose={() => finish(null)}
+    >
       <form
         className="flex min-h-full flex-col p-6"
         onSubmit={(event) => {
@@ -90,9 +117,14 @@ function DialogPanel({
           finish(request.kind === 'prompt' ? value : true);
         }}
       >
-        <h2 id={titleId} className="text-base font-semibold text-foreground">
+        <h2
+          id={titleId}
+          className="text-base font-semibold text-foreground"
+        >
           {request.title ??
-            (request.kind === 'alert' ? 'Operation update' : 'Confirm action')}
+            (request.kind === 'alert'
+              ? 'Operation update'
+              : 'Confirm action')}
         </h2>
         <p className="mt-3 whitespace-pre-line text-sm text-muted-foreground">
           {request.message}
@@ -109,7 +141,9 @@ function DialogPanel({
               id={inputId}
               className="input w-full"
               value={value}
-              onChange={(event) => setValue(event.target.value)}
+              onChange={(event) =>
+                setValue(event.target.value)
+              }
             />
           </div>
         )}
@@ -132,9 +166,14 @@ function DialogPanel({
               {request.secondaryLabel}
             </button>
           )}
-          <button type="submit" className="btn-primary">
+          <button
+            type="submit"
+            className="btn-primary"
+          >
             {request.confirmLabel ??
-              (request.kind === 'alert' ? 'Done' : 'Confirm')}
+              (request.kind === 'alert'
+                ? 'Done'
+                : 'Confirm')}
           </button>
         </div>
       </form>
@@ -144,20 +183,45 @@ function DialogPanel({
 
 export function useAdminDialog() {
   const context = useContext(DialogContext);
-  if (!context) throw new Error('useAdminDialog requires AdminDialogProvider');
+  if (!context)
+    throw new Error(
+      'useAdminDialog requires AdminDialogProvider',
+    );
   const { request, cancelOwner } = context;
   const owner = useId();
-  useEffect(() => () => cancelOwner(owner), [cancelOwner, owner]);
+  useEffect(
+    () => () => cancelOwner(owner),
+    [cancelOwner, owner],
+  );
   return {
-    confirm: (message: string, options: DialogOptions = {}) =>
-      request({ owner, kind: 'confirm', message, ...options }).then((value) =>
-        value === true ? true : value === false ? false : null,
+    confirm: (
+      message: string,
+      options: DialogOptions = {},
+    ) =>
+      request({
+        owner,
+        kind: 'confirm',
+        message,
+        ...options,
+      }).then((value) =>
+        value === true
+          ? true
+          : value === false
+            ? false
+            : null,
       ),
     prompt: (message: string, initialValue?: string) =>
-      request({ owner, kind: 'prompt', message, initialValue }).then((value) =>
+      request({
+        owner,
+        kind: 'prompt',
+        message,
+        initialValue,
+      }).then((value) =>
         typeof value === 'string' ? value : null,
       ),
     alert: (message: string) =>
-      request({ owner, kind: 'alert', message }).then(() => undefined),
+      request({ owner, kind: 'alert', message }).then(
+        () => undefined,
+      ),
   };
 }

@@ -1,6 +1,9 @@
 import { AdminSidePanel } from './admin-side-panel';
 import { useRef, useState, type ReactNode } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useQuery,
+} from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getAdminUserActivity } from '../api';
 import type { AdminUserSummary } from '../types';
@@ -20,7 +23,10 @@ import {
   TableSurface,
   toTitleCase,
 } from './data-page-primitives';
-import { SUBTITLE_STYLE_3, TITLE_STYLE_1 } from './shared-classes-2';
+import {
+  SUBTITLE_STYLE_3,
+  TITLE_STYLE_1,
+} from './shared-classes-2';
 import { ProfilePicturePortal } from './profile-picture-portal';
 
 function getInitials(name: string | undefined) {
@@ -58,7 +64,9 @@ export function AdminUserDetailsDialog({
     name: string | undefined;
   } | null>(null);
 
-  const setSelectedAdminId = (nextAdminId: string | undefined) => {
+  const setSelectedAdminId = (
+    nextAdminId: string | undefined,
+  ) => {
     const nextParams = new URLSearchParams(searchParams);
     if (nextAdminId) {
       nextParams.set('adminId', nextAdminId);
@@ -114,8 +122,13 @@ export function AdminUserDetailsDialog({
               </button>
             )}
             <div className="ml-3 flex flex-col items-start gap-1">
-              <h2 id="admin-details-title" className={TITLE_STYLE_1}>
-                {user?.fullName || user?.email || 'Admin account'}
+              <h2
+                id="admin-details-title"
+                className={TITLE_STYLE_1}
+              >
+                {user?.fullName ||
+                  user?.email ||
+                  'Admin account'}
               </h2>
               <p className="text-xs text-muted-foreground">
                 {user?.email}
@@ -156,13 +169,20 @@ export function AdminUserDetailsDialog({
         </div>
         {user && (
           <div className="mt-4 mb-5">
-            <p className={SUBTITLE_STYLE_3}>Approval Privileges</p>
+            <p className={SUBTITLE_STYLE_3}>
+              Approval Privileges
+            </p>
             <div className="mt-1 flex flex-wrap gap-2">
-              {getApprovalPrivilegeLabels(user).map((label) => (
-                <span key={label} className="badge badge-blue">
-                  {label}
-                </span>
-              ))}
+              {getApprovalPrivilegeLabels(user).map(
+                (label) => (
+                  <span
+                    key={label}
+                    className="badge badge-blue"
+                  >
+                    {label}
+                  </span>
+                ),
+              )}
             </div>
           </div>
         )}
@@ -196,7 +216,9 @@ export function AdminUserDetailsDialog({
               />
               <MetricCard
                 label="Status"
-                value={user.isActive ? 'Active' : 'Inactive'}
+                value={
+                  user.isActive ? 'Active' : 'Inactive'
+                }
               />
               <MetricCard
                 label="Recorded actions"
@@ -221,7 +243,9 @@ export function AdminUserDetailsDialog({
               />
             </MetricsGrid> */}
             <div className="">
-              <p className={SUBTITLE_STYLE_3}>Admin Actions</p>
+              <p className={SUBTITLE_STYLE_3}>
+                Admin Actions
+              </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {query.data.canViewAllActions
                   ? 'Existing audit records and admin-authored ride events.'
@@ -232,10 +256,18 @@ export function AdminUserDetailsDialog({
               <StandardTable className="w-full min-w-[560px] text-xs">
                 <StandardTableHead>
                   <tr>
-                    <StandardHeadCell>Date / Time</StandardHeadCell>
-                    <StandardHeadCell>Action</StandardHeadCell>
-                    <StandardHeadCell>Record</StandardHeadCell>
-                    <StandardHeadCell>Description</StandardHeadCell>
+                    <StandardHeadCell>
+                      Date / Time
+                    </StandardHeadCell>
+                    <StandardHeadCell>
+                      Action
+                    </StandardHeadCell>
+                    <StandardHeadCell>
+                      Record
+                    </StandardHeadCell>
+                    <StandardHeadCell>
+                      Description
+                    </StandardHeadCell>
                   </tr>
                 </StandardTableHead>
                 <tbody className="divide-y divide-border">
@@ -249,16 +281,20 @@ export function AdminUserDetailsDialog({
                         {formatDate(action.occurredAt)}
                       </td>
                       <td className="px-4 py-2">
-                        {toTitleCase(action.action.replace(/_/g, ' '))}
+                        {toTitleCase(
+                          action.action.replace(/_/g, ' '),
+                        )}
                       </td>
                       <td className="px-4 py-2">
-                        {action.entityType.toLowerCase() === 'ride' ? (
+                        {action.entityType.toLowerCase() ===
+                        'ride' ? (
                           <Link
                             className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                             to={`/rides-activity?search=${action.entityId}`}
                             onClick={onClose}
                           >
-                            Ride {action.entityId.slice(0, 8)}
+                            Ride{' '}
+                            {action.entityId.slice(0, 8)}
                           </Link>
                         ) : (
                           action.entityType
@@ -279,9 +315,15 @@ export function AdminUserDetailsDialog({
             )}
             <DataPagination
               page={page}
-              totalPages={Math.max(1, Math.ceil(query.data.totalCount / 10))}
+              totalPages={Math.max(
+                1,
+                Math.ceil(query.data.totalCount / 10),
+              )}
               canPrev={!query.isFetching && page > 1}
-              canNext={!query.isFetching && page * 10 < query.data.totalCount}
+              canNext={
+                !query.isFetching &&
+                page * 10 < query.data.totalCount
+              }
               onPrev={() => setPage(page - 1)}
               onNext={() => setPage(page + 1)}
             />

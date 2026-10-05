@@ -5,7 +5,10 @@ import {
 } from '../utils/corporate-reporting';
 import { DateRangeTabs } from './date-range-tabs';
 
-const presets: Array<{ value: CorporatePeriodPreset; label: string }> = [
+const presets: Array<{
+  value: CorporatePeriodPreset;
+  label: string;
+}> = [
   { value: 'today', label: 'Today' },
   { value: 'last_7_days', label: 'Last 7 days' },
   { value: 'last_30_days', label: 'Last 30 days' },
@@ -35,9 +38,13 @@ export function CorporatePeriodControls({
       onTabChange={(nextPreset) => {
         onPresetChange(nextPreset);
         if (nextPreset !== 'custom')
-          onQueryChange(getCorporatePeriodQuery(nextPreset));
+          onQueryChange(
+            getCorporatePeriodQuery(nextPreset),
+          );
       }}
-      onRangeChange={(range) => onQueryChange({ ...query, ...range })}
+      onRangeChange={(range) =>
+        onQueryChange({ ...query, ...range })
+      }
     />
   );
 }

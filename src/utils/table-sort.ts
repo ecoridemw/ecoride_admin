@@ -1,8 +1,13 @@
-export type TableSortValue = { value: string; type?: 'date' | 'text' };
+export type TableSortValue = {
+  value: string;
+  type?: 'date' | 'text';
+};
 export type TableSortDirection = 'ascending' | 'descending';
 
 /** Display dates are day-first. Never pass them to the browser's locale-dependent parser. */
-export function tableDateTimestamp(value: string): number | null {
+export function tableDateTimestamp(
+  value: string,
+): number | null {
   const text = value.trim();
   const display =
     /^(\d{2})[-/](\d{2})[-/](\d{4})(?:,?\s+(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?$/.exec(
@@ -20,7 +25,11 @@ export function tableDateTimestamp(value: string): number | null {
       fraction = '0',
     ] = display;
     const date = new Date(0);
-    date.setUTCFullYear(Number(year), Number(month) - 1, Number(day));
+    date.setUTCFullYear(
+      Number(year),
+      Number(month) - 1,
+      Number(day),
+    );
     date.setUTCHours(
       Number(hour),
       Number(minute),
@@ -51,9 +60,14 @@ export function compareTableValues(
   right: TableSortValue,
   direction: TableSortDirection,
 ): number {
-  const leftDate = left.type === 'text' ? null : tableDateTimestamp(left.value);
+  const leftDate =
+    left.type === 'text'
+      ? null
+      : tableDateTimestamp(left.value);
   const rightDate =
-    right.type === 'text' ? null : tableDateTimestamp(right.value);
+    right.type === 'text'
+      ? null
+      : tableDateTimestamp(right.value);
   const multiplier = direction === 'ascending' ? 1 : -1;
   if (
     left.type === 'date' ||
@@ -62,16 +76,23 @@ export function compareTableValues(
     rightDate !== null
   ) {
     // Missing/invalid dates stay last in either direction; equal values keep source order.
-    if (leftDate === null) return rightDate === null ? 0 : 1;
+    if (leftDate === null)
+      return rightDate === null ? 0 : 1;
     if (rightDate === null) return -1;
     return (leftDate - rightDate) * multiplier;
   }
-  const numericPattern = /^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?$/;
-  const a = left.value.replace(/^(?:MWK|MK|\$)\s*/i, '').trim();
-  const b = right.value.replace(/^(?:MWK|MK|\$)\s*/i, '').trim();
+  const numericPattern =
+    /^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?$/;
+  const a = left.value
+    .replace(/^(?:MWK|MK|\$)\s*/i, '')
+    .trim();
+  const b = right.value
+    .replace(/^(?:MWK|MK|\$)\s*/i, '')
+    .trim();
   if (numericPattern.test(a) && numericPattern.test(b)) {
     return (
-      (Number(a.replace(/[,%]/g, '')) - Number(b.replace(/[,%]/g, ''))) *
+      (Number(a.replace(/[,%]/g, '')) -
+        Number(b.replace(/[,%]/g, ''))) *
       multiplier
     );
   }

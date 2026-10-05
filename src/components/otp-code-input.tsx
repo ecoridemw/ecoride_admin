@@ -26,8 +26,13 @@ export default function OtpCodeInput({
   disabled = false,
   extraClasses,
 }: OtpCodeInputProps) {
-  const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
-  const safeDigits = Array.from({ length }, (_, index) => digits[index] ?? '');
+  const inputRefs = useRef<Array<HTMLInputElement | null>>(
+    [],
+  );
+  const safeDigits = Array.from(
+    { length },
+    (_, index) => digits[index] ?? '',
+  );
 
   const focusInput = (index: number) => {
     if (index < 0 || index >= length) {
@@ -51,11 +56,16 @@ export default function OtpCodeInput({
   const applyOtpString = (value: string) => {
     const nextDigits = Array.from(
       { length },
-      (_, index) => value.replace(/\D/g, '').slice(0, length)[index] ?? '',
+      (_, index) =>
+        value.replace(/\D/g, '').slice(0, length)[index] ??
+        '',
     );
     onDigitsChange(nextDigits);
     focusInput(
-      Math.min(value.replace(/\D/g, '').slice(0, length).length, length - 1),
+      Math.min(
+        value.replace(/\D/g, '').slice(0, length).length,
+        length - 1,
+      ),
     );
   };
 
@@ -110,7 +120,9 @@ export default function OtpCodeInput({
     }
   };
 
-  const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
+  const handlePaste = (
+    event: React.ClipboardEvent<HTMLInputElement>,
+  ) => {
     event.preventDefault();
     applyOtpString(event.clipboardData.getData('text'));
   };
@@ -118,7 +130,9 @@ export default function OtpCodeInput({
   return (
     <div
       className={`${extraClasses ?? 'otp-code-input'}`}
-      style={{ gridTemplateColumns: `repeat(${length}, minmax(0, 4rem))` }}
+      style={{
+        gridTemplateColumns: `repeat(${length}, minmax(0, 4rem))`,
+      }}
     >
       {safeDigits.map((digit, index) => (
         <input
@@ -132,7 +146,9 @@ export default function OtpCodeInput({
           maxLength={length}
           value={digit}
           disabled={disabled}
-          onChange={(event) => handleChange(index, event.target.value)}
+          onChange={(event) =>
+            handleChange(index, event.target.value)
+          }
           onKeyDown={(event) => handleKeyDown(index, event)}
           onPaste={handlePaste}
           className="otp-code-digit"

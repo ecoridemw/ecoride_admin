@@ -1,4 +1,9 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 
 export function useDropdownMenu(
   initialOpen = false,
@@ -47,9 +52,18 @@ export function useDropdownMenu(
     document.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('focusin', handleOutside);
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener(
+        'mousedown',
+        handleOutside,
+      );
+      document.removeEventListener(
+        'focusin',
+        handleOutside,
+      );
+      document.removeEventListener(
+        'keydown',
+        handleKeyDown,
+      );
     };
   }, [isOpen, onOpenChange, outsideRef]);
 

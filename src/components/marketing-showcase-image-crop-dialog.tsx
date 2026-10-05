@@ -21,7 +21,9 @@ import {
 interface MarketingShowcaseImageCropDialogProps {
   source: MarketingImageSource;
   onCancel: () => void;
-  onConfirm: (image: ProcessedMarketingImage) => void | Promise<void>;
+  onConfirm: (
+    image: ProcessedMarketingImage,
+  ) => void | Promise<void>;
 }
 
 interface PointerStart {
@@ -36,21 +38,33 @@ export function MarketingShowcaseImageCropDialog({
   onCancel,
   onConfirm,
 }: MarketingShowcaseImageCropDialogProps) {
-  const [position, setPosition] = useState<MarketingCropPosition>({
-    x: 0,
-    y: 0,
-    zoom: 1,
+  const [position, setPosition] =
+    useState<MarketingCropPosition>({
+      x: 0,
+      y: 0,
+      zoom: 1,
+    });
+  const [viewport, setViewport] = useState({
+    width: 0,
+    height: 0,
   });
-  const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
   const dialogRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const pointerStartRef = useRef<PointerStart | null>(null);
-  const maximumZoom = maximumMarketingCropZoom(source.width, source.height);
+  const maximumZoom = maximumMarketingCropZoom(
+    source.width,
+    source.height,
+  );
   const crop = useMemo(
-    () => calculateMarketingCropRect(source.width, source.height, position),
+    () =>
+      calculateMarketingCropRect(
+        source.width,
+        source.height,
+        position,
+      ),
     [position, source.height, source.width],
   );
 
@@ -58,14 +72,18 @@ export function MarketingShowcaseImageCropDialog({
     const element = viewportRef.current;
     if (!element) return undefined;
     const update = () =>
-      setViewport({ width: element.clientWidth, height: element.clientHeight });
+      setViewport({
+        width: element.clientWidth,
+        height: element.clientHeight,
+      });
     update();
     const observer = new ResizeObserver(update);
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
 
-  const imageScale = viewport.width > 0 ? viewport.width / crop.width : 0;
+  const imageScale =
+    viewport.width > 0 ? viewport.width / crop.width : 0;
   const imageStyle =
     imageScale > 0
       ? {
@@ -76,7 +94,9 @@ export function MarketingShowcaseImageCropDialog({
         }
       : undefined;
 
-  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const handlePointerDown = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
     if (processing) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     pointerStartRef.current = {
@@ -87,14 +107,24 @@ export function MarketingShowcaseImageCropDialog({
     };
   };
 
-  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const handlePointerMove = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
     const start = pointerStartRef.current;
-    if (!start || start.pointerId !== event.pointerId || imageScale <= 0)
+    if (
+      !start ||
+      start.pointerId !== event.pointerId ||
+      imageScale <= 0
+    )
       return;
-    const horizontalTravel = (source.width - crop.width) / 2;
-    const verticalTravel = (source.height - crop.height) / 2;
-    const sourceDeltaX = (event.clientX - start.clientX) / imageScale;
-    const sourceDeltaY = (event.clientY - start.clientY) / imageScale;
+    const horizontalTravel =
+      (source.width - crop.width) / 2;
+    const verticalTravel =
+      (source.height - crop.height) / 2;
+    const sourceDeltaX =
+      (event.clientX - start.clientX) / imageScale;
+    const sourceDeltaY =
+      (event.clientY - start.clientY) / imageScale;
     setPosition((current) => ({
       ...current,
       x:
@@ -103,7 +133,8 @@ export function MarketingShowcaseImageCropDialog({
               -100,
               Math.min(
                 100,
-                start.position.x + (sourceDeltaX / horizontalTravel) * 100,
+                start.position.x +
+                  (sourceDeltaX / horizontalTravel) * 100,
               ),
             )
           : 0,
@@ -113,18 +144,27 @@ export function MarketingShowcaseImageCropDialog({
               -100,
               Math.min(
                 100,
-                start.position.y + (sourceDeltaY / verticalTravel) * 100,
+                start.position.y +
+                  (sourceDeltaY / verticalTravel) * 100,
               ),
             )
           : 0,
     }));
   };
 
-  const finishPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (pointerStartRef.current?.pointerId === event.pointerId)
+  const finishPointer = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    if (
+      pointerStartRef.current?.pointerId === event.pointerId
+    )
       pointerStartRef.current = null;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
+    if (
+      event.currentTarget.hasPointerCapture(event.pointerId)
+    ) {
+      event.currentTarget.releasePointerCapture(
+        event.pointerId,
+      );
     }
   };
 
@@ -177,8 +217,8 @@ export function MarketingShowcaseImageCropDialog({
               id="marketing-crop-description"
               className="mt-1 text-xs text-muted-foreground"
             >
-              Drag to reposition and use zoom to frame a locked 2:1 Rider
-              carousel image.
+              Drag to reposition and use zoom to frame a
+              locked 2:1 Rider carousel image.
             </p>
           </div>
           <button
@@ -214,7 +254,10 @@ export function MarketingShowcaseImageCropDialog({
             aria-hidden="true"
           >
             {Array.from({ length: 9 }, (_, index) => (
-              <span key={index} className="border border-white/15" />
+              <span
+                key={index}
+                className="border border-white/15"
+              />
             ))}
           </div>
           <div
@@ -260,7 +303,9 @@ export function MarketingShowcaseImageCropDialog({
               min={-100}
               max={100}
               value={position.x}
-              disabled={processing || source.width - crop.width < 1}
+              disabled={
+                processing || source.width - crop.width < 1
+              }
               onChange={(event) =>
                 setPosition((current) => ({
                   ...current,
@@ -282,7 +327,10 @@ export function MarketingShowcaseImageCropDialog({
               min={-100}
               max={100}
               value={position.y}
-              disabled={processing || source.height - crop.height < 1}
+              disabled={
+                processing ||
+                source.height - crop.height < 1
+              }
               onChange={(event) =>
                 setPosition((current) => ({
                   ...current,
@@ -295,29 +343,45 @@ export function MarketingShowcaseImageCropDialog({
 
         <div className="grid gap-2 rounded-xl border border-border bg-muted/30 p-3 text-xs sm:grid-cols-3">
           <div>
-            <span className="block text-muted-foreground">Source</span>
+            <span className="block text-muted-foreground">
+              Source
+            </span>
             <span className="font-semibold text-foreground">
               {source.width}×{source.height} px
             </span>
           </div>
           <div>
-            <span className="block text-muted-foreground">Source size</span>
+            <span className="block text-muted-foreground">
+              Source size
+            </span>
             <span className="font-semibold text-foreground">
               {formatMarketingImageBytes(source.file.size)}
             </span>
           </div>
           <div>
-            <span className="block text-muted-foreground">Output</span>
+            <span className="block text-muted-foreground">
+              Output
+            </span>
             <span className="font-semibold text-foreground">
-              {Math.max(1200, Math.floor(Math.min(1600, crop.width) / 2) * 2)}×
-              {Math.max(600, Math.floor(Math.min(1600, crop.width) / 2))} WebP
+              {Math.max(
+                1200,
+                Math.floor(Math.min(1600, crop.width) / 2) *
+                  2,
+              )}
+              ×
+              {Math.max(
+                600,
+                Math.floor(Math.min(1600, crop.width) / 2),
+              )}{' '}
+              WebP
             </span>
           </div>
         </div>
 
         <p className="text-xs text-muted-foreground">
-          A high-quality WebP is exported first. Compression is applied only
-          when that cropped export exceeds 5 MB.
+          A high-quality WebP is exported first. Compression
+          is applied only when that cropped export exceeds 5
+          MB.
         </p>
 
         {error ? (
@@ -344,7 +408,9 @@ export function MarketingShowcaseImageCropDialog({
             disabled={processing}
             onClick={() => void applyCrop()}
           >
-            {processing ? 'Preparing image...' : 'Use cropped image'}
+            {processing
+              ? 'Preparing image...'
+              : 'Use cropped image'}
           </button>
         </div>
       </div>

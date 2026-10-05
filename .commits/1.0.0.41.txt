@@ -1,0 +1,60 @@
+Ecoride Admin v1.0.0.41 Release Notes
+====================================
+Release Date: October 5, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.41] - 2026-10-05
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [1.0.0.50.txt](1.0.0.50.txt), selected after inspecting it and [1.0.0.40.txt](1.0.0.40.txt); preserve the release metadata, technical sections, linked file matrix, compatibility and validation layout.
+- **Git baseline:** task-entry HEAD `1083ab8a03a7a1c9a24f431a8452562add9c6572` on `main`, tagged `1.0.0.40`. The working tree already contained the Criticality Centre completeness/polling and reviewed-date changes documented separately in `1.0.0.50`; those are inherited work, not new work attributed to this note.
+- **Version mapping:** tagged `1.0.0.40` → explicitly requested notes `1.0.0.41`. Numeric latest local documented notes are `1.0.0.50`; retain both identities exactly as requested, without renaming or editing the earlier note. `package.json` remains `1.0.0`.
+- **Targeted source scope:** one new `criticality` mapping in `SignalRProvider`, four formatted lines in one runtime file. The user ran `npm run format` during this task; preserve those broad formatting changes and exclude them from this criticality change attribution. There are no new admin test, endpoint, model, dependency or visual changes in this task.
+- **Inventory limitation:** the raw baseline-relative context-file diff is `+301/-157`, including the user's formatter. It is not an incremental feature diff. The authored feature is the single four-line mapping; this note does not analyse or claim ownership of unrelated formatting or other dirty files.
+
+Scoped inspection commands:
+
+```bash
+git rev-parse HEAD
+git diff 1083ab8a03a7a1c9a24f431a8452562add9c6572 --numstat -- src/context/signal-r-context.tsx
+git diff --check -- src/context/signal-r-context.tsx
+```
+
+Detailed Technical Changes
+==========================
+
+## Live refresh for criticality creation and phone-case resolution
+
+- Add the `criticality` domain to the existing `AdminDataChanged` mapping in `SignalRProvider`. Enqueue `['criticality']` and `adminQueryKeys.shell.all` through the existing coalesced invalidation queue; active React Query consumers re-fetch their authorised API data rather than applying invented local case states.
+- Companion API `1.00.051-beta` emits this domain after detector creation/resolution and successful OTP/contact-edit resolution. Cases whose owners verify a phone become **Resolved** with retained system audit history; historical verified-phone cases also reconcile through existing backend execution.
+- Existing Criticality Centre list/detail queries under `['criticality']` are covered by the prefix. Its complete paginated snapshot, status filters, full counts, direct `?case=` links, selected drawer and `15`-second polling remain intact. These existing behaviors belong to the separately documented `1.0.0.50` work and are not reimplemented here.
+- Preserve the exact page reference [criticality-centre-page.tsx](../src/pages/services/criticality-centre-page.tsx), including `ScrollableTabNav`, `PageHeader`, `MetricCard`, `SelectorMenu`, `StandardTable`, `TableSurface` and `AdminSidePanel`. No deliberate visual deviation; this task adds no UI shell, status primitive, toast, field or action.
+- The backend replaces individual operations criticality alerts with an unresolved-case summary in the same hourly driver snapshot email. Direct case links still open the existing drawer. The existing configuration and approval reminders require no new admin control.
+
+Code Files Touched
+==================
+
+| File | Status | Task-authored scope | Responsibility |
+| --- | --- | --- | --- |
+| [src/context/signal-r-context.tsx](../src/context/signal-r-context.tsx) | Modified; overlaps user's formatting | One mapping, four formatted added lines; raw baseline file `+301/-157` includes formatting | Refresh criticality queries and shell counts after the additive backend domain hint. |
+
+Compatibility and Deployment Notes
+==================================
+
+- API `1.00.051-beta` supplies automatic resolution, historical catch-up and combined hourly operations reporting. This admin mapping only consumes its additive invalidation hint; it does not repair cases or send emails itself.
+- No admin endpoint, DTO, permission, dependency, version metadata or database migration change. Existing polling/reconnect catch-up remains the fallback if a hint is missed or the older API is still deployed. Refresh latency depends on network/query behavior; immediate delivery is not guaranteed.
+- Preserve the user's formatter changes, inherited `1.0.0.50` source/test work and unrelated ride-page work. They are excluded from this note's feature attribution.
+- No production operation, actual email, commit, tag or deployment was performed.
+
+Validation Performed
+====================
+
+- **Passed:** `npm run build` — TypeScript and Vite production build with the user's formatting present. Existing large-chunk advisory remains; `/tmp/ecoride-admin41-build.log`. No ESLint/lint invocation, per repository instructions.
+- **Passed:** existing `node scripts/check-criticality-and-reviews.mjs` — complete `261`-case pagination/search/counts/sort, list/status/detail polling without reload, stale-data retention after a later-page failure, empty results and direct email case links; `/tmp/ecoride-admin41-criticality-check.log`. Its existing driver-review checks also pass; that feature is outside this note's authored scope.
+- **Passed:** existing `node scripts/check-admin-invalidation.mjs` — two tests for event coalescing/distinct prefixes and disposal; `/tmp/ecoride-admin41-invalidation.log`. These test the reused queue, not a deployed end-to-end SignalR connection.
+- **Passed:** scoped context-file whitespace check and release-note inventory/link/Markdown verification. Broad formatting changes were preserved without a deep review, as requested.
+- **Not run:** deployed SignalR delivery, real phone verification, production emails or complete admin workflow QA. The API release note records backend build/test results separately. Release-note visual preview was not performed.

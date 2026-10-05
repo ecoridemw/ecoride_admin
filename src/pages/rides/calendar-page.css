@@ -165,9 +165,18 @@ html.dark .admin-calendar-page .fc .fc-col-header-cell {
 }
 
 html.dark .admin-calendar-page .fc .fc-daygrid-day-number,
-html.dark .admin-calendar-page .fc .fc-timegrid-axis-cushion,
-html.dark .admin-calendar-page .fc .fc-timegrid-slot-label-cushion,
-html.dark .admin-calendar-page .fc .fc-col-header-cell-cushion,
+html.dark
+  .admin-calendar-page
+  .fc
+  .fc-timegrid-axis-cushion,
+html.dark
+  .admin-calendar-page
+  .fc
+  .fc-timegrid-slot-label-cushion,
+html.dark
+  .admin-calendar-page
+  .fc
+  .fc-col-header-cell-cushion,
 html.dark .admin-day-picker .rdp-caption_label {
   color: rgba(248, 250, 252, 0.92);
 }

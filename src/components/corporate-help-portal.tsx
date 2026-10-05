@@ -60,7 +60,8 @@ export const CORPORATE_HELP_TOPICS: Record<
           'Limits pickups and destinations to approved business zones, transit hubs, or client sites (such as Blantyre or Lilongwe commercial districts).',
       },
       {
-        label: 'Policy Flags (Airport, Intercity, After-hours, Weekends)',
+        label:
+          'Policy Flags (Airport, Intercity, After-hours, Weekends)',
         description:
           'Enables granular permissions for specialized travel like airport transfers, cross-city intercity trips, after-hours shifts, and weekend travel.',
       },
@@ -308,7 +309,10 @@ export function CorporateHelpButton({
       className={`btn-green ${className}`}
       title="Open detailed feature explanation"
     >
-      <HelpOutlineOutlinedIcon sx={{ fontSize: 16 }} className="text-primary" />
+      <HelpOutlineOutlinedIcon
+        sx={{ fontSize: 16 }}
+        className="text-primary"
+      />
       <span>{label}</span>
     </button>
   );
@@ -325,10 +329,12 @@ export function CorporateHelpPortal({
 }) {
   const panelTitleId = useId();
 
-  if (!isOpen || !topic || typeof document === 'undefined') return null;
+  if (!isOpen || !topic || typeof document === 'undefined')
+    return null;
 
   const topicData =
-    CORPORATE_HELP_TOPICS[topic] || CORPORATE_HELP_TOPICS.travel_policy;
+    CORPORATE_HELP_TOPICS[topic] ||
+    CORPORATE_HELP_TOPICS.travel_policy;
   const TopicIcon = topicData.icon;
 
   return (
@@ -408,17 +414,21 @@ export function CorporateHelpPortal({
               Recommended Administrative Practices
             </h3>
             <ul className="space-y-2">
-              {topicData.bestPractices.map((practice, index) => (
-                <li
-                  key={index}
-                  className="flex items-start gap-2.5 text-xs text-muted-foreground"
-                >
-                  <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-muted font-mono text-[10px] font-semibold text-foreground">
-                    {index + 1}
-                  </span>
-                  <span className="pt-0.5">{practice}</span>
-                </li>
-              ))}
+              {topicData.bestPractices.map(
+                (practice, index) => (
+                  <li
+                    key={index}
+                    className="flex items-start gap-2.5 text-xs text-muted-foreground"
+                  >
+                    <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-muted font-mono text-[10px] font-semibold text-foreground">
+                      {index + 1}
+                    </span>
+                    <span className="pt-0.5">
+                      {practice}
+                    </span>
+                  </li>
+                ),
+              )}
             </ul>
           </div>
         </div>
@@ -426,7 +436,8 @@ export function CorporateHelpPortal({
         {/* Footer */}
         <div className="flex items-center justify-between border-t border-border bg-muted/30 p-6">
           <span className="text-xs font-semibold text-foreground">
-            Ecoride Corporate Governance &amp; Administration System
+            Ecoride Corporate Governance &amp;
+            Administration System
           </span>
           <button
             type="button"

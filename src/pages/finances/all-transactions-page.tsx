@@ -2,7 +2,10 @@ import { InputControl } from '../../components/form-controls';
 import { useQuery } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getAdminTransactions, getAdminPayoutGroup } from '../../api';
+import {
+  getAdminTransactions,
+  getAdminPayoutGroup,
+} from '../../api';
 import {
   AdminPeriodSelector,
   useAdminPeriod,
@@ -21,28 +24,64 @@ import {
   toTitleCase,
 } from '../../components';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
-import { formatDate, formatMoney } from '../../utils/formatters';
+import {
+  formatDate,
+  formatMoney,
+} from '../../utils/formatters';
 import { EcorideSearchIcon } from '@/icons-barrel';
 
 const intentOptions = [
   { value: 'all', label: 'All Intents' },
   { value: 'ride_fare', label: 'Ride Fare' },
-  { value: 'wallet_activity', label: 'All Wallet Transactions' },
-  { value: 'wallet_ride_payment', label: 'Wallet Ride Payment' },
-  { value: 'wallet_p2p_transfer', label: 'Wallet P2P Transfer' },
-  { value: 'driver_payout', label: 'Driver Payout Batches' },
+  {
+    value: 'wallet_activity',
+    label: 'All Wallet Transactions',
+  },
+  {
+    value: 'wallet_ride_payment',
+    label: 'Wallet Ride Payment',
+  },
+  {
+    value: 'wallet_p2p_transfer',
+    label: 'Wallet P2P Transfer',
+  },
+  {
+    value: 'driver_payout',
+    label: 'Driver Payout Batches',
+  },
   { value: 'platform_funding', label: 'Platform Funding' },
-  { value: 'driver_registration_refund', label: 'Registration Refund' },
-  { value: 'admin_allocation_credit', label: 'Admin Wallet Credit' },
-  { value: 'special_reward_credit', label: 'Special Reward Credit' },
-  { value: 'admin_credit_deallocation', label: 'Credit Deallocation' },
+  {
+    value: 'driver_registration_refund',
+    label: 'Registration Refund',
+  },
+  {
+    value: 'admin_allocation_credit',
+    label: 'Admin Wallet Credit',
+  },
+  {
+    value: 'special_reward_credit',
+    label: 'Special Reward Credit',
+  },
+  {
+    value: 'admin_credit_deallocation',
+    label: 'Credit Deallocation',
+  },
   { value: 'referral_credit', label: 'Referral Credit' },
   { value: 'wallet_topup', label: 'Wallet Topup' },
   { value: 'wallet_refund', label: 'Wallet Refund' },
   { value: 'ride_refund', label: 'Ride Refund' },
-  { value: 'wallet_withdrawal', label: 'Wallet Withdrawal' },
-  { value: 'driver_settlement', label: 'Driver Settlement' },
-  { value: 'driver_registration_fee', label: 'Driver Registration Fee' },
+  {
+    value: 'wallet_withdrawal',
+    label: 'Wallet Withdrawal',
+  },
+  {
+    value: 'driver_settlement',
+    label: 'Driver Settlement',
+  },
+  {
+    value: 'driver_registration_fee',
+    label: 'Driver Registration Fee',
+  },
 ];
 
 const statusOptions = [
@@ -60,8 +99,14 @@ const statusOptions = [
   { value: 'refunded', label: 'Refunded' },
   { value: 'reversed', label: 'Reversed' },
   { value: 'requires_review', label: 'Requires Review' },
-  { value: 'partially_completed', label: 'Partially Completed' },
-  { value: 'verification_timeout', label: 'Verification Timeout' },
+  {
+    value: 'partially_completed',
+    label: 'Partially Completed',
+  },
+  {
+    value: 'verification_timeout',
+    label: 'Verification Timeout',
+  },
   { value: 'created', label: 'Created' },
 ];
 
@@ -74,9 +119,12 @@ const transactionSortOptions = [
 
 function getTransactionStatusBadge(status: string) {
   const norm = status.toLowerCase();
-  if (norm === 'completed' || norm === 'succeeded') return 'badge badge-green';
-  if (norm === 'failed' || norm === 'cancelled') return 'badge badge-red';
-  if (norm === 'pending' || norm === 'processing') return 'badge badge-yellow';
+  if (norm === 'completed' || norm === 'succeeded')
+    return 'badge badge-green';
+  if (norm === 'failed' || norm === 'cancelled')
+    return 'badge badge-red';
+  if (norm === 'pending' || norm === 'processing')
+    return 'badge badge-yellow';
   return 'badge badge-gray';
 }
 
@@ -97,7 +145,9 @@ export default function AllTransactionsPage() {
         ? 'oldest'
         : 'newest';
   const [page, setPage] = useState(1);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<
+    string | null
+  >(null);
   const { period, setPeriod, bounds } = useAdminPeriod({
     preset: 'month',
     from: '',
@@ -133,7 +183,8 @@ export default function AllTransactionsPage() {
           pageSize: 50,
           search: searchQuery,
           sortBy: sort.key,
-          sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc',
+          sortOrder:
+            sort.direction === 'ascending' ? 'asc' : 'desc',
         },
         signal,
       ),
@@ -141,15 +192,24 @@ export default function AllTransactionsPage() {
     refetchInterval: 30000,
   });
 
-  const displayedItems = bounds.error ? [] : (query.data?.items ?? []);
+  const displayedItems = bounds.error
+    ? []
+    : (query.data?.items ?? []);
   const summary =
-    !bounds.error && !query.isError ? query.data?.summary : undefined;
+    !bounds.error && !query.isError
+      ? query.data?.summary
+      : undefined;
   const totalCount = query.data?.totalCount ?? 0;
-  const totalPages = Math.max(1, Math.ceil(totalCount / 50));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(totalCount / 50),
+  );
   const metric = (value: number | undefined) =>
     value == null ? '—' : value.toLocaleString();
   const togglePayout = (id: string) =>
-    setExpandedId((current) => (current === id ? null : id));
+    setExpandedId((current) =>
+      current === id ? null : id,
+    );
 
   return (
     <div className="space-y-4">
@@ -157,7 +217,10 @@ export default function AllTransactionsPage() {
         title="All Transactions"
         subtitle="Every financial intent and money movement, whether or not a ride was completed."
         right={
-          <Link className="btn btn-secondary text-xs" to="/finances">
+          <Link
+            className="btn btn-secondary text-xs"
+            to="/finances"
+          >
             Finance overview
           </Link>
         }
@@ -186,8 +249,9 @@ export default function AllTransactionsPage() {
         />
       </MetricsGrid>
       <p className="text-xs text-muted-foreground">
-        Counts cover the selected period and include all statuses. Wallet
-        activity overlaps the movement counts; each payout batch counts once.
+        Counts cover the selected period and include all
+        statuses. Wallet activity overlaps the movement
+        counts; each payout batch counts once.
       </p>
 
       <DataCard id="transactions-workspace">
@@ -221,8 +285,9 @@ export default function AllTransactionsPage() {
                 menuRef={intentMenu.menuRef}
                 isOpen={intentMenu.isOpen}
                 selectedLabel={
-                  intentOptions.find((o) => o.value === intent)?.label ??
-                  'All Intents'
+                  intentOptions.find(
+                    (o) => o.value === intent,
+                  )?.label ?? 'All Intents'
                 }
                 options={intentOptions}
                 onToggle={intentMenu.toggleMenu}
@@ -239,8 +304,9 @@ export default function AllTransactionsPage() {
                 menuRef={statusMenu.menuRef}
                 isOpen={statusMenu.isOpen}
                 selectedLabel={
-                  statusOptions.find((o) => o.value === status)?.label ??
-                  'All Statuses'
+                  statusOptions.find(
+                    (o) => o.value === status,
+                  )?.label ?? 'All Statuses'
                 }
                 options={statusOptions}
                 onToggle={statusMenu.toggleMenu}
@@ -257,16 +323,20 @@ export default function AllTransactionsPage() {
                 menuRef={sortMenu.menuRef}
                 isOpen={sortMenu.isOpen}
                 selectedLabel={
-                  transactionSortOptions.find((o) => o.value === sortBy)
-                    ?.label ?? 'Newest (Time)'
+                  transactionSortOptions.find(
+                    (o) => o.value === sortBy,
+                  )?.label ?? 'Newest (Time)'
                 }
                 options={transactionSortOptions}
                 onToggle={sortMenu.toggleMenu}
                 onSelect={(val) => {
                   setSort({
-                    key: val.startsWith('amount') ? 'amount' : 'occurred_at',
+                    key: val.startsWith('amount')
+                      ? 'amount'
+                      : 'occurred_at',
                     direction:
-                      val === 'oldest' || val === 'amount_asc'
+                      val === 'oldest' ||
+                      val === 'amount_asc'
                         ? 'ascending'
                         : 'descending',
                   });
@@ -295,7 +365,10 @@ export default function AllTransactionsPage() {
             Loading transactions…
           </p>
         ) : query.error ? (
-          <p role="alert" className="p-6 text-xs text-red-600">
+          <p
+            role="alert"
+            className="p-6 text-xs text-red-600"
+          >
             Transactions could not be loaded.{' '}
             <button
               type="button"
@@ -326,23 +399,40 @@ export default function AllTransactionsPage() {
                   <StandardHeadCell sortKey="occurred_at">
                     Time
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="intent">Intent</StandardHeadCell>
+                  <StandardHeadCell sortKey="intent">
+                    Intent
+                  </StandardHeadCell>
                   <StandardHeadCell sortKey="customer">
                     Customer
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="amount" className="w-[144px]">
+                  <StandardHeadCell
+                    sortKey="amount"
+                    className="w-[144px]"
+                  >
                     Amount
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="status" className="w-[132px]">
+                  <StandardHeadCell
+                    sortKey="status"
+                    className="w-[132px]"
+                  >
                     Status
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="fulfilment" className="w-[144px]">
+                  <StandardHeadCell
+                    sortKey="fulfilment"
+                    className="w-[144px]"
+                  >
                     Fulfilment
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="provider" className="w-[332px]">
+                  <StandardHeadCell
+                    sortKey="provider"
+                    className="w-[332px]"
+                  >
                     Provider & Reference
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="case" className="w-[112px]">
+                  <StandardHeadCell
+                    sortKey="case"
+                    className="w-[112px]"
+                  >
                     Case
                   </StandardHeadCell>
                   <StandardHeadCell
@@ -359,12 +449,16 @@ export default function AllTransactionsPage() {
                     <tr
                       className={`${item.payoutGroupId ? 'cursor-pointer ' : ''}hover:bg-muted/40 align-top`}
                       aria-expanded={
-                        item.payoutGroupId ? expandedId === item.id : undefined
+                        item.payoutGroupId
+                          ? expandedId === item.id
+                          : undefined
                       }
                       onClick={(event) => {
                         if (
                           item.payoutGroupId &&
-                          !(event.target as HTMLElement).closest(
+                          !(
+                            event.target as HTMLElement
+                          ).closest(
                             'a, button, [role="menu"]',
                           )
                         )
@@ -373,7 +467,9 @@ export default function AllTransactionsPage() {
                     >
                       <td
                         data-sort-type="date"
-                        data-sort-value={item.occurredAt ?? ''}
+                        data-sort-value={
+                          item.occurredAt ?? ''
+                        }
                         className="px-4 py-2 text-xs font-mono"
                       >
                         {formatDate(item.occurredAt)}
@@ -388,12 +484,19 @@ export default function AllTransactionsPage() {
                             : item.direction === 'out'
                               ? 'Outward'
                               : 'Internal'}{' '}
-                          · {toTitleCase(item.sourceType.split('_').join(' '))}
+                          ·{' '}
+                          {toTitleCase(
+                            item.sourceType
+                              .split('_')
+                              .join(' '),
+                          )}
                         </div>
                       </td>
                       <td className="px-4 py-2">
                         <div className="font-semibold text-foreground">
-                          {item.userName || item.userEmail || 'Unknown'}
+                          {item.userName ||
+                            item.userEmail ||
+                            'Unknown'}
                         </div>
                         <div className="text-xs text-muted-foreground">
                           {item.maskedPhone}
@@ -406,20 +509,31 @@ export default function AllTransactionsPage() {
                         )}
                         {item.payoutGroupId && (
                           <div className="text-xs text-muted-foreground">
-                            {item.driverPayoutCount} driver payouts
+                            {item.driverPayoutCount} driver
+                            payouts
                           </div>
                         )}
                       </td>
                       <td className="px-4 py-2 font-semibold text-foreground">
-                        {formatMoney(item.amount, item.currency)}
+                        {formatMoney(
+                          item.amount,
+                          item.currency,
+                        )}
                         {item.feeAmount != null ? (
                           <div className="text-xs font-normal text-muted-foreground">
-                            Fee {formatMoney(item.feeAmount, item.currency)}
+                            Fee{' '}
+                            {formatMoney(
+                              item.feeAmount,
+                              item.currency,
+                            )}
                             {item.netAmount != null && (
                               <>
                                 {' '}
                                 · Net{' '}
-                                {formatMoney(item.netAmount, item.currency)}
+                                {formatMoney(
+                                  item.netAmount,
+                                  item.currency,
+                                )}
                               </>
                             )}
                           </div>
@@ -427,23 +541,35 @@ export default function AllTransactionsPage() {
                       </td>
                       <td className="px-4 py-2">
                         <span
-                          className={getTransactionStatusBadge(item.status)}
+                          className={getTransactionStatusBadge(
+                            item.status,
+                          )}
                         >
-                          {toTitleCase(item.status.split('_').join(' '))}
+                          {toTitleCase(
+                            item.status
+                              .split('_')
+                              .join(' '),
+                          )}
                         </span>
                       </td>
                       <td className="px-4 py-2 capitalize text-muted-foreground">
-                        {item.fulfilmentStatus.split('_').join(' ')}
+                        {item.fulfilmentStatus
+                          .split('_')
+                          .join(' ')}
                       </td>
                       <td className="px-4 py-2 text-xs">
                         <div className="font-semibold text-foreground">
                           {toTitleCase(
-                            item.providerCode || item.paymentMethod || '—',
+                            item.providerCode ||
+                              item.paymentMethod ||
+                              '—',
                           )}
                         </div>
                         <div
                           className="max-w-[332px] truncate text-muted-foreground"
-                          title={item.reference ?? undefined}
+                          title={
+                            item.reference ?? undefined
+                          }
                         >
                           {item.reference || '—'}
                         </div>
@@ -461,7 +587,8 @@ export default function AllTransactionsPage() {
                         )}
                       </td>
                       <td className="sticky-actions-cell px-4 py-2 text-right">
-                        {item.payoutGroupId && item.payoutGroupKind ? (
+                        {item.payoutGroupId &&
+                        item.payoutGroupKind ? (
                           <RowActionsMenu
                             items={[
                               {
@@ -469,7 +596,8 @@ export default function AllTransactionsPage() {
                                   expandedId === item.id
                                     ? 'Hide Driver Payouts'
                                     : 'View Driver Payouts',
-                                onSelect: () => togglePayout(item.id),
+                                onSelect: () =>
+                                  togglePayout(item.id),
                               },
                             ]}
                           />
@@ -503,23 +631,29 @@ export default function AllTransactionsPage() {
 
         {!bounds.error && (
           <div id="transactions-pagination">
-          <DataPagination
-            page={page}
-            pageSize={50}
-            totalCount={totalCount}
-            totalPages={totalPages}
-            summary={totalCount === 0 ? 'No transactions' : undefined}
-            canPrev={page > 1 && !query.isFetching}
-            canNext={page < totalPages && !query.isFetching}
-            onPrev={() => {
-              setPage((value) => value - 1);
-              setExpandedId(null);
-            }}
-            onNext={() => {
-              setPage((value) => value + 1);
-              setExpandedId(null);
-            }}
-          />
+            <DataPagination
+              page={page}
+              pageSize={50}
+              totalCount={totalCount}
+              totalPages={totalPages}
+              summary={
+                totalCount === 0
+                  ? 'No transactions'
+                  : undefined
+              }
+              canPrev={page > 1 && !query.isFetching}
+              canNext={
+                page < totalPages && !query.isFetching
+              }
+              onPrev={() => {
+                setPage((value) => value - 1);
+                setExpandedId(null);
+              }}
+              onNext={() => {
+                setPage((value) => value + 1);
+                setExpandedId(null);
+              }}
+            />
           </div>
         )}
       </DataCard>
@@ -527,18 +661,37 @@ export default function AllTransactionsPage() {
   );
 }
 
-function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
+function PayoutBatchDetails({
+  id,
+  kind,
+}: {
+  id: string;
+  kind: string;
+}) {
   const [page, setPage] = useState(1);
   const query = useQuery({
-    queryKey: ['admin', 'finances', 'payout-group', kind, id, page],
-    queryFn: ({ signal }) => getAdminPayoutGroup(kind, id, page, signal),
+    queryKey: [
+      'admin',
+      'finances',
+      'payout-group',
+      kind,
+      id,
+      page,
+    ],
+    queryFn: ({ signal }) =>
+      getAdminPayoutGroup(kind, id, page, signal),
     refetchInterval: 30000,
   });
-  const totalPages = Math.max(1, Math.ceil((query.data?.totalCount ?? 0) / 50));
+  const totalPages = Math.max(
+    1,
+    Math.ceil((query.data?.totalCount ?? 0) / 50),
+  );
   return (
     <div className="space-y-5 bg-background/80 p-4">
       <div className="space-y-3">
-        <p className="text-xs font-semibold text-foreground">Driver Payouts</p>
+        <p className="text-xs font-semibold text-foreground">
+          Driver Payouts
+        </p>
         {query.isLoading && (
           <p className="text-xs text-muted-foreground">
             Loading driver payouts…
@@ -572,13 +725,27 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
               >
                 <StandardTableHead>
                   <tr>
-                    <StandardHeadCell>Date / Time</StandardHeadCell>
-                    <StandardHeadCell>Driver</StandardHeadCell>
-                    <StandardHeadCell>Amount</StandardHeadCell>
-                    <StandardHeadCell>Status</StandardHeadCell>
-                    <StandardHeadCell>Method & Destination</StandardHeadCell>
-                    <StandardHeadCell>Provider & Reference</StandardHeadCell>
-                    <StandardHeadCell>Finalised At</StandardHeadCell>
+                    <StandardHeadCell>
+                      Date / Time
+                    </StandardHeadCell>
+                    <StandardHeadCell>
+                      Driver
+                    </StandardHeadCell>
+                    <StandardHeadCell>
+                      Amount
+                    </StandardHeadCell>
+                    <StandardHeadCell>
+                      Status
+                    </StandardHeadCell>
+                    <StandardHeadCell>
+                      Method & Destination
+                    </StandardHeadCell>
+                    <StandardHeadCell>
+                      Provider & Reference
+                    </StandardHeadCell>
+                    <StandardHeadCell>
+                      Finalised At
+                    </StandardHeadCell>
                   </tr>
                 </StandardTableHead>
                 <tbody className="divide-y divide-border">
@@ -606,19 +773,31 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
                       </td>
                       {/* Amount */}
                       <td className="px-4 py-2 font-semibold text-foreground">
-                        {formatMoney(item.amount, item.currency)}
+                        {formatMoney(
+                          item.amount,
+                          item.currency,
+                        )}
                       </td>
                       {/* Status */}
                       <td className="px-4 py-2">
                         <span
-                          className={getTransactionStatusBadge(item.status)}
+                          className={getTransactionStatusBadge(
+                            item.status,
+                          )}
                         >
-                          {toTitleCase(item.status.replace(/_/g, ' '))}
+                          {toTitleCase(
+                            item.status.replace(/_/g, ' '),
+                          )}
                         </span>
                       </td>
                       {/* Method & Destination */}
                       <td className="px-4 py-2">
-                        {toTitleCase(item.methodType.replace(/_/g, ' '))}
+                        {toTitleCase(
+                          item.methodType.replace(
+                            /_/g,
+                            ' ',
+                          ),
+                        )}
                         <div className="text-muted-foreground">
                           {item.maskedDestination}
                         </div>
@@ -634,7 +813,9 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
                       <td
                         className="px-4 py-2 font-mono"
                         data-sort-type="date"
-                        data-sort-value={item.completedAt || ''}
+                        data-sort-value={
+                          item.completedAt || ''
+                        }
                       >
                         {formatDate(item.completedAt)}
                       </td>
@@ -651,7 +832,9 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
             totalCount={query.data.totalCount}
             totalPages={totalPages}
             summary={
-              query.data.totalCount === 0 ? 'No driver payouts' : undefined
+              query.data.totalCount === 0
+                ? 'No driver payouts'
+                : undefined
             }
             canPrev={page > 1 && !query.isFetching}
             canNext={page < totalPages && !query.isFetching}

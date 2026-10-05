@@ -11,7 +11,11 @@ import {
   type WalletAudienceRangeKey as RangeKey,
 } from './wallet-audience-ranges';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   approveWalletAllocation,
   getWalletAllocation,
@@ -39,7 +43,10 @@ import {
   formatStatus,
 } from '../utils/formatters';
 import { AdminSidePanel } from './admin-side-panel';
-import { AdminPeriodSelector, useAdminPeriod } from './admin-period-selector';
+import {
+  AdminPeriodSelector,
+  useAdminPeriod,
+} from './admin-period-selector';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
 import { DataSelector } from './data-selector';
 import {
@@ -49,22 +56,38 @@ import {
   StandardTableHead,
   TableSurface,
 } from './data-page-primitives';
-import { InputControl, TextAreaField, TextInputField } from './form-controls';
+import {
+  InputControl,
+  TextAreaField,
+  TextInputField,
+} from './form-controls';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import { EcorideCloseIcon } from '@/icons-barrel';
 import { createRequestId } from '../utils/request-id';
-import { GRID_STYLE_PROMOS, LINK_STYLE_1, SUBTITLE_STYLE_3 } from './shared-classes-2';
+import {
+  GRID_STYLE_PROMOS,
+  LINK_STYLE_1,
+  SUBTITLE_STYLE_3,
+} from './shared-classes-2';
 import { setSelectedRiderId } from '@/utils/common-functions';
 import { useSearchParams } from 'react-router-dom';
 
-type SelectionMode = 'single' | 'multiple' | 'segment' | 'upload';
+type SelectionMode =
+  'single' | 'multiple' | 'segment' | 'upload';
 
 function allocationError(error: unknown) {
   const response = (
-    error as { response?: { status?: number; data?: { error?: string } } }
+    error as {
+      response?: {
+        status?: number;
+        data?: { error?: string };
+      };
+    }
   )?.response;
-  return response?.status && [400, 403, 409, 429].includes(response.status)
-    ? (response.data?.error ?? 'Check the allocation details and try again.')
+  return response?.status &&
+    [400, 403, 409, 429].includes(response.status)
+    ? (response.data?.error ??
+        'Check the allocation details and try again.')
     : response?.status === 404
       ? 'Wallet allocation is unavailable. The API may need updating.'
       : 'The allocation request could not be completed. Retry the same review to check its status.';
@@ -101,7 +124,10 @@ export function WalletAllocationPanel({
 }: {
   onClose: () => void;
   initialBatchId?: string;
-  initialRecipient?: Pick<WalletAudienceMember, 'userId' | 'name'>;
+  initialRecipient?: Pick<
+    WalletAudienceMember,
+    'userId' | 'name'
+  >;
 }) {
   const { user } = useAuth();
   const canIssue = hasAdminTier(user, 'super_admin');
@@ -112,11 +138,17 @@ export function WalletAllocationPanel({
     userId?: string;
     recipientId?: string;
   }>();
-  const [section, setSection] = useState<'new' | 'history'>('new');
+  const [section, setSection] = useState<'new' | 'history'>(
+    'new',
+  );
   const [mode, setMode] = useState<SelectionMode>('single');
-  const [search, setSearch] = useState(initialRecipient?.userId ?? '');
+  const [search, setSearch] = useState(
+    initialRecipient?.userId ?? '',
+  );
   const term = useDeferredValue(search);
-  const [ranges, setRanges] = useState<Partial<Record<RangeKey, string>>>({});
+  const [ranges, setRanges] = useState<
+    Partial<Record<RangeKey, string>>
+  >({});
   const [basis, setBasis] =
     useState<WalletAudienceFilter['balanceBasis']>('total');
   const [selected, setSelected] = useState<
@@ -128,28 +160,40 @@ export function WalletAllocationPanel({
   const [amount, setAmount] = useState('');
   const [budget, setBudget] = useState('');
   const [reason, setReason] = useState('');
-  const [requestId, setRequestId] = useState(createRequestId);
-  const [batchId, setBatchId] = useState<string | undefined>(initialBatchId);
+  const [requestId, setRequestId] =
+    useState(createRequestId);
+  const [batchId, setBatchId] = useState<
+    string | undefined
+  >(initialBatchId);
   const [otp, setOtp] = useState<WalletAllocationOtp>();
-  const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
+  const [digits, setDigits] = useState<string[]>(
+    Array(OTP_LENGTH).fill(''),
+  );
   const joined = useAdminPeriod();
   const activity = useAdminPeriod();
   const observation = useAdminPeriod();
   const dateError =
-    joined.bounds.error || activity.bounds.error || observation.bounds.error;
+    joined.bounds.error ||
+    activity.bounds.error ||
+    observation.bounds.error;
   const filter = useMemo<WalletAudienceFilter>(() => {
-    const result: WalletAudienceFilter = { search: term.trim() || undefined };
+    const result: WalletAudienceFilter = {
+      search: term.trim() || undefined,
+    };
     if (mode === 'segment') {
       result.balanceBasis = basis;
       for (const [, min, max] of rangeFields) {
-        if (ranges[min]?.trim()) result[min] = Number(ranges[min]);
-        if (ranges[max]?.trim()) result[max] = Number(ranges[max]);
+        if (ranges[min]?.trim())
+          result[min] = Number(ranges[min]);
+        if (ranges[max]?.trim())
+          result[max] = Number(ranges[max]);
       }
       result.joinedFromUtc = joined.bounds.fromUtc;
       result.joinedToUtc = joined.bounds.toUtc;
       result.activityFromUtc = activity.bounds.fromUtc;
       result.activityToUtc = activity.bounds.toUtc;
-      result.observationFromUtc = observation.bounds.fromUtc;
+      result.observationFromUtc =
+        observation.bounds.fromUtc;
       result.observationToUtc = observation.bounds.toUtc;
     }
     return result;
@@ -175,7 +219,12 @@ export function WalletAllocationPanel({
       : selected.length;
 
   const audience = useQuery({
-    queryKey: ['adminWallets', 'allocationAudience', filter, page],
+    queryKey: [
+      'adminWallets',
+      'allocationAudience',
+      filter,
+      page,
+    ],
     queryFn: ({ signal }) =>
       searchWalletAllocationAudience(filter, page, signal),
     enabled:
@@ -187,24 +236,36 @@ export function WalletAllocationPanel({
   const batchQuery = useQuery({
     queryKey: ['adminWallets', 'allocation', batchId],
     queryFn: ({ signal }) => {
-      if (!batchId) throw new Error('No allocation selected');
+      if (!batchId)
+        throw new Error('No allocation selected');
       return getWalletAllocation(batchId, signal);
     },
     enabled: !!batchId,
     refetchInterval: 5000,
   });
   const recipients = useQuery({
-    queryKey: ['adminWallets', 'allocationRecipients', batchId, recipientPage],
+    queryKey: [
+      'adminWallets',
+      'allocationRecipients',
+      batchId,
+      recipientPage,
+    ],
     queryFn: ({ signal }) => {
-      if (!batchId) throw new Error('No allocation selected');
-      return getWalletAllocationRecipients(batchId, recipientPage, signal);
+      if (!batchId)
+        throw new Error('No allocation selected');
+      return getWalletAllocationRecipients(
+        batchId,
+        recipientPage,
+        signal,
+      );
     },
     enabled: !!batchId,
     refetchInterval: 5000,
   });
   const history = useQuery({
     queryKey: ['adminWallets', 'allocations', historyPage],
-    queryFn: ({ signal }) => listWalletAllocations(historyPage, signal),
+    queryFn: ({ signal }) =>
+      listWalletAllocations(historyPage, signal),
     enabled: section === 'history' && !batchId,
     refetchInterval: 10000,
   });
@@ -213,7 +274,10 @@ export function WalletAllocationPanel({
     mutationFn: (request: WalletAllocationPreviewRequest) =>
       previewWalletAllocation(request),
     onSuccess: (value) => {
-      cache.setQueryData(['adminWallets', 'allocation', value.id], value);
+      cache.setQueryData(
+        ['adminWallets', 'allocation', value.id],
+        value,
+      );
       setBatchId(value.id);
       setRecipientPage(1);
     },
@@ -228,7 +292,9 @@ export function WalletAllocationPanel({
   const submit = useMutation({
     mutationFn: async () => {
       if (!batch || !otp)
-        throw new Error('Review and verification are required');
+        throw new Error(
+          'Review and verification are required',
+        );
       return submitWalletAllocation(
         batch.id,
         otp.otpId,
@@ -237,19 +303,28 @@ export function WalletAllocationPanel({
       );
     },
     onSuccess: (value) => {
-      cache.setQueryData(['adminWallets', 'allocation', value.id], value);
+      cache.setQueryData(
+        ['adminWallets', 'allocation', value.id],
+        value,
+      );
       setDigits(Array(OTP_LENGTH).fill(''));
     },
   });
   const approve = useMutation({
     mutationFn: approveWalletAllocation,
     onSuccess: (value) =>
-      cache.setQueryData(['adminWallets', 'allocation', value.id], value),
+      cache.setQueryData(
+        ['adminWallets', 'allocation', value.id],
+        value,
+      ),
   });
   const resume = useMutation({
     mutationFn: resumeWalletAllocation,
     onSuccess: (value) =>
-      cache.setQueryData(['adminWallets', 'allocation', value.id], value),
+      cache.setQueryData(
+        ['adminWallets', 'allocation', value.id],
+        value,
+      ),
   });
   const busy =
     matching ||
@@ -289,8 +364,10 @@ export function WalletAllocationPanel({
     resetErrors();
   };
   const isOwner = user?.id === batch?.actorId;
-  const expired = !!batch && new Date(batch.expiresAt).getTime() <= Date.now();
-  const [searchParams, setSearchParams] = useSearchParams();  
+  const expired =
+    !!batch &&
+    new Date(batch.expiresAt).getTime() <= Date.now();
+  const [searchParams, setSearchParams] = useSearchParams();
   const handleSelectRider = (id: string | null) => {
     setSelectedRiderId({
       searchParams,
@@ -309,8 +386,13 @@ export function WalletAllocationPanel({
       >
         <header className="flex items-center justify-between gap-2 px-4 pt-4 mb-4">
           <div>
-            <h3 id="allocate-wallet-title" className={SUBTITLE_STYLE_3}>
-              {batchId ? 'Allocation Details' : 'Allocate User Wallet Funds'}
+            <h3
+              id="allocate-wallet-title"
+              className={SUBTITLE_STYLE_3}
+            >
+              {batchId
+                ? 'Allocation Details'
+                : 'Allocate User Wallet Funds'}
             </h3>
           </div>
           <button
@@ -338,7 +420,10 @@ export function WalletAllocationPanel({
             <ClickableSelectorTab
               items={[
                 { value: 'new', label: 'New allocation' },
-                { value: 'history', label: 'Reviews and progress' },
+                {
+                  value: 'history',
+                  label: 'Reviews and progress',
+                },
               ]}
               activeValue={section}
               onChange={(value) => {
@@ -370,28 +455,52 @@ export function WalletAllocationPanel({
                     ? { filter }
                     : mode === 'upload' && importSelection
                       ? {
-                          importReviewId: importSelection.importReviewId,
+                          importReviewId:
+                            importSelection.importReviewId,
                           importSnapshotHash:
                             importSelection.importSnapshotHash,
-                          importRowIds: importSelection.importRowIds,
-                          claimExpiresAt: importSelection.preparedCount
-                            ? new Date(claimDeadline).toISOString()
-                            : undefined,
+                          importRowIds:
+                            importSelection.importRowIds,
+                          claimExpiresAt:
+                            importSelection.preparedCount
+                              ? new Date(
+                                  claimDeadline,
+                                ).toISOString()
+                              : undefined,
                         }
-                      : { userIds: selected.map((member) => member.userId) }),
+                      : {
+                          userIds: selected.map(
+                            (member) => member.userId,
+                          ),
+                        }),
                 });
               }}
             >
-              <fieldset disabled={busy} className="space-y-4">
+              <fieldset
+                disabled={busy}
+                className="space-y-4"
+              >
                 <legend className="mb-2 text-sm font-semibold">
                   Recipients
                 </legend>
                 <ClickableSelectorTab
                   items={[
-                    { value: 'single', label: 'Single rider' },
-                    { value: 'multiple', label: 'Multiple riders' },
-                    { value: 'segment', label: 'Rider segment' },
-                    { value: 'upload', label: 'Upload CSV / XLSX' },
+                    {
+                      value: 'single',
+                      label: 'Single rider',
+                    },
+                    {
+                      value: 'multiple',
+                      label: 'Multiple riders',
+                    },
+                    {
+                      value: 'segment',
+                      label: 'Rider segment',
+                    },
+                    {
+                      value: 'upload',
+                      label: 'Upload CSV / XLSX',
+                    },
                   ]}
                   activeValue={mode}
                   onChange={(value) => {
@@ -410,14 +519,21 @@ export function WalletAllocationPanel({
                       onChange={(value) => {
                         setImportSelection(value);
                         setBudget(
-                          String((value?.recipientCount ?? 0) * Number(amount)),
+                          String(
+                            (value?.recipientCount ?? 0) *
+                              Number(amount),
+                          ),
                         );
-                        if (value?.preparedCount && !claimDeadline)
+                        if (
+                          value?.preparedCount &&
+                          !claimDeadline
+                        )
                           setClaimDeadline(
                             formatLocalDateTimeForInput(
                               new Date(
                                 Date.now() +
-                                  value.defaultClaimDays * 86_400_000,
+                                  value.defaultClaimDays *
+                                    86_400_000,
                               ),
                             ),
                           );
@@ -429,16 +545,25 @@ export function WalletAllocationPanel({
                         <p className="text-xs text-muted-foreground">
                           {importSelection.recipientCount -
                             importSelection.preparedCount}{' '}
-                          riders eligible for immediate credit;{' '}
-                          {importSelection.preparedCount} awards await verified
-                          claim. Unclaimed awards expire at this deadline.
+                          riders eligible for immediate
+                          credit;{' '}
+                          {importSelection.preparedCount}{' '}
+                          awards await verified claim.
+                          Unclaimed awards expire at this
+                          deadline.
                         </p>
                         <SplitDateTimeField
                           label="Claim deadline"
                           dateId="allocation-claim-date"
                           timeId="allocation-claim-time"
-                          dateValue={claimDeadline.split('T')[0] ?? ''}
-                          timeValue={claimDeadline.split('T')[1] ?? ''}
+                          dateValue={
+                            claimDeadline.split('T')[0] ??
+                            ''
+                          }
+                          timeValue={
+                            claimDeadline.split('T')[1] ??
+                            ''
+                          }
                           onDateChange={(date) => {
                             setClaimDeadline(
                               `${date}T${claimDeadline.split('T')[1] || '00:00'}`,
@@ -452,8 +577,12 @@ export function WalletAllocationPanel({
                             editTerms();
                           }}
                           helperText="Your local time; included in the immutable review."
-                          dateInputProps={{ required: true }}
-                          timeInputProps={{ required: true }}
+                          dateInputProps={{
+                            required: true,
+                          }}
+                          timeInputProps={{
+                            required: true,
+                          }}
                         />
                       </>
                     )}
@@ -475,7 +604,9 @@ export function WalletAllocationPanel({
                       label="Balance basis"
                       value={basis ?? 'total'}
                       onChange={(value) => {
-                        setBasis(value as WalletAudienceFilter['balanceBasis']);
+                        setBasis(
+                          value as WalletAudienceFilter['balanceBasis'],
+                        );
                         setPage(1);
                         editTerms();
                       }}
@@ -487,11 +618,13 @@ export function WalletAllocationPanel({
                         },
                         {
                           value: 'cash_available',
-                          label: 'Cash available to transfer or withdraw',
+                          label:
+                            'Cash available to transfer or withdraw',
                         },
                         {
                           value: 'restricted',
-                          label: 'Non-withdrawable ride credit',
+                          label:
+                            'Non-withdrawable ride credit',
                         },
                       ]}
                     />
@@ -504,9 +637,11 @@ export function WalletAllocationPanel({
                       }}
                     />
                     <p className="text-xs text-muted-foreground">
-                      Ranges are inclusive and combine together. Blank bounds
-                      have no limit. Rating includes the default rating. Spend
-                      uses the effective fare of completed rides.
+                      Ranges are inclusive and combine
+                      together. Blank bounds have no limit.
+                      Rating includes the default rating.
+                      Spend uses the effective fare of
+                      completed rides.
                     </p>
                     <AdminPeriodSelector
                       label="Registration"
@@ -537,95 +672,123 @@ export function WalletAllocationPanel({
                     />
                   </>
                 )}
-                {mode !== 'segment' && selectedCount > 0 && (
-                  <div
-                    className="flex flex-wrap gap-2"
-                    aria-label="Selected riders"
-                  >
-                    {selected.map((member) => (
-                      <button
-                        key={member.userId}
-                        type="button"
-                        className="btn-secondary"
-                        aria-label={`Remove ${member.name}`}
-                        onClick={() => {
-                          setSelected((current) =>
-                            current.filter(
-                              (item) => item.userId !== member.userId,
-                            ),
-                          );
-                          editTerms();
-                        }}
-                      >
-                        {member.name} ×
-                      </button>
-                    ))}
-                  </div>
-                )}
+                {mode !== 'segment' &&
+                  selectedCount > 0 && (
+                    <div
+                      className="flex flex-wrap gap-2"
+                      aria-label="Selected riders"
+                    >
+                      {selected.map((member) => (
+                        <button
+                          key={member.userId}
+                          type="button"
+                          className="btn-secondary"
+                          aria-label={`Remove ${member.name}`}
+                          onClick={() => {
+                            setSelected((current) =>
+                              current.filter(
+                                (item) =>
+                                  item.userId !==
+                                  member.userId,
+                              ),
+                            );
+                            editTerms();
+                          }}
+                        >
+                          {member.name} ×
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 {mode !== 'upload' &&
                   (audience.isFetching ? (
-                    <p role="status" className="text-xs">
+                    <p
+                      role="status"
+                      className="text-xs"
+                    >
                       Searching riders…
                     </p>
                   ) : audience.isError ? (
-                    <p role="alert" className="text-xs text-destructive">
+                    <p
+                      role="alert"
+                      className="text-xs text-destructive"
+                    >
                       {allocationError(audience.error)}
                     </p>
                   ) : (
                     audience.data && (
                       <>
                         <p className="text-xs text-muted-foreground">
-                          {audience.data.totalCount.toLocaleString()} eligible
-                          active riders.{' '}
+                          {audience.data.totalCount.toLocaleString()}{' '}
+                          eligible active riders.{' '}
                           {mode === 'segment'
                             ? 'Review includes all matching riders across every page.'
                             : `${selected.length} selected across pages.`}
                         </p>
                         <div className="divide-y divide-border rounded-md border border-border">
-                          {audience.data.items.map((member) => (
-                            <label
-                              key={member.userId}
-                              className="flex items-start gap-3 p-3 text-xs"
-                            >
-                              {mode !== 'segment' && (
-                                <InputControl
-                                  type={
-                                    mode === 'single' ? 'radio' : 'checkbox'
-                                  }
-                                  name="allocation-recipient"
-                                  checked={selected.some(
-                                    (item) => item.userId === member.userId,
-                                  )}
-                                  onChange={(event) => {
-                                    setSelected((current) =>
+                          {audience.data.items.map(
+                            (member) => (
+                              <label
+                                key={member.userId}
+                                className="flex items-start gap-3 p-3 text-xs"
+                              >
+                                {mode !== 'segment' && (
+                                  <InputControl
+                                    type={
                                       mode === 'single'
-                                        ? [member]
-                                        : event.target.checked
-                                          ? [...current, member]
-                                          : current.filter(
-                                              (item) =>
-                                                item.userId !== member.userId,
-                                            ),
-                                    );
-                                    editTerms();
-                                  }}
-                                />
-                              )}
-                              <span className="min-w-0">
-                                <span className="font-medium">
-                                  {member.name}
-                                </span>{' '}
-                                <span className="text-muted-foreground">
-                                  @{member.walletHandle}
+                                        ? 'radio'
+                                        : 'checkbox'
+                                    }
+                                    name="allocation-recipient"
+                                    checked={selected.some(
+                                      (item) =>
+                                        item.userId ===
+                                        member.userId,
+                                    )}
+                                    onChange={(event) => {
+                                      setSelected(
+                                        (current) =>
+                                          mode === 'single'
+                                            ? [member]
+                                            : event.target
+                                                  .checked
+                                              ? [
+                                                  ...current,
+                                                  member,
+                                                ]
+                                              : current.filter(
+                                                  (item) =>
+                                                    item.userId !==
+                                                    member.userId,
+                                                ),
+                                      );
+                                      editTerms();
+                                    }}
+                                  />
+                                )}
+                                <span className="min-w-0">
+                                  <span className="font-medium">
+                                    {member.name}
+                                  </span>{' '}
+                                  <span className="text-muted-foreground">
+                                    @{member.walletHandle}
+                                  </span>
+                                  <span className="mt-1 block text-muted-foreground">
+                                    Balance{' '}
+                                    {formatMoney(
+                                      member.balance,
+                                    )}{' '}
+                                    · Rating {member.rating}{' '}
+                                    · {member.trips} trips ·
+                                    Spend{' '}
+                                    {formatMoney(
+                                      member.spend,
+                                    )}
+                                  </span>
                                 </span>
-                                <span className="mt-1 block text-muted-foreground">
-                                  Balance {formatMoney(member.balance)} · Rating{' '}
-                                  {member.rating} · {member.trips} trips · Spend{' '}
-                                  {formatMoney(member.spend)}
-                                </span>
-                              </span>
-                            </label>
-                          ))}
+                              </label>
+                            ),
+                          )}
                         </div>
                         <AllocationPagination
                           page={page}
@@ -636,7 +799,10 @@ export function WalletAllocationPanel({
                     )
                   ))}
               </fieldset>
-              <fieldset disabled={busy} className="space-y-3">
+              <fieldset
+                disabled={busy}
+                className="space-y-3"
+              >
                 <legend className="mb-2 text-sm font-semibold">
                   Amount and purpose
                 </legend>
@@ -650,8 +816,16 @@ export function WalletAllocationPanel({
                     value={amount}
                     onChange={(value) => {
                       setAmount(value);
-                      if (mode !== 'segment' && selectedCount > 0) {
-                        setBudget(String(selectedCount * (Number(value) || 0)));
+                      if (
+                        mode !== 'segment' &&
+                        selectedCount > 0
+                      ) {
+                        setBudget(
+                          String(
+                            selectedCount *
+                              (Number(value) || 0),
+                          ),
+                        );
                       }
                       editTerms();
                     }}
@@ -681,10 +855,12 @@ export function WalletAllocationPanel({
                   }}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Funded by Ecoride as non-withdrawable ride credit. Contact
-                  delivery uses SMS, or email for email-only riders. Reviewing
-                  does not issue funds. Only a super administrator can authorize
-                  issuance by OTP.
+                  Funded by Ecoride as non-withdrawable ride
+                  credit. Contact delivery uses SMS, or
+                  email for email-only riders. Reviewing
+                  does not issue funds. Only a super
+                  administrator can authorize issuance by
+                  OTP.
                 </p>
                 <button
                   type="submit"
@@ -696,11 +872,14 @@ export function WalletAllocationPanel({
                         audience.isError ||
                         search !== term)) ||
                     (mode === 'segment'
-                      ? !!dateError || !audience.data?.totalCount
+                      ? !!dateError ||
+                        !audience.data?.totalCount
                       : selectedCount === 0)
                   }
                 >
-                  {preview.isPending ? 'Freezing review…' : 'Review allocation'}
+                  {preview.isPending
+                    ? 'Freezing review…'
+                    : 'Review allocation'}
                 </button>
               </fieldset>
             </form>
@@ -710,12 +889,15 @@ export function WalletAllocationPanel({
               {history.isPending ? (
                 <p role="status">Loading allocations…</p>
               ) : history.isError ? (
-                <p role="alert">{allocationError(history.error)}</p>
+                <p role="alert">
+                  {allocationError(history.error)}
+                </p>
               ) : (
                 <>
                   <p className="text-xs text-muted-foreground">
-                    Newest reviews first. Open a review to verify, approve or
-                    inspect credit and push progress.
+                    Newest reviews first. Open a review to
+                    verify, approve or inspect credit and
+                    push progress.
                   </p>
                   <div className="divide-y divide-border">
                     {history.data.items.map((item) => (
@@ -725,7 +907,9 @@ export function WalletAllocationPanel({
                         onClick={() => openReview(item.id)}
                         className="block w-full p-3 text-left text-xs hover:bg-muted"
                       >
-                        <span className="font-medium">{item.reason}</span>
+                        <span className="font-medium">
+                          {item.reason}
+                        </span>
                         <span className="mt-1 block">
                           {formatMoney(item.totalAmount)} ·{' '}
                           {item.recipientCount} riders ·{' '}
@@ -759,9 +943,13 @@ export function WalletAllocationPanel({
                 </button>
               )}
               {batchQuery.isPending ? (
-                <p role="status">Loading reviewed allocation…</p>
+                <p role="status">
+                  Loading reviewed allocation…
+                </p>
               ) : batchQuery.isError ? (
-                <p role="alert">{allocationError(batchQuery.error)}</p>
+                <p role="alert">
+                  {allocationError(batchQuery.error)}
+                </p>
               ) : (
                 batch && (
                   <>
@@ -781,44 +969,81 @@ export function WalletAllocationPanel({
                               : 'Allocation progress'}
                           </p>
                         </div>
-                        <StatusPill status={batch.status} className="ml-auto" />
+                        <StatusPill
+                          status={batch.status}
+                          className="ml-auto"
+                        />
                       </div>
                       <p className="pb-2 text-xs text-muted-foreground">
-                        Ecoride ride credit cannot be withdrawn or transferred.
-                        Credited riders receive an inbox notice; push and
-                        contact delivery are tracked separately.
+                        Ecoride ride credit cannot be
+                        withdrawn or transferred. Credited
+                        riders receive an inbox notice; push
+                        and contact delivery are tracked
+                        separately.
                       </p>
                       <div className={GRID_STYLE_PROMOS}>
                         {[
                           [
                             'Credit Per Rider',
-                            formatMoney(batch.amountPerUser),
+                            formatMoney(
+                              batch.amountPerUser,
+                            ),
                           ],
-                          ['Total Allocation', formatMoney(batch.totalAmount)],
-                          ['Budget', formatMoney(batch.budget)],
-                          ['Recipients', batch.recipientCount.toLocaleString()],
-                          ['Credited', String(batch.creditedCount)],
-                          ['Ineligible', String(batch.failedCount)],
-                          ['Push Accepted', String(batch.pushAcceptedCount)],
+                          [
+                            'Total Allocation',
+                            formatMoney(batch.totalAmount),
+                          ],
+                          [
+                            'Budget',
+                            formatMoney(batch.budget),
+                          ],
+                          [
+                            'Recipients',
+                            batch.recipientCount.toLocaleString(),
+                          ],
+                          [
+                            'Credited',
+                            String(batch.creditedCount),
+                          ],
+                          [
+                            'Ineligible',
+                            String(batch.failedCount),
+                          ],
+                          [
+                            'Push Accepted',
+                            String(batch.pushAcceptedCount),
+                          ],
                           [
                             'Push Awaiting Delivery Attempt',
                             String(batch.pushPendingCount),
                           ],
-                          ['Created At', formatDate(batch.createdAt)],
-                          ['Review Expires', formatDate(batch.expiresAt)],
+                          [
+                            'Created At',
+                            formatDate(batch.createdAt),
+                          ],
+                          [
+                            'Review Expires',
+                            formatDate(batch.expiresAt),
+                          ],
                           [
                             'Requires Approval',
-                            batch.requiresApproval ? 'Yes' : 'No',
+                            batch.requiresApproval
+                              ? 'Yes'
+                              : 'No',
                           ],
                           ...(batch.awaitingClaimCount
                             ? [
                                 [
                                   'Awaiting Verified Claim',
-                                  String(batch.awaitingClaimCount),
+                                  String(
+                                    batch.awaitingClaimCount,
+                                  ),
                                 ],
                                 [
                                   'Claim Deadline',
-                                  formatDate(batch.claimExpiresAt),
+                                  formatDate(
+                                    batch.claimExpiresAt,
+                                  ),
                                 ],
                               ]
                             : []),
@@ -827,19 +1052,25 @@ export function WalletAllocationPanel({
                             <div className="text-xs text-muted-foreground">
                               {label}
                             </div>
-                            <div className="font-medium">{value}</div>
+                            <div className="font-medium">
+                              {value}
+                            </div>
                           </div>
                         ))}
                       </div>
                       {batch.requiresApproval && (
                         <p className="text-xs text-muted-foreground">
-                          A different super administrator must approve this
-                          batch after the issuing administrator verifies by OTP.
+                          A different super administrator
+                          must approve this batch after the
+                          issuing administrator verifies by
+                          OTP.
                         </p>
                       )}
                     </section>
                     {recipients.isError ? (
-                      <p role="alert">{allocationError(recipients.error)}</p>
+                      <p role="alert">
+                        {allocationError(recipients.error)}
+                      </p>
                     ) : (
                       recipients.data && (
                         <>
@@ -847,138 +1078,196 @@ export function WalletAllocationPanel({
                             Rider Allocation Table
                           </p>
                           <span className="text-xs text-muted-foreground">
-                            <strong>{recipients.data.totalCount.toLocaleString()}</strong> riders
-                            in this allocation. Push accepted means queued for delivery; it does not
-                            confirm display on a handset. Missing-device and failed
-                            pushes retry without issuing more credit.
+                            <strong>
+                              {recipients.data.totalCount.toLocaleString()}
+                            </strong>{' '}
+                            riders in this allocation. Push
+                            accepted means queued for
+                            delivery; it does not confirm
+                            display on a handset.
+                            Missing-device and failed pushes
+                            retry without issuing more
+                            credit.
                           </span>
                           <TableSurface id="table-allocation-recipients">
                             <StandardTable>
                               <StandardTableHead>
                                 <tr>
-                                  <StandardHeadCell className="w-[148px]">Rider</StandardHeadCell>
-                                  <StandardHeadCell>Wallet</StandardHeadCell>
-                                  <StandardHeadCell>Amount</StandardHeadCell>
-                                  <StandardHeadCell>Credit</StandardHeadCell>
-                                  <StandardHeadCell>Push</StandardHeadCell>
-                                  <StandardHeadCell>Contact</StandardHeadCell>
+                                  <StandardHeadCell className="w-[148px]">
+                                    Rider
+                                  </StandardHeadCell>
+                                  <StandardHeadCell>
+                                    Wallet
+                                  </StandardHeadCell>
+                                  <StandardHeadCell>
+                                    Amount
+                                  </StandardHeadCell>
+                                  <StandardHeadCell>
+                                    Credit
+                                  </StandardHeadCell>
+                                  <StandardHeadCell>
+                                    Push
+                                  </StandardHeadCell>
+                                  <StandardHeadCell>
+                                    Contact
+                                  </StandardHeadCell>
                                   <StandardHeadCell className="sticky-actions-head text-right">
                                     Actions
                                   </StandardHeadCell>
                                 </tr>
                               </StandardTableHead>
                               <tbody className="divide-y divide-border">
-                                {recipients.data.items.map((item) => (
-                                  <tr
-                                    key={item.id}
-                                    className="hover:bg-muted/40"
-                                  >
-                                    <td className="px-4 py-2 text-xs font-medium text-foreground">
-                                      <button
-                                        type="button"
-                                        className={`text-left ${LINK_STYLE_1}`}
-                                        onClick={() => handleSelectRider(item?.id ?? null)}
-                                        aria-label={`View ${item.name}`}
-                                      >
-                                        {item.name}
-                                      </button>
-                                    </td>
-                                    <td className="px-4 py-2 whitespace-nowrap">
-                                      <button
-                                        type="button"
-                                        className={`font-mono ${LINK_STYLE_1}`}
-                                        aria-label={`Audit wallet ${item.walletHandle ?? item.name}`}
-                                        onClick={() => setInspectedWallet(item)}
-                                      >
-                                        {item.walletHandle
-                                          ? `@${item.walletHandle}`
-                                          : 'View wallet'}
-                                      </button>
-                                    </td>
-                                    <td
-                                      className="px-4 py-2 whitespace-nowrap text-xs"
-                                      title={
-                                        item.ledgerId
-                                          ? `Ledger ${item.ledgerId}`
-                                          : undefined
-                                      }
+                                {recipients.data.items.map(
+                                  (item) => (
+                                    <tr
+                                      key={item.id}
+                                      className="hover:bg-muted/40"
                                     >
-                                      {formatMoney(item.amount)}
-                                    </td>
-                                    <td className="px-4 py-2 text-xs">
-                                      <StatusPill
-                                        status={item.status}
-                                        tone={
-                                          item.status === 'credited'
-                                            ? 'success'
+                                      <td className="px-4 py-2 text-xs font-medium text-foreground">
+                                        <button
+                                          type="button"
+                                          className={`text-left ${LINK_STYLE_1}`}
+                                          onClick={() =>
+                                            handleSelectRider(
+                                              item?.id ??
+                                                null,
+                                            )
+                                          }
+                                          aria-label={`View ${item.name}`}
+                                        >
+                                          {item.name}
+                                        </button>
+                                      </td>
+                                      <td className="px-4 py-2 whitespace-nowrap">
+                                        <button
+                                          type="button"
+                                          className={`font-mono ${LINK_STYLE_1}`}
+                                          aria-label={`Audit wallet ${item.walletHandle ?? item.name}`}
+                                          onClick={() =>
+                                            setInspectedWallet(
+                                              item,
+                                            )
+                                          }
+                                        >
+                                          {item.walletHandle
+                                            ? `@${item.walletHandle}`
+                                            : 'View wallet'}
+                                        </button>
+                                      </td>
+                                      <td
+                                        className="px-4 py-2 whitespace-nowrap text-xs"
+                                        title={
+                                          item.ledgerId
+                                            ? `Ledger ${item.ledgerId}`
                                             : undefined
                                         }
-                                      />
-                                      {item.failureCode && (
-                                        <p className="mt-1 text-muted-foreground">
-                                          {formatStatus(item.failureCode)}
-                                        </p>
-                                      )}
-                                      {item.claimExpiresAt && (
-                                        <p className="mt-1 text-muted-foreground">
-                                          Claim by{' '}
-                                          {formatDate(item.claimExpiresAt)}
-                                        </p>
-                                      )}
-                                    </td>
-                                    <td className="px-4 py-2 text-xs">
-                                      <StatusPill status={item.pushStatus} />
-                                    </td>
-                                    <td className="px-4 py-2 text-xs">
-                                      {item.contactStatus ? (
-                                        <>
-                                          <StatusPill
-                                            status={item.contactStatus}
-                                          />
-                                          <span className="mt-1 ml-1 text-foreground">
+                                      >
+                                        {formatMoney(
+                                          item.amount,
+                                        )}
+                                      </td>
+                                      <td className="px-4 py-2 text-xs">
+                                        <StatusPill
+                                          status={
+                                            item.status
+                                          }
+                                          tone={
+                                            item.status ===
+                                            'credited'
+                                              ? 'success'
+                                              : undefined
+                                          }
+                                        />
+                                        {item.failureCode && (
+                                          <p className="mt-1 text-muted-foreground">
                                             {formatStatus(
-                                              item.contactChannel?.toLocaleUpperCase() ?? 'NOT SELECTED',
-                                              'Not selected',
+                                              item.failureCode,
                                             )}
-                                          </span>
-                                        </>
-                                      ) : (
-                                        '—'
-                                      )}
-                                    </td>
-                                    <td className="sticky-actions-cell px-4 py-2 text-right text-xs">
-                                      <RowActionsMenu
-                                        items={[
-                                          {
-                                            label: 'View Wallet',
-                                            onSelect: () =>
-                                              setInspectedWallet(item),
-                                          },
-                                          ...(item.status === 'credited'
-                                            ? [
-                                                {
-                                                  label:
-                                                    'Inspect / deallocate unused credit',
-                                                  disabled: busy,
-                                                  onSelect: () =>
-                                                    setDeallocation({
-                                                      userId: item.userId,
-                                                      recipientId: item.id,
-                                                    }),
-                                                },
-                                              ]
-                                            : []),
-                                        ]}
-                                      />
-                                    </td>
-                                  </tr>
-                                ))}
+                                          </p>
+                                        )}
+                                        {item.claimExpiresAt && (
+                                          <p className="mt-1 text-muted-foreground">
+                                            Claim by{' '}
+                                            {formatDate(
+                                              item.claimExpiresAt,
+                                            )}
+                                          </p>
+                                        )}
+                                      </td>
+                                      <td className="px-4 py-2 text-xs">
+                                        <StatusPill
+                                          status={
+                                            item.pushStatus
+                                          }
+                                        />
+                                      </td>
+                                      <td className="px-4 py-2 text-xs">
+                                        {item.contactStatus ? (
+                                          <>
+                                            <StatusPill
+                                              status={
+                                                item.contactStatus
+                                              }
+                                            />
+                                            <span className="mt-1 ml-1 text-foreground">
+                                              {formatStatus(
+                                                item.contactChannel?.toLocaleUpperCase() ??
+                                                  'NOT SELECTED',
+                                                'Not selected',
+                                              )}
+                                            </span>
+                                          </>
+                                        ) : (
+                                          '—'
+                                        )}
+                                      </td>
+                                      <td className="sticky-actions-cell px-4 py-2 text-right text-xs">
+                                        <RowActionsMenu
+                                          items={[
+                                            {
+                                              label:
+                                                'View Wallet',
+                                              onSelect:
+                                                () =>
+                                                  setInspectedWallet(
+                                                    item,
+                                                  ),
+                                            },
+                                            ...(item.status ===
+                                            'credited'
+                                              ? [
+                                                  {
+                                                    label:
+                                                      'Inspect / deallocate unused credit',
+                                                    disabled:
+                                                      busy,
+                                                    onSelect:
+                                                      () =>
+                                                        setDeallocation(
+                                                          {
+                                                            userId:
+                                                              item.userId,
+                                                            recipientId:
+                                                              item.id,
+                                                          },
+                                                        ),
+                                                  },
+                                                ]
+                                              : []),
+                                          ]}
+                                        />
+                                      </td>
+                                    </tr>
+                                  ),
+                                )}
                               </tbody>
                             </StandardTable>
                           </TableSurface>
                           <AllocationPagination
                             page={recipientPage}
-                            count={recipients.data.totalCount}
+                            count={
+                              recipients.data.totalCount
+                            }
                             onChange={setRecipientPage}
                           />
                         </>
@@ -987,19 +1276,23 @@ export function WalletAllocationPanel({
                     {batch.status === 'preview' && (
                       <div className="space-y-3">
                         {expired ? (
-                          <p role="alert" className="text-xs">
-                            This review expired. Go back and review a new
-                            allocation.
+                          <p
+                            role="alert"
+                            className="text-xs"
+                          >
+                            This review expired. Go back and
+                            review a new allocation.
                           </p>
                         ) : !isOwner ? (
                           <p className="text-xs">
-                            The administrator who created this review must
-                            authorize it.
+                            The administrator who created
+                            this review must authorize it.
                           </p>
                         ) : !canIssue ? (
                           <p className="text-xs">
-                            Issuing wallet credit requires a super administrator
-                            to create and verify their own review.
+                            Issuing wallet credit requires a
+                            super administrator to create
+                            and verify their own review.
                           </p>
                         ) : (
                           <>
@@ -1007,7 +1300,9 @@ export function WalletAllocationPanel({
                               type="button"
                               className="btn-secondary"
                               disabled={busy}
-                              onClick={() => sendOtp.mutate(batch.id)}
+                              onClick={() =>
+                                sendOtp.mutate(batch.id)
+                              }
                             >
                               {sendOtp.isPending
                                 ? 'Sending code…'
@@ -1018,8 +1313,13 @@ export function WalletAllocationPanel({
                             {otp && (
                               <>
                                 <p className="text-xs">
-                                  Code sent to {otp.destinationMasked}. Expires{' '}
-                                  {formatDate(otp.expiresAt)}.
+                                  Code sent to{' '}
+                                  {otp.destinationMasked}.
+                                  Expires{' '}
+                                  {formatDate(
+                                    otp.expiresAt,
+                                  )}
+                                  .
                                 </p>
                                 <OtpCodeInput
                                   digits={digits}
@@ -1033,9 +1333,12 @@ export function WalletAllocationPanel({
                                   className="btn-primary"
                                   disabled={
                                     busy ||
-                                    digits.join('').length !== OTP_LENGTH
+                                    digits.join('')
+                                      .length !== OTP_LENGTH
                                   }
-                                  onClick={() => submit.mutate()}
+                                  onClick={() =>
+                                    submit.mutate()
+                                  }
                                 >
                                   {submit.isPending
                                     ? 'Authorizing…'
@@ -1056,7 +1359,9 @@ export function WalletAllocationPanel({
                           type="button"
                           className="btn-primary"
                           disabled={busy || expired}
-                          onClick={() => approve.mutate(batch.id)}
+                          onClick={() =>
+                            approve.mutate(batch.id)
+                          }
                         >
                           {expired
                             ? 'Review expired'
@@ -1065,20 +1370,27 @@ export function WalletAllocationPanel({
                       )}
                     {batch.status === 'paused' &&
                       canIssue &&
-                      (isOwner || batch.approverId === user?.id) && (
+                      (isOwner ||
+                        batch.approverId === user?.id) && (
                         <button
                           type="button"
                           className="btn-primary"
                           disabled={busy}
-                          onClick={() => resume.mutate(batch.id)}
+                          onClick={() =>
+                            resume.mutate(batch.id)
+                          }
                         >
                           Resume authorized allocation
                         </button>
                       )}
                     {batch.status === 'queued' && (
-                      <p className="text-xs" role="status">
-                        The allocation worker will process this batch
-                        automatically. You can close this panel and return to
+                      <p
+                        className="text-xs"
+                        role="status"
+                      >
+                        The allocation worker will process
+                        this batch automatically. You can
+                        close this panel and return to
                         Reviews and progress.
                       </p>
                     )}

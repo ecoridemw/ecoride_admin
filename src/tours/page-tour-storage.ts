@@ -1,6 +1,7 @@
 import { storagePrefix } from '../config/portal-scope';
 
-export type PageTourOutcome = 'started' | 'completed' | 'skipped';
+export type PageTourOutcome =
+  'started' | 'completed' | 'skipped';
 
 export interface PageTourStorageRecord {
   shown: true;
@@ -45,7 +46,11 @@ function isPageTourStorageRecord(
 
 function readRaw(key: string): string | null {
   try {
-    return window.localStorage.getItem(key) ?? memoryFallback.get(key) ?? null;
+    return (
+      window.localStorage.getItem(key) ??
+      memoryFallback.get(key) ??
+      null
+    );
   } catch {
     return memoryFallback.get(key) ?? null;
   }
@@ -65,7 +70,9 @@ export function readPageTourRecord(
   userId: string,
   pageId: string,
 ): PageTourStorageRecord | null {
-  const raw = readRaw(buildPageTourStorageKey(userId, pageId));
+  const raw = readRaw(
+    buildPageTourStorageKey(userId, pageId),
+  );
   if (!raw) return null;
 
   try {
@@ -82,7 +89,9 @@ export function hasShownPageTour(
   revision: number,
 ): boolean {
   const record = readPageTourRecord(userId, pageId);
-  return Boolean(record?.shown && record.revision >= revision);
+  return Boolean(
+    record?.shown && record.revision >= revision,
+  );
 }
 
 export function markPageTourShown(
@@ -101,5 +110,8 @@ export function markPageTourShown(
     lastOutcome: outcome,
     appVersion: APP_VERSION,
   };
-  writeRaw(buildPageTourStorageKey(userId, pageId), JSON.stringify(next));
+  writeRaw(
+    buildPageTourStorageKey(userId, pageId),
+    JSON.stringify(next),
+  );
 }

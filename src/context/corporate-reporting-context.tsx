@@ -25,18 +25,28 @@ type CorporateReportingContextValue = StoredPeriod & {
 };
 
 const CorporateReportingContext =
-  createContext<CorporateReportingContextValue | null>(null);
+  createContext<CorporateReportingContextValue | null>(
+    null,
+  );
 
 function readInitialPeriod(): StoredPeriod {
   try {
     const parsed = JSON.parse(
       localStorage.getItem(STORAGE_KEY) ?? 'null',
     ) as StoredPeriod | null;
-    if (parsed?.preset && parsed.query?.from && parsed.query?.to) return parsed;
+    if (
+      parsed?.preset &&
+      parsed.query?.from &&
+      parsed.query?.to
+    )
+      return parsed;
   } catch {
     // A corrupt local preference must not prevent the corporate portal from loading.
   }
-  return { preset: 'this_month', query: getCorporatePeriodQuery('this_month') };
+  return {
+    preset: 'this_month',
+    query: getCorporatePeriodQuery('this_month'),
+  };
 }
 
 export function CorporateReportingProvider({
@@ -44,10 +54,15 @@ export function CorporateReportingProvider({
 }: {
   children: ReactNode;
 }) {
-  const [period, setPeriod] = useState<StoredPeriod>(readInitialPeriod);
+  const [period, setPeriod] = useState<StoredPeriod>(
+    readInitialPeriod,
+  );
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(period));
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(period),
+    );
   }, [period]);
 
   const value = useMemo<CorporateReportingContextValue>(
@@ -61,7 +76,8 @@ export function CorporateReportingProvider({
               ? current.query
               : getCorporatePeriodQuery(preset),
         })),
-      setQuery: (query) => setPeriod((current) => ({ ...current, query })),
+      setQuery: (query) =>
+        setPeriod((current) => ({ ...current, query })),
     }),
     [period],
   );

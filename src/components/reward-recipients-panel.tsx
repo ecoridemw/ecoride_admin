@@ -20,8 +20,15 @@ import { WalletDeallocationPanel } from './wallet-deallocation-panel';
 import { WalletAllocationPanel } from './wallet-allocation-panel';
 import { RiderDetailsDialog } from './rider-details-dialog';
 import { EcorideCloseIcon } from '@/icons-barrel';
-import { LINK_STYLE_1, SUBTITLE_STYLE_3 } from './shared-classes-2';
-import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
+import {
+  LINK_STYLE_1,
+  SUBTITLE_STYLE_3,
+} from './shared-classes-2';
+import {
+  formatDate,
+  formatMoney,
+  formatStatus,
+} from '../utils/formatters';
 
 export function RewardRecipientsPanel({
   campaign,
@@ -40,7 +47,12 @@ export function RewardRecipientsPanel({
     recipientId: string;
   }>();
   const recipients = useQuery({
-    queryKey: ['adminWallets', 'rewardRecipients', campaign.id, page],
+    queryKey: [
+      'adminWallets',
+      'rewardRecipients',
+      campaign.id,
+      page,
+    ],
     queryFn: ({ signal }) =>
       getSpecialRewardRecipients(campaign.id, page, signal),
     refetchInterval: 5000,
@@ -55,7 +67,10 @@ export function RewardRecipientsPanel({
       >
         <header className="flex items-center justify-between gap-2 px-4 pt-4 mb-4">
           <div>
-            <h3 id="reward-recipients-title" className={SUBTITLE_STYLE_3}>
+            <h3
+              id="reward-recipients-title"
+              className={SUBTITLE_STYLE_3}
+            >
               Reward recipients
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -79,7 +94,10 @@ export function RewardRecipientsPanel({
               role="alert"
               className="rounded-md border border-destructive p-3 text-xs text-destructive"
             >
-              <p>Could not load reward recipients. Please try again.</p>
+              <p>
+                Could not load reward recipients. Please try
+                again.
+              </p>
               <button
                 type="button"
                 className="btn-secondary mt-2"
@@ -91,11 +109,15 @@ export function RewardRecipientsPanel({
           ) : (
             recipients.data && (
               <>
-                <p className={SUBTITLE_STYLE_3}>Rider Allocation Table</p>
+                <p className={SUBTITLE_STYLE_3}>
+                  Rider Allocation Table
+                </p>
                 <p className="text-xs text-muted-foreground">
-                  <strong>{count.toLocaleString()}</strong> recipients across
-                  this reward’s allocations. Push accepted means queued for
-                  delivery; it does not confirm display on a handset.
+                  <strong>{count.toLocaleString()}</strong>{' '}
+                  recipients across this reward’s
+                  allocations. Push accepted means queued
+                  for delivery; it does not confirm display
+                  on a handset.
                 </p>
                 {count === 0 ? (
                   <p className="text-xs text-muted-foreground">
@@ -110,11 +132,21 @@ export function RewardRecipientsPanel({
                             <StandardHeadCell className="w-[148px]">
                               Rider
                             </StandardHeadCell>
-                            <StandardHeadCell>Wallet</StandardHeadCell>
-                            <StandardHeadCell>Amount</StandardHeadCell>
-                            <StandardHeadCell>Credit</StandardHeadCell>
-                            <StandardHeadCell>Push</StandardHeadCell>
-                            <StandardHeadCell>Contact</StandardHeadCell>
+                            <StandardHeadCell>
+                              Wallet
+                            </StandardHeadCell>
+                            <StandardHeadCell>
+                              Amount
+                            </StandardHeadCell>
+                            <StandardHeadCell>
+                              Credit
+                            </StandardHeadCell>
+                            <StandardHeadCell>
+                              Push
+                            </StandardHeadCell>
+                            <StandardHeadCell>
+                              Contact
+                            </StandardHeadCell>
                             <StandardHeadCell className="sticky-actions-head text-right">
                               Actions
                             </StandardHeadCell>
@@ -122,13 +154,23 @@ export function RewardRecipientsPanel({
                         </StandardTableHead>
                         <tbody className="divide-y divide-border">
                           {recipients.data.items.map(
-                            ({ batchId, recipient: item }) => (
-                              <tr key={item.id} className="hover:bg-muted/40">
+                            ({
+                              batchId,
+                              recipient: item,
+                            }) => (
+                              <tr
+                                key={item.id}
+                                className="hover:bg-muted/40"
+                              >
                                 <td className="px-4 py-2 text-xs font-medium text-foreground">
                                   <button
                                     type="button"
                                     className={`text-left ${LINK_STYLE_1}`}
-                                    onClick={() => setRiderId(item.userId)}
+                                    onClick={() =>
+                                      setRiderId(
+                                        item.userId,
+                                      )
+                                    }
                                     aria-label={`View ${item.name}`}
                                   >
                                     {item.name}
@@ -139,7 +181,11 @@ export function RewardRecipientsPanel({
                                     type="button"
                                     className={`font-mono ${LINK_STYLE_1}`}
                                     aria-label={`Audit wallet ${item.walletHandle ?? item.name}`}
-                                    onClick={() => setInspectedWallet(item)}
+                                    onClick={() =>
+                                      setInspectedWallet(
+                                        item,
+                                      )
+                                    }
                                   >
                                     {item.walletHandle
                                       ? `@${item.walletHandle}`
@@ -160,29 +206,41 @@ export function RewardRecipientsPanel({
                                   <StatusPill
                                     status={item.status}
                                     tone={
-                                      item.status === 'credited'
+                                      item.status ===
+                                      'credited'
                                         ? 'success'
                                         : undefined
                                     }
                                   />
                                   {item.failureCode && (
                                     <p className="mt-1 text-muted-foreground">
-                                      {formatStatus(item.failureCode)}
+                                      {formatStatus(
+                                        item.failureCode,
+                                      )}
                                     </p>
                                   )}
                                   {item.claimExpiresAt && (
                                     <p className="mt-1 text-muted-foreground">
-                                      Claim by {formatDate(item.claimExpiresAt)}
+                                      Claim by{' '}
+                                      {formatDate(
+                                        item.claimExpiresAt,
+                                      )}
                                     </p>
                                   )}
                                 </td>
                                 <td className="px-4 py-2 text-xs">
-                                  <StatusPill status={item.pushStatus} />
+                                  <StatusPill
+                                    status={item.pushStatus}
+                                  />
                                 </td>
                                 <td className="px-4 py-2 text-xs">
                                   {item.contactStatus ? (
                                     <>
-                                      <StatusPill status={item.contactStatus} />
+                                      <StatusPill
+                                        status={
+                                          item.contactStatus
+                                        }
+                                      />
                                       <span className="mt-1 ml-1 text-foreground">
                                         {formatStatus(
                                           item.contactChannel?.toLocaleUpperCase() ??
@@ -199,25 +257,38 @@ export function RewardRecipientsPanel({
                                   <RowActionsMenu
                                     items={[
                                       {
-                                        label: 'Review allocation',
-                                        onSelect: () => setBatchId(batchId),
+                                        label:
+                                          'Review allocation',
+                                        onSelect: () =>
+                                          setBatchId(
+                                            batchId,
+                                          ),
                                       },
                                       {
-                                        label: 'View Wallet',
+                                        label:
+                                          'View Wallet',
                                         onSelect: () =>
-                                          setInspectedWallet(item),
+                                          setInspectedWallet(
+                                            item,
+                                          ),
                                       },
-                                      ...(item.status === 'credited'
+                                      ...(item.status ===
+                                      'credited'
                                         ? [
                                             {
                                               label:
                                                 'Inspect / deallocate unused credit',
 
-                                              onSelect: () =>
-                                                setDeallocation({
-                                                  userId: item.userId,
-                                                  recipientId: item.id,
-                                                }),
+                                              onSelect:
+                                                () =>
+                                                  setDeallocation(
+                                                    {
+                                                      userId:
+                                                        item.userId,
+                                                      recipientId:
+                                                        item.id,
+                                                    },
+                                                  ),
                                             },
                                           ]
                                         : []),
@@ -236,7 +307,10 @@ export function RewardRecipientsPanel({
                   page={page}
                   pageSize={20}
                   totalCount={count}
-                  totalPages={Math.max(1, Math.ceil(count / 20))}
+                  totalPages={Math.max(
+                    1,
+                    Math.ceil(count / 20),
+                  )}
                   canPrev={page > 1}
                   canNext={page * 20 < count}
                   onPrev={() => setPage(page - 1)}
@@ -246,7 +320,11 @@ export function RewardRecipientsPanel({
             )
           )}
           <div className="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" className="btn-secondary" onClick={onClose}>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={onClose}
+            >
               Close
             </button>
           </div>

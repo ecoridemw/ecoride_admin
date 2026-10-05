@@ -29,13 +29,14 @@ const carMakeModules = import.meta.glob<VehicleModelData>(
   },
 );
 
-const makesData: Record<string, VehicleModelData> = Object.fromEntries(
-  Object.entries(carMakeModules).map(([path, data]) => {
-    const fileName = path.split('/').pop() ?? '';
-    const makeName = fileName.replace(/\.json$/i, '');
-    return [makeName, data];
-  }),
-);
+const makesData: Record<string, VehicleModelData> =
+  Object.fromEntries(
+    Object.entries(carMakeModules).map(([path, data]) => {
+      const fileName = path.split('/').pop() ?? '';
+      const makeName = fileName.replace(/\.json$/i, '');
+      return [makeName, data];
+    }),
+  );
 
 /**
  * Get all available car makes
@@ -54,7 +55,9 @@ export function getCarMakes(): VehicleMake[] {
  * @param makeId The make ID (e.g., "Toyota")
  * @returns Array of models with their specs
  */
-export function getModelsForMake(makeId: string): VehicleModel[] {
+export function getModelsForMake(
+  makeId: string,
+): VehicleModel[] {
   const data = makesData[makeId];
   if (!data) return [];
 
@@ -74,7 +77,9 @@ export function getModelsForMake(makeId: string): VehicleModel[] {
         capacity: spec.Capacity,
       };
     })
-    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+    .sort((a, b) =>
+      a.displayName.localeCompare(b.displayName),
+    );
 }
 
 /**
@@ -86,7 +91,8 @@ export function findModelSpec(
 ): { vehicleType: string; capacity: number } | null {
   const models = getModelsForMake(makeId);
   const inputLower = modelInput.trim().toLowerCase();
-  const fullNameLower = `${makeId} ${modelInput}`.toLowerCase();
+  const fullNameLower =
+    `${makeId} ${modelInput}`.toLowerCase();
 
   const match = models.find(
     (m) =>

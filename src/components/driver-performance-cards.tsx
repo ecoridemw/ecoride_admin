@@ -7,11 +7,17 @@ import type {
   MetricPercentile,
 } from '../types';
 import { formatMK } from '../utils/formatters';
-import { MetricCard, MetricsGridFive } from './data-page-primitives';
+import {
+  MetricCard,
+  MetricsGridFive,
+} from './data-page-primitives';
 // import { ScrollableTabNav } from './scrollable-tab-nav';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
 
-const periods: Array<{ value: DriverPerformancePeriod; label: string }> = [
+const periods: Array<{
+  value: DriverPerformancePeriod;
+  label: string;
+}> = [
   { value: 'today', label: 'Today' },
   { value: 'week', label: 'This week' },
   { value: 'month', label: 'This month' },
@@ -28,17 +34,22 @@ export function DriverPerformanceCards({
     period: DriverPerformancePeriod,
   ) => void;
 }) {
-  const [period, setPeriod] = useState<DriverPerformancePeriod>('today');
+  const [period, setPeriod] =
+    useState<DriverPerformancePeriod>('today');
   const query = useQuery({
     queryKey: ['driverPerformance', driverId, period],
-    queryFn: ({ signal }) => getDriverPerformance(driverId, period, signal),
+    queryFn: ({ signal }) =>
+      getDriverPerformance(driverId, period, signal),
     staleTime: 30_000,
   });
   const data = query.isError ? undefined : query.data;
   const metrics = data?.metrics;
   const ranks = data?.ranks;
   // Match the corresponding metric notes in DriverActivityDrawer.
-  const rankedNote = (note: string, rank?: MetricPercentile | null) => (
+  const rankedNote = (
+    note: string,
+    rank?: MetricPercentile | null,
+  ) => (
     <>
       {note}
       <span className="block">
@@ -53,7 +64,9 @@ export function DriverPerformanceCards({
     </>
   );
   const rate = (value: number | undefined) =>
-    value === undefined ? '—' : `${(value * 100).toFixed(1)}%`;
+    value === undefined
+      ? '—'
+      : `${(value * 100).toFixed(1)}%`;
 
   return (
     <section
@@ -86,7 +99,9 @@ export function DriverPerformanceCards({
               : undefined
           }
           value={rate(
-            data?.onlineHoursAvailable ? metrics?.effectivenessRate : undefined,
+            data?.onlineHoursAvailable
+              ? metrics?.effectivenessRate
+              : undefined,
           )}
           note={rankedNote(
             metrics
@@ -153,7 +168,10 @@ export function DriverPerformanceCards({
           </button>
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground" role="status">
+        <p
+          className="text-xs text-muted-foreground"
+          role="status"
+        >
           {query.isPending
             ? 'Loading performance…'
             : query.isFetching

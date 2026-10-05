@@ -1,14 +1,29 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { MapContainer, Marker, useMap } from 'react-leaflet';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  MapContainer,
+  Marker,
+  useMap,
+} from 'react-leaflet';
 import AdminBasemapLayer from './maps/admin-basemap-layer';
 import L, { type LatLngBoundsExpression } from 'leaflet';
 import 'leaflet.heat';
 import { useQuery } from '@tanstack/react-query';
-import { getAdminRideMapPositions, getDrivers } from '../api';
+import {
+  getAdminRideMapPositions,
+  getDrivers,
+} from '../api';
 import { useSignalR } from '../context/signal-r-context';
 import { useDarkMode } from '../hooks/use-dark-mode';
 import { getLeafletTileConfig } from '../utils/map-tiles';
-import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
+import {
+  adminPollingTiers,
+  adminQueryKeys,
+} from '../utils/admin-query';
 
 type DriverLocation = {
   latitude: number;
@@ -36,20 +51,33 @@ const engagedIcon = L.divIcon({
   iconAnchor: [7, 7],
 });
 
-function FitToMarkers({ bounds }: { bounds: LatLngBoundsExpression | null }) {
+function FitToMarkers({
+  bounds,
+}: {
+  bounds: LatLngBoundsExpression | null;
+}) {
   const map = useMap();
   const fitted = useRef(false);
 
   useEffect(() => {
     if (!bounds || fitted.current) return;
     fitted.current = true;
-    map.fitBounds(bounds, { padding: [24, 24], maxZoom: 13 });
+    map.fitBounds(bounds, {
+      padding: [24, 24],
+      maxZoom: 13,
+    });
   }, [bounds, map]);
 
   return null;
 }
 
-function SetView({ center, zoom }: { center: [number, number]; zoom: number }) {
+function SetView({
+  center,
+  zoom,
+}: {
+  center: [number, number];
+  zoom: number;
+}) {
   const map = useMap();
 
   useEffect(() => {
@@ -59,11 +87,17 @@ function SetView({ center, zoom }: { center: [number, number]; zoom: number }) {
   return null;
 }
 
-function HeatLayer({ points }: { points: Array<[number, number, number]> }) {
+function HeatLayer({
+  points,
+}: {
+  points: Array<[number, number, number]>;
+}) {
   const map = useMap();
   const heatRef = useRef<
     | (L.Layer & {
-        setLatLngs: (values: Array<[number, number, number]>) => void;
+        setLatLngs: (
+          values: Array<[number, number, number]>,
+        ) => void;
       })
     | null
   >(null);
@@ -73,7 +107,8 @@ function HeatLayer({ points }: { points: Array<[number, number, number]> }) {
     const currentZoom = map.getZoom();
     const baseRadius = 26;
     const zoomFactor = 0.2;
-    const adjustedRadius = baseRadius * (1 + (12 - currentZoom) * zoomFactor);
+    const adjustedRadius =
+      baseRadius * (1 + (12 - currentZoom) * zoomFactor);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const heat = (L as any).heatLayer([], {
@@ -96,8 +131,11 @@ function HeatLayer({ points }: { points: Array<[number, number, number]> }) {
     // Update heatmap on zoom change
     const onZoom = () => {
       const newZoom = map.getZoom();
-      const newRadius = baseRadius * (1 + (12 - newZoom) * zoomFactor);
-      heat.setOptions({ radius: Math.max(10, Math.min(50, newRadius)) });
+      const newRadius =
+        baseRadius * (1 + (12 - newZoom) * zoomFactor);
+      heat.setOptions({
+        radius: Math.max(10, Math.min(50, newRadius)),
+      });
       heat.redraw();
     };
 
@@ -132,10 +170,11 @@ export default function AdminLiveMap({
     [isDarkMode],
   );
   const { connection, isConnected } = useSignalR();
-  const [locationsByDriverId, setLocationsByDriverId] = useState<
-    Record<string, DriverLocation>
-  >({});
-  const [heatMode, setHeatMode] = useState<'supply' | 'demand'>('supply');
+  const [locationsByDriverId, setLocationsByDriverId] =
+    useState<Record<string, DriverLocation>>({});
+  const [heatMode, setHeatMode] = useState<
+    'supply' | 'demand'
+  >('supply');
 
   const { data: driversResponse } = useQuery({
     queryKey: adminQueryKeys.drivers.list({
@@ -143,14 +182,26 @@ export default function AdminLiveMap({
       pageSize: 200,
       isActive: true,
     }),
-    queryFn: () => getDrivers({ page: 1, pageSize: 200, isActive: true }),
+    queryFn: () =>
+      getDrivers({
+        page: 1,
+        pageSize: 200,
+        isActive: true,
+      }),
     refetchInterval: adminPollingTiers.slow,
     staleTime: adminPollingTiers.standard,
   });
 
   const { data: rideMapPositions } = useQuery({
-    queryKey: adminQueryKeys.dashboard.mapPositions(100, true),
-    queryFn: () => getAdminRideMapPositions({ limit: 100, liveOnly: true }),
+    queryKey: adminQueryKeys.dashboard.mapPositions(
+      100,
+      true,
+    ),
+    queryFn: () =>
+      getAdminRideMapPositions({
+        limit: 100,
+        liveOnly: true,
+      }),
     refetchInterval: adminPollingTiers.realtime,
     staleTime: adminPollingTiers.realtime,
   });
@@ -181,7 +232,9 @@ export default function AdminLiveMap({
       new Set(
         (rideMapPositions?.positions ?? [])
           .map((position) => position.driverId)
-          .filter((driverId): driverId is string => Boolean(driverId)),
+          .filter((driverId): driverId is string =>
+            Boolean(driverId),
+          ),
       ),
     [rideMapPositions?.positions],
   );
@@ -198,10 +251,16 @@ export default function AdminLiveMap({
         if (!loc) return null;
         return {
           id: d.id,
-          position: [loc.latitude, loc.longitude] as [number, number],
+          position: [loc.latitude, loc.longitude] as [
+            number,
+            number,
+          ],
         };
       })
-      .filter(Boolean) as Array<{ id: string; position: [number, number] }>;
+      .filter(Boolean) as Array<{
+      id: string;
+      position: [number, number];
+    }>;
   }, [drivers, engagedDriverIds, locationsByDriverId]);
 
   const engagedMarkers = useMemo(() => {
@@ -211,19 +270,30 @@ export default function AdminLiveMap({
         if (!loc) return null;
         return {
           id: driverId,
-          position: [loc.latitude, loc.longitude] as [number, number],
+          position: [loc.latitude, loc.longitude] as [
+            number,
+            number,
+          ],
         };
       })
-      .filter(Boolean) as Array<{ id: string; position: [number, number] }>;
+      .filter(Boolean) as Array<{
+      id: string;
+      position: [number, number];
+    }>;
   }, [engagedDriverIds, locationsByDriverId]);
 
-  const bounds = useMemo<LatLngBoundsExpression | null>(() => {
-    const all = [...availableMarkers, ...engagedMarkers];
-    if (all.length === 0) return null;
-    const latlngs = all.map((m) => L.latLng(m.position[0], m.position[1]));
-    const b = L.latLngBounds(latlngs);
-    return b.isValid() ? (b as LatLngBoundsExpression) : null;
-  }, [availableMarkers, engagedMarkers]);
+  const bounds =
+    useMemo<LatLngBoundsExpression | null>(() => {
+      const all = [...availableMarkers, ...engagedMarkers];
+      if (all.length === 0) return null;
+      const latlngs = all.map((m) =>
+        L.latLng(m.position[0], m.position[1]),
+      );
+      const b = L.latLngBounds(latlngs);
+      return b.isValid()
+        ? (b as LatLngBoundsExpression)
+        : null;
+    }, [availableMarkers, engagedMarkers]);
 
   const heatPoints = useMemo(() => {
     if (heatMode === 'demand') {
@@ -246,13 +316,28 @@ export default function AdminLiveMap({
 
     // Supply heat (proxy): engaged drivers contribute more weight.
     const engaged = engagedMarkers.map(
-      (m) => [m.position[0], m.position[1], 1] as [number, number, number],
+      (m) =>
+        [m.position[0], m.position[1], 1] as [
+          number,
+          number,
+          number,
+        ],
     );
     const available = availableMarkers.map(
-      (m) => [m.position[0], m.position[1], 0.4] as [number, number, number],
+      (m) =>
+        [m.position[0], m.position[1], 0.4] as [
+          number,
+          number,
+          number,
+        ],
     );
     return [...available, ...engaged];
-  }, [availableMarkers, engagedMarkers, heatMode, rideMapPositions?.positions]);
+  }, [
+    availableMarkers,
+    engagedMarkers,
+    heatMode,
+    rideMapPositions?.positions,
+  ]);
 
   return (
     <div className="admin-live-map isolate relative w-full h-[320px] md:h-[360px] lg:h-[380px] overflow-hidden border border-border">
@@ -265,7 +350,10 @@ export default function AdminLiveMap({
       >
         <AdminBasemapLayer isDarkMode={isDarkMode} />
 
-        <SetView center={center} zoom={zoom} />
+        <SetView
+          center={center}
+          zoom={zoom}
+        />
         {autoFit && <FitToMarkers bounds={bounds} />}
         <HeatLayer points={heatPoints} />
 
@@ -301,7 +389,8 @@ export default function AdminLiveMap({
           </div>
           <div className="flex items-center gap-2">
             <span className="inline-block w-2.5 h-2.5 bg-[#FF0000]" />
-            Heat: {heatMode === 'demand' ? 'Demand' : 'Supply'}
+            Heat:{' '}
+            {heatMode === 'demand' ? 'Demand' : 'Supply'}
           </div>
         </div>
       </div>
@@ -338,7 +427,9 @@ export default function AdminLiveMap({
           <span
             className={`w-2 h-2 ${isConnected ? 'bg-green-500' : 'bg-yellow-500 animate-pulse'}`}
           />
-          {isConnected ? 'Receiving live updates' : 'Waiting for live updates'}
+          {isConnected
+            ? 'Receiving live updates'
+            : 'Waiting for live updates'}
         </div>
       </div>
     </div>

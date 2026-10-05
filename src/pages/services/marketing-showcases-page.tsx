@@ -1,5 +1,8 @@
 import { AdminSidePanel } from '../../components/admin-side-panel';
-import { InputControl, TextAreaControl } from '../../components/form-controls';
+import {
+  InputControl,
+  TextAreaControl,
+} from '../../components/form-controls';
 import {
   useEffect,
   useMemo,
@@ -9,7 +12,11 @@ import {
   type InputHTMLAttributes,
 } from 'react';
 import type React from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   createMarketingShowcase,
   deactivateMarketingShowcase,
@@ -59,7 +66,8 @@ import {
 
 const inputClass =
   'w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50 transition-colors';
-const labelClass = 'block space-y-1 text-xs font-medium text-muted-foreground';
+const labelClass =
+  'block space-y-1 text-xs font-medium text-muted-foreground';
 
 const routes = [
   '/',
@@ -72,7 +80,8 @@ const routes = [
 
 const defaults: SaveMarketingShowcaseRequest = {
   heroText: '{sessionGreeting}',
-  supportingText: 'Enjoy comfortable trips everywhere you go',
+  supportingText:
+    'Enjoy comfortable trips everywhere you go',
   backgroundStartColor: 'infoBlue',
   backgroundEndColor: 'infoBlueDark',
   textColor: 'white',
@@ -96,8 +105,10 @@ function hasMarketingShowcaseDraftContent(
   form: SaveMarketingShowcaseRequest,
 ): boolean {
   return Boolean(
-    (form.heroText && form.heroText !== defaults.heroText) ||
-    (form.supportingText && form.supportingText !== defaults.supportingText) ||
+    (form.heroText &&
+      form.heroText !== defaults.heroText) ||
+    (form.supportingText &&
+      form.supportingText !== defaults.supportingText) ||
     form.badgeText?.trim() ||
     form.eyebrowText?.trim() ||
     form.sponsorCompanyId?.trim() ||
@@ -105,7 +116,8 @@ function hasMarketingShowcaseDraftContent(
     form.startsAt ||
     form.endsAt ||
     form.audienceMode !== 'allRiders' ||
-    (form.audienceCompanyIds && form.audienceCompanyIds.length > 0) ||
+    (form.audienceCompanyIds &&
+      form.audienceCompanyIds.length > 0) ||
     form.minRating !== undefined ||
     form.maxRating !== undefined ||
     form.minCompletedRides !== undefined ||
@@ -122,7 +134,9 @@ function readCreateMarketingShowcaseDraft(): CreateMarketingShowcaseDraft | null
       CREATE_MARKETING_SHOWCASE_DRAFT_KEY,
     );
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<CreateMarketingShowcaseDraft>;
+    const parsed = JSON.parse(
+      raw,
+    ) as Partial<CreateMarketingShowcaseDraft>;
     if (!parsed.form) return null;
     return {
       version: CREATE_MARKETING_SHOWCASE_DRAFT_VERSION,
@@ -162,22 +176,33 @@ function writeCreateMarketingShowcaseDraft(
 function removeCreateMarketingShowcaseDraft(): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.removeItem(CREATE_MARKETING_SHOWCASE_DRAFT_KEY);
+    window.localStorage.removeItem(
+      CREATE_MARKETING_SHOWCASE_DRAFT_KEY,
+    );
   } catch {
     // Ignore storage deletion errors
   }
 }
 
-type ShowcaseStatus = 'Active' | 'Scheduled' | 'Expired' | 'Inactive';
-type StatusFilter = 'all' | 'active' | 'scheduled' | 'inactive' | 'expired';
-type AudienceFilter = 'all' | 'allRiders' | 'selectedCompanies';
+type ShowcaseStatus =
+  'Active' | 'Scheduled' | 'Expired' | 'Inactive';
+type StatusFilter =
+  'all' | 'active' | 'scheduled' | 'inactive' | 'expired';
+type AudienceFilter =
+  'all' | 'allRiders' | 'selectedCompanies';
 
-function statusOf(card: MarketingShowcaseCard): ShowcaseStatus {
+function statusOf(
+  card: MarketingShowcaseCard,
+): ShowcaseStatus {
   const now = Date.now();
   if (!card.isActive) return 'Inactive';
-  if (card.startsAt && new Date(card.startsAt).getTime() > now)
+  if (
+    card.startsAt &&
+    new Date(card.startsAt).getTime() > now
+  )
     return 'Scheduled';
-  if (card.endsAt && new Date(card.endsAt).getTime() <= now) return 'Expired';
+  if (card.endsAt && new Date(card.endsAt).getTime() <= now)
+    return 'Expired';
   return 'Active';
 }
 
@@ -220,10 +245,12 @@ function displayColor(
 ) {
   if (!value) return fallback;
   const resolved =
-    options.find((option) => option.name === value)?.value ??
+    options.find((option) => option.name === value)
+      ?.value ??
     FALLBACK_COLOR_MAP[value] ??
     value;
-  if (/^#[0-9a-f]{8}$/i.test(resolved)) return `#${resolved.slice(3)}`;
+  if (/^#[0-9a-f]{8}$/i.test(resolved))
+    return `#${resolved.slice(3)}`;
   return resolved;
 }
 
@@ -265,13 +292,28 @@ export function RiderAppWidgetCardPreview({
   className = '',
 }: RiderAppWidgetCardPreviewProps) {
   const bgStartToken =
-    card.backgroundStartColorToken ?? card.backgroundStartColor;
-  const bgEndToken = card.backgroundEndColorToken ?? card.backgroundEndColor;
-  const textColorToken = card.textColorToken ?? card.textColor;
+    card.backgroundStartColorToken ??
+    card.backgroundStartColor;
+  const bgEndToken =
+    card.backgroundEndColorToken ?? card.backgroundEndColor;
+  const textColorToken =
+    card.textColorToken ?? card.textColor;
 
-  const bgStart = displayColor(bgStartToken, colorOptions, '#2563EB');
-  const bgEnd = displayColor(bgEndToken, colorOptions, bgStart);
-  const fgColor = displayColor(textColorToken, colorOptions, '#FFFFFF');
+  const bgStart = displayColor(
+    bgStartToken,
+    colorOptions,
+    '#2563EB',
+  );
+  const bgEnd = displayColor(
+    bgEndToken,
+    colorOptions,
+    bgStart,
+  );
+  const fgColor = displayColor(
+    textColorToken,
+    colorOptions,
+    '#FFFFFF',
+  );
 
   const imageUrl = previewUrl ?? card.imageUrl;
   const hasImage = Boolean(imageUrl);
@@ -345,23 +387,38 @@ export function RiderAppWidgetCardPreview({
   );
 }
 
-function contrastRatio(foreground: string, background: string) {
+function contrastRatio(
+  foreground: string,
+  background: string,
+) {
   const luminance = (hex: string) => {
     const color = hex.replace('#', '').slice(-6);
     const channels = [0, 2, 4]
-      .map((index) => parseInt(color.slice(index, index + 2), 16) / 255)
+      .map(
+        (index) =>
+          parseInt(color.slice(index, index + 2), 16) / 255,
+      )
       .map((value) =>
-        value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4,
+        value <= 0.03928
+          ? value / 12.92
+          : ((value + 0.055) / 1.055) ** 2.4,
       );
-    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+    return (
+      0.2126 * channels[0] +
+      0.7152 * channels[1] +
+      0.0722 * channels[2]
+    );
   };
-  const [a, b] = [luminance(foreground), luminance(background)].sort(
-    (x, y) => y - x,
-  );
+  const [a, b] = [
+    luminance(foreground),
+    luminance(background),
+  ].sort((x, y) => y - x);
   return (a + 0.05) / (b + 0.05);
 }
 
-function toRequest(card: MarketingShowcaseCard): SaveMarketingShowcaseRequest {
+function toRequest(
+  card: MarketingShowcaseCard,
+): SaveMarketingShowcaseRequest {
   return {
     sponsorCompanyId: card.sponsorCompanyId,
     badgeText: card.badgeText,
@@ -369,8 +426,11 @@ function toRequest(card: MarketingShowcaseCard): SaveMarketingShowcaseRequest {
     heroText: card.heroText,
     supportingText: card.supportingText,
     backgroundStartColor:
-      card.backgroundStartColorToken ?? card.backgroundStartColor,
-    backgroundEndColor: card.backgroundEndColorToken ?? card.backgroundEndColor,
+      card.backgroundStartColorToken ??
+      card.backgroundStartColor,
+    backgroundEndColor:
+      card.backgroundEndColorToken ??
+      card.backgroundEndColor,
     textColor: card.textColorToken ?? card.textColor,
     action: card.action,
     displayOrder: card.displayOrder,
@@ -407,8 +467,10 @@ export default function MarketingShowcasesPage() {
   });
 
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [audienceFilter, setAudienceFilter] = useState<AudienceFilter>('all');
+  const [statusFilter, setStatusFilter] =
+    useState<StatusFilter>('all');
+  const [audienceFilter, setAudienceFilter] =
+    useState<AudienceFilter>('all');
 
   const statusMenu = useDropdownMenu();
   const audienceMenu = useDropdownMenu();
@@ -420,18 +482,19 @@ export default function MarketingShowcasesPage() {
   const endColorMenu = useDropdownMenu();
   const textColorMenu = useDropdownMenu();
 
-  const [editing, setEditing] = useState<MarketingShowcaseCard | 'new' | null>(
-    null,
-  );
-  const [form, setForm] = useState<SaveMarketingShowcaseRequest>(defaults);
+  const [editing, setEditing] = useState<
+    MarketingShowcaseCard | 'new' | null
+  >(null);
+  const [form, setForm] =
+    useState<SaveMarketingShowcaseRequest>(defaults);
   const [draftStatus, setDraftStatus] = useState('');
   const [image, setImage] = useState<File | null>(null);
   const [imageDetails, setImageDetails] =
     useState<ProcessedMarketingImage | null>(null);
-  const [cropSource, setCropSource] = useState<MarketingImageSource | null>(
-    null,
-  );
-  const [deleting, setDeleting] = useState<MarketingShowcaseCard | null>(null);
+  const [cropSource, setCropSource] =
+    useState<MarketingImageSource | null>(null);
+  const [deleting, setDeleting] =
+    useState<MarketingShowcaseCard | null>(null);
   const [deleteError, setDeleteError] = useState('');
   const [removeImage, setRemoveImage] = useState(false);
   const [error, setError] = useState('');
@@ -449,13 +512,15 @@ export default function MarketingShowcasesPage() {
 
   useEffect(() => {
     return () => {
-      if (image && previewUrl) URL.revokeObjectURL(previewUrl);
+      if (image && previewUrl)
+        URL.revokeObjectURL(previewUrl);
     };
   }, [image, previewUrl]);
 
   useEffect(() => {
     return () => {
-      if (cropSource) URL.revokeObjectURL(cropSource.objectUrl);
+      if (cropSource)
+        URL.revokeObjectURL(cropSource.objectUrl);
     };
   }, [cropSource]);
 
@@ -480,7 +545,9 @@ export default function MarketingShowcasesPage() {
       return;
     }
     const saved = writeCreateMarketingShowcaseDraft(form);
-    setDraftStatus(saved ? 'Draft saved' : 'Draft could not be saved');
+    setDraftStatus(
+      saved ? 'Draft saved' : 'Draft could not be saved',
+    );
   };
 
   const clearDraft = () => {
@@ -491,7 +558,9 @@ export default function MarketingShowcasesPage() {
   };
 
   const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ['marketingShowcases'] });
+    queryClient.invalidateQueries({
+      queryKey: ['marketingShowcases'],
+    });
     queryClient.invalidateQueries({
       queryKey: ['adminCountMarketingShowcases'],
     });
@@ -502,7 +571,10 @@ export default function MarketingShowcasesPage() {
       const requestedActive = form.isActive;
       let card =
         editing === 'new'
-          ? await createMarketingShowcase({ ...form, isActive: false })
+          ? await createMarketingShowcase({
+              ...form,
+              isActive: false,
+            })
           : await updateMarketingShowcase(editing!.id, {
               ...form,
               isActive: image ? false : requestedActive,
@@ -512,7 +584,10 @@ export default function MarketingShowcasesPage() {
         await removeMarketingShowcaseImage(card.id);
       }
       if (image) {
-        card = await uploadMarketingShowcaseImage(card.id, image);
+        card = await uploadMarketingShowcaseImage(
+          card.id,
+          image,
+        );
       }
       if (requestedActive && !card.isActive) {
         card = await updateMarketingShowcase(card.id, {
@@ -533,12 +608,15 @@ export default function MarketingShowcasesPage() {
       setCropSource(null);
       setRemoveImage(false);
       setDraftStatus('');
-      if (imageInputRef.current) imageInputRef.current.value = '';
+      if (imageInputRef.current)
+        imageInputRef.current.value = '';
       setError('');
     },
     onError: (reason) =>
       setError(
-        reason instanceof Error ? reason.message : 'Unable to save showcase',
+        reason instanceof Error
+          ? reason.message
+          : 'Unable to save showcase',
       ),
   });
 
@@ -587,7 +665,8 @@ export default function MarketingShowcasesPage() {
     setImageDetails(null);
     setCropSource(null);
     setRemoveImage(false);
-    if (imageInputRef.current) imageInputRef.current.value = '';
+    if (imageInputRef.current)
+      imageInputRef.current.value = '';
     setError('');
   };
 
@@ -598,14 +677,17 @@ export default function MarketingShowcasesPage() {
     setCropSource(null);
     setRemoveImage(false);
     setDraftStatus('');
-    if (imageInputRef.current) imageInputRef.current.value = '';
+    if (imageInputRef.current)
+      imageInputRef.current.value = '';
     setError('');
   };
 
   const beginImageCrop = async (file: File) => {
     setError('');
     try {
-      setCropSource(await prepareMarketingImageSource(file));
+      setCropSource(
+        await prepareMarketingImageSource(file),
+      );
     } catch (selectionError) {
       setError(
         selectionError instanceof Error
@@ -615,7 +697,9 @@ export default function MarketingShowcasesPage() {
     }
   };
 
-  const acceptCroppedImage = (processedImage: ProcessedMarketingImage) => {
+  const acceptCroppedImage = (
+    processedImage: ProcessedMarketingImage,
+  ) => {
     setImage(processedImage.file);
     setImageDetails(processedImage);
     setCropSource(null);
@@ -626,29 +710,39 @@ export default function MarketingShowcasesPage() {
   const clearSelectedImage = () => {
     setImage(null);
     setImageDetails(null);
-    if (imageInputRef.current) imageInputRef.current.value = '';
+    if (imageInputRef.current)
+      imageInputRef.current.value = '';
   };
 
   const filtered = useMemo(() => {
     return cards.filter((card) => {
       const searchTarget =
         `${card.heroText} ${card.supportingText} ${card.badgeText ?? ''} ${card.eyebrowText ?? ''}`.toLowerCase();
-      const matchesSearch = searchTarget.includes(search.toLowerCase());
+      const matchesSearch = searchTarget.includes(
+        search.toLowerCase(),
+      );
       const cardStatus = statusOf(card).toLowerCase();
       const matchesStatus =
-        statusFilter === 'all' || cardStatus === statusFilter;
+        statusFilter === 'all' ||
+        cardStatus === statusFilter;
       const matchesAudience =
-        audienceFilter === 'all' || card.audienceMode === audienceFilter;
-      return matchesSearch && matchesStatus && matchesAudience;
+        audienceFilter === 'all' ||
+        card.audienceMode === audienceFilter;
+      return (
+        matchesSearch && matchesStatus && matchesAudience
+      );
     });
   }, [cards, search, statusFilter, audienceFilter]);
 
   const counts = useMemo(() => {
-    return cards.reduce<Record<string, number>>((acc, card) => {
-      const key = statusOf(card).toLowerCase();
-      acc[key] = (acc[key] ?? 0) + 1;
-      return acc;
-    }, {});
+    return cards.reduce<Record<string, number>>(
+      (acc, card) => {
+        const key = statusOf(card).toLowerCase();
+        acc[key] = (acc[key] ?? 0) + 1;
+        return acc;
+      },
+      {},
+    );
   }, [cards]);
 
   const background = displayColor(
@@ -656,12 +750,20 @@ export default function MarketingShowcasesPage() {
     colorOptions,
     '#2563EB',
   );
-  const foreground = displayColor(form.textColor, colorOptions, '#FFFFFF');
+  const foreground = displayColor(
+    form.textColor,
+    colorOptions,
+    '#FFFFFF',
+  );
   const contrast = Math.min(
     contrastRatio(foreground, background),
     contrastRatio(
       foreground,
-      displayColor(form.backgroundEndColor, colorOptions, background),
+      displayColor(
+        form.backgroundEndColor,
+        colorOptions,
+        background,
+      ),
     ),
   );
   const imagePresent = Boolean(previewUrl && !removeImage);
@@ -677,7 +779,9 @@ export default function MarketingShowcasesPage() {
       <InputControl
         className={inputClass}
         {...inputOptions}
-        value={(form[key] as string | number | undefined) ?? ''}
+        value={
+          (form[key] as string | number | undefined) ?? ''
+        }
         onChange={(event) =>
           setForm({
             ...form,
@@ -723,7 +827,9 @@ export default function MarketingShowcasesPage() {
         />
         <MetricCard
           label="Inactive / Expired"
-          value={(counts.inactive ?? 0) + (counts.expired ?? 0)}
+          value={
+            (counts.inactive ?? 0) + (counts.expired ?? 0)
+          }
           note="paused or ended"
         />
       </MetricsGrid>
@@ -739,7 +845,9 @@ export default function MarketingShowcasesPage() {
                   type="text"
                   placeholder="Search showcase copy or badges..."
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) =>
+                    setSearch(e.target.value)
+                  }
                   className="input-corporate rounded-full"
                   style={{ paddingLeft: '2.6rem' }}
                 />
@@ -775,8 +883,14 @@ export default function MarketingShowcasesPage() {
                   options={[
                     { value: 'all', label: 'All statuses' },
                     { value: 'active', label: 'Active' },
-                    { value: 'scheduled', label: 'Scheduled' },
-                    { value: 'inactive', label: 'Inactive' },
+                    {
+                      value: 'scheduled',
+                      label: 'Scheduled',
+                    },
+                    {
+                      value: 'inactive',
+                      label: 'Inactive',
+                    },
                     { value: 'expired', label: 'Expired' },
                   ]}
                   onToggle={statusMenu.toggleMenu}
@@ -797,17 +911,29 @@ export default function MarketingShowcasesPage() {
                     {
                       all: 'All audiences',
                       allRiders: 'All riders',
-                      selectedCompanies: 'Selected companies',
+                      selectedCompanies:
+                        'Selected companies',
                     }[audienceFilter]
                   }
                   options={[
-                    { value: 'all', label: 'All audiences' },
-                    { value: 'allRiders', label: 'All riders' },
-                    { value: 'selectedCompanies', label: 'Selected companies' },
+                    {
+                      value: 'all',
+                      label: 'All audiences',
+                    },
+                    {
+                      value: 'allRiders',
+                      label: 'All riders',
+                    },
+                    {
+                      value: 'selectedCompanies',
+                      label: 'Selected companies',
+                    },
                   ]}
                   onToggle={audienceMenu.toggleMenu}
                   onSelect={(val) => {
-                    setAudienceFilter(val as AudienceFilter);
+                    setAudienceFilter(
+                      val as AudienceFilter,
+                    );
                     audienceMenu.closeMenu();
                   }}
                   wrapperClassName="w-full"
@@ -816,7 +942,9 @@ export default function MarketingShowcasesPage() {
             </div>
 
             {/* Clear filters row */}
-            {(search || statusFilter !== 'all' || audienceFilter !== 'all') && (
+            {(search ||
+              statusFilter !== 'all' ||
+              audienceFilter !== 'all') && (
               <div className="flex items-center justify-between pt-1">
                 <button
                   type="button"
@@ -830,7 +958,8 @@ export default function MarketingShowcasesPage() {
                   Clear filters
                 </button>
                 <span className="text-xs text-muted-foreground">
-                  Showing {filtered.length} of {cards.length} showcases
+                  Showing {filtered.length} of{' '}
+                  {cards.length} showcases
                 </span>
               </div>
             )}
@@ -849,7 +978,9 @@ export default function MarketingShowcasesPage() {
               No marketing showcases found
             </h3>
             <p className="mb-4 text-sm text-muted-foreground">
-              {search || statusFilter !== 'all' || audienceFilter !== 'all'
+              {search ||
+              statusFilter !== 'all' ||
+              audienceFilter !== 'all'
                 ? 'Try adjusting your search criteria or filters.'
                 : 'Create your first marketing showcase card to display in the rider app carousel.'}
             </p>
@@ -893,7 +1024,10 @@ export default function MarketingShowcasesPage() {
                             </p>
                           )}
                         </div>
-                        <StatusPill status={status} tone={tone} />
+                        <StatusPill
+                          status={status}
+                          tone={tone}
+                        />
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground pt-3 border-t border-border mt-3">
@@ -901,7 +1035,8 @@ export default function MarketingShowcasesPage() {
                           <span>
                             Audience:{' '}
                             <strong className="text-foreground">
-                              {card.audienceMode === 'allRiders'
+                              {card.audienceMode ===
+                              'allRiders'
                                 ? 'All riders'
                                 : `${card.audienceCompanyIds.length} companies`}
                             </strong>
@@ -915,28 +1050,37 @@ export default function MarketingShowcasesPage() {
                         </div>
                         <div
                           className="flex items-center gap-2"
-                          onClick={(e) => e.stopPropagation()}
+                          onClick={(e) =>
+                            e.stopPropagation()
+                          }
                         >
                           <RowActionsMenu
                             items={[
                               {
                                 label: 'Edit Showcase',
-                                onSelect: () => openModal(card),
+                                onSelect: () =>
+                                  openModal(card),
                               },
                               card.isActive
                                 ? {
                                     label: 'Deactivate',
                                     tone: 'danger',
-                                    onSelect: () => deactivate.mutate(card.id),
+                                    onSelect: () =>
+                                      deactivate.mutate(
+                                        card.id,
+                                      ),
                                   }
                                 : {
-                                    label: 'Activate / Edit',
-                                    onSelect: () => openModal(card),
+                                    label:
+                                      'Activate / Edit',
+                                    onSelect: () =>
+                                      openModal(card),
                                   },
                               {
                                 label: 'Delete permanently',
                                 tone: 'danger',
-                                onSelect: () => confirmDelete(card),
+                                onSelect: () =>
+                                  confirmDelete(card),
                               },
                             ]}
                           />
@@ -955,9 +1099,15 @@ export default function MarketingShowcasesPage() {
                       <StandardHeadCell className="w-[340px] min-w-[340px]">
                         In-App Showcase Preview
                       </StandardHeadCell>
-                      <StandardHeadCell>Status</StandardHeadCell>
-                      <StandardHeadCell>Target Audience</StandardHeadCell>
-                      <StandardHeadCell>Priority Order</StandardHeadCell>
+                      <StandardHeadCell>
+                        Status
+                      </StandardHeadCell>
+                      <StandardHeadCell>
+                        Target Audience
+                      </StandardHeadCell>
+                      <StandardHeadCell>
+                        Priority Order
+                      </StandardHeadCell>
                       <StandardHeadCell className="w-[300px]">
                         Schedule
                       </StandardHeadCell>
@@ -974,7 +1124,8 @@ export default function MarketingShowcasesPage() {
                       const status = statusOf(card);
                       const tone = statusTone(status);
                       const sponsor = companies.find(
-                        (c) => c.id === card.sponsorCompanyId,
+                        (c) =>
+                          c.id === card.sponsorCompanyId,
                       );
                       return (
                         <tr
@@ -998,17 +1149,25 @@ export default function MarketingShowcasesPage() {
                             </div>
                           </td>
                           <td className="p-3">
-                            <StatusPill status={status} tone={tone} />
+                            <StatusPill
+                              status={status}
+                              tone={tone}
+                            />
                           </td>
                           <td className="p-3 text-sm text-foreground">
-                            {card.audienceMode === 'allRiders' ? (
+                            {card.audienceMode ===
+                            'allRiders' ? (
                               <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                                 All riders
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground bg-muted px-2 py-0.5 rounded">
-                                {card.audienceCompanyIds.length}{' '}
-                                {card.audienceCompanyIds.length === 1
+                                {
+                                  card.audienceCompanyIds
+                                    .length
+                                }{' '}
+                                {card.audienceCompanyIds
+                                  .length === 1
                                   ? 'company'
                                   : 'companies'}
                               </span>
@@ -1021,7 +1180,9 @@ export default function MarketingShowcasesPage() {
                           </td>
                           <td
                             data-sort-type="date"
-                            data-sort-value={card.startsAt ?? ''}
+                            data-sort-value={
+                              card.startsAt ?? ''
+                            }
                             className="p-3 text-xs font-mono text-muted-foreground"
                           >
                             <div>
@@ -1055,23 +1216,30 @@ export default function MarketingShowcasesPage() {
                               items={[
                                 {
                                   label: 'Edit Showcase',
-                                  onSelect: () => openModal(card),
+                                  onSelect: () =>
+                                    openModal(card),
                                 },
                                 card.isActive
                                   ? {
                                       label: 'Deactivate',
                                       tone: 'danger',
                                       onSelect: () =>
-                                        deactivate.mutate(card.id),
+                                        deactivate.mutate(
+                                          card.id,
+                                        ),
                                     }
                                   : {
-                                      label: 'Activate / Edit',
-                                      onSelect: () => openModal(card),
+                                      label:
+                                        'Activate / Edit',
+                                      onSelect: () =>
+                                        openModal(card),
                                     },
                                 {
-                                  label: 'Delete permanently',
+                                  label:
+                                    'Delete permanently',
                                   tone: 'danger',
-                                  onSelect: () => confirmDelete(card),
+                                  onSelect: () =>
+                                    confirmDelete(card),
                                 },
                               ]}
                             />
@@ -1114,8 +1282,8 @@ export default function MarketingShowcasesPage() {
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Configure copy, targeting rules, colors, and media for rider
-                  app home carousel.
+                  Configure copy, targeting rules, colors,
+                  and media for rider app home carousel.
                 </p>
               </div>
               <button
@@ -1150,14 +1318,22 @@ export default function MarketingShowcasesPage() {
                       1. Copy & Messaging
                     </h3>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      {field('Badge Text (Max 40)', 'badgeText', {
-                        maxLength: 40,
-                        placeholder: 'e.g. SPECIAL OFFER',
-                      })}
-                      {field('Eyebrow Text (Max 60)', 'eyebrowText', {
-                        maxLength: 60,
-                        placeholder: 'e.g. LIMITED TIME',
-                      })}
+                      {field(
+                        'Badge Text (Max 40)',
+                        'badgeText',
+                        {
+                          maxLength: 40,
+                          placeholder: 'e.g. SPECIAL OFFER',
+                        },
+                      )}
+                      {field(
+                        'Eyebrow Text (Max 60)',
+                        'eyebrowText',
+                        {
+                          maxLength: 60,
+                          placeholder: 'e.g. LIMITED TIME',
+                        },
+                      )}
                     </div>
 
                     <label className={labelClass}>
@@ -1170,13 +1346,18 @@ export default function MarketingShowcasesPage() {
                         placeholder="e.g. Enjoy 20% off your next 5 rides with Ecoride Fast"
                         value={form.heroText}
                         onChange={(event) =>
-                          setForm({ ...form, heroText: event.target.value })
+                          setForm({
+                            ...form,
+                            heroText: event.target.value,
+                          })
                         }
                       />
                     </label>
 
                     <label className={labelClass}>
-                      <span>Supporting Copy (Max 240) *</span>
+                      <span>
+                        Supporting Copy (Max 240) *
+                      </span>
                       <TextAreaControl
                         className={inputClass}
                         maxLength={240}
@@ -1187,7 +1368,8 @@ export default function MarketingShowcasesPage() {
                         onChange={(event) =>
                           setForm({
                             ...form,
-                            supportingText: event.target.value,
+                            supportingText:
+                              event.target.value,
                           })
                         }
                       />
@@ -1207,7 +1389,9 @@ export default function MarketingShowcasesPage() {
                           isOpen={startColorMenu.isOpen}
                           selectedLabel={
                             colorOptions.find(
-                              (c) => c.name === form.backgroundStartColor,
+                              (c) =>
+                                c.name ===
+                                form.backgroundStartColor,
                             )?.name ??
                             form.backgroundStartColor ??
                             'Select start color'
@@ -1217,18 +1401,25 @@ export default function MarketingShowcasesPage() {
                             colorOptions,
                             '#2563EB',
                           )}
-                          options={colorOptions.map((color) => ({
-                            value: color.name,
-                            label: `${color.name} (${color.value})`,
-                            colorSwatch: displayColor(
-                              color.name,
-                              colorOptions,
-                              color.value,
-                            ),
-                          }))}
-                          onToggle={startColorMenu.toggleMenu}
+                          options={colorOptions.map(
+                            (color) => ({
+                              value: color.name,
+                              label: `${color.name} (${color.value})`,
+                              colorSwatch: displayColor(
+                                color.name,
+                                colorOptions,
+                                color.value,
+                              ),
+                            }),
+                          )}
+                          onToggle={
+                            startColorMenu.toggleMenu
+                          }
                           onSelect={(value) => {
-                            setForm({ ...form, backgroundStartColor: value });
+                            setForm({
+                              ...form,
+                              backgroundStartColor: value,
+                            });
                             startColorMenu.closeMenu();
                           }}
                           wrapperClassName="w-full"
@@ -1242,7 +1433,9 @@ export default function MarketingShowcasesPage() {
                           isOpen={endColorMenu.isOpen}
                           selectedLabel={
                             colorOptions.find(
-                              (c) => c.name === form.backgroundEndColor,
+                              (c) =>
+                                c.name ===
+                                form.backgroundEndColor,
                             )?.name ??
                             form.backgroundEndColor ??
                             'Select end color (optional)'
@@ -1257,22 +1450,28 @@ export default function MarketingShowcasesPage() {
                               : undefined
                           }
                           options={[
-                            { value: '', label: 'None (Solid Color)' },
-                            ...colorOptions.map((color) => ({
-                              value: color.name,
-                              label: `${color.name} (${color.value})`,
-                              colorSwatch: displayColor(
-                                color.name,
-                                colorOptions,
-                                color.value,
-                              ),
-                            })),
+                            {
+                              value: '',
+                              label: 'None (Solid Color)',
+                            },
+                            ...colorOptions.map(
+                              (color) => ({
+                                value: color.name,
+                                label: `${color.name} (${color.value})`,
+                                colorSwatch: displayColor(
+                                  color.name,
+                                  colorOptions,
+                                  color.value,
+                                ),
+                              }),
+                            ),
                           ]}
                           onToggle={endColorMenu.toggleMenu}
                           onSelect={(value) => {
                             setForm({
                               ...form,
-                              backgroundEndColor: value || undefined,
+                              backgroundEndColor:
+                                value || undefined,
                             });
                             endColorMenu.closeMenu();
                           }}
@@ -1286,8 +1485,10 @@ export default function MarketingShowcasesPage() {
                           menuRef={textColorMenu.menuRef}
                           isOpen={textColorMenu.isOpen}
                           selectedLabel={
-                            colorOptions.find((c) => c.name === form.textColor)
-                              ?.name ??
+                            colorOptions.find(
+                              (c) =>
+                                c.name === form.textColor,
+                            )?.name ??
                             form.textColor ??
                             'Select text color'
                           }
@@ -1296,18 +1497,25 @@ export default function MarketingShowcasesPage() {
                             colorOptions,
                             '#FFFFFF',
                           )}
-                          options={colorOptions.map((color) => ({
-                            value: color.name,
-                            label: `${color.name} (${color.value})`,
-                            colorSwatch: displayColor(
-                              color.name,
-                              colorOptions,
-                              color.value,
-                            ),
-                          }))}
-                          onToggle={textColorMenu.toggleMenu}
+                          options={colorOptions.map(
+                            (color) => ({
+                              value: color.name,
+                              label: `${color.name} (${color.value})`,
+                              colorSwatch: displayColor(
+                                color.name,
+                                colorOptions,
+                                color.value,
+                              ),
+                            }),
+                          )}
+                          onToggle={
+                            textColorMenu.toggleMenu
+                          }
                           onSelect={(value) => {
-                            setForm({ ...form, textColor: value });
+                            setForm({
+                              ...form,
+                              textColor: value,
+                            });
                             textColorMenu.closeMenu();
                           }}
                           wrapperClassName="w-full"
@@ -1325,25 +1533,35 @@ export default function MarketingShowcasesPage() {
                       <label className={labelClass}>
                         <span>Sponsor Company</span>
                         <SelectorMenu
-                          menuRef={sponsorCompanyMenu.menuRef}
+                          menuRef={
+                            sponsorCompanyMenu.menuRef
+                          }
                           isOpen={sponsorCompanyMenu.isOpen}
                           selectedLabel={
                             companies.find(
-                              (c) => c.id === form.sponsorCompanyId,
+                              (c) =>
+                                c.id ===
+                                form.sponsorCompanyId,
                             )?.companyName ?? 'No sponsor'
                           }
                           options={[
-                            { value: '', label: 'No sponsor' },
+                            {
+                              value: '',
+                              label: 'No sponsor',
+                            },
                             ...companies.map((company) => ({
                               value: company.id,
                               label: company.companyName,
                             })),
                           ]}
-                          onToggle={sponsorCompanyMenu.toggleMenu}
+                          onToggle={
+                            sponsorCompanyMenu.toggleMenu
+                          }
                           onSelect={(value) => {
                             setForm({
                               ...form,
-                              sponsorCompanyId: value || undefined,
+                              sponsorCompanyId:
+                                value || undefined,
                             });
                             sponsorCompanyMenu.closeMenu();
                           }}
@@ -1357,18 +1575,24 @@ export default function MarketingShowcasesPage() {
                           menuRef={audienceModeMenu.menuRef}
                           isOpen={audienceModeMenu.isOpen}
                           selectedLabel={
-                            form.audienceMode === 'allRiders'
+                            form.audienceMode ===
+                            'allRiders'
                               ? 'All riders'
                               : 'Selected companies'
                           }
                           options={[
-                            { value: 'allRiders', label: 'All riders' },
+                            {
+                              value: 'allRiders',
+                              label: 'All riders',
+                            },
                             {
                               value: 'selectedCompanies',
                               label: 'Selected companies',
                             },
                           ]}
-                          onToggle={audienceModeMenu.toggleMenu}
+                          onToggle={
+                            audienceModeMenu.toggleMenu
+                          }
                           onSelect={(value) => {
                             setForm({
                               ...form,
@@ -1383,10 +1607,12 @@ export default function MarketingShowcasesPage() {
                       </label>
                     </div>
 
-                    {form.audienceMode === 'selectedCompanies' && (
+                    {form.audienceMode ===
+                      'selectedCompanies' && (
                       <fieldset className="grid max-h-36 gap-2 overflow-y-auto rounded-md border border-border p-3 sm:grid-cols-2 bg-muted/20">
                         <legend className="px-1 text-xs font-medium text-muted-foreground">
-                          Audience Companies ({form.audienceCompanyIds.length}{' '}
+                          Audience Companies (
+                          {form.audienceCompanyIds.length}{' '}
                           selected)
                         </legend>
                         {companies.map((company) => (
@@ -1403,10 +1629,15 @@ export default function MarketingShowcasesPage() {
                               onChange={(event) =>
                                 setForm({
                                   ...form,
-                                  audienceCompanyIds: event.target.checked
-                                    ? [...form.audienceCompanyIds, company.id]
+                                  audienceCompanyIds: event
+                                    .target.checked
+                                    ? [
+                                        ...form.audienceCompanyIds,
+                                        company.id,
+                                      ]
                                     : form.audienceCompanyIds.filter(
-                                        (id) => id !== company.id,
+                                        (id) =>
+                                          id !== company.id,
                                       ),
                                 })
                               }
@@ -1431,16 +1662,24 @@ export default function MarketingShowcasesPage() {
                         step: 'any',
                         placeholder: '-15.7861',
                       })}
-                      {field('Longitude', 'targetLongitude', {
-                        type: 'number',
-                        step: 'any',
-                        placeholder: '35.0058',
-                      })}
-                      {field('Radius (Meters)', 'targetRadiusMeters', {
-                        type: 'number',
-                        min: 1,
-                        placeholder: '5000',
-                      })}
+                      {field(
+                        'Longitude',
+                        'targetLongitude',
+                        {
+                          type: 'number',
+                          step: 'any',
+                          placeholder: '35.0058',
+                        },
+                      )}
+                      {field(
+                        'Radius (Meters)',
+                        'targetRadiusMeters',
+                        {
+                          type: 'number',
+                          min: 1,
+                          placeholder: '5000',
+                        },
+                      )}
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -1456,25 +1695,45 @@ export default function MarketingShowcasesPage() {
                         max: 5,
                         step: 0.01,
                       })}
-                      {field('Min Rides', 'minCompletedRides', {
-                        type: 'number',
-                        min: 0,
-                      })}
-                      {field('Max Rides', 'maxCompletedRides', {
-                        type: 'number',
-                        min: 0,
-                      })}
-                      {field('Min Spend (MWK)', 'minTotalSpentMwk', {
-                        type: 'number',
-                        min: 0,
-                      })}
-                      {field('Max Spend (MWK)', 'maxTotalSpentMwk', {
-                        type: 'number',
-                        min: 0,
-                      })}
-                      {field('Display Order', 'displayOrder', {
-                        type: 'number',
-                      })}
+                      {field(
+                        'Min Rides',
+                        'minCompletedRides',
+                        {
+                          type: 'number',
+                          min: 0,
+                        },
+                      )}
+                      {field(
+                        'Max Rides',
+                        'maxCompletedRides',
+                        {
+                          type: 'number',
+                          min: 0,
+                        },
+                      )}
+                      {field(
+                        'Min Spend (MWK)',
+                        'minTotalSpentMwk',
+                        {
+                          type: 'number',
+                          min: 0,
+                        },
+                      )}
+                      {field(
+                        'Max Spend (MWK)',
+                        'maxTotalSpentMwk',
+                        {
+                          type: 'number',
+                          min: 0,
+                        },
+                      )}
+                      {field(
+                        'Display Order',
+                        'displayOrder',
+                        {
+                          type: 'number',
+                        },
+                      )}
                     </div>
                   </div>
 
@@ -1488,12 +1747,16 @@ export default function MarketingShowcasesPage() {
                         label="Starts At"
                         inputClassName={inputClass}
                         type="datetime-local"
-                        value={form.startsAt?.slice(0, 16) ?? ''}
+                        value={
+                          form.startsAt?.slice(0, 16) ?? ''
+                        }
                         onChange={(value) =>
                           setForm({
                             ...form,
                             startsAt: value
-                              ? new Date(value).toISOString()
+                              ? new Date(
+                                  value,
+                                ).toISOString()
                               : undefined,
                           })
                         }
@@ -1502,12 +1765,16 @@ export default function MarketingShowcasesPage() {
                         label="Ends At"
                         inputClassName={inputClass}
                         type="datetime-local"
-                        value={form.endsAt?.slice(0, 16) ?? ''}
+                        value={
+                          form.endsAt?.slice(0, 16) ?? ''
+                        }
                         onChange={(value) =>
                           setForm({
                             ...form,
                             endsAt: value
-                              ? new Date(value).toISOString()
+                              ? new Date(
+                                  value,
+                                ).toISOString()
                               : undefined,
                           })
                         }
@@ -1521,27 +1788,42 @@ export default function MarketingShowcasesPage() {
                           menuRef={actionTypeMenu.menuRef}
                           isOpen={actionTypeMenu.isOpen}
                           selectedLabel={
-                            form.action?.type === 'internalRoute'
+                            form.action?.type ===
+                            'internalRoute'
                               ? 'Rider route'
-                              : form.action?.type === 'externalUrl'
+                              : form.action?.type ===
+                                  'externalUrl'
                                 ? 'HTTPS URL'
                                 : 'No action'
                           }
                           options={[
-                            { value: '', label: 'No action' },
-                            { value: 'internalRoute', label: 'Rider route' },
-                            { value: 'externalUrl', label: 'HTTPS URL' },
+                            {
+                              value: '',
+                              label: 'No action',
+                            },
+                            {
+                              value: 'internalRoute',
+                              label: 'Rider route',
+                            },
+                            {
+                              value: 'externalUrl',
+                              label: 'HTTPS URL',
+                            },
                           ]}
-                          onToggle={actionTypeMenu.toggleMenu}
+                          onToggle={
+                            actionTypeMenu.toggleMenu
+                          }
                           onSelect={(value) => {
                             setForm({
                               ...form,
                               action: value
                                 ? {
                                     type: value as
-                                      'internalRoute' | 'externalUrl',
+                                      | 'internalRoute'
+                                      | 'externalUrl',
                                     target:
-                                      value === 'internalRoute'
+                                      value ===
+                                      'internalRoute'
                                         ? '/'
                                         : 'https://',
                                   }
@@ -1552,18 +1834,25 @@ export default function MarketingShowcasesPage() {
                           wrapperClassName="w-full"
                         />
                       </label>
-                      {form.action?.type === 'internalRoute' ? (
+                      {form.action?.type ===
+                      'internalRoute' ? (
                         <label className={labelClass}>
                           <span>Rider Route</span>
                           <SelectorMenu
                             menuRef={riderRouteMenu.menuRef}
                             isOpen={riderRouteMenu.isOpen}
-                            selectedLabel={form.action.target || '/'}
-                            options={routes.map((route) => ({
-                              value: route,
-                              label: route,
-                            }))}
-                            onToggle={riderRouteMenu.toggleMenu}
+                            selectedLabel={
+                              form.action.target || '/'
+                            }
+                            options={routes.map(
+                              (route) => ({
+                                value: route,
+                                label: route,
+                              }),
+                            )}
+                            onToggle={
+                              riderRouteMenu.toggleMenu
+                            }
                             onSelect={(value) => {
                               setForm({
                                 ...form,
@@ -1577,7 +1866,8 @@ export default function MarketingShowcasesPage() {
                             wrapperClassName="w-full"
                           />
                         </label>
-                      ) : form.action?.type === 'externalUrl' ? (
+                      ) : form.action?.type ===
+                        'externalUrl' ? (
                         <label className={labelClass}>
                           <span>External HTTPS URL</span>
                           <InputControl
@@ -1591,7 +1881,8 @@ export default function MarketingShowcasesPage() {
                                 ...form,
                                 action: {
                                   type: 'externalUrl',
-                                  target: event.target.value,
+                                  target:
+                                    event.target.value,
                                 },
                               })
                             }
@@ -1614,14 +1905,18 @@ export default function MarketingShowcasesPage() {
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
                         onChange={(event) => {
-                          const selectedFile = event.target.files?.[0];
+                          const selectedFile =
+                            event.target.files?.[0];
                           event.target.value = '';
-                          if (selectedFile) void beginImageCrop(selectedFile);
+                          if (selectedFile)
+                            void beginImageCrop(
+                              selectedFile,
+                            );
                         }}
                       />
                       <span className="block text-[11px] font-normal text-muted-foreground mt-1">
-                        Select an image to crop to 2:1 ratio (1200×600 px
-                        recommended).
+                        Select an image to crop to 2:1 ratio
+                        (1200×600 px recommended).
                       </span>
                     </label>
 
@@ -1633,15 +1928,21 @@ export default function MarketingShowcasesPage() {
                               {image.name}
                             </span>
                             <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                              {imageDetails.width}×{imageDetails.height} px ·{' '}
-                              {formatMarketingImageBytes(image.size)} · WebP
+                              {imageDetails.width}×
+                              {imageDetails.height} px ·{' '}
+                              {formatMarketingImageBytes(
+                                image.size,
+                              )}{' '}
+                              · WebP
                             </span>
                           </span>
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
                               className="btn-secondary"
-                              onClick={() => imageInputRef.current?.click()}
+                              onClick={() =>
+                                imageInputRef.current?.click()
+                              }
                             >
                               Choose another
                             </button>
@@ -1662,19 +1963,22 @@ export default function MarketingShowcasesPage() {
                       </div>
                     ) : null}
 
-                    {editing !== 'new' && editing.imageUrl && (
-                      <label className="flex items-center gap-2 text-xs font-medium cursor-pointer text-foreground">
-                        <InputControl
-                          type="checkbox"
-                          className="rounded border-border text-primary focus:ring-primary/30"
-                          checked={removeImage}
-                          onChange={(event) =>
-                            setRemoveImage(event.target.checked)
-                          }
-                        />
-                        Remove current image
-                      </label>
-                    )}
+                    {editing !== 'new' &&
+                      editing.imageUrl && (
+                        <label className="flex items-center gap-2 text-xs font-medium cursor-pointer text-foreground">
+                          <InputControl
+                            type="checkbox"
+                            className="rounded border-border text-primary focus:ring-primary/30"
+                            checked={removeImage}
+                            onChange={(event) =>
+                              setRemoveImage(
+                                event.target.checked,
+                              )
+                            }
+                          />
+                          Remove current image
+                        </label>
+                      )}
 
                     <label className="flex items-center gap-2 text-xs font-medium cursor-pointer text-foreground pt-1">
                       <InputControl
@@ -1682,7 +1986,10 @@ export default function MarketingShowcasesPage() {
                         className="rounded border-border text-primary focus:ring-primary/30"
                         checked={form.isActive}
                         onChange={(event) =>
-                          setForm({ ...form, isActive: event.target.checked })
+                          setForm({
+                            ...form,
+                            isActive: event.target.checked,
+                          })
                         }
                       />
                       Publish card active after saving
@@ -1754,12 +2061,16 @@ export default function MarketingShowcasesPage() {
                       eyebrowText: form.eyebrowText,
                       heroText: form.heroText,
                       supportingText: form.supportingText,
-                      backgroundStartColor: form.backgroundStartColor,
-                      backgroundEndColor: form.backgroundEndColor,
+                      backgroundStartColor:
+                        form.backgroundStartColor,
+                      backgroundEndColor:
+                        form.backgroundEndColor,
                       textColor: form.textColor,
                       action: form.action,
                     }}
-                    previewUrl={imagePresent ? previewUrl : undefined}
+                    previewUrl={
+                      imagePresent ? previewUrl : undefined
+                    }
                     colorOptions={colorOptions}
                     showGuideLines={true}
                     className="shadow-xl"
@@ -1782,13 +2093,15 @@ export default function MarketingShowcasesPage() {
                     </div>
                     {!imagePresent && contrast < 4.5 && (
                       <p className="text-[11px] text-destructive">
-                        Publishing blocked: Contrast is below minimum W3C 4.5:1
-                        ratio for text readability.
+                        Publishing blocked: Contrast is
+                        below minimum W3C 4.5:1 ratio for
+                        text readability.
                       </p>
                     )}
                     <p className="text-[11px] text-muted-foreground">
-                      Dashed guide marks centered text-safe boundary. Images
-                      will cover fill with auto overlay.
+                      Dashed guide marks centered text-safe
+                      boundary. Images will cover fill with
+                      auto overlay.
                     </p>
                   </div>
                 </aside>
@@ -1813,7 +2126,9 @@ export default function MarketingShowcasesPage() {
             setDeleting(null);
             setDeleteError('');
           }}
-          onConfirm={() => permanentlyDelete.mutate(deleting.id)}
+          onConfirm={() =>
+            permanentlyDelete.mutate(deleting.id)
+          }
         />
       ) : null}
     </div>

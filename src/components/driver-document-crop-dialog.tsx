@@ -26,8 +26,12 @@ interface DriverDocumentCropDialogProps {
   source: DocumentImageSource;
   presetKey: DriverDocumentCropPresetKey;
   onCancel: () => void;
-  onConfirm: (processed: ProcessedDocumentImage) => void | Promise<void>;
-  onUseOriginal?: (originalFile: File) => void | Promise<void>;
+  onConfirm: (
+    processed: ProcessedDocumentImage,
+  ) => void | Promise<void>;
+  onUseOriginal?: (
+    originalFile: File,
+  ) => void | Promise<void>;
 }
 
 interface PointerStart {
@@ -45,13 +49,18 @@ export function DriverDocumentCropDialog({
   onUseOriginal,
 }: DriverDocumentCropDialogProps) {
   const preset = DRIVER_DOCUMENT_PRESETS[presetKey];
-  const [position, setPosition] = useState<DocumentCropPosition>({
-    x: 0,
-    y: 0,
-    zoom: 1,
+  const [position, setPosition] =
+    useState<DocumentCropPosition>({
+      x: 0,
+      y: 0,
+      zoom: 1,
+    });
+  const [rotation, setRotation] =
+    useState<DocumentRotation>(0);
+  const [viewport, setViewport] = useState({
+    width: 0,
+    height: 0,
   });
-  const [rotation, setRotation] = useState<DocumentRotation>(0);
-  const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
 
@@ -60,12 +69,21 @@ export function DriverDocumentCropDialog({
   const pointerStartRef = useRef<PointerStart | null>(null);
 
   const effective = useMemo(
-    () => calculateEffectiveDimensions(source.width, source.height, rotation),
+    () =>
+      calculateEffectiveDimensions(
+        source.width,
+        source.height,
+        rotation,
+      ),
     [source.height, source.width, rotation],
   );
 
   const maxZoom = useMemo(
-    () => maximumDocumentCropZoom(effective.width, effective.height),
+    () =>
+      maximumDocumentCropZoom(
+        effective.width,
+        effective.height,
+      ),
     [effective.height, effective.width],
   );
 
@@ -78,23 +96,35 @@ export function DriverDocumentCropDialog({
         preset.aspectRatio,
         rotation,
       ),
-    [position, preset.aspectRatio, rotation, source.height, source.width],
+    [
+      position,
+      preset.aspectRatio,
+      rotation,
+      source.height,
+      source.width,
+    ],
   );
 
   useEffect(() => {
     const element = viewportRef.current;
     if (!element) return undefined;
     const update = () =>
-      setViewport({ width: element.clientWidth, height: element.clientHeight });
+      setViewport({
+        width: element.clientWidth,
+        height: element.clientHeight,
+      });
     update();
     const observer = new ResizeObserver(update);
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
 
-  const imageScale = viewport.width > 0 ? viewport.width / crop.width : 0;
+  const imageScale =
+    viewport.width > 0 ? viewport.width / crop.width : 0;
 
-  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const handlePointerDown = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
     if (processing) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     pointerStartRef.current = {
@@ -105,15 +135,25 @@ export function DriverDocumentCropDialog({
     };
   };
 
-  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const handlePointerMove = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
     const start = pointerStartRef.current;
-    if (!start || start.pointerId !== event.pointerId || imageScale <= 0)
+    if (
+      !start ||
+      start.pointerId !== event.pointerId ||
+      imageScale <= 0
+    )
       return;
 
-    const horizontalTravel = (effective.width - crop.width) / 2;
-    const verticalTravel = (effective.height - crop.height) / 2;
-    const sourceDeltaX = (event.clientX - start.clientX) / imageScale;
-    const sourceDeltaY = (event.clientY - start.clientY) / imageScale;
+    const horizontalTravel =
+      (effective.width - crop.width) / 2;
+    const verticalTravel =
+      (effective.height - crop.height) / 2;
+    const sourceDeltaX =
+      (event.clientX - start.clientX) / imageScale;
+    const sourceDeltaY =
+      (event.clientY - start.clientY) / imageScale;
 
     setPosition((current) => ({
       ...current,
@@ -123,7 +163,8 @@ export function DriverDocumentCropDialog({
               -100,
               Math.min(
                 100,
-                start.position.x + (sourceDeltaX / horizontalTravel) * 100,
+                start.position.x +
+                  (sourceDeltaX / horizontalTravel) * 100,
               ),
             )
           : 0,
@@ -133,19 +174,28 @@ export function DriverDocumentCropDialog({
               -100,
               Math.min(
                 100,
-                start.position.y + (sourceDeltaY / verticalTravel) * 100,
+                start.position.y +
+                  (sourceDeltaY / verticalTravel) * 100,
               ),
             )
           : 0,
     }));
   };
 
-  const finishPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (pointerStartRef.current?.pointerId === event.pointerId) {
+  const finishPointer = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    if (
+      pointerStartRef.current?.pointerId === event.pointerId
+    ) {
       pointerStartRef.current = null;
     }
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
+    if (
+      event.currentTarget.hasPointerCapture(event.pointerId)
+    ) {
+      event.currentTarget.releasePointerCapture(
+        event.pointerId,
+      );
     }
   };
 
@@ -190,7 +240,9 @@ export function DriverDocumentCropDialog({
         await onUseOriginal(source.file);
       } catch (err) {
         setError(
-          err instanceof Error ? err.message : 'Failed to use original image.',
+          err instanceof Error
+            ? err.message
+            : 'Failed to use original image.',
         );
         setProcessing(false);
       }
@@ -303,7 +355,10 @@ export function DriverDocumentCropDialog({
               aria-hidden="true"
             >
               {Array.from({ length: 9 }, (_, index) => (
-                <span key={index} className="border border-white/20" />
+                <span
+                  key={index}
+                  className="border border-white/20"
+                />
               ))}
             </div>
             <div
@@ -336,7 +391,10 @@ export function DriverDocumentCropDialog({
                   d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
                 />
               </svg>
-              <span>Rotate 90° {rotation > 0 ? `(${rotation}°)` : ''}</span>
+              <span>
+                Rotate 90°{' '}
+                {rotation > 0 ? `(${rotation}°)` : ''}
+              </span>
             </button>
             <button
               type="button"
@@ -370,7 +428,9 @@ export function DriverDocumentCropDialog({
           <span className="text-xs font-medium text-muted-foreground">
             Aspect Ratio:{' '}
             <span className="text-foreground font-semibold">
-              {preset.aspectRatio === 1 ? '1:1 (Square)' : '16:10'}
+              {preset.aspectRatio === 1
+                ? '1:1 (Square)'
+                : '16:10'}
             </span>
           </span>
         </div>
@@ -413,7 +473,10 @@ export function DriverDocumentCropDialog({
               min={-100}
               max={100}
               value={position.x}
-              disabled={processing || effective.width - crop.width < 1}
+              disabled={
+                processing ||
+                effective.width - crop.width < 1
+              }
               onChange={(event) =>
                 setPosition((current) => ({
                   ...current,
@@ -435,7 +498,10 @@ export function DriverDocumentCropDialog({
               min={-100}
               max={100}
               value={position.y}
-              disabled={processing || effective.height - crop.height < 1}
+              disabled={
+                processing ||
+                effective.height - crop.height < 1
+              }
               onChange={(event) =>
                 setPosition((current) => ({
                   ...current,
@@ -449,21 +515,28 @@ export function DriverDocumentCropDialog({
         {/* Metadata summary */}
         <div className="grid gap-2 rounded-xl border border-border bg-muted/30 p-3 text-xs sm:grid-cols-3">
           <div>
-            <span className="block text-muted-foreground">Original Photo</span>
+            <span className="block text-muted-foreground">
+              Original Photo
+            </span>
             <span className="font-semibold text-foreground">
               {source.width}×{source.height} px
             </span>
           </div>
           <div>
-            <span className="block text-muted-foreground">Source Size</span>
+            <span className="block text-muted-foreground">
+              Source Size
+            </span>
             <span className="font-semibold text-foreground">
               {formatDocumentBytes(source.file.size)}
             </span>
           </div>
           <div>
-            <span className="block text-muted-foreground">Target Frame</span>
+            <span className="block text-muted-foreground">
+              Target Frame
+            </span>
             <span className="font-semibold text-foreground">
-              {preset.targetWidth}×{preset.targetHeight} px (JPEG)
+              {preset.targetWidth}×{preset.targetHeight} px
+              (JPEG)
             </span>
           </div>
         </div>

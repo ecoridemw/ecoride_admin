@@ -7,8 +7,10 @@ import {
 } from '@/hooks/use-driver-download-url';
 // import { useRiderDownloadUrl } from '@/hooks/use-rider-download-url';
 
-export const ANDROID_DRIVER_APP_DOWNLOAD_URL = DRIVER_PLAY_STORE_URL;
-export const IOS_DRIVER_APP_DOWNLOAD_URL = DRIVER_APP_STORE_URL;
+export const ANDROID_DRIVER_APP_DOWNLOAD_URL =
+  DRIVER_PLAY_STORE_URL;
+export const IOS_DRIVER_APP_DOWNLOAD_URL =
+  DRIVER_APP_STORE_URL;
 /**
  * Compares two dotted app version strings (e.g. "1.0.34.86" vs "1.0.34.87").
  * Returns:
@@ -27,8 +29,12 @@ export function compareVersions(
   const cleanV1 = v1.replace(/^v/i, '').trim();
   const cleanV2 = v2.replace(/^v/i, '').trim();
 
-  const parts1 = cleanV1.split('.').map((p) => parseInt(p, 10) || 0);
-  const parts2 = cleanV2.split('.').map((p) => parseInt(p, 10) || 0);
+  const parts1 = cleanV1
+    .split('.')
+    .map((p) => parseInt(p, 10) || 0);
+  const parts2 = cleanV2
+    .split('.')
+    .map((p) => parseInt(p, 10) || 0);
 
   const maxLength = Math.max(parts1.length, parts2.length);
 
@@ -51,13 +57,17 @@ export function isDriverVersionOutdated(
   minRequiredVersion: string,
 ): boolean {
   if (!driverVersion) return true;
-  return compareVersions(driverVersion, minRequiredVersion) < 0;
+  return (
+    compareVersions(driverVersion, minRequiredVersion) < 0
+  );
 }
 
 /**
  * Formats app version with "v" prefix if present.
  */
-export function formatAppVersion(version?: string | null): string {
+export function formatAppVersion(
+  version?: string | null,
+): string {
   if (!version) return '—';
   const clean = version.trim().replace(/^v/i, '');
   return `v${clean}`;
@@ -66,7 +76,9 @@ export function formatAppVersion(version?: string | null): string {
 /**
  * Resolves the download URL based on driver platform ('android' | 'ios').
  */
-export function getAppDownloadUrlForPlatform(platform?: string | null): string {
+export function getAppDownloadUrlForPlatform(
+  platform?: string | null,
+): string {
   const norm = (platform || '').toLowerCase();
   if (
     norm.includes('ios') ||
@@ -95,7 +107,8 @@ export function buildVersionUpdateSmsText({
   customLink?: string;
 }): string {
   const firstName = driverName.split(' ')[0] || 'Driver';
-  const downloadUrl = customLink || getAppDownloadUrlForPlatform(platform);
+  const downloadUrl =
+    customLink || getAppDownloadUrlForPlatform(platform);
   const currentVerStr = currentVersion
     ? ` (v${currentVersion.replace(/^v/i, '')})`
     : '';
