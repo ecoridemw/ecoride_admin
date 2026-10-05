@@ -100,16 +100,16 @@ export function RideAuditTimeline({
                 const ratings = query.data.ratings?.filter((rating) => rating.direction === direction) ?? [];
                 return (
                   <div key={direction} className="space-y-1 text-xs">
-                    <p className="text-muted-foreground">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                       {direction === 'rider_to_driver' ? 'Driver rating (from rider / system)' : 'Rider rating (from driver)'}
                     </p>
                     {ratings.length === 0 ? <p className="font-semibold text-foreground">—</p> : ratings.map((rating) => (
-                      <div key={rating.eventId} className="space-y-1">
-                        <p className="font-semibold text-foreground">
+                      <div key={rating.eventId} className="mt-1 break-words text-xs text-foreground">
+                        <span className="text-foreground">
                           {rating.rating}/5{rating.source === 'automatic' ? ' · Automatic' : ''}{rating.forgiven ? ' · Forgiven' : ''}
                           {rating.targetName ? ` · ${rating.targetName}` : ''}
-                        </p>
-                        <p className="text-muted-foreground">{formatDate(rating.occurredAt)}</p>
+                        </span>
+                        <span className="text-muted-foreground">{formatDate(rating.occurredAt)}</span>
                         {rating.comment && <p className="whitespace-pre-wrap break-words text-muted-foreground">{rating.comment}</p>}
                         {rating.reasons && <p className="break-words text-muted-foreground">Reasons: {rating.reasons}</p>}
                         {rating.reviewRequired && <p className="text-muted-foreground">Flagged for follow-up</p>}

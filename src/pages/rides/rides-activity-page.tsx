@@ -27,6 +27,8 @@ import PercentOutlinedIcon from '@mui/icons-material/PercentOutlined';
 import {
   createAdminRideTrackingLink,
   getRideActivity,
+  getRidePaymentStatus,
+  type GetRideActivityQuery,
   type AdminEstimateActivity,
   type AdminLiveRide,
 } from '../../api';
@@ -45,7 +47,7 @@ import {
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
-  TableSurface,
+  TableSurface
 } from '../../components';
 import type { StandardTableSort } from '../../components/data-page-primitives';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
@@ -84,6 +86,33 @@ type RideStatusFilter =
   | 'completed'
   | 'cancelled';
 
+type PaymentMethodFilter = NonNullable<GetRideActivityQuery['paymentMethod']>;
+type CityAddressFilter = NonNullable<GetRideActivityQuery['cityAddress']>;
+
+const paymentMethodOptions: Array<{ value: PaymentMethodFilter; label: string }> = [
+  { value: 'all', label: 'All payment methods' },
+  { value: 'cash', label: 'Cash' },
+  { value: 'cash_wallet', label: 'Cash + Wallet' },
+  { value: 'wallet', label: 'Wallet' },
+  { value: 'mobile_money', label: 'Mobile Money' },
+  { value: 'corporate', label: 'Corporate' },
+];
+
+const cityAddressOptions: Array<{ value: CityAddressFilter; label: string }> = [
+  { value: 'pickup', label: 'City in pickup' },
+  { value: 'destination', label: 'City in destination / drop-off' },
+  { value: 'either', label: 'City in either address' },
+];
+
+const cityOptions = [
+  { value: '', label: 'All cities' },
+  ...[
+    { region: 'Northern Region', cities: ['Chitipa', 'Chilumba', 'Ekwendeni', 'Karonga', 'Likoma', 'Livingstonia', 'Mzimba', 'Mzuzu', 'Nkhata Bay', 'Rumphi', 'Chintheche', 'Embangweni'] },
+    { region: 'Central Region', cities: ['Aaron', 'Chipoka', 'Dedza', 'Dowa', 'Kasungu', 'Lilongwe', 'Mchinji', 'Mponela', 'Mua', 'Namitete', 'Madisi', 'Nkhotakota', 'Nkhoma', 'Ntcheu', 'Ntchisi', 'Salima'] },
+    { region: 'Southern Region', cities: ['Balaka', 'Bangula', 'Blantyre', 'Chikwawa', 'Chiradzulu', 'Chiwembe', 'Domasi', 'Limbe', 'Liwonde', 'Luchenza', 'Machinga', 'Malosa', 'Mangochi', 'Marka', 'Monkey Bay', 'Mulanje', 'Neno', 'Ntaja', 'Nkaya', 'Nsanje', 'Phalombe', 'Thyolo', 'Zalewa', 'Zomba'] },
+  ].flatMap(({ region, cities }) => cities.map(city => ({ value: city, label: city, description: region }))),
+];
+
 const statusOptions: Array<{ value: RideStatusFilter; label: string }> = [
   { value: 'all', label: 'All statuses' },
   { value: 'estimated', label: 'Estimated' },
@@ -118,6 +147,23 @@ function getCompletionOutcome(ride: AdminLiveRide): string | null {
   return null;
 }
 
+function getPaymentTypeLabel(ride: AdminLiveRide): string {
+  const type = ride.paymentType.trim().toLowerCase().replace(/[-\s]+/g, '_');
+  if (ride.corporateUserId || type === 'corporate') return 'Corporate';
+  if (type === 'wallet') return 'Wallet';
+
+  // This legacy field contains the total wallet contribution, including RideHub.
+  const walletUsed = ride.referralBalanceUsed ?? 0;
+  const usesWallet = Number.isFinite(walletUsed) && walletUsed > 0;
+  // Actual fare is already net of wallet/promo funding; do not deduct it again.
+  const payableFare = ride.actualFare ?? ride.fare;
+  if (usesWallet && payableFare != null && Number.isFinite(payableFare) && payableFare <= 0)
+    return 'Wallet';
+  if (type === 'mobile_money' || type === 'mobilemoney') return 'Mobile Money';
+  if (type === 'cash') return usesWallet ? 'Cash + Wallet' : 'Cash';
+  return formatRideType(ride.paymentType);
+}
+
 function statusPill(status: string | null | undefined) {
   const value = (status ?? '').toLowerCase();
   if (value === 'completed') return 'badge badge-deep-green';
@@ -141,9 +187,9 @@ function DetailSection({
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <p className="text-xs font-semibold text-foreground">{title}</p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {children}
       </div>
     </div>
@@ -160,7 +206,7 @@ function resolvedDriver(ride: AdminLiveRide) {
 
 function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <div>
         <p className="text-xs font-semibold text-foreground">Dispatch Queue</p>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -256,6 +302,23 @@ function RideDetailsPanel({
   logOnly?: boolean;
 }) {
   const [adminId, setAdminId] = useState<string>();
+  const isMobileMoney = ride.paymentType.toLowerCase() === 'mobile_money';
+  const paymentQuery = useQuery({
+    queryKey: [...adminQueryKeys.rideActivity.all, 'payment', ride.id, ride.paymentId],
+    queryFn: ({ signal }) => getRidePaymentStatus(ride.paymentId!, signal),
+    enabled: !logOnly && isMobileMoney && Boolean(ride.paymentId),
+    staleTime: adminPollingTiers.realtime,
+    refetchInterval: (query) =>
+      query.state.data?.status.toLowerCase() === 'completed'
+        ? false
+        : adminPollingTiers.realtime,
+  });
+  const paidPayment =
+    paymentQuery.data?.paymentId === ride.paymentId &&
+    paymentQuery.data?.rideId === ride.id &&
+    paymentQuery.data?.status.toLowerCase() === 'completed'
+      ? paymentQuery.data
+      : undefined;
   const modal = adminId && (
     <AdminUserDetailsDialog
       key={adminId}
@@ -329,100 +392,21 @@ function RideDetailsPanel({
         />
       </DetailSection>
 
-      <DispatchQueue ride={ride} />
-
-      {(ride.status === 'completed' || completionOutcome === 'ended_early') && (
-        <RideAuditTimeline rideId={ride.id} onAdminSelected={setAdminId} showRatings />
-      )}
-
-      <DetailSection title="Timeline">
-        <DetailItem label="Requested" value={formatDate(ride.requestedAt)} />
-        <DetailItem label="Scheduled" value={formatDate(ride.scheduledAt)} />
-        <DetailItem label="Accepted" value={formatDate(ride.acceptedAt)} />
-        <DetailItem
-          label="Driver Arrived"
-          value={formatDate(ride.driverArrivedAt)}
-        />
-        <DetailItem label="Pickup Time" value={formatDate(ride.pickupTime)} />
-        <DetailItem label="Dropoff Time" value={formatDate(ride.dropoffTime)} />
-        <DetailItem label="Cancelled At" value={formatDate(ride.cancelledAt)} />
-        <DetailItem label="Created" value={formatDate(ride.createdAt)} />
-        <DetailItem label="Updated" value={formatDate(ride.updatedAt)} />
-      </DetailSection>
-
-      <DetailSection title="Route">
-        {ride.routeSnapshotUrl ? (
-          <div className="sm:col-span-2 xl:col-span-3">
-            <RouteSnapshotImage
-              src={ride.routeSnapshotUrl}
-              openOnClick
-              className="aspect-square w-full object-cover"
-            />
-          </div>
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            No recorded route snapshot is available.
-          </p>
-        )}
-        <DetailItem label="Pickup Label" value={ride.pickupLabel || '—'} />
-        <DetailItem label="Pickup Address" value={ride.pickupAddress || '—'} />
-        <DetailItem
-          label="Pickup Coordinates"
-          value={formatCoordinates(ride.originLatitude, ride.originLongitude)}
-          mono
-        />
-        <DetailItem
-          label="Destination Label"
-          value={ride.destinationLabel || '—'}
-        />
-        <DetailItem
-          label="Destination Address"
-          value={ride.destinationAddress || '—'}
-        />
-        <DetailItem
-          label="Destination Coordinates"
-          value={formatCoordinates(
-            ride.destinationLatitude,
-            ride.destinationLongitude,
-          )}
-          mono
-        />
-        <ActualDropoffDetails
-          latitude={ride.actualDropoffLatitude}
-          longitude={ride.actualDropoffLongitude}
-        />
-        <DetailItem
-          label="Estimated Distance"
-          value={formatDistance(ride.estimatedDistanceMeters)}
-        />
-        <DetailItem
-          label="Actual Distance"
-          value={formatDistance(ride.actualDistanceMeters)}
-        />
-        <DetailItem
-          label="Estimated Duration"
-          value={formatDuration(ride.estimatedDurationSeconds)}
-        />
-        <DetailItem
-          label="Actual Duration"
-          value={formatDuration(ride.actualDurationSeconds)}
-        />
-        <DetailItem
-          label="Average Speed"
-          value={formatSpeed(rideAverageSpeedKmh)}
-          noteValue={formatSpeed(estimatedAverageSpeedKmh)}
-        />
-      </DetailSection>
-
-      <DetailSection title="Payment And Fare">
+      <DetailSection title="Payment and Fare">
         <DetailItem
           label="Payment Type"
-          value={formatRideType(ride.paymentType)}
+          value={getPaymentTypeLabel(ride)}
         />
         <DetailItem
           label="Payment Status"
           value={formatStatus(ride.paymentStatus)}
         />
+        {isMobileMoney && (
+          <DetailItem
+            label="Payment Time"
+            value={formatDate(paidPayment?.completedAt)}
+          />
+        )}
         <DetailItem label="Payment ID" value={ride.paymentId ?? '—'} mono />
         <DetailItem
           label="Payment Method ID"
@@ -445,8 +429,12 @@ function RideDetailsPanel({
         />
         <DetailItem label="Actual Fare" value={formatMoney(ride.actualFare)} />
         <DetailItem
-          label="Fare Collected"
-          value={formatMoney(ride.fareCollected)}
+          label={isMobileMoney ? 'Paid Amount' : 'Fare Collected'}
+          value={isMobileMoney
+            ? paidPayment
+              ? formatMoney(paidPayment.amount, paidPayment.currency)
+              : '—'
+            : formatMoney(ride.fareCollected)}
         />
         <DetailItem
           label="Driver Earnings"
@@ -546,7 +534,7 @@ function RideDetailsPanel({
           mono
         />
         <DetailItem
-          label="Referral Balance Used"
+          label="Wallet Balance Used"
           value={formatMoney(ride.referralBalanceUsed)}
         />
         <DetailItem
@@ -591,6 +579,91 @@ function RideDetailsPanel({
           value={ride.cancellationReason ?? '—'}
         />
       </DetailSection>
+
+      <DispatchQueue ride={ride} />
+
+      {(ride.status === 'completed' || completionOutcome === 'ended_early') && (
+        <RideAuditTimeline rideId={ride.id} onAdminSelected={setAdminId} showRatings />
+      )}
+
+      <DetailSection title="Timeline">
+        <DetailItem label="Requested" value={formatDate(ride.requestedAt)} />
+        <DetailItem label="Scheduled" value={formatDate(ride.scheduledAt)} />
+        <DetailItem label="Accepted" value={formatDate(ride.acceptedAt)} />
+        <DetailItem
+          label="Driver Arrived"
+          value={formatDate(ride.driverArrivedAt)}
+        />
+        <DetailItem label="Pickup Time" value={formatDate(ride.pickupTime)} />
+        <DetailItem label="Dropoff Time" value={formatDate(ride.dropoffTime)} />
+        <DetailItem label="Cancelled At" value={formatDate(ride.cancelledAt)} />
+        <DetailItem label="Created" value={formatDate(ride.createdAt)} />
+        <DetailItem label="Updated" value={formatDate(ride.updatedAt)} />
+      </DetailSection>
+
+      <DetailSection title="Route">
+        {ride.routeSnapshotUrl ? (
+          <div className="sm:col-span-2 xl:col-span-4">
+            <RouteSnapshotImage
+              src={ride.routeSnapshotUrl}
+              openOnClick
+              className="aspect-square w-full object-cover"
+            />
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            No recorded route snapshot is available.
+          </p>
+        )}
+        <DetailItem label="Pickup Label" value={ride.pickupLabel || '—'} />
+        <DetailItem label="Pickup Address" value={ride.pickupAddress || '—'} />
+        <DetailItem
+          label="Pickup Coordinates"
+          value={formatCoordinates(ride.originLatitude, ride.originLongitude)}
+          mono
+        />
+        <DetailItem
+          label="Destination Label"
+          value={ride.destinationLabel || '—'}
+        />
+        <DetailItem
+          label="Destination Address"
+          value={ride.destinationAddress || '—'}
+        />
+        <DetailItem
+          label="Destination Coordinates"
+          value={formatCoordinates(
+            ride.destinationLatitude,
+            ride.destinationLongitude,
+          )}
+          mono
+        />
+        <ActualDropoffDetails
+          latitude={ride.actualDropoffLatitude}
+          longitude={ride.actualDropoffLongitude}
+        />
+        <DetailItem
+          label="Estimated Distance"
+          value={formatDistance(ride.estimatedDistanceMeters)}
+        />
+        <DetailItem
+          label="Actual Distance"
+          value={formatDistance(ride.actualDistanceMeters)}
+        />
+        <DetailItem
+          label="Estimated Duration"
+          value={formatDuration(ride.estimatedDurationSeconds)}
+        />
+        <DetailItem
+          label="Actual Duration"
+          value={formatDuration(ride.actualDurationSeconds)}
+        />
+        <DetailItem
+          label="Average Speed"
+          value={formatSpeed(rideAverageSpeedKmh)}
+          noteValue={formatSpeed(estimatedAverageSpeedKmh)}
+        />
+      </DetailSection>
       {modal}
     </div>
   );
@@ -603,7 +676,7 @@ function EstimateDetailsPanel({
 }) {
   const nearbyDrivers = estimate.nearbyDrivers ?? [];
   return (
-    <div className="space-y-5 p-4">
+    <div className="space-y-4 p-4">
       <DetailSection title="Estimate Intent">
         <DetailItem label="Estimate ID" value={estimate.id} mono />
         <DetailItem label="Rider ID" value={estimate.riderId ?? '—'} mono />
@@ -616,6 +689,7 @@ function EstimateDetailsPanel({
           value={formatRideType(estimate.source || 'legacy')}
         />
       </DetailSection>
+
       <DetailSection title="Route">
         <DetailItem label="Pickup Label" value={estimate.pickupLabel || '—'} />
         <DetailItem
@@ -655,7 +729,8 @@ function EstimateDetailsPanel({
           value={formatMoney(estimate.ecorideFastFare)}
         />
       </DetailSection>
-      <div className="space-y-3">
+
+      <div className="space-y-2">
         <div>
           <p className="text-xs font-semibold text-foreground">
             Nearby Drivers At Estimate Time
@@ -774,6 +849,9 @@ export default function RidesActivityPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(100);
   const [status, setStatus] = useState<RideStatusFilter>('all');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodFilter>('all');
+  const [city, setCity] = useState('');
+  const [cityAddress, setCityAddress] = useState<CityAddressFilter>('pickup');
   const [sort, setSort] = useState<StandardTableSort>({
     key: 'activity',
     direction: 'descending',
@@ -821,6 +899,9 @@ export default function RidesActivityPage() {
     }
   };
   const statusMenu = useDropdownMenu();
+  const paymentMenu = useDropdownMenu();
+  const cityMenu = useDropdownMenu();
+  const cityAddressMenu = useDropdownMenu();
 
   const { fromUtc, toUtc } = bounds;
   const availableStatusOptions = useMemo(
@@ -838,6 +919,9 @@ export default function RidesActivityPage() {
       page,
       pageSize,
       status: effectiveStatus,
+      paymentMethod,
+      city,
+      cityAddress,
       fromUtc,
       toUtc,
       scope,
@@ -850,6 +934,9 @@ export default function RidesActivityPage() {
           page,
           pageSize,
           status: effectiveStatus,
+          paymentMethod,
+          city: city || undefined,
+          cityAddress,
           fromUtc,
           toUtc,
           scope: isCorporateScope ? 'corporate' : 'normal',
@@ -1089,7 +1176,7 @@ export default function RidesActivityPage() {
 
       <DataCard>
         <DataCardHeader>
-          <div className="grid grid-cols-1 gap-2 lg:grid-cols-[180px_minmax(0,1fr)_auto] lg:items-end">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[180px_180px_180px_180px_minmax(0,1fr)_auto] lg:items-end">
             <SelectorMenu
               menuRef={statusMenu.menuRef}
               isOpen={statusMenu.isOpen}
@@ -1105,6 +1192,58 @@ export default function RidesActivityPage() {
                 setPage(1);
                 setExpandedActivityId(null);
                 statusMenu.closeMenu();
+              }}
+              wrapperClassName="w-full"
+            />
+
+            <SelectorMenu
+              menuRef={paymentMenu.menuRef}
+              isOpen={paymentMenu.isOpen}
+              ariaLabel="Filter by payment method"
+              selectedValue={paymentMethod}
+              selectedLabel={paymentMethodOptions.find(option => option.value === paymentMethod)?.label ?? 'All payment methods'}
+              options={paymentMethodOptions}
+              onToggle={paymentMenu.toggleMenu}
+              onSelect={value => {
+                setPaymentMethod(value as PaymentMethodFilter);
+                setPage(1);
+                setExpandedActivityId(null);
+                paymentMenu.closeMenu();
+              }}
+              wrapperClassName="w-full"
+            />
+            <SelectorMenu
+              menuRef={cityMenu.menuRef}
+              isOpen={cityMenu.isOpen}
+              ariaLabel="Filter by city"
+              selectedValue={city}
+              selectedLabel={city || 'All cities'}
+              options={cityOptions}
+              menuClassName="max-h-72 overflow-y-auto"
+              showDescriptions
+              onToggle={cityMenu.toggleMenu}
+              onSelect={value => {
+                setCity(value);
+                setPage(1);
+                setExpandedActivityId(null);
+                cityMenu.closeMenu();
+              }}
+              wrapperClassName="w-full"
+            />
+            <SelectorMenu
+              menuRef={cityAddressMenu.menuRef}
+              isOpen={cityAddressMenu.isOpen}
+              ariaLabel="City address to match"
+              selectedValue={cityAddress}
+              selectedLabel={cityAddressOptions.find(option => option.value === cityAddress)?.label ?? 'City in pickup'}
+              options={cityAddressOptions}
+              disabled={!city}
+              onToggle={cityAddressMenu.toggleMenu}
+              onSelect={value => {
+                setCityAddress(value as CityAddressFilter);
+                setPage(1);
+                setExpandedActivityId(null);
+                cityAddressMenu.closeMenu();
               }}
               wrapperClassName="w-full"
             />
@@ -1133,6 +1272,9 @@ export default function RidesActivityPage() {
               type="button"
               onClick={() => {
                 setStatus('all');
+                setPaymentMethod('all');
+                setCity('');
+                setCityAddress('pickup');
                 setSearchTerm('');
                 setPeriod({ preset: 'month', from: '', to: '' });
                 setPage(1);
@@ -1189,30 +1331,30 @@ export default function RidesActivityPage() {
                   <StandardHeadCell sortKey="status" className="w-[136px]">
                     Status
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="activity" className="w-[136px]">
+                  <StandardHeadCell sortKey="activity" className="w-[124px]">
                     Initiated At
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="accepted" className="w-[136px]">
+                  <StandardHeadCell sortKey="accepted" className="w-[124px]">
                     Accepted At
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="cancelled" className="w-[136px]">
+                  <StandardHeadCell sortKey="cancelled" className="w-[124px]">
                     Pickup At
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="cancelled" className="w-[136px]">
+                  <StandardHeadCell sortKey="cancelled" className="w-[124px]">
                     Finalised At
                   </StandardHeadCell>
                   <StandardHeadCell sortKey="ride_type" className="w-[102px]">
                     Ride Type
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="fare" className="w-[114px]">
-                    Fare
+                  <StandardHeadCell sortKey="fare" className="w-[136px]">
+                    Fare / Payment Method
                   </StandardHeadCell>
                   <StandardHeadCell sortKey="distance" className="w-[102px]">
-                    Distance
+                    Distance / ETA
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="eta" className="w-[90px]">
+                  {/* <StandardHeadCell sortKey="eta" className="w-[90px]">
                     ETA
-                  </StandardHeadCell>
+                  </StandardHeadCell> */}
                   <StandardHeadCell
                     sortable={false}
                     className="sticky-actions-head w-[102px] text-right"
@@ -1287,7 +1429,7 @@ export default function RidesActivityPage() {
                           <td className="px-4 py-2 text-foreground">
                             {formatDistance(estimate.estimatedDistanceMeters)}
                           </td>
-                          <td className="px-4 py-2 text-muted-foreground">—</td>
+                          {/* <td className="px-4 py-2 text-muted-foreground">—</td> */}
                           <td className="sticky-actions-cell px-4 py-2 text-right">
                             <RowActionsMenu
                               items={[
@@ -1435,19 +1577,28 @@ export default function RidesActivityPage() {
                         <td className="px-4 py-2 text-muted-foreground">
                           {formatRideType(ride.rideType)}
                         </td>
-                        <td className="px-4 py-2 font-semibold text-foreground">
-                          {formatMK(getRideFare(ride))}
+                        <td className="px-4 py-2 text-foreground">
+                          <p className="text-xs mb-1 font-semibold">
+                            {formatMK(getRideFare(ride))}
+                          </p>
+                          <p className={statusPill(ride.paymentStatus)}>
+                            {getPaymentTypeLabel(ride)}
+                          </p>
                         </td>
                         <td className="px-4 py-2 text-foreground">
-                          {ride.actualDistanceMeters == null
-                            ? formatDistance(ride.estimatedDistanceMeters)
-                            : formatDistance(ride.actualDistanceMeters)}
+                          <p className="text-xs font-semibold">                          
+                            {ride.actualDistanceMeters == null
+                              ? formatDistance(ride.estimatedDistanceMeters)
+                              : formatDistance(ride.actualDistanceMeters)}
+                          </p>
+                          <p className="text-xs">
+                            {ride.etaMinutes == null
+                              ? '—'
+                              : actualEtaMinutes}
+                          </p>
                         </td>
-                        <td className="px-4 py-2 text-muted-foreground">
-                          {ride.etaMinutes == null
-                            ? '—'
-                            : actualEtaMinutes}
-                        </td>
+                        {/* <td className="px-4 py-2 text-muted-foreground">
+                        </td> */}
                         <td className="sticky-actions-cell px-4 py-2 text-right">
                           <RowActionsMenu
                             items={[

@@ -2209,6 +2209,9 @@ export type AdminRideActivityResponse = {
 };
 
 export type GetRideActivityQuery = {
+  paymentMethod?: 'all' | 'cash' | 'cash_wallet' | 'wallet' | 'mobile_money' | 'corporate';
+  city?: string;
+  cityAddress?: 'pickup' | 'destination' | 'either';
   riderId?: string;
   search?: string;
   sortBy?: string;
@@ -2314,6 +2317,11 @@ export async function getRideActivity(
   params.set('scope', scope);
   if (query.toExclusive) params.set('toExclusive', 'true');
   if (query.riderId) params.set('riderId', query.riderId);
+  if (query.paymentMethod && query.paymentMethod !== 'all') params.set('paymentMethod', query.paymentMethod);
+  if (query.city?.trim()) {
+    params.set('city', query.city.trim());
+    params.set('cityAddress', query.cityAddress ?? 'pickup');
+  }
   if (status && status.trim().length > 0) {
     params.set('status', status.trim());
   }
@@ -2351,6 +2359,27 @@ export async function getRideActivity(
         : item,
     ),
   };
+}
+
+export type RidePaymentStatus = {
+  paymentId: string;
+  rideId: string;
+  status: string;
+  paymentType: string;
+  amount: number;
+  currency: string;
+  completedAt: string | null;
+};
+
+export async function getRidePaymentStatus(
+  paymentId: string,
+  signal?: AbortSignal,
+): Promise<RidePaymentStatus> {
+  const response = await api.get<RidePaymentStatus>(
+    `/payments/${encodeURIComponent(paymentId)}`,
+    { signal },
+  );
+  return response.data;
 }
 
 export async function createAdminRideTrackingLink(

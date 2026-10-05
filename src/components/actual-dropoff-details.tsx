@@ -55,14 +55,14 @@ export function ActualDropoffDetails({
         }
         mono
       />
-      {hasCoordinates && (
-        <div className="space-y-2 sm:col-span-2 xl:col-span-3">
+      {/* {hasCoordinates && (
+        <div className="space-y-1 sm:col-span-2 xl:col-span-4">
           <p className="text-xs text-muted-foreground">
             Last recorded point of the completed route. Label and address are
             resolved from this location.
           </p>
           {location.isError && (
-            <div className="space-y-2" role="alert">
+            <div className="space-y-1" role="alert">
               <p className="text-xs text-muted-foreground">
                 Drop-off label and address could not be loaded.
               </p>
@@ -78,7 +78,7 @@ export function ActualDropoffDetails({
             </div>
           )}
         </div>
-      )}
+      )} */}
     </>
   );
 }
