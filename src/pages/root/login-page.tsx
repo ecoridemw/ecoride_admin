@@ -1,3 +1,4 @@
+import { ADMIN_APP_VERSION } from '../../utils/app-release';
 import { InputControl } from '../../components/form-controls';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -356,7 +357,7 @@ export default function LoginPage() {
 
         <div className="relative z-10">
           <p className="text-red-100 text-sm">
-            © 2026 Ecoride - {portalName} Portal v1.0.0.0.
+            © 2026 Ecoride - {portalName} Portal v{ADMIN_APP_VERSION}.
             All rights reserved.
           </p>
         </div>

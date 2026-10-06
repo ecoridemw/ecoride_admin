@@ -1,0 +1,122 @@
+Ecoride Admin v1.0.0.43 Release Notes
+=====================================
+
+Release Date: October 6, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.43] - 2026-10-06
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [1.0.0.42.txt](1.0.0.42.txt); checked against [1.0.0.41.txt](1.0.0.41.txt). Reuse the release header, descriptive technical sections, linked inventory, compatibility and validation layout with valid Markdown.
+- **Previous documented release and comparison tag:** [1.0.0.42.txt](1.0.0.42.txt), tag `1.0.0.42` resolving to `d8dcf94367199e4f1be1b0a39093e0469423cde4`.
+- **Current source:** branch `main`, HEAD `6f66af8225b0b3c0dbbc833d5c9f3d482410fb89` through the captured working tree. One post-tag commit (`6f66af8225b0b3c0dbbc833d5c9f3d482410fb89`) contains catalogue/reversal/origin work; uncommitted upload configuration is included as well.
+- **Version mapping:** `ADMIN_APP_VERSION` is `1.0.0.43`; npm package version stays `1.0.0`.
+- **Scope capture:** `2026-10-06T12:40:08.520260+00:00`. This is a complete tag-to-working-tree inventory, not just changes authored during the last task. Preserve inherited/concurrent edits; recommendations and recorded tests are qualified by their implementation phase. Release notes exclude themselves, and all captured additions are text.
+
+| Scope | Paths | Raw text lines | Whitespace-normalized text lines |
+| --- | ---: | --- | --- |
+| Tracked baseline-relative changes | 14 | `+456/-168` | `+422/-134` |
+| New untracked files | 1 | `+28/-0` | Separately counted; outside Git diff |
+| Effective captured scope | 15 | `+484/-168` | `+450/-134` including unchanged new-file counts |
+
+New text files total `787` bytes; no binary additions are included. Auditable scope commands, run from this repository:
+
+```bash
+git diff 1.0.0.42 -- . ':(exclude).commits/**'
+git diff 1.0.0.42 --numstat -- . ':(exclude).commits/**'
+git diff -w 1.0.0.42 --numstat -- . ':(exclude).commits/**'
+git diff 1.0.0.42 --name-status -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+One API vehicle catalogue for registration and editing
+=====================================================
+
+- Add `useVehicleCatalog` with React Query key `['vehicleCatalogAssets']`, a `5`-minute stale window and one retry. Registration and `VehicleEditForm` subscribe when mounted, so makes/models/specifications are already local when a dropdown opens. Remove the independent `import.meta.glob` catalogue source from `car-makes-loader.ts`; helpers consume the shared API snapshot.
+- `getVehicleCatalogAssets` requests `/vehicle-catalog/assets` through the existing API client and validates schema version `1`, a `64`-character content hash, nonempty makes/models, aliases, supported vehicle types and integer capacity `1..50`. Only `404` falls back to the older admin catalogue endpoints, with at most `4` model workers and a derived SHA-256 version. Operational errors such as `503` retain the error/retry path.
+- Keep full and short model names/aliases compatible, preserve saved values in edit selectors, derive capacity/type from the selected model, and add `hatchback` to registration's allowed type list. A nonstandard saved capacity label now displays its actual number instead of misleadingly falling back to four passengers.
+- Add **Refresh car assets** to the existing registration page actions. `refreshVehicleCatalogAssets` invokes `POST /admin/vehicle-catalog/refresh`; success invalidates the shared catalogue query and reports make/model counts through `useAdminDialog`. Failure uses the existing safe API-error and dialog path. The browser neither lists R2 objects nor contains storage credentials.
+- Preserve the registration `SelectorMenu`/`useDropdownMenu` controls, `AdminSidePanel` edit shell, shared `DataSelector` and established `btn-secondary`/muted feedback styles. Disable makes/models until a snapshot exists and expose explicit retry feedback. The former local JSON files may remain in the repository, but these flows no longer use them as a separate runtime catalogue.
+
+Reverse rejected registrations without changing fee records
+==========================================================
+
+- Add `reverseDriverRejection(id)` for `POST /admin/drivers/{id}/rejection/reverse`. Show **Reverse rejection** for rejected drivers to administrators with the existing driver-approval privilege, both in reviewed registrations' `RowActionsMenu` and the driver detail flow. Confirm through `useAdminDialog`; approval remains a separate operation after reopening.
+- On success, invalidate driver list/pending/detail, stats and shell query keys; reviewed registrations switch back to the pending tab. Existing success/error feedback explains that registration fee, refund status and ledger owing are preserved.
+- The API authenticates/authorizes and locks the row, records historical rejection information, clears current rejection fields, resets pending/offline/KYC review state and queues existing registration notification intent. A repeat pending request is idempotent; unrelated states return conflict. UI visibility is not the security boundary.
+- No production Dixon or Magret record was reversed during this work. The new control can be used after deploying the matching API; it does not imply an automatic approval, refund, new registration fee or document re-upload.
+
+Registration origin and centralized release labels
+==================================================
+
+- Add nullable registration request IP/city/country/source fields to admin driver models and render them through `formatRegistrationOrigin` in reviewed registration cards/details and driver detail metadata. City is marked **approx.**; absent historical values display **Unknown city**/**Unknown IP**. Admin-origin registration is labelled explicitly.
+- Origin comes from the API request captured at registration, optionally enriched by its configured IP lookup. It is not a verified residential city and is not reconstructed from the old user IP hash. The admin portal displays authorized DTO data; it performs no geolocation lookup itself.
+- Add `ADMIN_APP_VERSION = '1.0.0.43'` in `src/utils/app-release.ts` and replace hardcoded login/forgot-password footer versions with that constant. `package.json` remains `1.0.0` because the four-part portal identity is not npm SemVer.
+
+Upload-size units in System Configurations
+=========================================
+
+- For `Uploads:ImageMaxSize`, replace the otherwise read-only **Data Type** field with the existing `DataSelector`, offering `kB`, `MB` and `GB`. Use the existing numeric `InputControl` with decimal steps; retain the current system-configuration panel, labels, staging/confirmation and audit flow. Other configuration types keep their current treatment.
+- Add `image-upload-config.ts` for the key, available units and client validation. Positive ordinary decimal quantities convert with powers of `1024`, must resolve to `1..2,147,483,647` bytes, and reject zero/negative/overflow/exponent/comma formats. Match the API's validated byte maximum; the driver receives the result through `GET /api/config/client`.
+- Default is value `2` with Data Type `MB`, seeded by API migration `193`. Equivalent values are `2048 kB` and `0.001953125 GB`. Selecting a different unit changes the meaning of the entered quantity; it does not automatically preserve its former byte value.
+- The API uses this maximum for profile, licence, COF and insurance processing; the new driver reads it for registration and vehicle/document/profile requests. Unit selection does not change endpoint/proxy request caps. The admin UI manages the configuration rather than processing driver's images itself.
+
+Inherited panel presentation changes
+====================================
+
+- Include the existing developer edits to the add-vehicle panel in `driver-detail-page.tsx`: `AdminSidePanel` width changes from `xl` to `lg`, remove outer horizontal margins, reuse `PageHeader` for title/subtitle/actions, replace inner card wrappers with border-separated full-width sections, and reuse `PANEL_BOTTOM_STYLE` for the actions footer. The data-entry controls remain existing shared components.
+- Include the concurrent system-configuration footer edit using the same `PANEL_BOTTOM_STYLE` shared class instead of hardcoded gray footer classes. These presentation edits are preserved and disclosed separately from catalogue/upload behavior. Their current layout was source-inspected; no fresh visual preview or build is claimed for them.
+
+Code Files Touched
+==================
+
+Counts exclude `.commits/**`. Tracked values compare the release tag to the current working tree, including any post-tag committed work. New-file counts are complete current text-file lines; their byte total is recorded above. A zero normalized diff denotes whitespace-only change under `git diff -w`; import changes can still have nonzero normalized counts.
+
+## Runtime features and shared asset
+
+| File | Status | Raw lines | Whitespace-normalized lines | Responsibility |
+| --- | --- | ---: | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+62/-0` | `+62/-0` | Shared snapshot/fallback/import and rejection-reversal API methods. |
+| [`src/components/vehicle-detail-dialog.tsx`](../src/components/vehicle-detail-dialog.tsx) | Modified | `+12/-5` | `+12/-5` | Mount-time catalogue hydration, retained values and local model specification lookup. |
+| [`src/hooks/use-vehicle-catalog.ts`](../src/hooks/use-vehicle-catalog.ts) | Added (tracked) | `+16/-0` | `+16/-0` | Shared five-minute React Query catalogue cache. |
+| [`src/pages/root/forgot-password-page.tsx`](../src/pages/root/forgot-password-page.tsx) | Modified | `+2/-1` | `+2/-1` | Centralized release footer label. |
+| [`src/pages/root/login-page.tsx`](../src/pages/root/login-page.tsx) | Modified | `+2/-1` | `+2/-1` | Centralized release footer label. |
+| [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) | Modified | `+36/-10` | `+29/-3` | Existing DataSelector unit choice and numeric validation for upload maximum. Includes concurrent shared footer alignment. |
+| [`src/pages/user-centre/driver-detail-page.tsx`](../src/pages/user-centre/driver-detail-page.tsx) | Modified | `+80/-46` | `+59/-25` | Authorized rejection reversal, query invalidation and registration-origin metadata. Includes inherited add-vehicle panel presentation changes. |
+| [`src/pages/user-centre/pending-drivers-page.tsx`](../src/pages/user-centre/pending-drivers-page.tsx) | Modified | `+39/-7` | `+36/-4` | Reviewed-row reversal, pending-tab refresh and registration-origin display. |
+| [`src/pages/user-centre/register-driver-page.tsx`](../src/pages/user-centre/register-driver-page.tsx) | Modified | `+29/-5` | `+29/-5` | Preloaded catalogue, manual audited R2 refresh and type/capacity lookup. |
+| [`src/types.ts`](../src/types.ts) | Modified | `+34/-0` | `+34/-0` | Catalogue/refresh DTOs and nullable driver-origin response fields. |
+| [`src/utils/car-makes-loader.ts`](../src/utils/car-makes-loader.ts) | Modified | `+72/-93` | `+69/-90` | API snapshot-based aliases/make/model/spec helpers replacing local glob parsing. |
+| [`src/utils/formatters.ts`](../src/utils/formatters.ts) | Modified | `+15/-0` | `+15/-0` | Approximate registration origin with explicit unknown historical values. |
+| [`src/utils/image-upload-config.ts`](../src/utils/image-upload-config.ts) | New (untracked) | `+28/-0` | Not in Git diff | Upload configuration key/unit choices and byte-range validation. |
+| [`src/utils/vehicle-catalog-validation.ts`](../src/utils/vehicle-catalog-validation.ts) | Added (tracked) | `+56/-0` | `+56/-0` | Runtime complete snapshot schema and specification validation. |
+
+## Configuration and metadata
+
+| File | Status | Raw lines | Whitespace-normalized lines | Responsibility |
+| --- | --- | ---: | ---: | --- |
+| [`src/utils/app-release.ts`](../src/utils/app-release.ts) | Added (tracked) | `+1/-0` | `+1/-0` | Central portal release identity 1.0.0.43. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy companion API `1.00.052-beta` with SQL migrations `190/191/192/193` as applicable to actual database history. Driver `1.0.43.95` (`1.0.43+95`) consumes the new complete catalogue and image maximum. Old driver/API combinations retain legacy route/absent-field compatibility; new administrative operations require the new API.
+- Upload JSON beneath an R2 folder such as `vehicle-catalog/`, then set `VehicleCatalog:R2Prefix = vehicle-catalog/`; bucket override `VehicleCatalog:R2Bucket` is optional. **Car assets R2 folder** is a catalogue entry, not a guaranteed persisted configuration row: migrations `191/192` do not seed it. If absent from saved configs, add it through the existing configuration catalogue/create flow and stage/confirm. **Refresh car assets** then imports all JSON below that folder, including subfolders, into the persisted API snapshot.
+- Optional `DriverRegistration:GeoLookupUrlTemplate` must be a configured HTTPS template containing `{ip}` to enrich future registration IPs with approximate city; blank leaves city unknown. Existing registrations are not backfilled.
+- Migration `193` seeds **Maximum image upload size** (`Uploads:ImageMaxSize`). Edit its value and **Data Type**, stage and confirm. Active valid database configuration is authoritative; inactive configuration uses the API's deployment/default fallback. Existing `5 MiB` profile, `10 MiB` licence/compliance and `20M` Nginx limits remain separate.
+- Use **Reverse rejection** after deployment to return a rejected registration to pending review, then approve separately if appropriate. These notes make no production record/configuration change, commit, tag, provider send or deployment.
+
+Validation Performed
+====================
+
+These are earlier implementation-stage results; documentation preparation did not rebuild the portal or rerun application checks. Current inherited/concurrent panel presentation edits are source-inspected only, and their present layout is not certified by those earlier builds.
+
+- **Passed, catalogue/recovery phase:** `npm run build` (`tsc && vite build`), including complete-catalogue fallback and both rejection-reversal entry points. Evidence: `/tmp/ecoride-catalogue-admin-final-build.log`. Existing bundle-size warnings remained.
+- **Passed, upload-size phase:** `npm run build`; evidence `/tmp/ecoride-image-upload-admin-build.log`. Existing Vite bundle-size warnings remained. The helper received `14` direct valid/invalid conversion checks (`5` valid, `9` invalid) using the available Node TypeScript support; these are direct checks, not a newly introduced component-test harness.
+- **Not run:** browser/device end-to-end reversal, real R2 refresh/config editing, migration execution or production deployment. The repository has no configured standalone test/typecheck script. No agent-run lint was performed, in accordance with repository instructions. Passing type/build checks do not establish visual or live-provider behavior.
+- **Documentation checks:** all linked paths and inventory counts verified against the previous tag through the current working tree, including the one committed post-tag change plus current uncommitted upload configuration. Markdown structure and scoped whitespace checked. No dependency installation, code formatting, build, test, commit or publication occurred for the notes. A visual Markdown preview was unavailable.

@@ -1,112 +1,91 @@
-// Vehicle catalog loader for local JSON files.
-// This provides offline-first vehicle makes/models from every file in car_makes.
-
-export interface VehicleSpec {
-  VehicleType: string;
-  Capacity: number;
-}
+// Pure adapters over the API snapshot. No independent local catalogue.
+import type {
+  VehicleCatalogAssets,
+  VehicleCatalogAssetMake,
+} from '../types';
 
 export interface VehicleMake {
   id: string;
   name: string;
 }
-
 export interface VehicleModel {
-  fullName: string; // Full name e.g., "Toyota Corolla Sedan"
-  displayName: string; // Just the model part e.g., "Corolla Sedan"
+  fullName: string;
+  displayName: string;
   vehicleType: string;
   capacity: number;
 }
-
-type VehicleModelData = Record<string, VehicleSpec>;
-
-// Map of make ID to model data
-const carMakeModules = import.meta.glob<VehicleModelData>(
-  '../car_makes/*.json',
-  {
-    eager: true,
-    import: 'default',
-  },
-);
-
-const makesData: Record<string, VehicleModelData> =
-  Object.fromEntries(
-    Object.entries(carMakeModules).map(([path, data]) => {
-      const fileName = path.split('/').pop() ?? '';
-      const makeName = fileName.replace(/\.json$/i, '');
-      return [makeName, data];
-    }),
+const normalize = (value: string) =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, '-');
+function findMake(
+  make: string,
+  assets?: VehicleCatalogAssets,
+): VehicleCatalogAssetMake | undefined {
+  const key = normalize(make);
+  return assets?.makes.find((m) =>
+    [m.id, m.name, ...m.aliases].some(
+      (alias) => normalize(alias) === key,
+    ),
   );
-
-/**
- * Get all available car makes
- */
-export function getCarMakes(): VehicleMake[] {
-  return Object.keys(makesData)
-    .sort()
-    .map((name) => ({
-      id: name,
-      name,
-    }));
 }
-
-/**
- * Get all models for a specific make
- * @param makeId The make ID (e.g., "Toyota")
- * @returns Array of models with their specs
- */
+export function getCarMakes(
+  assets?: VehicleCatalogAssets,
+): VehicleMake[] {
+  // Form values retain their historical display labels; stable IDs are API lookup keys.
+  return (
+    assets?.makes.map((m) => ({
+      id: m.name,
+      name: m.name,
+    })) ?? []
+  );
+}
 export function getModelsForMake(
-  makeId: string,
+  make: string,
+  assets?: VehicleCatalogAssets,
 ): VehicleModel[] {
-  const data = makesData[makeId];
-  if (!data) return [];
-
-  return Object.entries(data)
-    .map(([fullName, spec]) => {
-      // Extract just the model name by removing the make prefix
-      // e.g., "Toyota Corolla Sedan" -> "Corolla Sedan"
-      const makePrefix = `${makeId} `;
-      const displayName = fullName.startsWith(makePrefix)
-        ? fullName.slice(makePrefix.length)
-        : fullName;
-
-      return {
-        fullName,
-        displayName,
-        vehicleType: spec.VehicleType.toLowerCase(),
-        capacity: spec.Capacity,
-      };
-    })
-    .sort((a, b) =>
-      a.displayName.localeCompare(b.displayName),
-    );
-}
-
-/**
- * Find a model spec by make and model name
- */
-export function findModelSpec(
-  makeId: string,
-  modelInput: string,
-): { vehicleType: string; capacity: number } | null {
-  const models = getModelsForMake(makeId);
-  const inputLower = modelInput.trim().toLowerCase();
-  const fullNameLower =
-    `${makeId} ${modelInput}`.toLowerCase();
-
-  const match = models.find(
-    (m) =>
-      m.displayName.toLowerCase() === inputLower ||
-      m.fullName.toLowerCase() === inputLower ||
-      m.fullName.toLowerCase() === fullNameLower,
+  return (
+    findMake(make, assets)?.models.map((m) => ({
+      fullName: m.name,
+      displayName: m.displayName,
+      vehicleType: m.vehicleType,
+      capacity: m.capacity,
+    })) ?? []
   );
-
-  if (match) {
-    return {
-      vehicleType: match.vehicleType,
-      capacity: match.capacity,
-    };
+}
+export function findModelSpec(
+  make: string,
+  model: string,
+  assets?: VehicleCatalogAssets,
+): { vehicleType: string; capacity: number } | null {
+  const entry = findMake(make, assets);
+  if (!entry) return null;
+  let requested = model.trim();
+  for (const prefix of [
+    entry.name,
+    entry.id,
+    ...entry.aliases,
+  ].sort((a, b) => b.length - a.length)) {
+    if (
+      requested
+        .toLowerCase()
+        .startsWith(`${prefix.toLowerCase()} `)
+    ) {
+      requested = requested.slice(prefix.length + 1).trim();
+      break;
+    }
   }
-
-  return null;
+  const found = entry.models.find(
+    (m) =>
+      m.name.toLowerCase() === model.trim().toLowerCase() ||
+      m.displayName.toLowerCase() ===
+        requested.toLowerCase(),
+  );
+  return found
+    ? {
+        vehicleType: found.vehicleType,
+        capacity: found.capacity,
+      }
+    : null;
 }
