@@ -1,3 +1,4 @@
+import { ADMIN_APP_VERSION } from '../../utils/app-release';
 import { InputControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
 import type { SvgIconProps } from '@mui/material/SvgIcon';
@@ -315,7 +316,7 @@ export default function ForgotPasswordPage() {
 
         <div className="relative z-10">
           <p className="text-red-100 text-sm">
-            © 2026 Ecoride - Admin Portal v1.0.0.0. All
+            © 2026 Ecoride - Admin Portal v{ADMIN_APP_VERSION}. All
             rights reserved.
           </p>
         </div>

@@ -543,6 +543,10 @@ export interface Driver {
   restrictionReason?: string;
   accessRestriction?: DriverAccessRestriction | null;
   corporatePreferences?: DriverCorporatePreference[];
+  registrationRequestIp?: string | null;
+  registrationCity?: string | null;
+  registrationCountryCode?: string | null;
+  registrationSource?: string | null;
 }
 
 export type AdminMapCity =
@@ -733,6 +737,10 @@ export interface DriverSummary {
   isAccessRestricted?: boolean;
   restrictionReason?: string;
   accessRestriction?: DriverAccessRestriction | null;
+  registrationRequestIp?: string | null;
+  registrationCity?: string | null;
+  registrationCountryCode?: string | null;
+  registrationSource?: string | null;
 }
 
 export interface Vehicle {
@@ -3254,4 +3262,30 @@ export interface AdminReferralQuery {
   pageSize: number;
   sortBy: string;
   sortOrder: 'asc' | 'desc';
+}
+
+
+export interface VehicleCatalogAssetModel {
+  name: string;
+  displayName: string;
+  vehicleType: VehicleRequest['vehicleType'];
+  capacity: number;
+  bodyStyle?: string | null;
+}
+export interface VehicleCatalogAssetMake {
+  id: string;
+  name: string;
+  aliases: string[];
+  models: VehicleCatalogAssetModel[];
+}
+export interface VehicleCatalogAssets {
+  schemaVersion: 1;
+  version: string;
+  makes: VehicleCatalogAssetMake[];
+}
+export interface VehicleCatalogRefresh {
+  version: string;
+  makeCount: number;
+  modelCount: number;
+  changed: boolean;
 }

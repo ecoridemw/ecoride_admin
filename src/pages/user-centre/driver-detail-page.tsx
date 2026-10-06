@@ -1,3 +1,5 @@
+import { useVehicleCatalog } from '../../hooks/use-vehicle-catalog';
+import { formatRegistrationOrigin } from '../../utils/formatters';
 import { DriverActivityDrawer } from '../../components/driver-activity-drawer';
 import { SuspendDriverDialog } from '../../components/suspend-driver-dialog';
 import type {
@@ -54,6 +56,7 @@ import {
   deactivateVehicle,
   activateVehicle,
   approveDriver,
+  reverseDriverRejection,
   rejectDriver,
   approveDocument,
   getDriverAppVersionPolicy,
@@ -486,6 +489,20 @@ export default function DriverDetailPage() {
     onError: (err: Error) => setError(err.message),
   });
 
+  const reverseRejectionMutation = useMutation({
+    mutationFn: () => reverseDriverRejection(id!),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['driver', id] });
+      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
+      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
+      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
+      setError('');
+      setToastMsg('Driver is pending review again. Registration fee and ledger records were preserved.');
+    },
+    onError: (error: Error) => setError(error.message),
+  });
+
   const rejectMutation = useMutation({
     mutationFn: (reason: string) =>
       rejectDriver(id!, reason, rejectionCorrectionCode),
@@ -913,6 +930,17 @@ export default function DriverDetailPage() {
                 Edit
               </button>
             )}
+
+          {driver.approvalStatus === 'rejected' && (isSuperAdmin || user?.approvalPrivileges?.canApproveDriverRequests) && (
+            <button className="btn-secondary" disabled={reverseRejectionMutation.isPending}
+              onClick={async () => {
+                if (await dialog.confirm(`Return ${driver.fullName} to pending review? Their fee, refund status and ledger owing will be preserved. Approval remains a separate action.`)) {
+                  reverseRejectionMutation.mutate();
+                }
+              }}>
+              Reverse rejection
+            </button>
+          )}
 
           {/* Approval actions for pending drivers */}
           {driver.approvalStatus === 'pending_approval' && (
@@ -2056,6 +2084,10 @@ export default function DriverDetailPage() {
               <dd className="text-xs font-mono font-medium text-foreground">
                 {formatDate(driver.createdAt)}
               </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Registration origin</dt>
+              <dd className="text-xs break-all text-foreground">{formatRegistrationOrigin(driver)}</dd>
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">
@@ -3297,11 +3329,12 @@ function AddVehicleModal({
     staleTime: 1000 * 60 * 60,
   });
 
-  const carMakes = useMemo(() => getCarMakes(), []);
+  const catalogue = useVehicleCatalog();
+  const carMakes = useMemo(() => getCarMakes(catalogue.data), [catalogue.data]);
   const carModels = useMemo(() => {
     if (!selectedMake) return [];
-    return getModelsForMake(selectedMake);
-  }, [selectedMake]);
+    return getModelsForMake(selectedMake, catalogue.data);
+  }, [selectedMake, catalogue.data]);
 
   const makeOptions = carMakes.map((make) => ({
     value: make.id,
@@ -3348,7 +3381,7 @@ function AddVehicleModal({
   const capacityLabel =
     PASSENGER_CAPACITY_OPTIONS.find(
       (option) => option.value === String(form.capacity),
-    )?.label ?? '4 passengers';
+    )?.label ?? `${form.capacity ?? 4} passengers`;
   const insuranceProviderLabel =
     insuranceProviderOptions.find(
       (option) =>
@@ -3493,12 +3526,14 @@ function AddVehicleModal({
         const spec = findModelSpec(
           selectedMake,
           modelValue,
+          catalogue.data,
         );
         if (spec) {
           const allowedVehicleTypes: Array<
             VehicleRequest['vehicleType']
           > = [
             'compact',
+            'hatchback',
             'sedan',
             'suv',
             'van',
@@ -3673,39 +3708,33 @@ function AddVehicleModal({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h3
-              id={panelTitleId + '-3'}
-              className="text-sm font-semibold text-foreground"
-            >
-              Add Vehicle
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Capture vehicle information and optionally
-              upload compliance documents now.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {draftStatus ? (
-              <span className="text-xs text-muted-foreground">
-                {draftStatus}
-              </span>
-            ) : null}
-            <button
-              type="button"
-              onClick={persistDraftNow}
-              className="btn-secondary text-xs"
-            >
-              Save draft
-            </button>
-            <button
-              type="button"
-              onClick={clearDraft}
-              className="btn-secondary text-xs"
-            >
-              Clear draft
-            </button>
-          </div>
+          <PageHeader
+            title="Add Vehicle"
+            subtitle="Capture vehicle information and optionally upload compliance documents now."
+            right={
+              <div className="flex flex-wrap items-center gap-2">
+                {draftStatus ? (
+                  <span className="text-xs text-muted-foreground">
+                    {draftStatus}
+                  </span>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={persistDraftNow}
+                  className="btn-secondary text-xs"
+                >
+                  Save draft
+                </button>
+                <button
+                  type="button"
+                  onClick={clearDraft}
+                  className="btn-secondary text-xs"
+                >
+                  Clear draft
+                </button>
+              </div>
+            }
+          />
         </div>
 
         {error ? (
@@ -3734,6 +3763,7 @@ function AddVehicleModal({
                   menuRef={makeMenu.menuRef}
                   isOpen={makeMenu.isOpen}
                   selectedLabel={selectedMakeLabel}
+                  disabled={!catalogue.data}
                   options={makeOptions}
                   onToggle={makeMenu.toggleMenu}
                   onSelect={(value) => {
@@ -3742,6 +3772,9 @@ function AddVehicleModal({
                   }}
                   wrapperClassName="w-full"
                 />
+                {!catalogue.data && <p className="mt-1 text-xs text-muted-foreground">{catalogue.isPending ? 'Loading car assets…' : 'Car assets could not be loaded.'}</p>}
+                {catalogue.isError && <button type="button" className="btn-secondary text-xs mt-1" onClick={() => void catalogue.refetch()}>Retry car assets</button>}
+
               </div>
 
               <div>
@@ -3759,7 +3792,7 @@ function AddVehicleModal({
                     modelMenu.closeMenu();
                   }}
                   wrapperClassName="w-full"
-                  disabled={!selectedMake}
+                  disabled={!catalogue.data || !selectedMake}
                 />
                 {!selectedMake ? (
                   <p className="mt-1 text-xs text-muted-foreground">

@@ -1,3 +1,4 @@
+import { useVehicleCatalog, vehicleCatalogQueryKey } from '../../hooks/use-vehicle-catalog';
 import { PhoneInputControl } from '@/components/phone-input-control';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useId } from 'react';
@@ -19,9 +20,11 @@ import {
 import {
   useMutation,
   useQuery,
+  useQueryClient,
 } from '@tanstack/react-query';
 import {
   registerDriver,
+  refreshVehicleCatalogAssets,
   uploadDriverLicense,
   getInsuranceCompanies,
   uploadVehicleComplianceDocument,
@@ -259,6 +262,16 @@ function removeDriverRegistrationDraft(): void {
 export default function RegisterDriverPage() {
   const panelTitleId = useId();
   const dialog = useAdminDialog();
+  const queryClient = useQueryClient();
+  const refreshAssets = useMutation({
+    mutationFn: refreshVehicleCatalogAssets,
+    onSuccess: async (result) => {
+      await queryClient.invalidateQueries({ queryKey: vehicleCatalogQueryKey });
+      await dialog.alert(`Car assets ${result.changed ? 'refreshed' : 'are up to date'}: ${result.makeCount} makes and ${result.modelCount} models.`);
+    },
+    onError: (error: Error) => { void dialog.alert(error.message); },
+  });
+
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isModal = searchParams.get('modal') === '1';
@@ -394,13 +407,14 @@ export default function RegisterDriverPage() {
   });
 
   // Get car makes from local JSON files
-  const carMakes = useMemo(() => getCarMakes(), []);
+  const catalogue = useVehicleCatalog();
+  const carMakes = useMemo(() => getCarMakes(catalogue.data), [catalogue.data]);
 
   // Get models for selected make
   const carModels = useMemo(() => {
     if (!selectedMake) return [];
-    return getModelsForMake(selectedMake);
-  }, [selectedMake]);
+    return getModelsForMake(selectedMake, catalogue.data);
+  }, [selectedMake, catalogue.data]);
 
   const [formData, setFormData] =
     useState<RegisterDriverRequest>(
@@ -462,7 +476,7 @@ export default function RegisterDriverPage() {
       (option) =>
         option.value ===
         String(formData.vehicle?.capacity || 4),
-    )?.label ?? '4 passengers';
+    )?.label ?? `${formData.vehicle?.capacity ?? 4} passengers`;
   const selectedInsuranceProviderLabel =
     insuranceProviderOptions.find(
       (option) =>
@@ -1096,12 +1110,14 @@ export default function RegisterDriverPage() {
         const spec = findModelSpec(
           selectedMake,
           modelValue,
+          catalogue.data,
         );
         if (spec) {
           const allowedVehicleTypes: Array<
             VehicleRequest['vehicleType']
           > = [
             'compact',
+            'hatchback',
             'sedan',
             'suv',
             'van',
@@ -1149,6 +1165,10 @@ export default function RegisterDriverPage() {
               {draftStatus}
             </span>
           )}
+          <button type="button" onClick={() => refreshAssets.mutate()}
+            disabled={refreshAssets.isPending} className="btn-secondary text-xs py-1.5 px-3">
+            {refreshAssets.isPending ? 'Refreshing car assets…' : 'Refresh car assets'}
+          </button>
           <button
             type="button"
             onClick={persistDraftNow}
@@ -1976,6 +1996,7 @@ export default function RegisterDriverPage() {
                   menuRef={makeMenu.menuRef}
                   isOpen={makeMenu.isOpen}
                   selectedLabel={selectedMakeLabel}
+                  disabled={!catalogue.data}
                   options={makeOptions}
                   onToggle={makeMenu.toggleMenu}
                   onSelect={(value) => {
@@ -1984,6 +2005,9 @@ export default function RegisterDriverPage() {
                   }}
                   wrapperClassName="w-full"
                 />
+                {!catalogue.data && <p className="mt-1 text-xs text-muted-foreground">{catalogue.isPending ? 'Loading car assets…' : 'Car assets could not be loaded.'}</p>}
+                {catalogue.isError && <button type="button" className="btn-secondary text-xs mt-1" onClick={() => void catalogue.refetch()}>Retry car assets</button>}
+
               </div>
 
               {/* Model Dropdown */}
@@ -2005,7 +2029,7 @@ export default function RegisterDriverPage() {
                     modelMenu.closeMenu();
                   }}
                   wrapperClassName="w-full"
-                  disabled={!selectedMake}
+                  disabled={!catalogue.data || !selectedMake}
                 />
                 {!selectedMake && (
                   <p className={TIP_CLASS}>

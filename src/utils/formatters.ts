@@ -228,3 +228,18 @@ export function formatYesNo(
   if (value === null || value === undefined) return '—';
   return value ? 'Yes' : 'No';
 }
+
+/** Original request origin. IP city is approximate; historical missing data stays unknown. */
+export function formatRegistrationOrigin(driver: {
+  registrationCity?: string | null;
+  registrationCountryCode?: string | null;
+  registrationRequestIp?: string | null;
+  registrationSource?: string | null;
+}): string {
+  const place = driver.registrationCity
+    ? `${driver.registrationCity} (approx.)${driver.registrationCountryCode ? `, ${driver.registrationCountryCode}` : ''}`
+    : 'Unknown city';
+  const ip = driver.registrationRequestIp ?? 'Unknown IP';
+  const source = driver.registrationSource === 'admin_portal' ? ' · admin registration' : '';
+  return `${place} · ${ip}${source}`;
+}

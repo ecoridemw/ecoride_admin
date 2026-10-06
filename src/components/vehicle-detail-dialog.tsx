@@ -1,3 +1,4 @@
+import { useVehicleCatalog } from '../hooks/use-vehicle-catalog';
 import { AdminSidePanel } from './admin-side-panel';
 import { useRef, useState, type FormEvent } from 'react';
 import {
@@ -652,13 +653,14 @@ function VehicleEditForm({
   const [form, setForm] = useState(() =>
     vehicleEditRequest(vehicle),
   );
-  const makes = getCarMakes().map((make) => ({
+  const catalogue = useVehicleCatalog();
+  const makes = getCarMakes(catalogue.data).map((make) => ({
     value: make.name,
     label: make.name,
   }));
   if (!makes.some((make) => make.value === form.make))
     makes.unshift({ value: form.make, label: form.make });
-  const models = getModelsForMake(form.make).map(
+  const models = getModelsForMake(form.make, catalogue.data).map(
     (model) => ({
       value: model.displayName,
       label: model.displayName,
@@ -699,7 +701,7 @@ function VehicleEditForm({
   const plateColors: VehicleRequest['licensePlateColor'][] =
     ['blackyellow', 'blackwhite', 'redwhite', 'bluewhite'];
   const selectModel = (model: string) => {
-    const spec = findModelSpec(form.make, model);
+    const spec = findModelSpec(form.make, model, catalogue.data);
     const vehicleType = vehicleTypes.find(
       (type) => type === spec?.vehicleType,
     );
@@ -715,6 +717,7 @@ function VehicleEditForm({
     value: string,
     options: Array<{ value: string; label: string }>,
     onChange: (value: string) => void,
+    unavailable = false,
   ) => (
     <div>
       <span className={labelClassName}>{label}</span>
@@ -723,7 +726,7 @@ function VehicleEditForm({
         value={value}
         options={options}
         onChange={onChange}
-        disabled={busy}
+        disabled={busy || unavailable}
       />
     </div>
   );
@@ -750,14 +753,18 @@ function VehicleEditForm({
         <legend className="px-1 text-xs font-semibold text-foreground">
           Vehicle information
         </legend>
+        {!catalogue.data && <p className="text-xs text-muted-foreground">{catalogue.isPending ? 'Loading car assets…' : 'Car assets could not be loaded.'}</p>}
+        {catalogue.isError && <button type="button" className="btn-secondary text-xs" onClick={() => void catalogue.refetch()}>Retry car assets</button>}
+
         {selector('Make', form.make, makes, (make) =>
           setForm((current) => ({
             ...current,
             make,
             model: '',
           })),
+          !catalogue.data,
         )}
-        {selector('Model', form.model, models, selectModel)}
+        {selector('Model', form.model, models, selectModel, !catalogue.data)}
         <label>
           <span className={labelClassName}>Year</span>
           <InputControl
