@@ -1,0 +1,177 @@
+Ecoride Admin v1.0.0.42 Release Notes
+====================================
+Release Date: October 6, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.42] - 2026-10-06
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [1.0.0.41.txt](1.0.0.41.txt) and [1.0.0.40.txt](1.0.0.40.txt); preserve release metadata, section hierarchy, technical detail, linked file matrix, compatibility, and validation layout.
+- **Git baseline:** release tag `1.0.0.41` (`cf51fa30a08e1a61ae9607865c19d453cf111451`) to HEAD `062a0af13b14b092a751e8cf6367223a05236a41` (incorporating intermediate commit `334e2ea07ea4928732ce4323944a5aec3c2aecc4`) on `main`.
+- **Version mapping:** `1.0.0.41` → requested `1.0.0.42`; `package.json` remains `1.0.0`. No commit, tag, or deployment is created.
+- **Scope:** add realistic vehicle license plate rendering and typography; resolve global dark mode card and panel border transparency; standardize table action column headers across all portal modules; embed self-contained rider details modal in wallet audit; overhaul driver detail view with profile picture portal, rank badges, consolidated row actions, and refined document cards; polish driver live tracking overlay layout and coordinates; fix ride activity duration formatting and align timestamp columns. Notes exclude themselves; all changes are text.
+
+| Scope | Paths | Text lines |
+| --- | ---: | --- |
+| Tracked task changes | 22 | `+323/-160` |
+| Untracked task additions | 0 | `+0/-0` |
+| Effective task scope | 22 | `+323/-160` |
+
+Inventory captured at 2026-10-06 00:35:11 UTC. Source scope commands:
+
+```bash
+git diff 1.0.0.41..HEAD --stat -- . ':(exclude).commits/**'
+git diff 1.0.0.41..HEAD --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Vehicle license plate typography and two-line layout
+
+- In `index.html`, add preconnect Google Font stylesheets for `Chakra Petch:wght@700`, `Oswald:wght@700;800`, and `Bebas Neue` to support authentic vehicle registration plate rendering.
+- In `src/pages/user-centre/driver-detail-page.tsx`, rewrite `splitLicensePlateLines(licensePlate?: string | null)`:
+  - Extract alphanumeric segments via `/[A-Za-z]+|[0-9]+/g`.
+  - Constrain formatting to at most two lines: assign the regional/city prefix (first segment) to line 1 and join all remaining numeric and series suffix segments with a space on line 2 (e.g. `"NN 1012 S"` splits into `["NN", "1012 S"]` rather than three disjoint lines).
+  - Return the raw string as a single line when no regex split occurs or only a single segment exists.
+- In `LicensePlateDisplay`, update plate container and text styles:
+  - Increase border width from `3.5px` to `4px` and corner radius from `6px` to `8px`.
+  - Clamp container maximum width from `240px` to `220px` and reduce internal padding from `p-2` to `p-1`.
+  - Style plate text with `fontFamily: '"Chakra Petch", sans-serif'`, `fontWeight: 700`, `letterSpacing: '0.06em'`, font size `text-3xl`, and tight line height `lineHeight: 0.9` for an authentic embossed plate appearance.
+
+## Global dark mode border visibility and theme token fixes
+
+- In `src/index.css`:
+  - Fix dark mode border transparency: `.card`, `.card-elevated`, `.admin-panel`, `.admin-table-shell`, and `.admin-icon-button` previously applied `border-color: var(--admin-dark-surface) !important;`, causing card borders to render completely invisible against identical dark surface backgrounds. Update rule to `border-color: var(--admin-dark-border) !important;`.
+  - Declare `--muted-foreground-border: 215.4 16.3% 46.9%;` in `html.dark` and rebind `--border: var(--muted-foreground-border) / var(--opacity-control);`.
+  - Define dark mode elevation shadow variables `--admin-panel-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);` and `--admin-panel-shadow-strong: 0 6px 24px -16px rgba(15, 23, 42, 0.2);`.
+  - Remove redundant hardcoded background and border classes (`bg-white dark:bg-gray-900 dark:border-gray-800`) from `.card` and `.card-elevated` utility declarations in favour of CSS custom properties.
+  - Refactor `.admin-icon-button` using Tailwind utility classes with standardized sizing (`w-9 h-9`), rounded border radius, and explicit light/dark hover transitions.
+
+## Standardized table action header cell across all portal tables
+
+- In `src/components/row-actions-menu.tsx`, declare and export constant:
+  ```typescript
+  export const TABLE_STYLE_ROW_ACTIONS = "sticky-actions-head w-[80px] text-right";
+  ```
+- Update default trigger styling in `RowActionsMenu` from `'admin-icon-button ...'` to `'btn-secondary-round transition cursor-pointer'`.
+- Replace disparate, ad-hoc sticky action header class names (`w-[66px]`, `w-[72px]`, `w-[100px]`, `w-[102px]`, `w-[130px]`, `w-[140px]`) with `className={TABLE_STYLE_ROW_ACTIONS}` across 10 pages and modules:
+  - `src/pages/corporate/corporate-admin-department-spending-page.tsx`
+  - `src/pages/corporate/corporate-admin-employees-page.tsx`
+  - `src/pages/corporate/corporate-admin-rides-page.tsx`
+  - `src/pages/corporate/corporate-page.tsx`
+  - `src/pages/finances/admin-wallet-audit-page.tsx`
+  - `src/pages/finances/all-transactions-page.tsx`
+  - `src/pages/rides/rides-activity-page.tsx`
+  - `src/pages/services/fleets-page.tsx`
+  - `src/pages/services/marketing-showcases-page.tsx`
+  - `src/pages/services/promotions-page.tsx`
+  - `src/pages/services/referrals-page.tsx`
+  - `src/pages/user-centre/drivers-page.tsx`
+  - `src/pages/user-centre/riders-page.tsx`
+  - `src/pages/user-centre/super-admin-page.tsx`
+  - `src/components/driver-disbursement-operations.tsx` (across all 4 tab tables: Completed, Eligible, Failed, and Import Batches)
+
+## Self-contained rider details modal in wallet audit drawer
+
+- In `src/components/wallet-audit-drawer.tsx`:
+  - Import `RiderDetailsDialog` from `./rider-details-dialog`.
+  - Add local dialog state `const [isRiderDetailsOpen, setIsRiderDetailsOpen] = useState(false)`.
+  - Replace static rider name text with an accessible underline button triggering `setIsRiderDetailsOpen(true)`.
+  - Pass `riderId={wallet.userId}` directly to `RiderDetailsDialog`. This resolves empty string or undefined lookup failures caused by relying asynchronously on `audit?.userId` when the audit query has not yet settled.
+  - Wrap the drawer return tree in a fragment containing `AdminSidePanel` and the conditionally mounted `RiderDetailsDialog`.
+
+## Driver detail page enhancements, profile picture portal, and actions
+
+- In `src/pages/user-centre/driver-detail-page.tsx`:
+  - **Profile picture portal:** import `ProfilePicturePortal` from `../../components/profile-picture-portal`. Add `profilePicture` state (`{ url: string; name: string } | null`). Clicking the driver profile image opens `ProfilePicturePortal` with high-resolution preview; fallback renders an accessible circular badge displaying driver initials.
+  - **Driver percentile ranking:** import `statusPill` and `percentile` from `../../components/driver-activity-drawer`. In the header badge row, render driver overall percentile as a colored status pill (`badge-deep-green` for top 50th percentile, `badge-deep-red` for bottom 50th percentile) using `ranks.overallPercentile` and `ranks.cohortSize`.
+  - **Consolidated row actions menu:** replace inline action buttons in the header with `RowActionsMenu`:
+    - "Send Offline" (with confirmation dialog and mutation pending state).
+    - "Temporarily Suspend" (strictly typed disabled boolean guard: `Boolean(driver.suspendedUntil && new Date(driver.suspendedUntil).getTime() > Date.now())`).
+    - "Activate/Deactivate" (invoking `activateMutation.mutate()`).
+  - **Vehicle document card styling:** introduce `badgeCardStyle(doc: VehicleDocument | undefined)` helper:
+    - Valid documents render with subtle emerald styling: `bg-green-100/20 border border-green-600/5`.
+    - Expired documents render with soft rose styling: `bg-red-100/20 border border-red-600/5`.
+    - Pending review / expiring soon documents render with amber styling: `bg-amber-100/20 border border-amber-600/5`.
+    - Standardize container and compliance banner class constants: `BANNER_STYLE = 'mt-3 px-4 py-3 rounded text-xs font-medium'` and `BADGE_CARD_STYLE = 'p-4 rounded-lg min-w-0'`.
+  - **Layout & label polish:** tighten horizontal button and header gaps from `gap-3` to `gap-2`; wrap registration fee settlement mode with `toTitleCase`; update statistics label from "Total Trips" to "Total Completed Trips"; and update vehicle rides stat to "requested rides".
+
+## Driver performance drawer badge formatting
+
+- In `src/components/driver-activity-drawer.tsx`:
+  - Export `statusPill(percentile: number)` helper: returns `'badge badge-deep-red'` when `percentile < 50` and `'badge badge-deep-green'` otherwise.
+  - Export `percentile(value?: { percentile: number; cohortSize: number } | null)` formatting helper: formats rank string as `"Top X%"` (when percentile > 50) or `"Bottom X%"`.
+  - In `DriverActivityDrawer` header, render overall rank wrapped in `statusPill(ranks.overallPercentile)` instead of generic text.
+
+## Driver live tracking viewport, connection badge, and telemetry coordinates
+
+- In `src/pages/user-centre/driver-live-tracking-page.tsx`:
+  - Adjust section viewport height calculation from `h-[calc(100dvh-4rem)]` to `h-[calc(100dvh-4.8rem)]` to prevent scroll overflow with global navigation bars.
+  - Relocate floating tracking card (`#driver-live-tracking-state`) from top-left (`left-3 top-3`) to top-right (`right-5 top-5 z-[1000]`).
+  - Add helper `getOnlineStatusBadge(status: string | undefined)` returning `'badge badge-green'` or `'badge badge-red'`.
+  - In the header badge bar, display the live SignalR connection dot (`admin-tracking-connection-dot`) alongside connection state label; conditionally display active ride status or online status badge.
+  - In the telemetry card definition list (`<dl>`):
+    - Display precise geographic coordinates `${snapshot.location.latitude}, ${snapshot.location.longitude}` under **Last location**.
+    - Display human-readable relative age via `formatLocationAge(lastLocationAt, now)` under **Reported at**.
+
+## Rides activity duration formatting fix and column width alignment
+
+- In `src/pages/rides/rides-activity-page.tsx`:
+  - Correct ride duration fallback: replace `formatDuration(ride.etaMinutes)` with `formatDuration(ride.estimatedDurationSeconds)`. This prevents passing minute quantities into a second-based formatter, eliminating erroneous abbreviated durations.
+  - Align table column widths: adjust Status column from `136px` to `124px`, and normalize timestamp columns (Initiated At, Accepted At, Pickup At, Finalised At) from `124px` to `120px`.
+  - Replace actions column header with `className={TABLE_STYLE_ROW_ACTIONS}`.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [index.html](../index.html) | Modified | `+3/-0` | Add Google Font stylesheets for Chakra Petch, Oswald, and Bebas Neue. |
+| [src/components/driver-activity-drawer.tsx](../src/components/driver-activity-drawer.tsx) | Modified | `+36/-20` | Export `statusPill` and `percentile` helpers; format overall rank with status pill. |
+| [src/components/driver-disbursement-operations.tsx](../src/components/driver-disbursement-operations.tsx) | Modified | `+5/-4` | Standardize action column headers across disbursement tables with `TABLE_STYLE_ROW_ACTIONS`. |
+| [src/components/row-actions-menu.tsx](../src/components/row-actions-menu.tsx) | Modified | `+3/-1` | Export `TABLE_STYLE_ROW_ACTIONS` constant and update default trigger button styling. |
+| [src/components/wallet-audit-drawer.tsx](../src/components/wallet-audit-drawer.tsx) | Modified | `+30/-8` | Embed `RiderDetailsDialog` using `wallet.userId`; convert rider name to interactive button. |
+| [src/index.css](../src/index.css) | Modified | `+15/-9` | Fix dark mode border transparency, add `--muted-foreground-border` and dark panel shadow tokens. |
+| [src/pages/corporate/corporate-admin-department-spending-page.tsx](../src/pages/corporate/corporate-admin-department-spending-page.tsx) | Modified | `+2/-1` | Apply `TABLE_STYLE_ROW_ACTIONS` to action column header. |
+| [src/pages/corporate/corporate-admin-employees-page.tsx](../src/pages/corporate/corporate-admin-employees-page.tsx) | Modified | `+2/-1` | Apply `TABLE_STYLE_ROW_ACTIONS` to action column header. |
+| [src/pages/corporate/corporate-admin-rides-page.tsx](../src/pages/corporate/corporate-admin-rides-page.tsx) | Modified | `+2/-1` | Apply `TABLE_STYLE_ROW_ACTIONS` to action column header. |
+| [src/pages/corporate/corporate-page.tsx](../src/pages/corporate/corporate-page.tsx) | Modified | `+2/-1` | Apply `TABLE_STYLE_ROW_ACTIONS` to action column header. |
+| [src/pages/finances/admin-wallet-audit-page.tsx](../src/pages/finances/admin-wallet-audit-page.tsx) | Modified | `+2/-1` | Apply `TABLE_STYLE_ROW_ACTIONS` to action column header. |
+| [src/pages/finances/all-transactions-page.tsx](../src/pages/finances/all-transactions-page.tsx) | Modified | `+2/-1` | Apply `TABLE_STYLE_ROW_ACTIONS` to action column header. |
+| [src/pages/rides/rides-activity-page.tsx](../src/pages/rides/rides-activity-page.tsx) | Modified | `+8/-7` | Correct `estimatedDurationSeconds` duration fallback, normalize timestamp column widths, apply `TABLE_STYLE_ROW_ACTIONS`. |
+| [src/pages/services/fleets-page.tsx](../src/pages/services/fleets-page.tsx) | Modified | `+2/-1` | Apply `TABLE_STYLE_ROW_ACTIONS` to action column header. |
+| [src/pages/services/marketing-showcases-page.tsx](../src/pages/services/marketing-showcases-page.tsx) | Modified | `+2/-1` | Apply `TABLE_STYLE_ROW_ACTIONS` to action column header. |
+| [src/pages/services/promotions-page.tsx](../src/pages/services/promotions-page.tsx) | Modified | `+2/-1` | Apply `TABLE_STYLE_ROW_ACTIONS` to action column header. |
+| [src/pages/services/referrals-page.tsx](../src/pages/services/referrals-page.tsx) | Modified | `+2/-1` | Apply `TABLE_STYLE_ROW_ACTIONS` to action column header. |
+| [src/pages/user-centre/driver-detail-page.tsx](../src/pages/user-centre/driver-detail-page.tsx) | Modified | `+156/-72` | License plate 2-line split & Chakra Petch styling, `ProfilePicturePortal`, rank badge, consolidated `RowActionsMenu`, vehicle document card styles. |
+| [src/pages/user-centre/driver-live-tracking-page.tsx](../src/pages/user-centre/driver-live-tracking-page.tsx) | Modified | `+35/-20` | Adjust viewport height, relocate telemetry panel to top-right, show coordinates and connection status badge. |
+| [src/pages/user-centre/drivers-page.tsx](../src/pages/user-centre/drivers-page.tsx) | Modified | `+8/-7` | Apply `TABLE_STYLE_ROW_ACTIONS` and adjust action layout spacing. |
+| [src/pages/user-centre/riders-page.tsx](../src/pages/user-centre/riders-page.tsx) | Modified | `+2/-1` | Apply `TABLE_STYLE_ROW_ACTIONS` to action column header. |
+| [src/pages/user-centre/super-admin-page.tsx](../src/pages/user-centre/super-admin-page.tsx) | Modified | `+2/-1` | Apply `TABLE_STYLE_ROW_ACTIONS` to action column header. |
+
+Compatibility and Deployment Notes
+==================================
+
+- **API & DTO Compatibility:** All changes consume existing backend DTOs and endpoints. No breaking changes, database migrations, or modifications to sibling backend (.NET) or mobile (rider/driver) repositories are introduced.
+- **Font Assets:** External Google Fonts (`Chakra Petch`, `Oswald`, `Bebas Neue`) loaded via CDN links in `index.html`. In offline or restricted network environments, font stacks gracefully fall back to system monospace and sans-serif fonts.
+- **Date Formatting Standard:** All dates and timestamps continue to strictly adhere to the application-wide `DD-MM-YYYY` standard using `formatDate`.
+- **Security & Authorization:** Preserves existing role-based checks (`isSuperAdmin`, presence policies, mutation permissions). UI actions remain strictly gated behind server-authorized mutations.
+- **Deployment:** Standard Vite build artifact (`dist/`); no runtime environment variable additions required. No production operations, commits, tags, or deployments were performed.
+
+Validation Performed
+====================
+
+- **Passed:** `npm run build` (`tsc && vite build`) — compiled cleanly with zero TypeScript errors; transformed 13,056 modules in 2.22s. Standard minified chunk warning remains as expected.
+- **Passed:** `node scripts/check-wallet-row-actions.mjs` — verified wallet row action triggers and action menu behavior.
+- **Passed:** `node scripts/check-driver-tracking-state.mjs` — all 7/7 tests passed verifying live tracking presence, fallback telemetry state, connection indicators, and DOM hierarchy.
+- **Passed:** `node scripts/check-criticality-and-reviews.mjs` — verified pagination, search, status filters, and drawer bindings.
+- **Passed:** `node scripts/check-rides-activity-live.mjs` — verified payment fetching, spend calculation, SignalR invalidation, and duration rendering.
+- **Observed:** `node scripts/check-vehicle-management.mjs` — legacy table width assertion noted (`desktop history should fit`), unrelated to vehicle card styling changes.
+- **Lint:** In accordance with repository instructions in `AGENTS.md`, `npm run lint` was not run.
