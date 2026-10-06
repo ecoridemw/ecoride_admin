@@ -43,9 +43,21 @@ const periods: Record<DriverPerformancePeriod, string> = {
 export function statusPill(percentile: number) {
   const over50 = percentile < 50;
   if (over50 === true)
-    return 'badge badge-red';
-  return 'badge badge-green';
+    return 'badge badge-deep-red';
+  return 'badge badge-deep-green';
 }
+
+export const percentile = (
+    value?: {
+      percentile: number;
+      cohortSize: number;
+    } | null,
+  ) =>
+    value
+      ? value.percentile > 50
+        ? `Top ${(100 - value.percentile).toFixed(1)}%`
+        : `Bottom ${value.percentile.toFixed(1)}%`
+      : 'Rank: not enough data';
 
 export function DriverActivityDrawer({
   driverId,
@@ -101,17 +113,6 @@ export function DriverActivityDrawer({
   const data = summary.isError ? undefined : summary.data;
   const stats = data?.metrics;
   const ranks = data?.ranks;
-  const percentile = (
-    value?: {
-      percentile: number;
-      cohortSize: number;
-    } | null,
-  ) =>
-    value
-      ? value.percentile > 50
-        ? `Top ${(100 - value.percentile).toFixed(1)}%`
-        : `Bottom ${value.percentile.toFixed(1)}%`
-      : 'Rank: not enough data';
   const rankedNote = (
     note: string | undefined,
     rank?: {

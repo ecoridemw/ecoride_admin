@@ -40,7 +40,8 @@ import {
   SendDriverUpdateSmsDialog,
 } from '../../components';
 import {
-  statusPill
+  statusPill,
+  percentile
 } from '../../components/driver-activity-drawer';
 import {
   downloadDriverReportPdf,
@@ -128,6 +129,9 @@ function isDriverOwing(balance: number | null | undefined) {
   return (balance ?? 0) <= -DRIVER_POSITION_THRESHOLD_MWK;
 }
 
+const BANNER_STYLE = 'mt-3 px-4 py-3 rounded text-xs font-medium';
+const BADGE_CARD_STYLE = 'p-4 rounded-lg min-w-0';
+
 const plateColorLookup: Record<string, string> = {
   black: '#111827',
   white: '#ffffff',
@@ -202,7 +206,10 @@ function splitLicensePlateLines(
   if (!raw) return [];
 
   const segments = raw.match(/[A-Za-z]+|[0-9]+/g);
-  return segments && segments.length > 0 ? segments : [raw];
+  if (!segments || segments.length === 0) return [raw];
+  if (segments.length === 1) return segments;
+
+  return [segments[0], segments.slice(1).join(' ')];
 }
 
 function getLicensePlateWidth(lines: string[]) {
@@ -212,7 +219,7 @@ function getLicensePlateWidth(lines: string[]) {
   );
   const relativeWidth =
     longestLineLength <= 4 ? 1 : longestLineLength / 4;
-  return Math.min(240, 120 * Math.sqrt(relativeWidth));
+  return Math.min(220, 120 * Math.sqrt(relativeWidth));
 }
 
 // Logic to estimate license plate width and split into multiple lines if it contains both letters and numbers,
@@ -256,10 +263,10 @@ function LicensePlateDisplay({
 
   return (
     <div
-      className="flex shrink-0 items-center justify-center overflow-hidden rounded-[6px] border-[3.5px] p-2 shadow-sm"
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-[8px] border-[4px] p-1 shadow-sm"
       style={{
         width: `${plateWidth}px`,
-        maxWidth: '240px',
+        maxWidth: '220px',
         backgroundColor: palette.backgroundColor,
         borderColor: palette.borderColor,
       }}
@@ -270,12 +277,13 @@ function LicensePlateDisplay({
         {lines.map((line) => (
           <span
             key={`${licensePlate}-${line}`}
-            className="block max-w-full truncate text-center text-2xl font-black uppercase tracking-[0.16em]"
+            className="block max-w-full truncate text-center text-3xl font-black uppercase"
             style={{
               color: palette.textColor,
-              lineHeight: 1.0,
-              fontFamily:
-                '"Arial Narrow", "Roboto Condensed", sans-serif',
+              lineHeight: 0.9,
+              fontFamily: '"Chakra Petch", sans-serif',
+              fontWeight: 700,
+              letterSpacing: '0.06em',
             }}
           >
             {line}
@@ -369,6 +377,7 @@ export default function DriverDetailPage() {
     enabled: !!id,
     staleTime: 30_000,
   });
+  const ranks = cancelledTripsQuery.data?.ranks;
 
   const { data: driverAppVersionPolicy } = useQuery({
     queryKey: adminQueryKeys.configs.driverAppVersionPolicy,
@@ -757,6 +766,18 @@ export default function DriverDetailPage() {
               />
               {/* Status and Approval Pills */}
               <div className="flex flex-wrap items-center gap-2 mt-1">
+                {ranks?.overallPercentile != null
+                  && (
+                  <span
+                    className={statusPill(ranks.overallPercentile)}
+                  >
+                    {percentile({
+                      percentile: ranks.overallPercentile,
+                      cohortSize: ranks.cohortSize,
+                    })}
+                  </span>
+                  )
+                }
                 <span
                   className={`badge ${getStatusBadge(driver.status)}`}
                 >
@@ -1410,12 +1431,12 @@ export default function DriverDetailPage() {
                       (preference) => (
                         <div
                           key={preference.companyId}
-                          className="p-2 text-xs rounded-lg border border-blue-200 bg-blue-50/20 text-blue-200"
+                          className="p-2 text-xs rounded-lg border border-blue-600 bg-blue-50/20 text-blue-600"
                         >
                           <div className="font-semibold">
                             {preference.companyName}
                           </div>
-                          <div className="mt-0.5 text-blue-200">
+                          <div className="mt-0.5 text-blue-600">
                             Added{' '}
                             {formatDate(preference.addedAt)}
                           </div>
@@ -1592,7 +1613,7 @@ export default function DriverDetailPage() {
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-xs text-muted-foreground">
-                Total Trips
+                Total Completed Trips
               </dt>
               <dd className="text-xs font-semibold">
                 {driver.totalTrips}
@@ -2393,6 +2414,24 @@ function VehicleCard({
     }));
   };
 
+  const badgeCardStyle = (doc: VehicleDocument | undefined) => {
+    const status =
+      doc?.isExpired ||
+      (doc?.daysUntilExpiry != null &&
+        doc.daysUntilExpiry < 0)
+        ? 'expired'
+        : doc?.status;
+    const conditionStyle =
+      status === 'expired'
+        ? 'bg-red-100/20 border border-red-600/5'
+        : status === 'valid'
+          ? 'bg-green-100/20 border border-green-600/5'
+            : (status === 'pending_review' || status === 'expiring_soon')
+              ? 'bg-amber-100/20 border border-amber-600/5'
+              : 'bg-gray-100/20 border border-gray-600/5';
+    return `${BADGE_CARD_STYLE} ${conditionStyle}`;
+  }
+
   // Helper function to get compliance status badge
   const getStatusBadge = (
     doc: VehicleDocument | undefined,
@@ -2591,13 +2630,13 @@ function VehicleCard({
           />
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-3 -mx-4 px-4">
         <div className="flex flex-wrap gap-4 text-xs">
           <span>
             <strong className="text-foreground">
               {vehicle.totalRides ?? '—'}
             </strong>{' '}
-            rides
+            requested rides
           </span>
           <span>
             <strong className="text-foreground">
@@ -2655,7 +2694,7 @@ function VehicleCard({
       {vehicle.complianceStatus &&
         vehicle.complianceStatus !== 'compliant' && (
           <div
-            className={`mt-3 px-3 py-2 rounded text-xs font-medium ${
+            className={`${BANNER_STYLE} ${
               vehicle.complianceStatus ===
               'documents_expired'
                 ? 'bg-red-100 text-red-700'
@@ -2681,7 +2720,7 @@ function VehicleCard({
       {vehicle.complianceStatus &&
         vehicle.complianceStatus == 'compliant' && (
           <div
-            className={`mt-3 px-3 py-2 rounded text-xs font-medium bg-green-100 text-green-700`}
+            className={`${BANNER_STYLE} bg-green-100 text-green-700`}
           >
             Documents are compliant and reviewed
           </div>
@@ -2691,10 +2730,10 @@ function VehicleCard({
       <div>
         <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
           {/* COF Document */}
-          <div className="p-3 bg-muted/50 rounded-lg min-w-0">
+          <div className={badgeCardStyle(cofDoc)}>
             {/* Title */}
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-muted-foreground">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs font-semibold text-foreground">
                 Certificate of Fitness
               </span>
             </div>
@@ -2793,16 +2832,16 @@ function VehicleCard({
           </div>
 
           {/* Insurance Document */}
-          <div className="p-3 bg-muted/50 rounded-lg min-w-0">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-muted-foreground">
+          <div className={badgeCardStyle(insuranceDoc)}>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs font-semibold text-foreground">
                 Insurance Badge
               </span>
             </div>
             <div className="flex flex-wrap items-center justify-start gap-2">
               {getStatusBadge(insuranceDoc)}
               {insuranceDoc ? (
-                <span className="badge badge-gray text-xs">
+                <span className="badge text-xs">
                   Provider: {insuranceProviderName}
                 </span>
               ) : null}
@@ -2909,14 +2948,14 @@ function VehicleCard({
           </div>
         </div>
       </div>
-      {!vehicle.isActive &&
+      {/* {!vehicle.isActive &&
         (!vehicle.hasValidCof ||
           !vehicle.hasValidInsurance) && (
           <p className="text-xs text-muted-foreground">
             To reactivate, update any expired or missing
             documents above and have them approved.
           </p>
-        )}
+        )} */}
       {dialogView && (
         <VehicleDetailDialog
           vehicle={vehicle}
