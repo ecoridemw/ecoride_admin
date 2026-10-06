@@ -23,6 +23,7 @@ import {
   TableSurface,
   toTitleCase,
 } from '../../components';
+import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import {
   formatDate,
@@ -437,7 +438,7 @@ export default function AllTransactionsPage() {
                   </StandardHeadCell>
                   <StandardHeadCell
                     sortable={false}
-                    className="sticky-actions-head text-right"
+                    className={TABLE_STYLE_ROW_ACTIONS}
                   >
                     Actions
                   </StandardHeadCell>

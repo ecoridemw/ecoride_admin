@@ -12,6 +12,7 @@ import {
   InputControl,
   TextAreaControl,
 } from '../../components/form-controls';
+import { ProfilePicturePortal } from '../../components/profile-picture-portal';
 import {
   useEffect,
   useMemo,
@@ -38,6 +39,10 @@ import {
   RestrictDriverAccessDialog,
   SendDriverUpdateSmsDialog,
 } from '../../components';
+import {
+  statusPill,
+  percentile
+} from '../../components/driver-activity-drawer';
 import {
   downloadDriverReportPdf,
   getDriver,
@@ -103,6 +108,7 @@ import { RowActionsMenu } from '../../components/row-actions-menu';
 import { vehicleActionError } from '../../utils/admin-vehicle';
 import { EcorideStarIcon } from '@/icons-barrel';
 import { DriverPerformanceCards } from '../../components/driver-performance-cards';
+import { toTitleCase } from '../../components/data-page-primitives';
 
 const DRIVER_POSITION_THRESHOLD_MWK = 100;
 const registrationCorrectionOptions = [
@@ -122,6 +128,9 @@ function isDriverOwed(balance: number | null | undefined) {
 function isDriverOwing(balance: number | null | undefined) {
   return (balance ?? 0) <= -DRIVER_POSITION_THRESHOLD_MWK;
 }
+
+const BANNER_STYLE = 'mt-3 px-4 py-3 rounded text-xs font-medium';
+const BADGE_CARD_STYLE = 'p-4 rounded-lg min-w-0';
 
 const plateColorLookup: Record<string, string> = {
   black: '#111827',
@@ -197,7 +206,10 @@ function splitLicensePlateLines(
   if (!raw) return [];
 
   const segments = raw.match(/[A-Za-z]+|[0-9]+/g);
-  return segments && segments.length > 0 ? segments : [raw];
+  if (!segments || segments.length === 0) return [raw];
+  if (segments.length === 1) return segments;
+
+  return [segments[0], segments.slice(1).join(' ')];
 }
 
 function getLicensePlateWidth(lines: string[]) {
@@ -207,7 +219,7 @@ function getLicensePlateWidth(lines: string[]) {
   );
   const relativeWidth =
     longestLineLength <= 4 ? 1 : longestLineLength / 4;
-  return Math.min(240, 120 * Math.sqrt(relativeWidth));
+  return Math.min(220, 120 * Math.sqrt(relativeWidth));
 }
 
 // Logic to estimate license plate width and split into multiple lines if it contains both letters and numbers,
@@ -251,10 +263,10 @@ function LicensePlateDisplay({
 
   return (
     <div
-      className="flex shrink-0 items-center justify-center overflow-hidden rounded-[6px] border-[3.5px] p-2 shadow-sm"
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-[8px] border-[4px] p-1 shadow-sm"
       style={{
         width: `${plateWidth}px`,
-        maxWidth: '240px',
+        maxWidth: '220px',
         backgroundColor: palette.backgroundColor,
         borderColor: palette.borderColor,
       }}
@@ -265,12 +277,13 @@ function LicensePlateDisplay({
         {lines.map((line) => (
           <span
             key={`${licensePlate}-${line}`}
-            className="block max-w-full truncate text-center text-2xl font-black uppercase tracking-[0.16em]"
+            className="block max-w-full truncate text-center text-3xl font-black uppercase"
             style={{
               color: palette.textColor,
-              lineHeight: 1.0,
-              fontFamily:
-                '"Arial Narrow", "Roboto Condensed", sans-serif',
+              lineHeight: 0.9,
+              fontFamily: '"Chakra Petch", sans-serif',
+              fontWeight: 700,
+              letterSpacing: '0.06em',
             }}
           >
             {line}
@@ -307,6 +320,10 @@ export default function DriverDetailPage() {
       state: { driverIds },
     });
   };
+  const [profilePicture, setProfilePicture] = useState<{
+    url: string;
+    name: string;
+  } | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [showAddVehicle, setShowAddVehicle] =
     useState(false);
@@ -360,6 +377,7 @@ export default function DriverDetailPage() {
     enabled: !!id,
     staleTime: 30_000,
   });
+  const ranks = cancelledTripsQuery.data?.ranks;
 
   const { data: driverAppVersionPolicy } = useQuery({
     queryKey: adminQueryKeys.configs.driverAppVersionPolicy,
@@ -646,7 +664,7 @@ export default function DriverDetailPage() {
     <div className="mx-auto">
       {/* Multi-driver navigation bar */}
       {driverIds.length > 1 && (
-        <div className="mb-3 flex items-center gap-3 rounded-lg bg-blue-50 px-4 py-2 text-xs dark:bg-blue-950/30">
+        <div className="mb-3 flex items-center gap-2 rounded-lg bg-blue-50 px-4 py-2 text-xs dark:bg-blue-950/30">
           <button
             onClick={() =>
               navigateToIndex(currentIndex - 1)
@@ -707,20 +725,40 @@ export default function DriverDetailPage() {
           </Link> */}
           {/* Name, Picture, Pills */}
           <div className="flex items-center gap-2">
-            <div className="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center">
-              {driver.profilePictureUrl ? (
+            {driver.profilePictureUrl ? (
+              <button
+                type="button"
+                className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full"
+                onClick={() =>
+                  setProfilePicture({
+                    url: driver.profilePictureUrl!,
+                    name: driver.fullName,
+                  })
+                }
+                aria-label={`View ${driver.fullName}'s profile picture`}
+              >
                 <img
-                  src={driver.profilePictureUrl}
+                  src={
+                    driver.profilePictureUrl
+                  }
                   alt=""
-                  className="w-16 h-16 rounded-full object-cover"
+                  className="h-16 w-16 rounded-full object-cover"
                 />
-              ) : (
-                <span className="text-primary-700 font-semibold text-xl">
-                  {driver.firstName[0]}
-                  {driver.lastName[0]}
+              </button>
+            ) : (
+              <Link
+                to={`/drivers/${driver.id}`}
+                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
+                aria-label={`View ${driver.fullName}`}
+              >
+                <span className="text-xs font-semibold text-muted-foreground hover:underline">
+                  {driver.fullName
+                    .split(' ')
+                    .map((part) => part[0])
+                    .join('')}
                 </span>
-              )}
-            </div>
+              </Link>
+            )}
             <div>
               <PageHeader
                 title={driver.fullName}
@@ -728,6 +766,18 @@ export default function DriverDetailPage() {
               />
               {/* Status and Approval Pills */}
               <div className="flex flex-wrap items-center gap-2 mt-1">
+                {ranks?.overallPercentile != null
+                  && (
+                  <span
+                    className={statusPill(ranks.overallPercentile)}
+                  >
+                    {percentile({
+                      percentile: ranks.overallPercentile,
+                      cohortSize: ranks.cohortSize,
+                    })}
+                  </span>
+                  )
+                }
                 <span
                   className={`badge ${getStatusBadge(driver.status)}`}
                 >
@@ -864,28 +914,6 @@ export default function DriverDetailPage() {
               </button>
             )}
 
-          {isSuperAdmin &&
-            driver.approvalStatus === 'approved' &&
-            (driver.suspendedUntil &&
-            new Date(driver.suspendedUntil).getTime() >
-              Date.now() ? (
-              <span
-                className="badge badge-red"
-                title={driver.suspensionReason || undefined}
-              >
-                Suspended until{' '}
-                {formatDate(driver.suspendedUntil)}
-              </span>
-            ) : (
-              <button
-                type="button"
-                className="btn-danger"
-                onClick={() => setShowSuspension(true)}
-              >
-                Temporarily Suspend
-              </button>
-            ))}
-
           {/* Approval actions for pending drivers */}
           {driver.approvalStatus === 'pending_approval' && (
             <>
@@ -944,7 +972,7 @@ export default function DriverDetailPage() {
             </>
           )}
 
-          {driver.approvalStatus === 'approved' &&
+          {/* {driver.approvalStatus === 'approved' &&
           driver.isActive &&
           isSuperAdmin ? (
             <button
@@ -974,7 +1002,40 @@ export default function DriverDetailPage() {
             >
               Activate
             </button>
-          ) : null}
+          ) : null} */}
+
+          <RowActionsMenu
+            items={[
+              {
+                label:
+                  sendOfflineMutation.isPending
+                    ? 'Sending Offline…'
+                    : 'Send Offline',
+                onSelect: async () => {
+                  if (
+                    await dialog.confirm(
+                      'Send this driver offline? Their account remains active and the selected presence policy controls when they can return online.',
+                    )
+                  ) {
+                    sendOfflineMutation.mutate();
+                  }
+                },
+              },
+              {
+                label: 'Temporarily Suspend',
+                onSelect: () => setShowSuspension(true),
+                disabled: Boolean(
+                  driver.suspendedUntil && new Date(driver.suspendedUntil).getTime() > Date.now(),
+                ),
+              },
+              {
+                label: 'Activate/Deactivate',
+                onSelect: () => activateMutation.mutate(),
+                disabled: activateMutation.isPending,
+              },
+            ]}
+          />
+
         </div>
       </div>
 
@@ -1005,7 +1066,7 @@ export default function DriverDetailPage() {
           size="md"
         >
           <div
-            className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full"
+            className="w-full space-y-4 overflow-y-auto border border-border bg-card p-5 text-card-foreground min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <h3
@@ -1193,7 +1254,7 @@ export default function DriverDetailPage() {
               </div>
 
               <div>
-                <label className="flex items-center gap-3 p-3 rounded-lg border border-border bg-gray-50">
+                <label className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50">
                   <InputControl
                     type="checkbox"
                     checked={Boolean(
@@ -1305,10 +1366,10 @@ export default function DriverDetailPage() {
                   )}
                   {driver.registrationFeeSettlementMode && (
                     <span className="badge badge-gray">
-                      {driver.registrationFeeSettlementMode.replace(
+                      {toTitleCase(driver.registrationFeeSettlementMode.replace(
                         /_/g,
                         ' ',
-                      )}
+                      ))}
                     </span>
                   )}
                   {driver.registrationFeeRefundStatus &&
@@ -1370,12 +1431,12 @@ export default function DriverDetailPage() {
                       (preference) => (
                         <div
                           key={preference.companyId}
-                          className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-xs text-blue-900"
+                          className="p-2 text-xs rounded-lg border border-blue-600 bg-blue-50/20 text-blue-600"
                         >
                           <div className="font-semibold">
                             {preference.companyName}
                           </div>
-                          <div className="mt-0.5 text-blue-700">
+                          <div className="mt-0.5 text-blue-600">
                             Added{' '}
                             {formatDate(preference.addedAt)}
                           </div>
@@ -1552,7 +1613,7 @@ export default function DriverDetailPage() {
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-xs text-muted-foreground">
-                Total Trips
+                Total Completed Trips
               </dt>
               <dd className="text-xs font-semibold">
                 {driver.totalTrips}
@@ -1798,7 +1859,7 @@ export default function DriverDetailPage() {
               </dd>
             </div>
           </dl>
-          <div className="pt-3 flex gap-3">
+          <div className="pt-3 flex gap-2">
             <button
               type="button"
               className="btn-secondary w-auto text-xs"
@@ -1917,7 +1978,7 @@ export default function DriverDetailPage() {
             )}
           </dl>
 
-          <div className="flex flex-row gap-3 pt-3">
+          <div className="flex flex-row gap-2 pt-3">
             <button
               type="button"
               className={
@@ -1956,12 +2017,12 @@ export default function DriverDetailPage() {
                   ? 'Disable Corporate Enrolment'
                   : 'Enable Corporate Enrolment'}
             </button>
-            {driver.approvalStatus !== 'approved' ? (
+            {/* {driver.approvalStatus !== 'approved' ? (
               <p className="text-center text-[11px] text-muted-foreground">
                 Corporate enrolment can be changed after the
                 driver profile is approved.
               </p>
-            ) : null}
+            ) : null} */}
             <button
               type="button"
               className={
@@ -2145,7 +2206,7 @@ export default function DriverDetailPage() {
           />
         ) : null}
         {toastMsg && (
-          <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-semibold text-emerald-200 shadow-xl backdrop-blur-md">
+          <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-semibold text-emerald-200 shadow-xl backdrop-blur-md">
             <span>✓ {toastMsg}</span>
             <button
               type="button"
@@ -2156,6 +2217,11 @@ export default function DriverDetailPage() {
             </button>
           </div>
         )}
+        <ProfilePicturePortal
+          imageUrl={profilePicture?.url ?? null}
+          alt={profilePicture?.name ?? 'Driver'}
+          onClose={() => setProfilePicture(null)}
+        />
       </div>
     </div>
   );
@@ -2348,6 +2414,24 @@ function VehicleCard({
     }));
   };
 
+  const badgeCardStyle = (doc: VehicleDocument | undefined) => {
+    const status =
+      doc?.isExpired ||
+      (doc?.daysUntilExpiry != null &&
+        doc.daysUntilExpiry < 0)
+        ? 'expired'
+        : doc?.status;
+    const conditionStyle =
+      status === 'expired'
+        ? 'bg-red-100/20 border border-red-600/5'
+        : status === 'valid'
+          ? 'bg-green-100/20 border border-green-600/5'
+            : (status === 'pending_review' || status === 'expiring_soon')
+              ? 'bg-amber-100/20 border border-amber-600/5'
+              : 'bg-gray-100/20 border border-gray-600/5';
+    return `${BADGE_CARD_STYLE} ${conditionStyle}`;
+  }
+
   // Helper function to get compliance status badge
   const getStatusBadge = (
     doc: VehicleDocument | undefined,
@@ -2496,8 +2580,8 @@ function VehicleCard({
       aria-label={`Vehicle ${vehicle.licensePlate}`}
       className="min-w-0 rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <LicensePlateDisplay
             licensePlate={vehicle.licensePlate}
             licensePlateColor={vehicle.licensePlateColor}
@@ -2546,13 +2630,13 @@ function VehicleCard({
           />
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-3 -mx-4 px-4">
         <div className="flex flex-wrap gap-4 text-xs">
           <span>
             <strong className="text-foreground">
               {vehicle.totalRides ?? '—'}
             </strong>{' '}
-            rides
+            requested rides
           </span>
           <span>
             <strong className="text-foreground">
@@ -2610,7 +2694,7 @@ function VehicleCard({
       {vehicle.complianceStatus &&
         vehicle.complianceStatus !== 'compliant' && (
           <div
-            className={`mt-3 px-3 py-2 rounded text-xs font-medium ${
+            className={`${BANNER_STYLE} ${
               vehicle.complianceStatus ===
               'documents_expired'
                 ? 'bg-red-100 text-red-700'
@@ -2636,7 +2720,7 @@ function VehicleCard({
       {vehicle.complianceStatus &&
         vehicle.complianceStatus == 'compliant' && (
           <div
-            className={`mt-3 px-3 py-2 rounded text-xs font-medium bg-green-100 text-green-700`}
+            className={`${BANNER_STYLE} bg-green-100 text-green-700`}
           >
             Documents are compliant and reviewed
           </div>
@@ -2644,12 +2728,12 @@ function VehicleCard({
 
       {/* Compliance Documents Section */}
       <div>
-        <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
           {/* COF Document */}
-          <div className="p-3 bg-muted/50 rounded-lg min-w-0">
+          <div className={badgeCardStyle(cofDoc)}>
             {/* Title */}
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-muted-foreground">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs font-semibold text-foreground">
                 Certificate of Fitness
               </span>
             </div>
@@ -2748,16 +2832,16 @@ function VehicleCard({
           </div>
 
           {/* Insurance Document */}
-          <div className="p-3 bg-muted/50 rounded-lg min-w-0">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-muted-foreground">
+          <div className={badgeCardStyle(insuranceDoc)}>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs font-semibold text-foreground">
                 Insurance Badge
               </span>
             </div>
             <div className="flex flex-wrap items-center justify-start gap-2">
               {getStatusBadge(insuranceDoc)}
               {insuranceDoc ? (
-                <span className="badge badge-gray text-xs">
+                <span className="badge text-xs">
                   Provider: {insuranceProviderName}
                 </span>
               ) : null}
@@ -2864,14 +2948,14 @@ function VehicleCard({
           </div>
         </div>
       </div>
-      {!vehicle.isActive &&
+      {/* {!vehicle.isActive &&
         (!vehicle.hasValidCof ||
           !vehicle.hasValidInsurance) && (
           <p className="text-xs text-muted-foreground">
             To reactivate, update any expired or missing
             documents above and have them approved.
           </p>
-        )}
+        )} */}
       {dialogView && (
         <VehicleDetailDialog
           vehicle={vehicle}
@@ -3588,7 +3672,7 @@ function AddVehicleModal({
         className="mx-4 w-full overflow-y-auto bg-white p-4 min-h-full"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h3
               id={panelTitleId + '-3'}

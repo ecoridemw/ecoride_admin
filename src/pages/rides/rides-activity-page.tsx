@@ -9,6 +9,7 @@ import {
   RideReassignmentDialog,
   canReassignRide,
 } from '../../components/ride-reassignment-dialog';
+import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { ActualDropoffDetails } from '../../components/actual-dropoff-details';
 import { DetailItem } from '../../components/detail-item';
 import { RouteSnapshotImage } from '../../components/route-snapshot-image';
@@ -1669,31 +1670,31 @@ export default function RidesActivityPage() {
                   </StandardHeadCell>
                   <StandardHeadCell
                     sortKey="status"
-                    className="w-[136px]"
+                    className="w-[124px]"
                   >
                     Status
                   </StandardHeadCell>
                   <StandardHeadCell
                     sortKey="activity"
-                    className="w-[124px]"
+                    className="w-[120px]"
                   >
                     Initiated At
                   </StandardHeadCell>
                   <StandardHeadCell
                     sortKey="accepted"
-                    className="w-[124px]"
+                    className="w-[120px]"
                   >
                     Accepted At
                   </StandardHeadCell>
                   <StandardHeadCell
                     sortKey="cancelled"
-                    className="w-[124px]"
+                    className="w-[120px]"
                   >
                     Pickup At
                   </StandardHeadCell>
                   <StandardHeadCell
                     sortKey="cancelled"
-                    className="w-[124px]"
+                    className="w-[120px]"
                   >
                     Finalised At
                   </StandardHeadCell>
@@ -1720,7 +1721,7 @@ export default function RidesActivityPage() {
                   </StandardHeadCell> */}
                   <StandardHeadCell
                     sortable={false}
-                    className="sticky-actions-head w-[102px] text-right"
+                    className={TABLE_STYLE_ROW_ACTIONS}
                   >
                     Actions
                   </StandardHeadCell>
@@ -1893,7 +1894,7 @@ export default function RidesActivityPage() {
                       ? formatDuration(
                           ride.actualDurationSeconds,
                         )
-                      : formatDuration(ride.etaMinutes);
+                      : formatDuration(ride.estimatedDurationSeconds);
 
                   return (
                     <Fragment key={activityId}>

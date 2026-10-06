@@ -4,9 +4,10 @@ import DriverTrackingMap from '../../components/maps/driver-tracking-map';
 import { useAdminDriverTracking } from '../../hooks/use-admin-driver-tracking';
 import { isValidUuid } from '../../utils/admin-driver-tracking';
 import {
-  formatDate,
+  // formatDate,
   formatStatus,
 } from '../../utils/formatters';
+// import { statusPill } from '@/components/driver-activity-drawer';
 
 function formatLocationAge(
   timestamp: string | null | undefined,
@@ -38,6 +39,10 @@ function formatEta(etaSeconds: number | null): string {
   if (etaSeconds === null) return '—';
   const minutes = Math.max(1, Math.ceil(etaSeconds / 60));
   return `${minutes} min`;
+}
+
+function getOnlineStatusBadge(status: string | undefined) {
+  return status === 'Online' ? 'badge badge-green' : 'badge badge-red';
 }
 
 export default function DriverLiveTrackingPage() {
@@ -132,6 +137,7 @@ export default function DriverLiveTrackingPage() {
   if (!snapshot) return null;
 
   const lastLocationAt = snapshot.location?.timestamp;
+  const lastLocationCoords = `${snapshot.location?.latitude}, ${snapshot.location?.longitude}`;
   const activeRide = snapshot.activeRide;
   const connectionLabel = formatStatus(
     tracking.connectionStatus,
@@ -139,7 +145,7 @@ export default function DriverLiveTrackingPage() {
 
   return (
     <section
-      className="-m-4 flex h-[calc(100dvh-4rem)] min-h-[640px] flex-col overflow-hidden bg-background lg:-m-5"
+      className="-m-4 flex h-[calc(100dvh-4.8rem)] min-h-[640px] flex-col overflow-hidden bg-background lg:-m-5"
       data-tour="page-content"
     >
       <header
@@ -171,11 +177,25 @@ export default function DriverLiveTrackingPage() {
                 snapshot.driver.operationalState,
               )}
             </span>
-            {activeRide && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-foreground">
+              <span
+                className={`admin-tracking-connection-dot admin-tracking-connection-dot--${tracking.connectionStatus}`}
+                aria-hidden="true"
+              />
+              {connectionLabel}
+            </span>
+            {activeRide != null 
+              ? (
               <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
                 On ride · {formatStatus(activeRide.status)}
               </span>
-            )}
+              ) 
+              : (
+              <span className={getOnlineStatusBadge(formatStatus(snapshot.driver.status))}>
+                {formatStatus(snapshot.driver.status)}
+              </span>
+              )
+            }
           </div>
         </div>
 
@@ -183,13 +203,6 @@ export default function DriverLiveTrackingPage() {
           className="flex flex-wrap items-center gap-2"
           data-tour="page-primary-action"
         >
-          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1.5 text-xs text-foreground">
-            <span
-              className={`admin-tracking-connection-dot admin-tracking-connection-dot--${tracking.connectionStatus}`}
-              aria-hidden="true"
-            />
-            {connectionLabel}
-          </span>
           <button
             type="button"
             className="btn-green text-xs"
@@ -251,21 +264,23 @@ export default function DriverLiveTrackingPage() {
 
         <aside
           id="driver-live-tracking-state"
-          className="absolute left-3 top-3 z-[1000] max-h-[calc(100%-1.5rem)] w-[min(360px,calc(100%-1.5rem))] overflow-y-auto rounded-xl border border-border bg-card/95 p-4 text-card-foreground shadow-xl backdrop-blur-sm"
+          className="absolute right-5 top-5 z-[1000] max-h-[calc(100%-1.5rem)] w-[min(360px,calc(100%-1.5rem))] overflow-y-auto rounded-xl border border-border bg-card/95 p-4 text-card-foreground shadow-xl backdrop-blur-sm"
         >
-          <div className="flex items-start justify-between gap-3">
+          {/* <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Current state
               </p>
-              <p className="mt-1 text-base font-semibold text-foreground">
+              <p className="text-sm font-semibold text-foreground">
                 {formatStatus(
                   snapshot.driver.operationalState,
                 )}
               </p>
               <p className="text-xs text-muted-foreground">
                 Driver status:{' '}
-                {formatStatus(snapshot.driver.status)}
+                <span className={getOnlineStatusBadge(formatStatus(snapshot.driver.status))}>
+                  {formatStatus(snapshot.driver.status)}
+                </span>
               </p>
             </div>
             <span className="rounded-md border border-border bg-muted px-2 py-1 text-xs text-foreground">
@@ -273,15 +288,15 @@ export default function DriverLiveTrackingPage() {
                 ? formatStatus(snapshot.location.source)
                 : 'No fix'}
             </span>
-          </div>
+          </div> */}
 
-          <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-3 text-xs">
+          <dl className="grid grid-cols-2 gap-2 text-xs">
             <div>
               <dt className="text-muted-foreground">
                 Last location
               </dt>
               <dd className="mt-1 font-medium text-foreground">
-                {formatLocationAge(lastLocationAt, now)}
+                {lastLocationCoords}
               </dd>
             </div>
             <div>
@@ -289,7 +304,7 @@ export default function DriverLiveTrackingPage() {
                 Reported at
               </dt>
               <dd className="mt-1 font-medium text-foreground">
-                {formatDate(lastLocationAt)}
+                {formatLocationAge(lastLocationAt, now)}
               </dd>
             </div>
             <div>

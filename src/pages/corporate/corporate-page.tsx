@@ -50,6 +50,7 @@ import {
   EmailListField,
   parseEmailEntries,
 } from '../../components';
+import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type {
   Company,
@@ -1164,7 +1165,7 @@ export default function CorporatePage() {
                       <StandardHeadCell className="w-[110px]">
                         Status
                       </StandardHeadCell>
-                      <StandardHeadCell className="sticky-actions-head w-[140px] text-right">
+                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                         Actions
                       </StandardHeadCell>
                     </tr>

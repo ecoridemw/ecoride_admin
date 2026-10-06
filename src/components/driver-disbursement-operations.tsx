@@ -65,6 +65,7 @@ import {
   TargetedDisbursementDialog,
   type ScrollableTabNavItem,
 } from '.';
+import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { EcorideSearchIcon } from '@/icons-barrel';
 import {
   InputControl,
@@ -1245,7 +1246,7 @@ export function DriverDisbursementOperations({
                         >
                           Date disbursed
                         </StandardHeadCell>
-                        <StandardHeadCell className="sticky-actions-head w-[80px] text-right">
+                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                           Actions
                         </StandardHeadCell>
                       </tr>
@@ -1628,7 +1629,7 @@ export function DriverDisbursementOperations({
                         <StandardHeadCell className="w-[212px]">
                           Eligibility
                         </StandardHeadCell>
-                        <StandardHeadCell className="sticky-actions-head w-[72px] text-right">
+                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                           Actions
                         </StandardHeadCell>
                       </tr>
@@ -1918,7 +1919,7 @@ export function DriverDisbursementOperations({
                         <StandardHeadCell className="w-[160px] text-right">
                           Failed batch value
                         </StandardHeadCell>
-                        <StandardHeadCell className="sticky-actions-head w-[80px] text-right">
+                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                           Actions
                         </StandardHeadCell>
                       </tr>
@@ -2316,7 +2317,7 @@ export function DriverDisbursementOperations({
                           <StandardHeadCell className="w-[220px]">
                             Uploaded by
                           </StandardHeadCell>
-                          <StandardHeadCell className="sticky-actions-head w-[80px] text-right">
+                          <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                             Actions
                           </StandardHeadCell>
                         </tr>

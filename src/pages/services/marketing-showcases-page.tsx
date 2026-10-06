@@ -44,6 +44,7 @@ import {
   StandardTableHead,
   TableSurface,
 } from '../../components';
+import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type {
   MarketingShowcaseCard,
@@ -1114,7 +1115,7 @@ export default function MarketingShowcasesPage() {
                       <StandardHeadCell className="w-[132px]">
                         Media
                       </StandardHeadCell>
-                      <StandardHeadCell className="text-right">
+                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                         Actions
                       </StandardHeadCell>
                     </tr>

@@ -42,6 +42,7 @@ import {
   toTitleCase,
   type CorporateHelpTopic,
 } from '../../components';
+import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import type {
   CorporateLinkingMethod,
   CorporateUser,
@@ -590,7 +591,7 @@ export default function CorporateAdminEmployeesPage() {
                   <StandardHeadCell>
                     Eligibility
                   </StandardHeadCell>
-                  <StandardHeadCell className="text-right">
+                  <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                     Actions
                   </StandardHeadCell>
                 </tr>

@@ -40,6 +40,25 @@ const periods: Record<DriverPerformancePeriod, string> = {
   all: 'All time',
 };
 
+export function statusPill(percentile: number) {
+  const over50 = percentile < 50;
+  if (over50 === true)
+    return 'badge badge-deep-red';
+  return 'badge badge-deep-green';
+}
+
+export const percentile = (
+    value?: {
+      percentile: number;
+      cohortSize: number;
+    } | null,
+  ) =>
+    value
+      ? value.percentile > 50
+        ? `Top ${(100 - value.percentile).toFixed(1)}%`
+        : `Bottom ${value.percentile.toFixed(1)}%`
+      : 'Rank: not enough data';
+
 export function DriverActivityDrawer({
   driverId,
   driverName,
@@ -94,17 +113,6 @@ export function DriverActivityDrawer({
   const data = summary.isError ? undefined : summary.data;
   const stats = data?.metrics;
   const ranks = data?.ranks;
-  const percentile = (
-    value?: {
-      percentile: number;
-      cohortSize: number;
-    } | null,
-  ) =>
-    value
-      ? value.percentile > 50
-        ? `Top ${(100 - value.percentile).toFixed(1)}%`
-        : `Bottom ${value.percentile.toFixed(1)}%`
-      : 'Rank: not enough data';
   const rankedNote = (
     note: string | undefined,
     rank?: {
@@ -155,17 +163,25 @@ export function DriverActivityDrawer({
               >
                 {driverName}
               </h2>
+              {ranks?.overallPercentile == null
+                ? 
+                <p className="text-xs text-foreground">
+                  Overall rank:{' '}
+                  'Not ranking data'
+                </p>
+                :
+                <p className={statusPill(ranks.overallPercentile)}>
+                  Overall rank:{' '}
+                  {ranks?.overallPercentile == null
+                    ? 'Not ranking data'
+                    : percentile({
+                        percentile: ranks.overallPercentile,
+                        cohortSize: ranks.cohortSize,
+                      })}
+                </p>
+              }
               <p className="text-xs text-muted-foreground">
                 {titles[metric]} · {periods[period]}
-              </p>
-              <p className="font-semibold text-foreground">
-                Overall rank:{' '}
-                {ranks?.overallPercentile == null
-                  ? 'Not ranking data'
-                  : percentile({
-                      percentile: ranks.overallPercentile,
-                      cohortSize: ranks.cohortSize,
-                    })}
               </p>
               {/* {ranks && <>
                 <p>Rating: {percentile(ranks.metrics.rating)} · Earnings per trip: {percentile(ranks.metrics.earningsPerTrip)}</p>

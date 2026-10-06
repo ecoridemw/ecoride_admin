@@ -10,6 +10,8 @@ import {
 import { createPortal } from 'react-dom';
 import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined';
 
+export const TABLE_STYLE_ROW_ACTIONS = "sticky-actions-head w-[80px] text-right";
+
 export type RowActionItem = {
   label: string;
   onSelect: () => void;
@@ -275,7 +277,7 @@ export function RowActionsMenu({
         aria-controls={isOpen ? menuId : undefined}
         className={
           triggerClassName ??
-          'admin-icon-button cursor-pointer text-muted-foreground hover:text-foreground'
+          'btn-secondary-round transition cursor-pointer'
         }
         onClick={handleTriggerClick}
         onPointerDown={(event) => event.stopPropagation()}
