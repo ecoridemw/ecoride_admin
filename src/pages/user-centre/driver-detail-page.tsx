@@ -112,6 +112,7 @@ import { vehicleActionError } from '../../utils/admin-vehicle';
 import { EcorideStarIcon } from '@/icons-barrel';
 import { DriverPerformanceCards } from '../../components/driver-performance-cards';
 import { toTitleCase } from '../../components/data-page-primitives';
+import { PANEL_BOTTOM_STYLE } from '@/components/shared-classes-2';
 
 const DRIVER_POSITION_THRESHOLD_MWK = 100;
 const registrationCorrectionOptions = [
@@ -3701,13 +3702,13 @@ function AddVehicleModal({
     <AdminSidePanel
       labelledBy={panelTitleId + '-3'}
       onClose={handleClose}
-      size="xl"
+      size="lg"
     >
       <div
-        className="mx-4 w-full overflow-y-auto bg-white p-4 min-h-full"
+        className="w-full overflow-y-auto bg-white p-4 min-h-full"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div className="mb-4 gap-2 sm:flex-row sm:items-start sm:justify-between">
           <PageHeader
             title="Add Vehicle"
             subtitle="Capture vehicle information and optionally upload compliance documents now."
@@ -3747,8 +3748,8 @@ function AddVehicleModal({
           onSubmit={handleSubmit}
           className="space-y-4"
         >
-          <div className="card">
-            <div className="mb-4 flex items-center justify-between">
+          <div className="-mx-4 px-4 border-t border-border">
+            <div className="my-4 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-foreground">
                 Vehicle Information
               </h2>
@@ -3938,8 +3939,8 @@ function AddVehicleModal({
             </div>
           </div>
 
-          <div className="card">
-            <div className="mb-4 flex items-center justify-between">
+          <div className="-mx-4 px-4 border-t border-border">
+            <div className="my-4 flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-foreground">
                   Compliance Documents
@@ -4184,7 +4185,7 @@ function AddVehicleModal({
             )}
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className={PANEL_BOTTOM_STYLE}>
             <button
               type="button"
               onClick={handleClose}

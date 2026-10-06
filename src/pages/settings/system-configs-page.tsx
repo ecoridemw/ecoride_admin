@@ -55,12 +55,14 @@ import { hasAdminTier } from '../../utils/admin-access';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate } from '../../utils/formatters';
 import { formatConfigName } from '../../utils/system-config-display';
+import { imageUploadSizeKey, imageUploadSizeUnits, validateImageUploadSize } from '../../utils/image-upload-config';
 import type { DriverAppVersionPolicy } from '../../types';
 import {
   EcorideAddIcon,
   EcorideCloseIcon,
   EcorideSearchIcon,
 } from '@/icons-barrel';
+import { PANEL_BOTTOM_STYLE } from '@/components/shared-classes-2';
 
 type TabType =
   | 'configs'
@@ -104,6 +106,7 @@ function validateConfigValue(
   dataType: string,
   value: string,
 ): string | null {
+  if (configKey === imageUploadSizeKey) return validateImageUploadSize(value, dataType);
   if (
     configKey === 'Sms:MalawiPhoneNumberSmsRouter' &&
     !["Africa's Talking", 'Twilio'].includes(value)
@@ -219,6 +222,20 @@ function ConfigValueInput({
   value: string;
   onChange: (nextValue: string) => void;
 }) {
+  if (configKey === imageUploadSizeKey) {
+    return (
+      <InputControl
+        aria-label="Maximum image upload size"
+        type="number"
+        step="any"
+        min="0"
+        className="input-corporate"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        required
+      />
+    );
+  }
   if (configKey === 'Sms:MalawiPhoneNumberSmsRouter') {
     return (
       <DataSelector
@@ -1657,13 +1674,13 @@ export default function SystemConfigsPage() {
                   className={`admin-panel border p-5 ${rule.isActive ? 'border-green-600' : 'border-border'}`}
                 >
                   <div className="mb-4 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <h3 className="text-sm font-semibold text-foreground">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-base font-semibold text-foreground">
                         {RIDE_TYPE_LABELS[rule.rideType] ||
                           rule.rideType}
                       </h3>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-xs ${rule.isActive ? 'badge-green' : 'badge-yellow'}`}
+                        className={`rounded-full font-medium px-2 py-0.5 text-xs ${rule.isActive ? 'badge-green' : 'badge-yellow'}`}
                       >
                         {rule.isActive
                           ? 'Active'
@@ -1671,7 +1688,7 @@ export default function SystemConfigsPage() {
                       </span>
                       {rule.pendingOperation ? (
                         <span
-                          className={`rounded-full px-2 py-0.5 text-xs ${pendingBadge(rule.pendingOperation)}`}
+                          className={`rounded-full font-medium  px-2 py-0.5 text-xs ${pendingBadge(rule.pendingOperation)}`}
                         >
                           Pending {rule.pendingOperation}
                         </span>
@@ -2050,13 +2067,22 @@ export default function SystemConfigsPage() {
                   <label className="mb-2 block text-xs font-semibold text-foreground">
                     Data Type
                   </label>
-                  <InputControl
-                    aria-label="Configuration data type"
-                    type="text"
-                    className="input-corporate"
-                    value={configForm.dataType}
-                    disabled
-                  />
+                  {configForm.key === imageUploadSizeKey ? (
+                    <DataSelector
+                      ariaLabel="Image upload size unit"
+                      value={configForm.dataType}
+                      onChange={(dataType) => setConfigForm({ ...configForm, dataType })}
+                      options={imageUploadSizeUnits.map((unit) => ({ value: unit, label: unit }))}
+                    />
+                  ) : (
+                    <InputControl
+                      aria-label="Configuration data type"
+                      type="text"
+                      className="input-corporate"
+                      value={configForm.dataType}
+                      disabled
+                    />
+                  )}
                 </div>
                 <div className="flex items-center">
                   <InputControl
@@ -2076,7 +2102,7 @@ export default function SystemConfigsPage() {
                   </label>
                 </div>
               </div>
-              <div className="bg-gray-50 px-4 pb-4 py-4 sm:flex sm:flex-row-reverse gap-3">
+              <div className={`${PANEL_BOTTOM_STYLE}`}>
                 <button
                   type="submit"
                   className="btn-green"
@@ -2088,7 +2114,7 @@ export default function SystemConfigsPage() {
                   onClick={() =>
                     setIsConfigModalOpen(false)
                   }
-                  className="btn-outline"
+                  className="btn-outline mr-4"
                 >
                   Cancel
                 </button>
@@ -2109,7 +2135,7 @@ export default function SystemConfigsPage() {
             onClick={(event) => event.stopPropagation()}
           >
             <form onSubmit={handleSubmitPricing}>
-              <div className="bg-white p-4 sm:p-5">
+              <div className="bg-white p-4 sm:p-4">
                 <h3
                   id={panelTitleId + '-2'}
                   className="mb-4 text-base font-semibold text-foreground"
@@ -2318,10 +2344,10 @@ export default function SystemConfigsPage() {
                 </div>
               </div>
 
-              <div className="bg-gray-50 px-4 pb-4 py-4 sm:flex sm:flex-row-reverse">
+              <div className={PANEL_BOTTOM_STYLE}>
                 <button
                   type="submit"
-                  className="w-full rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-xs"
+                  className="btn-green"
                 >
                   Stage
                 </button>
@@ -2330,7 +2356,7 @@ export default function SystemConfigsPage() {
                   onClick={() =>
                     setIsPricingModalOpen(false)
                   }
-                  className="mt-3 w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-foreground shadow-sm hover:bg-gray-50 sm:ml-3 sm:mt-0 sm:w-auto sm:text-xs"
+                  className="btn-outline mr-4"
                 >
                   Cancel
                 </button>
