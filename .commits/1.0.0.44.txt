@@ -1,0 +1,82 @@
+Ecoride Admin v1.0.0.44 Release Notes
+=====================================
+
+Release Date: October 7, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.44] - 2026-10-07
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [1.0.0.43.txt](1.0.0.43.txt), using its release header, technical sections, file matrix, compatibility and validation order with repaired Markdown syntax.
+- **Previous documented version:** [1.0.0.43.txt](1.0.0.43.txt). Tag `1.0.0.43` resolves to commit `a9b74b21cc2617d3b8160ce9249f53002185401c`; it is a historical reference, not this task's diff baseline.
+- **Scoped comparison baseline:** task-entry HEAD `a9b74b21cc2617d3b8160ce9249f53002185401c`, branch `main`, compared with the working tree for the exact paths in the matrix below. This is a scoped implementation note, not a complete inventory of all unrelated release-candidate work.
+- **Version mapping:** requested note identity `1.0.0.44`. `ADMIN_APP_VERSION` remains `1.0.0.43`; npm package version remains `1.0.0`. No version metadata, commits, tags or deployments were changed to create these notes.
+- **Attribution:** Seven paths were dirty at entry. Only `src/api.ts` overlaps this implementation, and its full HEAD-relative matrix count includes inherited edits. Unrelated messaging, wallet and finance changes are outside the matrix and retained; concurrent edits by another agent are not claimed as this task's work.
+
+| Scoped inventory | Paths | Raw text lines | Whitespace-normalized lines |
+| --- | ---: | --- | --- |
+| Tracked, relative to task-entry HEAD | 3 | `+562/-115` | `+453/-6` |
+| New untracked text files | 1 | `+282/-0` | `+282/-0` |
+| Effective scoped total | 4 | `+844/-115` | `+735/-6` |
+
+New text files total `8913` bytes. This scoped inventory contains no binary changes. Release notes and generated build/preview artifacts are excluded.
+
+Auditable commands, run from this repository; apply the file matrix as the path allowlist when calculating scoped totals:
+
+```bash
+git diff a9b74b21cc2617d3b8160ce9249f53002185401c --numstat -- <matrix-paths>
+git diff -w a9b74b21cc2617d3b8160ce9249f53002185401c --numstat -- <matrix-paths>
+git diff a9b74b21cc2617d3b8160ce9249f53002185401c -- <matrix-paths>
+git ls-files --others --exclude-standard
+git status --short
+```
+
+`<matrix-paths>` denotes the explicit paths below, not a literal shell argument. Untracked file lines and bytes are counted separately; they are absent from `git diff`.
+
+Detailed Technical Changes
+==========================
+
+## Showcase metrics and filters
+
+- Add received impressions, distinct reach, interactions and CTR metric cards, plus corresponding per-showcase table columns. Global reach comes from the API aggregate rather than summing per-card values. Failed/loading queries display unavailable states, avoiding invented zeroes.
+- Reuse `AdminPeriodSelector`, `SelectorMenu` and `useDropdownMenu` for period, sponsor, company audience and mobile/Web Rider placement scope. React Query keys include that scope, use request cancellation and refresh every `60` seconds.
+- Preserve the existing showcase preview, edit/create/delete actions, audience rules and sponsorship fields. Measurements for deleted showcases remain available through an archived measurement table; original attribution appears inside their details.
+
+## Show Impressions uses the ride-details design contract
+
+- **Show Impressions / Hide Impressions** in `RowActionsMenu`, or clicking a showcase row, toggles inline details. Read and mirror [`rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx): expanded `bg-muted/30` row, `p-0 text-xs text-muted-foreground` cell, and `space-y-5 bg-background/80 p-4` details shell. The existing ride reference is an inline expansion, so no new side drawer is introduced.
+- Reuse `DetailItem`, the same detail-section heading/grid, `MetricCard`, `MetricsGrid`, `StandardTable`, `TableSurface` and `DataPagination`. Action clicks stop propagation; mobile uses the established card actions and the same details content. No deliberate visual-shell deviations were introduced.
+- Details show measurement definitions, last receipt, action-open/failure totals, maximum cumulative visible time, Malawi-day activity and paginated original creative/revision/sponsor/company audience/placement records. API errors use the existing safe muted/error treatment and secondary retry button, with no raw exception output.
+- Main and history tables retain shared horizontal scrolling with minimum widths to keep the new columns readable. Scope changes remount details and reset pagination. Reports explicitly describe old Rider versions and historical displays as unmeasured and explain delayed background receipt.
+
+Code Files Touched
+==================
+
+## Runtime, configuration and dependencies
+
+| File | Status | HEAD-relative lines | Whitespace-normalized lines | Responsibility |
+| --- | --- | ---: | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified; includes inherited edits | `+12/-0` | `+12/-0` | Add cancellable measurement summary/details GET methods while retaining inherited API edits. |
+| [`src/components/marketing-showcase-impressions-panel.tsx`](../src/components/marketing-showcase-impressions-panel.tsx) | New (untracked) | `+282/-0` | `+282/-0` | Reuse the ride-details inline shell with definitions, original attribution, daily table and pagination. |
+| [`src/pages/services/marketing-showcases-page.tsx`](../src/pages/services/marketing-showcases-page.tsx) | Modified | `+500/-115` | `+391/-6` | Add scoped metrics, per-card columns, Show Impressions expansion and deleted-card ledger access. |
+| [`src/types.ts`](../src/types.ts) | Modified | `+50/-0` | `+50/-0` | Define reporting scope, aggregates, daily cohorts and paginated exposure contracts. |
+
+Compatibility and Deployment Notes
+==================================
+
+Deploy the matching API and ledger migration before this Admin candidate. The existing admin credentials and `AdminOnly` policy remain authoritative. Missing/failed reporting endpoints expose an error state; they do not disable existing showcase management. A new installed Rider version is required to generate mobile measurements. Web Rider deployment belongs to the other agent's workstream. This implementation does not change eligibility or infer destination conversions. No commits or deployment were performed.
+
+Validation Performed
+====================
+
+- **Earlier build:** `npm run build` passed TypeScript and Vite before the final archived-measurement table addition; it reported the existing bundle-size warning.
+- **Final build phase:** the final TypeScript step completed and Vite entered transformation; the remaining build was stopped at the user's request. No final production-build pass is claimed.
+- **Browser QA:** a mocked-API Puppeteer preview passed desktop row expansion, exact reference shell/classes and `colSpan=11`, menu show/hide propagation, sponsor query scope, mobile rendering and absence of page errors. Desktop/mobile screenshots were inspected. No real API or production data was modified.
+- **Later checks not completed:** the expanded archive/pagination QA run was stopped when the user requested ending checks. The archive implementation was source-reviewed; this is not a passing archive interaction test claim.
+- **Source checks:** scoped `git diff --check` passed. No admin lint command was run. Task preview processes and its scratch folder were cleaned up; other agents' processes and files were retained.
+
+- **Note presentation:** local structural Markdown checks validated balanced fences, table widths and every relative source/template link. No rendered Markdown visual preview was available.

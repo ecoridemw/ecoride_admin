@@ -85,6 +85,11 @@ const intentOptions = [
   },
 ];
 
+const inherentValueOptions = [
+  { value: 'non_zero', label: 'Non Zero' },
+  { value: 'all', label: 'All Value' },
+];
+
 const statusOptions = [
   { value: 'all', label: 'All Statuses' },
   { value: 'pending', label: 'Pending' },
@@ -130,6 +135,7 @@ function getTransactionStatusBadge(status: string) {
 }
 
 export default function AllTransactionsPage() {
+  const [inherentValue, setInherentValue] = useState('all');
   const [intent, setIntent] = useState('all');
   const [status, setStatus] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -156,6 +162,7 @@ export default function AllTransactionsPage() {
   });
   const { fromUtc, toUtc } = bounds;
 
+  const inherentValueMenu = useDropdownMenu();
   const intentMenu = useDropdownMenu();
   const statusMenu = useDropdownMenu();
   const sortMenu = useDropdownMenu();
@@ -165,6 +172,7 @@ export default function AllTransactionsPage() {
       'admin',
       'finances',
       'all-transactions',
+      inherentValue,
       intent,
       status,
       page,
@@ -178,6 +186,7 @@ export default function AllTransactionsPage() {
         {
           fromUtc,
           toUtc,
+          inherentValue,
           intent,
           status,
           page,
@@ -282,6 +291,25 @@ export default function AllTransactionsPage() {
             </form>
 
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <SelectorMenu
+                menuRef={inherentValueMenu.menuRef}
+                isOpen={inherentValueMenu.isOpen}
+                selectedLabel={
+                  inherentValueOptions.find(
+                    (o) => o.value === inherentValue,
+                  )?.label ?? 'All Value'
+                }
+                options={inherentValueOptions}
+                onToggle={inherentValueMenu.toggleMenu}
+                onSelect={(val) => {
+                  setInherentValue(val);
+                  setPage(1);
+                  setExpandedId(null);
+                  inherentValueMenu.closeMenu();
+                }}
+                wrapperClassName="w-full sm:w-40"
+              />
+
               <SelectorMenu
                 menuRef={intentMenu.menuRef}
                 isOpen={intentMenu.isOpen}

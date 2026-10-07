@@ -23,6 +23,12 @@ import {
   InputControl,
   TextAreaControl,
 } from './form-controls';
+import { MetricCard, MetricsGrid, PageHeader } from './data-page-primitives';
+import { toTitleCase } from '@/utils/input-formatters';
+import { 
+  PANEL_BOTTOM_STYLE, 
+  ERROR_CARD 
+} from './shared-classes-2';
 
 type Audience = 'driver' | 'rider';
 type Channel = 'push' | 'sms' | 'email';
@@ -282,12 +288,19 @@ export function SendCustomMessageDialog({
       closeDisabled={sendMutation.isPending}
     >
       <section
-        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+        className="w-full overflow-y-auto border border-border bg-card p-4 text-card-foreground space-y-4 min-h-full"
 
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="border-b border-border pb-4">
-          <h3
+        <div className="">
+          <PageHeader
+            title={confirming
+              ? 'Confirm Custom Message'
+              : 'Compose Custom Message'}
+            subtitle="Send one shared message to selected drivers and
+              riders using their contact details on file."
+          />
+          {/* <h3
             id="custom-message-title"
             className="text-base font-semibold text-foreground"
           >
@@ -298,11 +311,11 @@ export function SendCustomMessageDialog({
           <p className="mt-1 text-xs text-muted-foreground">
             Send one shared message to selected drivers and
             riders using their contact details on file.
-          </p>
+          </p> */}
         </div>
 
         {errorMessage ? (
-          <div className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+          <div className={ERROR_CARD}>
             {errorMessage}
           </div>
         ) : null}
@@ -605,7 +618,32 @@ export function SendCustomMessageDialog({
           </>
         ) : (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+            <MetricsGrid>
+              <MetricCard
+                label="Recipients"
+                value={selectedRecipients.length}
+                note="Wallet-related intents and movements"
+              />
+              <MetricCard
+                label="Channels"
+                value={toTitleCase(selectedChannels.join(', '))}
+                note="External payments into Ecoride"
+              />
+              <MetricCard
+                label="Attempts"
+                value={selectedRecipients.length *
+                    selectedChannels.length}
+                note="Payout batches, withdrawals and external refunds"
+              />
+              <MetricCard
+                label="Inactive"
+                value={inactiveCount}
+                note="Internal ride payments, transfers and adjustments"
+              />
+            </MetricsGrid>
+
+            {/* <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+    
               <div className="admin-panel-muted p-3">
                 <p className="text-[10px] uppercase text-muted-foreground">
                   Recipients
@@ -639,12 +677,12 @@ export function SendCustomMessageDialog({
                   {inactiveCount}
                 </p>
               </div>
-            </div>
-            <div className="rounded-md border border-border bg-background p-4">
+            </div> */}
+            <div className="rounded-md border border-border bg-muted p-4">
               <p className="text-sm font-semibold text-foreground">
                 {title}
               </p>
-              <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
+              <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">
                 {body}
               </p>
             </div>
@@ -668,7 +706,7 @@ export function SendCustomMessageDialog({
           </div>
         )}
 
-        <div className="flex flex-row-reverse gap-2 border-t border-border pt-4">
+        <div className={PANEL_BOTTOM_STYLE}>
           {confirming ? (
             <button
               type="button"

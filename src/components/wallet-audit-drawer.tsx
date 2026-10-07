@@ -378,10 +378,10 @@ export function WalletAuditDrawer({
             </section>
 
             <section
-              className="space-y-3"
+              className="space-y-4"
               aria-labelledby="wallet-trail-heading"
             >
-              <div className="flex flex-col gap-2 lg:flex-row lg:items-end">
+              <div className="flex flex-col gap-2">
                 <div className="min-w-0 flex-1">
                   <h3
                     id="wallet-trail-heading"
@@ -394,45 +394,47 @@ export function WalletAuditDrawer({
                     with server-side filters.
                   </p>
                 </div>
-                <SelectorMenu
-                  menuRef={transactionTypeMenu.menuRef}
-                  isOpen={transactionTypeMenu.isOpen}
-                  selectedValue={transactionType}
-                  selectedLabel={
-                    transactionTypeOptions.find(
-                      (option) =>
-                        option.value === transactionType,
-                    )?.label ?? 'All transaction types'
-                  }
-                  options={transactionTypeOptions}
-                  onToggle={transactionTypeMenu.toggleMenu}
-                  onSelect={(value) => {
-                    setTransactionType(value);
-                    setPage(1);
-                    transactionTypeMenu.closeMenu();
-                  }}
-                  wrapperClassName="w-full lg:w-52"
-                />
-                <DateInputField
-                  label="From"
-                  value={fromDate}
-                  onChange={(value) => {
-                    setFromDate(value);
-                    setPage(1);
-                  }}
-                  containerClassName="w-full lg:w-40"
-                  max={toDate || undefined}
-                />
-                <DateInputField
-                  label="To"
-                  value={toDate}
-                  onChange={(value) => {
-                    setToDate(value);
-                    setPage(1);
-                  }}
-                  containerClassName="w-full lg:w-40"
-                  min={fromDate || undefined}
-                />
+                <div className="flex flex-row items-end gap-2">
+                  <SelectorMenu
+                    menuRef={transactionTypeMenu.menuRef}
+                    isOpen={transactionTypeMenu.isOpen}
+                    selectedValue={transactionType}
+                    selectedLabel={
+                      transactionTypeOptions.find(
+                        (option) =>
+                          option.value === transactionType,
+                      )?.label ?? 'All transaction types'
+                    }
+                    options={transactionTypeOptions}
+                    onToggle={transactionTypeMenu.toggleMenu}
+                    onSelect={(value) => {
+                      setTransactionType(value);
+                      setPage(1);
+                      transactionTypeMenu.closeMenu();
+                    }}
+                    wrapperClassName="w-full lg:w-52"
+                  />
+                  <DateInputField
+                    label="From"
+                    value={fromDate}
+                    onChange={(value) => {
+                      setFromDate(value);
+                      setPage(1);
+                    }}
+                    containerClassName="w-full lg:w-40"
+                    max={toDate || undefined}
+                  />
+                  <DateInputField
+                    label="To"
+                    value={toDate}
+                    onChange={(value) => {
+                      setToDate(value);
+                      setPage(1);
+                    }}
+                    containerClassName="w-full lg:w-40"
+                    min={fromDate || undefined}
+                  />
+                </div>
               </div>
 
               {audit.transactions.length === 0 ? (

@@ -244,7 +244,7 @@ export function WalletDeallocationPanel({
           <EcorideCloseIcon sx={{ fontSize: 18 }} />
         </button>
       </header>
-      <div className="space-y-5 p-5">
+      <div className="space-y-2 p-5">
         {failure && (
           <p
             role="alert"
@@ -335,11 +335,11 @@ export function WalletDeallocationPanel({
                       historical credit.
                     </p>
                   )}
-                  <div className="divide-y divide-border">
+                  <div className="px-5 -mx-5 border-t border-border">
                     {rows.map((grant) => (
                       <div
                         key={grant.id}
-                        className="space-y-2 py-3 text-xs"
+                        className="space-y-2 py-4 px-5 -mx-5 text-xs border-b border-border"
                       >
                         <p className="font-medium">
                           {grant.name} ·{' '}

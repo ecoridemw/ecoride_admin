@@ -4,6 +4,7 @@ import {
   TextAreaControl,
 } from '../../components/form-controls';
 import {
+  Fragment,
   useEffect,
   useMemo,
   useRef,
@@ -24,6 +25,7 @@ import {
   getCompanies,
   getMarketingColorOptions,
   getMarketingShowcases,
+  getMarketingShowcaseMetrics,
   removeMarketingShowcaseImage,
   updateMarketingShowcase,
   uploadMarketingShowcaseImage,
@@ -44,6 +46,12 @@ import {
   StandardTableHead,
   TableSurface,
 } from '../../components';
+import { MarketingShowcaseImpressionsPanel } from '../../components/marketing-showcase-impressions-panel';
+import {
+  AdminPeriodSelector,
+  useAdminPeriod,
+} from '../../components/admin-period-selector';
+import type { ShowcaseMeasurementScope } from '../../types';
 import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type {
@@ -467,6 +475,65 @@ export default function MarketingShowcasesPage() {
     queryFn: getMarketingColorOptions,
   });
 
+  const [expandedCardId, setExpandedCardId] = useState<
+    string | null
+  >(null);
+  const { period, setPeriod, bounds } = useAdminPeriod();
+  const [measurementSponsor, setMeasurementSponsor] =
+    useState('');
+  const [measurementAudience, setMeasurementAudience] =
+    useState('');
+  const [measurementPlacement, setMeasurementPlacement] =
+    useState('');
+  const measurementSponsorMenu = useDropdownMenu();
+  const measurementAudienceMenu = useDropdownMenu();
+  const measurementPlacementMenu = useDropdownMenu();
+  const scope: ShowcaseMeasurementScope = {
+    fromUtc: bounds.fromUtc,
+    toUtc: bounds.toUtc,
+    sponsorId: measurementSponsor || undefined,
+    audienceId: measurementAudience || undefined,
+    placement: (measurementPlacement ||
+      undefined) as ShowcaseMeasurementScope['placement'],
+  };
+  const measurements = useQuery({
+    queryKey: ['marketingShowcaseMetrics', scope],
+    queryFn: ({ signal }) =>
+      getMarketingShowcaseMetrics(scope, signal),
+    enabled: !bounds.error,
+    refetchInterval: 60_000,
+  });
+  const measuredMetrics =
+    bounds.error || measurements.isError
+      ? undefined
+      : measurements.data?.metrics;
+  const cardMetrics = new Map(
+    measurements.data?.cards.map((card) => [
+      card.cardId,
+      card.metrics,
+    ]),
+  );
+  const archivedMeasurements = measuredMetrics
+    ? (measurements.data?.cards.filter(
+        (measured) =>
+          !cards.some(
+            (card) => card.id === measured.cardId,
+          ),
+      ) ?? [])
+    : [];
+  const toggleImpressions = (id: string) =>
+    setExpandedCardId((current) =>
+      current === id ? null : id,
+    );
+  const impressionsPanel = (id: string) =>
+    !bounds.error ? (
+      <MarketingShowcaseImpressionsPanel
+        key={JSON.stringify([id, scope])}
+        cardId={id}
+        scope={scope}
+      />
+    ) : null;
+
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] =
     useState<StatusFilter>('all');
@@ -835,6 +902,145 @@ export default function MarketingShowcasesPage() {
         />
       </MetricsGrid>
 
+      <div className="space-y-3">
+        <AdminPeriodSelector
+          label="Showcase measurements"
+          value={period}
+          onChange={setPeriod}
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <SelectorMenu
+            ariaLabel="Measurement sponsor"
+            menuRef={measurementSponsorMenu.menuRef}
+            isOpen={measurementSponsorMenu.isOpen}
+            onToggle={measurementSponsorMenu.toggleMenu}
+            selectedLabel={
+              companies.find(
+                (c) => c.id === measurementSponsor,
+              )?.companyName ?? 'All sponsors'
+            }
+            selectedValue={measurementSponsor}
+            options={[
+              { value: '', label: 'All sponsors' },
+              ...companies.map((c) => ({
+                value: c.id,
+                label: c.companyName,
+              })),
+            ]}
+            onSelect={(value) => {
+              setMeasurementSponsor(value);
+              measurementSponsorMenu.closeMenu();
+            }}
+          />
+          <SelectorMenu
+            ariaLabel="Measurement company audience"
+            menuRef={measurementAudienceMenu.menuRef}
+            isOpen={measurementAudienceMenu.isOpen}
+            onToggle={measurementAudienceMenu.toggleMenu}
+            selectedLabel={
+              companies.find(
+                (c) => c.id === measurementAudience,
+              )?.companyName ?? 'All company audiences'
+            }
+            selectedValue={measurementAudience}
+            options={[
+              { value: '', label: 'All company audiences' },
+              ...companies.map((c) => ({
+                value: c.id,
+                label: c.companyName,
+              })),
+            ]}
+            onSelect={(value) => {
+              setMeasurementAudience(value);
+              measurementAudienceMenu.closeMenu();
+            }}
+          />
+          <SelectorMenu
+            ariaLabel="Measurement placement"
+            menuRef={measurementPlacementMenu.menuRef}
+            isOpen={measurementPlacementMenu.isOpen}
+            onToggle={measurementPlacementMenu.toggleMenu}
+            selectedLabel={
+              measurementPlacement === 'web_home'
+                ? 'Web Rider'
+                : measurementPlacement === 'mobile_home'
+                  ? 'Mobile Rider'
+                  : 'All Rider placements'
+            }
+            selectedValue={measurementPlacement}
+            options={[
+              { value: '', label: 'All Rider placements' },
+              {
+                value: 'mobile_home',
+                label: 'Mobile Rider',
+              },
+              { value: 'web_home', label: 'Web Rider' },
+            ]}
+            onSelect={(value) => {
+              setMeasurementPlacement(value);
+              measurementPlacementMenu.closeMenu();
+            }}
+          />
+        </div>
+        <MetricsGrid>
+          <MetricCard
+            label="Impressions"
+            value={
+              measuredMetrics?.impressions.toLocaleString() ??
+              '—'
+            }
+            note="qualified displays received"
+          />
+          <MetricCard
+            label="Unique Viewers"
+            value={
+              measuredMetrics?.uniqueViewers.toLocaleString() ??
+              '—'
+            }
+            note="across all measured showcases"
+          />
+          <MetricCard
+            label="Interactions"
+            value={
+              measuredMetrics?.interactions.toLocaleString() ??
+              '—'
+            }
+            note="showcase action taps received"
+          />
+          <MetricCard
+            label="CTR"
+            value={
+              measuredMetrics
+                ? `${measuredMetrics.ctrPercent.toFixed(2)}%`
+                : '—'
+            }
+            note="interacted qualified impressions"
+          />
+        </MetricsGrid>
+        <p className="text-xs text-muted-foreground">
+          Received measurements include archived showcases.
+          Background uploads can arrive later; older Rider
+          releases are unmeasured.
+        </p>
+        {measurements.isError ? (
+          <div className="space-y-2">
+            <p
+              role="alert"
+              className="text-xs text-red-700 dark:text-red-400"
+            >
+              Showcase measurements could not be loaded.
+              Please try again.
+            </p>
+            <button
+              className="btn-secondary"
+              onClick={() => void measurements.refetch()}
+            >
+              Retry
+            </button>
+          </div>
+        ) : null}
+      </div>
+
       {/* Main Data Container */}
       <DataCard>
         <DataCardHeader>
@@ -1058,6 +1264,16 @@ export default function MarketingShowcasesPage() {
                           <RowActionsMenu
                             items={[
                               {
+                                label:
+                                  expandedCardId === card.id
+                                    ? 'Hide Impressions'
+                                    : 'Show Impressions',
+                                onSelect: () =>
+                                  toggleImpressions(
+                                    card.id,
+                                  ),
+                              },
+                              {
                                 label: 'Edit Showcase',
                                 onSelect: () =>
                                   openModal(card),
@@ -1087,6 +1303,9 @@ export default function MarketingShowcasesPage() {
                           />
                         </div>
                       </div>
+                      {expandedCardId === card.id
+                        ? impressionsPanel(card.id)
+                        : null}
                     </div>
                   );
                 })}
@@ -1094,7 +1313,7 @@ export default function MarketingShowcasesPage() {
             }
             desktop={
               <TableSurface id="table-marketing-showcases">
-                <StandardTable>
+                <StandardTable className="min-w-[1900px]">
                   <StandardTableHead>
                     <tr>
                       <StandardHeadCell className="w-[340px] min-w-[340px]">
@@ -1115,7 +1334,19 @@ export default function MarketingShowcasesPage() {
                       <StandardHeadCell className="w-[132px]">
                         Media
                       </StandardHeadCell>
-                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                      {[
+                        'Impressions',
+                        'Unique Viewers',
+                        'Interactions',
+                        'CTR',
+                      ].map((label) => (
+                        <StandardHeadCell key={label}>
+                          {label}
+                        </StandardHeadCell>
+                      ))}
+                      <StandardHeadCell
+                        className={TABLE_STYLE_ROW_ACTIONS}
+                      >
                         Actions
                       </StandardHeadCell>
                     </tr>
@@ -1129,123 +1360,184 @@ export default function MarketingShowcasesPage() {
                           c.id === card.sponsorCompanyId,
                       );
                       return (
-                        <tr
-                          key={card.id}
-                          className="hover:bg-muted/40 transition-colors"
-                        >
-                          <td className="p-3">
-                            <div className="space-y-1.5 w-[320px] max-w-full">
-                              <RiderAppWidgetCardPreview
-                                card={card}
-                                colorOptions={colorOptions}
-                              />
-                              {sponsor && (
-                                <p className="text-[11px] text-muted-foreground pl-0.5">
-                                  Sponsored by{' '}
-                                  <span className="font-semibold text-foreground">
-                                    {sponsor.companyName}
-                                  </span>
-                                </p>
-                              )}
-                            </div>
-                          </td>
-                          <td className="p-3">
-                            <StatusPill
-                              status={status}
-                              tone={tone}
-                            />
-                          </td>
-                          <td className="p-3 text-sm text-foreground">
-                            {card.audienceMode ===
-                            'allRiders' ? (
-                              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                                All riders
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground bg-muted px-2 py-0.5 rounded">
-                                {
-                                  card.audienceCompanyIds
-                                    .length
-                                }{' '}
-                                {card.audienceCompanyIds
-                                  .length === 1
-                                  ? 'company'
-                                  : 'companies'}
-                              </span>
-                            )}
-                          </td>
-                          <td className="p-3">
-                            <span className="font-mono text-xs font-semibold bg-muted text-foreground px-2 py-1 rounded">
-                              {card.displayOrder}
-                            </span>
-                          </td>
-                          <td
-                            data-sort-type="date"
-                            data-sort-value={
-                              card.startsAt ?? ''
+                        <Fragment key={card.id}>
+                          <tr
+                            className="cursor-pointer text-xs hover:bg-muted/40"
+                            onClick={() =>
+                              toggleImpressions(card.id)
                             }
-                            className="p-3 text-xs font-mono text-muted-foreground"
                           >
-                            <div>
-                              From:{' '}
-                              {formatDate(card.startsAt, {
-                                emptyText: 'Immediate',
-                              })}
-                            </div>
-                            <div>
-                              Until:{' '}
-                              {formatDate(card.endsAt, {
-                                emptyText: 'No expiry',
-                              })}
-                            </div>
-                          </td>
-                          <td className="p-3">
-                            {card.imageUrl ? (
-                              <img
-                                src={card.imageUrl}
-                                alt="Showcase media"
-                                className="h-9 w-16 object-cover rounded border border-border"
+                            <td className="p-3">
+                              <div className="space-y-1.5 w-[320px] max-w-full">
+                                <RiderAppWidgetCardPreview
+                                  card={card}
+                                  colorOptions={
+                                    colorOptions
+                                  }
+                                />
+                                {sponsor && (
+                                  <p className="text-[11px] text-muted-foreground pl-0.5">
+                                    Sponsored by{' '}
+                                    <span className="font-semibold text-foreground">
+                                      {sponsor.companyName}
+                                    </span>
+                                  </p>
+                                )}
+                              </div>
+                            </td>
+                            <td className="p-3">
+                              <StatusPill
+                                status={status}
+                                tone={tone}
                               />
-                            ) : (
-                              <span className="text-xs text-muted-foreground italic">
-                                Color card
+                            </td>
+                            <td className="p-3 text-sm text-foreground">
+                              {card.audienceMode ===
+                              'allRiders' ? (
+                                <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                                  All riders
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground bg-muted px-2 py-0.5 rounded">
+                                  {
+                                    card.audienceCompanyIds
+                                      .length
+                                  }{' '}
+                                  {card.audienceCompanyIds
+                                    .length === 1
+                                    ? 'company'
+                                    : 'companies'}
+                                </span>
+                              )}
+                            </td>
+                            <td className="p-3">
+                              <span className="font-mono text-xs font-semibold bg-muted text-foreground px-2 py-1 rounded">
+                                {card.displayOrder}
                               </span>
-                            )}
-                          </td>
-                          <td className="p-3 text-right">
-                            <RowActionsMenu
-                              items={[
-                                {
-                                  label: 'Edit Showcase',
-                                  onSelect: () =>
-                                    openModal(card),
-                                },
-                                card.isActive
-                                  ? {
-                                      label: 'Deactivate',
-                                      tone: 'danger',
-                                      onSelect: () =>
-                                        deactivate.mutate(
-                                          card.id,
-                                        ),
-                                    }
-                                  : {
-                                      label:
-                                        'Activate / Edit',
-                                      onSelect: () =>
-                                        openModal(card),
-                                    },
-                                {
-                                  label:
-                                    'Delete permanently',
-                                  tone: 'danger',
-                                  onSelect: () =>
-                                    confirmDelete(card),
-                                },
-                              ]}
-                            />
-                          </td>
-                        </tr>
+                            </td>
+                            <td
+                              data-sort-type="date"
+                              data-sort-value={
+                                card.startsAt ?? ''
+                              }
+                              className="p-3 text-xs font-mono text-muted-foreground"
+                            >
+                              <div>
+                                From:{' '}
+                                {formatDate(card.startsAt, {
+                                  emptyText: 'Immediate',
+                                })}
+                              </div>
+                              <div>
+                                Until:{' '}
+                                {formatDate(card.endsAt, {
+                                  emptyText: 'No expiry',
+                                })}
+                              </div>
+                            </td>
+                            <td className="p-3">
+                              {card.imageUrl ? (
+                                <img
+                                  src={card.imageUrl}
+                                  alt="Showcase media"
+                                  className="h-9 w-16 object-cover rounded border border-border"
+                                />
+                              ) : (
+                                <span className="text-xs text-muted-foreground italic">
+                                  Color card
+                                </span>
+                              )}
+                            </td>
+                            <td className="p-3 text-xs">
+                              {measuredMetrics
+                                ? (
+                                    cardMetrics.get(card.id)
+                                      ?.impressions ?? 0
+                                  ).toLocaleString()
+                                : '—'}
+                            </td>
+                            <td className="p-3 text-xs">
+                              {measuredMetrics
+                                ? (
+                                    cardMetrics.get(card.id)
+                                      ?.uniqueViewers ?? 0
+                                  ).toLocaleString()
+                                : '—'}
+                            </td>
+                            <td className="p-3 text-xs">
+                              {measuredMetrics
+                                ? (
+                                    cardMetrics.get(card.id)
+                                      ?.interactions ?? 0
+                                  ).toLocaleString()
+                                : '—'}
+                            </td>
+                            <td className="p-3 text-xs">
+                              {measuredMetrics
+                                ? `${(cardMetrics.get(card.id)?.ctrPercent ?? 0).toFixed(2)}%`
+                                : '—'}
+                            </td>
+                            <td
+                              className="p-3 text-right"
+                              onClick={(event) =>
+                                event.stopPropagation()
+                              }
+                            >
+                              <RowActionsMenu
+                                items={[
+                                  {
+                                    label:
+                                      expandedCardId ===
+                                      card.id
+                                        ? 'Hide Impressions'
+                                        : 'Show Impressions',
+                                    onSelect: () =>
+                                      toggleImpressions(
+                                        card.id,
+                                      ),
+                                  },
+                                  {
+                                    label: 'Edit Showcase',
+                                    onSelect: () =>
+                                      openModal(card),
+                                  },
+                                  card.isActive
+                                    ? {
+                                        label: 'Deactivate',
+                                        tone: 'danger',
+                                        onSelect: () =>
+                                          deactivate.mutate(
+                                            card.id,
+                                          ),
+                                      }
+                                    : {
+                                        label:
+                                          'Activate / Edit',
+                                        onSelect: () =>
+                                          openModal(card),
+                                      },
+                                  {
+                                    label:
+                                      'Delete permanently',
+                                    tone: 'danger',
+                                    onSelect: () =>
+                                      confirmDelete(card),
+                                  },
+                                ]}
+                              />
+                            </td>
+                          </tr>
+                          {expandedCardId === card.id ? (
+                            <tr className="bg-muted/30">
+                              <td
+                                className="p-0 text-xs text-muted-foreground"
+                                colSpan={11}
+                              >
+                                {impressionsPanel(card.id)}
+                              </td>
+                            </tr>
+                          ) : null}
+                        </Fragment>
                       );
                     })}
                   </tbody>
@@ -1255,6 +1547,99 @@ export default function MarketingShowcasesPage() {
           />
         )}
       </DataCard>
+
+      {archivedMeasurements.length > 0 ? (
+        <DataCard>
+          <DataCardHeader>
+            <p className="text-xs font-semibold text-foreground">
+              Archived showcase measurements
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Measurements retained after a showcase was
+              deleted.
+            </p>
+          </DataCardHeader>
+          <TableSurface>
+            <StandardTable className="min-w-[900px]">
+              <StandardTableHead>
+                <tr>
+                  {[
+                    'Showcase ID',
+                    'Impressions',
+                    'Unique Viewers',
+                    'Interactions',
+                    'CTR',
+                    'Actions',
+                  ].map((label) => (
+                    <StandardHeadCell key={label}>
+                      {label}
+                    </StandardHeadCell>
+                  ))}
+                </tr>
+              </StandardTableHead>
+              <tbody className="divide-y divide-border">
+                {archivedMeasurements.map(
+                  ({ cardId, metrics }) => (
+                    <Fragment key={cardId}>
+                      <tr
+                        className="cursor-pointer text-xs hover:bg-muted/40"
+                        onClick={() =>
+                          toggleImpressions(cardId)
+                        }
+                      >
+                        <td className="p-3 font-mono">
+                          {cardId}
+                        </td>
+                        <td className="p-3">
+                          {metrics.impressions.toLocaleString()}
+                        </td>
+                        <td className="p-3">
+                          {metrics.uniqueViewers.toLocaleString()}
+                        </td>
+                        <td className="p-3">
+                          {metrics.interactions.toLocaleString()}
+                        </td>
+                        <td className="p-3">
+                          {metrics.ctrPercent.toFixed(2)}%
+                        </td>
+                        <td
+                          className="p-3 text-right"
+                          onClick={(event) =>
+                            event.stopPropagation()
+                          }
+                        >
+                          <RowActionsMenu
+                            items={[
+                              {
+                                label:
+                                  expandedCardId === cardId
+                                    ? 'Hide Impressions'
+                                    : 'Show Impressions',
+                                onSelect: () =>
+                                  toggleImpressions(cardId),
+                              },
+                            ]}
+                          />
+                        </td>
+                      </tr>
+                      {expandedCardId === cardId ? (
+                        <tr className="bg-muted/30">
+                          <td
+                            className="p-0 text-xs text-muted-foreground"
+                            colSpan={6}
+                          >
+                            {impressionsPanel(cardId)}
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  ),
+                )}
+              </tbody>
+            </StandardTable>
+          </TableSurface>
+        </DataCard>
+      ) : null}
 
       {/* Showcase Editor Modal Dialog */}
       {editing && (
