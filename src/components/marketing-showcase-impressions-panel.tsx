@@ -1,0 +1,282 @@
+import { useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { getMarketingShowcaseImpressions } from '../api';
+import {
+  DataPagination,
+  StandardTable,
+  StandardTableHead,
+  StandardHeadCell,
+  TableSurface,
+} from './index';
+import { DetailItem } from './detail-item';
+import { formatDate } from '../utils/formatters';
+import type { ShowcaseMeasurementScope } from '../types';
+
+function DetailSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-semibold text-foreground">
+        {title}
+      </p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function MarketingShowcaseImpressionsPanel({
+  cardId,
+  scope,
+}: {
+  cardId: string;
+  scope: ShowcaseMeasurementScope;
+}) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const query = useQuery({
+    queryKey: [
+      'marketingShowcaseImpressions',
+      cardId,
+      scope,
+      page,
+      pageSize,
+    ],
+    queryFn: ({ signal }) =>
+      getMarketingShowcaseImpressions(
+        cardId,
+        { ...scope, page, pageSize },
+        signal,
+      ),
+    refetchInterval: 60_000,
+  });
+  const data = query.data;
+  const metrics = data?.metrics;
+  const totalPages = Math.max(
+    1,
+    Math.ceil((data?.totalCount ?? 0) / pageSize),
+  );
+  return (
+    <div className="space-y-5 bg-background/80 p-4">
+      <DetailSection title="Received measurements">
+        <DetailItem
+          label="Impressions"
+          value={
+            metrics?.impressions.toLocaleString() ?? '—'
+          }
+        />
+        <DetailItem
+          label="Unique viewers"
+          value={
+            metrics?.uniqueViewers.toLocaleString() ?? '—'
+          }
+        />
+        <DetailItem
+          label="Interactions"
+          value={
+            metrics?.interactions.toLocaleString() ?? '—'
+          }
+        />
+        <DetailItem
+          label="CTR"
+          value={
+            metrics
+              ? `${metrics.ctrPercent.toFixed(2)}%`
+              : '—'
+          }
+        />
+        <DetailItem
+          label="Visible time"
+          value={
+            metrics
+              ? `${(metrics.visibleMilliseconds / 1000).toLocaleString()} seconds`
+              : '—'
+          }
+        />
+        <DetailItem
+          label="Actions opened"
+          value={
+            metrics?.actionsOpened.toLocaleString() ?? '—'
+          }
+        />
+        <DetailItem
+          label="Actions failed"
+          value={
+            metrics?.actionsFailed.toLocaleString() ?? '—'
+          }
+        />
+        <DetailItem
+          label="Last received"
+          value={formatDate(metrics?.lastReceivedAt)}
+        />
+      </DetailSection>
+      <p className="text-xs text-muted-foreground">
+        An impression requires at least 50% visibility for
+        one continuous second, once per creative and
+        placement in a foreground session. CTR counts
+        qualified impressions with an interaction. Older
+        Rider releases and past displays are unmeasured;
+        background uploads can arrive later.
+      </p>
+      {query.isPending ? (
+        <p className="text-xs text-muted-foreground">
+          Loading impressions...
+        </p>
+      ) : null}
+      {query.isError ? (
+        <div className="space-y-2">
+          <p
+            role="alert"
+            className="text-xs text-red-700 dark:text-red-400"
+          >
+            Impressions could not be loaded. Please try
+            again.
+          </p>
+          <button
+            className="btn-secondary"
+            onClick={() => void query.refetch()}
+          >
+            Retry
+          </button>
+        </div>
+      ) : null}
+      {data ? (
+        <>
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-foreground">
+              Daily activity · Malawi time
+            </p>
+            <TableSurface>
+              <StandardTable>
+                <StandardTableHead>
+                  <tr>
+                    <StandardHeadCell>Day</StandardHeadCell>
+                    <StandardHeadCell>
+                      Impressions
+                    </StandardHeadCell>
+                    <StandardHeadCell>
+                      Interactions
+                    </StandardHeadCell>
+                  </tr>
+                </StandardTableHead>
+                <tbody className="divide-y divide-border">
+                  {data.daily.map((day) => (
+                    <tr key={day.date}>
+                      <td className="p-3 text-xs">
+                        {day.date.slice(0, 10)}
+                      </td>
+                      <td className="p-3 text-xs">
+                        {day.impressions.toLocaleString()}
+                      </td>
+                      <td className="p-3 text-xs">
+                        {day.interactions.toLocaleString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </StandardTable>
+            </TableSurface>
+            {data.daily.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No measurements received for this period.
+              </p>
+            ) : null}
+          </div>
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-foreground">
+              Impression details
+            </p>
+            <TableSurface>
+              <StandardTable className="min-w-[1200px]">
+                <StandardTableHead>
+                  <tr>
+                    {[
+                      'Observed',
+                      'Received',
+                      'Creative / revision',
+                      'Sponsor at display',
+                      'Company audience at display',
+                      'Placement',
+                      'Visible time',
+                      'Interactions',
+                    ].map((label) => (
+                      <StandardHeadCell key={label}>
+                        {label}
+                      </StandardHeadCell>
+                    ))}
+                  </tr>
+                </StandardTableHead>
+                <tbody className="divide-y divide-border">
+                  {data.items.map((item) => (
+                    <tr key={item.exposureId}>
+                      <td className="p-3 text-xs font-mono">
+                        {formatDate(item.occurredAt)}
+                      </td>
+                      <td className="p-3 text-xs font-mono">
+                        {formatDate(item.receivedAt)}
+                      </td>
+                      <td className="p-3 text-xs">
+                        <p>{item.heroText}</p>
+                        <p className="text-muted-foreground font-mono">
+                          {item.revision}
+                        </p>
+                      </td>
+                      <td className="p-3 text-xs">
+                        {item.sponsorName ?? 'No sponsor'}
+                      </td>
+                      <td className="p-3 text-xs font-mono">
+                        {item.audienceCompanyIds.join(
+                          ', ',
+                        ) || 'No company membership'}
+                      </td>
+                      <td className="p-3 text-xs">
+                        {item.placement === 'web_home'
+                          ? 'Web Rider'
+                          : 'Mobile Rider'}
+                      </td>
+                      <td className="p-3 text-xs">
+                        {(
+                          item.visibleMilliseconds / 1000
+                        ).toLocaleString()}
+                        s
+                      </td>
+                      <td className="p-3 text-xs">
+                        {item.interactions.toLocaleString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </StandardTable>
+            </TableSurface>
+            {data.items.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No qualified impressions received for this
+                period.
+              </p>
+            ) : null}
+          </div>
+          <DataPagination
+            page={page}
+            totalPages={totalPages}
+            canPrev={page > 1}
+            canNext={page < totalPages}
+            onPrev={() => setPage((p) => p - 1)}
+            onNext={() => setPage((p) => p + 1)}
+            pageSize={pageSize}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+            summary={`${data.totalCount.toLocaleString()} qualified impressions`}
+          />
+        </>
+      ) : null}
+    </div>
+  );
+}

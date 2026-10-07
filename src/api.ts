@@ -86,6 +86,9 @@ import type {
   UpdatePromotionRequest,
   AdminPromoStats,
   MarketingShowcaseCard,
+  ShowcaseMeasurementScope,
+  ShowcaseMetricsSummary,
+  ShowcaseImpressionsPage,
   SaveMarketingShowcaseRequest,
   MarketingColorOption,
   // Fleet types
@@ -1054,6 +1057,7 @@ export async function getAdminTransactions(
   params?: {
     fromUtc?: string;
     toUtc?: string;
+    inherentValue?: string;
     intent?: string;
     status?: string;
     page?: number;
@@ -6600,4 +6604,12 @@ export async function forgiveRiderRating(
   await api.post(`/admin/ratings/${eventId}/forgive`, {
     reason,
   });
+}
+
+
+export async function getMarketingShowcaseMetrics(scope: ShowcaseMeasurementScope, signal?: AbortSignal): Promise<ShowcaseMetricsSummary> {
+  return (await api.get<ShowcaseMetricsSummary>('/marketing-showcase-cards/admin/metrics', { params: scope, signal })).data;
+}
+export async function getMarketingShowcaseImpressions(id: string, scope: ShowcaseMeasurementScope & {page: number; pageSize: number}, signal?: AbortSignal): Promise<ShowcaseImpressionsPage> {
+  return (await api.get<ShowcaseImpressionsPage>(`/marketing-showcase-cards/admin/${id}/impressions`, { params: scope, signal })).data;
 }

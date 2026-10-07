@@ -62,11 +62,13 @@ import {
   TextInputField,
 } from './form-controls';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
-import { EcorideCloseIcon } from '@/icons-barrel';
+// import { EcorideCloseIcon } from '@/icons-barrel';
 import { createRequestId } from '../utils/request-id';
 import {
   GRID_STYLE_PROMOS,
   LINK_STYLE_1,
+  PANEL_BOTTOM_STYLE,
+  SUBTITLE_STYLE_2,
   SUBTITLE_STYLE_3,
 } from './shared-classes-2';
 import { setSelectedRiderId } from '@/utils/common-functions';
@@ -384,18 +386,18 @@ export function WalletAllocationPanel({
         size="xl"
         closeDisabled={busy}
       >
-        <header className="flex items-center justify-between gap-2 px-4 pt-4 mb-4">
+        <header className="flex items-center justify-between gap-2 px-4 py-4 mb-4 border-b border-border">
           <div>
             <h3
               id="allocate-wallet-title"
-              className={SUBTITLE_STYLE_3}
+              className={SUBTITLE_STYLE_2}
             >
               {batchId
                 ? 'Allocation Details'
                 : 'Allocate User Wallet Funds'}
             </h3>
           </div>
-          <button
+          {/* <button
             type="button"
             onClick={onClose}
             disabled={busy}
@@ -403,7 +405,7 @@ export function WalletAllocationPanel({
             aria-label="Close wallet allocation panel"
           >
             <EcorideCloseIcon sx={{ fontSize: 24 }} />
-          </button>
+          </button> */}
         </header>
         <div className="space-y-2 px-4 pb-4">
           {!batchId && (
@@ -443,7 +445,7 @@ export function WalletAllocationPanel({
           )}
           {!batchId && section === 'new' && (
             <form
-              className="space-y-4"
+              className="space-y-4 px-5 -mx-5 pb-2 py-3 border-t border-border"
               onSubmit={(event) => {
                 event.preventDefault();
                 preview.mutate({
@@ -478,9 +480,9 @@ export function WalletAllocationPanel({
             >
               <fieldset
                 disabled={busy}
-                className="space-y-4"
+                className="space-y-2"
               >
-                <legend className="mb-2 text-sm font-semibold">
+                <legend className="mb-0 text-sm font-semibold">
                   Recipients
                 </legend>
                 <ClickableSelectorTab
@@ -801,9 +803,9 @@ export function WalletAllocationPanel({
               </fieldset>
               <fieldset
                 disabled={busy}
-                className="space-y-3"
+                className="space-y-2"
               >
-                <legend className="mb-2 text-sm font-semibold">
+                <legend className="mb-0 text-sm font-semibold">
                   Amount and purpose
                 </legend>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -1274,7 +1276,7 @@ export function WalletAllocationPanel({
                       )
                     )}
                     {batch.status === 'preview' && (
-                      <div className="space-y-3">
+                      <div className="space-y-2 pb-2">
                         {expired ? (
                           <p
                             role="alert"
@@ -1399,7 +1401,7 @@ export function WalletAllocationPanel({
               )}
             </>
           )}
-          <div className="flex justify-end gap-3 pt-4 border-t">
+          <div className={PANEL_BOTTOM_STYLE}>
             <button
               type="button"
               className="btn-secondary"

@@ -3289,3 +3289,53 @@ export interface VehicleCatalogRefresh {
   modelCount: number;
   changed: boolean;
 }
+
+export interface ShowcaseMeasurementScope {
+  fromUtc?: string;
+  toUtc?: string;
+  sponsorId?: string;
+  audienceId?: string;
+  placement?: 'mobile_home' | 'web_home';
+}
+export interface ShowcaseMetrics {
+  impressions: number;
+  uniqueViewers: number;
+  interactions: number;
+  clickedImpressions: number;
+  visibleMilliseconds: number;
+  actionsOpened: number;
+  actionsFailed: number;
+  ctrPercent: number;
+  lastReceivedAt?: string;
+}
+export interface ShowcaseMetricsSummary {
+  metrics: ShowcaseMetrics;
+  cards: Array<{
+    cardId: string;
+    metrics: ShowcaseMetrics;
+  }>;
+}
+export interface ShowcaseImpressionsPage {
+  metrics: ShowcaseMetrics;
+  daily: Array<{
+    date: string;
+    impressions: number;
+    interactions: number;
+  }>;
+  items: Array<{
+    exposureId: string;
+    revision: string;
+    heroText: string;
+    sponsorName?: string;
+    sponsorCompanyId?: string;
+    audienceCompanyIds: string[];
+    placement: string;
+    occurredAt: string;
+    receivedAt: string;
+    visibleMilliseconds: number;
+    interactions: number;
+  }>;
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
