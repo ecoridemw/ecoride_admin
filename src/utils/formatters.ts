@@ -162,6 +162,7 @@ export function formatRideType(
 
 export function formatDistance(
   distanceMeters: number | null | undefined,
+  decimalPlaces = 1,
 ): string {
   if (
     distanceMeters === null ||
@@ -169,7 +170,7 @@ export function formatDistance(
     !Number.isFinite(distanceMeters)
   )
     return '—';
-  return `${(distanceMeters / 1000).toFixed(1)} km`;
+  return `${(distanceMeters / 1000).toFixed(decimalPlaces)} km`;
 }
 
 export function formatDuration(
