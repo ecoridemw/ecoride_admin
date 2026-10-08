@@ -82,35 +82,6 @@ Validation Performed
 - **Note presentation:** local structural Markdown checks validated balanced fences, table widths and every relative source/template link. No rendered Markdown visual preview was available.
 
 
-## Same-version addendum — 7 October 2026: estimate fare and schedule audit
+## Release-note allocation — 8 October 2026
 
-### Diff Baseline
-
-- Formatting reference remains [1.0.0.43.txt](1.0.0.43.txt). This addendum preserves the original release notes and validation above.
-- Scoped comparison: branch `main`, HEAD `8cd0c37f24bdec0d8985fc63c697a8d3c821c640` to the current working tree for the files below. These are cumulative file counts for the estimate work, including edits started before the investigation; they are not exact per-turn authorship counts. Shared API context counts also include prior showcase mapping.
-- Scope: 4 text paths (1 new), `+166/-22` raw lines. New files are counted separately from Git diff; notes exclude themselves. No binary or version metadata changes. Earlier release inventories are historical snapshots, not current whole-repository totals.
-
-### Detailed Technical Changes
-
-Show a “Schedule” badge beside “Estimated” only when the server snapshot explicitly records scheduled intent. Show “For Now” or “For Later” in Estimate Intent, and the requested pickup time when recorded; historical unknowns display “Not recorded”. Actual rides use their existing `scheduledAt` in Identity, independently of current status.
-
-Display routed/pricing distance at two decimals with raw metres in estimate details, ordered stops, embedded stop charges, reservation fee, payment markup, rounding, promotion and wallet/debt components. Monetary audit details preserve up to two decimals. Reuse the exact `rides-activity-page.tsx` detail shell, `DetailSection`, shared `DetailItem` and `statusPill` treatment. No deliberate shell, focus, dismissal, scrolling or theme deviation.
-
-### Code Files Touched
-
-| File | Status | HEAD-relative raw lines | Responsibility |
-| --- | --- | ---: | --- |
-| [`src/api.ts`](../src/api.ts) | Modified | `+33/-0` | Type the additive estimate audit and nullable schedule fields. |
-| [`src/utils/formatters.ts`](../src/utils/formatters.ts) | Modified | `+2/-1` | Optional distance precision preserves the default for other callers. |
-| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+75/-21` | Reuse existing badges/details for schedule intent and two-decimal distance/fare audit. |
-| [`scripts/test-estimate-fare-audit.mjs`](../scripts/test-estimate-fare-audit.mjs) | New | `+56/-0` | Execute actual page functions and shared detail rendering for regressions. |
-
-### Compatibility and Deployment Notes
-
-API migration `196_EstimateIntentFareAudit.sql` must precede the API deployment; it was not applied here. This is an additive API/Admin change through the existing authorized endpoint. Older responses remain usable with unknown audit data; Rider/Driver require no update. No backfill, deployment, commit or tag was performed. Version metadata remains unchanged.
-
-### Validation Performed
-
-- **Passed:** `node node_modules/typescript/bin/tsc --noEmit` and `node scripts/test-estimate-fare-audit.mjs`. Rendering tests use actual page functions and shared details, covering legacy unknowns, now/later schedules, badge gating, precision, zero charges and stop order.
-- **Not run:** Vite/Web build, admin lint, new production-UI browser verification or app/simulator builds, per user instruction. UI review was at code/component level; no visual screenshot verification is claimed.
-- **Documentation:** checked scope paths, links and Markdown table/fence structure. No visual Markdown preview was performed.
+The dated estimate-audit and overdrive addenda have moved to [1.0.0.45.txt](1.0.0.45.txt). The original `1.0.0.44` release sections and their validation remain unchanged above.

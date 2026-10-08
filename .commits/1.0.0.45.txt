@@ -1,0 +1,134 @@
+Ecoride Admin v1.0.0.45 Release Notes
+==========================================
+
+Release Date: October 8, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.45] - 2026-10-08
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.0.43.txt](1.0.0.43.txt), compared with [1.0.0.42.txt](1.0.0.42.txt). Previous documented version: [1.0.0.44.txt](1.0.0.44.txt). Branch: `main`; current comparison commit: `be35da681610aa284a7b2181a809ecc8f8a247ff` to the captured working tree. Tag `1.0.0.44` resolves to `8cd0c37f24bdec0d8985fc63c697a8d3c821c640`, an earlier commit; it is separate from the formatting reference and current diff baseline.
+
+The requested `1.0.0.45` is the note identity. `ADMIN_APP_VERSION` remains `1.0.0.43`; npm metadata remains `1.0.0`. No version or tag was changed.
+
+Tracked scope: `1` files. New/untracked scope: `0` text files and `0` binary files. Effective scope: `1` files; raw text `+11/-0`, whitespace-normalized text `+11/-0`. Binary content is excluded from line totals. Release notes exclude themselves.
+
+```bash
+git diff be35da681610aa284a7b2181a809ecc8f8a247ff -- . ':(exclude).commits/**'
+git diff be35da681610aa284a7b2181a809ecc8f8a247ff --numstat -- . ':(exclude).commits/**'
+git diff -w be35da681610aa284a7b2181a809ecc8f8a247ff --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+For a scoped matrix, restrict the diff and untracked enumeration to its listed paths. New text is counted from file contents; binary bytes are measured separately.
+
+The estimate-audit work moved below is already in the current baseline. Its historical four-file matrix must not be added to the current one-file diff. The earlier six-line overdrive validation is included in the current eleven-line diff, rather than an additional six lines.
+
+Detailed Technical Changes
+==========================
+
+## Existing configuration editor: recovery timing
+
+Extend `validateConfigValue` on the existing system-configuration page. Require `int` and a digits-only value for `Payments:MobileMoneyConfirmationTimeoutSeconds` (`1`–`3600`). Validate both `Payments:PaymentMethodReselectionTimeoutSeconds` and `Payments:OverdrivePaymentSelectionTimeoutSeconds` as integers from `1` to `300`.
+
+The API catalogue supplies defaults of `150`, `30` and `15` seconds respectively. Active database overrides change newly opened windows without an app rebuild; already persisted deadlines remain stable. This edit validates Admin input through the existing fields and errors and does not change a live setting by itself. The Driver's ten-visible-second paid acknowledgement is separate.
+
+The relocated estimate-audit record below describes the existing schedule badge, explicit now/later intent, pickup time, routed distance precision, stop order and nullable fare breakdown using the shared ride-details shell. No new Admin page or visual-shell change is introduced by this timeout extension.
+
+Code Files Touched
+==================
+
+### Runtime and configuration
+
+| File | Status | Raw lines | Normalized lines | Responsibility |
+| --- | --- | ---: | ---: | --- |
+| [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) | Modified | `+11/-0` | `+11/-0` | Support the existing shared widget or service boundary; full-file counts include overlapping earlier work. |
+
+Compatibility and Deployment Notes
+==================================
+
+Coordinate with API catalogue/validation and migrations `196` (estimate audit), `197` (overdrive) and `198` (original-fare recovery) where applicable and not already applied. Updated Rider/Driver apps consume the server timing and recovery contracts. Existing optional audit data remains safe for historical records and older responses. No migration, configuration write, dependency, version bump, commit, tag or deployment was performed by this documentation task.
+
+Validation Performed
+====================
+
+- **Earlier estimate-audit checks:** TypeScript `--noEmit` and `node scripts/test-estimate-fare-audit.mjs` passed. Preserve their original scope/date in the moved record below.
+- **Earlier reliability implementation:** Admin production build completed successfully (`/tmp/ecoride-reliability-admin-build.log`, `23.55s`) with a bundle-size warning for chunks over `500 kB`. That later build is separate from the earlier overdrive record's “not run” statement; it was not rerun while writing this note.
+- **Not freshly run:** typecheck, lint, Web build, browser visual review or deployment. No fresh app validation is claimed for this note task.
+- **Documentation:** current one-file counts, links, tables/fences, CRLF-aware scoped whitespace and the preserved historical blocks were checked. Visual Markdown preview was unavailable.
+
+Relocated Dated Implementation Records
+======================================
+
+The following bodies were moved from `1.0.0.44` unchanged except for their top headings. They retain their original release/baseline references and validation dates. Their original release sections remain in [1.0.0.44.txt](1.0.0.44.txt); historical scope and checks are not cumulative current-release totals.
+
+## Dated implementation record — 7 October 2026: estimate fare and schedule audit
+
+### Diff Baseline
+
+- Formatting reference remains [1.0.0.43.txt](1.0.0.43.txt). This addendum preserves the original release notes and validation above.
+- Scoped comparison: branch `main`, HEAD `8cd0c37f24bdec0d8985fc63c697a8d3c821c640` to the current working tree for the files below. These are cumulative file counts for the estimate work, including edits started before the investigation; they are not exact per-turn authorship counts. Shared API context counts also include prior showcase mapping.
+- Scope: 4 text paths (1 new), `+166/-22` raw lines. New files are counted separately from Git diff; notes exclude themselves. No binary or version metadata changes. Earlier release inventories are historical snapshots, not current whole-repository totals.
+
+### Detailed Technical Changes
+
+Show a “Schedule” badge beside “Estimated” only when the server snapshot explicitly records scheduled intent. Show “For Now” or “For Later” in Estimate Intent, and the requested pickup time when recorded; historical unknowns display “Not recorded”. Actual rides use their existing `scheduledAt` in Identity, independently of current status.
+
+Display routed/pricing distance at two decimals with raw metres in estimate details, ordered stops, embedded stop charges, reservation fee, payment markup, rounding, promotion and wallet/debt components. Monetary audit details preserve up to two decimals. Reuse the exact `rides-activity-page.tsx` detail shell, `DetailSection`, shared `DetailItem` and `statusPill` treatment. No deliberate shell, focus, dismissal, scrolling or theme deviation.
+
+### Code Files Touched
+
+| File | Status | HEAD-relative raw lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+33/-0` | Type the additive estimate audit and nullable schedule fields. |
+| [`src/utils/formatters.ts`](../src/utils/formatters.ts) | Modified | `+2/-1` | Optional distance precision preserves the default for other callers. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+75/-21` | Reuse existing badges/details for schedule intent and two-decimal distance/fare audit. |
+| [`scripts/test-estimate-fare-audit.mjs`](../scripts/test-estimate-fare-audit.mjs) | New | `+56/-0` | Execute actual page functions and shared detail rendering for regressions. |
+
+### Compatibility and Deployment Notes
+
+API migration `196_EstimateIntentFareAudit.sql` must precede the API deployment; it was not applied here. This is an additive API/Admin change through the existing authorized endpoint. Older responses remain usable with unknown audit data; Rider/Driver require no update. No backfill, deployment, commit or tag was performed. Version metadata remains unchanged.
+
+### Validation Performed
+
+- **Passed:** `node node_modules/typescript/bin/tsc --noEmit` and `node scripts/test-estimate-fare-audit.mjs`. Rendering tests use actual page functions and shared details, covering legacy unknowns, now/later schedules, badge gating, precision, zero charges and stop order.
+- **Not run:** Vite/Web build, admin lint, new production-UI browser verification or app/simulator builds, per user instruction. UI review was at code/component level; no visual screenshot verification is claimed.
+- **Documentation:** checked scope paths, links and Markdown table/fence structure. No visual Markdown preview was performed.
+
+
+## Dated implementation record — 7 October 2026: overdrive settlement and recovery
+
+### Diff Baseline
+
+- Formatting reference: [1.0.0.43.txt](1.0.0.43.txt). Previous documented release: `1.0.0.43`. Preserve earlier dated inventories and validation rather than treating them as evidence for this new code.
+- Working-tree comparison: `be35da681610aa284a7b2181a809ecc8f8a247ff` on `main`. Document the requested `1.0.0.44` candidate. Existing `ADMIN_APP_VERSION` remains `1.0.0.43` and npm version remains `1.0.0`; this task does not bump version metadata.
+- Tracked scope: `1` text files, raw `+6/-0`, whitespace-normalized `+6/-0`. Untracked additions: `0` text files / `0` lines. Effective scoped total: `1` files, `+6/-0` raw. No binary artifacts are included; release notes exclude themselves.
+- This is the explicitly scoped task inventory, not a recapture of earlier release addenda.
+- Reproduce tracked counts using `git diff be35da681610aa284a7b2181a809ecc8f8a247ff --numstat --` followed by the listed paths; use `git diff -w` for normalized counts. Enumerate additions with `git ls-files --others --exclude-standard` and count their text separately. Formatting template, previous note and comparison commit are separate choices.
+
+### Detailed Technical Changes
+
+Extend `validateConfigValue` in the existing system-configuration page for `Payments:OverdrivePaymentSelectionTimeoutSeconds`. Require data type `int`, a digits-only integer and a value from `1` to `300`. Keep field validation in the existing editor and reuse its fields, buttons and feedback.
+
+The API catalogue supplies the key and its default of `15` seconds. An active database override changes newly opened recovery windows without an app rebuild; already persisted deadlines remain unchanged. Existing environment/IConfiguration fallback applies when no active database override exists. The setting controls Rider payment-method recovery, not the separate Driver ten-second paid acknowledgement. No new page, component or visual-shell deviation was introduced.
+
+### Code Files Touched
+
+| File | Status | Raw HEAD-relative lines | Whitespace-normalized lines | Responsibility |
+| --- | --- | ---: | ---: | --- |
+| [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) | Modified | `+6/-0` | `+6/-0` | Existing configuration editor: require an integer timeout from 1 to 300 seconds. |
+
+### Compatibility and Deployment Notes
+
+Deploy with the API catalogue/validation and migration `197` for the new setting. This editor change does not alter a live configuration or shorten an active recovery window. No application version, dependency, migration execution, commit or deployment was performed. Other approved Admin features retain their earlier documented scope.
+
+### Validation Performed
+
+- **Source reviewed:** the six-line validation extension reuses the existing `validateConfigValue` path and field-error handling; API tests exercise the shared server bounds.
+- **Not run:** Admin lint, Web build, browser verification or a fresh full Admin typecheck. These are not implied by earlier addendum results; the user explicitly excluded Web builds and another agent owns Web work.
+- **Documentation:** inventory counts and paths are scoped to this addendum. Relative source/template links, table widths and balanced fences were checked. Scoped whitespace verification passed using `git -c core.whitespace=cr-at-eol diff --check` to preserve existing CRLF files. No visual Markdown preview was available.
