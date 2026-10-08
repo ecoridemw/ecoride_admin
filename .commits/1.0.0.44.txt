@@ -80,3 +80,8 @@ Validation Performed
 - **Source checks:** scoped `git diff --check` passed. No admin lint command was run. Task preview processes and its scratch folder were cleaned up; other agents' processes and files were retained.
 
 - **Note presentation:** local structural Markdown checks validated balanced fences, table widths and every relative source/template link. No rendered Markdown visual preview was available.
+
+
+## Release-note allocation — 8 October 2026
+
+The dated estimate-audit and overdrive addenda have moved to [1.0.0.45.txt](1.0.0.45.txt). The original `1.0.0.44` release sections and their validation remain unchanged above.

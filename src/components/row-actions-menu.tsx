@@ -10,7 +10,7 @@ import {
 import { createPortal } from 'react-dom';
 import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined';
 
-export const TABLE_STYLE_ROW_ACTIONS = "sticky-actions-head w-[80px] text-right";
+export const TABLE_STYLE_ROW_ACTIONS = "sticky-actions-head w-[84px] text-right";
 
 export type RowActionItem = {
   label: string;

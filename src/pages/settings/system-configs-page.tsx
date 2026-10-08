@@ -106,6 +106,17 @@ function validateConfigValue(
   dataType: string,
   value: string,
 ): string | null {
+  if (configKey === 'Payments:MobileMoneyConfirmationTimeoutSeconds') {
+    const seconds = Number(value);
+    return dataType === 'int' && /^[0-9]+$/.test(value.trim()) && Number.isInteger(seconds) && seconds >= 1 && seconds <= 3600
+      ? null : 'Enter whole seconds from 1 to 3600 using the int data type.';
+  }
+  if (configKey === 'Payments:OverdrivePaymentSelectionTimeoutSeconds' || configKey === 'Payments:MethodReselectionTimeoutSeconds') {
+    const seconds = Number(value);
+    return dataType === 'int' && /^[0-9]+$/.test(value.trim()) && Number.isInteger(seconds) && seconds >= 1 && seconds <= 300
+      ? null
+      : 'Enter whole seconds from 1 to 300 using the int data type.';
+  }
   if (configKey === imageUploadSizeKey) return validateImageUploadSize(value, dataType);
   if (
     configKey === 'Sms:MalawiPhoneNumberSmsRouter' &&

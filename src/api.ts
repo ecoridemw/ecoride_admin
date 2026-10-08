@@ -2549,7 +2549,40 @@ export async function reverseGeocodeLocation(
   return response.data;
 }
 
+export type EstimateFareAudit = {
+  isScheduled?: boolean | null;
+  scheduledAtUtc?: string | null;
+  quotedFareBeforeDiscount?: number | null;
+  roundingAdjustment?: number | null;
+  version: number;
+  capturedAtUtc: string;
+  routedDistanceMeters: number;
+  pricingDistanceMeters: number;
+  durationSeconds: number;
+  stops: { latitude: number; longitude: number; name?: string | null; address?: string | null; poiNameCity?: string | null }[];
+  pricingRuleId: string | null;
+  perKmRate: number | null;
+  perMinuteRate: number | null;
+  minimumFare: number | null;
+  baseFare: number;
+  distanceFare: number;
+  timeFare: number;
+  baseSurgeMultiplier: number | null;
+  surgeMultiplier: number;
+  extraChargesStops: number | null;
+  minimumFareAdjustment: number;
+  reservationFee: number;
+  paymentType: string;
+  paymentChannelFee: number;
+  promotionDiscount: number;
+  quotedFareBeforeWalletAndDebt: number;
+  walletCreditApplied: number;
+  outstandingBalanceApplied: number;
+  quotedPayableFare: number;
+};
+
 export type AdminEstimateActivity = {
+  fareAudit?: EstimateFareAudit | null;
   id: string;
   riderId: string | null;
   riderName: string;
