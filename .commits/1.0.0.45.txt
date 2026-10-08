@@ -132,3 +132,56 @@ Deploy with the API catalogue/validation and migration `197` for the new setting
 - **Source reviewed:** the six-line validation extension reuses the existing `validateConfigValue` path and field-error handling; API tests exercise the shared server bounds.
 - **Not run:** Admin lint, Web build, browser verification or a fresh full Admin typecheck. These are not implied by earlier addendum results; the user explicitly excluded Web builds and another agent owns Web work.
 - **Documentation:** inventory counts and paths are scoped to this addendum. Relative source/template links, table widths and balanced fences were checked. Scoped whitespace verification passed using `git -c core.whitespace=cr-at-eol diff --check` to preserve existing CRLF files. No visual Markdown preview was available.
+
+
+## Same-version addendum — native/mobile scope reconciliation — 2026-10-08
+
+### Diff Baseline
+
+- **Formatting reference:** [1.0.0.43.txt](1.0.0.43.txt). **Previous documented version:** [1.0.0.44.txt](1.0.0.44.txt). **Release identity:** `1.0.0.45` in place. `ADMIN_APP_VERSION` remains `1.0.0.43`; npm metadata remains `1.0.0`. There is no local `1.0.0.45` tag.
+- **Current captured source:** branch `main`, HEAD `63d3fe6226e6e0081b4ba1dbb7520e3defa56f40`. **Scope comparison:** `be35da681610aa284a7b2181a809ecc8f8a247ff` to the current captured files below. These are separate from the formatting template and previous note.
+- **Scope:** `1` tracked paths and `0` untracked text additions; effective `1` text paths, raw `+11/-0` and whitespace-normalized `+11/-0`. This source/test/configuration matrix includes inherited overlapping hunks; it is not an exact per-turn attribution. Release notes exclude themselves. Repeated dated inventories are alternative snapshots and must not be summed.
+- **Preservation/exclusions:** earlier dated note bodies remain unchanged. Web-rider changes and unrelated concurrent work are excluded from this update. No source, application metadata, tag, commit or deployment is changed by this note-writing task.
+- **Excluded dirty paths:** `src/components/row-actions-menu.tsx`, `src/components/shared-classes-2.tsx` and `src/pages/services/marketing-showcases-page.tsx`. The captured settings change is already committed and previously documented; it is not a new eleven-line implementation.
+
+Scope commands used, restricted to the matrix paths:
+
+```bash
+scope_paths=(
+  'src/pages/settings/system-configs-page.tsx'
+)
+git diff be35da681610aa284a7b2181a809ecc8f8a247ff --numstat -- "${scope_paths[@]}"
+git diff -w be35da681610aa284a7b2181a809ecc8f8a247ff --numstat -- "${scope_paths[@]}"
+git diff be35da681610aa284a7b2181a809ecc8f8a247ff --name-status -- "${scope_paths[@]}"
+git status --short
+git ls-files --others --exclude-standard
+```
+
+The array is the exact linked inventory below. Untracked text is counted from file contents.
+
+### Detailed Technical Changes
+
+- The existing `validateConfigValue(...)` editor supports `Payments:MobileMoneyConfirmationTimeoutSeconds` (`int`, whole seconds `1`–`3600`) and `Payments:OverdrivePaymentSelectionTimeoutSeconds` / `Payments:MethodReselectionTimeoutSeconds` (`int`, whole seconds `1`–`300`). Existing field feedback and editor primitives are reused.
+- **Setting-name correction:** the implemented original-fare selector key is `Payments:MethodReselectionTimeoutSeconds`, as seeded by API migration `198`. The earlier prose spelling `Payments:PaymentMethodReselectionTimeoutSeconds` is not the implemented key. This dated correction supersedes that spelling while retaining the original record.
+- API seeds remain `150` seconds for mobile-money confirmation, `30` for method reselection and `15` for overdrive selection. Active overrides affect newly created windows; persisted deadlines remain fixed. No live setting was written.
+- The subsequent native-offer header, photo and render changes require no additional Admin runtime implementation. The three current marketing/shared-component edits are outside this thread's documented scope.
+
+### Code Files Touched
+
+| File | Category / status | Raw lines | Normalized lines | Responsibility |
+| --- | --- | ---: | ---: | --- |
+| [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) | Runtime/resources; Modified, tracked | `+11/-0` | `+11/-0` | Validate confirmation, method-reselection and overdrive integer timeout bounds. |
+
+### Compatibility and Deployment Notes
+
+The existing Admin timing editor accompanies API migrations `197`/`198` and their catalogue validation. This note does not apply migrations or change live values. The native header/photo work introduces no additional Admin rollout requirement.
+
+No new version identity, Git commit, tag, push, production setting, store build or deployment was created by this documentation update. Existing source commits/tags are reported as observed state.
+
+### Validation Performed
+
+- **Source reviewed:** actual key spellings, integer bounds and existing editor path match API migrations `197` and `198`.
+- **Earlier evidence retained:** original estimate-audit checks and configuration-extension source review keep their original date/scope. They do not establish a fresh whole Admin pass.
+- **Not run by this documentation task:** npm install, TypeScript build, Vite build, browser checks or lint. Agent-run Admin lint remains prohibited. No new tests or build result is claimed.
+
+- **Documentation checks for this update:** relative links and inventory counts, balanced fences, table structure, scoped Git whitespace and preservation of all prior note bytes were verified. This task wrote only the four current release-note files. Concurrent application/render/web-rider work continued outside this captured scope and was preserved. RDoc parsed the notes locally and exported HTML; no visual Markdown preview is claimed.

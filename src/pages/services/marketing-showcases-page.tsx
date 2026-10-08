@@ -72,6 +72,7 @@ import {
   EcorideCloseIcon,
   EcorideSearchIcon,
 } from '@/icons-barrel';
+import { CARDED_NUMBERS } from '@/components/shared-classes-2';
 
 const inputClass =
   'w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50 transition-colors';
@@ -900,123 +901,53 @@ export default function MarketingShowcasesPage() {
           }
           note="paused or ended"
         />
+        <MetricCard
+          label="Impressions"
+          value={
+            measuredMetrics?.impressions.toLocaleString() ??
+            '—'
+          }
+          note="qualified displays received"
+        />
+        <MetricCard
+          label="Unique Viewers"
+          value={
+            measuredMetrics?.uniqueViewers.toLocaleString() ??
+            '—'
+          }
+          note="across all measured showcases"
+        />
+        <MetricCard
+          label="Interactions"
+          value={
+            measuredMetrics?.interactions.toLocaleString() ??
+            '—'
+          }
+          note="showcase action taps received"
+        />
+        <MetricCard
+          label="CTR"
+          value={
+            measuredMetrics
+              ? `${measuredMetrics.ctrPercent.toFixed(2)}%`
+              : '—'
+          }
+          note="interacted qualified impressions"
+        />
       </MetricsGrid>
+        {/* <MetricsGrid>
 
-      <div className="space-y-3">
+        </MetricsGrid> */}
+
+      <div className="space-y-2">
         <AdminPeriodSelector
           label="Showcase measurements"
           value={period}
           onChange={setPeriod}
         />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <SelectorMenu
-            ariaLabel="Measurement sponsor"
-            menuRef={measurementSponsorMenu.menuRef}
-            isOpen={measurementSponsorMenu.isOpen}
-            onToggle={measurementSponsorMenu.toggleMenu}
-            selectedLabel={
-              companies.find(
-                (c) => c.id === measurementSponsor,
-              )?.companyName ?? 'All sponsors'
-            }
-            selectedValue={measurementSponsor}
-            options={[
-              { value: '', label: 'All sponsors' },
-              ...companies.map((c) => ({
-                value: c.id,
-                label: c.companyName,
-              })),
-            ]}
-            onSelect={(value) => {
-              setMeasurementSponsor(value);
-              measurementSponsorMenu.closeMenu();
-            }}
-          />
-          <SelectorMenu
-            ariaLabel="Measurement company audience"
-            menuRef={measurementAudienceMenu.menuRef}
-            isOpen={measurementAudienceMenu.isOpen}
-            onToggle={measurementAudienceMenu.toggleMenu}
-            selectedLabel={
-              companies.find(
-                (c) => c.id === measurementAudience,
-              )?.companyName ?? 'All company audiences'
-            }
-            selectedValue={measurementAudience}
-            options={[
-              { value: '', label: 'All company audiences' },
-              ...companies.map((c) => ({
-                value: c.id,
-                label: c.companyName,
-              })),
-            ]}
-            onSelect={(value) => {
-              setMeasurementAudience(value);
-              measurementAudienceMenu.closeMenu();
-            }}
-          />
-          <SelectorMenu
-            ariaLabel="Measurement placement"
-            menuRef={measurementPlacementMenu.menuRef}
-            isOpen={measurementPlacementMenu.isOpen}
-            onToggle={measurementPlacementMenu.toggleMenu}
-            selectedLabel={
-              measurementPlacement === 'web_home'
-                ? 'Web Rider'
-                : measurementPlacement === 'mobile_home'
-                  ? 'Mobile Rider'
-                  : 'All Rider placements'
-            }
-            selectedValue={measurementPlacement}
-            options={[
-              { value: '', label: 'All Rider placements' },
-              {
-                value: 'mobile_home',
-                label: 'Mobile Rider',
-              },
-              { value: 'web_home', label: 'Web Rider' },
-            ]}
-            onSelect={(value) => {
-              setMeasurementPlacement(value);
-              measurementPlacementMenu.closeMenu();
-            }}
-          />
-        </div>
-        <MetricsGrid>
-          <MetricCard
-            label="Impressions"
-            value={
-              measuredMetrics?.impressions.toLocaleString() ??
-              '—'
-            }
-            note="qualified displays received"
-          />
-          <MetricCard
-            label="Unique Viewers"
-            value={
-              measuredMetrics?.uniqueViewers.toLocaleString() ??
-              '—'
-            }
-            note="across all measured showcases"
-          />
-          <MetricCard
-            label="Interactions"
-            value={
-              measuredMetrics?.interactions.toLocaleString() ??
-              '—'
-            }
-            note="showcase action taps received"
-          />
-          <MetricCard
-            label="CTR"
-            value={
-              measuredMetrics
-                ? `${measuredMetrics.ctrPercent.toFixed(2)}%`
-                : '—'
-            }
-            note="interacted qualified impressions"
-          />
-        </MetricsGrid>
+        {/* <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+
+        </div> */}
         <p className="text-xs text-muted-foreground">
           Received measurements include archived showcases.
           Background uploads can arrive later; older Rider
@@ -1045,7 +976,7 @@ export default function MarketingShowcasesPage() {
       <DataCard>
         <DataCardHeader>
           <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_144px_200px_200px] lg:items-end">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_136px_124px_180px_204px_180px] lg:items-end">
               {/* Search Bar */}
               <div className="relative w-full">
                 <InputControl
@@ -1108,9 +1039,8 @@ export default function MarketingShowcasesPage() {
                   wrapperClassName="w-full"
                 />
               </div>
-
               {/* Audience Filter */}
-              <div>
+              {/* <div>
                 <SelectorMenu
                   menuRef={audienceMenu.menuRef}
                   isOpen={audienceMenu.isOpen}
@@ -1144,6 +1074,84 @@ export default function MarketingShowcasesPage() {
                     audienceMenu.closeMenu();
                   }}
                   wrapperClassName="w-full"
+                />
+              </div> */}
+              <div>
+                <SelectorMenu
+                  ariaLabel="Measurement sponsor"
+                  menuRef={measurementSponsorMenu.menuRef}
+                  isOpen={measurementSponsorMenu.isOpen}
+                  onToggle={measurementSponsorMenu.toggleMenu}
+                  selectedLabel={
+                    companies.find(
+                      (c) => c.id === measurementSponsor,
+                    )?.companyName ?? 'All sponsors'
+                  }
+                  selectedValue={measurementSponsor}
+                  options={[
+                    { value: '', label: 'All sponsors' },
+                    ...companies.map((c) => ({
+                      value: c.id,
+                      label: c.companyName,
+                    })),
+                  ]}
+                  onSelect={(value) => {
+                    setMeasurementSponsor(value);
+                    measurementSponsorMenu.closeMenu();
+                  }}
+                />
+              </div>
+              <div>
+                <SelectorMenu
+                  ariaLabel="Measurement company audience"
+                  menuRef={measurementAudienceMenu.menuRef}
+                  isOpen={measurementAudienceMenu.isOpen}
+                  onToggle={measurementAudienceMenu.toggleMenu}
+                  selectedLabel={
+                    companies.find(
+                      (c) => c.id === measurementAudience,
+                    )?.companyName ?? 'All company audiences'
+                  }
+                  selectedValue={measurementAudience}
+                  options={[
+                    { value: '', label: 'All company audiences' },
+                    ...companies.map((c) => ({
+                      value: c.id,
+                      label: c.companyName,
+                    })),
+                  ]}
+                  onSelect={(value) => {
+                    setMeasurementAudience(value);
+                    measurementAudienceMenu.closeMenu();
+                  }}
+                />
+              </div>
+              <div>
+                <SelectorMenu
+                  ariaLabel="Measurement placement"
+                  menuRef={measurementPlacementMenu.menuRef}
+                  isOpen={measurementPlacementMenu.isOpen}
+                  onToggle={measurementPlacementMenu.toggleMenu}
+                  selectedLabel={
+                    measurementPlacement === 'web_home'
+                      ? 'Web Rider'
+                      : measurementPlacement === 'mobile_home'
+                        ? 'Mobile Rider'
+                        : 'All Rider placements'
+                  }
+                  selectedValue={measurementPlacement}
+                  options={[
+                    { value: '', label: 'All Rider placements' },
+                    {
+                      value: 'mobile_home',
+                      label: 'Mobile Rider',
+                    },
+                    { value: 'web_home', label: 'Web Rider' },
+                  ]}
+                  onSelect={(value) => {
+                    setMeasurementPlacement(value);
+                    measurementPlacementMenu.closeMenu();
+                  }}
                 />
               </div>
             </div>
@@ -1313,34 +1321,34 @@ export default function MarketingShowcasesPage() {
             }
             desktop={
               <TableSurface id="table-marketing-showcases">
-                <StandardTable className="min-w-[1900px]">
+                <StandardTable>
                   <StandardTableHead>
                     <tr>
-                      <StandardHeadCell className="w-[340px] min-w-[340px]">
+                      <StandardHeadCell className="w-[270px]">
                         In-App Showcase Preview
                       </StandardHeadCell>
-                      <StandardHeadCell>
+                      <StandardHeadCell className="w-[96px]">
                         Status
                       </StandardHeadCell>
-                      <StandardHeadCell>
+                      <StandardHeadCell className="w-[102px]">
                         Target Audience
                       </StandardHeadCell>
-                      <StandardHeadCell>
+                      <StandardHeadCell className="w-[90px]">
                         Priority Order
                       </StandardHeadCell>
-                      <StandardHeadCell className="w-[300px]">
+                      <StandardHeadCell className="w-[172px]">
                         Schedule
                       </StandardHeadCell>
-                      <StandardHeadCell className="w-[132px]">
+                      {/* <StandardHeadCell className="w-[72px]">
                         Media
-                      </StandardHeadCell>
+                      </StandardHeadCell> */}
                       {[
                         'Impressions',
                         'Unique Viewers',
                         'Interactions',
                         'CTR',
                       ].map((label) => (
-                        <StandardHeadCell key={label}>
+                        <StandardHeadCell key={label} className="w-[114px]">
                           {label}
                         </StandardHeadCell>
                       ))}
@@ -1367,7 +1375,7 @@ export default function MarketingShowcasesPage() {
                               toggleImpressions(card.id)
                             }
                           >
-                            <td className="p-3">
+                            <td className="px-4 py-2">
                               <div className="space-y-1.5 w-[320px] max-w-full">
                                 <RiderAppWidgetCardPreview
                                   card={card}
@@ -1385,13 +1393,13 @@ export default function MarketingShowcasesPage() {
                                 )}
                               </div>
                             </td>
-                            <td className="p-3">
+                            <td className="px-4 py-2">
                               <StatusPill
                                 status={status}
                                 tone={tone}
                               />
                             </td>
-                            <td className="p-3 text-sm text-foreground">
+                            <td className="px-4 py-2 text-sm text-foreground">
                               {card.audienceMode ===
                               'allRiders' ? (
                                 <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -1410,17 +1418,19 @@ export default function MarketingShowcasesPage() {
                                 </span>
                               )}
                             </td>
-                            <td className="p-3">
-                              <span className="font-mono text-xs font-semibold bg-muted text-foreground px-2 py-1 rounded">
+                            {/* Priority order */}
+                            <td className="px-4 py-2">
+                              <span className={CARDED_NUMBERS}>
                                 {card.displayOrder}
                               </span>
                             </td>
+                            {/* Schedule times */}
                             <td
                               data-sort-type="date"
                               data-sort-value={
                                 card.startsAt ?? ''
                               }
-                              className="p-3 text-xs font-mono text-muted-foreground"
+                              className="px-4 py-2 text-xs font-mono text-muted-foreground"
                             >
                               <div>
                                 From:{' '}
@@ -1435,7 +1445,7 @@ export default function MarketingShowcasesPage() {
                                 })}
                               </div>
                             </td>
-                            <td className="p-3">
+                            {/* <td className="px-4 py-2">
                               {card.imageUrl ? (
                                 <img
                                   src={card.imageUrl}
@@ -1447,38 +1457,46 @@ export default function MarketingShowcasesPage() {
                                   Color card
                                 </span>
                               )}
+                            </td> */}
+                            <td className="px-4 py-2 text-xs">
+                              <span className={CARDED_NUMBERS}>
+                                {measuredMetrics
+                                  ? (
+                                      cardMetrics.get(card.id)
+                                        ?.impressions ?? 0
+                                    ).toLocaleString()
+                                  : '—'}
+                              </span>
                             </td>
-                            <td className="p-3 text-xs">
-                              {measuredMetrics
-                                ? (
-                                    cardMetrics.get(card.id)
-                                      ?.impressions ?? 0
-                                  ).toLocaleString()
-                                : '—'}
+                            <td className="px-4 py-2 text-xs">
+                              <span className={CARDED_NUMBERS}>
+                                {measuredMetrics
+                                  ? (
+                                      cardMetrics.get(card.id)
+                                        ?.uniqueViewers ?? 0
+                                    ).toLocaleString()
+                                  : '—'}
+                              </span>
                             </td>
-                            <td className="p-3 text-xs">
-                              {measuredMetrics
-                                ? (
-                                    cardMetrics.get(card.id)
-                                      ?.uniqueViewers ?? 0
-                                  ).toLocaleString()
-                                : '—'}
+                            <td className="px-4 py-2 text-xs">
+                              <span className={CARDED_NUMBERS}>
+                                {measuredMetrics
+                                  ? (
+                                      cardMetrics.get(card.id)
+                                        ?.interactions ?? 0
+                                    ).toLocaleString()
+                                  : '—'}
+                              </span>
                             </td>
-                            <td className="p-3 text-xs">
-                              {measuredMetrics
-                                ? (
-                                    cardMetrics.get(card.id)
-                                      ?.interactions ?? 0
-                                  ).toLocaleString()
-                                : '—'}
-                            </td>
-                            <td className="p-3 text-xs">
-                              {measuredMetrics
-                                ? `${(cardMetrics.get(card.id)?.ctrPercent ?? 0).toFixed(2)}%`
-                                : '—'}
+                            <td className="px-4 py-2 text-xs">
+                              <span className={CARDED_NUMBERS}>
+                                {measuredMetrics
+                                  ? `${(cardMetrics.get(card.id)?.ctrPercent ?? 0).toFixed(2)}%`
+                                  : '—'}
+                              </span>
                             </td>
                             <td
-                              className="p-3 text-right"
+                              className="px-4 py-2 text-right"
                               onClick={(event) =>
                                 event.stopPropagation()
                               }
@@ -1587,23 +1605,23 @@ export default function MarketingShowcasesPage() {
                           toggleImpressions(cardId)
                         }
                       >
-                        <td className="p-3 font-mono">
+                        <td className="px-4 py-2 font-mono">
                           {cardId}
                         </td>
-                        <td className="p-3">
+                        <td className="px-4 py-2">
                           {metrics.impressions.toLocaleString()}
                         </td>
-                        <td className="p-3">
+                        <td className="px-4 py-2">
                           {metrics.uniqueViewers.toLocaleString()}
                         </td>
-                        <td className="p-3">
+                        <td className="px-4 py-2">
                           {metrics.interactions.toLocaleString()}
                         </td>
-                        <td className="p-3">
+                        <td className="px-4 py-2">
                           {metrics.ctrPercent.toFixed(2)}%
                         </td>
                         <td
-                          className="p-3 text-right"
+                          className="px-4 py-2 text-right"
                           onClick={(event) =>
                             event.stopPropagation()
                           }

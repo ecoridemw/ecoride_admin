@@ -14,6 +14,8 @@ export const LINK_STYLE_1 =
   'text-xs font-medium underline text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300';
 export const ERROR_CARD =
   'rounded-md border border-red-200 bg-red-100 p-3 text-xs text-red-700';
+export const CARDED_NUMBERS =
+  'text-xs font-semibold bg-muted text-foreground px-2 py-1 rounded-full';
 
 // Border
 export type BorderPosition = 'l' | 'r' | 'b' | 't';
