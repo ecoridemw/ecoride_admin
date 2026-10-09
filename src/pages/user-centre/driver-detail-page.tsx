@@ -62,9 +62,12 @@ import {
   getDriverAppVersionPolicy,
   getInsuranceCompanies,
   uploadVehicleComplianceDocument,
+  getVehicleRequests,
+  reviewVehicleRequest,
 } from '../../api';
 import { SelectorMenu } from '../../components/selector-menu';
 import type {
+  DriverVehicleRequest,
   DriverFinancialPositionCandidate,
   DriverRegistrationCorrectionCode,
   UpdateDriverRequest,
@@ -360,6 +363,10 @@ export default function DriverDetailPage() {
   const [showRestrictDialog, setShowRestrictDialog] =
     useState(false);
   const [showSmsDialog, setShowSmsDialog] = useState(false);
+  const [
+    showPendingVehiclePanel,
+    setShowPendingVehiclePanel,
+  ] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(
     null,
   );
@@ -389,6 +396,47 @@ export default function DriverDetailPage() {
   });
   const currentDriverAppVersion =
     driverAppVersionPolicy?.currentVersion.trim() || null;
+
+  // Same approval rule as the vehicle approvals page.
+  const canApproveVehicleRequests =
+    isSuperAdmin ||
+    hasAdminTier(user, 'fleet_manager') ||
+    user?.approvalPrivileges?.canApproveVehicleRequests ===
+      true;
+  // Shares the approvals page cache; newest-first.
+  const { data: vehicleRequests } = useQuery({
+    queryKey:
+      adminQueryKeys.vehicles.requestsByScope('all'),
+    queryFn: () => getVehicleRequests(),
+    enabled: !!id && canApproveVehicleRequests,
+    staleTime: 30_000,
+  });
+  const pendingVehicleRequest = vehicleRequests?.find(
+    (request) =>
+      request.driverId === id &&
+      request.status === 'pending',
+  );
+
+  const approvePendingVehicleMutation = useMutation({
+    mutationFn: (requestId: string) =>
+      reviewVehicleRequest(requestId, { approved: true }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ['driver', id],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.vehicles.requests,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.shell.all,
+      });
+      setShowPendingVehiclePanel(false);
+      setError('');
+      setToastMsg(
+        'Pending vehicle request approved. Vehicle details and uploaded documents were applied.',
+      );
+    },
+  });
 
   useEffect(() => {
     setLicensePreviewFailed(false);
@@ -2140,14 +2188,33 @@ export default function DriverDetailPage() {
           <h2 className="text-sm font-semibold text-foreground">
             Vehicles
           </h2>
-          <button
-            onClick={() => setShowAddVehicle(true)}
-            className="btn-secondary text-xs"
-          >
-            {hasVehicleDraft
-              ? 'Continue Vehicle Draft'
-              : '+ Add Vehicle'}
-          </button>
+          <div className="flex items-center gap-2">
+            {pendingVehicleRequest && (
+              <button
+                type="button"
+                className="btn-green text-xs"
+                disabled={
+                  approvePendingVehicleMutation.isPending
+                }
+                onClick={() => {
+                  approvePendingVehicleMutation.reset();
+                  setShowPendingVehiclePanel(true);
+                }}
+              >
+                {approvePendingVehicleMutation.isPending
+                  ? 'Approving…'
+                  : 'Approve from pending'}
+              </button>
+            )}
+            <button
+              onClick={() => setShowAddVehicle(true)}
+              className="btn-secondary text-xs"
+            >
+              {hasVehicleDraft
+                ? 'Continue Vehicle Draft'
+                : '+ Add Vehicle'}
+            </button>
+          </div>
         </div>
 
         {driver.vehicles.length > 0 ? (
@@ -2164,6 +2231,29 @@ export default function DriverDetailPage() {
           <p className="text-muted-foreground text-xs">
             No vehicles registered
           </p>
+        )}
+
+        {showPendingVehiclePanel && pendingVehicleRequest && (
+          <PendingVehicleRequestPanel
+            key={pendingVehicleRequest.id}
+            request={pendingVehicleRequest}
+            driverName={driver.fullName}
+            busy={approvePendingVehicleMutation.isPending}
+            error={
+              approvePendingVehicleMutation.isError
+                ? vehicleActionError(
+                    approvePendingVehicleMutation.error,
+                    'The vehicle request could not be approved. Please try again.',
+                  )
+                : ''
+            }
+            onClose={() => setShowPendingVehiclePanel(false)}
+            onApprove={() =>
+              approvePendingVehicleMutation.mutate(
+                pendingVehicleRequest.id,
+              )
+            }
+          />
         )}
 
         {/* Add Vehicle Modal */}
@@ -2307,6 +2397,244 @@ function DocumentPreview({
 }
 
 // Vehicle Card Component with Compliance Documents & Approval Buttons
+// Details of a driver's pending vehicle request, reviewed before approval.
+function PendingVehicleRequestPanel({
+  request,
+  driverName,
+  busy,
+  error,
+  onClose,
+  onApprove,
+}: {
+  request: DriverVehicleRequest;
+  driverName: string;
+  busy: boolean;
+  error: string;
+  onClose: () => void;
+  onApprove: () => void;
+}) {
+  const titleId = useId();
+  const [previewFailures, setPreviewFailures] = useState<
+    Record<string, boolean>
+  >({});
+  const vehicleDetails: Array<[string, string]> = [
+    ['License plate', request.licensePlate || '—'],
+    [
+      'Make / model',
+      [request.make, request.model]
+        .filter(Boolean)
+        .join(' ') || '—',
+    ],
+    ['Year', request.year ? String(request.year) : '—'],
+    ['Colour', request.color || '—'],
+    [
+      'Vehicle type',
+      request.vehicleType
+        ? toTitleCase(request.vehicleType.replace(/_/g, ' '))
+        : '—',
+    ],
+    [
+      'Capacity',
+      request.capacity
+        ? `${request.capacity} passengers`
+        : '—',
+    ],
+    [
+      'Ownership',
+      request.isFleetVehicle
+        ? 'Fleet vehicle'
+        : 'Driver vehicle',
+    ],
+    ['Vehicle code', request.vehicleCode || '—'],
+  ];
+  const documents = [
+    {
+      key: 'cof',
+      title: 'Certificate of Fitness',
+      url: request.cofPictureUrl,
+      rows: [
+        ['Number', request.cofNumber || '—'],
+        [
+          'Expiry date',
+          request.cofExpiryDate
+            ? formatDate(request.cofExpiryDate).split(',')[0]
+            : '—',
+        ],
+      ],
+    },
+    {
+      key: 'insurance',
+      title: 'Insurance',
+      url: request.insurancePictureUrl,
+      rows: [
+        ['Number', request.insuranceNumber || '—'],
+        [
+          'Provider',
+          request.insuranceProvider
+            ? getInsuranceDisplayName(
+                request.insuranceProvider,
+              )
+            : '—',
+        ],
+        [
+          'Expiry date',
+          request.insuranceDocumentExpiryDate
+            ? formatDate(
+                request.insuranceDocumentExpiryDate,
+              ).split(',')[0]
+            : '—',
+        ],
+      ],
+    },
+  ];
+
+  return (
+    <AdminSidePanel
+      labelledBy={titleId}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+      size="md"
+      closeDisabled={busy}
+    >
+      <div
+        className="w-full space-y-4 overflow-y-auto border border-border bg-card p-5 text-card-foreground min-h-full"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <PageHeader
+          title={
+            <span id={titleId}>
+              Pending vehicle request
+            </span>
+          }
+          subtitle={`${driverName} · ${toTitleCase(request.requestType.replace(/_/g, ' '))} request · Submitted ${formatDate(request.createdAt)}`}
+        />
+        <section className="space-y-2">
+          <h3 className="text-xs font-semibold text-foreground">
+            Vehicle details
+          </h3>
+          <dl className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4 text-xs sm:grid-cols-2">
+            {vehicleDetails.map(([label, value]) => (
+              <div
+                key={label}
+                className="min-w-0"
+              >
+                <dt className="text-muted-foreground">
+                  {label}
+                </dt>
+                <dd className="mt-1 break-words font-medium text-foreground">
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {request.notes && (
+            <p className="text-xs text-muted-foreground">
+              Driver notes: {request.notes}
+            </p>
+          )}
+        </section>
+        <section className="space-y-2">
+          <h3 className="text-xs font-semibold text-foreground">
+            Compliance documents
+          </h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {documents.map((document) => (
+              <div
+                key={document.key}
+                className="min-w-0 space-y-2 rounded-xl border border-border bg-card p-4 text-xs"
+              >
+                <p className="font-semibold text-foreground">
+                  {document.title}
+                </p>
+                <dl className="space-y-1">
+                  {document.rows.map(([label, value]) => (
+                    <div
+                      key={label}
+                      className="flex justify-between gap-2"
+                    >
+                      <dt className="text-muted-foreground">
+                        {label}
+                      </dt>
+                      <dd className="break-words text-right font-medium text-foreground">
+                        {value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                {document.url ? (
+                  <>
+                    <DocumentPreview
+                      src={document.url}
+                      alt={`${document.title} upload`}
+                      previewFailed={Boolean(
+                        previewFailures[document.key],
+                      )}
+                      onError={() =>
+                        setPreviewFailures((current) => ({
+                          ...current,
+                          [document.key]: true,
+                        }))
+                      }
+                      frameClassName="w-full border"
+                      aspectClassName="aspect-square"
+                      imageClassName="h-full w-full object-contain object-center"
+                    />
+                    <a
+                      href={document.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-blue-600 underline hover:underline"
+                    >
+                      View full document
+                    </a>
+                  </>
+                ) : (
+                  <p className="text-muted-foreground">
+                    No document uploaded
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+        <p className="text-xs text-muted-foreground">
+          Approving applies these vehicle details and any
+          uploaded COF/insurance documents. An add request
+          for a plate this driver already has updates that
+          vehicle.
+        </p>
+        {error && (
+          <p
+            role="alert"
+            className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+          >
+            {error}
+          </p>
+        )}
+        <div className={PANEL_BOTTOM_STYLE}>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={busy}
+            onClick={onClose}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn-green"
+            disabled={busy}
+            onClick={onApprove}
+          >
+            {busy ? 'Approving…' : 'Approve request'}
+          </button>
+        </div>
+      </div>
+    </AdminSidePanel>
+  );
+}
+
 function VehicleCard({
   vehicle,
   driverId,
@@ -2992,6 +3320,7 @@ function VehicleCard({
       {dialogView && (
         <VehicleDetailDialog
           vehicle={vehicle}
+          driverId={driverId}
           initialView={dialogView}
           onClose={() => setDialogView(null)}
           onUpdated={refreshVehicle}

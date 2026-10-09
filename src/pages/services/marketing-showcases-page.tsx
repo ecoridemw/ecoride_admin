@@ -542,7 +542,7 @@ export default function MarketingShowcasesPage() {
     useState<AudienceFilter>('all');
 
   const statusMenu = useDropdownMenu();
-  const audienceMenu = useDropdownMenu();
+  // const audienceMenu = useDropdownMenu();
   const sponsorCompanyMenu = useDropdownMenu();
   const audienceModeMenu = useDropdownMenu();
   const actionTypeMenu = useDropdownMenu();

@@ -1,0 +1,96 @@
+Ecoride Admin v1.0.0.46 Release Notes
+==========================================
+
+Release Date: October 9, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.46] - 2026-10-09
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.0.45.txt](1.0.0.45.txt). Previous documented version: [1.0.0.45.txt](1.0.0.45.txt). Branch: `main`; comparison commit: `20482277b96456bf1f81bc0dacd2dfefddf37be6` (`HEAD`, also tag `1.0.0.45`) to the captured working tree.
+
+The requested `1.0.0.46` is the note identity. `ADMIN_APP_VERSION` in `src/utils/app-release.ts` remains `1.0.0.43`; npm metadata remains `1.0.0`. No version or tag was changed.
+
+Tracked scope: `5` files. New/untracked scope: `2` text files (`+941` lines) and `0` binary files; both untracked files pre-date this release (5 October 2026) and are listed separately below because committed code already imports them. Effective release scope: `5` tracked files; raw text `+695/-66`, whitespace-normalized text `+686/-52`. Binary content is excluded. Release notes exclude themselves.
+
+```bash
+git diff 20482277b96456bf1f81bc0dacd2dfefddf37be6 -- . ':(exclude).commits/**'
+git diff 20482277b96456bf1f81bc0dacd2dfefddf37be6 --numstat -- . ':(exclude).commits/**'
+git diff -w 20482277b96456bf1f81bc0dacd2dfefddf37be6 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Vehicle document panel: update from pending approvals
+
+`VehicleDetailDialog` (`src/components/vehicle-detail-dialog.tsx`) is the right-hand `AdminSidePanel` opened from the driver detail page's vehicle cards ("Update COF" / "Update insurance"). Its `VehicleDocumentForm` previously offered only a manual replacement upload pre-filled from the vehicle's current document. A driver's own replacement could only be applied from Pending Approvals.
+
+- New local discriminated union `PendingDocumentUpload`:
+  - `{ source: 'document'; document: VehicleDocument }` — driver used the compliance upload (`POST /compliance/vehicles/{vehicleId}/documents/upload`). The API's `ComplianceService` overwrites the vehicle's existing document in place and sets `status = 'pending_review'`. Detected from `vehicle.documents` (`documentType === view && status === 'pending_review'`).
+  - `{ source: 'request'; request: DriverVehicleRequest }` — driver submitted a vehicle request and attached documents via `POST /vehicle-requests/{id}/documents/upload`. Detected from `getVehicleRequests()` under the existing key `adminQueryKeys.vehicles.requestsByScope('all')` (cache shared with the vehicle approvals and pending approvals pages; `staleTime: 30_000`; enabled only in a document view for `admin`/`super_admin`). Match: `status === 'pending'`, a picture for the current document type (`cofPictureUrl` / `insurancePictureUrl`), and either `requestType === 'update' && vehicleId === vehicle.id`, or `requestType === 'add' && driverId === props.driverId && licensePlate.trim().toUpperCase() === vehicle.licensePlate.trim().toUpperCase()` (the API's add approval reuses the same driver's vehicle with that normalized plate). The direct document match takes precedence; the newest request wins (list is `created_at desc`).
+- New optional prop `driverId?: string` on `VehicleDetailDialog`; `VehicleCard` in `driver-detail-page.tsx` passes `driverId={driverId}`. Without it, `add` requests are not matched (the `Vehicle` DTO has no `driverId`).
+- `VehicleDocumentForm` gains `pendingUpload`, `canApplyPending` and `onApplyPending` props and renders an "Update from pending vehicle approvals" section above the manual fieldset (same `rounded-xl border border-border bg-card p-4 shadow-sm` surface): `StatusPill status="pending"`, submitter and submission date (`createdAt` for requests, `updatedAt` for documents), number, expiry (`formatDate(...).split(',')[0]`, DD-MM-YYYY), insurance provider (label from the existing insurer `DataSelector` options), image preview with `onError` fallback "Preview unavailable", and "View full document". Manual upload remains below "Or upload a replacement yourself:".
+- "Approve and apply upload" (`btn-green`) opens the existing `useAdminDialog().confirm` and calls the shared `mutation` with new variant `{ kind: 'pending'; upload: PendingDocumentUpload }`:
+  - `document` → existing `approveDocument(id, { approved: true })` (`POST /compliance/documents/{id}/approve`); invalidates `adminQueryKeys.compliance.pendingDocuments`.
+  - `request` → existing `reviewVehicleRequest(id, { approved: true })`; the API's `ExecuteApprovedRequest` → `SyncRequestDocumentsToVehicle` upserts COF/insurance as `valid` with reviewer and time. Invalidates `adminQueryKeys.vehicles.requests`. The copy states that the whole request, including vehicle detail changes, is applied.
+  - Both invalidate `adminQueryKeys.shell.all`, await `onUpdated()` (driver refresh) and return to overview with a success status. Errors reuse the dialog's `vehicleActionError` alert.
+- Permissions mirror Pending Approvals: documents need `super_admin` or `approvalPrivileges.canApproveDocumentRequests`; requests need `super_admin` or `approvalPrivileges.canApproveVehicleRequests`. Without the privilege the section shows details and a "privilege required" note; `mutationFn` also rejects. Server authorization (`AdminApprovalPrivileges.DocumentRequests` / vehicle request review) remains authoritative.
+
+## Driver detail: "Approve from pending" vehicle requests
+
+For drivers whose vehicle is still only a pending request (e.g. no vehicles registered yet), `DriverDetailPage` now shows "Approve from pending" (`btn-green text-xs`) beside "+ Add Vehicle" in the Vehicles card header.
+
+- `canApproveVehicleRequests` = `super_admin` || `fleet_manager` || `approvalPrivileges.canApproveVehicleRequests` (same as `vehicle-approvals-page.tsx`). The query uses the shared `requestsByScope('all')` key, enabled only for approvers; `pendingVehicleRequest` is the newest pending request with `driverId === id`.
+- The button opens new `PendingVehicleRequestPanel` (`AdminSidePanel`, `size="md"`, `closeDisabled` while pending; shell follows the page's reject panel; footer uses `PANEL_BOTTOM_STYLE`). It shows `PageHeader` (driver, request type, submitted date), vehicle details (plate, make/model, year, colour, type, capacity, ownership, vehicle code, driver notes) and COF/insurance cards (number, insurer via `getInsuranceDisplayName`, expiry, the page's existing `DocumentPreview`, "View full document", or "No document uploaded").
+- "Approve request" calls `approvePendingVehicleMutation` → `reviewVehicleRequest(id, { approved: true })`; on success closes the panel, invalidates `['driver', id]`, `adminQueryKeys.vehicles.requests` and `adminQueryKeys.shell.all`, and shows the existing page toast. Failures render inside the panel via `vehicleActionError`. With several pending requests, each approval handles the newest; the button remains while any are pending.
+
+## Developer working-tree changes included in this release
+
+- `src/components/data-page-primitives.tsx`: `PageHeaderProps.title`/`subtitle` widened from `string` to `ReactNode`; subtitle wrapper `p` → `div` (allows block children). `MetricsGrid` gains optional `gridSize` used as `xl:grid-cols-${gridSize || 4}`.
+- `src/pages/user-centre/pending-drivers-page.tsx`: driver context panel `size` `xl` → `lg`; header replaced with `PageHeader` (name, email • phone); three ad-hoc stat tiles replaced with `MetricsGrid gridSize={3}` + `MetricCard` for Total Earnings (`formatMK(totalEarnings)`), Total Rides and Cars Owned/Driven (Driver Status card commented out).
+- `src/pages/finances/all-transactions-page.tsx`: default inherent-value filter `'all'` → `'non_zero'`; payout batch table gets `id={`table-${id}-payouts`}` and fixed left-aligned column widths.
+
+Code Files Touched
+==================
+
+### Runtime
+
+| File | Status | Raw lines | Normalized lines | Responsibility |
+| --- | --- | ---: | ---: | --- |
+| [`src/components/vehicle-detail-dialog.tsx`](../src/components/vehicle-detail-dialog.tsx) | Modified | `+298/-3` | `+297/-2` | Pending driver upload detection, display and approval in the COF/insurance panel. |
+| [`src/pages/user-centre/driver-detail-page.tsx`](../src/pages/user-centre/driver-detail-page.tsx) | Modified | `+337/-8` | `+329/-0` | "Approve from pending" button, `PendingVehicleRequestPanel`, `driverId` passed to the vehicle dialog. |
+| [`src/components/data-page-primitives.tsx`](../src/components/data-page-primitives.tsx) | Modified | `+7/-5` | `+7/-5` | `PageHeader` ReactNode title/subtitle; `MetricsGrid` `gridSize`. |
+| [`src/pages/user-centre/pending-drivers-page.tsx`](../src/pages/user-centre/pending-drivers-page.tsx) | Modified | `+29/-41` | `+29/-41` | Driver context panel header and metrics primitives. |
+| [`src/pages/finances/all-transactions-page.tsx`](../src/pages/finances/all-transactions-page.tsx) | Modified | `+24/-9` | `+24/-9` | Non-zero default filter; payout table id and column widths. |
+
+### Untracked files required by committed code (not authored in this release)
+
+| File | Status | Lines | Imported by |
+| --- | --- | ---: | --- |
+| `src/components/ride-audit-timeline.tsx` | Untracked | `346` | `driver-activity-drawer.tsx`, `rider-details-dialog.tsx`, `rides-activity-page.tsx` |
+| `src/pages/settings/google-maps-limits-settings.tsx` | Untracked | `595` | `system-configs-page.tsx` |
+
+Compatibility and Deployment Notes
+==================================
+
+- No new endpoint, DTO field or backend contract. Uses existing `GET /vehicle-requests`, `POST /vehicle-requests/{id}/review` (via `reviewVehicleRequest`) and `POST /compliance/documents/{id}/approve`. Companion API `1.00.058-beta` adds re-alert emails for documents uploaded to pending vehicle requests; the Admin features do not depend on it.
+- Approvals from these panels go through the same audited server review paths as Pending Approvals. Approving a vehicle request applies all of its vehicle fields, not only the document.
+- **Build risk:** committed `HEAD` imports the two untracked files above. A clean checkout/CI build fails until they are committed.
+- `MetricsGrid` builds `xl:grid-cols-${gridSize}` dynamically. Tailwind only emits classes found literally in sources; `xl:grid-cols-3` currently exists elsewhere, so `gridSize={3}` works, but other values may not be generated.
+- In `pending-drivers-page.tsx`, the driver context `AdminSidePanel` still has `labelledBy={panelTitleId + '-6'}`, but the element carrying that id was replaced by `PageHeader`; the panel has no accessible name until an id is restored.
+- No migration, configuration write, dependency, version bump, commit, tag or deployment was performed.
+
+Validation Performed
+====================
+
+- **Passed:** `npx vite build` (production bundle; existing chunk-size warning).
+- **Failed (pre-existing, unchanged):** `npm run build` / `npx tsc --noEmit` stop on `src/pages/services/marketing-showcases-page.tsx(545,9): error TS6133: 'audienceMenu' is declared but its value is never read.` This file is unchanged since tag `1.0.0.45`. No other type errors.
+- **Manual:** developer confirmed "Approve from pending" appears for a driver with a pending `add` request (BZ 27777 · Toyota Yaris). Pending-upload section in the COF/insurance panel and the new details panel were not visually verified by the agent.
+- **Not run:** lint (disabled for agents by `AGENTS.md`); no test script is configured in this repository.
