@@ -552,7 +552,7 @@ function RideDetailsPanel({
         {ride.scheduledAt && (
           <DetailItem 
             label="Timing Context" 
-            value={ride.scheduledAt}
+            value={formatDate(ride.scheduledAt)}
           />
         )}
         <DetailItem
