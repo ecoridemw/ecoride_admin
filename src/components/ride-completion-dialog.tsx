@@ -52,18 +52,28 @@ export function RideCompletionDialog({
   const [error, setError] = useState('');
   const [removeWalletCredit, setRemoveWalletCredit] =
     useState(false);
+  const [recordAsCash, setRecordAsCash] = useState(false);
   const isCash =
     !ride.paymentType ||
     ride.paymentType.toLowerCase() === 'cash';
+  const canRecordAsCash =
+    !isCash &&
+    ride.paymentType.toLowerCase() !== 'corporate';
+  // A converted ride follows the same cash collection rules as a cash booking.
+  const collectsCash =
+    isCash || (canRecordAsCash && recordAsCash);
 
   const mutation = useMutation({
     mutationFn: () =>
       adminCompleteRide(ride.id, {
         reason: reason.trim(),
-        ...(isCash && removeWalletCredit
+        ...(canRecordAsCash && recordAsCash
+          ? { recordAsCash: true }
+          : {}),
+        ...(collectsCash && removeWalletCredit
           ? { removeWalletCredit: true }
           : {}),
-        ...(isCash && cashReceived !== undefined
+        ...(collectsCash && cashReceived !== undefined
           ? { cashReceived }
           : {}),
       }),
@@ -154,7 +164,26 @@ export function RideCompletionDialog({
           placeholder="Describe the driver-app or operational fault requiring this override"
         />
 
-        {isCash ? (
+        {canRecordAsCash ? (
+          <div className="space-y-1">
+            <CheckboxField
+              label="Record entire trip as cash"
+              checked={recordAsCash}
+              onChange={(checked) => {
+                setRecordAsCash(checked);
+                setError('');
+              }}
+              disabled={mutation.isPending}
+            />
+            <p className="text-[11px] text-muted-foreground">
+              {recordAsCash
+                ? 'The ride switches to cash before completion and the mobile-money markup is removed. Any completed mobile-money payment is refunded to the rider wallet; unless you remove wallet credit below, the rider’s wallet setting can apply it to the cash fare.'
+                : `The ride stays on ${ride.paymentType.replace(/_/g, ' ')}. Rides with a payment awaiting confirmation cannot be completed.`}
+            </p>
+          </div>
+        ) : null}
+
+        {collectsCash ? (
           <div>
             <div className="mb-4 space-y-1">
               <CheckboxField

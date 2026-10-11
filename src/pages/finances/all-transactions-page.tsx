@@ -135,7 +135,7 @@ function getTransactionStatusBadge(status: string) {
 }
 
 export default function AllTransactionsPage() {
-  const [inherentValue, setInherentValue] = useState('all');
+  const [inherentValue, setInherentValue] = useState<string>('non_zero');
   const [intent, setIntent] = useState('all');
   const [status, setStatus] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -258,6 +258,7 @@ export default function AllTransactionsPage() {
           note="Internal ride payments, transfers and adjustments"
         />
       </MetricsGrid>
+
       <p className="text-xs text-muted-foreground">
         Counts cover the selected period and include all
         statuses. Wallet activity overlaps the movement
@@ -747,32 +748,46 @@ function PayoutBatchDetails({
               No driver payouts in this batch.
             </p>
           ) : (
-            <TableSurface>
+            <TableSurface id={`table-${id}-payouts`}>
               <StandardTable
                 sortMode="none"
                 className="w-full min-w-[720px] text-xs"
               >
                 <StandardTableHead>
                   <tr>
-                    <StandardHeadCell>
+                    <StandardHeadCell
+                      className="w-[180px] text-left"
+                    >
                       Date / Time
                     </StandardHeadCell>
-                    <StandardHeadCell>
+                    <StandardHeadCell
+                      className="w-[192px] text-left"
+                    >
                       Driver
                     </StandardHeadCell>
-                    <StandardHeadCell>
+                    <StandardHeadCell
+                      className="w-[132px] text-left"
+                    >
                       Amount
                     </StandardHeadCell>
-                    <StandardHeadCell>
+                    <StandardHeadCell
+                      className="w-[132px] text-left"
+                    >
                       Status
                     </StandardHeadCell>
-                    <StandardHeadCell>
+                    <StandardHeadCell
+                      className="w-[204px] text-left"
+                    >
                       Method & Destination
                     </StandardHeadCell>
-                    <StandardHeadCell>
+                    <StandardHeadCell
+                      className="w-[332px] text-left"
+                    >
                       Provider & Reference
                     </StandardHeadCell>
-                    <StandardHeadCell>
+                    <StandardHeadCell
+                      className="w-[180px] text-left"
+                    >
                       Finalised At
                     </StandardHeadCell>
                   </tr>

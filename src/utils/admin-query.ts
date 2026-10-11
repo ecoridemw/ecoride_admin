@@ -31,6 +31,11 @@ export function shouldRetryAdminQuery(
 }
 
 export const adminQueryKeys = {
+  adminActions: {
+    all: ['adminActions'] as const,
+    list: (query: unknown) =>
+      ['adminActions', query] as const,
+  },
   rideActivity: {
     all: ['adminRidesActivity'] as const,
     list: (query: unknown) =>

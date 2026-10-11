@@ -174,8 +174,8 @@ export const toTitleCase = (str: string): string => {
 };
 
 export type PageHeaderProps = {
-  title: string;
-  subtitle?: string;
+  title: ReactNode;
+  subtitle?: ReactNode;
   right?: ReactNode;
   align?: 'left' | 'center' | 'right';
   props?: React.HTMLAttributes<HTMLDivElement>;
@@ -215,11 +215,11 @@ export function PageHeader({
           {title}
         </h1>
         {subtitle ? (
-          <p
+          <div
             className={`${microProps?.className || 'text-xs'}`}
           >
             {subtitle}
-          </p>
+          </div>
         ) : null}
       </div>
       {right ? (
@@ -236,15 +236,17 @@ export function PageHeader({
 
 export function MetricsGrid({
   extraClass,
+  gridSize,
   children,
 }: {
   extraClass?: string;
+  gridSize?: number;
   children: ReactNode;
 }) {
   return (
     <div
       data-tour="page-metrics"
-      className={`grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4 ${extraClass || 'border-t border-border pt-4'} -mx-5 px-5`}
+      className={`grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-${gridSize || 4} ${extraClass || 'border-t border-border pt-4'} -mx-5 px-5`}
     >
       {children}
     </div>

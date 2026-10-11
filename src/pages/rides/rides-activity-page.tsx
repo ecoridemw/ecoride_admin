@@ -1921,6 +1921,9 @@ export default function RidesActivityPage() {
                     canCompleteRides &&
                     Boolean(ride.driverId) &&
                     [
+                      'accepted',
+                      'driver_arriving',
+                      'driver_en_route',
                       'in_progress',
                       'awaiting_payment',
                       'awaiting_additional_payment',

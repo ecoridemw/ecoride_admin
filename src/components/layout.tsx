@@ -53,6 +53,7 @@ import SettingsSuggestRoundedIcon from '@mui/icons-material/SettingsSuggestRound
 import MailOutlineRoundedIcon from '@mui/icons-material/MailOutlineRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
+import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import KeyboardDoubleArrowLeftRoundedIcon from '@mui/icons-material/KeyboardDoubleArrowLeftRounded';
 import KeyboardDoubleArrowRightRoundedIcon from '@mui/icons-material/KeyboardDoubleArrowRightRounded';
@@ -1053,6 +1054,20 @@ export default function Layout() {
                             )}
                             {!isCollapsed && (
                               <span>External Balances</span>
+                            )}
+                          </SidebarNavLink>
+                          <SidebarNavLink
+                            to="/admin-actions"
+                            collapsed={isCollapsed}
+                            onClick={() =>
+                              setMobileMenuOpen(false)
+                            }
+                          >
+                            {renderNavIcon(
+                              HistoryRoundedIcon,
+                            )}
+                            {!isCollapsed && (
+                              <span>Admin Actions</span>
                             )}
                           </SidebarNavLink>
                           <SidebarNavLink

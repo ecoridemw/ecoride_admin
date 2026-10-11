@@ -4,17 +4,30 @@ import { useRef, useState, type FormEvent } from 'react';
 import {
   useMutation,
   useQuery,
+  useQueryClient,
 } from '@tanstack/react-query';
 import {
+  approveDocument,
   getInsuranceCompanies,
   getVehicleActivity,
+  getVehicleRequests,
+  reviewVehicleRequest,
   updateVehicle,
   uploadVehicleComplianceDocument,
   type UploadVehicleComplianceDocumentRequest,
 } from '../api';
-import type { Vehicle, VehicleRequest } from '../types';
+import type {
+  DriverVehicleRequest,
+  Vehicle,
+  VehicleDocument,
+  VehicleRequest,
+} from '../types';
 import { useAuth } from '../context/auth-context';
-import { hasAnyAdminTier } from '../utils/admin-access';
+import { useAdminDialog } from '../context/admin-dialog-context';
+import {
+  hasAdminTier,
+  hasAnyAdminTier,
+} from '../utils/admin-access';
 import { adminQueryKeys } from '../utils/admin-query';
 import {
   vehicleActionError,
@@ -62,22 +75,48 @@ export type VehicleDialogView =
 const labelClassName =
   'block text-xs font-semibold text-foreground mb-1';
 
+// A driver's replacement awaiting review: either an in-place compliance upload
+// (vehicle document in pending_review) or a pending vehicle update request.
+type PendingDocumentUpload =
+  | { source: 'document'; document: VehicleDocument }
+  | { source: 'request'; request: DriverVehicleRequest };
+
 export function VehicleDetailDialog({
   vehicle,
+  driverId,
   initialView,
   onClose,
   onUpdated,
 }: {
   vehicle: Vehicle;
+  driverId?: string;
   initialView: VehicleDialogView;
   onClose: () => void;
   onUpdated: () => Promise<void>;
 }) {
   const { user } = useAuth();
+  const dialog = useAdminDialog();
+  const queryClient = useQueryClient();
   const canManage = hasAnyAdminTier(user, [
     'admin',
     'super_admin',
   ]);
+  // Same approval rules as Pending Approvals (fleet managers cannot open document views).
+  const isSuperAdmin = hasAdminTier(user, 'super_admin');
+  const canApproveDocumentRequests =
+    isSuperAdmin ||
+    user?.approvalPrivileges?.canApproveDocumentRequests ===
+      true;
+  const canApproveVehicleRequests =
+    isSuperAdmin ||
+    user?.approvalPrivileges?.canApproveVehicleRequests ===
+      true;
+  const canApprovePendingUpload = (
+    upload: PendingDocumentUpload,
+  ) =>
+    upload.source === 'document'
+      ? canApproveDocumentRequests
+      : canApproveVehicleRequests;
   const [view, setView] = useState(initialView);
   const [ridePage, setRidePage] = useState(1);
   const [auditPage, setAuditPage] = useState(1);
@@ -103,12 +142,29 @@ export function VehicleDetailDialog({
         | {
             kind: 'document';
             data: UploadVehicleComplianceDocumentRequest;
+          }
+        | {
+            kind: 'pending';
+            upload: PendingDocumentUpload;
           },
     ) => {
       if (!canManage)
         throw new Error(
           'Vehicle management is not permitted.',
         );
+      if (change.kind === 'pending') {
+        if (!canApprovePendingUpload(change.upload))
+          throw new Error(
+            'Approving this upload is not permitted.',
+          );
+        return await (change.upload.source === 'document'
+          ? approveDocument(change.upload.document.id, {
+              approved: true,
+            })
+          : reviewVehicleRequest(change.upload.request.id, {
+              approved: true,
+            }));
+      }
       return await (change.kind === 'edit'
         ? updateVehicle(vehicle.id, change.data)
         : uploadVehicleComplianceDocument(
@@ -117,11 +173,26 @@ export function VehicleDetailDialog({
           ));
     },
     onSuccess: async (_, change) => {
+      if (change.kind === 'pending') {
+        void queryClient.invalidateQueries({
+          queryKey:
+            change.upload.source === 'document'
+              ? adminQueryKeys.compliance.pendingDocuments
+              : adminQueryKeys.vehicles.requests,
+        });
+        void queryClient.invalidateQueries({
+          queryKey: adminQueryKeys.shell.all,
+        });
+      }
       await onUpdated();
       setSuccess(
         change.kind === 'edit'
           ? 'Vehicle updated.'
-          : 'Document uploaded. Super admin review is required before reactivation.',
+          : change.kind === 'pending'
+            ? change.upload.source === 'document'
+              ? "Driver's uploaded document approved and marked valid."
+              : "Pending vehicle request approved. The driver's uploaded document is now on file."
+            : 'Document uploaded. Super admin review is required before reactivation.',
       );
       setView('overview');
     },
@@ -147,6 +218,65 @@ export function VehicleDetailDialog({
   const data = activity.data;
   const isDocumentView =
     view === 'cof' || view === 'insurance';
+  // Shares the approvals page cache; newest-first, so the latest pending upload wins.
+  const vehicleRequests = useQuery({
+    queryKey:
+      adminQueryKeys.vehicles.requestsByScope('all'),
+    queryFn: () => getVehicleRequests(),
+    enabled: isDocumentView && canManage,
+    staleTime: 30_000,
+  });
+  const pendingDocument = isDocumentView
+    ? vehicle.documents?.find(
+        (document) =>
+          document.documentType === view &&
+          document.status === 'pending_review',
+      )
+    : undefined;
+  const pendingRequest = isDocumentView
+    ? vehicleRequests.data?.find(
+        (request) =>
+          request.status === 'pending' &&
+          // An add for the same driver and plate reuses this vehicle on approval.
+          (request.requestType === 'update'
+            ? request.vehicleId === vehicle.id
+            : request.requestType === 'add' &&
+              Boolean(driverId) &&
+              request.driverId === driverId &&
+              (request.licensePlate ?? '')
+                .trim()
+                .toUpperCase() ===
+                vehicle.licensePlate.trim().toUpperCase()) &&
+          Boolean(
+            view === 'cof'
+              ? request.cofPictureUrl
+              : request.insurancePictureUrl,
+          ),
+      )
+    : undefined;
+  const pendingUpload: PendingDocumentUpload | undefined =
+    pendingDocument
+      ? { source: 'document', document: pendingDocument }
+      : pendingRequest
+        ? { source: 'request', request: pendingRequest }
+        : undefined;
+  const applyPendingUpload = async (
+    upload: PendingDocumentUpload,
+  ) => {
+    const label =
+      view === 'cof'
+        ? 'Certificate of Fitness'
+        : 'insurance';
+    if (
+      await dialog.confirm(
+        upload.source === 'document'
+          ? `Approve the driver's uploaded ${label} for ${vehicle.licensePlate}? It will be marked valid.`
+          : `Approve ${upload.request.driverName || 'the driver'}'s pending vehicle ${upload.request.requestType} request and apply the uploaded ${label}? Any vehicle detail changes in the same request are applied too.`,
+      )
+    ) {
+      mutation.mutate({ kind: 'pending', upload });
+    }
+  };
 
   return (
     <AdminSidePanel
@@ -270,6 +400,15 @@ export function VehicleDetailDialog({
             vehicle={vehicle}
             documentType={view}
             busy={mutation.isPending}
+            pendingUpload={pendingUpload}
+            canApplyPending={
+              pendingUpload
+                ? canApprovePendingUpload(pendingUpload)
+                : false
+            }
+            onApplyPending={(upload) =>
+              void applyPendingUpload(upload)
+            }
             onSubmit={(form) =>
               mutation.mutate({
                 kind: 'document',
@@ -868,15 +1007,23 @@ function VehicleDocumentForm({
   vehicle,
   documentType,
   busy,
+  pendingUpload,
+  canApplyPending,
+  onApplyPending,
   onSubmit,
 }: {
   vehicle: Vehicle;
   documentType: 'cof' | 'insurance';
   busy: boolean;
+  pendingUpload?: PendingDocumentUpload;
+  canApplyPending: boolean;
+  onApplyPending: (upload: PendingDocumentUpload) => void;
   onSubmit: (
     request: UploadVehicleComplianceDocumentRequest,
   ) => void;
 }) {
+  const [pendingPreviewFailed, setPendingPreviewFailed] =
+    useState(false);
   const doc = vehicle.documents?.find(
     (doc) => doc.documentType === documentType,
   );
@@ -959,6 +1106,154 @@ function VehicleDocumentForm({
         The replacement will require review. Upload a clear
         image or PDF with the current document details.
       </p>
+      {pendingUpload &&
+        (() => {
+          const isRequest =
+            pendingUpload.source === 'request';
+          const source =
+            pendingUpload.source === 'request'
+              ? pendingUpload.request
+              : pendingUpload.document;
+          const pendingUrl =
+            documentType === 'cof'
+              ? source.cofPictureUrl
+              : source.insurancePictureUrl;
+          const pendingNumber =
+            documentType === 'cof'
+              ? source.cofNumber
+              : source.insuranceNumber;
+          const pendingExpiry =
+            documentType === 'cof'
+              ? source.cofExpiryDate
+              : pendingUpload.source === 'request'
+                ? pendingUpload.request
+                    .insuranceDocumentExpiryDate
+                : pendingUpload.document
+                    .insuranceExpiryDate;
+          const pendingProvider = source.insuranceProvider
+            ? (options.find(
+                (option) =>
+                  option.value === source.insuranceProvider,
+              )?.label ?? source.insuranceProvider)
+            : null;
+          const submittedAt =
+            pendingUpload.source === 'request'
+              ? pendingUpload.request.createdAt
+              : pendingUpload.document.updatedAt;
+          return (
+            <section
+              aria-label="Pending driver upload"
+              className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-xs font-semibold text-foreground">
+                  Update from pending vehicle approvals
+                </h4>
+                <StatusPill status="pending" />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {source.driverName || 'The driver'}{' '}
+                uploaded this document
+                {isRequest
+                  ? ` in a vehicle ${pendingUpload.request.requestType} request`
+                  : ''}{' '}
+                on {formatDate(submittedAt)}.
+              </p>
+              <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                {[
+                  ['Document number', pendingNumber || '—'],
+                  [
+                    'Expiry date',
+                    pendingExpiry
+                      ? formatDate(pendingExpiry).split(
+                          ',',
+                        )[0]
+                      : '—',
+                  ],
+                  ...(documentType === 'insurance'
+                    ? [
+                        [
+                          'Insurance provider',
+                          pendingProvider || '—',
+                        ],
+                      ]
+                    : []),
+                ].map(([label, value]) => (
+                  <div
+                    key={label}
+                    className="min-w-0"
+                  >
+                    <dt className="text-muted-foreground">
+                      {label}
+                    </dt>
+                    <dd className="mt-1 break-words font-medium text-foreground">
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {pendingUrl &&
+                (pendingPreviewFailed ? (
+                  <p className="text-xs italic text-muted-foreground">
+                    Preview unavailable
+                  </p>
+                ) : (
+                  <div className="overflow-hidden rounded-lg border border-border bg-white">
+                    <img
+                      src={pendingUrl}
+                      alt={`Pending ${documentType === 'cof' ? 'Certificate of Fitness' : 'insurance'} upload`}
+                      className="max-h-64 w-full object-contain"
+                      onError={() =>
+                        setPendingPreviewFailed(true)
+                      }
+                    />
+                  </div>
+                ))}
+              {pendingUrl && (
+                <a
+                  href={pendingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block text-xs text-blue-600 underline hover:text-blue-800"
+                >
+                  View full document
+                </a>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {isRequest
+                  ? 'Approving applies the whole update request, including any vehicle detail changes, and removes it from Pending Approvals.'
+                  : 'Approving marks this document valid and removes it from Pending Approvals.'}
+              </p>
+              <div className="flex justify-end">
+                {canApplyPending ? (
+                  <button
+                    type="button"
+                    className="btn-green"
+                    disabled={busy}
+                    onClick={() =>
+                      onApplyPending(pendingUpload)
+                    }
+                  >
+                    {busy
+                      ? 'Applying…'
+                      : 'Approve and apply upload'}
+                  </button>
+                ) : (
+                  <span className="text-xs text-muted-foreground">
+                    {isRequest
+                      ? 'Vehicle request approval privilege required'
+                      : 'Document approval privilege required'}
+                  </span>
+                )}
+              </div>
+            </section>
+          );
+        })()}
+      {pendingUpload && (
+        <p className="text-xs text-muted-foreground">
+          Or upload a replacement yourself:
+        </p>
+      )}
       <fieldset
         disabled={busy}
         className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-sm"

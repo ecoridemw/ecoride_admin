@@ -50,6 +50,8 @@ import {
   ClickableSelectorTab,
   type ScrollableTabNavItem,
   type RowActionItem,
+  MetricsGrid,
+  MetricCard,
 } from '../../components';
 import { SchedulingPanel } from '../../components/scheduling-panel';
 import { useAuth } from '../../context/auth-context';
@@ -69,7 +71,7 @@ import {
   hasAnyAdminTier,
   hasAdminTier,
 } from '../../utils/admin-access';
-import { formatDate as formatAdminDate, formatRegistrationOrigin } from '../../utils/formatters';
+import { formatDate as formatAdminDate, formatMK, formatRegistrationOrigin } from '../../utils/formatters';
 import {
   EcorideSearchIcon,
   EcorideSuccessIcon,
@@ -4588,31 +4590,23 @@ export default function PendingDriversPage() {
           <AdminSidePanel
             labelledBy={panelTitleId + '-6'}
             onClose={() => setContextDriverId(null)}
-            size="xl"
+            size="lg"
           >
             <div
               className="w-full overflow-y-auto bg-white dark:bg-slate-900 p-5 min-h-full"
               onClick={(event) => event.stopPropagation()}
             >
               <div className="mb-4 flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Driver Context
-                  </p>
-                  <h3
-                    id={panelTitleId + '-6'}
-                    className="text-xl font-semibold text-foreground"
-                  >
-                    {contextDriver?.fullName ||
+                <PageHeader
+                  title={contextDriver?.fullName ||
                       'Loading driver...'}
-                  </h3>
-                  {contextDriver && (
-                    <p className="text-xs text-foreground">
+                  subtitle={contextDriver && (
+                    <p className="">
                       {contextDriver.email} •{' '}
                       {contextDriver.phone || 'No phone'}
                     </p>
                   )}
-                </div>
+                />
                 <button
                   type="button"
                   onClick={() => setContextDriverId(null)}
@@ -4638,32 +4632,26 @@ export default function PendingDriversPage() {
 
               {contextDriver && (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div className="rounded-lg border border-border bg-gray-50 dark:bg-slate-800 p-3">
-                      <p className="text-xs text-muted-foreground">
-                        Driver Status
-                      </p>
-                      <p className="text-xs font-semibold text-foreground">
-                        {contextDriver.status}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-gray-50 dark:bg-slate-800 p-3">
-                      <p className="text-xs text-muted-foreground">
-                        Total Rides (Driver)
-                      </p>
-                      <p className="text-xs font-semibold text-foreground">
-                        {contextDriver.totalTrips.toLocaleString()}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-gray-50 dark:bg-slate-800 p-3">
-                      <p className="text-xs text-muted-foreground">
-                        Cars Owned/Driven
-                      </p>
-                      <p className="text-xs font-semibold text-foreground">
-                        {contextDriver.vehicles.length}
-                      </p>
-                    </div>
-                  </div>
+                  <MetricsGrid
+                    gridSize={3}
+                  >
+                    {/* <MetricCard
+                      label="Driver Status"
+                      value={contextDriver.status}
+                    /> */}
+                    <MetricCard
+                      label="Total Earnings"
+                      value={formatMK(contextDriver.totalEarnings)}
+                    />
+                    <MetricCard
+                      label="Total Rides"
+                      value={contextDriver.totalTrips.toLocaleString()}
+                    />
+                    <MetricCard
+                      label="Cars Owned/Driven"
+                      value={contextDriver.vehicles.length}
+                    />
+                  </MetricsGrid>
 
                   <div className="rounded-lg">
                     <h4 className="mb-2 text-xs font-semibold text-foreground">

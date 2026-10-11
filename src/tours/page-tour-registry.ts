@@ -130,6 +130,11 @@ export const PAGE_TOUR_ROUTE_MANIFEST = [
     aliases: [],
   },
   {
+    pageId: 'admin-actions',
+    canonicalPath: '/admin-actions',
+    aliases: [],
+  },
+  {
     pageId: 'company-profile',
     canonicalPath: '/company-detail',
     aliases: ['/company-profile'],
@@ -1424,6 +1429,29 @@ const DEFINITIONS: Record<
       ),
       'Check freshness',
       'Use each row’s status and checked time before relying on a balance or allowance.',
+    ),
+  ]),
+  'admin-actions': definition('admin-actions', [
+    step(
+      'admin-actions',
+      'welcome',
+      PAGE_HEADER,
+      'Admin actions',
+      'Every administrator action is listed here, newest first, including older history.',
+    ),
+    step(
+      'admin-actions',
+      'filters',
+      firstAvailableTarget(PAGE_FILTERS, PAGE_DATA),
+      'Narrow the log',
+      'Filter by entity and period, or search by action, comment, admin name, email or an ID.',
+    ),
+    step(
+      'admin-actions',
+      'table',
+      firstAvailableTarget(PAGE_TABLE, PAGE_DATA),
+      'Expand an action',
+      'Open a row to see the entity state before the action, the recorded changes, the actor and any attachments.',
     ),
   ]),
   'system-configs': definition('system-configs', [
