@@ -81,6 +81,10 @@ import { useAuth } from '../../context/auth-context';
 import { RideDeletionDialog } from '../../components/ride-deletion-dialog';
 import { RideCompletionDialog } from '../../components/ride-completion-dialog';
 import {
+  RideCashCorrectionDialog,
+  canCorrectCashOvercharge,
+} from '../../components/ride-cash-correction-dialog';
+import {
   RideCancellationDialog,
   canCancelRide,
 } from '../../components/ride-cancellation-dialog';
@@ -1219,6 +1223,10 @@ export default function RidesActivityPage() {
   const [ridePendingCompletion, setRidePendingCompletion] =
     useState<AdminLiveRide | null>(null);
   const [
+    ridePendingCashCorrection,
+    setRidePendingCashCorrection,
+  ] = useState<AdminLiveRide | null>(null);
+  const [
     ridePendingCancellation,
     setRidePendingCancellation,
   ] = useState<AdminLiveRide | null>(null);
@@ -2174,6 +2182,23 @@ export default function RidesActivityPage() {
                                     },
                                   ]
                                 : []),
+                              ...(canCompleteRides &&
+                              canCorrectCashOvercharge(ride)
+                                ? [
+                                    {
+                                      label:
+                                        'Correct cash overcharge',
+                                      onSelect: () => {
+                                        setDeletionNotice(
+                                          '',
+                                        );
+                                        setRidePendingCashCorrection(
+                                          ride,
+                                        );
+                                      },
+                                    },
+                                  ]
+                                : []),
                               ...(canCompleteRides
                                 ? [
                                     {
@@ -2375,6 +2400,28 @@ export default function RidesActivityPage() {
                 : '';
             setDeletionNotice(
               `Ride completed successfully.${debtNotice}`,
+            );
+            void queryClient.invalidateQueries({
+              queryKey: ['adminRidesActivity'],
+            });
+          }}
+        />
+      ) : null}
+      {ridePendingCashCorrection ? (
+        <RideCashCorrectionDialog
+          ride={ridePendingCashCorrection}
+          onClose={() => setRidePendingCashCorrection(null)}
+          onCorrected={(response) => {
+            setRidePendingCashCorrection(null);
+            setExpandedActivityId(null);
+            const balanceNotice =
+              response.riderDebtAdded > 0
+                ? ` Rider RideHub debt added: ${formatMK(response.riderDebtAdded)}.`
+                : response.riderCreditAdded > 0
+                  ? ` Rider credited ${formatMK(response.riderCreditAdded)}.`
+                  : '';
+            setDeletionNotice(
+              `Cash correction recorded. ${formatMK(response.walletRefunded)} refunded to the rider wallet; driver ledger adjusted by ${formatMK(response.driverLedgerAdjustment)}.${balanceNotice}`,
             );
             void queryClient.invalidateQueries({
               queryKey: ['adminRidesActivity'],

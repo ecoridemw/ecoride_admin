@@ -1,0 +1,94 @@
+Ecoride Admin v1.0.0.48 Release Notes
+==========================================
+
+Release Date: October 11, 2026 — implementation candidate (urgent financial correction)
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.48] - 2026-10-11
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.0.47.txt](1.0.0.47.txt). Previous documented version: [1.0.0.47.txt](1.0.0.47.txt). Branch: `main`; comparison commit: `eefff6cefbc49e4d0248db68da3b9ef76839d9d5` (`HEAD`, also tag `1.0.0.47`) to the captured working tree.
+
+The requested `1.0.0.48` is the note identity. `ADMIN_APP_VERSION` in `src/utils/app-release.ts` remains `1.0.0.43`; npm metadata remains `1.0.0`. No version or tag was changed.
+
+Scope:
+- Tracked: `2` files, raw `+78/-0` (whitespace-normalized identical).
+- New/untracked: `1` text file (`+276` lines), `0` binary files.
+- Effective release scope: `3` files, `+354/-0`. Release notes exclude themselves.
+
+```bash
+git diff eefff6cefbc49e4d0248db68da3b9ef76839d9d5 --numstat -- . ':(exclude).commits/**'
+git diff -w eefff6cefbc49e4d0248db68da3b9ef76839d9d5 --shortstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Version mapping: `1.0.0.46` → `1.0.0.47` → `1.0.0.48` (this note). Companion: Ecoride API `1.00.060-beta`, which is required for the new action and also fixes the sidebar Summary badge value.
+
+Detailed Technical Changes
+==========================
+
+## "Correct cash overcharge" ride action
+
+For a completed cash + wallet ride where the driver collected the fare in cash and kept it, while wallet credit was also applied. Without correction the driver ledger pays the driver the wallet share a second time.
+
+**Row action** (`src/pages/rides/rides-activity-page.tsx`):
+- New `RowActionsMenu` item "Correct cash overcharge", placed after "Complete ride".
+- Shown when `canCompleteRides && canCorrectCashOvercharge(ride)`. The new helper requires:
+  - status `completed`;
+  - cash (or empty) `paymentType`;
+  - `referralBalanceUsed > 0`;
+  - `walletReservationStatus === 'settled'`;
+  - an assigned `driverId`.
+- New state `ridePendingCashCorrection`. On success the panel closes, the expanded row collapses, the existing green notice banner reports the wallet refund, ledger adjustment and any rider debt or credit (`formatMK`), and `['adminRidesActivity']` is invalidated.
+
+**New `src/components/ride-cash-correction-dialog.tsx`.** Exports `RideCashCorrectionDialog` and `canCorrectCashOvercharge`. It copies the `RideCompletionDialog` shell and treatments:
+- `AdminSidePanel size="md"` with `closeDisabled` while pending;
+- icon header (`PaidOutlinedIcon`, amber tone);
+- `bg-muted/40` ride facts grid (ride id, driver, wallet used, cash collected, change recorded, recorded as kept = collected − change);
+- `TextAreaField` reason (required, 1000 max);
+- `NumberInputField` "Cash the driver actually kept (MWK)", prefilled with `actualCashCollected` (no change returned), min 0, step 0.01;
+- `aria-live` preview: refund to wallet, driver ledger correction (`kept − recorded`), fare due in cash (`actualFare ?? fare` + wallet), and shortfall debt or excess credit;
+- `role="alert"` errors via `response.data.error`;
+- `btn-secondary` Cancel and `btn-primary` "Confirm correction".
+
+Submit is disabled until the reason has at least 3 characters and the kept amount exceeds the recorded amount. The server recomputes every amount from the ledger and wallet history; the preview is informational only.
+
+**API client** (`src/api.ts`):
+- `AdminCorrectCashOverchargeRequest { reason; cashKeptByDriver }`;
+- `AdminCorrectCashOverchargeResponse { ride; walletRefunded; previousCashRetained; cashKeptByDriver; driverLedgerAdjustment; riderDebtAdded; riderCreditAdded }`;
+- `adminCorrectCashOvercharge(rideId, request)` → `POST /admin/rides/{rideId}/correct-cash-overcharge`.
+
+## Sidebar Finances → Summary badge
+
+There is no Admin code change. `layout.tsx` still renders `shellSummary.totalRevenueMwk` through `formatCompactRevenue`. API `1.00.060-beta` now computes that value from the service fare, so the badge matches Financial Oversight "Total Revenue" (about 2.56M instead of 2.3M).
+
+Code Files Touched
+==================
+
+| File | Status | Raw lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/components/ride-cash-correction-dialog.tsx`](../src/components/ride-cash-correction-dialog.tsx) | New | `+276` | Correction side panel and eligibility helper. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+47/-0` | Row action, state, dialog render and success notice. |
+| [`src/api.ts`](../src/api.ts) | Modified | `+31/-0` | Correction types and client. |
+
+Compatibility and Deployment Notes
+==================================
+
+- **Requires API `1.00.060-beta`.** Older APIs return 404 for the new route, and the error is shown in the panel.
+- Server authorization is authoritative: active `admin`/`super_admin`. The action is visible to `canCompleteRides`, the same audience as Complete ride.
+- The correction is audited (Admin Actions entry with before-state and reason; ride timeline event). It is one-time per ride and enforced by the API and database; there is no undo action.
+- No dependency, environment, route or navigation change. No commit, tag or deploy was performed.
+
+Validation Performed
+====================
+
+- **Passed:** `npm run build` (`tsc && vite build`), built in 2.79 s; existing >500 kB chunk warning only.
+- **Passed:** `npx tsc --noEmit -p tsconfig.json`.
+- **Passed:** `npx eslint` on `ride-cash-correction-dialog.tsx`, `rides-activity-page.tsx` and `api.ts`.
+- **Prettier:** the new dialog is formatted. `rides-activity-page.tsx` and `api.ts` were already non-conforming at `1.0.0.47` and were not reformatted.
+- **Not run:** visual verification in a browser; live correction against API `1.00.060-beta`.
