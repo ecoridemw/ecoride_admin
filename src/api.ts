@@ -2940,6 +2940,37 @@ export async function adminCompleteRide(
   return response.data;
 }
 
+export type AdminCorrectCashOverchargeRequest = {
+  reason: string;
+  cashKeptByDriver: number;
+};
+
+export type AdminCorrectCashOverchargeResponse = {
+  ride: {
+    id: string;
+    status: string;
+  };
+  walletRefunded: number;
+  previousCashRetained: number;
+  cashKeptByDriver: number;
+  /** Signed driver ledger posting; negative reduces what Ecoride owes the driver. */
+  driverLedgerAdjustment: number;
+  riderDebtAdded: number;
+  riderCreditAdded: number;
+};
+
+export async function adminCorrectCashOvercharge(
+  rideId: string,
+  request: AdminCorrectCashOverchargeRequest,
+): Promise<AdminCorrectCashOverchargeResponse> {
+  const response =
+    await api.post<AdminCorrectCashOverchargeResponse>(
+      `/admin/rides/${rideId}/correct-cash-overcharge`,
+      request,
+    );
+  return response.data;
+}
+
 export type AdminRideDeletionOtpResponse = {
   message: string;
   emailHint: string;
