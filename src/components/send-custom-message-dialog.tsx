@@ -14,6 +14,8 @@ import {
 import {
   createAdminMessageCampaign,
   getAdminMessageRecipients,
+  getAdminMessageRoutes,
+  type AdminMessageAppRoute,
   type AdminMessageRecipient,
   type CreateAdminMessageCampaignRequest,
 } from '../api';
@@ -24,6 +26,11 @@ import {
   TextAreaControl,
 } from './form-controls';
 import { MetricCard, MetricsGrid, PageHeader } from './data-page-primitives';
+import {
+  SelectorMenu,
+  type SelectorMenuOption,
+} from './selector-menu';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { toTitleCase } from '@/utils/input-formatters';
 import { 
   PANEL_BOTTOM_STYLE, 
@@ -46,6 +53,104 @@ function recipientKey(
   >,
 ) {
   return `${recipient.audience}:${recipient.userId}`;
+}
+
+const APP_LABELS: Record<Audience, string> = {
+  rider: 'Rider app',
+  driver: 'Driver app',
+};
+const DEFAULT_ROUTE_LABEL = 'App home (default)';
+
+function describeRoute(route: AdminMessageAppRoute) {
+  const back = route.isTab
+    ? 'App tab'
+    : route.backRoute
+      ? `Back button: ${route.backRoute}`
+      : 'No back button';
+  return [
+    route.group,
+    route.path,
+    back,
+    route.requiresActiveRide ? 'Needs an active ride' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function routeLabel(
+  routes: AdminMessageAppRoute[] | undefined,
+  path: string,
+) {
+  const route = routes?.find((item) => item.path === path);
+  return route
+    ? `${route.label} (${route.path})`
+    : DEFAULT_ROUTE_LABEL;
+}
+
+/** Picks the app page a push notification opens, from the API route catalog. */
+function AppRoutePicker({
+  audience,
+  routes,
+  value,
+  onChange,
+  disabled,
+}: {
+  audience: Audience;
+  routes: AdminMessageAppRoute[];
+  value: string;
+  onChange: (path: string) => void;
+  disabled: boolean;
+}) {
+  const menu = useDropdownMenu();
+  const selected = routes.find((route) => route.path === value);
+  const options: SelectorMenuOption[] = [
+    {
+      value: '',
+      label: DEFAULT_ROUTE_LABEL,
+      description: 'Opens the home page, as before',
+    },
+    ...routes.map((route) => ({
+      value: route.path,
+      label: route.label,
+      description: describeRoute(route),
+    })),
+  ];
+
+  return (
+    <div>
+      <span className="mb-1 block text-xs font-medium text-foreground">
+        {APP_LABELS[audience]}
+      </span>
+      <SelectorMenu
+        menuRef={menu.menuRef}
+        isOpen={menu.isOpen}
+        selectedLabel={routeLabel(routes, value)}
+        selectedValue={value}
+        options={options}
+        onToggle={menu.toggleMenu}
+        onSelect={(next) => {
+          onChange(next);
+          menu.closeMenu();
+        }}
+        showDescriptions
+        disabled={disabled}
+        ariaLabel={`${APP_LABELS[audience]} page`}
+        searchPlaceholder="Search pages or routes"
+        menuClassName="max-h-72 !overflow-y-auto"
+      />
+      {selected ? (
+        <span className="mt-1 block text-[11px] text-muted-foreground">
+          {describeRoute(selected)}
+        </span>
+      ) : null}
+      {selected?.requiresActiveRide ? (
+        <span className="mt-1 block text-[11px] text-amber-700">
+          Only useful for recipients who are on a ride
+          when they open the notification.
+        </span>
+      ) : null}
+    </div>
+  );
 }
 
 function channelAvailable(
@@ -77,6 +182,9 @@ export function SendCustomMessageDialog({
   const [channels, setChannels] = useState<Set<Channel>>(
     new Set(['push']),
   );
+  const [contextRoutes, setContextRoutes] = useState<
+    Record<Audience, string>
+  >({ driver: '', rider: '' });
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [confirming, setConfirming] = useState(false);
@@ -132,6 +240,27 @@ export function SendCustomMessageDialog({
     () => [...channels],
     [channels],
   );
+  const pushSelected = channels.has('push');
+  const routesQuery = useQuery({
+    queryKey: adminQueryKeys.messages.routes,
+    queryFn: getAdminMessageRoutes,
+    enabled: pushSelected,
+    staleTime: Infinity,
+  });
+  // Pages only apply to push, and only for apps that have selected recipients.
+  const routeAudiences = useMemo(
+    () =>
+      (['rider', 'driver'] as const).filter((app) =>
+        selectedRecipients.some(
+          (recipient) => recipient.audience === app,
+        ),
+      ),
+    [selectedRecipients],
+  );
+  const effectiveRoute = (app: Audience) =>
+    pushSelected && routeAudiences.includes(app)
+      ? contextRoutes[app]
+      : '';
   const inactiveCount = selectedRecipients.filter(
     (recipient) => !recipient.isActive,
   ).length;
@@ -161,6 +290,10 @@ export function SendCustomMessageDialog({
           audience: recipient.audience,
         })),
         acknowledgeInactiveRecipients: acknowledgeInactive,
+        riderContextRoute:
+          effectiveRoute('rider') || undefined,
+        driverContextRoute:
+          effectiveRoute('driver') || undefined,
       };
       return createAdminMessageCampaign(request);
     },
@@ -536,6 +669,50 @@ export function SendCustomMessageDialog({
                   </div>
                 </div>
 
+                {pushSelected ? (
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-xs font-medium text-foreground">
+                        Open in app
+                      </p>
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        The page each app opens when the
+                        recipient taps the push notification.
+                        SMS and email are not affected.
+                      </p>
+                    </div>
+                    {routesQuery.isError ? (
+                      <p className="text-xs text-red-600">
+                        Unable to load app pages. The push
+                        will open the app home.
+                      </p>
+                    ) : routeAudiences.length === 0 ? (
+                      <p className="text-[11px] text-muted-foreground">
+                        Select recipients to choose the page
+                        each app opens.
+                      </p>
+                    ) : (
+                      routeAudiences.map((app) => (
+                        <AppRoutePicker
+                          key={app}
+                          audience={app}
+                          routes={
+                            routesQuery.data?.[app] ?? []
+                          }
+                          value={contextRoutes[app]}
+                          onChange={(path) =>
+                            setContextRoutes((current) => ({
+                              ...current,
+                              [app]: path,
+                            }))
+                          }
+                          disabled={routesQuery.isLoading}
+                        />
+                      ))
+                    )}
+                  </div>
+                ) : null}
+
                 <label className="block">
                   <span className="mb-1 block text-xs font-medium text-foreground">
                     Title
@@ -686,6 +863,25 @@ export function SendCustomMessageDialog({
                 {body}
               </p>
             </div>
+            {pushSelected && routeAudiences.length > 0 ? (
+              <div className="admin-panel-muted space-y-1 p-3 text-xs">
+                <p className="font-semibold text-foreground">
+                  Push opens
+                </p>
+                {routeAudiences.map((app) => (
+                  <p
+                    key={app}
+                    className="text-muted-foreground"
+                  >
+                    {APP_LABELS[app]}:{' '}
+                    {routeLabel(
+                      routesQuery.data?.[app],
+                      effectiveRoute(app),
+                    )}
+                  </p>
+                ))}
+              </div>
+            ) : null}
             {inactiveCount > 0 ? (
               <label className="flex cursor-pointer items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                 <InputControl

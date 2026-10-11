@@ -542,8 +542,19 @@ function RideDetailsPanel({
 
   return (
     <div className="space-y-5 bg-background/80 p-4">
-      <DetailSection title="Identity">
-        <DetailItem label="Booking Timing" value={ride.scheduledAt ? 'For Later' : 'For Now'} />
+      <DetailSection 
+        title="Identity"
+      >
+        <DetailItem 
+          label="Booking Timing" 
+          value={ride.scheduledAt ? 'For Later' : 'For Now'}
+        />
+        {ride.scheduledAt && (
+          <DetailItem 
+            label="Timing Context" 
+            value={ride.scheduledAt}
+          />
+        )}
         <DetailItem
           label="Ride ID"
           value={ride.id}
