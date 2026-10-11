@@ -1,0 +1,149 @@
+Ecoride Admin v1.0.0.47 Release Notes
+==========================================
+
+Release Date: October 11, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.47] - 2026-10-11
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.0.46.txt](1.0.0.46.txt). Previous documented version: [1.0.0.46.txt](1.0.0.46.txt). Branch: `main`; comparison commit: `ed7df7ce3c56164136699fddf3f440e9f793cdc4` (`HEAD`, also tag `1.0.0.46`) to the captured working tree.
+
+The requested `1.0.0.47` is the note identity. `ADMIN_APP_VERSION` in `src/utils/app-release.ts` remains `1.0.0.43`; npm metadata remains `1.0.0`. No version or tag was changed.
+
+Scope:
+- Tracked: `9` files, raw text `+181/-5` (whitespace-normalized identical).
+- New/untracked: `1` text file (`+659` lines), `0` binary files.
+- Effective release scope: `10` files, `+840/-5`. Release notes exclude themselves.
+
+```bash
+git diff ed7df7ce3c56164136699fddf3f440e9f793cdc4 -- . ':(exclude).commits/**'
+git diff ed7df7ce3c56164136699fddf3f440e9f793cdc4 --numstat -- . ':(exclude).commits/**'
+git diff -w ed7df7ce3c56164136699fddf3f440e9f793cdc4 --shortstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Version mapping: `1.0.0.45` → `1.0.0.46` → `1.0.0.47` (this note). Companion: Ecoride API `1.00.059-beta`, required for the Admin Actions page and the cash-conversion option.
+
+Detailed Technical Changes
+==========================
+
+## Ride completion: pre-arrival statuses and "Record entire trip as cash"
+
+- `rides-activity-page.tsx`: the `canCompleteRide` status list adds `accepted`, `driver_arriving` and `driver_en_route`, matching the API's new admin-only pre-arrival completion. The row action still requires `canCompleteRides` and an assigned `driverId`.
+- `src/api.ts`: `AdminCompleteRideRequest` gains optional `recordAsCash?: boolean`.
+- `RideCompletionDialog` (`src/components/ride-completion-dialog.tsx`, existing `AdminSidePanel`):
+  - New `recordAsCash` state.
+  - New `canRecordAsCash = !isCash && paymentType !== 'corporate'`.
+  - `collectsCash = isCash || (canRecordAsCash && recordAsCash)` now gates the existing remove-wallet `CheckboxField`, the `NumberInputField` cash received and the collection summary. These were previously gated by `isCash` only.
+  - New `CheckboxField` "Record entire trip as cash" with helper text:
+    - on: markup removed; completed mobile-money payment refunded to the rider wallet; wallet setting may apply it unless wallet credit is removed;
+    - off: rides with a payment awaiting confirmation cannot be completed.
+  - The mutation sends `recordAsCash: true` only when it applies, and sends `removeWalletCredit`/`cashReceived` whenever cash is collected.
+  - Server errors (including the new "awaiting confirmation" rejection) reuse the dialog's existing `role="alert"` treatment.
+
+## Admin Actions page (new): `/admin-actions`
+
+New `src/pages/settings/admin-actions-page.tsx`, default export `AdminActionsPage`.
+
+**Reference implementation:** `src/pages/rides/rides-activity-page.tsx` table shell. Shared components reused:
+- `PageHeader`, `DataCard`, `DataCardHeader`, `TableSurface`;
+- `StandardTable` (`sortMode="server"`), `StandardTableHead`, `StandardHeadCell`;
+- `RowActionsMenu` with `TABLE_STYLE_ROW_ACTIONS` and `sticky-actions-cell`;
+- `DataPagination` (`pageSizeOptions={[10, 20, 50, 100]}`);
+- `SelectorMenu` + `useDropdownMenu`, `InputControl` (`input-corporate rounded-full`) + `EcorideSearchIcon`;
+- `AdminPeriodSelector` + `useAdminPeriod` (default preset `month`);
+- `DetailItem`, `AdminUserDetailsDialog`, `formatDate` (DD-MM-YYYY).
+
+The loading, error and empty states copy the reference text and classes.
+
+**Data:**
+- `useQuery` with key `adminQueryKeys.adminActions.list(filters)` calls `getAdminActions(filters, signal)`.
+- `enabled: !bounds.error`; `refetchInterval: adminPollingTiers.standard` (60 s).
+- Filters: page, page size (default 20), entity type, search, `fromUtc`/`toUtc` (exclusive next Malawi midnight from `getAdminPeriodBounds`), and sort.
+
+**Table:**
+- Columns: Acted At (sort `actedAt`, default descending), Action (sort `action`), Entity (sort `entityType`; label plus monospace entity id), Actor (link button opening `AdminUserDetailsDialog`, or "System"), Comment (truncated, with attachment count), Actions (View/Hide Details).
+- Clicking a row or the menu toggles `expandedActionId`, keyed `${source}:${id}`.
+- Any filter, sort or paging change collapses the open row and resets to page 1, as on the reference page.
+
+**Expanded panel (`ActionDetailsPanel`):**
+- Action section: action, acted at, entity, entity id, status change (`old → new` for ride events), source (audit log or ride event log), log id.
+- Actor section: name, email, actor id, IP address, user agent.
+- Comment as `whitespace-pre-wrap`.
+- "State before action" and "Recorded changes" via `JsonDetails`. Server JSON is treated as untrusted (`unknown`): plain objects render as a `DetailItem` grid with humanized keys (`formatLabel`), nested values as compact JSON, and empty or null values as explanatory text.
+- Attachments: only `http(s)` URLs render as links (`target="_blank" rel="noopener noreferrer"`); other entries show the name only.
+
+**Other UI:**
+- Entity filter: curated `entityTypeOptions` covering the audited entity types (Rides, drivers, vehicles, documents, promotions, rewards, wallet operations, configs, pricing rules, corporate invoices/payments, campaigns, imports, showcases, tracking access, platform funding). The server matches case-insensitively.
+- Non-super-admins see a `role="status"` note explaining that they see all admin ride actions plus their own account-level actions (from `canViewAllActions`).
+
+**Deliberate deviations (disclosed):**
+- `DetailSection` is copied locally because it is private to the reference page; `marketing-showcase-impressions-panel.tsx` follows the same pattern.
+- New `JsonSection`/`JsonDetails` render audit JSON, which has no equivalent in the reference.
+- No metric cards row, because the log has no KPIs.
+
+## API client, query keys, routing, navigation, search, tour
+
+- `src/api.ts`:
+  - Types: `AdminActionAttachment`, `AdminActionLogEntry` (`source: 'audit' | 'ride_event'`, `beforeState`/`changes: unknown`), `AdminActionLogResponse`, `GetAdminActionsQuery`.
+  - Function: `getAdminActions(query, signal)` builds `URLSearchParams` (`page`, `pageSize`, `search`, `entityType`, `from`, `to`, `sort`, `direction`) for `GET /admin/actions`.
+- `src/utils/admin-query.ts`: `adminQueryKeys.adminActions.{ all: ['adminActions'], list(query) }`.
+- `src/app.tsx`: route `admin-actions` wrapped in `OperationsPortalRoute`, like `system-configs` and `external-balances`.
+- `src/components/layout.tsx`: Control Centre accordion, `isAdminTier` block. New `SidebarNavLink to="/admin-actions"` with `HistoryRoundedIcon` and label "Admin Actions", after External Balances.
+- `src/utils/search-registry.ts`: `page-admin-actions` entry (operations scope; keywords admin actions, audit log, audit trail, history, who changed).
+- `src/tours/page-tour-registry.ts`:
+  - manifest entry `admin-actions` → `/admin-actions`;
+  - three-step `definition('admin-actions', ...)` covering `PAGE_HEADER`, then `PAGE_FILTERS` falling back to `PAGE_DATA`, then `PAGE_TABLE` falling back to `PAGE_DATA`.
+- `scripts/check-page-tours.mjs`: expected canonical page count `33` → `34` (the audit hard-codes the count).
+
+Code Files Touched
+==================
+
+### Runtime
+
+| File | Status | Raw lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/pages/settings/admin-actions-page.tsx`](../src/pages/settings/admin-actions-page.tsx) | New | `+659` | Admin Actions log page with expandable details. |
+| [`src/components/ride-completion-dialog.tsx`](../src/components/ride-completion-dialog.tsx) | Modified | `+32/-3` | Record-as-cash toggle; cash fields for converted rides. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+3/-0` | Completion eligible for pre-arrival statuses. |
+| [`src/api.ts`](../src/api.ts) | Modified | `+71/-0` | `recordAsCash`; admin action types and `getAdminActions`. |
+| [`src/utils/admin-query.ts`](../src/utils/admin-query.ts) | Modified | `+5/-0` | `adminActions` query keys. |
+| [`src/app.tsx`](../src/app.tsx) | Modified | `+9/-0` | `/admin-actions` route. |
+| [`src/components/layout.tsx`](../src/components/layout.tsx) | Modified | `+15/-0` | Control Centre nav link. |
+| [`src/utils/search-registry.ts`](../src/utils/search-registry.ts) | Modified | `+16/-0` | Global search entry. |
+| [`src/tours/page-tour-registry.ts`](../src/tours/page-tour-registry.ts) | Modified | `+28/-0` | Tour manifest and steps. |
+
+### Tooling
+
+| File | Status | Raw lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`scripts/check-page-tours.mjs`](../scripts/check-page-tours.mjs) | Modified | `+2/-2` | Page count 34. |
+
+Compatibility and Deployment Notes
+==================================
+
+- **Requires API `1.00.059-beta`:**
+  - `GET /admin/actions` returns 404 on older APIs, and the page shows its error state.
+  - `recordAsCash` is ignored by older APIs, which also reject completion of pre-arrival statuses with their existing error, shown in the dialog.
+- Server authorization is authoritative: `AdminOnly` policy plus the service actor check. The nav link is shown to `isAdminTier`; the route uses `OperationsPortalRoute`.
+- Entries written before migration `203` have no before-state, comment or attachments; the panel shows "No prior state was recorded for this action." Ride events fall back to `{ status: oldStatus }`.
+- IP address and user agent of other admins' ride actions are withheld by the API for non-super-admins; the panel shows "—".
+- Completing a ride with "record as cash" can refund a completed mobile-money payment to the rider wallet. This goes through the same audited payment-change path as rider changes.
+- No dependency, environment variable or configuration change. No commit, tag or deploy was performed.
+
+Validation Performed
+====================
+
+- **Passed:** `npm run build` (`tsc && vite build`), built in 1.91 s; existing >500 kB chunk warning only. The `TS6133` `marketing-showcases-page.tsx` failure noted in `1.0.0.46` no longer occurs.
+- **Passed:** `npx tsc --noEmit -p tsconfig.json`.
+- **Passed:** `npx eslint` on the touched/new files: `admin-actions-page.tsx`, `ride-completion-dialog.tsx`, `api.ts`, `admin-query.ts`, `page-tour-registry.ts`, `search-registry.ts`, `app.tsx`, `layout.tsx`.
+- **Passed:** `npm run qa:page-tours` ("34 canonical page keys cover 40 authenticated route entries").
+- **Pre-existing, unchanged:** `npm run qa:page-primitives` fails on `src/components/phone-input-control.tsx:98` and `src/components/selector-menu.tsx:267` (native `<input>`). Neither file was touched.
+- **Prettier:** new page, completion dialog, `admin-query.ts` and `layout.tsx` formatted; they were Prettier-clean at `1.0.0.46`. `api.ts` and `rides-activity-page.tsx` were already non-conforming at `1.0.0.46` and were not reformatted.
+- **Not run:** visual verification in a browser; live end-to-end against API `1.00.059-beta`. No test script is configured in this repository.

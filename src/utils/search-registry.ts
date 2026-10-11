@@ -439,6 +439,22 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     ],
   },
   {
+    id: 'page-admin-actions',
+    title: 'Admin Actions',
+    description:
+      'Log of every administrator action with prior entity state, actor, comments and attachments.',
+    category: 'page',
+    path: '/admin-actions',
+    portalScope: 'operations',
+    keywords: [
+      'admin actions',
+      'audit log',
+      'audit trail',
+      'history',
+      'who changed',
+    ],
+  },
+  {
     id: 'page-external-balances',
     title: 'External Balances',
     description:

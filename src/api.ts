@@ -2913,6 +2913,7 @@ export type AdminCompleteRideRequest = {
   reason: string;
   cashReceived?: number;
   removeWalletCredit?: boolean;
+  recordAsCash?: boolean;
 };
 
 export type AdminCompleteRideResponse = {
@@ -6283,6 +6284,76 @@ export async function getAdminUserActivity(
     )
   ).data;
 }
+export type AdminActionAttachment = {
+  name: string;
+  url: string | null;
+  contentType: string | null;
+  sizeBytes: number | null;
+};
+
+/** One admin action; `source` tells whether it came from audit logs or ride events. */
+export type AdminActionLogEntry = {
+  id: string;
+  source: 'audit' | 'ride_event';
+  actedAt: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  actorId: string | null;
+  actorName: string | null;
+  actorEmail: string | null;
+  comment: string | null;
+  /** Raw JSON from the server; validate before rendering. */
+  beforeState: unknown;
+  changes: unknown;
+  attachments: AdminActionAttachment[];
+  oldStatus: string | null;
+  newStatus: string | null;
+  ipAddress: string | null;
+  userAgent: string | null;
+};
+
+export type AdminActionLogResponse = {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  items: AdminActionLogEntry[];
+  canViewAllActions: boolean;
+};
+
+export type GetAdminActionsQuery = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  entityType?: string;
+  fromUtc?: string;
+  /** Exclusive end, as produced by the admin period selector. */
+  toUtc?: string;
+  sort?: 'actedAt' | 'action' | 'entityType';
+  direction?: 'asc' | 'desc';
+};
+
+export async function getAdminActions(
+  query: GetAdminActionsQuery = {},
+  signal?: AbortSignal,
+): Promise<AdminActionLogResponse> {
+  const params = new URLSearchParams();
+  params.set('page', String(query.page ?? 1));
+  params.set('pageSize', String(query.pageSize ?? 25));
+  if (query.search?.trim()) params.set('search', query.search.trim());
+  if (query.entityType) params.set('entityType', query.entityType);
+  if (query.fromUtc) params.set('from', query.fromUtc);
+  if (query.toUtc) params.set('to', query.toUtc);
+  if (query.sort) params.set('sort', query.sort);
+  if (query.direction) params.set('direction', query.direction);
+  return (
+    await api.get<AdminActionLogResponse>(
+      `/admin/actions?${params.toString()}`,
+      { signal },
+    )
+  ).data;
+}
+
 export async function getRideAuditHistory(
   id: string,
   signal?: AbortSignal,
