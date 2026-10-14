@@ -10,9 +10,11 @@ import { InputControl } from './form-controls';
 import { EcorideCloseIcon } from '@/icons-barrel';
 import {
   calculateMarketingCropRect,
+  clamp,
   exportMarketingShowcaseCrop,
   formatMarketingImageBytes,
   maximumMarketingCropZoom,
+  MINIMUM_MARKETING_CROP_ZOOM,
   type MarketingCropPosition,
   type MarketingImageSource,
   type ProcessedMarketingImage,
@@ -30,7 +32,9 @@ interface PointerStart {
   pointerId: number;
   clientX: number;
   clientY: number;
-  position: MarketingCropPosition;
+  startPosition: MarketingCropPosition;
+  rectWidth: number;
+  rectHeight: number;
 }
 
 export function MarketingShowcaseImageCropDialog({
@@ -44,10 +48,7 @@ export function MarketingShowcaseImageCropDialog({
       y: 0,
       zoom: 1,
     });
-  const [viewport, setViewport] = useState({
-    width: 0,
-    height: 0,
-  });
+  const [isDragging, setIsDragging] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -68,43 +69,64 @@ export function MarketingShowcaseImageCropDialog({
     [position, source.height, source.width],
   );
 
+  const travelX = Math.abs(source.width - crop.width) / 2;
+  const travelY = Math.abs(source.height - crop.height) / 2;
+
+  const imageStyle = {
+    width: `${(source.width / crop.width) * 100}%`,
+    height: `${(source.height / crop.height) * 100}%`,
+    left: `${(-crop.x / crop.width) * 100}%`,
+    top: `${(-crop.y / crop.height) * 100}%`,
+  };
+
   useEffect(() => {
     const element = viewportRef.current;
     if (!element) return undefined;
-    const update = () =>
-      setViewport({
-        width: element.clientWidth,
-        height: element.clientHeight,
-      });
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
 
-  const imageScale =
-    viewport.width > 0 ? viewport.width / crop.width : 0;
-  const imageStyle =
-    imageScale > 0
-      ? {
-          width: source.width * imageScale,
-          height: source.height * imageScale,
-          left: -crop.x * imageScale,
-          top: -crop.y * imageScale,
-        }
-      : undefined;
+    const handleWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (processing) return;
+
+      const zoomDelta = -event.deltaY * 0.0015;
+      setPosition((current) => {
+        const factor = Math.exp(zoomDelta);
+        const nextZoom = clamp(
+          current.zoom * factor,
+          MINIMUM_MARKETING_CROP_ZOOM,
+          maximumZoom,
+        );
+        return {
+          ...current,
+          zoom: Math.round(nextZoom * 100) / 100,
+        };
+      });
+    };
+
+    element.addEventListener('wheel', handleWheel, {
+      passive: false,
+    });
+    return () =>
+      element.removeEventListener('wheel', handleWheel);
+  }, [maximumZoom, processing]);
 
   const handlePointerDown = (
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
-    if (processing) return;
+    if (processing || event.button !== 0) return;
+    const element = viewportRef.current;
+    if (!element) return;
+    const rect = element.getBoundingClientRect();
     event.currentTarget.setPointerCapture(event.pointerId);
     pointerStartRef.current = {
       pointerId: event.pointerId,
       clientX: event.clientX,
       clientY: event.clientY,
-      position,
+      startPosition: { ...position },
+      rectWidth: rect.width,
+      rectHeight: rect.height,
     };
+    setIsDragging(true);
   };
 
   const handlePointerMove = (
@@ -114,41 +136,44 @@ export function MarketingShowcaseImageCropDialog({
     if (
       !start ||
       start.pointerId !== event.pointerId ||
-      imageScale <= 0
-    )
+      start.rectWidth <= 0 ||
+      start.rectHeight <= 0
+    ) {
       return;
-    const horizontalTravel =
-      (source.width - crop.width) / 2;
-    const verticalTravel =
-      (source.height - crop.height) / 2;
-    const sourceDeltaX =
-      (event.clientX - start.clientX) / imageScale;
-    const sourceDeltaY =
-      (event.clientY - start.clientY) / imageScale;
+    }
+
+    const deltaXPixels = event.clientX - start.clientX;
+    const deltaYPixels = event.clientY - start.clientY;
+
+    const deltaXSource =
+      (deltaXPixels / start.rectWidth) * crop.width;
+    const deltaYSource =
+      (deltaYPixels / start.rectHeight) * crop.height;
+
     setPosition((current) => ({
       ...current,
       x:
-        horizontalTravel > 0
+        travelX >= 1
           ? Math.max(
               -100,
               Math.min(
                 100,
-                start.position.x +
-                  (sourceDeltaX / horizontalTravel) * 100,
+                start.startPosition.x +
+                  (deltaXSource / travelX) * 100,
               ),
             )
-          : 0,
+          : start.startPosition.x,
       y:
-        verticalTravel > 0
+        travelY >= 1
           ? Math.max(
               -100,
               Math.min(
                 100,
-                start.position.y +
-                  (sourceDeltaY / verticalTravel) * 100,
+                start.startPosition.y +
+                  (deltaYSource / travelY) * 100,
               ),
             )
-          : 0,
+          : start.startPosition.y,
     }));
   };
 
@@ -157,8 +182,10 @@ export function MarketingShowcaseImageCropDialog({
   ) => {
     if (
       pointerStartRef.current?.pointerId === event.pointerId
-    )
+    ) {
       pointerStartRef.current = null;
+      setIsDragging(false);
+    }
     if (
       event.currentTarget.hasPointerCapture(event.pointerId)
     ) {
@@ -217,8 +244,7 @@ export function MarketingShowcaseImageCropDialog({
               id="marketing-crop-description"
               className="mt-1 text-xs text-muted-foreground"
             >
-              Drag to reposition and use zoom to frame a
-              locked 2:1 Rider carousel image.
+              Drag to reposition, mouse wheel or slider to zoom, double-click to reset.
             </p>
           </div>
           <button
@@ -234,12 +260,17 @@ export function MarketingShowcaseImageCropDialog({
 
         <div
           ref={viewportRef}
-          className="relative aspect-[2/1] w-full touch-none overflow-hidden rounded-xl border border-border bg-slate-950 cursor-move select-none"
-          aria-label="Image crop area. Drag the image to reposition it."
+          className={`relative aspect-[2/1] w-full touch-none overflow-hidden rounded-xl border border-border bg-slate-950 select-none ${
+            isDragging ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
+          aria-label="Image crop area. Drag the image to reposition it, or use mouse wheel to zoom."
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={finishPointer}
           onPointerCancel={finishPointer}
+          onDoubleClick={() =>
+            setPosition({ x: 0, y: 0, zoom: 1 })
+          }
         >
           <img
             ref={imageRef}
@@ -266,6 +297,22 @@ export function MarketingShowcaseImageCropDialog({
           />
         </div>
 
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-foreground">
+            Framing controls
+          </span>
+          <button
+            type="button"
+            className="text-xs text-muted-foreground hover:text-foreground font-medium underline transition-colors"
+            onClick={() =>
+              setPosition({ x: 0, y: 0, zoom: 1 })
+            }
+            disabled={processing}
+          >
+            Reset frame
+          </button>
+        </div>
+
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block text-xs font-semibold text-foreground">
             <span className="mb-1 flex items-center justify-between">
@@ -275,13 +322,13 @@ export function MarketingShowcaseImageCropDialog({
               </span>
             </span>
             <InputControl
-              className="w-full accent-[var(--brand)]"
+              className="w-full accent-[var(--brand)] cursor-pointer"
               type="range"
-              min={1}
+              min={MINIMUM_MARKETING_CROP_ZOOM}
               max={maximumZoom}
               step={0.01}
               value={position.zoom}
-              disabled={processing || maximumZoom <= 1}
+              disabled={processing}
               onChange={(event) =>
                 setPosition((current) => ({
                   ...current,
@@ -298,13 +345,14 @@ export function MarketingShowcaseImageCropDialog({
               </span>
             </span>
             <InputControl
-              className="w-full accent-[var(--brand)]"
+              className="w-full accent-[var(--brand)] cursor-pointer"
               type="range"
               min={-100}
               max={100}
+              step={1}
               value={position.x}
               disabled={
-                processing || source.width - crop.width < 1
+                processing || travelX < 1
               }
               onChange={(event) =>
                 setPosition((current) => ({
@@ -322,14 +370,14 @@ export function MarketingShowcaseImageCropDialog({
               </span>
             </span>
             <InputControl
-              className="w-full accent-[var(--brand)]"
+              className="w-full accent-[var(--brand)] cursor-pointer"
               type="range"
               min={-100}
               max={100}
+              step={1}
               value={position.y}
               disabled={
-                processing ||
-                source.height - crop.height < 1
+                processing || travelY < 1
               }
               onChange={(event) =>
                 setPosition((current) => ({

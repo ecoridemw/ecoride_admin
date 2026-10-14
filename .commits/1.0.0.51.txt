@@ -1,0 +1,122 @@
+Ecoride Admin v1.0.0.51 Release Notes
+=====================================
+
+Release Date: October 14, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.51] - 2026-10-14
+
+Diff Baseline
+=============
+
+Formatting reference and previous documented version: [1.0.0.50.txt](1.0.0.50.txt).
+Branch: `main`. Full baseline: `26076c34f04963711422ae61b8a6b3c29a05d9fe`
+(tag `1.0.0.50`); current `HEAD`: `26076c34f04963711422ae61b8a6b3c29a05d9fe`.
+Version mapping: `1.0.0.50` → requested note `1.0.0.51`; runtime constant
+`1.0.0.47` and npm version `1.0.0` are preserved.
+
+- Tracked: `2` paths, raw text `+146/-75`; whitespace-normalized
+  (`-w`) text `+146/-75`.
+- Untracked: `0` paths, including `0` text files
+  (`+0/-0`) and `0` binary files
+  (`0` bytes).
+- Effective: `2` paths, text `+146/-75`.
+  `0` tracked binary paths do not contribute text lines.
+  Release notes exclude themselves; binary counts are not text-line counts.
+
+| Category | Tracked paths | Untracked paths | Effective text lines |
+| --- | ---: | ---: | ---: |
+| Application runtime | `2` | `0` | `+146/-75` |
+
+Source-scope capture: `2026-10-14 09:55:37 UTC`. Concurrent source work is preserved;
+these counts describe this capture.
+
+Commands below reproduce source scope; they are not application test/build results.
+
+```bash
+git diff 26076c34f04963711422ae61b8a6b3c29a05d9fe -- . ':(exclude).commits/**'
+git diff --no-renames 26076c34f04963711422ae61b8a6b3c29a05d9fe --numstat -- . ':(exclude).commits/**'
+git diff -w --no-renames 26076c34f04963711422ae61b8a6b3c29a05d9fe --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Marketing crop zoom, panning and export alignment
+
+- `MINIMUM_MARKETING_CROP_ZOOM = 0.25` is exported with `clamp` for use by the
+  crop dialog. `maximumMarketingCropZoom` now has a floor of `2`, retaining the
+  existing upper cap of `4`. `calculateMarketingCropRect` permits zooming out
+  below the cover crop and uses absolute half-travel around the source center
+  for normalized `x`/`y` positions clamped to `[-100, 100]`.
+- The dialog renders image width/height/offset as percentages of the computed
+  crop instead of keeping a `ResizeObserver`-measured viewport in React state.
+  A non-passive wheel listener prevents page scrolling, applies exponential
+  zoom (`exp(-deltaY * 0.0015)`), clamps it to the shared limits and cleans up
+  the listener on effect replacement/unmount. Processing disables wheel edits.
+- Pointer drag state captures the initial position, pointer identity and viewport
+  dimensions. Movement converts viewport deltas into source-crop deltas and
+  normalized travel; non-primary mouse buttons and invalid dimensions are
+  ignored. Pointer capture/release and dragging state retain ownership across
+  the gesture.
+- `renderCrop` fills the opaque canvas with `#020617`, matching the crop surface,
+  then draws the complete source with scaled destination offsets. This supports
+  outside-source padding when zoomed out instead of relying on a clipped source
+  rectangle. Existing smoothing and WebP encoding/compression remain.
+- The zoom range input uses the shared `0.25` minimum and remains editable while
+  not processing. Pan inputs use integer steps across `[-100, 100]`, with
+  enablement based on absolute available travel. Grab/grabbing cursors and the
+  crop area's accessible label expose drag/wheel behavior. **Reset frame** and
+  double-click restore centered framing at zoom `1`; the reset button is
+  disabled during processing.
+
+Source-size validation, `2:1` output, the `1600`-pixel target width,
+`1200`-pixel minimum export width, `5 * 1024 * 1024` byte ceiling and existing
+compression quality/width fallback sequence are retained. This is client-side
+crop behavior; no upload DTO, backend endpoint or storage schema is changed.
+
+## Code Files Touched
+
+### Application runtime
+
+| File | Status | Baseline-relative text lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/components/marketing-showcase-image-crop-dialog.tsx`](../src/components/marketing-showcase-image-crop-dialog.tsx) | Modified | `+106/-58` | Percentage preview, wheel zoom, pointer-coordinate handling and listener cleanup. |
+| [`src/utils/marketing-showcase-image.ts`](../src/utils/marketing-showcase-image.ts) | Modified | `+40/-17` | Shared zoom limits, absolute crop travel and padded full-source canvas export. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Requested new note identity: `1.0.0.51`, following
+  [1.0.0.50.txt](1.0.0.50.txt). Runtime `ADMIN_APP_VERSION` remains `1.0.0.47`
+  and npm metadata remains `1.0.0`; neither was changed for note creation.
+- The baseline is the existing `1.0.0.50` tag. Its presence establishes a source
+  reference, not proof that an artifact was published. Earlier Favorites,
+  waiting-fee and safety work is inherited there and is not re-attributed to
+  this crop change.
+- No additional API deployment, database migration, dependency, environment key,
+  authentication or permission change is required by these crop hunks. The
+  prior release's feature-specific API rollout requirements remain in that note.
+- Validate wheel, drag, slider and final exported framing together in the
+  supported browsers before treating the new behavior as browser-verified.
+
+Validation Performed
+====================
+
+- **Passed for note authoring:** helper/dialog and existing-call-site inspection,
+  baseline/version/status capture, current file/line counts, Markdown parsing,
+  table/local-link checks, scoped note whitespace checks and preservation of
+  existing notes/source work.
+- **Not run here:** TypeScript compilation, `npm run build`, crop unit/browser
+  tests, image exports, upload requests or visual browser verification. No crop
+  test pass or preview/export equivalence result is inferred from source review.
+  Earlier Favorites build/render results in `1.0.0.50` do not validate these hunks.
+- **Intentionally not run:** `npm run lint`, direct ESLint or lint-fix commands;
+  repository instructions prohibit agent-run lint.
+- **Presentation limit:** Markdown was parsed locally; no visual Markdown preview
+  was available. No source, versions, tags, commits, uploads or deployment were
+  changed by this documentation task.
