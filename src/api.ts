@@ -2470,6 +2470,8 @@ export type AdminLiveRide = {
   acceptedAt: string | null;
   scheduledAt: string | null;
   driverArrivedAt: string | null;
+  /** Waiting fee frozen at trip start; null when off or not started. */
+  waitingFee?: number | null;
   pickupTime: string | null;
   dropoffTime: string | null;
   createdAt: string;
@@ -4974,6 +4976,8 @@ export interface AdminMessageCampaign {
   title: string;
   body: string;
   channels: Array<'push' | 'sms' | 'email'>;
+  riderContextRoute?: string | null;
+  driverContextRoute?: string | null;
   status: string;
   recipientCount: number;
   deliveryCount: number;
@@ -5021,6 +5025,26 @@ export interface CreateAdminMessageCampaignRequest {
     audience: 'driver' | 'rider';
   }>;
   acknowledgeInactiveRecipients: boolean;
+  /** Rider app page the push opens; omitted opens the app home. */
+  riderContextRoute?: string;
+  /** Driver app page the push opens; omitted opens the app home. */
+  driverContextRoute?: string;
+}
+
+/** An app page a custom message push can open, from GET /admin/messages/routes. */
+export interface AdminMessageAppRoute {
+  path: string;
+  label: string;
+  group: string;
+  /** Where the app's back button lands when opened from the notification; null when there is none. */
+  backRoute: string | null;
+  isTab: boolean;
+  requiresActiveRide: boolean;
+}
+
+export interface AdminMessageRouteCatalog {
+  rider: AdminMessageAppRoute[];
+  driver: AdminMessageAppRoute[];
 }
 
 function toObjectRecord(
@@ -5606,6 +5630,13 @@ export async function getAdminMessageRecipients(params: {
   const res = await api.get<AdminMessageRecipientsResponse>(
     '/admin/messages/recipients',
     { params },
+  );
+  return res.data;
+}
+
+export async function getAdminMessageRoutes(): Promise<AdminMessageRouteCatalog> {
+  const res = await api.get<AdminMessageRouteCatalog>(
+    '/admin/messages/routes',
   );
   return res.data;
 }

@@ -72,6 +72,7 @@ function statusPill(status: string | null | undefined) {
 
 const severityFilterOptions = [
   { value: 'all', label: 'All Severities' },
+  { value: 'p0', label: 'P0 (Safety)' },
   { value: 'p1', label: 'P1 (Critical)' },
   { value: 'p2', label: 'P2 (High)' },
   { value: 'p3', label: 'P3 (Medium)' },
@@ -279,6 +280,11 @@ export default function CriticalityCentrePage() {
         (x) =>
           !['resolved', 'dismissed'].includes(x.status),
       ).length,
+      p0: allCases.filter(
+        (x) =>
+          x.severity === 'p0' &&
+          !['resolved', 'dismissed'].includes(x.status),
+      ).length,
       p1: allCases.filter((x) => x.severity === 'p1')
         .length,
     }),
@@ -386,6 +392,7 @@ export default function CriticalityCentrePage() {
       }
       if (sortBy === 'severity') {
         const rank: Record<string, number> = {
+          p0: 0,
           p1: 1,
           p2: 2,
           p3: 3,
@@ -449,6 +456,11 @@ export default function CriticalityCentrePage() {
           label="Open cases"
           value={counts.open}
           note="Crrently unresolved or open cases"
+        />
+        <MetricCard
+          label="Priority 0: Safety pings"
+          value={counts.p0}
+          note="Open driver safety pings needing immediate contact"
         />
         <MetricCard
           label="Priority 1: Money at risk"

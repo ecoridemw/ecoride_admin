@@ -1,0 +1,102 @@
+Ecoride Admin v1.0.0.49 Release Notes
+==========================================
+
+Release Date: October 11, 2026 — implementation candidate (custom message push routes)
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.49] - 2026-10-11
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.0.48.txt](1.0.0.48.txt). Previous documented version: [1.0.0.48.txt](1.0.0.48.txt). Branch: `main`; comparison commit: `56674f14422c3af515c670c18b5de5056f16a6f9` (`HEAD`, also tag `1.0.0.48`) to the captured working tree.
+
+The requested `1.0.0.49` is the note identity. `ADMIN_APP_VERSION` in `src/utils/app-release.ts` remains `1.0.0.43`; npm metadata remains `1.0.0`. No version or tag was changed.
+
+Scope:
+- Tracked: `4` files, raw `+242/-0` (whitespace-normalized identical).
+- New/untracked: `0` files.
+- Effective release scope: `4` files, `+242/-0`. Release notes exclude themselves.
+
+```bash
+git diff 56674f14422c3af515c670c18b5de5056f16a6f9 --numstat -- . ':(exclude).commits/**'
+git diff -w 56674f14422c3af515c670c18b5de5056f16a6f9 --shortstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Version mapping: `1.0.0.47` → `1.0.0.48` → `1.0.0.49` (this note). Companion: Ecoride API `1.00.062-beta`, which provides the route catalog endpoint, validation and dispatch.
+
+Detailed Technical Changes
+==========================
+
+## "Open in app" page picker in Compose Custom Message
+
+Admin custom message pushes always opened the app home page. The composer now chooses the rider and driver app page each push opens.
+
+**API client** (`src/api.ts`):
+- `AdminMessageCampaign` gains `riderContextRoute?: string | null` and `driverContextRoute?: string | null`.
+- `CreateAdminMessageCampaignRequest` gains optional `riderContextRoute` and `driverContextRoute` (omitted opens the app home).
+- New `AdminMessageAppRoute { path; label; group; backRoute: string | null; isTab; requiresActiveRide }` and `AdminMessageRouteCatalog { rider; driver }`.
+- New `getAdminMessageRoutes()` → `GET /admin/messages/routes`.
+
+**Query key** (`src/utils/admin-query.ts`): `adminQueryKeys.messages.routes = ['adminMessages', 'routes']`.
+
+**Composer** (`src/components/send-custom-message-dialog.tsx`):
+- New module helpers:
+  - `APP_LABELS` (`Rider app` / `Driver app`) and `DEFAULT_ROUTE_LABEL` (`App home (default)`).
+  - `describeRoute(route)` → `group · path · back`, where back is `App tab`, `Back button: <backRoute>` or `No back button`, plus `Needs an active ride` when flagged.
+  - `routeLabel(routes, path)` → `Label (/path)` or the default label.
+- New internal `AppRoutePicker({ audience, routes, value, onChange, disabled })`:
+  - `SelectorMenu` with its own `useDropdownMenu()`, `showDescriptions`, `searchPlaceholder="Search pages or routes"`, `menuClassName="max-h-72 !overflow-y-auto"` (same sizing pattern as `phone-input-control.tsx`), `ariaLabel="<App> page"`;
+  - the first option is `App home (default)` with value `''`;
+  - below the trigger: the selected route's description, and an `text-amber-700` note for active-ride pages.
+- New state `contextRoutes: Record<Audience, string>` (`{ driver: '', rider: '' }`).
+- Derived values:
+  - `pushSelected = channels.has('push')`;
+  - `routesQuery` (`useQuery`, `enabled: pushSelected`, `staleTime: Infinity`);
+  - `routeAudiences`: `rider`/`driver` filtered to apps with selected recipients;
+  - `effectiveRoute(app)` returns `''` unless push is selected and that app has recipients, so the request never carries a route the API would reject.
+- The request sends `riderContextRoute` / `driverContextRoute` as `effectiveRoute(app) || undefined`.
+- Compose view: when Push is ticked, an "Open in app" block (between Delivery channels and Title) shows:
+  - a helper line ("SMS and email are not affected");
+  - `Unable to load app pages. The push will open the app home.` (`text-xs text-red-600`, as the recipients error) on query failure;
+  - a prompt to select recipients when none are selected;
+  - otherwise one `AppRoutePicker` per app in the selection, disabled while loading.
+- Confirm view: an `admin-panel-muted` "Push opens" block (same treatment as Delivery preview) lists each app's page or `App home (default)`.
+
+**Sent messages** (`src/pages/services/admin-messages-page.tsx`): the expanded campaign card shows `Push opens: rider app <route> · driver app <route>` when either route is set.
+
+Reference implementation and shared components reused:
+- `SelectorMenu` + `useDropdownMenu` (the `AGENTS.md` select standard), menu sizing from `phone-input-control.tsx`;
+- label, helper and muted-panel classes copied from the composer's own Delivery channels and Delivery preview blocks;
+- `AdminSidePanel` shell unchanged.
+
+Known shared-component limitation (not changed, outside the edit boundary): `SelectorMenu`'s empty search state is hard-coded as "No matching countries", so a search with no match shows that text.
+
+Code Files Touched
+==================
+
+| File | Status | Raw lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/components/send-custom-message-dialog.tsx`](../src/components/send-custom-message-dialog.tsx) | Modified | `+196/-0` | `AppRoutePicker`, route state, request fields, compose and confirm UI. |
+| [`src/api.ts`](../src/api.ts) | Modified | `+29/-0` | Route types, campaign and request fields, `getAdminMessageRoutes`. |
+| [`src/pages/services/admin-messages-page.tsx`](../src/pages/services/admin-messages-page.tsx) | Modified | `+16/-0` | Chosen routes in the expanded campaign card. |
+| [`src/utils/admin-query.ts`](../src/utils/admin-query.ts) | Modified | `+1/-0` | `messages.routes` key. |
+
+Compatibility and Deployment Notes
+==================================
+
+- **Requires API `1.00.062-beta`** (endpoint, validation, migration `205`). Against an older API, the route query fails and the composer shows "Unable to load app pages"; sends still succeed and pushes open the app home.
+- The route list comes only from the API; there is no client-side copy. The server validates every route against its catalog.
+- Routes apply to push deliveries only. SMS and email content is unchanged.
+- No dependency, environment, route or navigation change. No commit, tag or deploy was performed.
+
+Validation Performed
+====================
+
+- **Passed:** `npm install` (lockfile unchanged).
+- **Passed:** `npm run build` (`tsc && vite build`), built in 2.13 s; existing >500 kB chunk warning only.
+- **Not run:** lint (disabled for agents by `AGENTS.md`); visual verification in a browser; a live send against API `1.00.062-beta`.

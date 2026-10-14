@@ -317,6 +317,22 @@ function SentCampaigns() {
                                 <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">
                                   {campaign.body}
                                 </p>
+                                {campaign.riderContextRoute ||
+                                campaign.driverContextRoute ? (
+                                  <p className="mt-2 text-[11px] text-muted-foreground">
+                                    Push opens:{' '}
+                                    {[
+                                      campaign.riderContextRoute
+                                        ? `rider app ${campaign.riderContextRoute}`
+                                        : null,
+                                      campaign.driverContextRoute
+                                        ? `driver app ${campaign.driverContextRoute}`
+                                        : null,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' · ')}
+                                  </p>
+                                ) : null}
                               </div>
                               {detailQuery.isLoading ? (
                                 <p className="text-xs text-muted-foreground">

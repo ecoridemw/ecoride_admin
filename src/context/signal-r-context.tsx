@@ -17,7 +17,7 @@ import { createAdminRealtimeRecovery } from '../utils/admin-realtime-recovery';
 const MAX_ADMIN_NOTIFICATIONS = 100;
 
 export type AdminNotificationSeverity =
-  'info' | 'success' | 'warning' | 'error';
+  'info' | 'success' | 'warning' | 'error' | 'high' | 'critical';
 
 export interface AdminNotification {
   id: string;
@@ -64,6 +64,8 @@ interface SignalRContextType {
 interface AdminToast {
   title: string;
   message: string;
+  /** Critical alerts (driver safety pings) stay until dismissed. */
+  critical?: boolean;
 }
 
 const SignalRContext = createContext<SignalRContextType>({
@@ -255,6 +257,10 @@ export function SignalRProvider({
     }
 
     setToast(next);
+    if (next.critical) {
+      toastTimeoutRef.current = null;
+      return;
+    }
     toastTimeoutRef.current = window.setTimeout(() => {
       setToast(null);
       toastTimeoutRef.current = null;
@@ -302,6 +308,7 @@ export function SignalRProvider({
         showToast({
           title: notification.title,
           message: notification.message,
+          critical: notification.severity === 'critical',
         });
       }
     };
@@ -710,8 +717,17 @@ export function SignalRProvider({
       {children}
 
       {toast && (
-        <div className="fixed bottom-4 right-4 z-50 max-w-sm">
-          <div className="bg-white border border-border rounded-lg p-4">
+        <div
+          className="fixed bottom-4 right-4 z-50 max-w-sm"
+          role={toast.critical ? 'alert' : undefined}
+        >
+          <div
+            className={
+              toast.critical
+                ? 'bg-red-50 border border-red-300 rounded-lg p-4'
+                : 'bg-white border border-border rounded-lg p-4'
+            }
+          >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-sm font-semibold text-foreground">
