@@ -1,0 +1,40 @@
+{
+  "syntheticData": true,
+  "captures": [
+    "light-1440-loading.png",
+    "light-1440-empty.png",
+    "light-1440-error.png",
+    "light-1440-active.png",
+    "light-1440-offline.png",
+    "light-1440-unrated.png",
+    "light-1440-pending.png",
+    "light-1440-declined.png",
+    "light-390-loading.png",
+    "light-390-empty.png",
+    "light-390-error.png",
+    "light-390-active.png",
+    "light-390-offline.png",
+    "light-390-unrated.png",
+    "light-390-pending.png",
+    "light-390-declined.png",
+    "dark-1440-loading.png",
+    "dark-1440-empty.png",
+    "dark-1440-error.png",
+    "dark-1440-active.png",
+    "dark-1440-offline.png",
+    "dark-1440-unrated.png",
+    "dark-1440-pending.png",
+    "dark-1440-declined.png",
+    "dark-390-loading.png",
+    "dark-390-empty.png",
+    "dark-390-error.png",
+    "dark-390-active.png",
+    "dark-390-offline.png",
+    "dark-390-unrated.png",
+    "dark-390-pending.png",
+    "dark-390-declined.png"
+  ],
+  "limitations": [
+    "Offline production drawer and content, synthetic metrics. No live authentication or API."
+  ]
+}

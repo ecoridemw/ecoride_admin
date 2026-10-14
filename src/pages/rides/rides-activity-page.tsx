@@ -738,6 +738,10 @@ function RideDetailsPanel({
           value={formatMoney(ride.actualFare)}
         />
         <DetailItem
+          label="Waiting Fee"
+          value={formatMoney(ride.waitingFee ?? null)}
+        />
+        <DetailItem
           label={
             isMobileMoney ? 'Paid Amount' : 'Fare Collected'
           }

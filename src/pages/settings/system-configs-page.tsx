@@ -101,6 +101,28 @@ function requiresSuperAdminConfig(
   );
 }
 
+// Mirrors the API's WaitingFeePolicy.Validate so admins see the error beside the field.
+function validateWaitingFeeValue(configKey: string, value: string): string | null {
+  const text = value.trim();
+  const whole = /^[0-9]+$/.test(text) ? Number(text) : Number.NaN;
+  switch (configKey) {
+    case 'WaitingFee:Enabled':
+      return text === 'true' || text === 'false' ? null : 'Use true or false for this feature flag.';
+    case 'WaitingFee:FreeMinutes':
+      return whole >= 1 && whole <= 30 ? null : 'Free waiting must be a whole number from 1 to 30 minutes.';
+    case 'WaitingFee:Tier1MaxMinutes':
+      return whole >= 1 && whole <= 120 ? null : 'First tier must be a whole number from 1 to 120 minutes.';
+    case 'WaitingFee:Tier1Amount':
+    case 'WaitingFee:Tier2Amount': {
+      const amount = Number(text);
+      return text !== '' && Number.isFinite(amount) && amount >= 0 && amount <= 100000
+        ? null : 'Waiting fee must be an MWK amount from 0 to 100,000.';
+    }
+    default:
+      return null;
+  }
+}
+
 function validateConfigValue(
   configKey: string,
   dataType: string,
@@ -118,6 +140,7 @@ function validateConfigValue(
       : 'Enter whole seconds from 1 to 300 using the int data type.';
   }
   if (configKey === imageUploadSizeKey) return validateImageUploadSize(value, dataType);
+  if (configKey.startsWith('WaitingFee:')) return validateWaitingFeeValue(configKey, value);
   if (
     configKey === 'Sms:MalawiPhoneNumberSmsRouter' &&
     !["Africa's Talking", 'Twilio'].includes(value)

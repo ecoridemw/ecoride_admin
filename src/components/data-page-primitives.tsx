@@ -271,12 +271,14 @@ export function MetricsGridFive({
 }
 
 export function MetricCard({
+  variant = 'default',
   label,
   value,
   note,
   link,
   onClick,
 }: {
+  variant?: 'default' | 'favorite-driver';
   label: string;
   value: ReactNode;
   note?: ReactNode;
@@ -287,7 +289,7 @@ export function MetricCard({
   >;
 }) {
   const content = (
-    <div className="bg-card flex flex-col shadow-0 space-y-0 pb-0.5 border-l-4 border-teal-600 pl-3 text-left">
+    <div className={`bg-card flex flex-col shadow-0 space-y-0 pb-0.5 border-l-4 pl-3 text-left ${variant === 'favorite-driver' ? 'w-full border-primary-500' : 'border-teal-600'}`}>
       {/* <div className="mb-1 flex items-center gap-2 text-muted-foreground">
         {icon ? <span className="text-primary">{icon}</span> : null}
       </div> */}
@@ -296,9 +298,9 @@ export function MetricCard({
       </span>
       <span className="text-xs">{label}</span>
       {note ? (
-        <span className="mt-0.5 text-xs text-muted-foreground">
+        <div className="mt-0.5 text-xs text-muted-foreground">
           {note}
-        </span>
+        </div>
       ) : null}
     </div>
   );

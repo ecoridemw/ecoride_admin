@@ -1,0 +1,194 @@
+Ecoride Admin v1.0.0.50 Release Notes
+=====================================
+
+Release Date: October 14, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.50] - 2026-10-14
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.0.49.txt](1.0.0.49.txt). Previous documented version:
+[1.0.0.49.txt](1.0.0.49.txt). Branch: `main`. Comparison commit:
+`a65437a1a650afa21971bb7daa75c75ce2ddac85` (previous documented release tag) against the captured
+working tree. Current `HEAD`: `f0b0873750c81316bbeda46b1c30c449eaa24db4`.
+
+The baseline is tag `1.0.0.49`; one later commit is also in the comparison. All existing work is
+retained. A tag establishes a source reference, not proof of publication.
+
+Requested note identity: `1.0.0.50`. `ADMIN_APP_VERSION` remains `1.0.0.47` and npm metadata remains
+`1.0.0`. These mismatches are recorded, not changed.
+
+- Tracked comparison: `8` paths, raw text `+81/-7`; whitespace-normalized (`-w`) text `+81/-7`.
+- New/untracked: `37` paths: `5` text files (`+165/-0`) and `32` binary files (`545,647` bytes).
+- Effective scope: `45` paths, text `+246/-7`; `0` tracked binary paths are excluded from text-line
+  totals.
+- Release notes exclude themselves. Raw and normalized totals include all captured release work; `-w` is not a
+  semantic-change count. These changes were present at note-task entry; note
+  creation does not claim authorship.
+
+| Category | Tracked paths | Untracked paths | Effective text lines |
+| --- | ---: | ---: | ---: |
+| Application runtime | `7` | `2` | `+149/-7` |
+| Tests and review tooling | `0` | `1` | `+48/-0` |
+| Documentation and review artifacts | `1` | `34` | `+49/-0` |
+
+Auditable comparison commands (examples for reproducing scope, not application validation commands):
+
+```bash
+git diff a65437a1a650afa21971bb7daa75c75ce2ddac85 -- . ':(exclude).commits/**'
+git diff --no-renames a65437a1a650afa21971bb7daa75c75ce2ddac85 --numstat -- . ':(exclude).commits/**'
+git diff -w --no-renames a65437a1a650afa21971bb7daa75c75ce2ddac85 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## 1. Read-only rider Favorites drawer
+
+- Riders' `RowActionsMenu` adds **See Favorite Drivers**. `favoriteRiderId` owns drawer selection;
+  closing clears it. The existing table, rider detail, booking and wallet actions remain separate.
+- `FavoriteDriversPanel` uses the existing `AdminSidePanel` (`size="xl"`), labelled heading, Close
+  action and established spacing. React Query owns the fetch under
+  `['riderFavoriteDrivers', riderId]`; its `AbortSignal` flows through `getRiderFavoriteDrivers` to
+  the existing authenticated Axios client.
+- `FavoriteDriversContent` distinguishes loading, retryable error and no-data states. It shows
+  active favorite cards plus `pending` and `declined` request rows, with requested/decided dates
+  formatted through `formatDate`.
+- Active relationships expose six pair metrics: kilometers, total hours/minutes, completed trips,
+  total spent, average rating given and average rating received. Nullable ratings render **Not
+  rated**; `includesEstimates` identifies fallback distance/time. Driver status and added date stay
+  visible. These are rider/driver pair metrics from the API, not global driver totals.
+- `src/favorite-drivers-api.ts` provides typed response interfaces and
+  `GET /admin/riders/{riderId}/favorite-drivers` through the client's existing API prefix. The
+  effective backend route is `GET /api/admin/riders/{id}/favorite-drivers`; the server retains
+  `AdminOnly`. This drawer neither approves consent nor creates a favorite on a user's behalf.
+
+The visual references are the existing Allocation drawer/`AdminSidePanel` and `MetricCard`. The
+authorized `favorite-driver` variant is full width with the primary red side border; the default
+variant retains its teal border. `MetricCard.note` changes from `span` to `div` so the metric
+definition list is valid block content. No new general drawer or metric component system is added.
+
+## 2. Waiting fee detail and configuration feedback
+
+- `AdminLiveRide.waitingFee?: number | null` matches the additive API pricing projection.
+  `RideDetailsPanel` shows **Waiting Fee** through `formatMoney`; missing/disabled values retain the
+  existing unavailable-value presentation.
+- **Timing Context** now formats `scheduledAt` with `formatDate`, rather than rendering the raw
+  backend timestamp.
+- `validateWaitingFeeValue(configKey, value)` provides field-local errors before saving: literal
+  `true`/`false`; free minutes `1`–`30`; first-tier chargeable minutes `1`–`120`; finite fee amounts
+  `0`–`100000` MWK. The existing `validateConfigValue` dispatches `WaitingFee:` keys to it.
+- Server-side combined validation remains authoritative, including `Tier2Amount >= Tier1Amount`,
+  effective inactive/deleted values and backend data-type/configuration policy. Client field
+  validation does not freeze live ride pricing; the API arrival snapshot does that.
+
+## 3. P0 driver safety visibility
+
+- `AdminNotificationSeverity` adds `high` and `critical`. Critical live toasts cancel the prior
+  timeout, stay visible until dismissed or replaced, use the red alert surface and expose
+  `role="alert"`. Ordinary toasts keep their existing automatic timeout. Persistence here means
+  toast lifetime, not a guarantee of browser delivery or durable local storage.
+- Criticality Centre adds `p0` (**P0 (Safety)**), sorts it before `p1`, and reports unresolved P0
+  cases in **Priority 0: Safety pings**. Resolved and dismissed safety cases do not contribute to
+  that open count.
+- The API creates and authorizes the safety case; the portal only renders its existing
+  criticality/message realtime events. No browser-side escalation, SMS dispatch, permission widening
+  or new case transition is introduced.
+
+## 4. Reproducible offline Favorites review
+
+`scripts/render-favorite-drivers.mjs` serves the production drawer/content with synthetic data
+through Vite and Puppeteer. It blocks non-local requests, checks horizontal overflow, Retry behavior
+and Escape dismissal, and captures eight states at `1440` and `390` pixels in light/dark themes:
+`32` images. States are loading, empty, error, active, offline, unrated, pending and declined.
+
+The gallery, manifest and README record this fixture boundary. It does not authenticate an Admin,
+call the API, verify server authorization, exercise the P0 live-event path or prove production
+integration.
+
+Code Files Touched
+==================
+
+### Application runtime
+
+| File | Status | Baseline-relative text lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+2/-0` | Optional waitingFee in the existing admin live-ride type. |
+| [`src/components/data-page-primitives.tsx`](../src/components/data-page-primitives.tsx) | Modified | `+5/-3` | Explicit Favorites MetricCard variant and block-level note container. |
+| [`src/components/favorite-drivers-panel.tsx`](../src/components/favorite-drivers-panel.tsx) | Untracked | `+43/-0` | Read-only rider Favorites drawer, consent states, pair metrics, loading and retry. |
+| [`src/context/signal-r-context.tsx`](../src/context/signal-r-context.tsx) | Modified | `+19/-3` | Critical notification styling, alert semantics and persistent toast lifetime. |
+| [`src/favorite-drivers-api.ts`](../src/favorite-drivers-api.ts) | Untracked | `+33/-0` | Typed Favorites response and abortable admin fetch. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+5/-1` | Waiting fee detail and formatted scheduled timing. |
+| [`src/pages/services/criticality-centre-page.tsx`](../src/pages/services/criticality-centre-page.tsx) | Modified | `+12/-0` | P0 filter, severity ordering and unresolved safety count. |
+| [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) | Modified | `+23/-0` | Inline waiting configuration validation. |
+| [`src/pages/user-centre/riders-page.tsx`](../src/pages/user-centre/riders-page.tsx) | Modified | `+7/-0` | See Favorite Drivers action and selected-rider drawer state. |
+
+### Tests and review tooling
+
+| File | Status | Baseline-relative text lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`scripts/render-favorite-drivers.mjs`](../scripts/render-favorite-drivers.mjs) | Untracked | `+48/-0` | Offline production-component scenarios, captures, retry/dismissal/overflow assertions. |
+
+### Documentation and review artifacts
+
+| File | Status | Baseline-relative text lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`README.md`](../README.md) | Modified | `+8/-0` | Feature behavior, companion rollout and focused verification guidance. |
+| [`docs/ux-reviews/favorite-drivers/index.html`](../docs/ux-reviews/favorite-drivers/index.html) | Untracked | `+1/-0` | Synthetic review gallery index, manifest or reproducible review metadata. |
+| [`docs/ux-reviews/favorite-drivers/manifest.json`](../docs/ux-reviews/favorite-drivers/manifest.json) | Untracked | `+40/-0` | Synthetic review gallery index, manifest or reproducible review metadata. |
+
+### Binary review artifacts
+
+These directory rows aggregate only the binary paths in the recorded comparison; they do not count
+image bytes as text lines. Deleted paths are shown as code rather than links to unavailable
+historical images.
+
+| Directory | Status | Files | Binary bytes | Responsibility |
+| --- | --- | ---: | ---: | --- |
+| `docs/ux-reviews/favorite-drivers/` | Untracked | `32` | `545,647` | Synthetic UI review captures; no runtime image assets. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Companion API candidate: `1.00.065-beta`. Apply migration `209_FavoriteDriverConsent.sql` and
+  deploy its relationship/consent endpoints before relying on the drawer. Apply `210_WaitingFee.sql`
+  for the frozen fee and configuration keys; `211_DriverSafetyPing.sql` supplies optional operations
+  SMS recipients and a case index for the safety feature.
+- Runtime keys are `Features:FavoriteDriversEnabled` (default `true`),
+  `Features:FavoriteDriverConsentRequired` (`true`), and `Features:RiderPhoneNumberHidingEnabled`
+  (`false`). Disabling phone hiding clears stored opt-outs on the API; it is independent of
+  Favorites/consent. The privileged drawer can inspect history even when the user feature is off.
+- Older APIs lack the Favorites endpoint and produce the drawer's retryable error state. Nullable
+  `waitingFee` tolerates older ride responses, but the new configuration catalogue/validation and
+  safety semantics need the new API.
+- Driver `1.0.46.98` sends safety pings; Rider `1.0.57.101` supplies the coordinated personal
+  Favorites/waiting UI. Their requested versions are companion note identities, not a statement that
+  all artifacts have been built or deployed.
+- There is no dependency, npm version, application release constant, permission, router or
+  deployment change made by this documentation task. The candidate note is `1.0.0.50`; the runtime
+  constant still reads `1.0.0.47`.
+
+Validation Performed
+====================
+
+- **Passed for this notes task:** source/baseline inspection, categorized tracked and untracked
+  inventories, Markdown parsing, table/local-link validation, scoped whitespace checks and non-note
+  source preservation checks.
+- **Earlier evidence only, 14 October:** `/tmp/favorites-admin-build.log` reports `npm run build`
+  completing in `5.49` seconds with the existing large-chunk warning.
+  `/tmp/favorites-admin-render2.log` reports `32` captures and passing retry, overflow and
+  drawer-dismissal checks. Those earlier Favorites checks predate the later waiting/P0 additions and
+  were not rerun for this note.
+- **Not run here:** TypeScript compilation, `npm run build`, the render script, live
+  API/authorization tests, safety alert delivery or application/browser integration. An existing
+  gallery is evidence of its recorded synthetic run, not current production readiness.
+- **Intentionally not run:** `npm run lint`, direct ESLint and lint-fix commands; repository
+  instructions prohibit agent-run lint.
+- **Presentation limit:** Markdown was parsed and links/tables checked locally; no visual Markdown
+  preview was available. No commit, tag, message or deployment was created.

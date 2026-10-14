@@ -166,3 +166,11 @@ Only authorised portal roles can access admin API endpoints. Exact live-driver l
 Check the [CHANGELOG.md](./CHANGELOG.md) for the latest updates and release notes. The current version of the Ecoride Driver Admin Portal is:
 
 - **v1.0.0.0** (August 25, 2026) from [CHANGELOG.md](./CHANGELOG.md).
+
+## Rider favorite drivers
+
+Riders' row actions include **See Favorite Drivers**. The drawer uses `AdminSidePanel`, matching the Allocation drawer, and the requested full-width red `MetricCard` variant. It shows active favorites, the six rider/driver metrics, and pending/declined requests. The `GET /api/admin/riders/{id}/favorite-drivers` endpoint retains the server's `AdminOnly` policy.
+
+Companion API migration `209_FavoriteDriverConsent.sql` introduces the request/delivery tables and the three System Config feature flags. Deploy it and the API before the admin UI. Configuring phone hiding off also clears stored hiding preferences; enabling Favorites or consent is independent of that flag.
+
+Run `node scripts/render-favorite-drivers.mjs` for the [offline state gallery](docs/ux-reviews/favorite-drivers/index.html). It renders production drawer/content with synthetic data, checks retry, Escape dismissal and viewport overflow, and captures loading, empty, error, active, offline, unrated, pending and declined states at desktop/mobile widths in light/dark. It does not contact the API or require credentials. The design detector's side-border advisory is deliberately retained: the user explicitly requested the existing MetricCard composition with a red variant.

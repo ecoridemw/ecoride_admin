@@ -2470,6 +2470,8 @@ export type AdminLiveRide = {
   acceptedAt: string | null;
   scheduledAt: string | null;
   driverArrivedAt: string | null;
+  /** Waiting fee frozen at trip start; null when off or not started. */
+  waitingFee?: number | null;
   pickupTime: string | null;
   dropoffTime: string | null;
   createdAt: string;
