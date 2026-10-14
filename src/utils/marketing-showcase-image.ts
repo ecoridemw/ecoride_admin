@@ -45,7 +45,9 @@ export interface ProcessedMarketingImage {
   compressed: boolean;
 }
 
-function clamp(
+export const MINIMUM_MARKETING_CROP_ZOOM = 0.25;
+
+export function clamp(
   value: number,
   minimum: number,
   maximum: number,
@@ -133,7 +135,7 @@ export function maximumMarketingCropZoom(
   height: number,
 ): number {
   return Math.max(
-    1,
+    2,
     Math.min(4, Math.max(width / 300, height / 150)),
   );
 }
@@ -154,17 +156,25 @@ export function calculateMarketingCropRect(
     width,
     height,
   );
-  const zoom = clamp(position.zoom, 1, maximumZoom);
+  const zoom = clamp(
+    position.zoom,
+    MINIMUM_MARKETING_CROP_ZOOM,
+    maximumZoom,
+  );
   const cropWidth = baseWidth / zoom;
   const cropHeight = baseHeight / zoom;
-  const horizontalTravel = (width - cropWidth) / 2;
-  const verticalTravel = (height - cropHeight) / 2;
-  const x =
-    horizontalTravel -
-    (clamp(position.x, -100, 100) / 100) * horizontalTravel;
-  const y =
-    verticalTravel -
-    (clamp(position.y, -100, 100) / 100) * verticalTravel;
+
+  const travelX = Math.abs(width - cropWidth) / 2;
+  const travelY = Math.abs(height - cropHeight) / 2;
+
+  const centerX = (width - cropWidth) / 2;
+  const centerY = (height - cropHeight) / 2;
+
+  const clampedX = clamp(position.x, -100, 100);
+  const clampedY = clamp(position.y, -100, 100);
+
+  const x = centerX - (clampedX / 100) * travelX;
+  const y = centerY - (clampedY / 100) * travelY;
 
   return { x, y, width: cropWidth, height: cropHeight };
 }
@@ -211,16 +221,29 @@ async function renderCrop(
     );
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = 'high';
+
+  // Fill canvas with dark slate background matching the crop viewport
+  context.fillStyle = '#020617';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  const scale = canvas.width / crop.width;
+  const naturalWidth = image.naturalWidth || image.width;
+  const naturalHeight = image.naturalHeight || image.height;
+  const dx = -crop.x * scale;
+  const dy = -crop.y * scale;
+  const dw = naturalWidth * scale;
+  const dh = naturalHeight * scale;
+
   context.drawImage(
     image,
-    crop.x,
-    crop.y,
-    crop.width,
-    crop.height,
     0,
     0,
-    canvas.width,
-    canvas.height,
+    naturalWidth,
+    naturalHeight,
+    dx,
+    dy,
+    dw,
+    dh,
   );
   return canvasToWebp(canvas, quality);
 }

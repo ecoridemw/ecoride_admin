@@ -79,13 +79,64 @@ const inputClass =
 const labelClass =
   'block space-y-1 text-xs font-medium text-muted-foreground';
 
-const routes = [
-  '/',
-  '/promotions',
-  '/referrals',
-  '/activity',
-  '/account',
-  '/corporate',
+const routes: Array<{ value: string; label: string }> = [
+  { value: '/', label: '/ (Home)' },
+  {
+    value: '/select-location',
+    label: '/select-location (Select Location / Book)',
+  },
+  { value: '/promotions', label: '/promotions (Promotions)' },
+  {
+    value: '/referrals',
+    label: '/referrals (Referrals & Invites)',
+  },
+  {
+    value: '/promos-rewards',
+    label: '/promos-rewards (Promos & Rewards)',
+  },
+  { value: '/activity', label: '/activity (Trip Activity)' },
+  { value: '/account', label: '/account (Account & Profile)' },
+  {
+    value: '/favorite-drivers',
+    label: '/favorite-drivers (Favorite Drivers)',
+  },
+  {
+    value: '/favorite-locations',
+    label: '/favorite-locations (Saved Places)',
+  },
+  { value: '/app-guides', label: '/app-guides (App Guides)' },
+  { value: '/safety-hub', label: '/safety-hub (Safety Hub)' },
+  { value: '/support', label: '/support (Help & Support)' },
+  {
+    value: '/trusted-people',
+    label: '/trusted-people (Trusted Contacts)',
+  },
+  {
+    value: '/payment-method',
+    label: '/payment-method (Payment Methods)',
+  },
+  { value: '/wallet/topup', label: '/wallet/topup (Wallet Top-Up)' },
+  {
+    value: '/wallet/transactions',
+    label: '/wallet/transactions (Wallet Transactions)',
+  },
+  {
+    value: '/wallet/send',
+    label: '/wallet/send (Wallet Transfer)',
+  },
+  {
+    value: '/wallet/redeem',
+    label: '/wallet/redeem (Redeem Code)',
+  },
+  { value: '/corporate', label: '/corporate (Corporate Home)' },
+  {
+    value: '/corporate-activity',
+    label: '/corporate-activity (Corporate Activity)',
+  },
+  {
+    value: '/corporate/membership',
+    label: '/corporate/membership (Corporate Membership)',
+  },
 ];
 
 const defaults: SaveMarketingShowcaseRequest = {
@@ -2246,14 +2297,15 @@ export default function MarketingShowcasesPage() {
                             menuRef={riderRouteMenu.menuRef}
                             isOpen={riderRouteMenu.isOpen}
                             selectedLabel={
-                              form.action.target || '/'
+                              routes.find(
+                                (route) =>
+                                  route.value ===
+                                  form.action?.target,
+                              )?.label ||
+                              form.action?.target ||
+                              '/ (Home)'
                             }
-                            options={routes.map(
-                              (route) => ({
-                                value: route,
-                                label: route,
-                              }),
-                            )}
+                            options={routes}
                             onToggle={
                               riderRouteMenu.toggleMenu
                             }
