@@ -24,6 +24,7 @@ import {
   deleteMarketingShowcase,
   getCompanies,
   getMarketingColorOptions,
+  getMarketingRouteOptions,
   getMarketingShowcases,
   getMarketingShowcaseMetrics,
   removeMarketingShowcaseImage,
@@ -78,66 +79,6 @@ const inputClass =
   'w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50 transition-colors';
 const labelClass =
   'block space-y-1 text-xs font-medium text-muted-foreground';
-
-const routes: Array<{ value: string; label: string }> = [
-  { value: '/', label: '/ (Home)' },
-  {
-    value: '/select-location',
-    label: '/select-location (Select Location / Book)',
-  },
-  { value: '/promotions', label: '/promotions (Promotions)' },
-  {
-    value: '/referrals',
-    label: '/referrals (Referrals & Invites)',
-  },
-  {
-    value: '/promos-rewards',
-    label: '/promos-rewards (Promos & Rewards)',
-  },
-  { value: '/activity', label: '/activity (Trip Activity)' },
-  { value: '/account', label: '/account (Account & Profile)' },
-  {
-    value: '/favorite-drivers',
-    label: '/favorite-drivers (Favorite Drivers)',
-  },
-  {
-    value: '/favorite-locations',
-    label: '/favorite-locations (Saved Places)',
-  },
-  { value: '/app-guides', label: '/app-guides (App Guides)' },
-  { value: '/safety-hub', label: '/safety-hub (Safety Hub)' },
-  { value: '/support', label: '/support (Help & Support)' },
-  {
-    value: '/trusted-people',
-    label: '/trusted-people (Trusted Contacts)',
-  },
-  {
-    value: '/payment-method',
-    label: '/payment-method (Payment Methods)',
-  },
-  { value: '/wallet/topup', label: '/wallet/topup (Wallet Top-Up)' },
-  {
-    value: '/wallet/transactions',
-    label: '/wallet/transactions (Wallet Transactions)',
-  },
-  {
-    value: '/wallet/send',
-    label: '/wallet/send (Wallet Transfer)',
-  },
-  {
-    value: '/wallet/redeem',
-    label: '/wallet/redeem (Redeem Code)',
-  },
-  { value: '/corporate', label: '/corporate (Corporate Home)' },
-  {
-    value: '/corporate-activity',
-    label: '/corporate-activity (Corporate Activity)',
-  },
-  {
-    value: '/corporate/membership',
-    label: '/corporate/membership (Corporate Membership)',
-  },
-];
 
 const defaults: SaveMarketingShowcaseRequest = {
   heroText: '{sessionGreeting}',
@@ -586,6 +527,15 @@ export default function MarketingShowcasesPage() {
       />
     ) : null;
 
+  const routeCatalog = useQuery({
+    queryKey: ['marketingShowcaseRoutes'],
+    queryFn: getMarketingRouteOptions,
+  });
+  const routes = (routeCatalog.data ?? []).map((route) => ({
+    value: route.path,
+    label: route.label,
+  }));
+
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] =
     useState<StatusFilter>('all');
@@ -688,6 +638,23 @@ export default function MarketingShowcasesPage() {
 
   const save = useMutation({
     mutationFn: async () => {
+      if (form.action?.type === 'internalRoute') {
+        if (!routeCatalog.data || routeCatalog.isError) {
+          throw new Error(
+            'Rider routes are unavailable. Refresh the page and try again.',
+          );
+        }
+        if (
+          !routes.some(
+            (route) =>
+              route.value === form.action?.target.trim(),
+          )
+        ) {
+          throw new Error(
+            'Select a supported Rider route before saving.',
+          );
+        }
+      }
       const requestedActive = form.isActive;
       let card =
         editing === 'new'
@@ -2306,6 +2273,10 @@ export default function MarketingShowcasesPage() {
                               '/ (Home)'
                             }
                             options={routes}
+                            disabled={
+                              routeCatalog.isPending ||
+                              routeCatalog.isError
+                            }
                             onToggle={
                               riderRouteMenu.toggleMenu
                             }
@@ -2321,6 +2292,28 @@ export default function MarketingShowcasesPage() {
                             }}
                             wrapperClassName="w-full"
                           />
+                          {routeCatalog.isError ? (
+                            <span
+                              className="text-destructive"
+                              role="alert"
+                            >
+                              Rider routes are unavailable.
+                              Refresh the page and try again.
+                            </span>
+                          ) : routeCatalog.data &&
+                            !routes.some(
+                              (route) =>
+                                route.value ===
+                                form.action?.target.trim(),
+                            ) ? (
+                            <span
+                              className="text-destructive"
+                              role="alert"
+                            >
+                              Select a supported Rider route
+                              before saving.
+                            </span>
+                          ) : null}
                         </label>
                       ) : form.action?.type ===
                         'externalUrl' ? (

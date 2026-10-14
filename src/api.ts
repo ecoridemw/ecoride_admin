@@ -3100,26 +3100,65 @@ export async function getMarketingShowcases(
   );
   return response.data;
 }
+export async function getMarketingRouteOptions(): Promise<
+  Array<{ path: string; label: string }>
+> {
+  return (
+    await api.get<Array<{ path: string; label: string }>>(
+      '/marketing-showcase-cards/admin/routes',
+    )
+  ).data;
+}
+
 export async function createMarketingShowcase(
   data: SaveMarketingShowcaseRequest,
 ): Promise<MarketingShowcaseCard> {
-  return (
-    await api.post<MarketingShowcaseCard>(
-      '/marketing-showcase-cards/admin',
-      data,
+  try {
+    return (
+      await api.post<MarketingShowcaseCard>(
+        '/marketing-showcase-cards/admin',
+        data,
+      )
+    ).data;
+  } catch (error) {
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 400
     )
-  ).data;
+      throw toApiError(error, 'Unable to save showcase.');
+    throw new Error(
+      'Unable to save showcase. Refresh the page and try again.',
+    );
+  }
 }
 export async function updateMarketingShowcase(
   id: string,
   data: SaveMarketingShowcaseRequest,
 ): Promise<MarketingShowcaseCard> {
-  return (
-    await api.put<MarketingShowcaseCard>(
-      `/marketing-showcase-cards/admin/${id}`,
-      data,
+  try {
+    return (
+      await api.put<MarketingShowcaseCard>(
+        `/marketing-showcase-cards/admin/${id}`,
+        data,
+      )
+    ).data;
+  } catch (error) {
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 400
     )
-  ).data;
+      throw toApiError(error, 'Unable to save showcase.');
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 404
+    )
+      throw new Error(
+        'This showcase no longer exists. Refresh the page and try again.',
+      );
+    throw new Error(
+      'Unable to save showcase. Refresh the page and try again.',
+    );
+  }
 }
 export async function deactivateMarketingShowcase(
   id: string,

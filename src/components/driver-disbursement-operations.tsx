@@ -2409,7 +2409,9 @@ export function DriverDisbursementOperations({
                   {formatMoney(runPreview.proposedTotalMwk)}
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {runPreview.cadence === 'hourly'
+                  {runPreview.cadence === 'instant'
+                    ? 'instant (eligible 1 minute after completion)'
+                    : runPreview.cadence === 'hourly'
                     ? 'hourly (every :55)'
                     : `${runPreview.cadence} at ${runPreview.runLocalTime}`}{' '}
                   · {runPreview.timeZone} ·{' '}

@@ -335,6 +335,14 @@ function ConfigValueInput({
           { value: 'daily', label: 'daily' },
           { value: 'weekly', label: 'weekly' },
           { value: 'hourly', label: 'hourly' },
+          ...(configKey === 'Disbursements:Cadence'
+            ? [
+                {
+                  value: 'instant',
+                  label: 'instant (1 minute after completion)',
+                },
+              ]
+            : []),
         ]}
       />
     );
