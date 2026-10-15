@@ -2501,6 +2501,17 @@ export type AdminLiveRide = {
   corporateUserId: string | null;
   vehicleId: string | null;
   routeSnapshotUrl: string | null;
+  // Pre-pickup cancellation evidence.
+  acceptedLatitude?: number | null;
+  acceptedLongitude?: number | null;
+  cancelledLatitude?: number | null;
+  cancelledLongitude?: number | null;
+  driverWaitSeconds?: number | null;
+  hasApproachRoute?: boolean;
+  cancelledRouteSnapshotUrl?: string | null;
+  driverCancellationPenaltyApplied?: boolean;
+  waitingFeeForgivenAt?: string | null;
+  waitingFeeForgivenAmount?: number | null;
 };
 
 export type AdminRideDispatchOffer = {
@@ -2802,6 +2813,9 @@ export async function getRideActivity(
               routeSnapshotUrl: resolveApiAssetUrl(
                 item.ride.routeSnapshotUrl,
               ),
+              cancelledRouteSnapshotUrl: resolveApiAssetUrl(
+                item.ride.cancelledRouteSnapshotUrl,
+              ),
             },
           }
         : item,
@@ -2828,6 +2842,15 @@ export async function getRidePaymentStatus(
     { signal },
   );
   return response.data;
+}
+
+/** Charges the usual cancellation rating deduction for a driver cancellation that carried none. */
+export async function chargeDriverCancellationRating(
+  rideId: string,
+): Promise<void> {
+  await api.post(
+    `/admin/rides/${encodeURIComponent(rideId)}/charge-cancellation-rating`,
+  );
 }
 
 export async function createAdminRideTrackingLink(
