@@ -177,6 +177,7 @@ function validateConfigValue(
     [
       'Dispatch:FirstRoundMinutes',
       'Dispatch:RetryRoundMinutes',
+      'Dispatch:PreferredFirstRoundMinutes',
       'Dispatch:MaxRedispatches',
     ].includes(configKey)
   ) {
@@ -415,6 +416,7 @@ function ConfigValueInput({
             : [
                   'Dispatch:FirstRoundMinutes',
                   'Dispatch:RetryRoundMinutes',
+                  'Dispatch:PreferredFirstRoundMinutes',
                 ].includes(configKey)
               ? 1
               : undefined
@@ -425,6 +427,7 @@ function ConfigValueInput({
             : [
                   'Dispatch:FirstRoundMinutes',
                   'Dispatch:RetryRoundMinutes',
+                  'Dispatch:PreferredFirstRoundMinutes',
                 ].includes(configKey)
               ? 20
               : undefined
@@ -2105,6 +2108,7 @@ export default function SystemConfigsPage() {
                       [
                         'Dispatch:FirstRoundMinutes',
                         'Dispatch:RetryRoundMinutes',
+                        'Dispatch:PreferredFirstRoundMinutes',
                         'Dispatch:MaxRedispatches',
                         'Dispatch:AutomaticRedispatchEnabled',
                       ].includes(configForm.key)) && (
