@@ -160,6 +160,19 @@ export function formatRideType(
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
+export function formatDistanceNoUnit(
+  distanceMeters: number | null | undefined,
+  decimalPlaces = 1,
+): string {
+  if (
+    distanceMeters === null ||
+    distanceMeters === undefined ||
+    !Number.isFinite(distanceMeters)
+  )
+    return '—';
+  return `${(distanceMeters / 1000).toFixed(decimalPlaces)}`;
+}
+
 export function formatDistance(
   distanceMeters: number | null | undefined,
   decimalPlaces = 1,

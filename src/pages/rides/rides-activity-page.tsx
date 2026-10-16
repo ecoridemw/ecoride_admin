@@ -71,6 +71,7 @@ import {
   formatDistance,
   formatYesNo,
   formatSpeed,
+  formatDistanceNoUnit,
 } from '../../utils/formatters';
 import {
   adminPollingTiers,
@@ -2030,6 +2031,8 @@ export default function RidesActivityPage() {
                           ride.actualDurationSeconds,
                         )
                       : formatDuration(ride.estimatedDurationSeconds);
+                  const distanceDiff =
+                    (ride.actualDistanceMeters ?? 0) - (ride.estimatedDistanceMeters ?? 0);
 
                   return (
                     <Fragment key={activityId}>
@@ -2145,6 +2148,12 @@ export default function RidesActivityPage() {
                             null
                               ? formatDistance(ride.estimatedDistanceMeters, 2)
                               : formatDistance(ride.actualDistanceMeters, 2)}
+                            
+                            {distanceDiff !== 0 && (
+                              <span className={distanceDiff > 0 ? 'text-green-600' : 'text-red-600'}>
+                                {' '}{distanceDiff > 0 ? '+' : '-'}{formatDistanceNoUnit(Math.abs(distanceDiff), 2)}
+                              </span>
+                            )}
                           </p>
                           <p className="text-xs">
                             {ride.etaMinutes == null
