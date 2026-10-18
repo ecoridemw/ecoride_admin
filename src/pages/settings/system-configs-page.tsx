@@ -177,6 +177,7 @@ function validateConfigValue(
     [
       'Dispatch:FirstRoundMinutes',
       'Dispatch:RetryRoundMinutes',
+      'Dispatch:PreferredFirstRoundMinutes',
       'Dispatch:MaxRedispatches',
     ].includes(configKey)
   ) {
@@ -335,6 +336,14 @@ function ConfigValueInput({
           { value: 'daily', label: 'daily' },
           { value: 'weekly', label: 'weekly' },
           { value: 'hourly', label: 'hourly' },
+          ...(configKey === 'Disbursements:Cadence'
+            ? [
+                {
+                  value: 'instant',
+                  label: 'instant (1 minute after completion)',
+                },
+              ]
+            : []),
         ]}
       />
     );
@@ -407,6 +416,7 @@ function ConfigValueInput({
             : [
                   'Dispatch:FirstRoundMinutes',
                   'Dispatch:RetryRoundMinutes',
+                  'Dispatch:PreferredFirstRoundMinutes',
                 ].includes(configKey)
               ? 1
               : undefined
@@ -417,6 +427,7 @@ function ConfigValueInput({
             : [
                   'Dispatch:FirstRoundMinutes',
                   'Dispatch:RetryRoundMinutes',
+                  'Dispatch:PreferredFirstRoundMinutes',
                 ].includes(configKey)
               ? 20
               : undefined
@@ -1423,6 +1434,12 @@ export default function SystemConfigsPage() {
                               {config.pendingOperation}
                             </span>
                           ) : null}
+                          <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+                            {formatDate(
+                              config.updatedAt ||
+                                config.createdAt,
+                            )}
+                          </span>
                         </div>
                       </div>
 
@@ -1509,7 +1526,13 @@ export default function SystemConfigsPage() {
                         <StandardHeadCell className="w-[120px]">
                           Status
                         </StandardHeadCell>
-                        <StandardHeadCell className="sticky-actions-head w-[96px] text-right">
+                        <StandardHeadCell className="w-[180px]">
+                          Last Changed
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          className="sticky-actions-head w-[96px] text-right"
+                          sortable={false}
+                        >
                           Actions
                         </StandardHeadCell>
                       </tr>
@@ -1578,6 +1601,20 @@ export default function SystemConfigsPage() {
                                     </span>
                                   ) : null}
                                 </div>
+                              </td>
+                              <td
+                                className="px-4 py-2 whitespace-nowrap text-xs text-muted-foreground"
+                                data-sort-type="date"
+                                data-sort-value={
+                                  config.updatedAt ||
+                                  config.createdAt ||
+                                  ''
+                                }
+                              >
+                                {formatDate(
+                                  config.updatedAt ||
+                                    config.createdAt,
+                                )}
                               </td>
                               <td className="sticky-actions-cell whitespace-nowrap px-4 py-2 text-right text-xs font-semibold">
                                 <RowActionsMenu
@@ -2071,6 +2108,7 @@ export default function SystemConfigsPage() {
                       [
                         'Dispatch:FirstRoundMinutes',
                         'Dispatch:RetryRoundMinutes',
+                        'Dispatch:PreferredFirstRoundMinutes',
                         'Dispatch:MaxRedispatches',
                         'Dispatch:AutomaticRedispatchEnabled',
                       ].includes(configForm.key)) && (

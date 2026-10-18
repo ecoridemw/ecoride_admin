@@ -1,0 +1,85 @@
+Ecoride Admin v1.0.0.53 Release Notes
+=====================================
+
+Release Date: October 15, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.53] - 2026-10-15
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.0.52.txt](1.0.0.52.txt).
+Previous documented release before this candidate: [1.0.0.52.txt](1.0.0.52.txt).
+Branch: `main`. Full comparison commit: `6f440e4bea469971653193a57a959eed16f028a5`.
+Current `HEAD`: `40ed40df7b73e163d26d4d9ebcb2e274d698e6df`.
+
+The comparison commit resolves tag `1.0.0.52`; this tag is a source baseline, not proof of publication. Committed and working-tree changes since that baseline are included. Earlier release features are inherited.
+
+- Tracked: `4` paths, raw text `+138/-1`;
+  whitespace-normalized (`-w`) text `+138/-1`.
+- Untracked: `1` paths, comprising `1` text files
+  (`+127/-0`) and `0` binary files (`0` bytes).
+- Effective scope: `5` paths, text `+265/-1`.
+  `0` tracked binary paths do not contribute to text totals.
+  Release notes exclude themselves. Whitespace normalization is not a semantic-change count.
+
+| Category | Tracked paths | Untracked paths | Effective text lines |
+| --- | ---: | ---: | ---: |
+| Application runtime | `4` | `1` | `+265/-1` |
+
+Source-scope capture: `2026-10-15 03:44:30 UTC`. Existing overlapping source work is
+preserved and is not attributed entirely to this documentation task.
+
+Auditable scope commands, not application validation commands:
+
+```bash
+git diff 6f440e4bea469971653193a57a959eed16f028a5 -- . ':(exclude).commits/**'
+git diff --no-renames 6f440e4bea469971653193a57a959eed16f028a5 --numstat -- . ':(exclude).commits/**'
+git diff -w --no-renames 6f440e4bea469971653193a57a959eed16f028a5 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Cancellation evidence and one-time rating charges
+
+- `AdminLiveRide` gains optional acceptance/cancellation coordinates, pickup waiting duration, approach-path/snapshot availability, penalty status and waiting-fee forgiveness fields. `getRideActivity` resolves the cancelled snapshot through the existing API asset URL helper.
+- The details panel falls back to the signed cancelled-route snapshot when a normal route snapshot is absent. Its legend identifies accepted position (`S`), pickup (`P`) and cancellation (`X`), and explicitly identifies missing driven paths. Details also show time waited, cancellation coordinates, charged/not-charged rating and any forgiven waiting fee.
+- `canChargeCancellationRating` requires a cancelled ride, a driver cancellation, no pickup and no existing penalty flag. The action is placed under the existing ride-operation permission gate. `RideCancellationRatingDialog` reuses `AdminSidePanel`, existing button classes and `ActionSnackbar`; it shows the reason/explanation, prevents repeated pending submissions, and calls `POST /admin/rides/{id}/charge-cancellation-rating`.
+- Successful charging closes the panel, shows confirmation and invalidates queries. Failure produces stable feedback rather than raw server detail. The API remains authoritative for permission, eligibility and duplicate rejection; the UI predicate is not an authorization boundary. The usual deduction is `2.5%` and is not a financial payout.
+- The audit timeline recognizes the new cancellation-penalty/forgiveness events.
+
+## Preferred dispatch duration and configuration history
+
+- `Dispatch:PreferredFirstRoundMinutes` joins the existing dispatch integer validator and input bounds (`1..20`) and contextual dispatch help. No independent dispatch policy is introduced in the browser.
+- System Configs cards and the table show `updatedAt`, falling back to `createdAt`. The new Last Changed column uses date sort metadata; the Actions header is explicitly non-sortable.
+
+## Code Files Touched
+
+### Application runtime
+
+| File | Status | Baseline-relative text lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+23/-0` | Add cancellation/forgiveness DTO fields, snapshot URL resolution and the rating-charge call. |
+| [`src/components/ride-audit-timeline.tsx`](../src/components/ride-audit-timeline.tsx) | Modified | `+2/-0` | Label cancellation penalty and waiting-fee forgiveness events. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+82/-0` | Expose cancellation evidence, forgiveness and permission-gated charge actions. |
+| [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) | Modified | `+31/-1` | Validate preferred dispatch minutes and show sortable last-change dates. |
+| [`src/components/ride-cancellation-rating-dialog.tsx`](../src/components/ride-cancellation-rating-dialog.tsx) | Untracked | `+127/-0` | Confirm and submit the one-time cancellation rating charge with existing panel/feedback. |
+
+
+## Compatibility and Deployment Notes
+
+- Requires the companion API cancellation charge endpoint, audit fields and signed snapshot support, including migrations `215..217` where applicable. Missing optional fields render fallback values; server enforcement remains mandatory. No package or runtime version was changed.
+- Runtime `ADMIN_APP_VERSION` remains `1.0.0.47`; npm metadata remains `1.0.0`. Release identity is documentation only; no version bump, commit, tag or publication was performed.
+
+## Validation Performed
+
+- **Performed for this notes update:** inspected repository diffs and relevant source/test definitions; captured tracked raw/whitespace-normalized and untracked scope; checked Markdown structure, relative links, inventory counts and preservation of existing note content.
+- **Scope of evidence:** source inspection establishes the documented implementation, not a passing TypeScript build or browser round trip.
+- **Not run:** application tests, analyzers, builds, database migrations, device/browser flows or deployment. Test-file presence is not a passing result. No new performance measurement is claimed.
+- **Presentation limit:** Markdown is parsed locally; no visual rendering preview was performed.

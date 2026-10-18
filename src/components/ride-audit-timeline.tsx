@@ -43,6 +43,8 @@ const stageLabels: Record<string, string> = {
   early_end_penalty_applied: 'Automatic early-end penalty',
   driver_cancellation_penalty_applied:
     'Driver cancellation penalty',
+  waiting_fee_applied: 'Waiting fee charged',
+  waiting_fee_forgiven: 'Waiting fee forgiven',
 };
 const actorLink =
   'font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300';

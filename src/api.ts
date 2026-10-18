@@ -2501,6 +2501,17 @@ export type AdminLiveRide = {
   corporateUserId: string | null;
   vehicleId: string | null;
   routeSnapshotUrl: string | null;
+  // Pre-pickup cancellation evidence.
+  acceptedLatitude?: number | null;
+  acceptedLongitude?: number | null;
+  cancelledLatitude?: number | null;
+  cancelledLongitude?: number | null;
+  driverWaitSeconds?: number | null;
+  hasApproachRoute?: boolean;
+  cancelledRouteSnapshotUrl?: string | null;
+  driverCancellationPenaltyApplied?: boolean;
+  waitingFeeForgivenAt?: string | null;
+  waitingFeeForgivenAmount?: number | null;
 };
 
 export type AdminRideDispatchOffer = {
@@ -2802,6 +2813,9 @@ export async function getRideActivity(
               routeSnapshotUrl: resolveApiAssetUrl(
                 item.ride.routeSnapshotUrl,
               ),
+              cancelledRouteSnapshotUrl: resolveApiAssetUrl(
+                item.ride.cancelledRouteSnapshotUrl,
+              ),
             },
           }
         : item,
@@ -2828,6 +2842,15 @@ export async function getRidePaymentStatus(
     { signal },
   );
   return response.data;
+}
+
+/** Charges the usual cancellation rating deduction for a driver cancellation that carried none. */
+export async function chargeDriverCancellationRating(
+  rideId: string,
+): Promise<void> {
+  await api.post(
+    `/admin/rides/${encodeURIComponent(rideId)}/charge-cancellation-rating`,
+  );
 }
 
 export async function createAdminRideTrackingLink(
@@ -3100,26 +3123,65 @@ export async function getMarketingShowcases(
   );
   return response.data;
 }
+export async function getMarketingRouteOptions(): Promise<
+  Array<{ path: string; label: string }>
+> {
+  return (
+    await api.get<Array<{ path: string; label: string }>>(
+      '/marketing-showcase-cards/admin/routes',
+    )
+  ).data;
+}
+
 export async function createMarketingShowcase(
   data: SaveMarketingShowcaseRequest,
 ): Promise<MarketingShowcaseCard> {
-  return (
-    await api.post<MarketingShowcaseCard>(
-      '/marketing-showcase-cards/admin',
-      data,
+  try {
+    return (
+      await api.post<MarketingShowcaseCard>(
+        '/marketing-showcase-cards/admin',
+        data,
+      )
+    ).data;
+  } catch (error) {
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 400
     )
-  ).data;
+      throw toApiError(error, 'Unable to save showcase.');
+    throw new Error(
+      'Unable to save showcase. Refresh the page and try again.',
+    );
+  }
 }
 export async function updateMarketingShowcase(
   id: string,
   data: SaveMarketingShowcaseRequest,
 ): Promise<MarketingShowcaseCard> {
-  return (
-    await api.put<MarketingShowcaseCard>(
-      `/marketing-showcase-cards/admin/${id}`,
-      data,
+  try {
+    return (
+      await api.put<MarketingShowcaseCard>(
+        `/marketing-showcase-cards/admin/${id}`,
+        data,
+      )
+    ).data;
+  } catch (error) {
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 400
     )
-  ).data;
+      throw toApiError(error, 'Unable to save showcase.');
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 404
+    )
+      throw new Error(
+        'This showcase no longer exists. Refresh the page and try again.',
+      );
+    throw new Error(
+      'Unable to save showcase. Refresh the page and try again.',
+    );
+  }
 }
 export async function deactivateMarketingShowcase(
   id: string,
@@ -4977,6 +5039,7 @@ export interface AdminMessageCampaign {
   body: string;
   channels: Array<'push' | 'sms' | 'email'>;
   riderContextRoute?: string | null;
+  riderExternalUrl?: string | null;
   driverContextRoute?: string | null;
   status: string;
   recipientCount: number;
@@ -5027,6 +5090,7 @@ export interface CreateAdminMessageCampaignRequest {
   acknowledgeInactiveRecipients: boolean;
   /** Rider app page the push opens; omitted opens the app home. */
   riderContextRoute?: string;
+  riderExternalUrl?: string;
   /** Driver app page the push opens; omitted opens the app home. */
   driverContextRoute?: string;
 }

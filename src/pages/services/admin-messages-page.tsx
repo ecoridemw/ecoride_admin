@@ -317,14 +317,19 @@ function SentCampaigns() {
                                 <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">
                                   {campaign.body}
                                 </p>
-                                {campaign.riderContextRoute ||
+                                {campaign.riderExternalUrl ||
+                                campaign.riderContextRoute ||
                                 campaign.driverContextRoute ? (
                                   <p className="mt-2 text-[11px] text-muted-foreground">
                                     Push opens:{' '}
                                     {[
-                                      campaign.riderContextRoute
-                                        ? `rider app ${campaign.riderContextRoute}`
-                                        : null,
+                                      campaign.riderExternalUrl
+                                        ? `rider URL ${campaign.riderExternalUrl}`
+                                        : campaign.riderContextRoute === '/update-app'
+                                          ? 'rider app store (update app)'
+                                          : campaign.riderContextRoute
+                                            ? `rider app ${campaign.riderContextRoute}`
+                                            : null,
                                       campaign.driverContextRoute
                                         ? `driver app ${campaign.driverContextRoute}`
                                         : null,

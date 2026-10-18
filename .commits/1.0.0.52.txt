@@ -1,0 +1,156 @@
+Ecoride Admin v1.0.0.52 Release Notes
+=====================================
+
+Release Date: October 14, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.52] - 2026-10-14
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.0.51.txt](1.0.0.51.txt).
+Previous documented release: [1.0.0.51.txt](1.0.0.51.txt).
+Branch: `main`. Full comparison commit: `242cdbf6c7921032324474b874d4017d37b26b05`.
+Current `HEAD`: `242cdbf6c7921032324474b874d4017d37b26b05`.
+
+The baseline is the commit resolved by tag `1.0.0.51`, also current `HEAD`.
+That tag establishes a source reference, not proof of publication. Crop work from
+`1.0.0.51` is inherited and is not counted again in this release delta.
+
+- Tracked: `5` paths, raw text `+128/-71`;
+  whitespace-normalized (`-w`) text `+118/-61`.
+- Untracked: `1` paths, comprising `1` text files
+  (`+89/-0`) and `0` binary files (`0` bytes).
+- Effective scope: `6` paths, text `+217/-71`.
+  `0` tracked binary paths do not contribute to text totals.
+  Release notes exclude themselves. Whitespace normalization is not a semantic-change count.
+
+| Category | Tracked paths | Untracked paths | Effective text lines |
+| --- | ---: | ---: | ---: |
+| Application runtime | `4` | `0` | `+113/-71` |
+| Tests and review tooling | `0` | `1` | `+89/-0` |
+| Documentation and review artifacts | `1` | `0` | `+15/-0` |
+
+Source-scope capture: `2026-10-14 15:33:45 UTC`. Existing overlapping source work is
+preserved and is not attributed entirely to this documentation task.
+
+Auditable scope commands, not application validation commands:
+
+```bash
+git diff 242cdbf6c7921032324474b874d4017d37b26b05 -- . ':(exclude).commits/**'
+git diff --no-renames 242cdbf6c7921032324474b874d4017d37b26b05 --numstat -- . ':(exclude).commits/**'
+git diff -w --no-renames 242cdbf6c7921032324474b874d4017d37b26b05 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Server-owned marketing showcase route choices
+
+- `getMarketingRouteOptions()` uses the existing authenticated Axios client for
+  `GET /marketing-showcase-cards/admin/routes`, returning `{path, label}` options.
+  The page replaces its independent `21`-route array with React Query state under
+  `['marketingShowcaseRoutes']` and maps the response into existing `SelectorMenu`
+  options. The API catalog also owns save validation.
+- Route selection is disabled while loading or failed. `mutationFn` refuses an
+  internal-route save when the catalog is absent/failed or the trimmed target is
+  not present. Field feedback identifies unavailable/stale choices; the existing
+  operation error panel reports save failures. No invented fallback list can drift
+  away from the server. No shared controls, panel shell or design system are replaced.
+- Create/update client methods extract safe API `400` validation detail through
+  existing `toApiError`; update `404` supplies a stable missing-card message. Server
+  and other failures receive a generic retry message, never backend stack traces.
+  The companion API returns validation as `400` and missing updates as `404`.
+
+## Instant cadence selection and payout explanation
+
+- Existing `ConfigValueInput`/`DataSelector` adds `instant` only for
+  `Disbursements:Cadence`, labelled `instant (1 minute after completion)`.
+  The shared `DriverAutoRating:Cadence` branch retains only daily/weekly/hourly.
+  Existing stage/verify/confirmation and server authorization flows still own publishing.
+- The existing disbursement preview describes instant eligibility instead of showing
+  a misleading daily local run time. The API supplies effective delay `0` for instant.
+  No Admin timer initiates a payment; the server owns maturity, reservations and transfer.
+- New completed-ride earnings mature after `60` seconds. A minute worker normally
+  submits eligible net balances within `1–2` minutes plus queue/provider delay.
+  Final confirmation may take longer. Verified methods, holds, minimums/limits,
+  debt/cash offsets, dry runs and duplicate-payment guards still apply.
+- `system-config-readme.md` records migration/API rollout and live-control requirements.
+  This release does not change the selected cadence or enable live automatic payouts.
+
+## Isolated Admin regression coverage
+
+`scripts/check-showcase-instant-cadence.mjs` renders the real settings and showcase
+pages with local Vite/React Query/Auth fixtures and an isolated Axios adapter.
+It verifies instant is disbursement-only, staging sends no setting writes, API-fed
+route choices reach the save payload, unsupported stored draft routes and unavailable
+catalogs send no save request, and `400`/`404`/`500` errors remain actionable and safe.
+External requests are blocked; no production account, config or payment is used.
+
+Code Files Touched
+==================
+
+### Application runtime
+
+| File | Status | Baseline-relative text lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+49/-10` | Fetch server route options; expose safe validation/not-found save errors. |
+| [`src/components/driver-disbursement-operations.tsx`](../src/components/driver-disbursement-operations.tsx) | Modified | `+3/-1` | Describe instant eligibility in the existing payout preview. |
+| [`src/pages/services/marketing-showcases-page.tsx`](../src/pages/services/marketing-showcases-page.tsx) | Modified | `+53/-60` | Replace duplicated route array with React Query catalog, selection validation and existing feedback. |
+| [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) | Modified | `+8/-0` | Add instant only to disbursement cadence through existing DataSelector. |
+
+### Tests and review tooling
+
+| File | Status | Baseline-relative text lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`scripts/check-showcase-instant-cadence.mjs`](../scripts/check-showcase-instant-cadence.mjs) | Untracked | `+89/-0` | Run isolated real-page/API-client fixtures for cadence selection and showcase error/refusal paths. |
+
+### Documentation and review artifacts
+
+| File | Status | Baseline-relative text lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`system-config-readme.md`](../system-config-readme.md) | Modified | `+15/-0` | Document migration/API ordering, timing and unchanged live payout controls. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Release-note mapping: `1.0.0.51` → `1.0.0.52`. Runtime `ADMIN_APP_VERSION` remains
+  `1.0.0.47`; npm version remains `1.0.0`. This task changes neither metadata value.
+- Deploy API `1.00.065-beta` with migration `212_AddInstantDisbursementCadence.sql`
+  before this Admin candidate. Its catalog endpoint is required for internal-route
+  saves. Existing deployed Admin can use the broader server catalog, but it lacks
+  the new server-fed selector and instant option until updated.
+- Live payouts still require `Enabled = true`, `AutomatedEnabled = true` and
+  `DryRun = false` in the `Disbursements` configuration, a running Hangfire host
+  and eligible positive net balances. Old financial snapshots retain their prior
+  maturity dates. No live setting was changed here.
+- Prior crop behavior is inherited from `1.0.0.51`. This release's route/config
+  tests do not establish crop export/upload equivalence or full browser readiness.
+  Earlier Favorites/waiting/safety rollout requirements remain in prior notes.
+
+Validation Performed
+====================
+
+- **Earlier implementation evidence, not rerun for notes:**
+  `node scripts/check-showcase-instant-cadence.mjs` passed the isolated page/API-client
+  fixtures, including stale draft and unavailable catalog refusal cases. Captured log:
+  `/tmp/ecoride-showcase-instant-admin.log`.
+- **Earlier implementation evidence, not rerun for notes:** TypeScript syntactic and
+  semantic diagnostics passed for the four changed `.ts`/`.tsx` source files, using
+  the repository `tsconfig.json` options and ambient `.d.ts` files. This was a scoped
+  programmatic check, not `npm run build` or a complete repository type-check.
+  Captured log: `/tmp/ecoride-showcase-instant-types.log`.
+- **Passed for note authoring:** baseline/version/source inspection, exact six-path
+  inventory, tracked/untracked and whitespace-normalized counts, Markdown AST/table/
+  local-link checks, scoped note whitespace and preservation of non-note changes.
+- **Not run here:** application/browser tests, dependency installation, full builds,
+  crop exports/uploads, live settings, payouts or physical-device integration.
+- **Intentionally not run:** `npm run lint`, direct ESLint and lint-fix commands;
+  repository instructions prohibit agent-run lint.
+- **Presentation limit:** Markdown was parsed locally; no visual Markdown preview
+  was available. No source, app version, commit, tag or deployment was changed.

@@ -71,6 +71,7 @@ import {
   formatDistance,
   formatYesNo,
   formatSpeed,
+  formatDistanceNoUnit,
 } from '../../utils/formatters';
 import {
   adminPollingTiers,
@@ -88,6 +89,10 @@ import {
   RideCancellationDialog,
   canCancelRide,
 } from '../../components/ride-cancellation-dialog';
+import {
+  RideCancellationRatingDialog,
+  canChargeCancellationRating,
+} from '../../components/ride-cancellation-rating-dialog';
 import {
   hasAdminTier,
   hasAnyAdminTier,
@@ -622,6 +627,21 @@ function RideDetailsPanel({
               className="aspect-square w-full object-cover"
             />
           </div>
+        ) : ride.cancelledRouteSnapshotUrl ? (
+          // Cancelled before pickup: S accepted, P pickup, X where it was cancelled.
+          <div className="sm:col-span-2 xl:col-span-4">
+            <RouteSnapshotImage
+              src={ride.cancelledRouteSnapshotUrl}
+              openOnClick
+              className="aspect-square w-full object-cover"
+            />
+            <p className="mt-2 text-xs text-muted-foreground">
+              S accepted · P pickup · X cancelled
+              {ride.hasApproachRoute
+                ? ''
+                : ' · no driven path was recorded'}
+            </p>
+          </div>
         ) : (
           <p className="text-xs text-muted-foreground">
             No recorded route snapshot is available.
@@ -741,6 +761,12 @@ function RideDetailsPanel({
           label="Waiting Fee"
           value={formatMoney(ride.waitingFee ?? null)}
         />
+        {ride.waitingFeeForgivenAt && (
+          <DetailItem
+            label="Waiting Fee Forgiven"
+            value={`${formatMoney(ride.waitingFeeForgivenAmount ?? null)} · ${formatDate(ride.waitingFeeForgivenAt)}`}
+          />
+        )}
         <DetailItem
           label={
             isMobileMoney ? 'Paid Amount' : 'Fare Collected'
@@ -913,6 +939,28 @@ function RideDetailsPanel({
           label="Cancellation Reason"
           value={ride.cancellationReason ?? '—'}
         />
+        <DetailItem
+          label="Waited at Pickup"
+          value={formatDuration(ride.driverWaitSeconds ?? null)}
+        />
+        <DetailItem
+          label="Cancelled At Coordinates"
+          value={formatCoordinates(
+            ride.cancelledLatitude ?? null,
+            ride.cancelledLongitude ?? null,
+          )}
+          mono
+        />
+        {(ride.cancelledBy ?? '').toLowerCase() === 'driver' && (
+          <DetailItem
+            label="Cancellation Rating"
+            value={
+              ride.driverCancellationPenaltyApplied
+                ? 'Charged'
+                : 'Not charged'
+            }
+          />
+        )}
       </DetailSection>
 
       <DispatchQueue ride={ride} />
@@ -1244,6 +1292,10 @@ export default function RidesActivityPage() {
   const [
     ridePendingCancellation,
     setRidePendingCancellation,
+  ] = useState<AdminLiveRide | null>(null);
+  const [
+    ridePendingRatingCharge,
+    setRidePendingRatingCharge,
   ] = useState<AdminLiveRide | null>(null);
   const [deletionNotice, setDeletionNotice] = useState('');
   const [trackingError, setTrackingError] = useState('');
@@ -1979,6 +2031,8 @@ export default function RidesActivityPage() {
                           ride.actualDurationSeconds,
                         )
                       : formatDuration(ride.estimatedDurationSeconds);
+                  const distanceDiff =
+                    (ride.actualDistanceMeters ?? 0) - (ride.estimatedDistanceMeters ?? 0);
 
                   return (
                     <Fragment key={activityId}>
@@ -2094,6 +2148,12 @@ export default function RidesActivityPage() {
                             null
                               ? formatDistance(ride.estimatedDistanceMeters, 2)
                               : formatDistance(ride.actualDistanceMeters, 2)}
+                            
+                            {distanceDiff !== 0 && (
+                              <span className={distanceDiff > 0 ? 'text-green-600' : 'text-red-600'}>
+                                {' '}{distanceDiff > 0 ? '+' : '-'}{formatDistanceNoUnit(Math.abs(distanceDiff), 2)}
+                              </span>
+                            )}
                           </p>
                           <p className="text-xs">
                             {ride.etaMinutes == null
@@ -2262,6 +2322,24 @@ export default function RidesActivityPage() {
                                 : []),
                               ...(canCompleteRides
                                 ? [
+                                    ...(canChargeCancellationRating(
+                                      ride,
+                                    )
+                                      ? [
+                                          {
+                                            label:
+                                              'Charge cancellation rating',
+                                            onSelect: () => {
+                                              setDeletionNotice(
+                                                '',
+                                              );
+                                              setRidePendingRatingCharge(
+                                                ride,
+                                              );
+                                            },
+                                          },
+                                        ]
+                                      : []),
                                     {
                                       label: 'Cancel ride',
                                       tone: 'danger' as const,
@@ -2359,6 +2437,19 @@ export default function RidesActivityPage() {
               dispatchMode === 'redispatch'
                 ? 'Fresh dispatch started. Previous offers remain in the ride log.'
                 : 'Replacement driver offer requested. Dispatch continues until a driver accepts.',
+            );
+            void queryClient.invalidateQueries();
+          }}
+        />
+      )}
+      {ridePendingRatingCharge && (
+        <RideCancellationRatingDialog
+          ride={ridePendingRatingCharge}
+          onClose={() => setRidePendingRatingCharge(null)}
+          onCharged={() => {
+            setRidePendingRatingCharge(null);
+            setDeletionNotice(
+              'Cancellation rating charged to the driver.',
             );
             void queryClient.invalidateQueries();
           }}

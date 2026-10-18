@@ -246,3 +246,18 @@ Deploy API `1.00.047-beta` and apply migration `189_MalawiPhoneNumberSmsRouter.s
 Pending Approvals has a **Send admin email reminder** `btn-green` action beside the tab title. Admin/super-admin users can queue the same outstanding-approvals digest sent automatically at 08:00/12:00, at any time. It uses **Notify Primary Admin Operations**, includes every outstanding approval category, and retains the scheduled email's links and retry behavior. Loading disables repeat clicks. The existing shared feedback panel distinguishes queued work from unavailable email configuration; queued does not mean delivered.
 
 Messages shows the shared unread-inbox count, including immediate cache updates when messages are read. Super Admin shows the total accounts in its directory, including inactive accounts; System Configs shows total persisted rows, including inactive settings. Zero or unavailable counts remain hidden, using the existing sidebar badge treatment. Corporate/fleet portals keep their existing local-notification behavior. API shell counts are aggregate queries; the sidebar does not fetch full account/configuration lists. See [operations delivery](../ecoride/docs/operations/primary-admin-operations-emails.md).
+
+## Instant driver disbursements
+
+`Disbursements:Cadence` accepts `daily`, `weekly`, `hourly`, and `instant`.
+Choose `instant` to make new completed ride earnings eligible after 60 seconds.
+The API checks every minute, so normal submission is roughly 1–2 minutes after
+completion, plus queue/provider delay. Payout confirmation may take longer.
+Settlement-delay days and local/weekly run times do not apply to this cadence.
+Verified payout methods, holds, minimums, limits, debt offsets and dry-run controls
+still apply. Existing ride maturity timestamps remain unchanged.
+
+Deploy API migration `212_AddInstantDisbursementCadence.sql` and the API before
+using the option. Live automatic payments require `Disbursements:Enabled = true`,
+`Disbursements:AutomatedEnabled = true`, and `Disbursements:DryRun = false`.
+This release does not change those live settings.
