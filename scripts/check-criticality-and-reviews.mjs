@@ -22,13 +22,16 @@ import api from '/src/api.ts';import '/src/index.css';
 const h=React.createElement;window.requests=[];window.instance=crypto.randomUUID();
 const mode=new URLSearchParams(location.search).get('mode');
 window.cases=Array.from({length:261},(_,i)=>({id:'case-'+i,caseNumber:1000+i,status:i<20?'resolved':i<30?'assigned':'new',severity:i<8?'p1':'p3',priorityScore:1,source:'fixture',summary:'Case '+i,category:'oauth_phone_missing',userName:'Customer '+i,userEmail:'fixture@example.test',phoneVerified:false,createdAt:'2026-09-24T07:48:54Z',updatedAt:new Date(Date.UTC(2026,9,5,10,i)).toISOString(),amountAtRisk:i,currency:'MWK',events:[]}));
+if(mode==='ping')Object.assign(window.cases[260],{category:'driver_safety_ping',severity:'p0',driverId:'ping-driver',rideId:'ping-ride',events:[{id:'ping-event',eventType:'driver_safety_ping',actorType:'driver',note:'Last location: https://maps.google.com/?q=-15.818741,35.004541',createdAt:'2026-10-05T18:34:46Z'}]});
 window.driverDetails={
+ 'ping-driver':{id:'ping-driver',phone:'+265 991 234 567'},
  approved:{id:'approved',approvalStatus:'approved',approvedAt:'2026-10-05T18:34:46Z',createdAt:'2026-09-29T07:04:46Z'},
  rejected:{id:'rejected',approvalStatus:'rejected',approvedAt:'2026-09-25T07:04:46Z',registrationRejectedAt:'2026-10-05T18:40:00Z',createdAt:'2026-09-29T07:04:46Z'},
  missing:{id:'missing',approvalStatus:'approved',approvedAt:null,updatedAt:'2026-10-05T19:00:00Z',createdAt:'2026-09-29T07:04:46Z'},
 };
 api.defaults.adapter=async config=>{window.requests.push({url:config.url,params:config.params});let data={};
- if(config.url==='/admin/criticality/cases'){
+ if(config.url.endsWith('/tracking-link')){if(window.failTracking)throw new Error('Fixture tracking failure');data={trackingUrl:'https://tracking.example.test/ride'};}
+ else if(config.url==='/admin/criticality/cases'){
   const page=Number(config.params.page),pageSize=Math.min(100,Number(config.params.pageSize));
   if(window.failPage===page)throw new Error('Fixture page failure');
   data={items:window.cases.slice((page-1)*pageSize,page*pageSize).map(c=>({...c})),totalCount:window.cases.length,page,pageSize};
@@ -47,7 +50,7 @@ const reviews=h('div',null,
  h('section',{id:'summary'},h(DriverReviewMetadata,{driver:driver('summary',{approvedAt:'2026-10-05T18:34:46Z'})})),
  h('section',{id:'summary-rejected'},h(DriverReviewMetadata,{driver:driver('summary-rejected',{approvalStatus:'rejected',approvedAt:'2026-09-25T07:04:46Z',registrationRejectedAt:'2026-10-05T18:40:00Z'})})),
 );
-createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client:window.client},h(AuthContext.Provider,{value:{user:{id:'admin-fixture',role:'admin',adminRole:'super_admin',accountContext:'admin'}}},h(MemoryRouter,{initialEntries:['/criticality'+(mode==='deep-link'?'?case=case-260':'')]},h(AdminDialogProvider,null,mode==='reviews'?reviews:h(CriticalityCentrePage))))));
+createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client:window.client},h(AuthContext.Provider,{value:{user:{id:'admin-fixture',role:'admin',adminRole:'super_admin',accountContext:'admin'}}},h(MemoryRouter,{initialEntries:['/criticality'+((mode==='deep-link'||mode==='ping')?'?case=case-260':'')]},h(AdminDialogProvider,null,mode==='reviews'?reviews:h(CriticalityCentrePage))))));
 </script></body></html>`;
 
 const server = await createServer({
@@ -126,6 +129,36 @@ try {
   await page.waitForSelector('#criticality-case-title');
   assert.equal(await page.$eval('#criticality-case-title', n => n.textContent), 'CR-1260', 'Email link opens a case outside the first API page');
 
+  await page.goto(base + '__criticality_check?mode=ping');
+  await page.waitForSelector('a[href="tel:+265991234567"]');
+  const pingPanel = await page.$eval('[aria-modal="true"]', node => node.textContent);
+  for (const label of ['Refund to source', 'Refund to wallet', 'Manual wallet withdrawal', 'Notify rider by', 'Claim', 'Resolve', 'Financial actions require']) {
+    assert.ok(!pingPanel.includes(label), `Safety pings do not show ${label}`);
+  }
+  assert.equal(await page.$eval('a[href^="/rides-activity"]', node => node.getAttribute('href')), '/rides-activity?search=ping-ride');
+  const mapHref = await page.$eval('a[href^="https://www.google.com/maps"]', node => node.href);
+  assert.equal(new URL(mapHref).searchParams.get('query'), '-15.818741,35.004541');
+  await page.evaluate(() => {
+    window.open = () => ({closed:false,opener:null,location:{replace: url => {window.openedTracking=url;}},close:()=>{window.closedTracking=true;}});
+  });
+  await clickButton('View live ride');
+  await page.waitForFunction(() => window.openedTracking === 'https://tracking.example.test/ride');
+  assert.ok(await page.evaluate(() => window.requests.some(r => r.url === '/admin/rides/ping-ride/tracking-link')));
+  await page.evaluate(() => { window.failTracking=true; });
+  await clickButton('View live ride');
+  await page.waitForFunction(() => document.querySelector('[aria-modal="true"] [role="alert"]')?.textContent.includes('Could not open live tracking'));
+  assert.ok(await page.evaluate(() => window.closedTracking));
+  await page.evaluate(() => {
+    window.cases[260].events[0].note='Last location: https://maps.google.com/?q=91,35';
+    window.cases[260].rideId=null;
+    window.driverDetails['ping-driver'].phone=null;
+    return Promise.all([window.client.invalidateQueries({queryKey:['criticality']}),window.client.invalidateQueries({queryKey:['driver']})]);
+  });
+  await page.waitForFunction(() => document.querySelector('[aria-modal="true"]')?.textContent.includes('Phone unavailable'));
+  assert.ok(await page.$eval('[aria-modal="true"]', node => node.textContent.includes('Location unavailable')));
+  assert.equal(await page.$$eval('[aria-modal="true"] a[href^="tel:"], [aria-modal="true"] a[href^="https://www.google.com/maps"]', nodes => nodes.length), 0);
+  assert.ok(await page.$$eval('[aria-modal="true"] button', nodes => nodes.filter(n => n.textContent.startsWith('View live')).every(n => n.disabled)));
+
   await page.goto(base + '__criticality_check?mode=reviews');
   await page.waitForFunction(() => !document.body.textContent.includes('Loading…'));
   const reviewText = id => page.$eval('#'+id, n => n.textContent);
@@ -140,7 +173,7 @@ try {
   assert.equal(detailRequests.filter(url => url.endsWith('/approved')).length, 1, 'Responsive copies share the driver query cache');
   assert.ok(!detailRequests.some(url => url.includes('/summary')), 'Existing decision metadata needs no detail fetch');
   assert.deepEqual(errors, []);
-  console.log('Passed: all-page criticality search/counts/sort, live status/list/detail polling, failure retention, empty results, email deep link and real driver review timestamps.');
+  console.log('Passed: safety-ping actions, phone/maps links, missing data and tracking failures; all-page criticality search/counts/sort, live status/list/detail polling, failure retention, empty results, email deep link and real driver review timestamps.');
 } finally {
   await browser?.close();
   await server.close();

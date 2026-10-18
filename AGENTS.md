@@ -23,6 +23,15 @@ First inspect at least two comparable files or features already present in the r
 
 Repository conventions take precedence over generic React conventions unless they introduce a correctness, security, or maintainability problem. When deviating from an existing pattern, explain the reason.
 
+## Admin release versioning
+
+- Starting with `1.0.1.0`, admin release versions use exactly four single-digit numeric components: `<0-9>.<0-9>.<0-9>.<0-9>`.
+- Validate new release identities with `^[0-9]\.[0-9]\.[0-9]\.[0-9]$`. Each component is one digit from `0` through `9`; do not use multi-digit components, prefixes, or prerelease/build suffixes in the version value.
+- For a sequential increment, advance the rightmost digit and carry left when it exceeds `9`: `1.0.1.8` → `1.0.1.9` → `1.0.2.0`, and `1.0.9.9` → `1.1.0.0`. Do not wrap `9.9.9.9`; request a new versioning policy if that limit is reached.
+- Use the explicitly requested release version for `.commits/<version>.txt` and release references. This is the admin product release scheme, not npm's three-component package version scheme.
+- Historical versions such as `1.0.0.54` remain unchanged. Do not rename old notes/tags or reinterpret their digits to fit the new scheme.
+- Creating release notes does not authorize changing runtime/package version metadata, committing, tagging, pushing, or publishing. Perform those actions only when explicitly requested.
+
 ## Discover the repository before editing
 
 Before making changes:

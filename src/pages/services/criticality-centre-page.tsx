@@ -7,9 +7,12 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { openExternalTrackingLink } from '../../utils/external-tracking-link';
 import {
   claimCriticalityCase,
+  createAdminRideTrackingLink,
+  getDriver,
   detectCriticalityCases,
   getCriticalityCase,
   getCriticalityCases,
@@ -68,6 +71,26 @@ function statusPill(status: string | null | undefined) {
   )
     return 'badge badge-yellow';
   return 'badge badge-gray';
+}
+
+function pingLocation(item: CriticalityCase | undefined) {
+  const event = item?.events.find((event) => event.eventType === 'driver_safety_ping');
+  const note = event?.note;
+  if (!note?.startsWith('Last location: ')) return null;
+  try {
+    const url = new URL(note.slice('Last location: '.length));
+    const coordinates = url.searchParams.get('q')?.split(',');
+    if (!coordinates || coordinates.length !== 2 || coordinates.some((part) => !part.trim())) return null;
+    const [latitude, longitude] = coordinates.map(Number);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+      Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
+    return {
+      label: `${latitude}, ${longitude}`,
+      href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${latitude},${longitude}`)}`,
+    };
+  } catch {
+    return null;
+  }
 }
 
 const severityFilterOptions = [
@@ -146,6 +169,22 @@ export default function CriticalityCentrePage() {
     queryFn: () => getCriticalityCase(selectedId!),
     enabled: !!selectedId,
     refetchInterval: adminPollingTiers.realtime,
+  });
+
+  const isSafetyPing = detail.data?.category === 'driver_safety_ping';
+  const pingDriverId = isSafetyPing ? detail.data?.driverId : null;
+  const pingDriver = useQuery({
+    queryKey: ['driver', pingDriverId],
+    queryFn: () => getDriver(pingDriverId!),
+    enabled: !!pingDriverId,
+  });
+  const location = isSafetyPing ? pingLocation(detail.data) : null;
+  const phone = pingDriver.data?.phone?.trim();
+  const dialNumber = phone?.replace(/[\s().-]/g, '');
+  const phoneHref = dialNumber && /^\+?[0-9]{5,15}$/.test(dialNumber)
+    ? `tel:${dialNumber}` : null;
+  const liveRide = useMutation({
+    mutationFn: (rideId: string) => openExternalTrackingLink(() => createAdminRideTrackingLink(rideId)),
   });
 
   const refresh = () =>
@@ -261,9 +300,9 @@ export default function CriticalityCentrePage() {
   const isRegistrationRefund =
     detail.data?.category ===
     'driver_registration_fee_refund_required';
-  const canRefundToSource = isRegistrationRefund
+  const canRefundToSource = !isSafetyPing && (isRegistrationRefund
     ? canApproveDriverRequests
-    : isSuperAdmin;
+    : isSuperAdmin);
   const canRetrySourceRefund =
     !detail.data?.refundId ||
     detail.data.refundStatus === 'failed' ||
@@ -785,6 +824,31 @@ export default function CriticalityCentrePage() {
               </div>
             ) : null}
 
+            {isSafetyPing ? (
+              <div className="mt-4 rounded border border-border p-3 text-xs">
+                <p className="font-semibold text-foreground">Driver contact & ping location</p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <p className="text-muted-foreground">Driver phone</p>
+                    {phoneHref ? (
+                      <a className="mt-1 inline-block underline underline-offset-2" href={phoneHref}>{phone}</a>
+                    ) : (
+                      <p className="mt-1">{pingDriver.isLoading && pingDriverId ? 'Loading phone…' : pingDriver.isError ? 'Unable to load phone.' : 'Phone unavailable'}</p>
+                    )}
+                    {pingDriver.isError ? (
+                      <button className="btn-secondary mt-2" onClick={() => void pingDriver.refetch()}>Retry phone lookup</button>
+                    ) : null}
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Coordinates at ping</p>
+                    {location ? (
+                      <a className="mt-1 inline-block underline underline-offset-2" href={location.href} target="_blank" rel="noopener noreferrer">{location.label}</a>
+                    ) : <p className="mt-1">Location unavailable</p>}
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
             {canRefundToSource && canRetrySourceRefund ? (
               <div className="mt-4 rounded border border-border p-3">
                 <div className="block text-xs font-medium">
@@ -833,6 +897,23 @@ export default function CriticalityCentrePage() {
               </div>
             ) : null}
 
+            {isSafetyPing ? (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {detail.data.rideId ? (
+                  <Link className="btn-secondary" to={`/rides-activity?search=${encodeURIComponent(detail.data.rideId)}`}>View live activity</Link>
+                ) : <button className="btn-secondary" disabled>View live activity</button>}
+                <button
+                  className="btn-primary"
+                  disabled={!detail.data.rideId || liveRide.isPending}
+                  onClick={() => detail.data.rideId && liveRide.mutate(detail.data.rideId)}
+                >
+                  {liveRide.isPending ? 'Opening live ride…' : 'View live ride'}
+                </button>
+                {liveRide.isError && liveRide.variables === detail.data.rideId ? (
+                  <p className="w-full text-xs text-destructive" role="alert">{liveRide.error.message}</p>
+                ) : null}
+              </div>
+            ) : (
             <div className="mt-4 flex flex-wrap gap-2">
               <button
                 className="btn btn-secondary"
@@ -924,19 +1005,20 @@ export default function CriticalityCentrePage() {
                 Resolve
               </button>
             </div>
+            )}
 
-            {actionMessage ? (
+            {!isSafetyPing && actionMessage ? (
               <p className="mt-3 rounded border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
                 {actionMessage}
               </p>
             ) : null}
-            {actionError ? (
+            {!isSafetyPing && actionError ? (
               <p className="mt-3 rounded border border-red-200 bg-red-50 p-3 text-xs text-red-800">
                 {actionErrorMessage ||
                   'The refund could not be submitted.'}
               </p>
             ) : null}
-            {!canRefundToSource ? (
+            {!isSafetyPing && !canRefundToSource ? (
               <p className="mt-3 text-xs text-blue-700">
                 {isRegistrationRefund
                   ? 'Registration refund actions require driver-approval privileges.'
