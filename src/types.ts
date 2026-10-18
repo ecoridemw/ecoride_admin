@@ -1419,6 +1419,7 @@ export interface MarketingShowcaseCard {
   maxCompletedRides?: number;
   minTotalSpentMwk?: number;
   maxTotalSpentMwk?: number;
+  maxAppVersion?: string | null;
   imageWidth?: number;
   imageHeight?: number;
   createdAt: string;

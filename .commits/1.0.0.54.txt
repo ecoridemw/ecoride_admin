@@ -1,0 +1,90 @@
+Ecoride Admin v1.0.0.54 Release Notes
+=====================================
+
+Release Date: October 18, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.54] - 2026-10-18
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.0.53.txt](1.0.0.53.txt).
+Previous documented release: [1.0.0.53.txt](1.0.0.53.txt).
+Branch: `main`.
+Full comparison commit: `1e27b0a3fa8562763f525a6db56e636831d9553a` (tag `1.0.0.53`).
+Current `HEAD`: `187f4c7d6a1a1525030c75b8cb7ed3bb187223ad`.
+The tag establishes a source baseline, not publication status.
+
+The comparison includes committed ride-distance display work after `1.0.0.53`, plus the new targeting/message changes. The admin working tree was clean at task entry. Committed distance formatting is inherited candidate work, not attributed to this task.
+
+- Tracked source scope: `7` paths, `+119/-28` text lines.
+- Untracked scope: `1` text paths, `+105/-0` lines.
+- Effective scope: `8` paths, `+224/-28` text lines.
+  Counts are raw baseline-relative text lines; notes exclude themselves. No binary files are included.
+
+Auditable scope commands (distinct from validation):
+
+```bash
+git diff 1e27b0a3fa8562763f525a6db56e636831d9553a -- . ':(exclude).commits/**'
+git diff 1e27b0a3fa8562763f525a6db56e636831d9553a --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Marketing showcase maximum version
+
+- `MarketingShowcaseCard` and its derived save type add optional nullable `maxAppVersion`. The existing showcase panel adds “Max App Version” with a numeric version pattern, `64`-character limit and help explaining inclusive comparison and exclusion of unknown versions when set.
+- The edit mapper preserves the value, normal save sends it, and the existing local draft detector/persistence includes version-only drafts. Blank means unrestricted. The API owns comparison against existing rider session metadata; the browser does not duplicate audience filtering.
+
+## Compose-message destination toggle
+
+- `SendCustomMessageDialog` reuses `ClickableSelectorTab` for “Rider app route” and “HTTPS URL”, alongside existing `SelectorMenu`, `InputControl` and `AdminSidePanel`. The panel layout, recipient controls, confirmation flow and shared primitives are preserved.
+- Route and URL drafts are retained while switching modes, but only the active choice is submitted. URL actions are effective only for push and selected rider recipients. Driver route selection remains separate. Field feedback and disabled review/send controls reject invalid/non-HTTPS URLs, credentials and values longer than `2048` characters.
+- The existing server-owned rider route catalog supplies “Update app (open store listing)”; the portal sends `/update-app` and the API translates it to its existing store action. The review panel shows the destination. Sent campaign details show rider URLs and label the update action clearly.
+- `CreateAdminMessageCampaignRequest` and campaign summaries gain `riderExternalUrl`. The API persists it, validates route/URL exclusivity and sends it only to riders. URL controls remain available if route-catalog loading fails; app-page selection is disabled.
+
+## Existing committed candidate changes
+
+- Since the previous release tag, `rides-activity-page.tsx` displays a signed difference between actual and estimated distance, using the added `formatDistanceNoUnit` formatter. This work was already committed at task entry and was not changed by this implementation.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+2/-0` | Add optional rider URL request/summary fields. |
+| [`src/components/send-custom-message-dialog.tsx`](../src/components/send-custom-message-dialog.tsx) | Modified | `+70/-23` | Add destination mode, URL validation and destination review. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+9/-0` | Existing committed signed-distance difference display. |
+| [`src/pages/services/admin-messages-page.tsx`](../src/pages/services/admin-messages-page.tsx) | Modified | `+9/-4` | Show URL/update destinations in sent campaign details. |
+| [`src/pages/services/marketing-showcases-page.tsx`](../src/pages/services/marketing-showcases-page.tsx) | Modified | `+15/-1` | Add inclusive version input and preserve draft/edit/save values. |
+| [`src/types.ts`](../src/types.ts) | Modified | `+1/-0` | Add optional maximum version to showcase contracts. |
+| [`src/utils/formatters.ts`](../src/utils/formatters.ts) | Modified | `+13/-0` | Existing committed distance-without-unit formatter. |
+| [`scripts/test-marketing-message-actions.mjs`](../scripts/test-marketing-message-actions.mjs) | Untracked | `+105/-0` | Intercepted browser regression for targeting and message actions. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Requires API `1.00.066-beta` and SQL migration `218` before using maximum-version targeting or URL campaigns. Deploy the new API/worker before this portal; old servers do not enforce new targeting fields. Older admin edits can clear an existing version limit by omitting the optional field.
+- Arbitrary URL taps require the companion rider change in `lib/main.dart` / `lib/src/core/notification_route_resolver.dart`; older riders retain Home as their default destination. The update-store action already works through the existing store-listing payload. Real device/store checks remain pending.
+- Existing public API/store URL configuration must point at the correct rider listings. No new configuration keys, dependencies, shared primitive changes or authorization changes are introduced.
+- Reference implementations: `src/pages/services/marketing-showcases-page.tsx` and `src/components/send-custom-message-dialog.tsx`; reused `AdminSidePanel`, `InputControl`, `SelectorMenu` and `ClickableSelectorTab`. No unrelated visual redesign was made.
+
+Release identity is `1.0.0.54`; `ADMIN_APP_VERSION` remains `1.0.0.47` and npm metadata remains `1.0.0`. No application version was changed merely to write these notes.
+
+Validation Performed
+====================
+
+- **Passed:** `./node_modules/.bin/tsc --noEmit` after the changes.
+- **Passed:** `node scripts/test-marketing-message-actions.mjs` against the local Vite server. Covers invalid URL feedback/review blocking, valid HTTPS entry, route/URL mode switching, update-action confirmation, mutually exclusive campaign payloads, and showcase version draft/save payloads. All API requests are intercepted; no messages are sent. Desktop screenshots were inspected.
+- **Passed:** whitespace checks for task changes. The previously committed ride-distance section has unrelated baseline-relative whitespace; it was not reformatted.
+- **Not run:** ESLint (explicitly prohibited), dependency installation (existing dependencies suffice), full production build (workspace focused-validation policy), live API/DB/FCM or native store navigation. No standalone npm test script is configured; the browser regression uses the repository's existing Puppeteer approach.
+- **Companion evidence:** API non-container suite `2464` passed / `6` skipped, API build zero warnings/errors; rider targeted tests `9` passed. Repository-wide API formatting checks retain unrelated failures.
+
+- **Notes validation:** checked Markdown headings, fences, file links, table shape and scope totals. No rendered document preview was produced.
+- No commits, tags, production messages, migrations or deployment were performed.

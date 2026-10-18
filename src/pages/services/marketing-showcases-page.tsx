@@ -125,7 +125,8 @@ function hasMarketingShowcaseDraftContent(
     form.minCompletedRides !== undefined ||
     form.maxCompletedRides !== undefined ||
     form.minTotalSpentMwk !== undefined ||
-    form.maxTotalSpentMwk !== undefined,
+    form.maxTotalSpentMwk !== undefined ||
+    Boolean(form.maxAppVersion?.trim()),
   );
 }
 
@@ -450,6 +451,7 @@ function toRequest(
     maxCompletedRides: card.maxCompletedRides,
     minTotalSpentMwk: card.minTotalSpentMwk,
     maxTotalSpentMwk: card.maxTotalSpentMwk,
+    maxAppVersion: card.maxAppVersion,
   };
 }
 
@@ -2149,6 +2151,18 @@ export default function MarketingShowcasesPage() {
                           min: 0,
                         },
                       )}
+                      <div className="sm:col-span-2">
+                        {field('Max App Version', 'maxAppVersion', {
+                          placeholder: 'e.g. 1.0.48.90',
+                          maxLength: 64,
+                          pattern: '[vV]?[0-9]+([.][0-9]+){1,3}([+][0-9]+)?',
+                          'aria-describedby': 'showcase-max-version-help',
+                        })}
+                        <p id="showcase-max-version-help" className="mt-1 text-[11px] text-muted-foreground">
+                          Includes this version and older versions. Blank includes all versions.
+                          Uses the latest known mobile Rider app version; unknown versions are excluded when set.
+                        </p>
+                      </div>
                       {field(
                         'Display Order',
                         'displayOrder',

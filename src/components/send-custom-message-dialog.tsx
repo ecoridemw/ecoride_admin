@@ -62,6 +62,8 @@ const APP_LABELS: Record<Audience, string> = {
 const DEFAULT_ROUTE_LABEL = 'App home (default)';
 
 function describeRoute(route: AdminMessageAppRoute) {
+  if (route.path === '/update-app')
+    return 'Opens the app store listing to update Ecoride.';
   const back = route.isTab
     ? 'App tab'
     : route.backRoute
@@ -185,6 +187,9 @@ export function SendCustomMessageDialog({
   const [contextRoutes, setContextRoutes] = useState<
     Record<Audience, string>
   >({ driver: '', rider: '' });
+  const [riderActionType, setRiderActionType] =
+    useState<'route' | 'url'>('route');
+  const [riderExternalUrl, setRiderExternalUrl] = useState('');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [confirming, setConfirming] = useState(false);
@@ -259,8 +264,25 @@ export function SendCustomMessageDialog({
   );
   const effectiveRoute = (app: Audience) =>
     pushSelected && routeAudiences.includes(app)
-      ? contextRoutes[app]
+      ? app === 'rider' && riderActionType === 'url'
+        ? ''
+        : contextRoutes[app]
       : '';
+  const effectiveRiderUrl =
+    pushSelected && routeAudiences.includes('rider') && riderActionType === 'url'
+      ? riderExternalUrl.trim()
+      : undefined;
+  const riderUrlError = (() => {
+    if (effectiveRiderUrl === undefined) return '';
+    const message = 'Enter a complete HTTPS URL without credentials (up to 2048 characters).';
+    try {
+      const url = new URL(effectiveRiderUrl);
+      return url.protocol === 'https:' && url.hostname && !url.username &&
+        !url.password && effectiveRiderUrl.length <= 2048 ? '' : message;
+    } catch {
+      return message;
+    }
+  })();
   const inactiveCount = selectedRecipients.filter(
     (recipient) => !recipient.isActive,
   ).length;
@@ -292,6 +314,7 @@ export function SendCustomMessageDialog({
         acknowledgeInactiveRecipients: acknowledgeInactive,
         riderContextRoute:
           effectiveRoute('rider') || undefined,
+        riderExternalUrl: effectiveRiderUrl,
         driverContextRoute:
           effectiveRoute('driver') || undefined,
       };
@@ -673,7 +696,7 @@ export function SendCustomMessageDialog({
                   <div className="space-y-3">
                     <div>
                       <p className="text-xs font-medium text-foreground">
-                        Open in app
+                        Push destination
                       </p>
                       <p className="mt-1 text-[11px] text-muted-foreground">
                         The page each app opens when the
@@ -683,31 +706,55 @@ export function SendCustomMessageDialog({
                     </div>
                     {routesQuery.isError ? (
                       <p className="text-xs text-red-600">
-                        Unable to load app pages. The push
-                        will open the app home.
+                        Unable to load app pages. URL destinations remain available.
                       </p>
-                    ) : routeAudiences.length === 0 ? (
+                    ) : null}
+                    {routeAudiences.length === 0 ? (
                       <p className="text-[11px] text-muted-foreground">
                         Select recipients to choose the page
                         each app opens.
                       </p>
                     ) : (
                       routeAudiences.map((app) => (
-                        <AppRoutePicker
-                          key={app}
-                          audience={app}
-                          routes={
-                            routesQuery.data?.[app] ?? []
-                          }
-                          value={contextRoutes[app]}
-                          onChange={(path) =>
-                            setContextRoutes((current) => ({
-                              ...current,
-                              [app]: path,
-                            }))
-                          }
-                          disabled={routesQuery.isLoading}
-                        />
+                        <div key={app} className="space-y-2">
+                          {app === 'rider' ? (
+                            <ClickableSelectorTab
+                              ariaLabel="Rider push destination"
+                              items={[
+                                { value: 'route', label: 'Rider app route' },
+                                { value: 'url', label: 'HTTPS URL' },
+                              ]}
+                              activeValue={riderActionType}
+                              onChange={setRiderActionType}
+                            />
+                          ) : null}
+                          {app === 'rider' && riderActionType === 'url' ? (
+                            <label className="block text-xs font-medium text-foreground">
+                              Rider HTTPS URL
+                              <InputControl
+                                className="input mt-1 w-full"
+                                type="url"
+                                maxLength={2048}
+                                placeholder="https://example.com/offer"
+                                value={riderExternalUrl}
+                                onChange={(event) => setRiderExternalUrl(event.target.value)}
+                                aria-invalid={Boolean(riderUrlError)}
+                                aria-describedby="rider-url-feedback"
+                              />
+                              <span id="rider-url-feedback" className={`mt-1 block text-[11px] ${riderUrlError ? 'text-destructive' : 'text-muted-foreground'}`}>
+                                {riderUrlError || 'Opens in the browser when the rider taps the notification.'}
+                              </span>
+                            </label>
+                          ) : (
+                            <AppRoutePicker
+                              audience={app}
+                              routes={routesQuery.data?.[app] ?? []}
+                              value={contextRoutes[app]}
+                              onChange={(path) => setContextRoutes((current) => ({ ...current, [app]: path }))}
+                              disabled={routesQuery.isLoading || routesQuery.isError}
+                            />
+                          )}
+                        </div>
                       ))
                     )}
                   </div>
@@ -874,7 +921,7 @@ export function SendCustomMessageDialog({
                     className="text-muted-foreground"
                   >
                     {APP_LABELS[app]}:{' '}
-                    {routeLabel(
+                    {app === 'rider' && effectiveRiderUrl ? effectiveRiderUrl : routeLabel(
                       routesQuery.data?.[app],
                       effectiveRoute(app),
                     )}
@@ -907,7 +954,7 @@ export function SendCustomMessageDialog({
             <button
               type="button"
               className="btn-blue"
-              disabled={!canSend || sendMutation.isPending}
+              disabled={!canSend || Boolean(riderUrlError) || sendMutation.isPending}
               onClick={() => sendMutation.mutate()}
             >
               {sendMutation.isPending
@@ -918,7 +965,7 @@ export function SendCustomMessageDialog({
             <button
               type="button"
               className="btn-blue"
-              disabled={!canReview}
+              disabled={!canReview || Boolean(riderUrlError)}
               onClick={() => {
                 setErrorMessage('');
                 setConfirming(true);

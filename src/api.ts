@@ -5039,6 +5039,7 @@ export interface AdminMessageCampaign {
   body: string;
   channels: Array<'push' | 'sms' | 'email'>;
   riderContextRoute?: string | null;
+  riderExternalUrl?: string | null;
   driverContextRoute?: string | null;
   status: string;
   recipientCount: number;
@@ -5089,6 +5090,7 @@ export interface CreateAdminMessageCampaignRequest {
   acknowledgeInactiveRecipients: boolean;
   /** Rider app page the push opens; omitted opens the app home. */
   riderContextRoute?: string;
+  riderExternalUrl?: string;
   /** Driver app page the push opens; omitted opens the app home. */
   driverContextRoute?: string;
 }
