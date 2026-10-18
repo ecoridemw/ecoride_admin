@@ -1,0 +1,140 @@
+Ecoride Admin v1.0.1.0 Release Notes
+====================================
+
+Release Date: October 18, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.1.0] - 2026-10-18
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.0.54.txt](1.0.0.54.txt), checked alongside
+[1.0.0.53.txt](1.0.0.53.txt).
+Previous documented release: `1.0.0.54`.
+Branch: `main`.
+Full comparison commit: `8ada7f23a451c1b2c8be002a312f5b20921adbcf`
+(tag `1.0.0.54`, also current `HEAD`). The tag is a source baseline, not evidence
+of publication.
+
+The safety-ping page and its browser regression were already modified at the
+start of this documentation task. This task adds the versioning guidance and
+release notes, preserving that implementation. Showcase version targeting and
+message destination changes from `1.0.0.54` are inherited, not counted again.
+
+- Tracked scope: `3` paths, raw text `+133/-9`.
+- Untracked source scope: `0` paths. Release notes exclude themselves.
+- Effective scope: `3` paths, `+133/-9` text lines; no binary files.
+
+| Category | Paths | Baseline-relative text lines |
+| --- | ---: | ---: |
+| Application runtime | `1` | `+88/-6` |
+| Browser regression | `1` | `+36/-3` |
+| Repository guidance | `1` | `+9/-0` |
+
+Auditable scope commands, distinct from application validation:
+
+```bash
+git diff 8ada7f23a451c1b2c8be002a312f5b20921adbcf -- . ':(exclude).commits/**'
+git diff 8ada7f23a451c1b2c8be002a312f5b20921adbcf --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Safety-ping contact and location panel
+
+- `CriticalityCentrePage` recognizes `category === 'driver_safety_ping'` and
+  replaces the refund-notification selector with “Driver contact & ping location”.
+- The existing `getDriver(driverId)` endpoint supplies the driver's phone through
+  the shared `['driver', driverId]` React Query cache. The lookup is enabled only
+  for a selected safety ping with a driver ID; the case's masked rider contact is
+  not used as a dialable driver number.
+- The displayed phone retains its readable form. The `tel:` destination removes
+  spaces, parentheses, dots and hyphens, then accepts an optional leading `+`
+  followed by `5..15` digits. Missing/invalid numbers render “Phone unavailable”.
+  Loading and failed lookups have explicit states, including a retry button.
+- `pingLocation` reads the existing `driver_safety_ping` audit event's
+  `Last location: ` note and its URL's `q` coordinates. It requires exactly two
+  nonempty finite numbers, latitude within `-90..90` and longitude within
+  `-180..180`. It builds a Google Maps search URL from those validated numbers;
+  the note's raw URL is not used as the destination.
+- Coordinates open Google Maps in a new tab with `noopener noreferrer`. Missing
+  or malformed notes render “Location unavailable”. These are the coordinates
+  recorded at the ping, not a continuously updated position.
+
+## Ride-focused ping actions
+
+- “View live activity” uses the existing
+  `/rides-activity?search={encodedRideId}` route to filter activity to the ride.
+- “View live ride” reuses `createAdminRideTrackingLink(rideId)` and
+  `openExternalTrackingLink`, including its blank-tab handling, HTTPS link
+  validation and failure cleanup. The button is disabled while opening; a failed
+  request shows the existing safe tracking error. Both actions are disabled when
+  the case has no ride ID.
+- Ping panels show these two actions instead of Claim, Resolve, refund-to-source,
+  refund-to-wallet and manual wallet withdrawal. Refund notification controls,
+  financial-permission guidance and stale financial success/error messages are
+  hidden for pings. Other case categories retain their existing action branch.
+- The existing `AdminSidePanel`, button classes, text styles and audit timeline
+  are reused. No shared component or backend authorization rule is changed.
+
+## Four single-digit admin release components
+
+- `AGENTS.md` establishes `<0-9>.<0-9>.<0-9>.<0-9>` starting with `1.0.1.0`.
+  New version values must match `^[0-9]\.[0-9]\.[0-9]\.[0-9]$`.
+- Sequential increments carry left: `1.0.1.9` becomes `1.0.2.0`, and `1.0.9.9`
+  becomes `1.1.0.0`. Values do not wrap beyond `9.9.9.9`.
+- Historical release labels, including `1.0.0.54`, remain unchanged. This product
+  release scheme is distinct from npm's three-component package version.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/pages/services/criticality-centre-page.tsx`](../src/pages/services/criticality-centre-page.tsx) | Modified | `+88/-6` | Display ping contact/maps links and ride actions; hide financial controls for pings. |
+| [`scripts/check-criticality-and-reviews.mjs`](../scripts/check-criticality-and-reviews.mjs) | Modified | `+36/-3` | Exercise ping actions, dial/map destinations, missing data and tracking failures using local fixtures. |
+| [`AGENTS.md`](../AGENTS.md) | Modified | `+9/-0` | Define four single-digit release components, carry-over and historical-version handling. |
+
+Compatibility and Deployment Notes
+==================================
+
+- This release delta needs no database migration, new API contract, configuration
+  key, dependency or companion mobile change. It consumes existing case audit
+  notes, driver profiles and the privileged ride-tracking-link endpoint.
+- The backend remains authoritative for access to driver details and live ride
+  tracking. UI action visibility does not add or revoke server permissions.
+- Live tracking still requires a trackable ride and browser popup permission.
+  Dialing depends on an installed phone handler; map navigation requires access
+  to Google Maps. Actual calls and external tracking/map navigation were not
+  exercised by the fixture-based regression.
+- Location extraction depends on the existing audit note format. A changed or
+  absent format produces “Location unavailable”, not guessed coordinates.
+- Release identity is `1.0.1.0`. Runtime `ADMIN_APP_VERSION` remains `1.0.0.47`;
+  npm metadata remains `1.0.0`. This documentation task does not bump either value.
+
+Validation Performed
+====================
+
+- **Earlier implementation validation passed:** `./node_modules/.bin/tsc --noEmit`.
+- **Earlier implementation browser regression passed:**
+  `node scripts/check-criticality-and-reviews.mjs`. Coverage includes ping-only
+  actions, driver phone and Google Maps links, the exact ride tracking request,
+  failed tracking-tab cleanup, absent phone/ride data and invalid coordinates.
+  Existing criticality pagination/search/counts/sorting, polling, failure
+  retention, empty results, deep links and driver-review timestamp checks also
+  passed. The harness uses local fixtures and blocks external requests.
+- **Performed for this documentation task:** inspected the baseline diff and
+  earlier validation logs; checked note inventory totals, relative links,
+  Markdown heading/fence/table structure, version examples and scoped whitespace.
+- **Not rerun:** application tests, TypeScript or production build; only
+  documentation changed in this task. ESLint is prohibited by repository policy.
+  No live API, phone call, map visit, payment or tracking-link creation was made.
+- **Presentation limitation:** structural Markdown checks were used; no rendered
+  document preview was produced.
+- No commits, tags, pushes or deployment were performed.
