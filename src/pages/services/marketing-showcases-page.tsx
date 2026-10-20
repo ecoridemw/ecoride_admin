@@ -73,14 +73,18 @@ import {
   EcorideCloseIcon,
   EcorideSearchIcon,
 } from '@/icons-barrel';
-import { CARDED_NUMBERS, SUBTITLE_STYLE_3 } from '@/components/shared-classes-2';
+import { 
+  CARDED_NUMBERS,
+  SUBTITLE_STYLE_3,
+  PANEL_BOTTOM_STYLE
+} from '@/components/shared-classes-2';
 
 const INTERNAL_INPUT_CLASS =
-  'w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50 transition-colors';
+  'w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-40 transition-colors';
 const INTERNAL_LABEL_CLASS =
   'block space-y-1 text-xs font-medium text-muted-foreground';
 const INTERNAL_CARD_CLASS =
-  'space-y-2 border-b border-border px-5 -mx-5 pb-4';
+  'space-y-2 border-b border-border px-4 -mx-4 pb-4';
 
 const defaults: SaveMarketingShowcaseRequest = {
   heroText: '{sessionGreeting}',
@@ -1690,7 +1694,7 @@ export default function MarketingShowcasesPage() {
         >
           <div className="w-full overflow-hidden flex flex-col my-auto min-h-full">
             {/* Modal Header */}
-            <div className="px-5 -mx-5 pb-3 border-b border-border">
+            <div className="px-8 pt-4 -mx-4 pb-3 border-b border-border">
               <PageHeader
                 title={editing === 'new'
                         ? 'New Marketing Showcase'
@@ -1767,7 +1771,7 @@ export default function MarketingShowcasesPage() {
             >
               <div className="grid gap-0 lg:grid-cols-[1fr_380px]">
                 {/* Form Controls Column */}
-                <div className="space-y-4 p-5">
+                <div className="space-y-4 p-4 border-r border-border">
                   {/* Section 1: Copy & Text */}
                   <div className={INTERNAL_CARD_CLASS}>
                     <h3 className={SUBTITLE_STYLE_3}>
@@ -2503,7 +2507,7 @@ export default function MarketingShowcasesPage() {
                   )}
 
                   {/* Submit Actions */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  <div className={PANEL_BOTTOM_STYLE}>
                     <div>
                       {editing === 'new' && (
                         <div className="flex items-center gap-2">
@@ -2526,7 +2530,7 @@ export default function MarketingShowcasesPage() {
                         </div>
                       )}
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className={"flex items-center gap-3"}>
                       <button
                         type="button"
                         className="btn-secondary text-sm"
@@ -2536,7 +2540,7 @@ export default function MarketingShowcasesPage() {
                       </button>
                       <button
                         disabled={save.isPending}
-                        className="btn-green flex items-center gap-2 text-sm font-semibold disabled:opacity-50"
+                        className="btn-green flex items-center gap-2 text-sm font-semibold disabled:opacity-40"
                       >
                         {save.isPending
                           ? 'Saving showcase...'
@@ -2547,7 +2551,7 @@ export default function MarketingShowcasesPage() {
                 </div>
 
                 {/* Widget Live Preview Column */}
-                <aside className="lg:sticky lg:top-0 lg:self-start space-y-3">
+                <aside className={`lg:sticky lg:top-0 lg:self-start space-y-4 border-b border-border p-4`}>
                   <h3 className={SUBTITLE_STYLE_3}>
                     Rider App Widget Preview
                   </h3>

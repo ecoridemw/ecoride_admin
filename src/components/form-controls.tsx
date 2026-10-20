@@ -320,7 +320,7 @@ export function NumberInputField({
       <div className="mb-1 flex items-center justify-between gap-2">
         <span
           className={joinClasses(
-            'block text-xs text-foreground',
+            'block text-xs text-muted-foreground',
             labelClassName,
           )}
         >

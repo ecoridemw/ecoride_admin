@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
 import { useMutation } from '@tanstack/react-query';
-import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
+// import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import {
   adminCorrectCashOvercharge,
   type AdminCorrectCashOverchargeResponse,
@@ -11,6 +11,17 @@ import {
   NumberInputField,
   TextAreaField,
 } from './form-controls';
+import {
+  PageHeader,
+  // TextAreaField,
+} from './data-page-primitives';
+import {
+  EcorideCloseIcon,
+} from '@/icons-barrel';
+import {
+  PANEL_BOTTOM_STYLE,
+  // SUBTITLE_STYLE_3,
+} from './shared-classes-2';
 
 type ApiError = {
   response?: { data?: { error?: string } };
@@ -110,28 +121,32 @@ export function RideCashCorrectionDialog({
       labelledBy="correct-cash-title"
       onClose={onClose}
       closeDisabled={mutation.isPending}
-      size="md"
+      size="lg"
     >
       <form
-        className="space-y-4 p-6"
+        className="space-y-4 p-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (!mutation.isPending && canSubmit)
             mutation.mutate();
         }}
       >
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-700">
-            <PaidOutlinedIcon sx={{ fontSize: 22 }} />
-          </span>
-          <div>
-            <h2
-              id="correct-cash-title"
-              className="text-base font-semibold"
+        <div className="mr-5">
+        <PageHeader
+          right={
+            <button
+              type="button"
+              className="btn-secondary-round transition"
+              aria-label="Close"
+              disabled={mutation.isPending}
+              onClick={onClose}
             >
-              Correct cash overcharge
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+              <EcorideCloseIcon sx={{ fontSize: 20 }} />
+            </button>
+          }
+          title="Correct cash overcharge"
+          subtitle={
+            <p className="text-muted-foreground">
               Use when the driver collected the fare in cash
               while wallet credit was also applied. The
               wallet credit is refunded to the rider, the
@@ -140,42 +155,45 @@ export function RideCashCorrectionDialog({
               paid to the driver twice. Your identity and
               reason are recorded in the audit trail.
             </p>
-          </div>
+          }
+        />
         </div>
-
-        <div className="grid gap-3 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
-          <p>
-            <span className="font-semibold">Ride:</span>{' '}
-            <span className="font-mono">{ride.id}</span>
-          </p>
-          <p>
-            <span className="font-semibold">Driver:</span>{' '}
-            {ride.driverName || 'Unassigned'}
-          </p>
-          <p>
-            <span className="font-semibold">
-              Wallet used:
-            </span>{' '}
-            {formatMoney(walletUsed)}
-          </p>
-          <p>
-            <span className="font-semibold">
-              Cash collected:
-            </span>{' '}
-            {formatMoney(ride.actualCashCollected)}
-          </p>
-          <p>
-            <span className="font-semibold">
-              Change recorded:
-            </span>{' '}
-            {formatMoney(ride.changeGiven)}
-          </p>
-          <p>
-            <span className="font-semibold">
-              Recorded as kept:
-            </span>{' '}
-            {formatMoney(recordedRetained)}
-          </p>
+        
+        <div className="-mx-4 px-4 border-t border-border pt-4">
+          <div className="grid gap-3 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
+            <p>
+              <span className="font-semibold">Ride:</span>{' '}
+              <span className="font-mono">{ride.id}</span>
+            </p>
+            <p>
+              <span className="font-semibold">Driver:</span>{' '}
+              {ride.driverName || 'Unassigned'}
+            </p>
+            <p>
+              <span className="font-semibold">
+                Wallet used:
+              </span>{' '}
+              {formatMoney(walletUsed)}
+            </p>
+            <p>
+              <span className="font-semibold">
+                Cash collected:
+              </span>{' '}
+              {formatMoney(ride.actualCashCollected)}
+            </p>
+            <p>
+              <span className="font-semibold">
+                Change recorded:
+              </span>{' '}
+              {formatMoney(ride.changeGiven)}
+            </p>
+            <p>
+              <span className="font-semibold">
+                Recorded as kept:
+              </span>{' '}
+              {formatMoney(recordedRetained)}
+            </p>
+          </div>
         </div>
 
         <TextAreaField
@@ -215,7 +233,7 @@ export function RideCashCorrectionDialog({
         </div>
 
         <div
-          className="space-y-1 rounded-lg border border-border bg-muted/40 p-3 text-sm"
+          className="space-y-3 rounded-lg border border-border bg-muted/40 p-4 text-xs"
           aria-live="polite"
         >
           <p>
@@ -251,7 +269,7 @@ export function RideCashCorrectionDialog({
           </p>
         ) : null}
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className={PANEL_BOTTOM_STYLE}>
           <button
             type="button"
             className="btn-secondary"
