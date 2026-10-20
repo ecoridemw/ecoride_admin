@@ -1,3 +1,4 @@
+import { FieldHelpButton } from './field-help-button';
 import {
   DataCard,
   DataCardHeader,
@@ -628,8 +629,10 @@ function CampaignForm({
             </>
           ) : (
             <section className="space-y-3">
-              <h3 className={SUBTITLE_STYLE_3}>
+              <h3 className={`${SUBTITLE_STYLE_3} flex items-center gap-2`}>
                 Eligible rider segment
+                <FieldHelpButton title="Eligible rider segment"
+                  description="All ranges combine. Blank bounds have no limit. Balance includes all wallet funds and reservations. Spend uses completed-ride effective fares; rating includes the default rating." />
               </h3>
               <WalletAudienceRanges
                 value={ranges}
@@ -638,13 +641,6 @@ function CampaignForm({
                   edited();
                 }}
               />
-              <p className="text-xs text-muted-foreground">
-                All ranges combine. Blank bounds have no
-                limit. Balance includes all wallet funds and
-                reservations. Spend uses completed-ride
-                effective fares; rating includes the default
-                rating.
-              </p>
             </section>
           )}
 

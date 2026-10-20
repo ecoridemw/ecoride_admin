@@ -627,6 +627,12 @@ export default function Layout() {
                   {!isCollapsed && <span>Dashboard</span>}
                 </SidebarNavLink>
 
+                {hasAnyAdminTier(user, ['admin', 'super_admin']) && <SidebarNavLink
+                  to="/analytics" collapsed={isCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(TrendingUpRoundedIcon)}
+                  {!isCollapsed && <span>Analytics</span>}
+                </SidebarNavLink>}
+
                 <SidebarNavLink
                   to="/calendar"
                   collapsed={isCollapsed}

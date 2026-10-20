@@ -17,9 +17,11 @@ import {
 export function CreationDrafts<T>({
   kind,
   onOpen,
+  emptyMessage,
 }: {
   kind: CreationDraftKind;
   onOpen: (draft: CreationDraft<T>) => void;
+  emptyMessage?: string;
 }) {
   const drafts = useQuery({
     queryKey: ['adminCreationDrafts', kind],
@@ -52,11 +54,11 @@ export function CreationDrafts<T>({
         </button>
       </p>
     );
-  if (!drafts.data.length) return null;
+  if (!drafts.data.length) return emptyMessage ? <p className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground">{emptyMessage}</p> : null;
   return (
     <DataCard>
       <h3 className="px-4 py-3 text-sm font-semibold">
-        Saved creation drafts
+        {kind === 'analytics' ? 'Shared analytics drafts' : 'Saved creation drafts'}
       </h3>
       <TableSurface>
         <StandardTable>
@@ -77,8 +79,7 @@ export function CreationDrafts<T>({
                 <td className="px-4 py-2 text-sm font-medium">
                   {draft.title}
                   <p className="text-xs text-muted-foreground">
-                    Shared with administrators · Not
-                    published
+                    {kind === 'analytics' ? 'Shared with administrators · Reusable report definition' : 'Shared with administrators · Not published'}
                   </p>
                 </td>
                 <td className="px-4 py-2 text-xs font-mono text-muted-foreground">

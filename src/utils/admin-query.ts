@@ -31,6 +31,13 @@ export function shouldRetryAdminQuery(
 }
 
 export const adminQueryKeys = {
+  analytics: {
+    all: ['adminAnalytics'] as const,
+    catalogue: ['adminAnalytics', 'catalogue'] as const,
+    table: (execution: unknown) => ['adminAnalytics', 'table', execution] as const,
+    graph: (execution: unknown, key: string) => ['adminAnalytics', 'graph', execution, key] as const,
+    exports: (page: number, pageSize: number) => ['adminAnalytics', 'exports', page, pageSize] as const,
+  },
   adminActions: {
     all: ['adminActions'] as const,
     list: (query: unknown) =>

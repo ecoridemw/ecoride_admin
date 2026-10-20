@@ -2130,6 +2130,8 @@ function NormalPromotionsPage() {
                       menuRef={rideTypeMenu.menuRef}
                       isOpen={rideTypeMenu.isOpen}
                       selectedLabel={rideTypeLabel}
+                      helpTitle="Eligible Ride Types"
+                      helpText={'"All Normal" excludes corporate rides. Use "Corporate Only" for corporate-exclusive promos.'}
                       options={rideTypeOptions}
                       onToggle={rideTypeMenu.toggleMenu}
                       onSelect={(value) => {
@@ -2142,12 +2144,6 @@ function NormalPromotionsPage() {
                       wrapperClassName="w-full"
                     />
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    &quot;All Normal&quot; excludes
-                    corporate rides. Use &quot;Corporate
-                    Only&quot; for corporate-exclusive
-                    promos.
-                  </p>
                 </div>
 
                 {/* Eligible Payment Methods */}
@@ -2160,6 +2156,8 @@ function NormalPromotionsPage() {
                       menuRef={paymentMethodMenu.menuRef}
                       isOpen={paymentMethodMenu.isOpen}
                       selectedLabel={paymentMethodLabel}
+                      helpTitle="Eligible Payment Methods"
+                      helpText="Wallet Only requires wallet credit to cover the full discounted fare. Partial wallet payments follow the remaining cash or mobile money method."
                       options={paymentMethodOptions}
                       onToggle={
                         paymentMethodMenu.toggleMenu
@@ -2182,12 +2180,6 @@ function NormalPromotionsPage() {
                       ariaLabel="Eligible Payment Methods"
                     />
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Wallet Only requires wallet credit to
-                    cover the full discounted fare. Partial
-                    wallet payments follow the remaining
-                    cash or mobile money method.
-                  </p>
                 </div>
 
                 {/* Referral Promo - only on create */}

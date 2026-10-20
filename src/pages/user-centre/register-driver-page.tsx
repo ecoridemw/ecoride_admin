@@ -1,3 +1,4 @@
+import { FieldHelpButton } from '../../components/field-help-button';
 import { useVehicleCatalog, vehicleCatalogQueryKey } from '../../hooks/use-vehicle-catalog';
 import { PhoneInputControl } from '@/components/phone-input-control';
 import { AdminSidePanel } from '../../components/admin-side-panel';
@@ -1384,10 +1385,10 @@ export default function RegisterDriverPage() {
                     </svg>
                     <span>Upload Profile Picture</span>
                   </button>
-                  <p className={TIP_CLASS}>
-                    JPEG, PNG or WebP (Max 10MB). Image will
-                    open in the 1:1 facial crop tool.
-                  </p>
+                  <div className="flex items-center gap-2">
+                      <span className={TIP_CLASS}>JPEG, PNG, WebP · max 10MB</span>
+                      <FieldHelpButton title="Profile picture upload" description="JPEG, PNG or WebP (Max 10MB). Image will open in the 1:1 facial crop tool." />
+                    </div>
                 </div>
               </div>
             )}
@@ -1404,6 +1405,8 @@ export default function RegisterDriverPage() {
                 First Name *
               </label>
               <InputControl
+                helpTitle="First Name"
+                helpText="Auto-formatted to Title Case"
                 type="text"
                 required
                 value={formData.firstName}
@@ -1416,15 +1419,14 @@ export default function RegisterDriverPage() {
                 className="input"
                 placeholder="John"
               />
-              <p className={TIP_CLASS}>
-                Auto-formatted to Title Case
-              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">
                 Last Name *
               </label>
               <InputControl
+                helpTitle="Last Name"
+                helpText="Auto-formatted to Title Case"
                 type="text"
                 required
                 value={formData.lastName}
@@ -1437,15 +1439,14 @@ export default function RegisterDriverPage() {
                 className="input"
                 placeholder="Doe"
               />
-              <p className={TIP_CLASS}>
-                Auto-formatted to Title Case
-              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">
                 Email Address *
               </label>
               <InputControl
+                helpTitle="Email Address"
+                helpText="Auto-formatted to lowercase"
                 type="email"
                 required
                 value={formData.email}
@@ -1458,9 +1459,6 @@ export default function RegisterDriverPage() {
                 className="input"
                 placeholder="driver@example.com"
               />
-              <p className={TIP_CLASS}>
-                Auto-formatted to lowercase
-              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">
@@ -1486,6 +1484,8 @@ export default function RegisterDriverPage() {
                 National ID / Passport Number *
               </label>
               <InputControl
+                helpTitle="National ID / Passport Number"
+                helpText="Auto-formatted to UPPERCASE"
                 type="text"
                 required
                 value={formData.nationalId}
@@ -1498,9 +1498,6 @@ export default function RegisterDriverPage() {
                 className="input"
                 placeholder="e.g., AB123456"
               />
-              <p className={TIP_CLASS}>
-                Auto-formatted to UPPERCASE
-              </p>
             </div>
             <div className="">
               <label className="block text-xs font-medium text-foreground mb-1">
@@ -1659,6 +1656,8 @@ export default function RegisterDriverPage() {
                   Driver License Number *
                 </label>
                 <InputControl
+                helpTitle="License Number"
+                helpText="Auto-formatted to UPPERCASE"
                   type="text"
                   required
                   value={formData.licenseNumber}
@@ -1671,9 +1670,6 @@ export default function RegisterDriverPage() {
                   className="input"
                   placeholder="DL1234567890"
                 />
-                <p className={TIP_CLASS}>
-                  Auto-formatted to UPPERCASE
-                </p>
               </div>
               <DateInputField
                 id="licenseExpiry"
@@ -1837,11 +1833,10 @@ export default function RegisterDriverPage() {
                       </svg>
                       <span>Upload License Scan</span>
                     </label>
-                    <p className={TIP_CLASS}>
-                      Accepted formats: JPEG, PNG, WebP,
-                      GIF, PDF (Max 10MB). Image uploads
-                      will launch the 16:10 crop tool.
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <span className={TIP_CLASS}>JPEG, PNG, WebP, GIF, PDF · max 10MB</span>
+                      <FieldHelpButton title="License scan upload" description="Accepted formats: JPEG, PNG, WebP, GIF, PDF (Max 10MB). Image uploads will launch the 16:10 crop tool." />
+                    </div>
                   </div>
                 )}
                 {licenseUploadError && (
@@ -2091,6 +2086,8 @@ export default function RegisterDriverPage() {
                   License Plate *
                 </label>
                 <InputControl
+                helpTitle="License Plate"
+                helpText="Auto-formatted to UPPERCASE"
                   type="text"
                   required={includeVehicle}
                   value={
@@ -2105,9 +2102,6 @@ export default function RegisterDriverPage() {
                   className="input"
                   placeholder="ABC 123 GP"
                 />
-                <p className={TIP_CLASS}>
-                  Auto-formatted to UPPERCASE
-                </p>
               </div>
 
               {/* License Plate Color */}
@@ -2458,12 +2452,10 @@ export default function RegisterDriverPage() {
                             </svg>
                             <span>Upload COF Document</span>
                           </button>
-                          <p className={TIP_CLASS}>
-                            Accepted formats: JPEG, PNG,
-                            WebP, GIF, PDF (Max 10MB). Image
-                            uploads will launch the 1:1
-                            badge crop tool.
-                          </p>
+                          <div className="flex items-center gap-2">
+                      <span className={TIP_CLASS}>JPEG, PNG, WebP, GIF, PDF · max 10MB</span>
+                      <FieldHelpButton title="COF document upload" description="Accepted formats: JPEG, PNG, WebP, GIF, PDF (Max 10MB). Image uploads will launch the 1:1 badge crop tool." />
+                    </div>
                         </div>
                       )}
                       {cofUploadError && (
@@ -2734,12 +2726,10 @@ export default function RegisterDriverPage() {
                               Upload Insurance Badge
                             </span>
                           </button>
-                          <p className={TIP_CLASS}>
-                            Accepted formats: JPEG, PNG,
-                            WebP, GIF, PDF (Max 10MB). Image
-                            uploads will launch the 1:1
-                            badge crop tool.
-                          </p>
+                          <div className="flex items-center gap-2">
+                      <span className={TIP_CLASS}>JPEG, PNG, WebP, GIF, PDF · max 10MB</span>
+                      <FieldHelpButton title="Insurance badge upload" description="Accepted formats: JPEG, PNG, WebP, GIF, PDF (Max 10MB). Image uploads will launch the 1:1 badge crop tool." />
+                    </div>
                         </div>
                       )}
                       {insuranceUploadError && (

@@ -47,7 +47,7 @@ export function DateInputField({
     >
       <span
         className={joinClasses(
-          'mb-1 block text-xs text-foreground',
+          'mb-1 block text-xs text-muted-foreground',
           labelClassName,
         )}
       >

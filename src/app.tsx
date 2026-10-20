@@ -11,6 +11,7 @@ import Layout from './components/layout';
 import LoginPage from './pages/root/login-page';
 import ForgotPasswordPage from './pages/root/forgot-password-page';
 import DashboardPage from './pages/root/dashboard-page';
+import AnalyticsPage from './pages/analytics/analytics-page';
 import CalendarPage from './pages/rides/calendar-page';
 import DriversPage from './pages/user-centre/drivers-page';
 import RidersPage from './pages/user-centre/riders-page';
@@ -238,6 +239,7 @@ function AppRoutes() {
             </OperationsPortalRoute>
           }
         />
+        <Route path="analytics" element={<AdminTierRoute><AnalyticsPage /></AdminTierRoute>} />
         <Route
           path="account"
           element={<AccountSettingsPage />}
