@@ -44,7 +44,7 @@ try {
     await page.evaluate(text => [...document.querySelectorAll('button')].find(button => button.textContent.trim() === text).click(), text);
   };
   const labelInput = async (label, value) => {
-    const input = await page.evaluateHandle(label => [...document.querySelectorAll('label')].find(node => node.textContent.trim().startsWith(label))?.querySelector('input'), label);
+    const input = await page.evaluateHandle(label => [...document.querySelectorAll('label')].find(node => node.textContent.trim().startsWith(label))?.control, label);
     await input.asElement().focus();
     await input.evaluate(node => node.select());
     await page.keyboard.press('Backspace');

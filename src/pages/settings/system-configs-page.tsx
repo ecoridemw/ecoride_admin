@@ -128,6 +128,19 @@ function validateConfigValue(
   dataType: string,
   value: string,
 ): string | null {
+  if (configKey.startsWith('Analytics:')) {
+    if (configKey === 'Analytics:Exports:PersistenceMode') return dataType === 'string' && ['expiring', 'permanent'].includes(value)
+      ? null : 'Choose expiring or permanent using the string data type.';
+    const limits: Record<string, number> = {
+      'Analytics:Exports:RetentionHours': 876000, 'Analytics:Exports:MaxRows': 1000000,
+      'Analytics:Exports:ConcurrentWorkers': 16, 'Analytics:Exports:TimeoutMinutes': 1440,
+      'Analytics:Exports:MaxAttempts': 10, 'Analytics:Queries:TimeoutSeconds': 600,
+      'Analytics:Graphs:MaxPerReport': 48, 'Analytics:Graphs:MaxPoints': 10000,
+    };
+    const maximum = limits[configKey];
+    return maximum && dataType === 'int' && /^[0-9]+$/.test(value) && Number(value) >= 1 && Number(value) <= maximum
+      ? null : `Use the int data type and a whole number from 1 to ${maximum ?? 'the catalogue limit'}.`;
+  }
   if (configKey === 'Payments:MobileMoneyConfirmationTimeoutSeconds') {
     const seconds = Number(value);
     return dataType === 'int' && /^[0-9]+$/.test(value.trim()) && Number.isInteger(seconds) && seconds >= 1 && seconds <= 3600
@@ -251,15 +264,23 @@ function ConfigValueInput({
   dataType,
   value,
   onChange,
+  helpText,
 }: {
+  helpText?: string;
   configKey: string;
   dataType: string;
   value: string;
   onChange: (nextValue: string) => void;
 }) {
+  if (configKey === 'Analytics:Exports:PersistenceMode') return <DataSelector
+        helpText={helpText}
+    ariaLabel="Export persistence" value={value} onChange={onChange}
+    options={[{ value: 'expiring', label: 'Expiring — use retention duration' }, { value: 'permanent', label: 'Permanent — keep indefinitely' }]} />;
   if (configKey === imageUploadSizeKey) {
     return (
       <InputControl
+        helpText={helpText}
+        helpTitle={configKey}
         aria-label="Maximum image upload size"
         type="number"
         step="any"
@@ -274,6 +295,7 @@ function ConfigValueInput({
   if (configKey === 'Sms:MalawiPhoneNumberSmsRouter') {
     return (
       <DataSelector
+        helpText={helpText}
         ariaLabel="Malawi Phone Number SMS Router"
         value={value}
         onChange={onChange}
@@ -290,6 +312,8 @@ function ConfigValueInput({
   if (configKey === 'NotifyPrimaryAdminOperations') {
     return (
       <InputControl
+        helpText={helpText}
+        helpTitle={configKey}
         aria-label="Primary admin operations emails"
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -300,6 +324,7 @@ function ConfigValueInput({
   if (configKey === 'DriverPresence:OnlinePresenceType') {
     return (
       <DataSelector
+        helpText={helpText}
         ariaLabel="Online Presence Type"
         value={value}
         onChange={onChange}
@@ -329,6 +354,7 @@ function ConfigValueInput({
   ) {
     return (
       <DataSelector
+        helpText={helpText}
         ariaLabel="Configuration value"
         value={value}
         onChange={onChange}
@@ -355,6 +381,7 @@ function ConfigValueInput({
   ) {
     return (
       <DataSelector
+        helpText={helpText}
         ariaLabel="Configuration value"
         value={value}
         onChange={onChange}
@@ -393,6 +420,7 @@ function ConfigValueInput({
   if (dataType === 'bool') {
     return (
       <DataSelector
+        helpText={helpText}
         ariaLabel="Configuration value"
         value={value}
         onChange={onChange}
@@ -407,6 +435,8 @@ function ConfigValueInput({
   if (dataType === 'int') {
     return (
       <InputControl
+        helpText={helpText}
+        helpTitle={configKey}
         aria-label="Configuration value"
         type="number"
         step="1"
@@ -443,6 +473,8 @@ function ConfigValueInput({
   if (dataType === 'decimal') {
     return (
       <InputControl
+        helpText={helpText}
+        helpTitle={configKey}
         aria-label="Configuration value"
         type="number"
         step="0.01"
@@ -456,6 +488,8 @@ function ConfigValueInput({
 
   return (
     <InputControl
+        helpText={helpText}
+        helpTitle={configKey}
       aria-label="Configuration value"
       type="text"
       className="input-corporate"
@@ -2090,6 +2124,18 @@ export default function SystemConfigsPage() {
                     Value
                   </label>
                   <ConfigValueInput
+                    helpText={selectedCatalogueEntry &&
+                    (configForm.key.startsWith('Analytics:') || configForm.key ===
+                      'DriverPresence:OnlinePresenceType' ||
+                      configForm.key ===
+                        'Sms:MalawiPhoneNumberSmsRouter' ||
+                      [
+                        'Dispatch:FirstRoundMinutes',
+                        'Dispatch:RetryRoundMinutes',
+                        'Dispatch:PreferredFirstRoundMinutes',
+                        'Dispatch:MaxRedispatches',
+                        'Dispatch:AutomaticRedispatchEnabled',
+                      ].includes(configForm.key)) ? selectedCatalogueEntry.description : undefined}
                     configKey={configForm.key}
                     dataType={configForm.dataType}
                     value={configForm.value}
@@ -2100,22 +2146,7 @@ export default function SystemConfigsPage() {
                       })
                     }
                   />
-                  {selectedCatalogueEntry &&
-                    (configForm.key ===
-                      'DriverPresence:OnlinePresenceType' ||
-                      configForm.key ===
-                        'Sms:MalawiPhoneNumberSmsRouter' ||
-                      [
-                        'Dispatch:FirstRoundMinutes',
-                        'Dispatch:RetryRoundMinutes',
-                        'Dispatch:PreferredFirstRoundMinutes',
-                        'Dispatch:MaxRedispatches',
-                        'Dispatch:AutomaticRedispatchEnabled',
-                      ].includes(configForm.key)) && (
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        {selectedCatalogueEntry.description}
-                      </p>
-                    )}
+
                 </div>
                 <div className="mb-4">
                   <label className="mb-2 block text-xs font-semibold text-foreground">

@@ -1,0 +1,352 @@
+Ecoride Admin v1.0.1.1 Release Notes
+====================================
+
+Release Date: October 20, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.1.1] - 2026-10-20
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.1.0.txt](1.0.1.0.txt), checked alongside
+[1.0.0.54.txt](1.0.0.54.txt).
+Previous documented release: `1.0.1.0`.
+Branch: `main`.
+Full comparison commit: `105ecd8870393e2e1844bb85b7ee696b533b6e3f`
+(tag `1.0.1.0`, also current `HEAD`). The tag establishes the comparison source,
+not publication status. No intervening committed delta is included.
+
+Version mapping is admin `1.0.1.0` → `1.0.1.1`, with companion API
+`1.00.067-beta`. The requested release identity follows the four single-digit
+component policy. Runtime `ADMIN_APP_VERSION` remains `1.0.0.47` and npm metadata
+remains `1.0.0`; this documentation task changes neither.
+
+All application and browser-test changes below were already modified/untracked
+when this notes task began. This task documents and preserves the Analytics Hub
+and earlier message batching work. The previous release's safety-ping panel,
+showcase version targeting and rider message destinations are baseline behavior,
+not newly attributed changes.
+
+- Tracked scope: `9` paths, raw text `+143/-77`.
+- Untracked scope: `9` text paths, `+4316/-0`.
+- Effective scope: `18` paths, raw text `+4459/-77`; no binary files.
+- Release notes exclude themselves. Counts use baseline-relative Git numstat for
+  tracked files and `/dev/null` comparisons for untracked additions, without
+  whitespace normalization.
+
+| Category | Paths | Baseline-relative text lines |
+| --- | ---: | ---: |
+| Application runtime | `16` | `+4161/-77` |
+| Browser regression | `2` | `+298/-0` |
+
+Auditable scope commands, distinct from application validation:
+
+```bash
+git diff 105ecd8870393e2e1844bb85b7ee696b533b6e3f -- . ':(exclude).commits/**'
+git diff 105ecd8870393e2e1844bb85b7ee696b533b6e3f --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Messages: select every matching account and queue batches
+
+- `SendCustomMessageDialog` removes the composer-wide `500`-recipient selection
+  cap while retaining the existing campaign API limit. Select all fetches every
+  matching page sequentially in groups of `500`, respecting audience, search and
+  inactive-account scope. A map keyed by audience/user deduplicates selection and
+  retains selections across driver/rider tabs. Controls are disabled while the
+  complete selection is loading.
+- Selection state tracks the matching scope and keys for the checkbox's checked
+  and indeterminate states. Counts show the complete selected total; delivery
+  preview/review show `ceil(recipients / 500)` batches rather than a truncation
+  warning. `669` recipients become `500 + 169`; `1001` become `500 + 500 + 1`.
+- On first send, `sendPlan` freezes message title/body, channels, recipient order,
+  inactive-account acknowledgement and push destinations. Each batch receives a
+  stable `clientRequestId`. Rider route/URL and driver route fields are included
+  only when that batch contains the corresponding audience.
+- Campaigns queue sequentially through `createAdminMessageCampaign(...)`.
+  Successful batches advance `queuedBatches` and invalidate message queries.
+  A partial failure displays the queued/total count and Retry Remaining Batches
+  resumes at the failed batch without resending completed batches. An uncertain
+  request retains its ID so existing server idempotency can return its campaign.
+  The explicit `failed_to_queue` response confirms no dispatch was queued and
+  receives a fresh ID for the next attempt.
+- The send button reports batch progress. The existing message composer/review
+  panel, channel controls, URL validation, route selectors and inactive-account
+  confirmation remain in place. Queueing a batch is not proof of device/channel
+  delivery.
+- The frozen plan/progress live in the mounted composer. Keep it open to finish
+  remaining batches; closing/reloading loses unsent client work and does not
+  cancel campaigns already queued. This is sequential per-campaign queueing,
+  not one atomic server-side campaign spanning the entire selection.
+
+## Analytics Hub page and shared table columns
+
+- Adds the platform-admin `/analytics` route and Analytics navigation entry.
+  The page defaults to Drivers / This month / one row per entity, with Drivers,
+  Riders, Rides, Promotions and Special rewards from the server catalogue.
+  `AdminTierRoute` gates navigation; the API independently enforces current
+  active platform-admin authorization.
+- The named visual reference is
+  [`rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx).
+  Reused components include `PageHeader`, `MetricsGrid`, `MetricCard`, `DataCard`,
+  `DataCardHeader`, `AdminPeriodSelector`, `TableSurface`, `StandardTable` and
+  `DataPagination`. There are no deliberate deviations from that page shell or
+  existing theme roles; analytics-specific editors/graphs provide the requested
+  behavior.
+- `StandardColumnTable` and `StandardColumnPicker` add opt-in stable keyed
+  columns and individual visibility using the standard table and right panel.
+  At least one column remains visible; visibility/order and server sort identity
+  do not depend on displayed positions. Existing table callers are preserved.
+- `analytics-api.ts` centralizes typed definitions, fields/source compatibility,
+  queries, exports and authenticated blob downloads. React Query keys are scoped
+  under `adminAnalytics`; presentation code does not access object storage.
+  Utilities supply defaults, stable keys, payload-shape guards and Malawi period
+  conversions, preserving invalid custom ranges for field validation.
+
+## Report editor, calculations and reusable shared drafts
+
+- `AnalyticsReportEditor` uses the existing `AdminSidePanel`, tab navigation,
+  shared form fields/selectors/buttons and nested dirty-discard confirmation.
+  Data/columns, filters and calculations configure `entity`, `related` or
+  `summary` grain. Related-source choices narrow available fields rather than
+  offering unrelated measures that would appear as false zeroes.
+- Controls support typed nested `and`/`or` source filters, postaggregation result
+  filters, time buckets, aggregations, record/group arithmetic and per-field
+  denominators. Metadata describes source dates, units and current-state fields.
+  The API remains authoritative for expressions, identity provenance, compatible
+  units and applicable sources.
+- `AnalyticsPage` saves the definition before preview/graph/export requests,
+  reuses the saved revision when unchanged and persists shared definitions using
+  `CreationDraftKind = 'analytics'`. Save as copy creates another draft. Shared
+  drafts contain configuration rather than preview rows; generation never
+  publishes or consumes them.
+- A `409` revision conflict preserves editor input and offers reload/copy
+  recovery. Opening a relative-period definition resolves it on execution.
+  Period/configuration changes clear stale results; global sorting and paging
+  send saved-definition requests rather than sorting the current page locally.
+- `CreationDrafts` adds analytics wording and an optional empty message while
+  preserving existing promotion/reward behavior. SignalR's `analytics` domain
+  invalidates export history and shared draft lists without replacing an active
+  unsaved form.
+
+## Embedded graphs and export history
+
+- `AnalyticsGraphView` uses existing Recharts and theme colors for `line`, `bar`
+  and `area` views. Full-width graphs and half-width pairs are responsive; pairs
+  stack on narrow screens. Editors can override period, groups, numeric measures,
+  formulas and result-filter inheritance for each graph.
+- Graph queries use all matching groups, not the preview page. The server rejects
+  point-limit overflow explicitly. Axes include zero, missing values remain gaps,
+  compatible units share an axis, and every graph provides effective scope,
+  generated time, warnings and an exact-value table alternative.
+- Graph selectors exclude personal names, contact fields, internal IDs and
+  identity-derived values; the server enforces the same restriction. Business
+  campaign titles/public promotion codes remain valid categories. Authorized
+  table/export reporting retains supported identity fields.
+- CSV/XLSX actions export all matching rows in visible-column order with global
+  sort, and graph actions use that graph's definition. An uncertain export request
+  retains its request ID/revision for safe retry. The history tab shows queued,
+  running, ready, failed and expired jobs, row progress, resolved scope, snapshot,
+  warnings and current persistence/expiry. Expired downloads are disabled.
+- `SystemConfigsPage` adds the `expiring` / `permanent` selector and validates all
+  nine Analytics settings with API-matching integer bounds. Both modes store files
+  in private object storage; expiring defaults to `24` hours after completion,
+  while permanent keeps ready files indefinitely. Existing staged configuration
+  review/audit behavior remains intact.
+
+Code Files Touched
+==================
+
+Statuses describe the notes-task entry tree. All counts are raw baseline-relative
+text lines; untracked additions are measured separately from `git diff`.
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`scripts/test-analytics-hub.mjs`](../scripts/test-analytics-hub.mjs) | Untracked | `+173/-0` | Intercepted analytics, draft, graph/export, retry and responsive regression. |
+| [`scripts/test-message-batching.mjs`](../scripts/test-message-batching.mjs) | Untracked | `+125/-0` | Intercepted bulk selection, batch failures/retry, mixed audience and mobile scenarios. |
+| [`src/analytics-api.ts`](../src/analytics-api.ts) | Untracked | `+264/-0` | Typed analytics contracts, API operations, safe errors and authorized download. |
+| [`src/app.tsx`](../src/app.tsx) | Modified | `+2/-0` | Platform-admin analytics route. |
+| [`src/components/analytics-controls.tsx`](../src/components/analytics-controls.tsx) | Untracked | `+931/-0` | Shared-control field/group/filter/formula/normalization editors. |
+| [`src/components/analytics-graph.tsx`](../src/components/analytics-graph.tsx) | Untracked | `+345/-0` | Complete-result chart rendering, scope, table alternative and export actions. |
+| [`src/components/analytics-report-editor.tsx`](../src/components/analytics-report-editor.tsx) | Untracked | `+821/-0` | Right-panel report/graph editing with validation and dirty-close handling. |
+| [`src/components/creation-drafts.tsx`](../src/components/creation-drafts.tsx) | Modified | `+5/-4` | Shared analytics labels and optional empty state. |
+| [`src/components/index.ts`](../src/components/index.ts) | Modified | `+2/-0` | Export keyed standard table/picker helpers. |
+| [`src/components/layout.tsx`](../src/components/layout.tsx) | Modified | `+6/-0` | Tier-gated Analytics navigation using the existing icon/link shell. |
+| [`src/components/send-custom-message-dialog.tsx`](../src/components/send-custom-message-dialog.tsx) | Modified | `+99/-71` | Select all matching accounts, frozen batches, stable IDs and partial-progress retry. |
+| [`src/components/standard-column-table.tsx`](../src/components/standard-column-table.tsx) | Untracked | `+190/-0` | Opt-in keyed column table and right-panel visibility picker. |
+| [`src/context/signal-r-context.tsx`](../src/context/signal-r-context.tsx) | Modified | `+4/-0` | Analytics draft/export invalidation domain. |
+| [`src/creation-drafts-api.ts`](../src/creation-drafts-api.ts) | Modified | `+1/-1` | Add analytics shared-draft kind. |
+| [`src/pages/analytics/analytics-page.tsx`](../src/pages/analytics/analytics-page.tsx) | Untracked | `+1157/-0` | Report state, saved execution, standard preview, graphs, drafts and export history. |
+| [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) | Modified | `+17/-1` | Analytics mode selector, bounds and policy descriptions in the staged config flow. |
+| [`src/utils/admin-query.ts`](../src/utils/admin-query.ts) | Modified | `+7/-0` | Analytics catalogue/table/graph/export query keys. |
+| [`src/utils/analytics.ts`](../src/utils/analytics.ts) | Untracked | `+310/-0` | Definition defaults/guards, field compatibility, scope, formatting and stable keys. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Analytics requires API/worker `1.00.067-beta` and ordered SQL migration `219`
+  before this admin is deployed. The backend extends analytics draft storage,
+  provides the new endpoints and owns permission checks, query limits, durable
+  jobs, retention and deletion. Do not expose the route against an older API.
+- Configure a dedicated private bucket with
+  `Analytics__Storage__BucketName` on API and worker using existing S3/R2
+  credentials. No credentials or direct bucket URL enter the browser. Keep
+  provider lifecycle rules compatible with permanent retention. Hangfire and
+  enabled background processing must generate/recover/clean files.
+- System Config mode/duration changes apply to existing non-expired files.
+  Returning to expiring mode or shortening the duration may immediately expire
+  old files; exports already expired cannot be revived. The duration is retained
+  while permanent mode is selected. Full configuration bounds and transition
+  semantics are documented in the companion
+  [AnalyticsHub.md](../../ecoride/docs/features/AnalyticsHub.md).
+- Message batching preserves the existing `500`-recipient campaign API and its
+  idempotency, inactive-recipient acknowledgement and delivery mechanisms. No new
+  backend batching route, database migration, dependency or mobile change is
+  needed for that composer change. Several campaigns appear in history for one
+  large send; the composer must remain open to queue any remaining batches.
+- The companion API also excludes empty payout batches from All Transactions.
+  No finance-page code is changed in this admin candidate for that correction.
+- No package/version bump, production configuration write, real message send,
+  object upload, migration application or deployment was performed by this notes
+  task. Prior-release runtime metadata and authorization semantics are preserved.
+
+Validation Performed
+====================
+
+- **Earlier Analytics Hub TypeScript check passed:** scoped compilation of the
+  `15` changed analytics/admin entry files plus `src/vite-env.d.ts` using the
+  TypeScript API. This is not a repository-wide `tsc`/production build result.
+- **Earlier Analytics Hub browser check passed:**
+  `node scripts/test-analytics-hub.mjs`, with every API request intercepted.
+  Coverage includes all five datasets, source-specific field choices, save-before-
+  execution, columns, global sorting/paging, full/paired graphs, identity
+  exclusions, graph data tables, stable export retry IDs, permanent/expired
+  controls, conflict input preservation, save-copy, query retry, nested dirty
+  discard and desktop/tablet/`390px` layouts. Log:
+  `/tmp/ecoride-analytics-browser-final.log`.
+- **Earlier presentation checks passed:** desktop/narrow-screen screenshots
+  reviewed against the named Rides Activity implementation and shared panel
+  behavior; a scoped UI detector reported no findings. Only new feature UI files
+  were formatted. No shared theme redesign or global CSS rewrite was made.
+- **Message regression fixture inspected, not rerun for notes:**
+  `scripts/test-message-batching.mjs` covers `669` riders with a second-batch
+  failure and retained retry ID, `1001` drivers, mixed audiences/destinations and
+  desktop/mobile layouts. Its sends are intercepted; this notes task does not
+  claim a fresh browser result or live delivery test.
+- **Companion API evidence:** `128` focused backend tests passed; the final
+  query-only rerun passed `28` overlapping tests. A temporary PGlite harness
+  checked `38` generated SQL cases and migration repeatability. Docker-dependent
+  Npgsql/PostGIS and retention-lock integration tests remain unexecuted locally;
+  real object storage was not exercised. These are backend evidence, not browser
+  production readiness guarantees.
+- **Performed for this documentation task:** baseline/diff inspection, numeric
+  inventory verification, relative links, Markdown parsing/table/fence checks,
+  scoped note whitespace and preservation of pre-existing source/test files.
+  A full rendered document preview was not produced.
+- **Not rerun:** application tests, TypeScript, browser fixtures, dependency
+  install or complete production build; only release notes changed in this task.
+  ESLint is prohibited. No live campaign, export, phone/map navigation or external
+  provider request was made. Earlier release `1.0.1.0` validation does not certify
+  this candidate's full working tree.
+- No commits, tags, pushes or publication were performed.
+
+Same-version Addendum — October 20, 2026 — Showcase header and storage deployment
+================================================================================
+
+This addendum updates candidate `1.0.1.1` while retaining the original dated
+content. The current scope and shared-private-bucket guidance below supersede
+those portions of the earlier note; prior validation remains historical evidence.
+
+## Diff Baseline
+
+Branch remains `main`; comparison commit and current `HEAD` remain
+`105ecd8870393e2e1844bb85b7ee696b533b6e3f` (peeled commit of annotated tag
+`1.0.1.0`). Previous documented release remains `1.0.1.0`. Formatting follows
+[1.0.1.0.txt](1.0.1.0.txt), checked against [1.0.0.54.txt](1.0.0.54.txt).
+The requested version remains `1.0.1.1`; `ADMIN_APP_VERSION` remains `1.0.0.47`
+and npm metadata remains `1.0.0`.
+
+One additional modified runtime file was present when this notes update began:
+`src/pages/services/marketing-showcases-page.tsx`. It is existing workspace work,
+not an implementation introduced by this documentation task. Fingerprint checks
+against the original notes snapshot show the other candidate files unchanged.
+Counts below are raw, cumulative baseline-relative text counts, with untracked
+additions counted separately and release notes excluded; there are no binaries.
+
+- Tracked scope: `10` paths, raw text `+174/-80`.
+- Untracked scope: `9` paths, raw text `+4316/-0`.
+- Effective scope: `19` paths, raw text `+4490/-80`.
+
+| Category | Paths | Baseline-relative text lines |
+| --- | ---: | ---: |
+| Application runtime | `17` | `+4192/-80` |
+| Browser regression | `2` | `+298/-0` |
+
+The original auditable Git commands still apply. The existing `18` file rows
+remain valid; the additional row below completes the current inventory.
+
+## Detailed Technical Changes
+
+- `MarketingShowcasesPage` replaces the active custom editor heading with the
+  existing `PageHeader`, choosing “New Marketing Showcase” or “Edit Marketing
+  Showcase” from `editing`. Its subtitle contains the explanatory copy and the
+  draft-status badge for new records in a `flex-col` layout. The right action retains the close icon
+  and `closeModal` handler.
+- The outer wrapper's surface, border, flex and minimum-height class list is
+  replaced by `border-b`; the previous header remains in a JSX
+  comment. The existing `AdminSidePanel` and form remain in place. This note
+  records the exact working-tree change without asserting visual equivalence,
+  responsive behavior or a fresh UI validation result.
+- Companion API `1.00.067-beta` now defaults finance documents and analytics to
+  the same private `ecoride-finance-documents` bucket under `ride-documents/`
+  and `analytics/`. This supersedes the earlier requirement for a separate
+  analytics bucket. The browser continues using authenticated API downloads;
+  no storage credentials or bucket configuration enter the admin bundle.
+
+## Code Files Touched
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/pages/services/marketing-showcases-page.tsx`](../src/pages/services/marketing-showcases-page.tsx) | Modified | `+31/-3` | Reuse `PageHeader` for showcase editing, retain draft/close controls and simplify wrapper classes. |
+
+## Compatibility and Deployment Notes
+
+- Configure both backend `RideDocuments__BucketName` and
+  `Analytics__Storage__BucketName` as `ecoride-finance-documents`, using the
+  account-level S3 endpoint and a server-side token permitted to access that
+  private bucket as well as existing profile/marketing buckets. Replace stale
+  deployment overrides; no admin environment change is needed.
+- Keep public access disabled and provider lifecycle expiry compatible with
+  System Config permanent retention. Runtime `expiring` / `permanent` choices,
+  the default `24`-hour duration and authorized API download behavior remain
+  unchanged. See the updated companion
+  [AnalyticsHub.md](../../ecoride/docs/features/AnalyticsHub.md).
+- Migration `219` and matching API/worker deployment remain prerequisites.
+  The showcase header adjustment adds no backend contract or migration.
+
+## Validation Performed
+
+- **Performed for this notes update:** inspected the showcase header diff,
+  verified cumulative scope/counts and source fingerprints, checked relative
+  links, Markdown structure, scoped whitespace and original-content preservation.
+  A concurrent workspace edit changed the showcase wrapper to `border-b` and
+  subtitle layout to `flex-col` during verification; the latest diff was reread
+  and documented, with no source edits by this task. Counts were unchanged.
+  No full rendered document preview was produced.
+- **Showcase header not revalidated:** no TypeScript, browser fixture, screenshot
+  comparison or responsive/focus test was run for this existing edit. Earlier
+  Analytics Hub UI results do not establish this header change's readiness.
+- **Companion storage evidence:** focused backend configuration checks passed
+  during the preceding storage task. Live R2 access remains unverified because
+  credentials were unavailable locally; no real export or provider operation
+  was exercised.
+- **Not rerun:** analytics/message browser fixtures, application tests, dependency
+  installation or complete builds. Only release notes changed in this task;
+  no version bump, commit, tag, publication or deployment was performed.

@@ -23,6 +23,7 @@ export function DataSelector({
   isOpen,
   onOpenChange,
   outsideRef,
+  helpText,
 }: {
   label?: string;
   value: string;
@@ -35,6 +36,7 @@ export function DataSelector({
   isOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   outsideRef?: RefObject<HTMLElement>;
+  helpText?: string;
 }) {
   const dropdown = useDropdownMenu(false, {
     isOpen,
@@ -78,6 +80,8 @@ export function DataSelector({
         }}
         disabled={disabled}
         ariaLabel={ariaLabel ?? label}
+        helpText={helpText}
+        helpTitle={label ?? ariaLabel}
         wrapperClassName="w-full"
       />
     </div>

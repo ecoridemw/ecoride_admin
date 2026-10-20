@@ -73,12 +73,14 @@ import {
   EcorideCloseIcon,
   EcorideSearchIcon,
 } from '@/icons-barrel';
-import { CARDED_NUMBERS } from '@/components/shared-classes-2';
+import { CARDED_NUMBERS, SUBTITLE_STYLE_3 } from '@/components/shared-classes-2';
 
-const inputClass =
+const INTERNAL_INPUT_CLASS =
   'w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50 transition-colors';
-const labelClass =
+const INTERNAL_LABEL_CLASS =
   'block space-y-1 text-xs font-medium text-muted-foreground';
+const INTERNAL_CARD_CLASS =
+  'space-y-2 border-b border-border px-5 -mx-5 pb-4';
 
 const defaults: SaveMarketingShowcaseRequest = {
   heroText: '{sessionGreeting}',
@@ -863,10 +865,10 @@ export default function MarketingShowcasesPage() {
     key: keyof SaveMarketingShowcaseRequest,
     inputOptions: InputHTMLAttributes<HTMLInputElement> = {},
   ) => (
-    <label className={labelClass}>
+    <label className={INTERNAL_LABEL_CLASS}>
       <span>{label}</span>
       <InputControl
-        className={inputClass}
+        className={INTERNAL_INPUT_CLASS}
         {...inputOptions}
         value={
           (form[key] as string | number | undefined) ?? ''
@@ -1686,9 +1688,39 @@ export default function MarketingShowcasesPage() {
           onClose={closeModal}
           size="xl"
         >
-          <div className="bg-card text-card-foreground border border-border w-full overflow-hidden flex flex-col my-auto min-h-full">
+          <div className="w-full overflow-hidden flex flex-col my-auto min-h-full">
             {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-muted/20">
+            <div className="px-5 -mx-5 pb-3 border-b border-border">
+              <PageHeader
+                title={editing === 'new'
+                        ? 'New Marketing Showcase'
+                        : 'Edit Marketing Showcase'}
+                subtitle={
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs text-muted-foreground">
+                      Configure copy, targeting rules, colors,
+                      and media for rider app home carousel.
+                    </p>
+                    {editing === 'new' && draftStatus && (
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                        {draftStatus}
+                      </span>
+                    )}
+                  </div>
+                }
+                right={
+                  <button
+                    type="button"
+                    className="btn-secondary-round transition"
+                    onClick={closeModal}
+                  >
+                    <EcorideCloseIcon sx={{ fontSize: 20 }} />
+                  </button>
+                }
+              />
+            </div>
+
+            {/* <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-muted/20">
               <div>
                 <div className="flex items-center gap-2">
                   <h2
@@ -1717,11 +1749,11 @@ export default function MarketingShowcasesPage() {
               >
                 <EcorideCloseIcon sx={{ fontSize: 20 }} />
               </button>
-            </div>
+            </div> */}
 
             {/* Modal Body */}
             <form
-              className="flex-1 overflow-y-auto p-6"
+              className="flex-1 overflow-y-auto"
               onSubmit={(event: FormEvent) => {
                 event.preventDefault();
                 if (form.isActive && !canPublish) {
@@ -1733,12 +1765,12 @@ export default function MarketingShowcasesPage() {
                 save.mutate();
               }}
             >
-              <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+              <div className="grid gap-0 lg:grid-cols-[1fr_380px]">
                 {/* Form Controls Column */}
-                <div className="space-y-5">
+                <div className="space-y-4 p-5">
                   {/* Section 1: Copy & Text */}
-                  <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                  <div className={INTERNAL_CARD_CLASS}>
+                    <h3 className={SUBTITLE_STYLE_3}>
                       1. Copy & Messaging
                     </h3>
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -1760,10 +1792,10 @@ export default function MarketingShowcasesPage() {
                       )}
                     </div>
 
-                    <label className={labelClass}>
+                    <label className={INTERNAL_LABEL_CLASS}>
                       <span>Hero Copy (Max 120) *</span>
                       <TextAreaControl
-                        className={inputClass}
+                        className={INTERNAL_INPUT_CLASS}
                         maxLength={120}
                         required
                         rows={2}
@@ -1778,12 +1810,12 @@ export default function MarketingShowcasesPage() {
                       />
                     </label>
 
-                    <label className={labelClass}>
+                    <label className={INTERNAL_LABEL_CLASS}>
                       <span>
                         Supporting Copy (Max 240) *
                       </span>
                       <TextAreaControl
-                        className={inputClass}
+                        className={INTERNAL_INPUT_CLASS}
                         maxLength={240}
                         required
                         rows={2}
@@ -1801,12 +1833,12 @@ export default function MarketingShowcasesPage() {
                   </div>
 
                   {/* Section 2: Colors & Styling Tokens */}
-                  <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                  <div className={INTERNAL_CARD_CLASS}>
+                    <h3 className={SUBTITLE_STYLE_3}>
                       2. Design Tokens & Colors
                     </h3>
                     <div className="grid gap-3 sm:grid-cols-3">
-                      <label className={labelClass}>
+                      <label className={INTERNAL_LABEL_CLASS}>
                         <span>Start Color / Token *</span>
                         <SelectorMenu
                           menuRef={startColorMenu.menuRef}
@@ -1850,7 +1882,7 @@ export default function MarketingShowcasesPage() {
                         />
                       </label>
 
-                      <label className={labelClass}>
+                      <label className={INTERNAL_LABEL_CLASS}>
                         <span>End Color / Token</span>
                         <SelectorMenu
                           menuRef={endColorMenu.menuRef}
@@ -1903,7 +1935,7 @@ export default function MarketingShowcasesPage() {
                         />
                       </label>
 
-                      <label className={labelClass}>
+                      <label className={INTERNAL_LABEL_CLASS}>
                         <span>Text Color / Token *</span>
                         <SelectorMenu
                           menuRef={textColorMenu.menuRef}
@@ -1949,12 +1981,12 @@ export default function MarketingShowcasesPage() {
                   </div>
 
                   {/* Section 3: Sponsor & Audience */}
-                  <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                  <div className={INTERNAL_CARD_CLASS}>
+                    <h3 className={SUBTITLE_STYLE_3}>
                       3. Sponsor & Audience Targeting
                     </h3>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <label className={labelClass}>
+                      <label className={INTERNAL_LABEL_CLASS}>
                         <span>Sponsor Company</span>
                         <SelectorMenu
                           menuRef={
@@ -1993,7 +2025,7 @@ export default function MarketingShowcasesPage() {
                         />
                       </label>
 
-                      <label className={labelClass}>
+                      <label className={INTERNAL_LABEL_CLASS}>
                         <span>Audience Mode</span>
                         <SelectorMenu
                           menuRef={audienceModeMenu.menuRef}
@@ -2076,8 +2108,8 @@ export default function MarketingShowcasesPage() {
                   </div>
 
                   {/* Section 4: Location & Rating Rules */}
-                  <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                  <div className={INTERNAL_CARD_CLASS}>
+                    <h3 className={SUBTITLE_STYLE_3}>
                       4. Geofencing & Qualification Rules
                     </h3>
                     <div className="grid gap-3 sm:grid-cols-3">
@@ -2151,17 +2183,19 @@ export default function MarketingShowcasesPage() {
                           min: 0,
                         },
                       )}
-                      <div className="sm:col-span-2">
-                        {field('Max App Version', 'maxAppVersion', {
-                          placeholder: 'e.g. 1.0.48.90',
-                          maxLength: 64,
-                          pattern: '[vV]?[0-9]+([.][0-9]+){1,3}([+][0-9]+)?',
-                          'aria-describedby': 'showcase-max-version-help',
-                        })}
-                        <p id="showcase-max-version-help" className="mt-1 text-[11px] text-muted-foreground">
-                          Includes this version and older versions. Blank includes all versions.
-                          Uses the latest known mobile Rider app version; unknown versions are excluded when set.
-                        </p>
+                      <div className={INTERNAL_LABEL_CLASS}>
+                        <label htmlFor="showcase-max-version">Max App Version</label>
+                        <InputControl
+                          id="showcase-max-version"
+                          className={INTERNAL_INPUT_CLASS}
+                          placeholder="e.g. 1.0.48.90"
+                          maxLength={64}
+                          pattern="[vV]?[0-9]+([.][0-9]+){1,3}([+][0-9]+)?"
+                          value={form.maxAppVersion ?? ''}
+                          onChange={(event) => setForm({ ...form, maxAppVersion: event.target.value })}
+                          helpTitle="Max App Version"
+                          helpText="Includes this version and older versions. Blank includes all versions. Uses the latest known mobile Rider app version; unknown versions are excluded when set."
+                        />
                       </div>
                       {field(
                         'Display Order',
@@ -2174,14 +2208,14 @@ export default function MarketingShowcasesPage() {
                   </div>
 
                   {/* Section 5: Schedule & Navigation Action */}
-                  <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                  <div className={INTERNAL_CARD_CLASS}>
+                    <h3 className={SUBTITLE_STYLE_3}>
                       5. Schedule & Tap Action
                     </h3>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <DateInputField
                         label="Starts At"
-                        inputClassName={inputClass}
+                        inputClassName={INTERNAL_INPUT_CLASS}
                         type="datetime-local"
                         value={
                           form.startsAt?.slice(0, 16) ?? ''
@@ -2199,7 +2233,7 @@ export default function MarketingShowcasesPage() {
                       />
                       <DateInputField
                         label="Ends At"
-                        inputClassName={inputClass}
+                        inputClassName={INTERNAL_INPUT_CLASS}
                         type="datetime-local"
                         value={
                           form.endsAt?.slice(0, 16) ?? ''
@@ -2218,7 +2252,7 @@ export default function MarketingShowcasesPage() {
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <label className={labelClass}>
+                      <label className={INTERNAL_LABEL_CLASS}>
                         <span>Action Type</span>
                         <SelectorMenu
                           menuRef={actionTypeMenu.menuRef}
@@ -2272,7 +2306,7 @@ export default function MarketingShowcasesPage() {
                       </label>
                       {form.action?.type ===
                       'internalRoute' ? (
-                        <label className={labelClass}>
+                        <label className={INTERNAL_LABEL_CLASS}>
                           <span>Rider Route</span>
                           <SelectorMenu
                             menuRef={riderRouteMenu.menuRef}
@@ -2331,10 +2365,10 @@ export default function MarketingShowcasesPage() {
                         </label>
                       ) : form.action?.type ===
                         'externalUrl' ? (
-                        <label className={labelClass}>
+                        <label className={INTERNAL_LABEL_CLASS}>
                           <span>External HTTPS URL</span>
                           <InputControl
-                            className={inputClass}
+                            className={INTERNAL_INPUT_CLASS}
                             type="url"
                             pattern="https://.*"
                             placeholder="https://..."
@@ -2356,15 +2390,15 @@ export default function MarketingShowcasesPage() {
                   </div>
 
                   {/* Section 6: Image Upload & Status */}
-                  <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                  <div className="space-y-2">
+                    <h3 className={SUBTITLE_STYLE_3}>
                       6. Media Upload & Status
                     </h3>
-                    <label className={labelClass}>
+                    <label className={INTERNAL_LABEL_CLASS}>
                       <span>Marketing Image</span>
                       <InputControl
                         ref={imageInputRef}
-                        className={inputClass}
+                        className={INTERNAL_INPUT_CLASS}
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
                         onChange={(event) => {
@@ -2514,7 +2548,7 @@ export default function MarketingShowcasesPage() {
 
                 {/* Widget Live Preview Column */}
                 <aside className="lg:sticky lg:top-0 lg:self-start space-y-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                  <h3 className={SUBTITLE_STYLE_3}>
                     Rider App Widget Preview
                   </h3>
 

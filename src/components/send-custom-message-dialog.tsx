@@ -1,5 +1,6 @@
 import { AdminSidePanel } from './admin-side-panel';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
+import { FieldHelpButton } from './field-help-button';
 import {
   useEffect,
   useMemo,
@@ -39,6 +40,7 @@ import {
 
 type Audience = 'driver' | 'rider';
 type Channel = 'push' | 'sms' | 'email';
+const CAMPAIGN_BATCH_SIZE = 500;
 
 const CHANNELS: Array<{ value: Channel; label: string }> = [
   { value: 'push', label: 'Push notification' },
@@ -196,7 +198,10 @@ export function SendCustomMessageDialog({
   const [acknowledgeInactive, setAcknowledgeInactive] =
     useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [clientRequestId] = useState(createRequestId);
+  const sendPlan = useRef<CreateAdminMessageCampaignRequest[] | null>(null);
+  const queuedBatches = useRef(0);
+  const [sendProgress, setSendProgress] = useState<{ queued: number; total: number } | null>(null);
+  const [allMatching, setAllMatching] = useState<{ scope: string; keys: string[] } | null>(null);
   const [isLoadingAll, setIsLoadingAll] = useState(false);
   const selectAllRef = useRef<HTMLInputElement>(null);
 
@@ -222,13 +227,12 @@ export function SendCustomMessageDialog({
     1,
     Math.ceil(totalRecipients / 50),
   );
-  const maxSelectable = Math.min(500, totalRecipients);
+  const selectionScope = JSON.stringify([audience, search.trim(), includeInactive]);
   const isAllSelected =
-    maxSelectable > 0 &&
-    selected.size >= maxSelectable &&
-    recipients.every((recipient) =>
-      selected.has(recipientKey(recipient)),
-    );
+    totalRecipients > 0 &&
+    (allMatching?.scope === selectionScope && allMatching.keys.length === totalRecipients
+      ? allMatching.keys.every((key) => selected.has(key))
+      : totalRecipients === recipients.length && recipients.every((recipient) => selected.has(recipientKey(recipient))));
   const isIndeterminate =
     selected.size > 0 && !isAllSelected;
 
@@ -301,24 +305,57 @@ export function SendCustomMessageDialog({
   );
 
   const sendMutation = useMutation({
-    mutationFn: () => {
-      const request: CreateAdminMessageCampaignRequest = {
-        clientRequestId,
-        title: title.trim(),
-        body: body.trim(),
-        channels: selectedChannels,
-        recipients: selectedRecipients.map((recipient) => ({
-          userId: recipient.userId,
-          audience: recipient.audience,
-        })),
-        acknowledgeInactiveRecipients: acknowledgeInactive,
-        riderContextRoute:
-          effectiveRoute('rider') || undefined,
-        riderExternalUrl: effectiveRiderUrl,
-        driverContextRoute:
-          effectiveRoute('driver') || undefined,
+    mutationFn: async () => {
+      if (!sendPlan.current) {
+        const request = {
+          title: title.trim(),
+          body: body.trim(),
+          channels: selectedChannels,
+          recipients: selectedRecipients.map((recipient) => ({
+            userId: recipient.userId,
+            audience: recipient.audience,
+          })),
+          acknowledgeInactiveRecipients: acknowledgeInactive,
+          riderContextRoute:
+            effectiveRoute('rider') || undefined,
+          riderExternalUrl: effectiveRiderUrl,
+          driverContextRoute:
+            effectiveRoute('driver') || undefined,
+        };
+        sendPlan.current = Array.from(
+          { length: Math.ceil(request.recipients.length / CAMPAIGN_BATCH_SIZE) },
+          (_, index) => {
+            const recipients = request.recipients.slice(index * CAMPAIGN_BATCH_SIZE, (index + 1) * CAMPAIGN_BATCH_SIZE);
+            return {
+              ...request,
+              clientRequestId: createRequestId(),
+              recipients,
+              riderContextRoute: recipients.some((recipient) => recipient.audience === 'rider') ? request.riderContextRoute : undefined,
+              riderExternalUrl: recipients.some((recipient) => recipient.audience === 'rider') ? request.riderExternalUrl : undefined,
+              driverContextRoute: recipients.some((recipient) => recipient.audience === 'driver') ? request.driverContextRoute : undefined,
+            };
+          },
+        );
+      }
+      const batches = sendPlan.current;
+      setErrorMessage('');
+      setSendProgress({ queued: queuedBatches.current, total: batches.length });
+      while (queuedBatches.current < batches.length) {
+        const batch = batches[queuedBatches.current];
+        const campaign = await createAdminMessageCampaign(batch);
+        if (campaign.status === 'failed_to_queue') {
+          // This explicit state confirms that no dispatch was queued for this request.
+          batch.clientRequestId = createRequestId();
+          throw new Error('Message delivery is temporarily unavailable.');
+        }
+        queuedBatches.current++;
+        setSendProgress({ queued: queuedBatches.current, total: batches.length });
+        queryClient.invalidateQueries({ queryKey: adminQueryKeys.messages.all });
+      }
+      return {
+        recipientCount: batches.reduce((total, batch) => total + batch.recipients.length, 0),
+        channels: batches[0].channels,
       };
-      return createAdminMessageCampaign(request);
     },
     onSuccess: (campaign) => {
       queryClient.invalidateQueries({
@@ -331,7 +368,7 @@ export function SendCustomMessageDialog({
     },
     onError: (error: Error) =>
       setErrorMessage(
-        error.message || 'Unable to queue this message.',
+        `${queuedBatches.current} of ${sendPlan.current?.length ?? 0} batches queued. ${error.message || 'Unable to queue this message.'} Retry to continue without resending queued batches.`,
       ),
   });
 
@@ -343,12 +380,6 @@ export function SendCustomMessageDialog({
       const next = new Map(current);
       const key = recipientKey(recipient);
       if (checked) {
-        if (next.size >= 500 && !next.has(key)) {
-          setErrorMessage(
-            'A message campaign can include up to 500 recipients.',
-          );
-          return current;
-        }
         next.set(key, recipient);
       } else {
         next.delete(key);
@@ -359,7 +390,12 @@ export function SendCustomMessageDialog({
 
   const handleToggleSelectAll = async () => {
     if (isAllSelected) {
-      setSelected(new Map());
+      const keys = allMatching?.scope === selectionScope ? allMatching.keys : recipients.map(recipientKey);
+      setSelected((current) => {
+        const next = new Map(current);
+        keys.forEach((key) => next.delete(key));
+        return next;
+      });
       return;
     }
 
@@ -369,52 +405,36 @@ export function SendCustomMessageDialog({
       setSelected((current) => {
         const next = new Map(current);
         for (const recipient of recipients) {
-          if (next.size >= 500) break;
           next.set(recipientKey(recipient), recipient);
         }
         return next;
       });
+      setAllMatching({ scope: selectionScope, keys: recipients.map(recipientKey) });
       return;
     }
 
     setIsLoadingAll(true);
     try {
-      const targetCount = Math.min(500, totalRecipients);
-      const fetchPageSize = 100;
+      const fetchPageSize = 500;
       const pagesCount = Math.ceil(
-        targetCount / fetchPageSize,
+        totalRecipients / fetchPageSize,
       );
-      const pageNumbers = Array.from(
-        { length: pagesCount },
-        (_, i) => i + 1,
-      );
-
-      const responses = await Promise.all(
-        pageNumbers.map((p) =>
-          getAdminMessageRecipients({
-            audience,
-            search: search.trim() || undefined,
-            includeInactive,
-            page: p,
-            pageSize: fetchPageSize,
-          }),
-        ),
-      );
-
       const next = new Map(selected);
-      for (const res of responses) {
-        for (const recipient of res.items) {
-          if (next.size >= 500) break;
+      const matchingKeys: string[] = [];
+      for (let p = 1; p <= pagesCount; p++) {
+        const response = await getAdminMessageRecipients({
+          audience,
+          search: search.trim() || undefined,
+          includeInactive,
+          page: p,
+          pageSize: fetchPageSize,
+        });
+        for (const recipient of response.items) {
           next.set(recipientKey(recipient), recipient);
+          matchingKeys.push(recipientKey(recipient));
         }
       }
-
-      if (totalRecipients > 500) {
-        setErrorMessage(
-          'A message campaign can include up to 500 recipients. The first 500 matching accounts have been selected.',
-        );
-      }
-
+      setAllMatching({ scope: selectionScope, keys: matchingKeys });
       setSelected(next);
     } catch (err: unknown) {
       const message =
@@ -428,6 +448,7 @@ export function SendCustomMessageDialog({
   };
 
   const canReview =
+    !isLoadingAll &&
     selectedRecipients.length > 0 &&
     selectedChannels.length > 0 &&
     title.trim() &&
@@ -478,7 +499,7 @@ export function SendCustomMessageDialog({
 
         {!confirming ? (
           <>
-            <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
+            <fieldset disabled={isLoadingAll} className="grid min-w-0 gap-5 lg:grid-cols-[1.15fr_0.85fr]">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <ClickableSelectorTab<Audience>
@@ -494,7 +515,7 @@ export function SendCustomMessageDialog({
                     }}
                   />
                   <span className="text-xs font-semibold text-foreground">
-                    {selected.size}/500 selected
+                    {selected.size} selected
                   </span>
                 </div>
 
@@ -528,7 +549,7 @@ export function SendCustomMessageDialog({
                       <span>
                         {isLoadingAll
                           ? 'Selecting all...'
-                          : `Select all${totalRecipients > 0 ? ` (${totalRecipients > 500 ? '500 of ' + totalRecipients : totalRecipients})` : ''}`}
+                          : `Select all${totalRecipients > 0 ? ` (${totalRecipients})` : ''}`}
                       </span>
                     </label>
                     {selected.size > 0 && (
@@ -694,15 +715,12 @@ export function SendCustomMessageDialog({
 
                 {pushSelected ? (
                   <div className="space-y-3">
-                    <div>
+                    <div className="flex items-center gap-2">
                       <p className="text-xs font-medium text-foreground">
                         Push destination
                       </p>
-                      <p className="mt-1 text-[11px] text-muted-foreground">
-                        The page each app opens when the
-                        recipient taps the push notification.
-                        SMS and email are not affected.
-                      </p>
+                      <FieldHelpButton title="Push destination"
+                        description="The page each app opens when the recipient taps the push notification. SMS and email are not affected." />
                     </div>
                     {routesQuery.isError ? (
                       <p className="text-xs text-red-600">
@@ -819,6 +837,9 @@ export function SendCustomMessageDialog({
                       selectedChannels.length}{' '}
                     delivery attempts
                   </p>
+                  <p className="text-muted-foreground">
+                    {Math.ceil(selectedRecipients.length / CAMPAIGN_BATCH_SIZE)} batches of up to {CAMPAIGN_BATCH_SIZE} recipients
+                  </p>
                   {selectedChannels.map((channel) =>
                     unavailableCounts[channel] > 0 ? (
                       <p
@@ -838,10 +859,15 @@ export function SendCustomMessageDialog({
                   )}
                 </div>
               </div>
-            </div>
+            </fieldset>
           </>
         ) : (
           <div className="space-y-4">
+            <p className="text-xs text-muted-foreground" role="status">
+              {sendProgress
+                ? `${sendProgress.queued} of ${sendProgress.total} batches queued. Keep this panel open to finish queuing.`
+                : `${selectedRecipients.length} recipients will be queued in ${Math.ceil(selectedRecipients.length / CAMPAIGN_BATCH_SIZE)} batches of up to ${CAMPAIGN_BATCH_SIZE}.`}
+            </p>
             <MetricsGrid>
               <MetricCard
                 label="Recipients"
@@ -958,8 +984,8 @@ export function SendCustomMessageDialog({
               onClick={() => sendMutation.mutate()}
             >
               {sendMutation.isPending
-                ? 'Queuing Message...'
-                : 'Send Message Now'}
+                ? `Queuing batch ${Math.min((sendProgress?.queued ?? 0) + 1, sendProgress?.total ?? 1)} of ${sendProgress?.total ?? 1}...`
+                : sendProgress ? 'Retry Remaining Batches' : 'Send Message Now'}
             </button>
           ) : (
             <button
@@ -979,10 +1005,10 @@ export function SendCustomMessageDialog({
             className="btn-outline"
             disabled={sendMutation.isPending}
             onClick={() =>
-              confirming ? setConfirming(false) : onClose()
+              confirming && !sendProgress ? setConfirming(false) : onClose()
             }
           >
-            {confirming ? 'Back' : 'Cancel'}
+            {sendProgress ? 'Close' : confirming ? 'Back' : 'Cancel'}
           </button>
         </div>
       </section>

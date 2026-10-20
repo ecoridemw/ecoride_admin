@@ -84,3 +84,5 @@ export {
 export { RootFeatureItem } from './root-page-primitives';
 export type { RootFeatureItemProps } from './root-page-primitives';
 export { ClickableSelectorTab } from './clickable-selector-tabs';
+export { StandardColumnTable, StandardColumnPicker } from './standard-column-table';
+export type { StandardColumn } from './standard-column-table';

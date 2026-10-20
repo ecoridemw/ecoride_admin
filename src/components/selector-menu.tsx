@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react';
+import { FieldHelpButton } from './field-help-button';
 
 export interface SelectorMenuOption {
   value: string;
@@ -42,6 +43,8 @@ export function SelectorMenu({
   ariaLabel,
   searchPlaceholder,
   align,
+  helpText,
+  helpTitle,
 }: {
   menuRef: RefObject<HTMLDivElement>;
   isOpen: boolean;
@@ -61,6 +64,8 @@ export function SelectorMenu({
   ariaLabel?: string;
   searchPlaceholder?: string;
   align?: 'left' | 'right';
+  helpText?: string;
+  helpTitle?: string;
 }) {
   const [search, setSearch] = useState('');
   const [autoAlignRight, setAutoAlignRight] =
@@ -225,7 +230,7 @@ export function SelectorMenu({
           buttonClassName,
         )}
       >
-        <span className="min-w-0 flex-1 truncate text-left flex items-center gap-2">
+        <span className={`min-w-0 flex-1 truncate text-left flex items-center gap-2 ${helpText ? 'pr-8' : ''}`}>
           {selectedColorSwatch ? (
             <span
               className="h-3.5 w-3.5 rounded-full border border-black/20 shadow-sm flex-shrink-0 dark:border-white/30"
@@ -251,6 +256,13 @@ export function SelectorMenu({
           />
         </svg>
       </button>
+      {helpText && (
+        <FieldHelpButton
+          title={helpTitle ?? ariaLabel ?? 'this selection'}
+          description={helpText}
+          className="absolute right-8 top-1/2 -translate-y-1/2"
+        />
+      )}
 
       {isOpen ? (
         <div

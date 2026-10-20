@@ -1,4 +1,5 @@
 import { PhoneInputControl } from '@/components/phone-input-control';
+import { FieldHelpButton } from './field-help-button';
 import {
   forwardRef,
   useId,
@@ -28,9 +29,18 @@ export const InputControl = forwardRef<
   HTMLInputElement,
   InputHTMLAttributes<HTMLInputElement> & {
     onClear?: () => void;
+    helpText?: string;
+    helpTitle?: string;
   }
 >(function InputControl(
-  { className, type = 'text', onClear, ...inputProps },
+  {
+    className,
+    type = 'text',
+    onClear,
+    helpText,
+    helpTitle,
+    ...inputProps
+  },
   ref,
 ) {
   const isChoice = type === 'checkbox' || type === 'radio';
@@ -67,6 +77,10 @@ export const InputControl = forwardRef<
           'text-xs text-muted-foreground file:mr-2 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2 file:text-xs file:font-medium file:text-foreground',
         showClear &&
           (hasNativeTrailingControl ? '!pr-8' : '!pr-4'),
+        helpText &&
+          (hasNativeTrailingControl || showClear
+            ? '!pr-20'
+            : '!pr-10'),
         className,
       )}
     />
@@ -74,7 +88,7 @@ export const InputControl = forwardRef<
 
   // Keep the input at the same DOM position when its value becomes non-empty.
   // Switching input -> div/input here remounts it and drops keyboard focus.
-  if (!onClear) return inputElement;
+  if (!onClear && !helpText) return inputElement;
 
   return (
     <div className="relative flex min-w-0 w-full items-center">
@@ -90,8 +104,10 @@ export const InputControl = forwardRef<
           }}
           className={joinClasses(
             'absolute top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors',
-            hasNativeTrailingControl
-              ? 'right-2'
+            helpText
+              ? hasNativeTrailingControl
+                ? 'right-14'
+                : 'right-10'
               : 'right-2',
           )}
           aria-label="Clear field"
@@ -101,6 +117,13 @@ export const InputControl = forwardRef<
           <EcorideCloseIcon sx={{ fontSize: 20 }} />
         </button>
       )}
+      {helpText && (
+        <FieldHelpButton
+          title={helpTitle ?? inputProps['aria-label'] ?? 'this field'}
+          description={helpText}
+          className={`absolute top-1/2 -translate-y-1/2 ${hasNativeTrailingControl ? 'right-6' : 'right-2'}`}
+        />
+      )}
     </div>
   );
 });
@@ -108,17 +131,35 @@ export const InputControl = forwardRef<
 /** Low-level textarea primitive for composite fields with an external label. */
 export const TextAreaControl = forwardRef<
   HTMLTextAreaElement,
-  TextareaHTMLAttributes<HTMLTextAreaElement>
+  TextareaHTMLAttributes<HTMLTextAreaElement> & {
+    helpText?: string;
+    helpTitle?: string;
+  }
 >(function TextAreaControl(
-  { className, ...textAreaProps },
+  { className, helpText, helpTitle, ...textAreaProps },
   ref,
 ) {
-  return (
+  const textarea = (
     <textarea
       {...textAreaProps}
       ref={ref}
-      className={joinClasses('input', className)}
+      className={joinClasses(
+        'input',
+        helpText && '!pr-10',
+        className,
+      )}
     />
+  );
+  if (!helpText) return textarea;
+  return (
+    <div className="relative">
+      {textarea}
+      <FieldHelpButton
+        title={helpTitle ?? textAreaProps['aria-label'] ?? 'this field'}
+        description={helpText}
+        className="absolute right-2 top-2"
+      />
+    </div>
   );
 });
 
@@ -334,6 +375,7 @@ export function TextAreaField({
   containerClassName,
   labelClassName,
   inputClassName,
+  helpText,
   ...textAreaProps
 }: Omit<
   TextareaHTMLAttributes<HTMLTextAreaElement>,
@@ -345,24 +387,33 @@ export function TextAreaField({
   containerClassName?: string;
   labelClassName?: string;
   inputClassName?: string;
+  helpText?: string;
 }) {
+  const generatedId = useId();
+  const inputId = textAreaProps.id ?? generatedId;
+  const Container = helpText ? 'div' : 'label';
+  const Label = helpText ? 'label' : 'span';
   return (
-    <label
+    <Container
       className={joinClasses(
         'block min-w-0',
         containerClassName,
       )}
     >
-      <span
+      <Label
+        htmlFor={helpText ? inputId : undefined}
         className={joinClasses(
           'mb-1 block text-xs font-medium text-muted-foreground',
           labelClassName,
         )}
       >
         {label}
-      </span>
+      </Label>
       <TextAreaControl
         {...textAreaProps}
+        id={inputId}
+        helpText={helpText}
+        helpTitle={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className={joinClasses(
@@ -370,7 +421,7 @@ export function TextAreaField({
           inputClassName,
         )}
       />
-    </label>
+    </Container>
   );
 }
 

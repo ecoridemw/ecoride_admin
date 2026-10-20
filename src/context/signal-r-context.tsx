@@ -363,6 +363,10 @@ export function SignalRProvider({
             ['adminSpecialRewards'],
             ['adminCreationDrafts'],
           ],
+          analytics: [
+            ['adminAnalytics', 'exports'],
+            ['adminCreationDrafts', 'analytics'],
+          ],
         };
         invalidations.enqueue(
           ...(keys[payload.domain] ?? []),

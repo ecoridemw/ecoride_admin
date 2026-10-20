@@ -1,4 +1,5 @@
 import { WalletAuditDrawer } from './wallet-audit-drawer';
+import { FieldHelpButton } from './field-help-button';
 import { StatusPill } from './status-pill';
 import { RowActionsMenu } from './row-actions-menu';
 import { WalletDeallocationPanel } from './wallet-deallocation-panel';
@@ -630,6 +631,11 @@ export function WalletAllocationPanel({
                         },
                       ]}
                     />
+                    <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+                      Audience filters
+                      <FieldHelpButton title="Audience filters"
+                        description="Ranges are inclusive and combine together. Blank bounds have no limit. Rating includes the default rating. Spend uses the effective fare of completed rides." />
+                    </div>
                     <WalletAudienceRanges
                       value={ranges}
                       onChange={(value) => {
@@ -638,13 +644,6 @@ export function WalletAllocationPanel({
                         editTerms();
                       }}
                     />
-                    <p className="text-xs text-muted-foreground">
-                      Ranges are inclusive and combine
-                      together. Blank bounds have no limit.
-                      Rating includes the default rating.
-                      Spend uses the effective fare of
-                      completed rides.
-                    </p>
                     <AdminPeriodSelector
                       label="Registration"
                       value={joined.period}
