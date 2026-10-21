@@ -25,7 +25,9 @@ import {
 import { RiderImportPreview } from './rider-import-preview';
 import type { RiderImportSelection } from '../rider-imports-api';
 import { WalletRecipientSelector } from './wallet-recipient-selector';
-import { useCallback, useRef, useState } from 'react';
+import { Fragment, useCallback, useId, useRef, useState } from 'react';
+import { CampaignAuditLog } from './campaign-audit-log';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import {
   ActionSnackbar,
   type ActionSnackbarMessage,
@@ -90,6 +92,7 @@ import {
   SUBTITLE_STYLE_4_SUPER,
   // GRID_STYLE_PROMOS,
   GRID_STYLE_PROMOS_NO_BORDER,
+  SUBTITLE_STYLE_2,
 } from '@/components/shared-classes-2';
 
 function rewardStatus(campaign: SpecialRewardCampaign) {
@@ -1344,6 +1347,7 @@ function CampaignEditor({
 function CampaignReview({
   campaign,
   initiallyEditing = false,
+  inline = false,
   onNotice,
   onClose,
   onChanged,
@@ -1351,11 +1355,13 @@ function CampaignReview({
 }: {
   campaign: SpecialRewardCampaign;
   initiallyEditing?: boolean;
+  inline?: boolean;
   onNotice: (message: ActionSnackbarMessage | null) => void;
   onClose: () => void;
   onChanged: () => void;
   onDraw: (id: string) => void;
 }) {
+  const titleId = useId();
   const latestAllocationId = campaign.additionalAllocationIds?.[campaign.additionalAllocationIds.length - 1] ?? campaign.drawBatchId;
   const allocationIds = Array.from(new Set([
     ...(campaign.drawBatchId ? [campaign.drawBatchId] : []),
@@ -1505,6 +1511,54 @@ function CampaignReview({
   const expired =
     new Date(campaign.endsAt).getTime() <= Date.now();
 
+  const rewardActions = (
+    <RowActionsMenu
+      triggerLabel="Reward actions"
+      ariaLabel="Reward actions"
+      triggerClassName="btn-secondary inline-flex items-center gap-2"
+      items={[
+        {
+          label: 'Edit reward',
+          disabled: busy,
+          onSelect: () => setEditing(campaign),
+        },
+        ...(!expired &&
+        ['active', 'draw_review'].includes(campaign.status)
+          ? [
+              {
+                label: 'Reallocate unused rewards',
+                disabled: busy,
+                onSelect: () => setReallocating(campaign),
+              },
+            ]
+          : []),
+        ...(campaign.status === 'paused'
+          ? campaign.canResume
+            ? [
+                {
+                  label: 'Resume reward',
+                  disabled: busy,
+                  onSelect: () => resume.mutate(),
+                },
+              ]
+            : []
+          : [
+              {
+                label: 'Pause reward',
+                disabled: busy,
+                onSelect: () => setConfirmAction('pause'),
+              },
+            ]),
+        {
+          label: 'Stop reward',
+          tone: 'danger',
+          disabled: busy,
+          onSelect: () => setConfirmAction('stop'),
+        },
+      ]}
+    />
+  );
+
   if (reallocating)
     return <CampaignForm reallocationCampaign={reallocating} onNotice={onNotice}
       onClose={() => setReallocating(undefined)} onCreated={(id) => {
@@ -1532,42 +1586,21 @@ function CampaignReview({
         }}
       />
     );
-  return (
-    <AdminSidePanel
-      labelledBy="special-reward-review-title"
-      onClose={onClose}
-      closeDisabled={busy}
-      size="lg"
-    >
+  const content = (
       <div
-        className="relative w-full overflow-y-auto bg-white p-4 min-h-full"
+        className={inline ? "space-y-5 bg-background/80 p-4 text-foreground" : "relative w-full overflow-y-auto bg-white p-4 min-h-full"}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between mb-2">
-          {/* <button
-            type="button"
-            onClick={onClose}
-            disabled={busy}
-            aria-label="Close"
-            className="text-muted-foreground hover:text-muted-foreground"
+        <div className="flex items-center gap-2 border-b border-border -mx-4 px-4 pt-0 pb-4">
+          <h3
+            id={titleId}
+            className={SUBTITLE_STYLE_2}
           >
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button> */}
+            Reward Details
+          </h3>
         </div>
         <div className="space-y-2">
-          <div className="mb-2">
+          <div className="my-2">
             <div className="flex items-center gap-2">
               <span className="text-3xl">🎉</span>
               <div>
@@ -1590,7 +1623,7 @@ function CampaignReview({
                 {formatStatus(rewardStatus(campaign))}
               </span>
             </div>
-            <div className="my-4 flex flex-wrap items-center gap-2">
+            <div className="my-4 flex flex-wrap items-center gap-2 border-b border-border -mx-4 px-4 pb-4">
               <button type="button" className="btn-secondary" disabled={busy}
                 onClick={() => setReviewingRecipients(true)}>View reward recipients</button>
               {!!allocationIds.length && <RowActionsMenu triggerLabel="Allocations"
@@ -1600,6 +1633,7 @@ function CampaignReview({
                   disabled: busy || allocationStates[index]?.isPending || allocationStates[index]?.isError || allocationStates[index]?.data?.status === 'revoked',
                   onSelect: () => onDraw(id),
                 }))} />}
+              {inline && canManage && campaign.status !== 'stopped' && !confirmAction && rewardActions}
               <FieldHelpButton title="Reward credit" description="Fixed, non-withdrawable ride credit. Inbox, push and SMS/email delivery are tracked separately." />
             </div>
             {reviewingRecipients && (
@@ -1613,14 +1647,6 @@ function CampaignReview({
             )}
           </div>
 
-          <div className="flex items-center gap-2 border-t border-border -mx-4 px-4 pt-4">
-            <h3
-              id="special-reward-review-title"
-              className={SUBTITLE_STYLE_3}
-            >
-              Reward Details
-            </h3>
-          </div>
           <div className={GRID_STYLE_PROMOS_NO_BORDER}>
             {[
               [
@@ -1700,6 +1726,8 @@ function CampaignReview({
             {secondApprovalEnabled && campaign.requiresApproval && <FieldHelpButton title="Second approval" description="A different super administrator must approve issuance after the issuing administrator’s OTP." />}
           </div>
         </div>
+        {inline && <CampaignAuditLog entityId={campaign.id} reward allocationIds={allocationIds}
+          revokedIds={allocationIds.filter((_, index) => allocationStates[index]?.data?.status === 'revoked')} onAllocation={onDraw} />}
         <div className="space-y-4 pt-2 px-4 -mx-4">
           {canManage &&
             !owner &&
@@ -1789,18 +1817,9 @@ function CampaignReview({
                 </div>
               </div>
             ) : (
-              <RowActionsMenu triggerLabel="Reward actions" ariaLabel="Reward actions"
-                triggerClassName="btn-secondary inline-flex items-center gap-2"
-                items={[
-                  { label: 'Edit reward', disabled: busy, onSelect: () => setEditing(campaign) },
-                  ...(!expired && ['active', 'draw_review'].includes(campaign.status) ? [{ label: 'Reallocate unused rewards', disabled: busy, onSelect: () => setReallocating(campaign) }] : []),
-                  ...(campaign.status === 'paused'
-                    ? (campaign.canResume ? [{ label: 'Resume reward', disabled: busy, onSelect: () => resume.mutate() }] : [])
-                    : [{ label: 'Pause reward', disabled: busy, onSelect: () => setConfirmAction('pause') }]),
-                  { label: 'Stop reward', tone: 'danger', disabled: busy, onSelect: () => setConfirmAction('stop') },
-                ]} />
+              !inline && rewardActions
             ))}
-          <div className={`${PANEL_BOTTOM_STYLE} sticky bottom-0 z-10`}>
+          <div className={`${PANEL_BOTTOM_STYLE} ${inline ? "" : "sticky bottom-0 z-10"}`}>
             {canManage && !expired && !['paused', 'stopped'].includes(campaign.status) && latestAllocationId && ['preview', 'awaiting_approval'].includes(latestAllocation.data?.status ?? campaign.drawStatus ?? '') && (
               <button type="button" className="btn-primary"
                 disabled={busy || latestAllocation.isPending || latestAllocation.isError ||
@@ -1831,11 +1850,12 @@ function CampaignReview({
           </div>
         </div>
       </div>
-    </AdminSidePanel>
   );
+  return inline ? content : <AdminSidePanel labelledBy={titleId} onClose={onClose} closeDisabled={busy} size="lg">{content}</AdminSidePanel>;
 }
 
 export function SpecialRewards() {
+  const desktopLayout = useMediaQuery('(min-width: 640px)');
   const { user } = useAuth();
   const noticeSequence = useRef(0);
   const [notice, setNotice] = useState<
@@ -1865,6 +1885,7 @@ export function SpecialRewards() {
   const [editingDraft, setEditingDraft] =
     useState<CreationDraft<RewardFormDraft>>();
   const [selectedId, setSelectedId] = useState<string>();
+  const [expandedId, setExpandedId] = useState<string>();
   const [editingId, setEditingId] = useState<string>();
   const [drawId, setDrawId] = useState<string>();
   const campaigns = useQuery({
@@ -1877,6 +1898,7 @@ export function SpecialRewards() {
     (item) => item.id === selectedId,
   );
   const refresh = () => {
+    void cache.invalidateQueries({ queryKey: ['adminActions', 'campaign'] });
     void cache.invalidateQueries({
       queryKey: ['adminCreationDrafts'],
     });
@@ -1914,7 +1936,10 @@ export function SpecialRewards() {
     setEditingId(edit ? id : undefined);
     setSelectedId(id);
   };
+  const inlineReview = (item: SpecialRewardCampaign) => <CampaignReview key={item.id} campaign={item} inline onNotice={notify}
+    onClose={() => setExpandedId(undefined)} onChanged={refresh} onDraw={setDrawId} />;
   const actions = (item: SpecialRewardCampaign) => [
+    { label: expandedId === item.id ? 'Hide Audit Log' : 'Show Audit Log', onSelect: () => setExpandedId(current => current === item.id ? undefined : item.id) },
     {
       label: 'View details',
       onSelect: () => open(item.id),
@@ -2137,8 +2162,7 @@ export function SpecialRewards() {
         ) : (
           <ResponsiveDataSurface
             mobile={visible.map((item) => (
-              <div
-                key={item.id}
+              <Fragment key={item.id}><div
                 className="admin-mobile-data-card cursor-pointer"
                 role="button"
                 tabIndex={0}
@@ -2214,6 +2238,8 @@ export function SpecialRewards() {
                   <RowActionsMenu items={actions(item)} />
                 </div>
               </div>
+              {expandedId === item.id && !desktopLayout && inlineReview(item)}
+              </Fragment>
             ))}
             desktop={
               <TableSurface id="table-special-rewards-list">
@@ -2247,8 +2273,7 @@ export function SpecialRewards() {
                   </StandardTableHead>
                   <tbody className="divide-y divide-border">
                     {visible.map((item) => (
-                      <tr
-                        key={item.id}
+                      <Fragment key={item.id}><tr
                         className="cursor-pointer hover:bg-gray-50"
                         onClick={() => open(item.id)}
                         tabIndex={0}
@@ -2334,6 +2359,8 @@ export function SpecialRewards() {
                           />
                         </td>
                       </tr>
+                      {expandedId === item.id && desktopLayout && <tr className="bg-muted/30"><td className="p-0 text-xs text-muted-foreground" colSpan={7}>{inlineReview(item)}</td></tr>}
+                      </Fragment>
                     ))}
                   </tbody>
                 </StandardTable>

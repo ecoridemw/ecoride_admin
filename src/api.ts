@@ -6427,6 +6427,9 @@ export type AdminActionAttachment = {
 export type AdminActionLogEntry = {
   id: string;
   source: 'audit' | 'ride_event';
+  allocationIds?: string[];
+  awardCount?: number | null;
+  amount?: number | null;
   actedAt: string;
   action: string;
   entityType: string;
@@ -6454,6 +6457,8 @@ export type AdminActionLogResponse = {
 };
 
 export type GetAdminActionsQuery = {
+  entityId?: string;
+  includeRelated?: boolean;
   page?: number;
   pageSize?: number;
   search?: string;
@@ -6474,6 +6479,8 @@ export async function getAdminActions(
   params.set('pageSize', String(query.pageSize ?? 25));
   if (query.search?.trim()) params.set('search', query.search.trim());
   if (query.entityType) params.set('entityType', query.entityType);
+  if (query.entityId) params.set('entityId', query.entityId);
+  if (query.includeRelated) params.set('includeRelated', 'true');
   if (query.fromUtc) params.set('from', query.fromUtc);
   if (query.toUtc) params.set('to', query.toUtc);
   if (query.sort) params.set('sort', query.sort);

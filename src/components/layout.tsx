@@ -23,6 +23,7 @@ import {
   getAdminShellSummary,
   getAdminUnreadMessageCount,
   getPendingVehicleRequestsCount,
+  getSpecialRewards,
 } from '../api';
 import {
   getPrimaryAdminRole,
@@ -233,6 +234,14 @@ export default function Layout() {
     enabled: showOperationalBadges,
   });
 
+  const { data: rewards } = useQuery({
+    queryKey: ['adminSpecialRewards'],
+    queryFn: ({ signal }) => getSpecialRewards(signal),
+    refetchInterval: adminPollingTiers.standard,
+    staleTime: adminPollingTiers.standard,
+    enabled: showOperationalBadges && !isCorporatePortal,
+  });
+
   const { data: fleetPendingVehicleRequestsCountData } =
     useQuery({
       queryKey: adminQueryKeys.shell.pendingVehicleRequests,
@@ -382,6 +391,7 @@ export default function Layout() {
     shellSummary?.unassignedOpenCriticality ?? 0;
   const totalPromotions =
     shellSummary?.totalPromotions ?? '—';
+  const totalRewards = rewards?.length ?? '—';
   const totalMarketingShowcases =
     shellSummary?.totalMarketingShowcases ?? '—';
   const totalFleets = shellSummary?.totalFleets ?? '—';
@@ -934,6 +944,7 @@ export default function Layout() {
                     <SidebarNavLink
                       to="/rewards"
                       collapsed={isCollapsed}
+                      badge={totalRewards}
                       onClick={() => setMobileMenuOpen(false)}
                     >
                       {renderNavIcon(CardGiftcardRoundedIcon)}

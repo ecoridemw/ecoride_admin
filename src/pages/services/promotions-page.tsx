@@ -5,7 +5,9 @@ import {
   type CreationDraft,
 } from '../../creation-drafts-api';
 import { createRequestId } from '../../utils/request-id';
-import { useId } from 'react';
+import { Fragment, useId } from 'react';
+import { CampaignAuditLog } from '../../components/campaign-audit-log';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import {
@@ -63,6 +65,7 @@ import {
   SUBTITLE_STYLE_3,
   SUBTITLE_STYLE_4_SUPER,
   GRID_STYLE_PROMOS,
+  SUBTITLE_STYLE_2,
 } from '@/components/shared-classes-2';
 
 // Some important enums and types for the promotions page
@@ -422,9 +425,156 @@ function isInteractiveTarget(
   );
 }
 
+function PromotionSummary({
+  promotion,
+}: {
+  promotion: Promotion;
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <span className="text-3xl">
+          {promotion.icon || '🎉'}
+        </span>
+        <div>
+          <h4 className={SUBTITLE_STYLE_4_SUPER}>
+            {promotion.title}
+            <span className="text-xs font-medium ml-2">
+              {promotion.code}
+            </span>
+          </h4>
+          <span
+            className={`badge ${getStatusBadge(promotion).className} ml-auto`}
+          >
+            {getStatusBadge(promotion).text}
+          </span>
+          {/* <code className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded">
+                      {promotion.code}
+                    </code> */}
+        </div>
+      </div>
+      <p className="pb-2 text-xs text-muted-foreground">
+        {promotion.description}
+      </p>
+      <div className={GRID_STYLE_PROMOS}>
+        <div>
+          <div className="text-xs text-muted-foreground">
+            Discount
+          </div>
+          <div className="font-medium">
+            {getDiscountBadge(
+              promotion.discountType,
+              promotion.discountValue,
+            )}
+          </div>
+        </div>
+        {promotion.maxDiscount && (
+          <div>
+            <div className="text-xs text-muted-foreground">
+              Max Discount
+            </div>
+            <div className="font-medium">
+              K{promotion.maxDiscount}
+            </div>
+          </div>
+        )}
+        {promotion.minRideFare && (
+          <div>
+            <div className="text-xs text-muted-foreground">
+              Min Ride Fare
+            </div>
+            <div className="font-medium">
+              K{promotion.minRideFare}
+            </div>
+          </div>
+        )}
+        <div>
+          <div className="text-xs text-muted-foreground">
+            Usage Count
+          </div>
+          <div className="font-medium">
+            {promotion.usageCount}
+            {promotion.totalMaxUses &&
+              ` / ${promotion.totalMaxUses}`}
+          </div>
+        </div>
+        {promotion.maxUsesPerUser && (
+          <div>
+            <div className="text-xs text-muted-foreground">
+              Uses Per User
+            </div>
+            <div className="font-medium">
+              {promotion.maxUsesPerUser}
+            </div>
+          </div>
+        )}
+        <div>
+          <div className="text-xs text-muted-foreground">
+            Starts At
+          </div>
+          <div className="font-medium">
+            {formatPromotionDate(promotion.startsAt)}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs text-muted-foreground">
+            Expires At
+          </div>
+          <div className="font-medium">
+            {formatPromotionDate(promotion.expiresAt)}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs text-muted-foreground">
+            Eligible Ride Types
+          </div>
+          <div className="font-medium capitalize">
+            {(
+              promotion.eligibleRideTypes || 'all_normal'
+            ).replace(/_/g, ' ')}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs text-muted-foreground">
+            Eligible Payment Methods
+          </div>
+          <div className="font-medium">
+            {
+              paymentMethodOptions.find(
+                (option) =>
+                  option.value ===
+                  (promotion.eligiblePaymentMethods ||
+                    'all'),
+              )?.label
+            }
+          </div>
+        </div>
+        <div>
+          <div className="text-xs text-muted-foreground">
+            Min Completed Rides For Push
+          </div>
+          <div className="font-medium">
+            {promotion.minCompletedRidesForPush}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs text-muted-foreground">
+            Referral Promo
+          </div>
+          <div className="font-medium">
+            {promotion.isReferralPromo ? 'Yes' : 'No'}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // The main promotions management page component
 function NormalPromotionsPage() {
+  const desktopLayout = useMediaQuery('(min-width: 640px)');
   const panelTitleId = useId();
+  const [expandedId, setExpandedId] = useState<string>();
   const dialog = useAdminDialog();
   const queryClient = useQueryClient();
 
@@ -622,6 +772,7 @@ function NormalPromotionsPage() {
     mutationFn: createPromotion,
     onSuccess: () => {
       removeCreatePromotionDraft();
+      void queryClient.invalidateQueries({ queryKey: ['adminActions', 'campaign'] });
       queryClient.invalidateQueries({
         queryKey: ['promotions'],
       });
@@ -646,6 +797,7 @@ function NormalPromotionsPage() {
       data: UpdatePromotionRequest;
     }) => updatePromotion(id, data),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['adminActions', 'campaign'] });
       queryClient.invalidateQueries({
         queryKey: ['promotions'],
       });
@@ -675,6 +827,7 @@ function NormalPromotionsPage() {
             sendRiderPushOverride: notify,
           }),
     onSuccess: (value) => {
+      void queryClient.invalidateQueries({ queryKey: ['adminActions', 'campaign'] });
       void queryClient.invalidateQueries({
         queryKey: ['promotions'],
       });
@@ -917,6 +1070,26 @@ function NormalPromotionsPage() {
     0,
   );
 
+  const inlineDetails = (promo: Promotion) => (
+    <div className="space-y-5 bg-background/80 p-4 text-foreground" onClick={event => event.stopPropagation()}>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="btn-secondary" onClick={() => openViewModal(promo)}>View promotion details</button>
+        <RowActionsMenu triggerLabel="Promotion actions" ariaLabel="Promotion actions" triggerClassName="btn-secondary inline-flex items-center gap-2"
+          items={[
+            { label: 'Edit promotion', disabled: Boolean(promo.stoppedAt) || lifecycle.isPending, onSelect: () => openEditModal(promo) },
+            { label: promo.isActive ? 'Pause promo' : 'Resume promo', disabled: Boolean(promo.stoppedAt) || lifecycle.isPending, onSelect: () => { void handleToggleActive(promo); } },
+            { label: 'Stop promo', tone: 'danger', disabled: Boolean(promo.stoppedAt) || lifecycle.isPending, onSelect: () => { void handleStop(promo); } },
+          ]} />
+      </div>
+      <PromotionSummary promotion={promo} />
+      <CampaignAuditLog entityId={promo.id} />
+    </div>
+  );
+  const auditAction = (promo: Promotion) => ({
+    label: expandedId === promo.id ? 'Hide Audit Log' : 'Show Audit Log',
+    onSelect: () => setExpandedId(current => current === promo.id ? undefined : promo.id),
+  });
+
   return (
     <div className="space-y-4">
       <MetricsGridFive>
@@ -1112,8 +1285,7 @@ function NormalPromotionsPage() {
             mobile={filteredPromotions.map((promo) => {
               const status = getStatusBadge(promo);
               return (
-                <div
-                  key={promo.id}
+                <Fragment key={promo.id}><div
                   className="admin-mobile-data-card cursor-pointer"
                   onClick={() => openViewModal(promo)}
                   onKeyDown={(e) => {
@@ -1228,6 +1400,7 @@ function NormalPromotionsPage() {
                   <div className="mt-4 flex items-center justify-end border-t border-gray-700 pt-3">
                     <RowActionsMenu
                       items={[
+                        auditAction(promo),
                         {
                           label: 'View details',
                           onSelect: () =>
@@ -1266,6 +1439,8 @@ function NormalPromotionsPage() {
                     />
                   </div>
                 </div>
+                {expandedId === promo.id && !desktopLayout && inlineDetails(promo)}
+                </Fragment>
               );
             })}
             desktop={
@@ -1314,8 +1489,7 @@ function NormalPromotionsPage() {
                     {filteredPromotions.map((promo) => {
                       const status = getStatusBadge(promo);
                       return (
-                        <tr
-                          key={promo.id}
+                        <Fragment key={promo.id}><tr
                           className="cursor-pointer hover:bg-gray-50"
                           onClick={() =>
                             openViewModal(promo)
@@ -1425,6 +1599,7 @@ function NormalPromotionsPage() {
                           <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right text-xs font-medium">
                             <RowActionsMenu
                               items={[
+                                auditAction(promo),
                                 {
                                   label: 'View details',
                                   onSelect: () =>
@@ -1471,6 +1646,8 @@ function NormalPromotionsPage() {
                             />
                           </td>
                         </tr>
+                        {expandedId === promo.id && desktopLayout && <tr className="bg-muted/30"><td className="p-0 text-xs text-muted-foreground" colSpan={9}>{inlineDetails(promo)}</td></tr>}
+                        </Fragment>
                       );
                     })}
                   </tbody>
@@ -1504,18 +1681,18 @@ function NormalPromotionsPage() {
           labelledBy={panelTitleId + '-1'}
           onClose={closeModal}
           closeDisabled={saveDraft.isPending}
-          size="md"
+          size="lg"
         >
           <div
             className="relative w-full overflow-y-auto bg-white p-4 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center justify-between mb-4 border-b border-border -mx-4 px-4 pb-4">
               <div className="flex items-center gap-2">
                 <h3
                   id={panelTitleId + '-1'}
-                  className={SUBTITLE_STYLE_3}
+                  className={SUBTITLE_STYLE_2}
                 >
                   {modalMode === 'create' &&
                     'Create New Promotion'}
@@ -1553,152 +1730,7 @@ function NormalPromotionsPage() {
             {/* View Mode */}
             {modalMode === 'view' && selectedPromotion && (
               <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-3xl">
-                    {selectedPromotion.icon || '🎉'}
-                  </span>
-                  <div>
-                    <h4 className={SUBTITLE_STYLE_4_SUPER}>
-                      {selectedPromotion.title}
-                      <span className="text-xs font-medium ml-2">
-                        {selectedPromotion.code}
-                      </span>
-                    </h4>
-                    <span
-                      className={`badge ${getStatusBadge(selectedPromotion).className} ml-auto`}
-                    >
-                      {
-                        getStatusBadge(selectedPromotion)
-                          .text
-                      }
-                    </span>
-                    {/* <code className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded">
-                      {selectedPromotion.code}
-                    </code> */}
-                  </div>
-                </div>
-                <p className="pb-2 text-xs text-muted-foreground">
-                  {selectedPromotion.description}
-                </p>
-                <div className={GRID_STYLE_PROMOS}>
-                  <div>
-                    <div className="text-xs text-muted-foreground">
-                      Discount
-                    </div>
-                    <div className="font-medium">
-                      {getDiscountBadge(
-                        selectedPromotion.discountType,
-                        selectedPromotion.discountValue,
-                      )}
-                    </div>
-                  </div>
-                  {selectedPromotion.maxDiscount && (
-                    <div>
-                      <div className="text-xs text-muted-foreground">
-                        Max Discount
-                      </div>
-                      <div className="font-medium">
-                        K{selectedPromotion.maxDiscount}
-                      </div>
-                    </div>
-                  )}
-                  {selectedPromotion.minRideFare && (
-                    <div>
-                      <div className="text-xs text-muted-foreground">
-                        Min Ride Fare
-                      </div>
-                      <div className="font-medium">
-                        K{selectedPromotion.minRideFare}
-                      </div>
-                    </div>
-                  )}
-                  <div>
-                    <div className="text-xs text-muted-foreground">
-                      Usage Count
-                    </div>
-                    <div className="font-medium">
-                      {selectedPromotion.usageCount}
-                      {selectedPromotion.totalMaxUses &&
-                        ` / ${selectedPromotion.totalMaxUses}`}
-                    </div>
-                  </div>
-                  {selectedPromotion.maxUsesPerUser && (
-                    <div>
-                      <div className="text-xs text-muted-foreground">
-                        Uses Per User
-                      </div>
-                      <div className="font-medium">
-                        {selectedPromotion.maxUsesPerUser}
-                      </div>
-                    </div>
-                  )}
-                  <div>
-                    <div className="text-xs text-muted-foreground">
-                      Starts At
-                    </div>
-                    <div className="font-medium">
-                      {formatPromotionDate(
-                        selectedPromotion.startsAt,
-                      )}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-muted-foreground">
-                      Expires At
-                    </div>
-                    <div className="font-medium">
-                      {formatPromotionDate(
-                        selectedPromotion.expiresAt,
-                      )}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-muted-foreground">
-                      Eligible Ride Types
-                    </div>
-                    <div className="font-medium capitalize">
-                      {(
-                        selectedPromotion.eligibleRideTypes ||
-                        'all_normal'
-                      ).replace(/_/g, ' ')}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-muted-foreground">
-                      Eligible Payment Methods
-                    </div>
-                    <div className="font-medium">
-                      {
-                        paymentMethodOptions.find(
-                          (option) =>
-                            option.value ===
-                            (selectedPromotion.eligiblePaymentMethods ||
-                              'all'),
-                        )?.label
-                      }
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-muted-foreground">
-                      Min Completed Rides For Push
-                    </div>
-                    <div className="font-medium">
-                      {
-                        selectedPromotion.minCompletedRidesForPush
-                      }
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-muted-foreground">
-                      Referral Promo
-                    </div>
-                    <div className="font-medium">
-                      {selectedPromotion.isReferralPromo
-                        ? 'Yes'
-                        : 'No'}
-                    </div>
-                  </div>
-                </div>
+                <PromotionSummary promotion={selectedPromotion} />
                 <div className={PANEL_BOTTOM_STYLE}>
                   <button
                     onClick={closeModal}
@@ -2210,7 +2242,7 @@ function NormalPromotionsPage() {
                 )}
 
                 {/* Form Actions */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t">
+                <div className={PANEL_BOTTOM_STYLE}>
                   <div>
                     {modalMode === 'create' && (
                       <div className="flex items-center gap-2">
