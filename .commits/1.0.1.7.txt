@@ -1,0 +1,127 @@
+Ecoride Admin v1.0.1.7 Release Notes
+========================================
+
+Release Date: October 21, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.1.7] - 2026-10-21
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.1.6.txt](1.0.1.6.txt), checked against
+[1.0.1.5.txt](1.0.1.5.txt). Previous documented version:
+[1.0.1.6.txt](1.0.1.6.txt). Branch: `main`. Baseline and task-entry `HEAD`:
+`ce69bdbd77ece92110fe73f639922403ebfdb041`, also the `1.0.1.6` tag.
+Version mapping: `1.0.1.6` to `1.0.1.7`. The tag identifies the comparison
+point; it does not establish publication.
+
+This snapshot includes the new sidebar reward counter and the pre-existing
+uncommitted reward/promotion panel styling edits. Those two styling files are
+preserved user work, not attributed to the badge implementation. Earlier
+recipient search, defaults and pill wrapping are already in the baseline and
+are not counted again. No intervening committed source delta is included.
+
+Raw Git numstat, without whitespace normalization: **3 modified runtime text
+files, `+25/-35`**. Badge implementation: `1` file, `+11/-0`.
+Preserved user styling: `2` files, `+14/-35`. There are no untracked source
+additions, binary files, test changes or configuration changes. Release notes
+are excluded from scope totals.
+
+Scope commands, distinct from application validation:
+
+```bash
+git diff ce69bdbd77ece92110fe73f639922403ebfdb041 -- . ':(exclude).commits/**'
+git diff ce69bdbd77ece92110fe73f639922403ebfdb041 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Rewards sidebar counter
+
+- `Layout` reuses `getSpecialRewards(signal)` and the existing
+  `['adminSpecialRewards']` React Query key. The badge displays the returned
+  campaign list length across all campaign statuses; it counts rewards, not
+  recipients or issued awards. Page search/status filters do not alter it.
+- The layout observer uses `adminPollingTiers.standard` for both polling and
+  stale time, currently `60,000ms`. The Rewards page keeps its own existing
+  polling behavior. Both observers share the same cached campaign list;
+  existing reward mutation invalidations update the sidebar without a new
+  count endpoint or a duplicate data model.
+- Query enablement follows the existing operational badge role gate and also
+  requires `!isCorporatePortal`. The new reward request is disabled outside
+  that operations/admin context. Existing API authorization remains in force.
+- `totalRewards` is derived as `rewards?.length` with an em-dash fallback when
+  no list is available. The `/rewards` link passes it to the existing
+  `SidebarNavLink.badge` prop, matching the adjacent Promotions counter.
+  Existing behavior hides numeric zero; an unavailable list displays the dash.
+  Cached data is retained if a later refresh fails.
+- The shared link already handles the inline expanded badge and the small
+  corner badge when the sidebar is collapsed. Neither `SidebarNavLink` nor
+  sidebar CSS was changed. Rewards navigation, active-route styling and the
+  mobile close action are retained.
+
+## Preserved reward and promotion panel styling
+
+These changes were already uncommitted when the badge task began:
+
+- `CampaignReview` in `special-rewards.tsx` moves the Reward Details heading to
+  the top of the panel and uses `SUBTITLE_STYLE_2`. Its header and recipient/
+  allocation action row gain bottom dividers. Intro spacing changes, and the
+  redundant old heading block and commented close-button markup are removed.
+- The normal promotion form in `promotions-page.tsx` changes its
+  `AdminSidePanel` size from `md` to `lg`, uses a divided header with
+  `SUBTITLE_STYLE_2`, and adopts the existing `PANEL_BOTTOM_STYLE` footer class.
+  These edits are included in this release inventory without further source
+  changes or claims of badge-task validation for those forms.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/components/layout.tsx`](../src/components/layout.tsx) | Modified | `+11/-0` | Reuse the reward campaign query and display its total through the existing sidebar badge. |
+| [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx) | Modified, preserved user work | `+9/-31` | Adjust reward detail heading placement, spacing and dividers; remove superseded markup. |
+| [`src/pages/services/promotions-page.tsx`](../src/pages/services/promotions-page.tsx) | Modified, preserved user work | `+5/-4` | Widen the promotion panel and reuse existing header/footer treatments. |
+
+Compatibility and Deployment Notes
+==================================
+
+No companion API change is required for the counter. It uses the existing
+`GET /api/admin/promotions/special` list response and does not expand the shell
+summary DTO. The inherited recipient search/default-filter workflow still
+requires API `1.00.073-beta` as documented in admin `1.0.1.6`; this release does
+not change that dependency.
+
+No migrations, configuration keys, packages or runtime versions changed.
+`ADMIN_APP_VERSION` remains `1.0.0.47`; npm version remains `1.0.0`. Existing
+`.commits` notes, user source edits and version metadata are preserved. No
+commit, tag, push, publication or deployment is part of this task.
+
+Validation Performed
+====================
+
+- **Passed:** Scoped TypeScript diagnostics for `layout.tsx` with the Vite type
+  declarations: `0` diagnostics. No full app build or lint was run.
+- **Passed:** A browser fixture with active, paused and draft campaigns showed
+  total `3`, using the same badge classes as Promotions. Expanded and collapsed
+  sidebar counts were verified and screenshots visually inspected.
+- **Passed:** Updating the shared React Query cache changed the badge to `4`;
+  invalidating the existing reward query refetched a five-campaign fixture and
+  changed it to `5`. This checks cache sharing and mutation-style refresh;
+  the fixture did not wait through the 60-second polling interval.
+- **Passed:** An empty list hid the zero badge according to the existing shared
+  link behavior. An initial API failure displayed the dash. A restricted
+  corporate-admin fixture sent no reward list request. No page errors occurred.
+- **Passed:** Scoped whitespace checks. Notes validation checks file counts,
+  relative links, table/code-fence structure, preserved source hashes and
+  unchanged prior notes/version metadata.
+- **Not run:** Full app builds, lint, whole repository suites, live API/auth/
+  database integration, the preserved user panel styling flows, real-time
+  production traffic or deployment. Browser fixtures mock API/context data.
+  A rendered Markdown visual preview of these notes was not performed.
