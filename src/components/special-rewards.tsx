@@ -1,3 +1,4 @@
+import { useQueryErrorNotice } from '../hooks/use-query-error-notice';
 import { FieldHelpButton } from './field-help-button';
 import {
   DataCard,
@@ -32,12 +33,14 @@ import {
 import {
   useMutation,
   useQuery,
+  useQueries,
   useQueryClient,
 } from '@tanstack/react-query';
 import {
   continueSpecialReward,
   activateSpecialReward,
   approveSpecialReward,
+  approveWalletAllocation,
   createSpecialReward,
   getRewardReallocationSources,
   reallocateSpecialReward,
@@ -45,6 +48,8 @@ import {
   addSpecialRewardRiders,
   drawSpecialReward,
   getSpecialRewards,
+  getWalletAllocation,
+  getSystemConfiguration,
   pauseSpecialReward,
   resumeSpecialReward,
   stopSpecialReward,
@@ -83,7 +88,8 @@ import {
   PANEL_BOTTOM_STYLE,
   SUBTITLE_STYLE_3,
   SUBTITLE_STYLE_4_SUPER,
-  GRID_STYLE_PROMOS,
+  // GRID_STYLE_PROMOS,
+  GRID_STYLE_PROMOS_NO_BORDER,
 } from '@/components/shared-classes-2';
 
 function rewardStatus(campaign: SpecialRewardCampaign) {
@@ -205,6 +211,7 @@ function CampaignForm({
     enabled: !!reallocationCampaign,
     retry: false,
   });
+  useQueryErrorNotice(sourceReview.error, 'Could not load untouched awards', rewardError, onNotice);
   const effectiveBudget = reallocationCampaign ? String(sourceReview.data?.reclaimedAmount ?? 0) : budget;
   const sourceUnavailable = !!reallocationCampaign && (!sourceReview.data?.sources.length || sourceReview.isError || sourceReview.isFetching);
   const prizeCents = Math.round(Number(prize) * 100);
@@ -515,7 +522,7 @@ function CampaignForm({
               <p>Reallocate within {reallocationCampaign.name}. Only wholly untouched, credited awards can be reclaimed. Partially used awards, refunded spend, ride reservations and unclaimed awards are excluded. Previous recipients can receive a new award.</p>
               <p>All awards listed in the review will be reclaimed after verification and approval. Any amount not assigned to new recipients returns to this campaign’s unallocated budget. The fixed prize and campaign dates stay unchanged.</p>
               {sourceReview.isFetching ? <p role="status">Checking untouched awards…</p> : sourceReview.isError ? (
-                <><p role="alert">{rewardError(sourceReview.error)}</p><button type="button" className="btn-secondary" onClick={() => void sourceReview.refetch()}>Retry</button></>
+                <><button type="button" className="btn-secondary" onClick={() => void sourceReview.refetch()}>Retry</button></>
               ) : <p role="status">{sourceReview.data?.sources.length ?? 0} untouched awards · {formatMoney(sourceReview.data?.reclaimedAmount ?? 0)} available to reallocate.</p>}
             </div>
           )}
@@ -760,11 +767,13 @@ function CampaignForm({
 
 function AdditionalRewardRiders({
   campaign,
+  onNotice,
   initialBudget,
   onClose,
   onReviewed,
 }: {
   campaign: SpecialRewardCampaign;
+  onNotice: (message: ActionSnackbarMessage | null) => void;
   initialBudget: number;
   onClose: () => void;
   onReviewed: (
@@ -794,6 +803,8 @@ function AdditionalRewardRiders({
   const requiredBudget =
     (campaign.maxAwards + count) * campaign.prize;
   const review = useMutation({
+    onMutate: () => onNotice(null),
+    onError: (error) => onNotice({ tone: 'error', title: 'Could not review additional riders', description: rewardError(error) }),
     mutationFn: () =>
       addSpecialRewardRiders(campaign.id, {
         requestId,
@@ -958,14 +969,6 @@ function AdditionalRewardRiders({
               required approval. Prepared riders keep the
               reward’s current claim deadline.
             </p>
-            {review.error && (
-              <p
-                role="alert"
-                className="text-xs text-destructive"
-              >
-                {rewardError(review.error)}
-              </p>
-            )}
             <div className={PANEL_BOTTOM_STYLE}>
               <button
                 type="button"
@@ -998,11 +1001,13 @@ function AdditionalRewardRiders({
 
 function CampaignEditor({
   campaign,
+  onNotice,
   onClose,
   onSaved,
   onReviewAllocation,
 }: {
   campaign: SpecialRewardCampaign;
+  onNotice: (message: ActionSnackbarMessage | null) => void;
   onClose: () => void;
   onSaved: (campaign: SpecialRewardCampaign) => void;
   onReviewAllocation: (id: string) => void;
@@ -1051,6 +1056,8 @@ function CampaignEditor({
     budget !== String(campaign.budget) ||
     awards !== String(campaign.maxAwards);
   const save = useMutation({
+    onMutate: () => onNotice(null),
+    onError: (error) => onNotice({ tone: 'error', title: 'Could not save reward', description: rewardError(error) }),
     mutationFn: () =>
       updateSpecialReward(campaign.id, {
         expectedTermsHash: campaign.termsHash,
@@ -1120,6 +1127,7 @@ function CampaignEditor({
   if (addingRiders)
     return (
       <AdditionalRewardRiders
+        onNotice={onNotice}
         campaign={campaign}
         initialBudget={Math.max(
           Number(budget) || 0,
@@ -1308,14 +1316,6 @@ function CampaignEditor({
               allocations or restore expired claims or
               removed credit.
             </p>
-            {save.error && (
-              <p
-                role="alert"
-                className="text-xs text-destructive"
-              >
-                {rewardError(save.error)}
-              </p>
-            )}
             <div className={PANEL_BOTTOM_STYLE}>
               <button
                 type="button"
@@ -1356,6 +1356,33 @@ function CampaignReview({
   onChanged: () => void;
   onDraw: (id: string) => void;
 }) {
+  const latestAllocationId = campaign.additionalAllocationIds?.[campaign.additionalAllocationIds.length - 1] ?? campaign.drawBatchId;
+  const allocationIds = Array.from(new Set([
+    ...(campaign.drawBatchId ? [campaign.drawBatchId] : []),
+    ...(campaign.additionalAllocationIds ?? []),
+  ]));
+  const allocationStates = useQueries({ queries: allocationIds.map((id) => ({
+    queryKey: ['adminWallets', 'allocation', id],
+    queryFn: ({ signal }: { signal: AbortSignal }) => getWalletAllocation(id, signal),
+    refetchInterval: 5000,
+  })) });
+  const latestAllocation = useQuery({
+    queryKey: ['adminWallets', 'allocation', latestAllocationId],
+    queryFn: ({ signal }) => getWalletAllocation(latestAllocationId!, signal),
+    enabled: !!latestAllocationId,
+    refetchInterval: 5000,
+  });
+  const secondApproval = useQuery({
+    queryKey: ['systemConfig', 'SpecialRewards:RequireSecondApproval'],
+    queryFn: () => getSystemConfiguration('SpecialRewards:RequireSecondApproval'),
+    refetchInterval: 5000,
+  });
+  const secondApprovalEnabled = (secondApproval.data?.effectiveValue ??
+    (secondApproval.data?.isActive ? secondApproval.data.value : 'false'))?.trim().toLowerCase() === 'true';
+  useQueryErrorNotice(latestAllocation.error, 'Could not load allocation', rewardError, onNotice);
+  useQueryErrorNotice(allocationStates.find((query, index) => allocationIds[index] !== latestAllocationId && query.error)?.error,
+    'Could not load allocation history', rewardError, onNotice);
+  useQueryErrorNotice(secondApproval.error, 'Could not load approval setting', rewardError, onNotice);
   const [reviewingRecipients, setReviewingRecipients] =
     useState(false);
   const [reallocating, setReallocating] = useState<SpecialRewardCampaign>();
@@ -1380,6 +1407,8 @@ function CampaignReview({
     'pause' | 'stop' | null
   >(null);
   const send = useMutation({
+    onMutate: () => onNotice(null),
+    onError: (error) => onNotice({ tone: 'error', title: 'Reward action failed', description: rewardError(error) }),
     mutationFn: () => requestSpecialRewardOtp(campaign.id),
     onSuccess: (value) => {
       setOtp(value);
@@ -1387,6 +1416,8 @@ function CampaignReview({
     },
   });
   const activate = useMutation({
+    onMutate: () => onNotice(null),
+    onError: (error) => onNotice({ tone: 'error', title: 'Reward action failed', description: rewardError(error) }),
     mutationFn: () => {
       if (!otp) throw new Error('OTP required');
       return activateSpecialReward(
@@ -1398,11 +1429,24 @@ function CampaignReview({
     },
     onSuccess: onChanged,
   });
+  const approveAllocation = useMutation({
+    onMutate: () => onNotice(null),
+    onError: (error) => onNotice({ tone: 'error', title: 'Reward action failed', description: rewardError(error) }),
+    mutationFn: () => approveWalletAllocation(latestAllocationId!),
+    onSuccess: (value) => {
+      cache.setQueryData(['adminWallets', 'allocation', value.id], value);
+      onChanged();
+    },
+  });
   const approve = useMutation({
+    onMutate: () => onNotice(null),
+    onError: (error) => onNotice({ tone: 'error', title: 'Reward action failed', description: rewardError(error) }),
     mutationFn: () => approveSpecialReward(campaign.id),
     onSuccess: onChanged,
   });
   const pause = useMutation({
+    onMutate: () => onNotice(null),
+    onError: (error) => onNotice({ tone: 'error', title: 'Reward action failed', description: rewardError(error) }),
     mutationFn: () => pauseSpecialReward(campaign.id),
     onSuccess: () => {
       setConfirmAction(null);
@@ -1410,10 +1454,14 @@ function CampaignReview({
     },
   });
   const resume = useMutation({
+    onMutate: () => onNotice(null),
+    onError: (error) => onNotice({ tone: 'error', title: 'Reward action failed', description: rewardError(error) }),
     mutationFn: () => resumeSpecialReward(campaign.id),
     onSuccess: onChanged,
   });
   const stop = useMutation({
+    onMutate: () => onNotice(null),
+    onError: (error) => onNotice({ tone: 'error', title: 'Reward action failed', description: rewardError(error) }),
     mutationFn: () => stopSpecialReward(campaign.id),
     onSuccess: () => {
       setConfirmAction(null);
@@ -1421,6 +1469,8 @@ function CampaignReview({
     },
   });
   const draw = useMutation({
+    onMutate: () => onNotice(null),
+    onError: (error) => onNotice({ tone: 'error', title: 'Reward action failed', description: rewardError(error) }),
     mutationFn: () => drawSpecialReward(campaign.id),
     onSuccess: (value) => {
       onChanged();
@@ -1428,6 +1478,8 @@ function CampaignReview({
     },
   });
   const takeOver = useMutation({
+    onMutate: () => onNotice(null),
+    onError: (error) => onNotice({ tone: 'error', title: 'Reward action failed', description: rewardError(error) }),
     mutationFn: () =>
       continueSpecialReward(
         campaign.id,
@@ -1445,21 +1497,14 @@ function CampaignReview({
     send.isPending ||
     activate.isPending ||
     approve.isPending ||
+    approveAllocation.isPending ||
     pause.isPending ||
     resume.isPending ||
     stop.isPending ||
     draw.isPending;
-  const error =
-    takeOver.error ||
-    send.error ||
-    activate.error ||
-    approve.error ||
-    pause.error ||
-    resume.error ||
-    stop.error ||
-    draw.error;
   const expired =
     new Date(campaign.endsAt).getTime() <= Date.now();
+
   if (reallocating)
     return <CampaignForm reallocationCampaign={reallocating} onNotice={onNotice}
       onClose={() => setReallocating(undefined)} onCreated={(id) => {
@@ -1468,6 +1513,7 @@ function CampaignReview({
   if (editing)
     return (
       <CampaignEditor
+        onNotice={onNotice}
         campaign={editing}
         onReviewAllocation={onDraw}
         onClose={() => setEditing(undefined)}
@@ -1498,14 +1544,6 @@ function CampaignReview({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
-            <h3
-              id="special-reward-review-title"
-              className={SUBTITLE_STYLE_3}
-            >
-              Reward Details
-            </h3>
-          </div>
           {/* <button
             type="button"
             onClick={onClose}
@@ -1552,19 +1590,18 @@ function CampaignReview({
                 {formatStatus(rewardStatus(campaign))}
               </span>
             </div>
-            <p className="py-2 text-xs text-muted-foreground">
-              Fixed, non-withdrawable ride credit. Inbox,
-              push and SMS/email delivery are tracked
-              separately.
-            </p>
-            <button
-              type="button"
-              className="btn-secondary mb-2"
-              disabled={busy}
-              onClick={() => setReviewingRecipients(true)}
-            >
-              View reward recipients
-            </button>
+            <div className="my-4 flex flex-wrap items-center gap-2">
+              <button type="button" className="btn-secondary" disabled={busy}
+                onClick={() => setReviewingRecipients(true)}>View reward recipients</button>
+              {!!allocationIds.length && <RowActionsMenu triggerLabel="Allocations"
+                ariaLabel="Review reward allocations" triggerClassName="btn-secondary inline-flex items-center gap-2"
+                items={allocationIds.map((id, index) => ({
+                  label: `Allocation ${index + 1}${allocationStates[index]?.data?.status === 'revoked' ? ' · Revoked' : ''}`,
+                  disabled: busy || allocationStates[index]?.isPending || allocationStates[index]?.isError || allocationStates[index]?.data?.status === 'revoked',
+                  onSelect: () => onDraw(id),
+                }))} />}
+              <FieldHelpButton title="Reward credit" description="Fixed, non-withdrawable ride credit. Inbox, push and SMS/email delivery are tracked separately." />
+            </div>
             {reviewingRecipients && (
               <RewardRecipientsPanel
                 campaign={campaign}
@@ -1576,7 +1613,15 @@ function CampaignReview({
             )}
           </div>
 
-          <div className={GRID_STYLE_PROMOS}>
+          <div className="flex items-center gap-2 border-t border-border -mx-4 px-4 pt-4">
+            <h3
+              id="special-reward-review-title"
+              className={SUBTITLE_STYLE_3}
+            >
+              Reward Details
+            </h3>
+          </div>
+          <div className={GRID_STYLE_PROMOS_NO_BORDER}>
             {[
               [
                 'Prize Per Rider',
@@ -1649,41 +1694,13 @@ function CampaignReview({
               </div>
             ))}
           </div>
-          <p className="text-xs text-muted-foreground">
-            Discount impact is lifetime reward credit used,
-            net of refunds. Existing ride reservations
-            settle normally; unused released credit follows
-            the reward’s pause or stop state. Pausing
-            preserves credit without extending the dates.
-          </p>
-          {!!campaign.additionalAllocationIds?.length && (
-            <div className="flex flex-wrap gap-2">
-              {campaign.additionalAllocationIds.map((id, index) => (
-                <button type="button" className="btn-secondary" key={id} onClick={() => onDraw(id)}>
-                  Review allocation {index + 1}
-                </button>
-              ))}
-            </div>
-          )}
-          {campaign.requiresApproval && (
-            <p className="text-xs text-muted-foreground">
-              A different super administrator must approve
-              issuance after the issuing administrator’s
-              OTP.
-            </p>
-          )}
+          <div className="flex items-center gap-1">
+            <span className="text-xs text-foreground">Press the icon to read reward rules</span>
+            <FieldHelpButton title="Reward rules" description="Discount impact is lifetime reward credit used, net of refunds. Existing ride reservations settle normally; unused released credit follows the reward’s pause or stop state. Pausing preserves credit without extending the dates." />
+            {secondApprovalEnabled && campaign.requiresApproval && <FieldHelpButton title="Second approval" description="A different super administrator must approve issuance after the issuing administrator’s OTP." />}
+          </div>
         </div>
-        <div className="space-y-4 pt-4 px-4 -mx-4">
-          {campaign.status === 'draft' &&
-            campaign.rewardType !== 'signup' && (
-              <p className="text-xs text-muted-foreground">
-                {campaign.rewardType === 'raffle'
-                  ? 'Winners have not been drawn.'
-                  : `${campaign.maxAwards} riders selected.`}{' '}
-                No credit has been issued. Publish the
-                reward to review and authorize issuance.
-              </p>
-            )}
+        <div className="space-y-4 pt-2 px-4 -mx-4">
           {canManage &&
             !owner &&
             !expired &&
@@ -1712,22 +1729,7 @@ function CampaignReview({
             owner &&
             !expired && (
               <div className="space-y-3">
-                <p className="text-xs">
-                  Activation authorizes automatic awards to
-                  eligible new verified signups during this
-                  window, within the fixed prize, budget and
-                  award cap above.
-                </p>
-                <button
-                  type="button"
-                  className="btn-green-light"
-                  disabled={busy}
-                  onClick={() => send.mutate()}
-                >
-                  {otp
-                    ? 'Resend verification code'
-                    : 'Publish reward'}
-                </button>
+                <FieldHelpButton title="Activate reward" description="Activation authorizes automatic awards to eligible verified signups during the campaign window, within its prize, budget and award cap." />
                 {otp && (
                   <>
                     <p className="text-xs">
@@ -1741,71 +1743,13 @@ function CampaignReview({
                       autoFocusKey={otp.otpId}
                       extraClasses="otp-code-input-alt"
                     />
-                    <button
-                      type="button"
-                      className="btn-green-light"
-                      disabled={
-                        busy ||
-                        digits.join('').length !==
-                          OTP_LENGTH
-                      }
-                      onClick={() => activate.mutate()}
-                    >
-                      {campaign.requiresApproval
-                        ? 'Verify and request campaign approval'
-                        : 'Verify and activate campaign'}
-                    </button>
+
                   </>
                 )}
               </div>
             )}
-          {campaign.status === 'awaiting_approval' &&
-            canManage &&
-            !owner &&
-            !expired && (
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={busy}
-                onClick={() => approve.mutate()}
-              >
-                Approve and activate this campaign
-              </button>
-            )}
-          {(campaign.rewardType === 'raffle' ||
-            campaign.rewardType === 'upload' ||
-            campaign.rewardType === 'targeted') &&
-            !campaign.drawBatchId &&
-            campaign.status === 'draft' &&
-            canManage &&
-            owner &&
-            !expired && (
-              <>
-                <p className="text-xs">
-                  {campaign.rewardType !== 'raffle'
-                    ? 'Reviewing the allocation permanently freezes the matched recipients. No credit is issued until you verify that allocation by OTP.'
-                    : 'Reviewing the draw permanently freezes the candidates and winners. No credit is issued until you verify that allocation by OTP.'}
-                </p>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  disabled={
-                    busy ||
-                    (campaign.rewardType === 'raffle' &&
-                      new Date(
-                        campaign.startsAt,
-                      ).getTime() > Date.now())
-                  }
-                  onClick={() => draw.mutate()}
-                >
-                  {draw.isPending
-                    ? 'Freezing allocation…'
-                    : campaign.rewardType !== 'raffle'
-                      ? 'Publish reward'
-                      : 'Select and review raffle winners'}
-                </button>
-              </>
-            )}
+          {campaign.status === 'draft' && campaign.rewardType !== 'signup' &&
+            <FieldHelpButton title="Publish reward" description="Publishing freezes the selected recipients or raffle winners. Verify the allocation by OTP before credit is issued." />}
           {canManage &&
             campaign.status !== 'stopped' &&
             (confirmAction ? (
@@ -1845,73 +1789,37 @@ function CampaignReview({
                 </div>
               </div>
             ) : (
-              <div className="flex flex-wrap gap-2">
-                {canManage &&
-                  campaign.status !== 'stopped' && (
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      disabled={busy}
-                      onClick={() => {
-                        setConfirmAction(null);
-                        setEditing(campaign);
-                      }}
-                    >
-                      Edit reward
-                    </button>
-                  )}
-                {canManage && !expired && ['active', 'draw_review'].includes(campaign.status) && (
-                  <button type="button" className="btn-secondary" disabled={busy}
-                    onClick={() => setReallocating(campaign)}>Reallocate unused rewards</button>
-                )}
-                {campaign.status === 'paused' ? (
-                  campaign.canResume && (
-                    <button
-                      type="button"
-                      className={
-                        resume.isPending
-                          ? 'btn-primary'
-                          : 'btn-green-light'
-                      }
-                      disabled={busy}
-                      onClick={() => resume.mutate()}
-                    >
-                      {resume.isPending
-                        ? 'Resuming…'
-                        : 'Resume reward'}
-                    </button>
-                  )
-                ) : (
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    disabled={busy}
-                    onClick={() =>
-                      setConfirmAction('pause')
-                    }
-                  >
-                    Pause reward
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="btn-red"
-                  disabled={busy}
-                  onClick={() => setConfirmAction('stop')}
-                >
-                  Stop reward
-                </button>
-              </div>
+              <RowActionsMenu triggerLabel="Reward actions" ariaLabel="Reward actions"
+                triggerClassName="btn-secondary inline-flex items-center gap-2"
+                items={[
+                  { label: 'Edit reward', disabled: busy, onSelect: () => setEditing(campaign) },
+                  ...(!expired && ['active', 'draw_review'].includes(campaign.status) ? [{ label: 'Reallocate unused rewards', disabled: busy, onSelect: () => setReallocating(campaign) }] : []),
+                  ...(campaign.status === 'paused'
+                    ? (campaign.canResume ? [{ label: 'Resume reward', disabled: busy, onSelect: () => resume.mutate() }] : [])
+                    : [{ label: 'Pause reward', disabled: busy, onSelect: () => setConfirmAction('pause') }]),
+                  { label: 'Stop reward', tone: 'danger', disabled: busy, onSelect: () => setConfirmAction('stop') },
+                ]} />
             ))}
-          {error && (
-            <p
-              role="alert"
-              className="text-xs text-destructive"
-            >
-              {rewardError(error)}
-            </p>
-          )}
-          <div className={PANEL_BOTTOM_STYLE}>
+          <div className={`${PANEL_BOTTOM_STYLE} sticky bottom-0 z-10`}>
+            {canManage && !expired && !['paused', 'stopped'].includes(campaign.status) && latestAllocationId && ['preview', 'awaiting_approval'].includes(latestAllocation.data?.status ?? campaign.drawStatus ?? '') && (
+              <button type="button" className="btn-primary"
+                disabled={busy || latestAllocation.isPending || latestAllocation.isError ||
+                  (latestAllocation.data?.status === 'awaiting_approval' && latestAllocation.data.requiresApproval && latestAllocation.data.actorId === user?.id)}
+                onClick={() => latestAllocation.data?.status === 'awaiting_approval' ? approveAllocation.mutate() : onDraw(latestAllocationId)}>
+                {(latestAllocation.data?.status ?? campaign.drawStatus) === 'awaiting_approval' ? 'Approve' : 'Activate reward'}
+              </button>
+            )}
+            {canManage && !expired && campaign.status === 'awaiting_approval' && (
+              <button type="button" className="btn-primary" disabled={busy || (owner && campaign.requiresApproval)} onClick={() => approve.mutate()}>Approve</button>
+            )}
+            {canManage && owner && !expired && campaign.status === 'draft' && (
+              <button type="button" className="btn-primary"
+                disabled={busy || (campaign.rewardType === 'signup' && !!otp && digits.join('').length !== OTP_LENGTH) || (campaign.rewardType === 'raffle' && new Date(campaign.startsAt).getTime() > Date.now())}
+                onClick={() => campaign.rewardType === 'signup' ? (otp ? activate.mutate() : send.mutate()) : draw.mutate()}>
+                {busy ? 'Processing…' : campaign.rewardType === 'signup' && otp ? 'Activate reward' : 'Publish reward'}
+              </button>
+            )}
+
             <button
               type="button"
               className="btn-secondary"
@@ -1964,6 +1872,7 @@ export function SpecialRewards() {
     queryFn: ({ signal }) => getSpecialRewards(signal),
     refetchInterval: 10000,
   });
+  useQueryErrorNotice(campaigns.error, 'Could not load rewards', rewardError, notify);
   const selected = campaigns.data?.find(
     (item) => item.id === selectedId,
   );
@@ -2212,12 +2121,9 @@ export function SpecialRewards() {
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
           </div>
         ) : campaigns.isError ? (
-          <p
-            role="alert"
-            className="px-4 py-3 text-xs text-destructive"
-          >
-            {rewardError(campaigns.error)}
-          </p>
+          <div className="px-4 py-3">
+            <button type="button" className="btn-secondary" onClick={() => void campaigns.refetch()}>Retry loading rewards</button>
+          </div>
         ) : visible.length === 0 ? (
           <div className="card text-center py-12">
             <div className="text-4xl mb-4">🎉</div>

@@ -24,6 +24,7 @@ import GrantAdminPage from './pages/user-centre/grant-admin-page';
 import SuperAdminPage from './pages/user-centre/super-admin-page';
 import AccountSettingsPage from './pages/settings/account-settings-page';
 import PromotionsPage from './pages/services/promotions-page';
+import RewardsPage from './pages/services/rewards-page';
 import ReferralsPage from './pages/services/referrals-page';
 import MarketingShowcasesPage from './pages/services/marketing-showcases-page';
 import FleetsPage from './pages/services/fleets-page';
@@ -305,6 +306,14 @@ function AppRoutes() {
           element={
             <OperationsPortalRoute>
               <PromotionsPage />
+            </OperationsPortalRoute>
+          }
+        />
+        <Route
+          path="rewards"
+          element={
+            <OperationsPortalRoute>
+              <RewardsPage />
             </OperationsPortalRoute>
           }
         />

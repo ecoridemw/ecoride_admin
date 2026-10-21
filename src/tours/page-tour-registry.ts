@@ -85,6 +85,11 @@ export const PAGE_TOUR_ROUTE_MANIFEST = [
     aliases: [],
   },
   {
+    pageId: 'rewards',
+    canonicalPath: '/rewards',
+    aliases: [],
+  },
+  {
     pageId: 'referrals',
     canonicalPath: '/referrals',
     aliases: [],
@@ -1084,6 +1089,14 @@ const DEFINITIONS: Record<
       'Author carefully',
       'New promotions can target riders and send notifications. Review audience and activation options before saving.',
     ),
+  ]),
+  rewards: definition('rewards', [
+    step('rewards', 'welcome', PAGE_HEADER, 'Rewards',
+      'Manage signup rewards, selected rider awards and raffles.'),
+    step('rewards', 'table', firstAvailableTarget('#table-special-rewards-list', PAGE_TABLE, PAGE_CONTENT),
+      'Review a reward', 'Open a reward to inspect recipients, allocation reviews and available actions.'),
+    step('rewards', 'create', firstAvailableTarget(PAGE_PRIMARY_ACTION, PAGE_DATA, PAGE_CONTENT),
+      'Create a reward', 'Set the prize, audience and dates, then review the recipients before verification.'),
   ]),
   referrals: definition('referrals', [
     step(

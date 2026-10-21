@@ -1,3 +1,5 @@
+import { ActionSnackbar, type ActionSnackbarMessage } from './action-snackbar';
+import { useQueryErrorNotice } from '../hooks/use-query-error-notice';
 import { WalletAuditDrawer } from './wallet-audit-drawer';
 import { FieldHelpButton } from './field-help-button';
 import { StatusPill } from './status-pill';
@@ -11,7 +13,7 @@ import {
   walletAudienceRangeFields as rangeFields,
   type WalletAudienceRangeKey as RangeKey,
 } from './wallet-audience-ranges';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useCallback, useRef, useDeferredValue, useMemo, useState } from 'react';
 import {
   useMutation,
   useQuery,
@@ -19,6 +21,7 @@ import {
 } from '@tanstack/react-query';
 import {
   approveWalletAllocation,
+  approveSelectedWalletAllocation,
   getWalletAllocation,
   getWalletAllocationRecipients,
   listWalletAllocations,
@@ -59,6 +62,7 @@ import {
 } from './data-page-primitives';
 import {
   InputControl,
+  CheckboxField,
   TextAreaField,
   TextInputField,
 } from './form-controls';
@@ -124,19 +128,30 @@ export function WalletAllocationPanel({
   onClose,
   initialBatchId,
   initialRecipient,
+  initialSelectedRecipientId,
 }: {
   onClose: () => void;
   initialBatchId?: string;
+  initialSelectedRecipientId?: string;
   initialRecipient?: Pick<
     WalletAudienceMember,
     'userId' | 'name'
   >;
 }) {
+  const noticeSequence = useRef(0);
+  const [notice, setNotice] = useState<(ActionSnackbarMessage & { id: number }) | null>(null);
+  const notify = useCallback((message: ActionSnackbarMessage | null) => {
+    setNotice(message ? { ...message, id: ++noticeSequence.current } : null);
+  }, []);
+  const dismissNotice = useCallback(() => setNotice(null), []);
   const { user } = useAuth();
   const canIssue = hasAdminTier(user, 'super_admin');
   const cache = useQueryClient();
   const [inspectedWallet, setInspectedWallet] =
     useState<WalletAllocationRecipient>();
+  const [selectionMode, setSelectionMode] = useState(!!initialSelectedRecipientId);
+  const [selectedRecipients, setSelectedRecipients] = useState<Set<string>>(() => new Set(initialSelectedRecipientId ? [initialSelectedRecipientId] : []));
+  const [revocation, setRevocation] = useState<{ allocationId: string; recipientIds?: string[] }>();
   const [deallocation, setDeallocation] = useState<{
     userId?: string;
     recipientId?: string;
@@ -274,6 +289,8 @@ export function WalletAllocationPanel({
   });
   const batch = batchQuery.data;
   const preview = useMutation({
+    onMutate: () => notify(null),
+    onError: (error) => notify({ tone: 'error', title: 'Allocation action failed', description: allocationError(error) }),
     mutationFn: (request: WalletAllocationPreviewRequest) =>
       previewWalletAllocation(request),
     onSuccess: (value) => {
@@ -286,6 +303,8 @@ export function WalletAllocationPanel({
     },
   });
   const sendOtp = useMutation({
+    onMutate: () => notify(null),
+    onError: (error) => notify({ tone: 'error', title: 'Allocation action failed', description: allocationError(error) }),
     mutationFn: requestWalletAllocationOtp,
     onSuccess: (value) => {
       setOtp(value);
@@ -293,6 +312,8 @@ export function WalletAllocationPanel({
     },
   });
   const submit = useMutation({
+    onMutate: () => notify(null),
+    onError: (error) => notify({ tone: 'error', title: 'Allocation action failed', description: allocationError(error) }),
     mutationFn: async () => {
       if (!batch || !otp)
         throw new Error(
@@ -303,6 +324,7 @@ export function WalletAllocationPanel({
         otp.otpId,
         digits.join(''),
         batch.snapshotHash,
+        selectionMode ? [...selectedRecipients] : undefined,
       );
     },
     onSuccess: (value) => {
@@ -311,17 +333,24 @@ export function WalletAllocationPanel({
         value,
       );
       setDigits(Array(OTP_LENGTH).fill(''));
+      void cache.invalidateQueries({ queryKey: ['adminWallets', 'allocationRecipients', value.id] });
+      void cache.invalidateQueries({ queryKey: ['adminSpecialRewards'] });
     },
   });
   const approve = useMutation({
-    mutationFn: approveWalletAllocation,
-    onSuccess: (value) =>
-      cache.setQueryData(
-        ['adminWallets', 'allocation', value.id],
-        value,
-      ),
+    onMutate: () => notify(null),
+    onError: (error) => notify({ tone: 'error', title: 'Allocation action failed', description: allocationError(error) }),
+    mutationFn: (id: string) => selectionMode
+      ? approveSelectedWalletAllocation(id, [...selectedRecipients]) : approveWalletAllocation(id),
+    onSuccess: (value) => {
+      cache.setQueryData(['adminWallets', 'allocation', value.id], value);
+      void cache.invalidateQueries({ queryKey: ['adminWallets', 'allocationRecipients', value.id] });
+      void cache.invalidateQueries({ queryKey: ['adminSpecialRewards'] });
+    },
   });
   const resume = useMutation({
+    onMutate: () => notify(null),
+    onError: (error) => notify({ tone: 'error', title: 'Allocation action failed', description: allocationError(error) }),
     mutationFn: resumeWalletAllocation,
     onSuccess: (value) =>
       cache.setQueryData(
@@ -336,12 +365,10 @@ export function WalletAllocationPanel({
     submit.isPending ||
     approve.isPending ||
     resume.isPending;
-  const failure =
-    preview.error ||
-    sendOtp.error ||
-    submit.error ||
-    approve.error ||
-    resume.error;
+  useQueryErrorNotice(audience.error, 'Could not load eligible riders', allocationError, notify);
+  useQueryErrorNotice(history.error, 'Could not load allocation history', allocationError, notify);
+  useQueryErrorNotice(batchQuery.error, 'Could not load allocation', allocationError, notify);
+  useQueryErrorNotice(recipients.error, 'Could not load recipients', allocationError, notify);
   const resetErrors = () => {
     preview.reset();
     sendOtp.reset();
@@ -361,15 +388,34 @@ export function WalletAllocationPanel({
     setRequestId(createRequestId());
   };
   const openReview = (id: string) => {
+    setSelectionMode(false);
+    setSelectedRecipients(new Set());
     setBatchId(id);
     setRecipientPage(1);
     setOtp(undefined);
     resetErrors();
   };
+  const selectRider = (item: WalletAllocationRecipient) => {
+    setSelectionMode(true);
+    setSelectedRecipients(new Set([item.id]));
+  };
+  const toggleRecipient = (id: string, checked: boolean) => {
+    setSelectionMode(true);
+    setSelectedRecipients((previous) => {
+      const next = new Set(previous);
+      if (checked) next.add(id); else next.delete(id);
+      return next;
+    });
+  };
+  const selectedOnPage = recipients.data?.items.filter((item) => selectedRecipients.has(item.id)) ?? [];
+  const selectionInvalidForApproval = selectionMode && (selectedRecipients.size === 0 || selectedOnPage.some((item) =>
+    item.approvalStatus === 'revoked' || !['pending', 'awaiting_claim'].includes(item.status)));
+  const selectionInvalidForRevoke = selectionMode && (selectedRecipients.size === 0 || selectedOnPage.some((item) => item.approvalStatus === 'revoked' || item.status === 'revoked'));
+  const selectionLabel = selectionMode ? ` selected (${selectedRecipients.size})` : '';
   const isOwner = user?.id === batch?.actorId;
   const expired =
     !!batch &&
-    new Date(batch.expiresAt).getTime() <= Date.now();
+    !batch.reallocationAppliedAt && new Date(batch.expiresAt).getTime() <= Date.now();
   const [searchParams, setSearchParams] = useSearchParams();
   const handleSelectRider = (id: string | null) => {
     setSelectedRiderId({
@@ -435,14 +481,6 @@ export function WalletAllocationPanel({
               }}
               ariaLabel="Wallet allocation sections"
             />
-          )}
-          {failure && (
-            <p
-              className="rounded-md border border-destructive p-3 text-xs text-destructive"
-              role="alert"
-            >
-              {allocationError(failure)}
-            </p>
           )}
           {!batchId && section === 'new' && (
             <form
@@ -710,12 +748,7 @@ export function WalletAllocationPanel({
                       Searching riders…
                     </p>
                   ) : audience.isError ? (
-                    <p
-                      role="alert"
-                      className="text-xs text-destructive"
-                    >
-                      {allocationError(audience.error)}
-                    </p>
+                    <button type="button" className="btn-secondary" onClick={() => void audience.refetch()}>Retry loading riders</button>
                   ) : (
                     audience.data && (
                       <>
@@ -890,9 +923,7 @@ export function WalletAllocationPanel({
               {history.isPending ? (
                 <p role="status">Loading allocations…</p>
               ) : history.isError ? (
-                <p role="alert">
-                  {allocationError(history.error)}
-                </p>
+                <button type="button" className="btn-secondary" onClick={() => void history.refetch()}>Retry loading allocation history</button>
               ) : (
                 <>
                   <p className="text-xs text-muted-foreground">
@@ -948,9 +979,7 @@ export function WalletAllocationPanel({
                   Loading reviewed allocation…
                 </p>
               ) : batchQuery.isError ? (
-                <p role="alert">
-                  {allocationError(batchQuery.error)}
-                </p>
+                <button type="button" className="btn-secondary" onClick={() => void batchQuery.refetch()}>Retry loading allocation</button>
               ) : (
                 batch && (
                   <>
@@ -975,13 +1004,7 @@ export function WalletAllocationPanel({
                           className="ml-auto"
                         />
                       </div>
-                      <p className="pb-2 text-xs text-muted-foreground">
-                        Ecoride ride credit cannot be
-                        withdrawn or transferred. Credited
-                        riders receive an inbox notice; push
-                        and contact delivery are tracked
-                        separately.
-                      </p>
+                      <FieldHelpButton title="Allocation credit" description="Ecoride ride credit cannot be withdrawn or transferred. Credited riders receive an inbox notice; push and contact delivery are tracked separately." />
                       <div className={GRID_STYLE_PROMOS}>
                         {[
                           [
@@ -1064,11 +1087,10 @@ export function WalletAllocationPanel({
                           <h3 className={SUBTITLE_STYLE_3}>
                             {batch.reallocationAppliedAt ? 'Reclaimed untouched awards' : 'Untouched awards to reclaim'}
                           </h3>
-                          <p className="text-xs text-muted-foreground">
-                            {formatMoney(batch.reallocation.reclaimedAmount)} from {batch.reallocation.sources.length} awards.
-                            {' '}{formatMoney(batch.reallocation.reclaimedAmount - batch.totalAmount)} returns to the campaign’s unallocated budget.
-                            {' '}{batch.reallocationAppliedAt ? 'Reclamation is recorded; new awards follow the allocation progress below.' : 'No credit has moved. Verification and any required approval reclaim these awards and queue the recipients below. Awards used or reserved since this review will prevent the entire operation.'}
-                          </p>
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <span>{formatMoney(batch.reallocation.reclaimedAmount)} from {batch.reallocation.sources.length} awards.</span>
+                            <FieldHelpButton title="Reclaiming awards" description={`${formatMoney(batch.reallocation.reclaimedAmount - batch.totalAmount)} returns to the campaign’s unallocated budget. ${batch.reallocationAppliedAt ? 'Reclamation is recorded; new awards follow the allocation progress below.' : 'No credit has moved. Verification and any required approval reclaim these awards and queue the recipients. Awards used or reserved since this review prevent the entire operation.'}`} />
+                          </div>
                           <details>
                             <summary className="cursor-pointer text-xs text-foreground">View awards being reclaimed</summary>
                             <TableSurface>
@@ -1082,41 +1104,42 @@ export function WalletAllocationPanel({
                           </details>
                         </section>
                       )}
-                      {batch.requiresApproval && (
-                        <p className="text-xs text-muted-foreground">
-                          A different super administrator
-                          must approve this batch after the
-                          issuing administrator verifies by
-                          OTP.
-                        </p>
-                      )}
+                      {batch.requiresApproval && <FieldHelpButton title="Second approval" description="A different super administrator must approve this batch after the issuing administrator verifies by OTP." />}
                     </section>
                     {recipients.isError ? (
-                      <p role="alert">
-                        {allocationError(recipients.error)}
-                      </p>
+                      <button type="button" className="btn-secondary" onClick={() => void recipients.refetch()}>Retry loading recipients</button>
                     ) : (
                       recipients.data && (
                         <>
                           <p className={SUBTITLE_STYLE_3}>
                             Rider Allocation Table
                           </p>
-                          <span className="text-xs text-muted-foreground">
-                            <strong>
-                              {recipients.data.totalCount.toLocaleString()}
-                            </strong>{' '}
-                            riders in this allocation. Push
-                            accepted means queued for
-                            delivery; it does not confirm
-                            display on a handset.
-                            Missing-device and failed pushes
-                            retry without issuing more
-                            credit.
-                          </span>
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <span>{recipients.data.totalCount.toLocaleString()} riders in this allocation.</span>
+                            <FieldHelpButton title="Delivery status" description="Push accepted means queued for delivery; it does not confirm display on a handset. Missing-device and failed pushes retry without issuing more credit." />
+                          </div>
+                          {canIssue && <div className="flex flex-wrap items-center gap-3 text-xs">
+                            <CheckboxField label="Select this page" disabled={busy || batch.status === 'revoked'}
+                              checked={recipients.data.items.filter((item) => item.approvalStatus !== 'revoked' && item.status !== 'revoked').length > 0 && recipients.data.items.filter((item) => item.approvalStatus !== 'revoked' && item.status !== 'revoked').every((item) => selectedRecipients.has(item.id))}
+                              onChange={(checked) => {
+                                setSelectionMode(true);
+                                setSelectedRecipients((previous) => {
+                                  const next = new Set(previous);
+                                  for (const item of recipients.data.items) {
+                                    if (item.approvalStatus === 'revoked' || item.status === 'revoked') continue;
+                                    if (checked) next.add(item.id); else next.delete(item.id);
+                                  }
+                                  return next;
+                                });
+                              }} />
+                            {selectionMode && <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setSelectionMode(false); setSelectedRecipients(new Set()); }}>Whole allocation</button>}
+                          </div>}
+                          <div className="relative isolate">
                           <TableSurface id="table-allocation-recipients">
                             <StandardTable>
                               <StandardTableHead>
                                 <tr>
+                                  {canIssue && <StandardHeadCell>Select</StandardHeadCell>}
                                   <StandardHeadCell className="w-[148px]">
                                     Rider
                                   </StandardHeadCell>
@@ -1147,6 +1170,9 @@ export function WalletAllocationPanel({
                                       key={item.id}
                                       className="hover:bg-muted/40"
                                     >
+                                      {canIssue && <td className="px-4 py-2"><CheckboxField label={<span className="sr-only">Select {item.name}</span>}
+                                        checked={selectedRecipients.has(item.id)} disabled={busy || item.approvalStatus === 'revoked' || item.status === 'revoked'}
+                                        onChange={(checked) => toggleRecipient(item.id, checked)} /></td>}
                                       <td className="px-4 py-2 text-xs font-medium text-foreground">
                                         <button
                                           type="button"
@@ -1191,6 +1217,7 @@ export function WalletAllocationPanel({
                                         )}
                                       </td>
                                       <td className="px-4 py-2 text-xs">
+                                        <div className="flex flex-wrap items-center gap-1 whitespace-nowrap">
                                         <StatusPill
                                           status={
                                             item.status
@@ -1202,6 +1229,8 @@ export function WalletAllocationPanel({
                                               : undefined
                                           }
                                         />
+                                        {item.approvalStatus && item.approvalStatus !== 'approved' && item.status !== 'revoked' && <StatusPill status={item.approvalStatus} />}
+                                        </div>
                                         {item.failureCode && (
                                           <p className="mt-1 text-muted-foreground">
                                             {formatStatus(
@@ -1248,6 +1277,10 @@ export function WalletAllocationPanel({
                                       <td className="sticky-actions-cell px-4 py-2 text-right text-xs">
                                         <RowActionsMenu
                                           items={[
+                                            ...(canIssue ? [
+                                              { label: 'Approve', disabled: busy || expired || item.approvalStatus === 'revoked' || !['pending', 'awaiting_claim'].includes(item.status), onSelect: () => selectRider(item) },
+                                              { label: 'Revoke', disabled: busy || item.approvalStatus === 'revoked' || item.status === 'revoked', onSelect: () => { selectRider(item); setRevocation({ allocationId: batch.id, recipientIds: [item.id] }); } },
+                                            ] : []),
                                             {
                                               label:
                                                 'View Wallet',
@@ -1287,6 +1320,7 @@ export function WalletAllocationPanel({
                               </tbody>
                             </StandardTable>
                           </TableSurface>
+                          </div>
                           <AllocationPagination
                             page={recipientPage}
                             count={
@@ -1299,99 +1333,19 @@ export function WalletAllocationPanel({
                     )}
                     {batch.status === 'preview' && (
                       <div className="space-y-2 pb-2">
-                        {expired ? (
-                          <p
-                            role="alert"
-                            className="text-xs"
-                          >
-                            This review expired. Go back and
-                            review a new allocation.
-                          </p>
-                        ) : !isOwner ? (
-                          <p className="text-xs">
-                            The administrator who created
-                            this review must authorize it.
-                          </p>
-                        ) : !canIssue ? (
-                          <p className="text-xs">
-                            Issuing wallet credit requires a
-                            super administrator to create
-                            and verify their own review.
-                          </p>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              className="btn-secondary"
-                              disabled={busy}
-                              onClick={() =>
-                                sendOtp.mutate(batch.id)
-                              }
-                            >
-                              {sendOtp.isPending
-                                ? 'Sending code…'
-                                : otp
-                                  ? 'Resend verification code'
-                                  : 'Send admin verification code'}
-                            </button>
-                            {otp && (
-                              <>
-                                <p className="text-xs">
-                                  Code sent to{' '}
-                                  {otp.destinationMasked}.
-                                  Expires{' '}
-                                  {formatDate(
-                                    otp.expiresAt,
-                                  )}
-                                  .
-                                </p>
-                                <OtpCodeInput
-                                  digits={digits}
-                                  onDigitsChange={setDigits}
-                                  autoFocusKey={otp.otpId}
-                                  disabled={busy}
-                                  extraClasses="otp-code-input-alt"
-                                />
-                                <button
-                                  type="button"
-                                  className="btn-primary"
-                                  disabled={
-                                    busy ||
-                                    digits.join('')
-                                      .length !== OTP_LENGTH
-                                  }
-                                  onClick={() =>
-                                    submit.mutate()
-                                  }
-                                >
-                                  {submit.isPending
-                                    ? 'Authorizing…'
-                                    : batch.requiresApproval
-                                      ? 'Verify and request approval'
-                                      : `Verify and allocate ${formatMoney(batch.totalAmount)}`}
-                                </button>
-                              </>
-                            )}
-                          </>
-                        )}
+                        {expired ? <p role="alert" className="text-xs">This review expired. Create a new allocation review.</p>
+                          : !isOwner ? <p className="text-xs">The issuing administrator must verify this review by OTP.</p>
+                          : !canIssue ? <p className="text-xs">A super administrator must authorize this review.</p>
+                          : otp ? <>
+                            <p className="text-xs">Code sent to {otp.destinationMasked}. Expires {formatDate(otp.expiresAt)}.</p>
+                            <OtpCodeInput digits={digits} onDigitsChange={setDigits} autoFocusKey={otp.otpId} disabled={busy} extraClasses="otp-code-input-alt" />
+                            <button type="button" className="btn-secondary" disabled={busy} onClick={() => sendOtp.mutate(batch.id)}>Resend code</button>
+                          </> : null}
                       </div>
                     )}
-                    {batch.status === 'awaiting_approval' &&
-                      canIssue &&
-                      !isOwner && (
-                        <button
-                          type="button"
-                          className="btn-primary"
-                          disabled={busy || expired}
-                          onClick={() =>
-                            approve.mutate(batch.id)
-                          }
-                        >
-                          {expired
-                            ? 'Review expired'
-                            : `Approve and allocate ${formatMoney(batch.totalAmount)}`}
-                        </button>
-                      )}
+                    {batch.status === 'awaiting_approval' && isOwner && batch.requiresApproval && (
+                      <p role="status" className="text-xs text-muted-foreground">Waiting for a different super administrator to approve.</p>
+                    )}
                     {batch.status === 'paused' &&
                       canIssue &&
                       (isOwner ||
@@ -1423,7 +1377,30 @@ export function WalletAllocationPanel({
               )}
             </>
           )}
-          <div className={PANEL_BOTTOM_STYLE}>
+          <div className={`${PANEL_BOTTOM_STYLE} sticky bottom-0 z-10`}>
+            {batch?.status === 'preview' && canIssue && isOwner && (
+              <button type="button" className="btn-primary"
+                disabled={busy || expired || selectionInvalidForApproval || (!!otp && digits.join('').length !== OTP_LENGTH)}
+                onClick={() => {
+                  if (selectionMode && batch.unapprovedCount === undefined) {
+                    notify({ tone: 'error', title: 'API update needed', description: 'Update the API before approving selected riders.' });
+                    return;
+                  }
+                  if (otp) submit.mutate(); else sendOtp.mutate(batch.id);
+                }}>
+                {busy ? 'Processing…' : otp ? `${batch.requiresApproval ? 'Request approval' : 'Approve'}${selectionLabel}` : `Verify with OTP${selectionLabel}`}
+              </button>
+            )}
+            {batch && (batch.status === 'awaiting_approval' || (batch.status === 'queued' && (batch.unapprovedCount ?? 0) > 0)) && canIssue && (
+              <button type="button" className="btn-primary"
+                disabled={busy || expired || selectionInvalidForApproval || (isOwner && batch.requiresApproval)}
+                onClick={() => approve.mutate(batch.id)}>Approve{selectionLabel}</button>
+            )}
+
+            {batch && batch.status !== 'revoked' && canIssue && <button type="button" className="btn-danger"
+              disabled={busy || selectionInvalidForRevoke} onClick={() => setRevocation({ allocationId: batch.id, recipientIds: selectionMode ? [...selectedRecipients] : undefined })}>
+              Revoke{selectionMode ? selectionLabel : ' allocation'}
+            </button>}
             <button
               type="button"
               className="btn-secondary"
@@ -1435,12 +1412,18 @@ export function WalletAllocationPanel({
           </div>
         </div>
       </AdminSidePanel>
+      {notice && <ActionSnackbar key={notice.id} {...notice} onDismiss={dismissNotice} />}
       {inspectedWallet && (
         <WalletAuditDrawer
           wallet={inspectedWallet}
           onClose={() => setInspectedWallet(undefined)}
         />
       )}
+      {revocation && <WalletDeallocationPanel revocation={revocation} onClose={() => {
+        setRevocation(undefined);
+        void cache.invalidateQueries({ queryKey: ['adminWallets'] });
+        void cache.invalidateQueries({ queryKey: ['adminSpecialRewards'] });
+      }} />}
       {deallocation && (
         <WalletDeallocationPanel
           {...deallocation}

@@ -2,10 +2,7 @@ import { ADMIN_APP_VERSION } from '../../utils/app-release';
 import { InputControl } from '../../components/form-controls';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  PageHeader,
-  RootFeatureItem,
-} from '../../components';
+import { PageHeader } from '../../components';
 import OtpCodeInput, {
   OTP_LENGTH,
   formatOtpCountdown,
@@ -14,13 +11,12 @@ import { isCorporatePortal } from '../../config/portal-scope';
 import { useAuth } from '../../context/auth-context';
 import type { AdminLoginChallenge } from '../../types';
 import logo from '@/assets/ecoride.svg';
+import adminBackground from '@/assets/background.png';
+import corporateBackground from '@/assets/background-corporate.png';
 import {
-  EcorideNotificationsActiveIcon,
   EcorideFieldOnIcon,
   EcorideFieldOffIcon,
   EcorideForwardIcon,
-  EcorideDashboardIcon,
-  EcorideChargeIcon,
 } from '@/icons-barrel';
 
 // Icons as Image components
@@ -28,12 +24,12 @@ const EcorideIcon = () => (
   <img
     src={logo}
     alt="Ecoride"
-    className="w-12 h-12 object-contain"
+    className="w-16 h-16 object-contain"
   />
 );
 
 const INPUT_LABEL_CLASS =
-  'block flex flex-col text-xs text-white items-center justify-content mb-1';
+  'block text-xs font-semibold text-foreground mb-1.5';
 
 // const EmailIcon = (props: any) => (
 //   <EcorideEmailIcon sx={{ color: 'gray', fontSize: 16 }} {...props} />
@@ -53,11 +49,11 @@ const EyeIcon = ({ open }: { open: boolean }) => (
   <>
     {open ? (
       <EcorideFieldOnIcon
-        sx={{ color: 'white', fontSize: 16 }}
+        sx={{ color: 'currentColor', fontSize: 16 }}
       />
     ) : (
       <EcorideFieldOffIcon
-        sx={{ color: 'white', fontSize: 16 }}
+        sx={{ color: 'currentColor', fontSize: 16 }}
       />
     )}
   </>
@@ -298,112 +294,87 @@ export default function LoginPage() {
 
   // the login page is a two-panel layout with branding on the left and the login form on the right
   return (
-    <div className="relative isolate min-h-screen lg:flex flex">
-      {isCorporatePortal && (
-        <div
-          className="pointer-events-none absolute inset-0 z-0 bg-[#2197F3]/45"
-          aria-hidden="true"
-        />
-      )}
-
-      {/* Left Panel - Branding */}
-      <div className="relative z-10 hidden lg:flex lg:w-[42%] p-16 xl:p-20 flex-col justify-between overflow-hidden">
-        <div className="relative z-10">
-          <div className="flex items-center gap-2 mb-0">
-            <EcorideIcon />
-            <div className="mb-0.5">
-              <span className="text-3xl font-semibold text-white font-poppins">
-                ecoride
-              </span>
-              <span className="text-white text-3xl ml-2">
-                {portalName.toLowerCase()} portal
-              </span>
-            </div>
+    <div className="relative isolate flex min-h-screen flex-col bg-muted p-3 text-foreground md:p-4 lg:flex-row">
+      {/* Inset branding card */}
+      <div className="relative hidden min-h-[calc(100vh-2rem)] flex-col justify-between overflow-hidden rounded-[24px] bg-[#17202e] p-12 text-white lg:flex lg:w-1/2 lg:shrink-0 xl:p-16">
+        <img src={isCorporatePortal ? corporateBackground : adminBackground}
+          alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="relative z-10 flex items-center gap-3">
+          <EcorideIcon />
+          <div>
+            <span className="block font-poppins text-4xl font-semibold tracking-tight">
+              ecoride
+            </span>
+            <span className="text-sm text-slate-200">
+              {portalName} portal
+            </span>
           </div>
-          {/* <p className="max-w-xl text-red-50/90 text-xl leading-relaxed">Manage approvals, live operations, and reporting from one calmer control room</p> */}
         </div>
 
-        <div className="relative z-10 space-y-6">
-          <RootFeatureItem
-            icon={
-              <EcorideChargeIcon
-                sx={{ color: 'white', fontSize: 24 }}
-              />
-            }
-            title="Driver Management"
-            description="Approve, monitor, and manage drivers"
-          />
-
-          <RootFeatureItem
-            icon={
-              <EcorideDashboardIcon
-                sx={{ color: 'white', fontSize: 24 }}
-              />
-            }
-            title="Analytics Dashboard"
-            description="Real-time insights and reports on driver behavior"
-          />
-
-          <RootFeatureItem
-            icon={
-              <EcorideNotificationsActiveIcon
-                sx={{ color: 'white', fontSize: 24 }}
-              />
-            }
-            title="Real-time Notifications"
-            description="Instant alerts for pending approvals of new registrants"
-          />
-        </div>
-
-        <div className="relative z-10">
-          <p className="text-red-100 text-sm">
-            © 2026 Ecoride - {portalName} Portal v{ADMIN_APP_VERSION}.
-            All rights reserved.
+        <div className="relative z-10 mt-16">
+          <div className="mb-6 h-1 w-8 rounded-full bg-[var(--brand)]" />
+          <h2 className="max-w-md text-2xl font-semibold leading-snug tracking-tight xl:text-3xl">
+            {isCorporatePortal ? 'Your team has places to be.' : 'Keep the day moving.'}
+          </h2>
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-200">
+            {isCorporatePortal
+              ? 'Arrange rides for your team and keep track of travel spending.'
+              : 'See how rides are going and help drivers get on the road.'}
+          </p>
+          <p className="mt-12 text-sm leading-relaxed text-slate-50">
+            © 2026 Ecoride · {portalName} Portal v
+            {ADMIN_APP_VERSION}. All rights reserved.
           </p>
         </div>
       </div>
 
       {/* Right Panel - Login Form */}
-      <div className="relative z-10 flex-1 flex items-center justify-center p-6 sm:p-6">
-        <div className="w-full max-w-md">
+      <div className="relative flex flex-1 items-center justify-center px-4 py-10 sm:p-12 lg:p-16">
+        <div className="w-full max-w-[380px]">
           {/* Mobile Logo */}
-          <div className="relative z-10 lg:hidden flex flex-row items-center justify-center mb-6 backdrop-blur-md">
+          <div className="mb-10 flex items-center gap-3 lg:hidden">
             <img
               src={logo}
               alt="Ecoride"
-              className="w-16 h-16 object-contain"
+              className="w-12 h-12 object-contain"
             />
-            <div className="text-start ml-4">
-              <span className="text-2xl font-semibold text-white block font-poppins">
+            <div className="text-start">
+              <span className="text-2xl font-semibold text-foreground block font-poppins">
                 Ecoride
               </span>
-              <span className="text-white/80 text-2xl block">
+              <span className="text-muted-foreground text-sm block">
                 {portalName}
               </span>
             </div>
           </div>
 
-          <div className="rounded-[12px] border border-white/15 bg-white/15 shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl pb-6 px-6 sm:pb-6 sm:px-6 pt-4 sm:pt-4">
-            <div className="mb-4 flex flex-col items-center justify-center text-center [&>div]:w-full [&>div]:justify-center">
+          <div className="w-full">
+            <div className="mb-8">
               {!loginChallenge ? (
                 <PageHeader
-                  title="Login"
-                  subtitle="Sign in to manage your ecoride account"
-                  props={{ className: 'text-white' }}
-                  microProps={{
-                    className: 'text-white text-sm',
+                  title={`Ecoride ${portalName} Portal`}
+                  subtitle="Sign in to continue to your workspace."
+                  props={{
+                    className: '!text-2xl text-foreground',
                   }}
-                  align="center"
+                  microProps={{
+                    className:
+                      'mt-2 text-muted-foreground text-sm',
+                  }}
+                  align="left"
                 />
               ) : (
                 <PageHeader
-                  title="Login"
+                  title={`Ecoride ${portalName} Portal`}
                   subtitle={`Verify your login attempt by entering the OTP we sent to ${challengeDestination}`}
-                  props={{ className: 'text-white' }}
-                  microProps={{
-                    className: 'text-white text-sm',
+                  props={{
+                    className: '!text-2xl text-foreground',
                   }}
-                  align="center"
+                  microProps={{
+                    className:
+                      'mt-2 text-muted-foreground text-sm',
+                  }}
+                  align="left"
                 />
               )}
             </div>
@@ -576,18 +547,22 @@ export default function LoginPage() {
               ) : (
                 <>
                   <div>
-                    <label className={INPUT_LABEL_CLASS}>
+                    <label
+                      htmlFor="login-email"
+                      className={INPUT_LABEL_CLASS}
+                    >
                       Email Address
                     </label>
                     <div className="relative">
                       <InputControl
+                        id="login-email"
                         title="email"
                         type="email"
                         value={email}
                         onChange={(e) =>
                           setEmail(e.target.value)
                         }
-                        className="input-login text-sm text-center"
+                        className="text-sm"
                         // style={{ paddingLeft: '0.7rem' }}
                         placeholder=""
                         autoComplete="email"
@@ -599,11 +574,15 @@ export default function LoginPage() {
                   </div>
 
                   <div>
-                    <label className={INPUT_LABEL_CLASS}>
+                    <label
+                      htmlFor="login-password"
+                      className={INPUT_LABEL_CLASS}
+                    >
                       Password
                     </label>
                     <div className="relative">
                       <InputControl
+                        id="login-password"
                         title="password"
                         type={
                           showPassword ? 'text' : 'password'
@@ -612,7 +591,8 @@ export default function LoginPage() {
                         onChange={(e) =>
                           setPassword(e.target.value)
                         }
-                        className="input-login text-sm text-center px-10"
+                        className="text-sm"
+                        style={{ paddingRight: '2.5rem' }}
                         // style={{ paddingLeft: '0.7rem' }}
                         placeholder=""
                         autoComplete="current-password"
@@ -627,7 +607,7 @@ export default function LoginPage() {
                             ? 'Hide password'
                             : 'Show password'
                         }
-                        className="text-white absolute inset-y-0 right-0 pr-3 flex items-center hover:opacity-70 transition"
+                        className="text-muted-foreground absolute inset-y-0 right-0 px-3 flex items-center hover:text-foreground transition"
                       >
                         <EyeIcon open={showPassword} />
                       </button>
@@ -642,10 +622,10 @@ export default function LoginPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-center">
+                  <div className="flex items-center justify-end">
                     <Link
                       to="/forgot-password"
-                      className="text-xs font-medium text-white transition hover:text-white/60 underline"
+                      className="text-xs font-medium text-muted-foreground transition hover:text-foreground underline"
                     >
                       Forgot Password?
                     </Link>
@@ -654,7 +634,7 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="btn-login w-full inline-flex items-center justify-center gap-2"
+                    className="btn-primary !bg-[#17202e] hover:!bg-[#253040] !px-5 !h-10 !text-sm !shadow-none"
                   >
                     {isLoading ? (
                       <>
@@ -670,14 +650,20 @@ export default function LoginPage() {
                       </>
                     ) : (
                       <>
-                        <ForwardIcon />
                         Sign In
+                        <ForwardIcon />
                       </>
                     )}
                   </button>
                 </>
               )}
             </form>
+            <div className="mt-8 border-t border-border pt-6 text-xs leading-relaxed text-muted-foreground">
+              <p>Need access or help signing in?</p>
+              <p className="mt-1 font-medium text-foreground">
+                Contact your workspace administrator.
+              </p>
+            </div>
           </div>
         </div>
       </div>

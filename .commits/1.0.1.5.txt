@@ -1,0 +1,278 @@
+Ecoride Admin v1.0.1.5 Release Notes
+========================================
+
+Release Date: October 21, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.1.5] - 2026-10-21
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.1.4.txt](1.0.1.4.txt). Admin reference checked against [1.0.1.3.txt](1.0.1.3.txt).
+Previous documented version: [1.0.1.4.txt](1.0.1.4.txt).
+Branch: `main`. Comparison commit: `6f5148d899130395ad06d0a1d50fbc0504a82f01`,
+the current `HEAD` and `1.0.1.4` tag. Version mapping: `1.0.1.4` to `1.0.1.5`.
+The tag identifies the comparison point; it does not establish publication.
+
+This candidate includes the existing uncommitted implementation from this
+conversation. The login redesign and its later 50–50/image/copy correction are included alongside reward changes.
+No intervening committed source changes are included. Release-note files are
+excluded from scope totals. Raw Git numstat, without whitespace normalization:
+**6 modified text files, `+313/-417`**. No untracked source
+additions or binary changes were present before these notes were created.
+
+Auditable scope commands, distinct from application validation:
+
+```bash
+git diff 6f5148d899130395ad06d0a1d50fbc0504a82f01 -- . ':(exclude).commits/**'
+git diff 6f5148d899130395ad06d0a1d50fbc0504a82f01 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Recipient filters and history pills
+
+- `RewardRecipientsPanel` reuses the rides activity page's `SelectorMenu` and
+  `useDropdownMenu` for credit-status and allocation-history filters. Selection
+  resets pagination; both values participate in the React Query key and API
+  request. Filtering and matching counts come from the server across all pages.
+- Credit filters include `credited`, `pending`, `uncommitted`, `awaiting_claim`,
+  `ineligible`, `expired`, `duplicate`, and `failed`. History filters select
+  `reallocated` or `deallocated`, or all entries. Empty results explain that no
+  recipients match the filters.
+- The credit cell uses `creditStatus` when provided, falling back to the original
+  recipient status. Separate `Reallocated` and `Deallocated` pills sit beside
+  the credit pill in a flex row. Existing `StatusPill` tones are reused.
+  Rider, wallet audit, allocation review and deallocation actions remain.
+- `getSpecialRewardRecipients(...)` adds optional typed filter parameters and
+  optional response metadata without changing its route or existing callers.
+
+## Approval actions and shorter panels
+
+- Reward Details fetches the latest additional allocation, falling back to the
+  primary draw, using the existing allocation query. Its footer exposes a direct
+  `Approve` action for an OTP-authorized batch through
+  `approveWalletAllocation(...)`. Preview activation opens the allocation's
+  verification flow. Signup publish/activation and approval also sit beside Close.
+- The allocation footer exposes `Verify with OTP`, followed by `Approve` or
+  `Request approval`, and approval for an authorized batch. Busy, expiry, role,
+  owner and digit-count guards remain. When second approval is required, the
+  issuer sees a disabled approval control and an explanation. Both footers use
+  local sticky positioning; existing primary and secondary button classes remain.
+- An `Allocations` dropdown sits beside `View reward recipients` and combines
+  primary/additional allocation IDs without duplicates. Edit, reallocate,
+  pause/resume and stop are grouped under `Reward actions`. Destructive actions
+  retain the existing confirmation step.
+- `RowActionsMenu` adds optional `triggerLabel` and `ariaLabel` props. Existing
+  unlabeled row menus retain their defaults. Labeled triggers reuse the existing
+  button style, portal menu, keyboard dismissal, positioning and action tones.
+- `FieldHelpButton` and its existing information `ActionSnackbar` replace long
+  credit, delivery, reclaim and reward-rule paragraphs. Counts, OTP destination,
+  expiry, blocking reasons and destructive confirmation text stay visible.
+- Reward Details checks the effective `SpecialRewards:RequireSecondApproval`
+  value before offering second-approval guidance. The allocation panel relies
+  on the companion API's current `requiresApproval` value. Approval mutations
+  update the shared allocation cache and refresh reward data.
+
+## Login layout and copy
+
+- The desktop login canvas now has equal-width halves. The left card retains
+  the inset margin and explicit `24px` corners, with the original
+  `background.png` or corporate `background-corporate.png` displayed inside it
+  using `object-cover`. The logo stays at the top and copy at the bottom.
+- The form sits directly on the muted canvas at a maximum width of `380px`;
+  glass effects are removed. The mobile layout hides the hero and retains
+  Ecoride branding above the form. Existing `PageHeader`, `InputControl`, OTP
+  controls and authentication handlers are reused.
+- Admin hero copy reads "Keep the day moving." followed by "See how rides are
+  going and help drivers get on the road." Corporate copy reads "Your team has
+  places to be." followed by "Arrange rides for your team and keep track of
+  travel spending." These replace the abstract operations/workspace wording.
+- Labels are associated with input IDs. Password visibility uses a readable
+  foreground icon on the light form, and the existing recovery route remains.
+  The help footer directs users to their workspace administrator.
+
+All source changes are runtime/UI files; no new dependencies or persisted
+browser-test files are included.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+5/-1` | Type and send reward-recipient filters and history metadata. |
+| [`src/components/reward-recipients-panel.tsx`](../src/components/reward-recipients-panel.tsx) | Modified | `+109/-15` | Add status/history selectors and adjacent credit/history pills. |
+| [`src/components/row-actions-menu.tsx`](../src/components/row-actions-menu.tsx) | Modified | `+6/-1` | Support labeled triggers without changing existing row-menu defaults. |
+| [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx) | Modified | `+77/-181` | Group actions, expose direct approval and use concise information controls. |
+| [`src/components/wallet-allocation-panel.tsx`](../src/components/wallet-allocation-panel.tsx) | Modified | `+35/-124` | Move verification/approval to the footer and replace long guidance with info controls. |
+| [`src/pages/root/login-page.tsx`](../src/pages/root/login-page.tsx) | Modified | `+81/-95` | Create the 50–50 image-backed login layout and revise hero copy. |
+
+Compatibility and Deployment Notes
+==================================
+
+Deploy with API `1.00.071-beta` for server-wide filters, history flags, current
+reward approval policy and corrected draw status. Optional response fields keep
+older payloads readable, but an older API ignores the new filters and may still
+reject issuer approval under its saved policy. The UI alone cannot correct that.
+
+`ADMIN_APP_VERSION` remains `1.0.0.47`; npm metadata remains `1.0.0`. The requested
+release identity is documentation only. No migrations, live configuration,
+real approvals, deployment, commits or tags were performed in this notes step.
+
+UI references are `rides-activity-page.tsx`, existing reward/allocation panels,
+`row-actions-menu.tsx`, `field-help-button.tsx`, and `auth-layout.tsx`. Authorized
+visual changes are the grouped reward actions, footer controls, reduced inline
+guidance, and equal-width image-backed login shell. Shared feedback and menu
+presentation is reused; the login background assets are unchanged.
+
+Validation Performed
+====================
+
+These are implementation checks from this conversation, not tests rerun merely
+to write release notes.
+
+- **Passed:** TypeScript syntactic/semantic diagnostics scoped to changed files
+  using repository compiler options. Final checks reported zero diagnostics;
+  this is not a repository-wide type-check or full build.
+- **Passed:** Mocked local Vite/Puppeteer recipient checks for combined history
+  pills, `Uncommitted`, dropdown selection and requests combining credit/history
+  filters. The browser reported no page errors.
+- **Passed:** Mocked reward/allocation browser checks for three allocation-menu
+  entries, four reward actions, information snackbars, direct approval from
+  Reward Details, and issuer approval enabled/disabled with second approval
+  off/on. No real awards or OTP messages were issued.
+- **Passed earlier:** Desktop and `390px`/`320px` login layouts, password toggle,
+  recovery link and explicit hero radius. The later image/50–50 correction gets
+  own passing desktop width/image and `390px` overflow check: both halves
+  measured `707.203125px` at a `1440px` viewport, the original image loaded,
+  mobile overflow was absent, and final login diagnostics were zero.
+- **Corrected during validation:** The isolated browser harness needed matching
+  Vite module identities for React Query. An intermediate allocation-panel edit
+  had JSX errors; these were repaired before the passing scoped checks.
+- **Passed:** Rendered screenshots inspected for the reward panel/menu/help
+  presentation and login layout. Scoped whitespace checks passed.
+- **Not run:** Full application build, repository-wide lint/type-check, live API,
+  live authorization/OTP delivery, or production checks. Mocked UI checks do not
+  establish production integration behavior.
+- **Documentation:** Inventory, relative links, Markdown structure and source
+  preservation checks are performed for these notes. No rendered Markdown
+  visual preview is claimed.
+
+## Same-version addendum — 2026-10-21 — selected awards and separate pages
+
+### Diff Baseline
+
+Release identity remains `1.0.1.5`. Original dated content above is retained.
+Formatting reference remains [1.0.1.4.txt](1.0.1.4.txt), checked against
+[1.0.1.3.txt](1.0.1.3.txt). This is a cumulative working-tree snapshot against
+`6f5148d899130395ad06d0a1d50fbc0504a82f01` on `main`.
+It includes the earlier candidate above and the later snackbar, selection,
+revocation and page-separation changes. The user-maintained
+`shared-classes-2.tsx` grid-style addition is preserved and included in the
+inventory, not claimed as agent-authored work. Release notes are excluded.
+
+Tracked: `15` text paths, `+631/-589`. New: `2` text paths, `+33/-0`. Effective snapshot: `17` paths, `+664/-589`. No binary files.
+
+```bash
+git diff HEAD --numstat -- . ':(exclude).commits/**'
+git diff HEAD -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+### Detailed Technical Changes
+
+- Allocation review uses existing `CheckboxField` controls for row and page
+  selection. A rider's Review allocation action preselects only that rider.
+  Footer actions become `Approve selected (N)` and `Revoke selected (N)`;
+  empty explicit selections stay disabled. Whole allocation restores the
+  existing all-recipient action scope. Selection persists across pages.
+- Row menus expose Approve and Revoke on both allocation and reward recipient
+  tables. Approve selects the rider for the existing OTP/approval footer flow.
+  Revoke opens the existing `WalletDeallocationPanel` with the exact selected
+  allocation/recipient scope. It reviews cancellation separately from the
+  amount of credited unused credit to reclaim, preserving OTP and existing
+  bulk-deallocation approval controls. Pending awards show no wallet debit.
+- Reward allocation dropdowns reuse existing allocation queries for state.
+  Revoked allocations stay labelled `Revoked` and cannot open for review.
+  Recipient history adds a revoked filter and a separate revoked pill beside
+  preserved credited history.
+- Reward operation and query errors use the existing `ActionSnackbar`.
+  `useQueryErrorNotice` avoids repeating the same polling error until recovery
+  or a changed message. Nested allocation, recipient and deallocation flows
+  use the same feedback. Field-specific validation remains beside its field.
+- The allocation table has a local stacking context so sticky Actions cells
+  stay below the footer during scroll. Approval-state pills keep words intact.
+  Shared table CSS and menu stacking were not changed for this fix.
+- Normal promotions remain at `/promotions`. Special rewards move to
+  `/rewards` under the same `OperationsPortalRoute`. Both reuse `PageHeader`
+  and the existing page content. The sidebar, global operations search and
+  page-tour registry include Rewards. The former Normal/Special switch is
+  removed from Promotions.
+- Selected OTP submission refuses an API response without `unapprovedCount`.
+  This prevents an older API from ignoring `recipientIds` and approving the
+  entire allocation. The user receives the existing error snackbar explaining
+  that the API needs updating.
+
+### Code Files Touched
+
+| File | Status | Snapshot-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+12/-1` | Expose selected approval and forward selected OTP submission. |
+| [`src/app.tsx`](../src/app.tsx) | Modified | `+9/-0` | Route the separate Rewards page under the existing operations guard. |
+| [`src/components/layout.tsx`](../src/components/layout.tsx) | Modified | `+9/-0` | Add Rewards beside Promotions in the existing sidebar. |
+| [`src/components/reward-recipients-panel.tsx`](../src/components/reward-recipients-panel.tsx) | Modified | `+139/-26` | Filter revoked history, preselect rider reviews and expose row actions with snackbars. |
+| [`src/components/row-actions-menu.tsx`](../src/components/row-actions-menu.tsx) | Modified | `+6/-1` | Retain earlier labelled-dropdown trigger support. |
+| [`src/components/shared-classes-2.tsx`](../src/components/shared-classes-2.tsx) | Modified | `+2/-0` | Preserve the user-maintained promotion grid style addition. |
+| [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx) | Modified | `+138/-232` | Disable revoked allocation reviews and send operation/query failures to snackbars. |
+| [`src/components/wallet-allocation-panel.tsx`](../src/components/wallet-allocation-panel.tsx) | Modified | `+144/-161` | Select riders, approve/revoke selected awards, guard older APIs and isolate sticky table cells. |
+| [`src/components/wallet-deallocation-panel.tsx`](../src/components/wallet-deallocation-panel.tsx) | Modified | `+57/-52` | Review allocation cancellation/reclaim through existing OTP controls and snackbars. |
+| [`src/hooks/use-query-error-notice.ts`](../src/hooks/use-query-error-notice.ts) | New | `+22/-0` | Announce query failures once until recovery or a changed message. |
+| [`src/pages/root/login-page.tsx`](../src/pages/root/login-page.tsx) | Modified | `+82/-96` | Retain the earlier 50–50 background-image login changes documented above. |
+| [`src/pages/services/promotions-page.tsx`](../src/pages/services/promotions-page.tsx) | Modified | `+2/-20` | Keep normal promotions on their own page. |
+| [`src/pages/services/rewards-page.tsx`](../src/pages/services/rewards-page.tsx) | New | `+11/-0` | Host special rewards on a separate page using the same page shell. |
+| [`src/tours/page-tour-registry.ts`](../src/tours/page-tour-registry.ts) | Modified | `+13/-0` | Register the Rewards route and guide. |
+| [`src/types.ts`](../src/types.ts) | Modified | `+2/-0` | Describe additive approval state and outstanding counts. |
+| [`src/utils/search-registry.ts`](../src/utils/search-registry.ts) | Modified | `+9/-0` | Make Rewards discoverable in operations search. |
+| [`src/wallet-deallocations-api.ts`](../src/wallet-deallocations-api.ts) | Modified | `+7/-0` | Use the allocation revocation review contract. |
+
+### Compatibility and Deployment Notes
+
+Deploy API `1.00.072-beta` with migration `223` and updated workers before these
+controls. Contracts are additive, but older APIs/workers do not enforce selected
+issuance. No npm/runtime version bump, dependencies, live configuration,
+production operations, commits or tags are part of this addendum.
+
+References reused: `wallet-allocation-panel.tsx` and
+`wallet-deallocation-panel.tsx` review/OTP flows; `promotions-page.tsx` page
+shell and operations route; `CheckboxField`, `AdminSidePanel`, `RowActionsMenu`,
+`ActionSnackbar`, `FieldHelpButton`, `StatusPill`, `PageHeader` and existing
+button/table primitives. Visual changes are the requested selection/actions,
+revoked states and separate navigation; no replacement design system was added.
+
+### Validation Performed
+
+- **Passed:** Scoped TypeScript diagnostics on changed API/types, review panels,
+  pages, route/sidebar, search and tour registry; `0` diagnostics. Final checks
+  of the subsequently changed allocation/reward/tour blocks also returned `0`.
+- **Passed:** Browser fixtures confirmed exact selected approval/revocation
+  payloads, initial one-rider selection, checkboxes, revoked disabled dropdown
+  entries, error snackbars with the API reason, footer stacking, revocation
+  reviews showing zero debit for pending awards, and blocked selected OTP
+  submission against an older API. No page errors were reported.
+- **Passed:** Separate-page browser fixtures: Promotions renders normal
+  promotions without the former switch or reward content; Rewards renders its
+  own heading and special reward controls. No page errors were reported.
+- **Passed:** Code-level comparison with existing shared controls and panel
+  layout, screenshot inspection, and scoped whitespace checks.
+- **Not run:** Complete app builds, lint, whole repository suites, live API/
+  PostgreSQL integration, real OTPs, credit operations or deployments. Browser
+  fixtures use mocked endpoints and do not establish backend/database behavior.
+
+- **Notes validation:** File links, table structure and code fences checked. A rendered Markdown preview was not performed.

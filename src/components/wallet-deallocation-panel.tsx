@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { ActionSnackbar, type ActionSnackbarMessage } from './action-snackbar';
+import { useQueryErrorNotice } from '../hooks/use-query-error-notice';
+import { FieldHelpButton } from './field-help-button';
 import {
   useMutation,
   useQuery,
@@ -27,6 +30,7 @@ import {
   listWalletDeallocations,
   listWalletGrants,
   previewWalletDeallocation,
+  previewAllocationRevocation,
   reconcileWalletGrants,
   requestWalletDeallocationOtp,
   submitWalletDeallocation,
@@ -53,11 +57,17 @@ export function WalletDeallocationPanel({
   onClose,
   userId,
   recipientId,
+  revocation,
 }: {
   onClose: () => void;
   userId?: string;
   recipientId?: string;
+  revocation?: { allocationId: string; recipientIds?: string[] };
 }) {
+  const noticeSequence = useRef(0);
+  const [notice, setNotice] = useState<(ActionSnackbarMessage & { id: number }) | null>(null);
+  const notify = useCallback((value: ActionSnackbarMessage | null) => setNotice(value ? { ...value, id: ++noticeSequence.current } : null), []);
+  const dismissNotice = useCallback(() => setNotice(null), []);
   const { user } = useAuth();
   const canAuthorize = hasAdminTier(user, 'super_admin');
   const cache = useQueryClient();
@@ -86,13 +96,13 @@ export function WalletDeallocationPanel({
     ],
     queryFn: ({ signal }) =>
       listWalletGrants(userId, recipientId, signal),
-    enabled: !operationId && section === 'new',
+    enabled: !revocation && !operationId && section === 'new',
   });
   const history = useQuery({
     queryKey: ['adminWallets', 'deallocations'],
     queryFn: ({ signal }) =>
       listWalletDeallocations(signal),
-    enabled: !operationId && section === 'history',
+    enabled: !revocation && !operationId && section === 'history',
   });
   const review = useQuery({
     queryKey: ['adminWallets', 'deallocation', operationId],
@@ -118,8 +128,11 @@ export function WalletDeallocationPanel({
     );
   };
   const preview = useMutation({
-    mutationFn: () =>
-      previewWalletDeallocation({
+    onMutate: () => notify(null),
+    onError: (error) => notify({ tone: 'error', title: 'Credit action failed', description: operationError(error) }),
+    mutationFn: () => revocation
+      ? previewAllocationRevocation({ requestId, reason, ...revocation })
+      : previewWalletDeallocation({
         requestId,
         reason,
         items: Object.entries(amounts)
@@ -132,6 +145,8 @@ export function WalletDeallocationPanel({
     onSuccess: refresh,
   });
   const sendOtp = useMutation({
+    onMutate: () => notify(null),
+    onError: (error) => notify({ tone: 'error', title: 'Credit action failed', description: operationError(error) }),
     mutationFn: () =>
       requestWalletDeallocationOtp(operationId!),
     onSuccess: (value) => {
@@ -140,6 +155,8 @@ export function WalletDeallocationPanel({
     },
   });
   const submit = useMutation({
+    onMutate: () => notify(null),
+    onError: (error) => notify({ tone: 'error', title: 'Credit action failed', description: operationError(error) }),
     mutationFn: () =>
       submitWalletDeallocation(operationId!, {
         otpId: otp!.otpId,
@@ -149,11 +166,15 @@ export function WalletDeallocationPanel({
     onSuccess: refresh,
   });
   const approve = useMutation({
+    onMutate: () => notify(null),
+    onError: (error) => notify({ tone: 'error', title: 'Credit action failed', description: operationError(error) }),
     mutationFn: () =>
       approveWalletDeallocation(operationId!),
     onSuccess: refresh,
   });
   const reconcile = useMutation({
+    onMutate: () => notify(null),
+    onError: (error) => notify({ tone: 'error', title: 'Credit action failed', description: operationError(error) }),
     mutationFn: (apply: boolean) =>
       reconcileWalletGrants(userId!, apply),
     onSuccess: () =>
@@ -167,12 +188,9 @@ export function WalletDeallocationPanel({
     submit.isPending ||
     approve.isPending ||
     reconcile.isPending;
-  const failure =
-    preview.error ||
-    sendOtp.error ||
-    submit.error ||
-    approve.error ||
-    reconcile.error;
+  useQueryErrorNotice(grants.error, 'Could not load credit grants', operationError, notify);
+  useQueryErrorNotice(history.error, 'Could not load credit reviews', operationError, notify);
+  useQueryErrorNotice(review.error, 'Could not load credit review', operationError, notify);
   const edit = () => {
     setRequestId(createRequestId());
     preview.reset();
@@ -215,6 +233,7 @@ export function WalletDeallocationPanel({
     ? new Date(operation.expiresAt).getTime() <= Date.now()
     : false;
   return (
+    <>
     <AdminSidePanel
       size="lg"
       labelledBy="wallet-deallocation-title"
@@ -227,12 +246,9 @@ export function WalletDeallocationPanel({
             id="wallet-deallocation-title"
             className="text-lg font-semibold"
           >
-            Deallocate unused ride credit
+            {revocation || operation?.allocationId ? 'Revoke reward awards' : 'Deallocate unused ride credit'}
           </h2>
-          <p className="text-xs text-muted-foreground">
-            Only unused, unreserved credit issued by an
-            administrator is eligible.
-          </p>
+          <FieldHelpButton title="Revocation and unused credit" description="Unissued awards are cancelled without a wallet debit. Only unused, unreserved credited amounts can be reclaimed. Spent credit and ride reservations stay protected." />
         </div>
         <button
           type="button"
@@ -245,15 +261,7 @@ export function WalletDeallocationPanel({
         </button>
       </header>
       <div className="space-y-2 p-5">
-        {failure && (
-          <p
-            role="alert"
-            className="rounded-md border border-destructive p-3 text-xs text-destructive"
-          >
-            {operationError(failure)}
-          </p>
-        )}
-        {!operationId && (
+        {!operationId && !revocation && (
           <ClickableSelectorTab
             items={[
               { value: 'new', label: 'Select grants' },
@@ -279,6 +287,7 @@ export function WalletDeallocationPanel({
               disabled={busy || !canAuthorize}
               className="space-y-4"
             >
+              {!revocation && <>
               <TextInputField
                 label="Search loaded grants by rider or ID"
                 value={search}
@@ -324,7 +333,7 @@ export function WalletDeallocationPanel({
                 <p role="status">Loading credit grants…</p>
               ) : grants.isError ? (
                 <p role="alert">
-                  {operationError(grants.error)}
+                  <button type="button" className="btn-secondary" onClick={() => void grants.refetch()}>Retry loading grants</button>
                 </p>
               ) : (
                 <>
@@ -438,8 +447,10 @@ export function WalletDeallocationPanel({
                   />
                 </>
               )}
+              </>}
+              {revocation && <p className="text-xs">{revocation.recipientIds ? `${revocation.recipientIds.length} selected riders` : 'All non-revoked riders in this allocation'}</p>}
               <TextAreaField
-                label="Reason (recorded in the wallet ledger)"
+                label="Reason (recorded in the audit)"
                 required
                 minLength={3}
                 maxLength={500}
@@ -449,7 +460,7 @@ export function WalletDeallocationPanel({
                   edit();
                 }}
               />
-              <p className="text-xs">
+              {!revocation && <p className="text-xs">
                 {selected.length} grants selected ·{' '}
                 {formatMoney(
                   selected.reduce(
@@ -458,8 +469,8 @@ export function WalletDeallocationPanel({
                     0,
                   ),
                 )}
-              </p>
-              {invalidAmounts && (
+              </p>}
+              {invalidAmounts && !revocation && (
                 <p
                   role="alert"
                   className="text-xs text-destructive"
@@ -473,15 +484,12 @@ export function WalletDeallocationPanel({
                 className="btn-primary"
                 disabled={
                   busy ||
-                  grants.isFetching ||
-                  grants.isError ||
-                  selected.length === 0 ||
-                  invalidAmounts
+                  (!revocation && (grants.isFetching || grants.isError || selected.length === 0 || invalidAmounts))
                 }
               >
                 {preview.isPending
                   ? 'Freezing review…'
-                  : 'Review deallocation'}
+                  : revocation ? 'Review revocation' : 'Review deallocation'}
               </button>
             </fieldset>
             {!canAuthorize && (
@@ -498,7 +506,7 @@ export function WalletDeallocationPanel({
               <p role="status">Loading deallocations…</p>
             ) : history.isError ? (
               <p role="alert">
-                {operationError(history.error)}
+                <button type="button" className="btn-secondary" onClick={() => void history.refetch()}>Retry loading reviews</button>
               </p>
             ) : (
               <div className="divide-y divide-border">
@@ -539,13 +547,13 @@ export function WalletDeallocationPanel({
               disabled={busy}
               onClick={back}
             >
-              Back to grants
+              {revocation ? 'Change revocation reason' : 'Back to grants'}
             </button>
             {review.isPending ? (
               <p role="status">Loading immutable review…</p>
             ) : review.isError ? (
               <p role="alert">
-                {operationError(review.error)}
+                <button type="button" className="btn-secondary" onClick={() => void review.refetch()}>Retry loading review</button>
               </p>
             ) : (
               operation && (
@@ -556,12 +564,12 @@ export function WalletDeallocationPanel({
                   >
                     <h3 className="font-semibold">
                       {operation.status === 'completed'
-                        ? 'Credit deallocated'
+                        ? operation.allocationId ? 'Awards revoked' : 'Credit deallocated'
                         : 'Review before authorization'}
                     </h3>
                     <p>{operation.reason}</p>
                     <p>
-                      {operation.items.length} grants ·{' '}
+                      {operation.recipients ? `${operation.recipients.length} awards · unused credit to reclaim` : `${operation.items.length} grants`} ·{' '}
                       <strong>{formatMoney(total)}</strong>
                     </p>
                     <p className="text-xs">
@@ -570,12 +578,10 @@ export function WalletDeallocationPanel({
                       · Expires{' '}
                       {formatDate(operation.expiresAt)}
                     </p>
-                    <p className="text-xs">
-                      Availability is checked again when
-                      executing. If it decreased, the
-                      operation fails and a new review is
-                      required.
-                    </p>
+                    <FieldHelpButton title="Review verification" description="Award status and available credit are checked again on confirmation. If either changes, create a fresh review." />
+                    {operation.recipients && <div className="space-y-1 text-xs">
+                      {operation.recipients.map((recipient) => <p key={recipient.id}>{recipient.name}: {recipient.status === 'credited' ? 'reclaim reviewed unused credit' : 'cancel award; no wallet debit'}</p>)}
+                    </div>}
                     {operation.requiresApproval && (
                       <p className="text-xs">
                         A different super administrator must
@@ -671,7 +677,7 @@ export function WalletDeallocationPanel({
                             >
                               {operation.requiresApproval
                                 ? 'Verify and request approval'
-                                : `Verify and deallocate ${formatMoney(total)}`}
+                                : operation.allocationId ? `Verify and revoke (${operation.recipients?.length ?? 0})` : `Verify and deallocate ${formatMoney(total)}`}
                             </button>
                           </>
                         )}
@@ -688,8 +694,7 @@ export function WalletDeallocationPanel({
                         disabled={busy}
                         onClick={() => approve.mutate()}
                       >
-                        Approve and deallocate{' '}
-                        {formatMoney(total)}
+                        {operation.allocationId ? 'Approve revocation' : `Approve and deallocate ${formatMoney(total)}`}
                       </button>
                     )}
                   {operation.status === 'completed' && (
@@ -697,9 +702,7 @@ export function WalletDeallocationPanel({
                       role="status"
                       className="text-xs"
                     >
-                      The debit and audit record are saved.
-                      Notifications are queued separately
-                      and cannot repeat the debit.
+                      {operation.allocationId ? 'Revocation saved.' : 'The debit and audit record are saved.'}
                     </p>
                   )}
                 </>
@@ -709,5 +712,7 @@ export function WalletDeallocationPanel({
         )}
       </div>
     </AdminSidePanel>
+    {notice && <ActionSnackbar key={notice.id} {...notice} onDismiss={dismissNotice} />}
+    </>
   );
 }

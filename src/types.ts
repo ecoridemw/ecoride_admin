@@ -3021,6 +3021,7 @@ export interface WalletAudienceMember {
   lastTransactionAt?: string;
 }
 export interface WalletAllocation {
+  unapprovedCount?: number;
   reallocation?: RewardReallocationReview;
   reallocationAppliedAt?: string;
   awaitingClaimCount?: number;
@@ -3056,6 +3057,7 @@ export interface WalletAllocationPreviewRequest {
   filter?: WalletAudienceFilter;
 }
 export interface WalletAllocationRecipient {
+  approvalStatus?: 'unapproved' | 'awaiting_approval' | 'approved' | 'revoked';
   contactStatus?: string;
   contactChannel?: string;
   claimExpiresAt?: string;

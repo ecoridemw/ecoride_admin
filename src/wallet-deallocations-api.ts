@@ -27,6 +27,8 @@ export type DeallocationItem = Pick<
   | 'available'
 > & { grantId: string; amount: number; ledgerId?: string };
 export type WalletDeallocation = {
+  allocationId?: string;
+  recipients?: { id: string; name: string; status: string; ledgerId?: string; amount: number }[];
   id: string;
   actorId: string;
   approverId?: string;
@@ -40,6 +42,11 @@ export type WalletDeallocation = {
   items: DeallocationItem[];
 };
 const route = '/admin/wallets/deallocations';
+export async function previewAllocationRevocation(request: {
+  requestId: string; allocationId: string; recipientIds?: string[]; reason: string;
+}): Promise<WalletDeallocation> {
+  return (await api.post<WalletDeallocation>(`${route}/allocation-preview`, request)).data;
+}
 export async function listWalletGrants(
   userId?: string,
   recipientId?: string,

@@ -312,6 +312,15 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     ],
   },
   {
+    id: 'page-rewards',
+    title: 'Rewards',
+    description: 'Manage signup rewards, rider awards, raffles and allocation reviews.',
+    category: 'page',
+    path: '/rewards',
+    portalScope: 'operations',
+    keywords: ['special rewards', 'signup rewards', 'raffles', 'allocations', 'ride credit'],
+  },
+  {
     id: 'page-referrals',
     title: 'Referrals',
     description:
