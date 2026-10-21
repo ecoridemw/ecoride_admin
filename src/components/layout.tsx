@@ -43,6 +43,7 @@ import MonetizationOnRoundedIcon from '@mui/icons-material/MonetizationOnRounded
 import AccountBalanceWalletRoundedIcon from '@mui/icons-material/AccountBalanceWalletRounded';
 import LocalTaxiRoundedIcon from '@mui/icons-material/LocalTaxiRounded';
 import LocalOfferRoundedIcon from '@mui/icons-material/LocalOfferRounded';
+import CardGiftcardRoundedIcon from '@mui/icons-material/CardGiftcardRounded';
 import CampaignRoundedIcon from '@mui/icons-material/CampaignRounded';
 // import PersonAddAltRoundedIcon from '@mui/icons-material/PersonAddAltRounded';
 import GroupRoundedIcon from '@mui/icons-material/GroupRounded';
@@ -929,6 +930,14 @@ export default function Layout() {
                       {!isCollapsed && (
                         <span>Promotions</span>
                       )}
+                    </SidebarNavLink>
+                    <SidebarNavLink
+                      to="/rewards"
+                      collapsed={isCollapsed}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      {renderNavIcon(CardGiftcardRoundedIcon)}
+                      {!isCollapsed && <span>Rewards</span>}
                     </SidebarNavLink>
                     <SidebarNavLink
                       to="/referrals"

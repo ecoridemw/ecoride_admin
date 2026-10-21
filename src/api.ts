@@ -6577,16 +6577,20 @@ export async function getSpecialRewardRecipients(
   id: string,
   page = 1,
   signal?: AbortSignal,
+  filters?: { creditStatus: string; allocationStatus: string },
 ) {
   return (
     await api.get<
       AllocationPage<{
         batchId: string;
+        creditStatus?: string;
+        isReallocated?: boolean;
+        isDeallocated?: boolean;
         recipient: WalletAllocationRecipient;
       }>
     >(
       `/admin/promotions/special/${encodeURIComponent(id)}/recipients`,
-      { params: { page, pageSize: 20 }, signal },
+      { params: { page, pageSize: 20, ...filters }, signal },
     )
   ).data;
 }
@@ -6619,6 +6623,7 @@ export async function submitWalletAllocation(
   otpId: string,
   otpCode: string,
   snapshotHash: string,
+  recipientIds?: string[],
 ) {
   return (
     await api.post<WalletAllocation>(
@@ -6627,6 +6632,7 @@ export async function submitWalletAllocation(
         otpId,
         otpCode,
         snapshotHash,
+        recipientIds,
       },
     )
   ).data;
@@ -6637,6 +6643,11 @@ export async function approveWalletAllocation(id: string) {
       `${walletAllocationsPath}/${encodeURIComponent(id)}/approve`,
     )
   ).data;
+}
+export async function approveSelectedWalletAllocation(id: string, recipientIds: string[]) {
+  return (await api.post<WalletAllocation>(
+    `${walletAllocationsPath}/${encodeURIComponent(id)}/approve-selected`, { recipientIds },
+  )).data;
 }
 export async function resumeWalletAllocation(id: string) {
   return (

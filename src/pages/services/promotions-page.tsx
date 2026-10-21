@@ -8,8 +8,6 @@ import { createRequestId } from '../../utils/request-id';
 import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useAdminDialog } from '../../context/admin-dialog-context';
-import { SpecialRewards } from '../../components/special-rewards';
-import { ClickableSelectorTab } from '../../components/clickable-selector-tabs';
 import {
   InputControl,
   TextAreaControl,
@@ -2299,29 +2297,13 @@ function NormalPromotionsPage() {
 }
 
 export default function PromotionsPage() {
-  const [section, setSection] = useState<
-    'normal' | 'special'
-  >('normal');
   return (
     <div className="space-y-4">
       <PageHeader
         title="Promotions & Discounts"
-        subtitle="Manage promotional codes, signup rewards and wallet raffles."
+        subtitle="Manage promotional codes and ride discounts."
       />
-      <ClickableSelectorTab
-        items={[
-          { value: 'normal', label: 'Normal' },
-          { value: 'special', label: 'Special' },
-        ]}
-        activeValue={section}
-        onChange={setSection}
-        ariaLabel="Promotion type"
-      />
-      {section === 'normal' ? (
-        <NormalPromotionsPage />
-      ) : (
-        <SpecialRewards />
-      )}
+      <NormalPromotionsPage />
     </div>
   );
 }

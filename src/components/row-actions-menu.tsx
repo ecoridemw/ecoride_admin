@@ -26,11 +26,15 @@ const VIEWPORT_MARGIN = 8;
 export function RowActionsMenu({
   items,
   triggerClassName,
+  triggerLabel,
+  ariaLabel = 'More actions',
   open,
   onOpenChange,
 }: {
   items: RowActionItem[];
   triggerClassName?: string;
+  triggerLabel?: string;
+  ariaLabel?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -271,7 +275,7 @@ export function RowActionsMenu({
       <button
         ref={triggerRef}
         type="button"
-        aria-label="More actions"
+        aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
@@ -282,6 +286,7 @@ export function RowActionsMenu({
         onClick={handleTriggerClick}
         onPointerDown={(event) => event.stopPropagation()}
       >
+        {triggerLabel}
         <MoreVertOutlinedIcon sx={{ fontSize: 16 }} />
       </button>
       {menu}
