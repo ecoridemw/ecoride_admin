@@ -26,12 +26,15 @@ import { WalletAuditDrawer } from './wallet-audit-drawer';
 import { WalletDeallocationPanel } from './wallet-deallocation-panel';
 import { WalletAllocationPanel } from './wallet-allocation-panel';
 import { RiderDetailsDialog } from './rider-details-dialog';
-import { EcorideCloseIcon, EcorideSearchIcon } from '@/icons-barrel';
+import { 
+  // EcorideCloseIcon,
+  EcorideSearchIcon 
+} from '@/icons-barrel';
 import {
   LINK_STYLE_1,
   SUBTITLE_STYLE_3,
   SUBTITLE_STYLE_2,
-  PANEL_BOTTOM_STYLE
+  // PANEL_BOTTOM_STYLE
 } from './shared-classes-2';
 import {
   formatDate,

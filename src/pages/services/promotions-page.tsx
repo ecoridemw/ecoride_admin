@@ -62,7 +62,7 @@ import { adminQueryKeys } from '../../utils/admin-query';
 import { EcorideSearchIcon } from '@/icons-barrel';
 import {
   PANEL_BOTTOM_STYLE,
-  SUBTITLE_STYLE_3,
+  // SUBTITLE_STYLE_3,
   SUBTITLE_STYLE_4_SUPER,
   GRID_STYLE_PROMOS,
   SUBTITLE_STYLE_2,
