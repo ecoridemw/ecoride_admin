@@ -1,6 +1,7 @@
 import { ActionSnackbar, type ActionSnackbarMessage } from './action-snackbar';
 import { useQueryErrorNotice } from '../hooks/use-query-error-notice';
 import { SelectorMenu } from './selector-menu';
+import { InputControl } from './form-controls';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { useCallback, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -25,10 +26,12 @@ import { WalletAuditDrawer } from './wallet-audit-drawer';
 import { WalletDeallocationPanel } from './wallet-deallocation-panel';
 import { WalletAllocationPanel } from './wallet-allocation-panel';
 import { RiderDetailsDialog } from './rider-details-dialog';
-import { EcorideCloseIcon } from '@/icons-barrel';
+import { EcorideCloseIcon, EcorideSearchIcon } from '@/icons-barrel';
 import {
   LINK_STYLE_1,
   SUBTITLE_STYLE_3,
+  SUBTITLE_STYLE_2,
+  PANEL_BOTTOM_STYLE
 } from './shared-classes-2';
 import {
   formatDate,
@@ -53,7 +56,9 @@ const creditOptions = [
   ].map((value) => ({ value, label: formatStatus(value) })),
 ];
 const allocationOptions = [
+  { value: 'current', label: 'Original & reallocated' },
   { value: 'all', label: 'All allocation history' },
+  { value: 'original', label: 'Original' },
   { value: 'reallocated', label: 'Reallocated' },
   { value: 'deallocated', label: 'Deallocated' },
   { value: 'revoked', label: 'Revoked' },
@@ -73,9 +78,10 @@ export function RewardRecipientsPanel({
   const [notice, setNotice] = useState<(ActionSnackbarMessage & { id: number }) | null>(null);
   const notify = useCallback((message: ActionSnackbarMessage | null) => setNotice(message ? { ...message, id: ++sequence.current } : null), []);
   const dismissNotice = useCallback(() => setNotice(null), []);
-  const [creditStatus, setCreditStatus] = useState('all');
+  const [creditStatus, setCreditStatus] = useState('credited');
+  const [search, setSearch] = useState('');
   const [allocationStatus, setAllocationStatus] =
-    useState('all');
+    useState('current');
   const creditMenu = useDropdownMenu();
   const allocationMenu = useDropdownMenu();
   const [page, setPage] = useState(1);
@@ -96,13 +102,14 @@ export function RewardRecipientsPanel({
       page,
       creditStatus,
       allocationStatus,
+      search,
     ],
     queryFn: ({ signal }) =>
       getSpecialRewardRecipients(
         campaign.id,
         page,
         signal,
-        { creditStatus, allocationStatus },
+        { creditStatus, allocationStatus, search: search.trim() || undefined },
       ),
     refetchInterval: 5000,
   });
@@ -115,29 +122,29 @@ export function RewardRecipientsPanel({
         onClose={onClose}
         size="xl"
       >
-        <header className="flex items-center justify-between gap-2 px-4 pt-4 mb-4">
+        <header className="flex items-center justify-between gap-2 px-4 py-4 mb-4 border-b border-border">
           <div>
             <h3
               id="reward-recipients-title"
-              className={SUBTITLE_STYLE_3}
+              className={SUBTITLE_STYLE_2}
             >
               Reward recipients
             </h3>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               {campaign.name}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="admin-icon-button shrink-0"
+            className="btn-secondary shrink-0"
             aria-label="Close reward recipients panel"
           >
-            <EcorideCloseIcon sx={{ fontSize: 24 }} />
+            Close
           </button>
         </header>
         <div className="space-y-2 px-4 pb-4">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <SelectorMenu
               menuRef={creditMenu.menuRef}
               isOpen={creditMenu.isOpen}
@@ -177,6 +184,17 @@ export function RewardRecipientsPanel({
               }}
               wrapperClassName="w-full"
             />
+            <div className="relative sm:col-span-2">
+              <InputControl
+                value={search}
+                onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+                onClear={() => { setSearch(''); setPage(1); }}
+                aria-label="Search reward recipients"
+                placeholder="Search wallet handle or rider name"
+                className="input w-full !pl-10"
+              />
+              <EcorideSearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" sx={{ fontSize: 18 }} />
+            </div>
           </div>
           {recipients.isPending ? (
             <p role="status">Loading reward recipients…</p>
@@ -196,7 +214,7 @@ export function RewardRecipientsPanel({
           ) : (
             recipients.data && (
               <>
-                <p className={SUBTITLE_STYLE_3}>
+                <p className={`${SUBTITLE_STYLE_3} pt-2`}>
                   Rider Allocation Table
                 </p>
                 <p className="text-xs text-muted-foreground">
@@ -293,7 +311,7 @@ export function RewardRecipientsPanel({
                                   {formatMoney(item.amount)}
                                 </td>
                                 <td className="px-4 py-2 text-xs">
-                                  <div className="flex items-center gap-1 whitespace-nowrap">
+                                  <div className="flex flex-wrap items-center gap-1 whitespace-nowrap">
                                     <StatusPill
                                       status={
                                         creditStatus ??
@@ -307,6 +325,9 @@ export function RewardRecipientsPanel({
                                       }
                                     />
                                     {item.approvalStatus === 'revoked' && item.status !== 'revoked' && <StatusPill status="revoked" tone="warning" />}
+                                    {item.status === 'credited' && !isReallocated && !isDeallocated && item.approvalStatus !== 'revoked' && (
+                                      <StatusPill status="original" />
+                                    )}
                                     {isReallocated && (
                                       <StatusPill
                                         status="reallocated"
@@ -429,7 +450,7 @@ export function RewardRecipientsPanel({
               </>
             )
           )}
-          <div className="flex justify-end gap-3 pt-4 border-t">
+          {/* <div className={PANEL_BOTTOM_STYLE}>
             <button
               type="button"
               className="btn-secondary"
@@ -437,7 +458,7 @@ export function RewardRecipientsPanel({
             >
               Close
             </button>
-          </div>
+          </div> */}
         </div>
       </AdminSidePanel>
       {notice && <ActionSnackbar key={notice.id} {...notice} onDismiss={dismissNotice} />}

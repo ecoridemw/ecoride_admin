@@ -6577,7 +6577,7 @@ export async function getSpecialRewardRecipients(
   id: string,
   page = 1,
   signal?: AbortSignal,
-  filters?: { creditStatus: string; allocationStatus: string },
+  filters?: { creditStatus: string; allocationStatus: string; search?: string },
 ) {
   return (
     await api.get<

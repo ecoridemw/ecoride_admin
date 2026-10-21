@@ -1148,7 +1148,7 @@ function CampaignEditor({
       size="md"
     >
       <div className="relative w-full overflow-y-auto bg-white p-4 min-h-full">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-4 -mx-4 px-4 pb-4 border-b border-border">
           <h3
             id="special-reward-edit-title"
             className="text-base font-semibold text-foreground"
@@ -1537,7 +1537,7 @@ function CampaignReview({
       labelledBy="special-reward-review-title"
       onClose={onClose}
       closeDisabled={busy}
-      size="md"
+      size="lg"
     >
       <div
         className="relative w-full overflow-y-auto bg-white p-4 min-h-full"
