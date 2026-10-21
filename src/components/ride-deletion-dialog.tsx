@@ -1,13 +1,25 @@
 import { useState } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
 import { useMutation } from '@tanstack/react-query';
-import DeleteForeverOutlinedIcon from '@mui/icons-material/DeleteForeverOutlined';
+// import DeleteForeverOutlinedIcon from '@mui/icons-material/DeleteForeverOutlined';
 import {
   deleteAdminRide,
   requestAdminRideDeletionOtp,
   type AdminLiveRide,
 } from '../api';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
+import {
+  PageHeader,
+  // TextAreaField,
+} from './data-page-primitives';
+import {
+  EcorideCloseIcon,
+  EcorideInfoIcon
+} from '@/icons-barrel';
+import {
+  PANEL_BOTTOM_STYLE,
+  // SUBTITLE_STYLE_3,
+} from './shared-classes-2';
 
 type ApiError = {
   response?: { data?: { error?: string } };
@@ -82,10 +94,35 @@ export function RideDeletionDialog({
       labelledBy="delete-ride-title"
       onClose={onClose}
       closeDisabled={isBusy}
-      size="sm"
+      size="lg"
     >
-      <div className="p-6">
-        <div className="flex items-start gap-3">
+      <div className="space-y-4 p-4">
+        <div className="mr-5">
+          <PageHeader
+            right={
+              <button
+                type="button"
+                className="btn-secondary-round transition"
+                aria-label="Close"
+                // disabled={mutation.isPending}
+                onClick={onClose}
+              >
+                <EcorideCloseIcon sx={{ fontSize: 20 }} />
+              </button>
+            }
+            title="Permanently delete ride?"
+            subtitle={
+              <p className="text-muted-foreground">
+                This removes the ride and all linked
+                operational, payment, corporate, safety, and
+                financial records. A linked driver currently
+                marked On Trip will be returned Online.
+              </p>
+            }
+          />
+        </div>
+
+        {/* <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/40">
             <DeleteForeverOutlinedIcon
               sx={{ fontSize: 22 }}
@@ -105,26 +142,28 @@ export function RideDeletionDialog({
               marked On Trip will be returned Online.
             </p>
           </div>
-        </div>
+        </div> */}
 
-        <div className="mt-4 rounded-lg border border-border bg-muted/40 p-3 text-xs">
-          <p>
-            <span className="font-semibold">Ride:</span>{' '}
-            <span className="font-mono">{ride.id}</span>
-          </p>
-          <p className="mt-1">
-            <span className="font-semibold">Rider:</span>{' '}
-            {ride.riderName || '—'}
-          </p>
-          <p className="mt-1">
-            <span className="font-semibold">Driver:</span>{' '}
-            {ride.driverName || 'Unassigned'}
-          </p>
+        <div className="-mx-4 px-4 border-t border-border pt-4">
+          <div className="rounded-lg border border-border bg-muted/40 p-4 text-xs space-y-3">
+            <p>
+              <span className="font-semibold">Ride:</span>{' '}
+              <span className="font-mono">{ride.id}</span>
+            </p>
+            <p className="mt-1">
+              <span className="font-semibold">Rider:</span>{' '}
+              {ride.riderName || '—'}
+            </p>
+            <p className="mt-1">
+              <span className="font-semibold">Driver:</span>{' '}
+              {ride.driverName || 'Unassigned'}
+            </p>
+          </div>
         </div>
 
         {emailHint ? (
-          <div className="mt-5 space-y-3">
-            <p className="text-sm text-muted-foreground">
+          <div className="my-4 space-y-3">
+            <p className="text-xs text-muted-foreground">
               Enter the 6-digit code sent to{' '}
               <span className="font-semibold text-foreground">
                 {emailHint}
@@ -140,7 +179,8 @@ export function RideDeletionDialog({
             />
           </div>
         ) : (
-          <p className="mt-5 text-sm text-muted-foreground">
+          <p className="inline-flex items-center gap-2 text-xs text-muted-foreground mt-4">
+            <EcorideInfoIcon sx={{ fontSize: 20 }} />
             To continue, send a single-use verification code
             to your super-admin email.
           </p>
@@ -148,14 +188,14 @@ export function RideDeletionDialog({
 
         {error ? (
           <p
-            className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+            className="mt-4 rounded-md bg-red-50 px-3 py-2 text-xs text-red-700"
             role="alert"
           >
             {error}
           </p>
         ) : null}
 
-        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className={PANEL_BOTTOM_STYLE}>
           <button
             type="button"
             className="btn-secondary"

@@ -103,7 +103,7 @@ export function RideAuditTimeline({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {forgiving && (
         <RatingForgivenessDialog
           rating={forgiving}
@@ -111,8 +111,8 @@ export function RideAuditTimeline({
         />
       )}
       {showRatings && query.data && (
-        <div className="space-y-3">
-          <p className="text-xs font-semibold text-foreground">
+        <div className="space-y-2">
+          <p className="text-sm font-semibold text-foreground">
             Ride Ratings
           </p>
           {query.data.ratings === undefined ? (
@@ -135,9 +135,9 @@ export function RideAuditTimeline({
                 return (
                   <div
                     key={direction}
-                    className="space-y-1 text-xs"
+                    className="text-xs"
                   >
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <p className="text-xs text-muted-foreground mb-1">
                       {direction === 'rider_to_driver'
                         ? 'Driver rating (from rider / system)'
                         : 'Rider rating (from driver)'}
@@ -150,7 +150,7 @@ export function RideAuditTimeline({
                       ratings.map((rating) => (
                         <div
                           key={rating.eventId}
-                          className="mt-1 break-words text-xs text-foreground"
+                          className="inline-flex items-center break-words text-xs text-foreground gap-2"
                         >
                           <span className="text-foreground">
                             {rating.rating}/5
@@ -209,7 +209,7 @@ export function RideAuditTimeline({
           )}
         </div>
       )}
-      <p className="text-xs font-semibold text-foreground">
+      <p className="text-sm font-semibold text-foreground pt-2">
         Ride Audit Timeline
       </p>
       {query.isLoading && (
@@ -331,7 +331,7 @@ export function RideRatingDetails({
 }) {
   const [adminId, setAdminId] = useState<string>();
   return (
-    <div className="space-y-5 bg-background/80 p-4">
+    <div className="space-y-4 bg-background/80 p-4">
       <RideAuditTimeline
         rideId={rideId}
         onAdminSelected={setAdminId}

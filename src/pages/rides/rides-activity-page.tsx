@@ -340,7 +340,7 @@ function DetailSection({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-xs font-semibold text-foreground">
+      <p className="text-sm font-semibold text-foreground">
         {title}
       </p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -363,7 +363,7 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
   return (
     <div className="space-y-2">
       <div>
-        <p className="text-xs font-semibold text-foreground">
+        <p className="text-sm font-semibold text-foreground">
           Dispatch Queue
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -546,7 +546,7 @@ function RideDetailsPanel({
   ]);
 
   return (
-    <div className="space-y-5 bg-background/80 p-4">
+    <div className="space-y-4 bg-background/80 p-4">
       <DetailSection 
         title="Identity"
       >
@@ -1005,7 +1005,7 @@ function EstimateDetailsPanel({
       style: 'currency', currency: 'MWK', minimumFractionDigits: 0, maximumFractionDigits: 2,
     }).format(value);
   return (
-    <div className="space-y-4 p-4">
+    <div className="space-y-4 bg-background/80 p-4">
       <DetailSection title="Estimate Intent">
         <DetailItem label="Booking Timing" value={estimateTimingLabel(audit?.isScheduled)} />
         {audit?.scheduledAtUtc && (

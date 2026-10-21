@@ -7,7 +7,10 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { InputControl } from './form-controls';
-import { EcorideCloseIcon } from '@/icons-barrel';
+import { 
+  EcorideCloseIcon,
+  EcorideInfoIcon
+} from '@/icons-barrel';
 import {
   calculateMarketingCropRect,
   clamp,
@@ -19,6 +22,27 @@ import {
   type MarketingImageSource,
   type ProcessedMarketingImage,
 } from '../utils/marketing-showcase-image';
+import {
+  // DataCard,
+  // DataCardHeader,
+  // DateInputField,
+  // MetricCard,
+  // MetricsGrid,
+  PageHeader,
+  // ResponsiveDataSurface,
+  // RowActionsMenu,
+  // SelectorMenu,
+  // StatusPill,
+  // StandardHeadCell,
+  // StandardTable,
+  // StandardTableHead,
+  // TableSurface,
+} from '../components';
+import { 
+  // CARDED_NUMBERS,
+  SUBTITLE_STYLE_3,
+  PANEL_BOTTOM_STYLE
+} from '@/components/shared-classes-2';
 
 interface MarketingShowcaseImageCropDialogProps {
   source: MarketingImageSource;
@@ -227,12 +251,39 @@ export function MarketingShowcaseImageCropDialog({
     >
       <div
         ref={dialogRef}
-        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
-
+        className="w-full overflow-hidden flex flex-col my-auto min-h-full"
         aria-describedby="marketing-crop-description"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
+        {/* Modal Header */}
+        <div className="px-8 pt-4 -mx-4 pb-3 border-b border-border">
+          <PageHeader
+            title="Edit marketing image"
+            subtitle={
+              <div className="flex items-center gap-2">
+                <p
+                  id="marketing-crop-description"
+                  className="text-xs text-muted-foreground"
+                >
+                  Drag to reposition, mouse wheel or slider to zoom, double-click to reset.
+                </p>
+              </div>
+            }
+            right={
+              <button
+                type="button"
+                className="btn-secondary-round transition"
+                aria-label="Close image crop dialog"
+                disabled={processing}
+                onClick={onCancel}
+              >
+                <EcorideCloseIcon sx={{ fontSize: 20 }} />
+              </button>
+            }
+          />
+        </div>
+
+        {/* <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
           <div>
             <h3
               id="marketing-crop-title"
@@ -256,11 +307,11 @@ export function MarketingShowcaseImageCropDialog({
           >
             <EcorideCloseIcon sx={{ fontSize: 18 }} />
           </button>
-        </div>
+        </div> */}
 
         <div
           ref={viewportRef}
-          className={`relative aspect-[2/1] w-full touch-none overflow-hidden rounded-xl border border-border bg-slate-950 select-none ${
+          className={`relative aspect-[2/1] w-full touch-none overflow-hidden rounded-none border border-border select-none ${
             isDragging ? 'cursor-grabbing' : 'cursor-grab'
           }`}
           aria-label="Image crop area. Drag the image to reposition it, or use mouse wheel to zoom."
@@ -297,8 +348,8 @@ export function MarketingShowcaseImageCropDialog({
           />
         </div>
 
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-foreground">
+        <div className="flex items-center justify-between mx-4 my-4">
+          <span className={SUBTITLE_STYLE_3}>
             Framing controls
           </span>
           <button
@@ -313,12 +364,12 @@ export function MarketingShowcaseImageCropDialog({
           </button>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-3 mx-4">
           <label className="block text-xs font-semibold text-foreground">
             <span className="mb-1 flex items-center justify-between">
               <span>Zoom</span>
               <span className="font-mono text-muted-foreground">
-                {position.zoom.toFixed(2)}×
+                {position.zoom.toFixed(2)}x
               </span>
             </span>
             <InputControl
@@ -389,7 +440,7 @@ export function MarketingShowcaseImageCropDialog({
           </label>
         </div>
 
-        <div className="grid gap-2 rounded-xl border border-border bg-muted/30 p-3 text-xs sm:grid-cols-3">
+        <div className="grid gap-2 rounded-md border border-border bg-muted/25 p-4 text-xs sm:grid-cols-3 mx-4 mt-1">
           <div>
             <span className="block text-muted-foreground">
               Source
@@ -426,7 +477,8 @@ export function MarketingShowcaseImageCropDialog({
           </div>
         </div>
 
-        <p className="text-xs text-muted-foreground">
+        <p className="inline-flex items-center gap-2 text-xs text-muted-foreground mx-4 mt-2 mb-4">
+          <EcorideInfoIcon sx={{ fontSize: 20 }} />
           A high-quality WebP is exported first. Compression
           is applied only when that cropped export exceeds 5
           MB.
@@ -441,7 +493,7 @@ export function MarketingShowcaseImageCropDialog({
           </p>
         ) : null}
 
-        <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+        <div className={PANEL_BOTTOM_STYLE}>
           <button
             type="button"
             className="btn-secondary"
@@ -452,7 +504,7 @@ export function MarketingShowcaseImageCropDialog({
           </button>
           <button
             type="button"
-            className="btn-primary"
+            className="btn-primary mr-4"
             disabled={processing}
             onClick={() => void applyCrop()}
           >

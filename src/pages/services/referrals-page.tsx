@@ -34,7 +34,7 @@ import {
 } from '@/icons-barrel';
 import {
   PANEL_BOTTOM_STYLE,
-  SUBTITLE_STYLE_3,
+  // SUBTITLE_STYLE_3,
 } from '../../components/shared-classes-2';
 
 const statusOptions = [
@@ -533,8 +533,34 @@ export default function ReferralsPage() {
           size="md"
         >
           <div className="relative w-full overflow-y-auto bg-card p-4 min-h-full">
-            <div className="flex items-center justify-between mb-2">
-              <h3
+            {/* <div className="border-b border-border mb-4"> */}
+              <PageHeader
+                title="Referral Details"
+                subtitle={
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs text-muted-foreground">
+                      View referral details
+                    </p>
+                    {/* {editing === 'new' && draftStatus && (
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                        {draftStatus}
+                      </span>
+                    )} */}
+                  </div>
+                }
+                right={
+                  <button
+                    type="button"
+                    className="btn-secondary-round transition"
+                    aria-label="Close"
+                    onClick={() => setSelected(null)}
+                  >
+                    <EcorideCloseIcon sx={{ fontSize: 20 }} />
+                  </button>
+                }
+              />
+
+              {/* <h3
                 id={panelTitleId}
                 className={SUBTITLE_STYLE_3}
               >
@@ -547,9 +573,9 @@ export default function ReferralsPage() {
                 onClick={() => setSelected(null)}
               >
                 <EcorideCloseIcon sx={{ fontSize: 20 }} />
-              </button>
-            </div>
-            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              </button> */}
+            {/* </div> */}
+            <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2 border-t border-border mt-4 mb-4 -mx-4 px-4 pt-4">
               {[
                 ['Referral Code', selected.code],
                 [

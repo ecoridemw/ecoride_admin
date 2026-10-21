@@ -3017,6 +3017,8 @@ export interface WalletAudienceMember {
   lastTransactionAt?: string;
 }
 export interface WalletAllocation {
+  reallocation?: RewardReallocationReview;
+  reallocationAppliedAt?: string;
   awaitingClaimCount?: number;
   claimExpiresAt?: string;
   id: string;
@@ -3119,6 +3121,25 @@ export interface PlatformFundingPayment {
   createdAt: string;
 }
 
+export interface RewardReallocationReview {
+  campaignId: string;
+  expectedTermsHash: string;
+  rewardType: 'raffle' | 'targeted' | 'upload';
+  reclaimedAmount: number;
+  sources: { grantId: string; recipientId: string; userId: string; name: string; amount: number }[];
+}
+export interface ReallocateSpecialRewardRequest {
+  requestId: string;
+  expectedTermsHash: string;
+  rewardType: 'raffle' | 'targeted' | 'upload';
+  prize: number;
+  maxAwards: number;
+  audience?: WalletAudienceFilter;
+  userIds?: string[];
+  importReviewId?: string;
+  importSnapshotHash?: string;
+  importRowIds?: string[];
+}
 export interface SpecialRewardRequest {
   creationDraftId?: string;
   draftRevision?: number;

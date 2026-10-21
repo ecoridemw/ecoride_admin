@@ -13,11 +13,11 @@ export function DetailItem({
 }) {
   return (
     <div className="min-w-0">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="text-xs text-muted-foreground mb-1">
         {label}
       </p>
       <div
-        className={`mt-1 break-words text-xs text-foreground ${mono ? 'font-mono text-[12px]' : ''}`}
+        className={`break-words text-xs text-foreground ${mono ? 'font-mono text-[12px]' : ''}`}
       >
         {value || '—'}
         {noteValue && (

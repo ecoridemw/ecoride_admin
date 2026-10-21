@@ -1059,6 +1059,29 @@ export function WalletAllocationPanel({
                           </div>
                         ))}
                       </div>
+                      {batch.reallocation && (
+                        <section className="space-y-2" aria-label="Awards to reclaim">
+                          <h3 className={SUBTITLE_STYLE_3}>
+                            {batch.reallocationAppliedAt ? 'Reclaimed untouched awards' : 'Untouched awards to reclaim'}
+                          </h3>
+                          <p className="text-xs text-muted-foreground">
+                            {formatMoney(batch.reallocation.reclaimedAmount)} from {batch.reallocation.sources.length} awards.
+                            {' '}{formatMoney(batch.reallocation.reclaimedAmount - batch.totalAmount)} returns to the campaign’s unallocated budget.
+                            {' '}{batch.reallocationAppliedAt ? 'Reclamation is recorded; new awards follow the allocation progress below.' : 'No credit has moved. Verification and any required approval reclaim these awards and queue the recipients below. Awards used or reserved since this review will prevent the entire operation.'}
+                          </p>
+                          <details>
+                            <summary className="cursor-pointer text-xs text-foreground">View awards being reclaimed</summary>
+                            <TableSurface>
+                              <StandardTable>
+                                <StandardTableHead><tr><StandardHeadCell>Rider</StandardHeadCell><StandardHeadCell>Untouched award</StandardHeadCell></tr></StandardTableHead>
+                                <tbody>{batch.reallocation.sources.map(source => (
+                                  <tr key={source.grantId}><td className="p-3 text-xs">{source.name}</td><td className="p-3 text-xs">{formatMoney(source.amount)}</td></tr>
+                                ))}</tbody>
+                              </StandardTable>
+                            </TableSurface>
+                          </details>
+                        </section>
+                      )}
                       {batch.requiresApproval && (
                         <p className="text-xs text-muted-foreground">
                           A different super administrator
