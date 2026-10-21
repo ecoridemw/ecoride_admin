@@ -129,7 +129,12 @@ interface RewardFormDraft {
   awards: string;
   start: string;
   end: string;
-  ranges: WalletAudienceRangesValue;
+  ranges: WalletAudienceRangesValue & {
+    minEstimates?: string;
+    maxEstimates?: string;
+    minAppVersion?: string;
+    maxAppVersion?: string;
+  };
   importSelection?: RiderImportSelection;
 }
 function CampaignForm({
@@ -176,7 +181,7 @@ function CampaignForm({
   );
   const [end, setEnd] = useState(initial?.end ?? (reallocationCampaign ? formatLocalDateTimeForInput(new Date(reallocationCampaign.endsAt)) : ''));
   const [ranges, setRanges] =
-    useState<WalletAudienceRangesValue>(
+    useState<RewardFormDraft['ranges']>(
       initial?.ranges ?? {},
     );
   const [matching, setMatching] = useState(false);
@@ -409,6 +414,10 @@ function CampaignForm({
             if (ranges[max]?.trim())
               audience[max] = Number(ranges[max]);
           }
+          if (ranges.minEstimates?.trim()) audience.minEstimates = Number(ranges.minEstimates);
+          if (ranges.maxEstimates?.trim()) audience.maxEstimates = Number(ranges.maxEstimates);
+          if (ranges.minAppVersion?.trim()) audience.minAppVersion = ranges.minAppVersion.trim();
+          if (ranges.maxAppVersion?.trim()) audience.maxAppVersion = ranges.maxAppVersion.trim();
           const from = new Date(start);
           const to = new Date(end);
           if (
@@ -671,7 +680,7 @@ function CampaignForm({
               <h3 className={`${SUBTITLE_STYLE_3} flex items-center gap-2`}>
                 Eligible rider segment
                 <FieldHelpButton title="Eligible rider segment"
-                  description="All ranges combine. Blank bounds have no limit. Balance includes all wallet funds and reservations. Spend uses completed-ride effective fares; rating includes the default rating." />
+                  description="All ranges combine. Blank bounds have no limit. Balance includes all wallet funds and reservations. Spend uses completed-ride effective fares; rating includes the default rating. Estimates count organic rider estimates; app version uses the latest rider-app session and numeric version order. Riders without a recorded app version are excluded when version bounds are set." />
               </h3>
               <WalletAudienceRanges
                 value={ranges}
@@ -680,6 +689,32 @@ function CampaignForm({
                   edited();
                 }}
               />
+              <div className="grid gap-2 sm:grid-cols-2">
+                <fieldset className="rounded-[12px] border border-muted bg-muted px-4 pt-2 pb-4">
+                  <legend className={SUBTITLE_STYLE_3}>Rider estimates</legend>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(['minEstimates', 'maxEstimates'] as const).map((key, index) => (
+                      <TextInputField key={key} type="number" min="0" step="1"
+                        label={index === 0 ? 'Minimum' : 'Maximum'}
+                        placeholder={index === 0 ? 'No minimum' : 'No maximum'}
+                        value={ranges[key] ?? ''}
+                        onChange={(next) => { setRanges({ ...ranges, [key]: next }); edited(); }} />
+                    ))}
+                  </div>
+                </fieldset>
+                <fieldset className="rounded-[12px] border border-muted bg-muted px-4 pt-2 pb-4">
+                  <legend className={SUBTITLE_STYLE_3}>Rider app version</legend>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(['minAppVersion', 'maxAppVersion'] as const).map((key, index) => (
+                      <TextInputField key={key} type="text" pattern="[vV]?[0-9]+(\.[0-9]+){1,3}(\+[0-9]+)?"
+                        label={index === 0 ? 'Minimum' : 'Maximum'}
+                        placeholder={index === 0 ? 'No minimum' : 'No maximum'}
+                        value={ranges[key] ?? ''}
+                        onChange={(next) => { setRanges({ ...ranges, [key]: next }); edited(); }} />
+                    ))}
+                  </div>
+                </fieldset>
+              </div>
             </section>
           )}
 

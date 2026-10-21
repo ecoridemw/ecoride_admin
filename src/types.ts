@@ -2998,6 +2998,10 @@ export interface WalletAudienceFilter {
   maxSpend?: number;
   minTrips?: number;
   maxTrips?: number;
+  minEstimates?: number;
+  maxEstimates?: number;
+  minAppVersion?: string;
+  maxAppVersion?: string;
   joinedFromUtc?: string;
   joinedToUtc?: string;
   activityFromUtc?: string;
