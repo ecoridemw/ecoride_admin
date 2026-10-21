@@ -1,6 +1,7 @@
 import api from './api';
 
-export type CreationDraftKind = 'promotion' | 'reward' | 'analytics';
+export type CreationDraftKind =
+  'promotion' | 'reward' | 'analytics';
 export interface CreationDraft<T> {
   id: string;
   kind: CreationDraftKind;

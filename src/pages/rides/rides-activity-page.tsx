@@ -316,16 +316,30 @@ function statusPill(status: string | null | undefined) {
   return 'badge badge-gray';
 }
 
-function estimateTimingLabel(isScheduled: boolean | null | undefined) {
-  return isScheduled == null ? 'Not recorded' : isScheduled ? 'For Later' : 'For Now';
+function estimateTimingLabel(
+  isScheduled: boolean | null | undefined,
+) {
+  return isScheduled == null
+    ? 'Not recorded'
+    : isScheduled
+      ? 'For Later'
+      : 'For Now';
 }
 
-function EstimateStatusBadges({ estimate }: { estimate: AdminEstimateActivity }) {
+function EstimateStatusBadges({
+  estimate,
+}: {
+  estimate: AdminEstimateActivity;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-1">
-      <span className={statusPill('estimated')}>Estimated</span>
+      <span className={statusPill('estimated')}>
+        Estimated
+      </span>
       {estimate.fareAudit?.isScheduled === true && (
-        <span className={statusPill('scheduled')}>Schedule</span>
+        <span className={statusPill('scheduled')}>
+          Schedule
+        </span>
       )}
     </div>
   );
@@ -547,16 +561,14 @@ function RideDetailsPanel({
 
   return (
     <div className="space-y-4 bg-background/80 p-4">
-      <DetailSection 
-        title="Identity"
-      >
-        <DetailItem 
-          label="Booking Timing" 
+      <DetailSection title="Identity">
+        <DetailItem
+          label="Booking Timing"
           value={ride.scheduledAt ? 'For Later' : 'For Now'}
         />
         {ride.scheduledAt && (
-          <DetailItem 
-            label="Timing Context" 
+          <DetailItem
+            label="Timing Context"
             value={formatDate(ride.scheduledAt)}
           />
         )}
@@ -685,11 +697,17 @@ function RideDetailsPanel({
         />
         <DetailItem
           label="Estimated Distance"
-          value={formatDistance(ride.estimatedDistanceMeters, 2)}
+          value={formatDistance(
+            ride.estimatedDistanceMeters,
+            2,
+          )}
         />
         <DetailItem
           label="Actual Distance"
-          value={formatDistance(ride.actualDistanceMeters, 2)}
+          value={formatDistance(
+            ride.actualDistanceMeters,
+            2,
+          )}
         />
         <DetailItem
           label="Estimated Duration"
@@ -941,7 +959,9 @@ function RideDetailsPanel({
         />
         <DetailItem
           label="Waited at Pickup"
-          value={formatDuration(ride.driverWaitSeconds ?? null)}
+          value={formatDuration(
+            ride.driverWaitSeconds ?? null,
+          )}
         />
         <DetailItem
           label="Cancelled At Coordinates"
@@ -951,7 +971,8 @@ function RideDetailsPanel({
           )}
           mono
         />
-        {(ride.cancelledBy ?? '').toLowerCase() === 'driver' && (
+        {(ride.cancelledBy ?? '').toLowerCase() ===
+          'driver' && (
           <DetailItem
             label="Cancellation Rating"
             value={
@@ -1001,15 +1022,26 @@ function EstimateDetailsPanel({
   const nearbyDrivers = estimate.nearbyDrivers ?? [];
   const audit = estimate.fareAudit;
   const auditMoney = (value: number | null | undefined) =>
-    value == null ? 'Not recorded' : new Intl.NumberFormat(undefined, {
-      style: 'currency', currency: 'MWK', minimumFractionDigits: 0, maximumFractionDigits: 2,
-    }).format(value);
+    value == null
+      ? 'Not recorded'
+      : new Intl.NumberFormat(undefined, {
+          style: 'currency',
+          currency: 'MWK',
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 2,
+        }).format(value);
   return (
     <div className="space-y-4 bg-background/80 p-4">
       <DetailSection title="Estimate Intent">
-        <DetailItem label="Booking Timing" value={estimateTimingLabel(audit?.isScheduled)} />
+        <DetailItem
+          label="Booking Timing"
+          value={estimateTimingLabel(audit?.isScheduled)}
+        />
         {audit?.scheduledAtUtc && (
-          <DetailItem label="Scheduled Pickup" value={formatDate(audit.scheduledAtUtc)} />
+          <DetailItem
+            label="Scheduled Pickup"
+            value={formatDate(audit.scheduledAtUtc)}
+          />
         )}
         <DetailItem
           label="Estimate ID"
@@ -1075,7 +1107,10 @@ function EstimateDetailsPanel({
         />
         <DetailItem
           label="Routed Distance (Meters)"
-          value={estimate.estimatedDistanceMeters?.toLocaleString() ?? '—'}
+          value={
+            estimate.estimatedDistanceMeters?.toLocaleString() ??
+            '—'
+          }
         />
         <DetailItem
           label="Ecoride Fast Fare"
@@ -1084,35 +1119,158 @@ function EstimateDetailsPanel({
       </DetailSection>
 
       <DetailSection title="Stops and Fare Breakdown">
-        <DetailItem label="Stops" value={audit ? String(audit.stops.length) : 'Not recorded'} />
-        <DetailItem label="Extra Charges (Stops)" value={auditMoney(audit?.extraChargesStops)} />
-        <DetailItem label="Distance Used for Pricing" value={audit ? formatDistance(audit.pricingDistanceMeters, 2) : 'Not recorded'} />
-        <DetailItem label="Estimated Duration" value={audit ? formatDuration(audit.durationSeconds) : 'Not recorded'} />
-        <DetailItem label="Base Fare" value={auditMoney(audit?.baseFare)} />
-        <DetailItem label="Per Km Rate" value={auditMoney(audit?.perKmRate)} />
-        <DetailItem label="Distance Fare" value={auditMoney(audit?.distanceFare)} />
-        <DetailItem label="Time Fare" value={auditMoney(audit?.timeFare)} />
-        <DetailItem label="Base Surge Multiplier" value={audit?.baseSurgeMultiplier == null ? 'Not recorded' : `${audit.baseSurgeMultiplier.toFixed(2)}×`} />
-        <DetailItem label="Surge Including Stops" value={audit ? `${audit.surgeMultiplier.toFixed(2)}×` : 'Not recorded'} />
-        <DetailItem label="Minimum Fare Adjustment" value={auditMoney(audit?.minimumFareAdjustment)} />
-        <DetailItem label="Reservation Fee" value={auditMoney(audit?.reservationFee)} />
-        <DetailItem label="Payment Method at Quote" value={audit ? formatRideType(audit.paymentType) : 'Not recorded'} />
-        <DetailItem label="Payment Channel Fee (Before Discount)" value={auditMoney(audit?.paymentChannelFee)} />
-        <DetailItem label="Fare Rounding" value={auditMoney(audit?.roundingAdjustment)} />
-        <DetailItem label="Fare Before Discount" value={auditMoney(audit?.quotedFareBeforeDiscount)} />
-        <DetailItem label="Promotion Discount" value={auditMoney(audit?.promotionDiscount)} />
-        <DetailItem label="Fare Before Wallet / Debt" value={auditMoney(audit?.quotedFareBeforeWalletAndDebt)} />
-        <DetailItem label="Wallet Credit Applied" value={auditMoney(audit?.walletCreditApplied)} />
-        <DetailItem label="Outstanding Balance Applied" value={auditMoney(audit?.outstandingBalanceApplied)} />
-        <DetailItem label="Quoted Payable Fare" value={auditMoney(audit?.quotedPayableFare)} />
-        <DetailItem label="Pricing Rule ID" value={audit?.pricingRuleId ?? 'Not recorded'} mono />
-        <DetailItem label="Pricing Captured At" value={audit ? formatDate(audit.capturedAtUtc) : 'Not recorded'} />
+        <DetailItem
+          label="Stops"
+          value={
+            audit
+              ? String(audit.stops.length)
+              : 'Not recorded'
+          }
+        />
+        <DetailItem
+          label="Extra Charges (Stops)"
+          value={auditMoney(audit?.extraChargesStops)}
+        />
+        <DetailItem
+          label="Distance Used for Pricing"
+          value={
+            audit
+              ? formatDistance(
+                  audit.pricingDistanceMeters,
+                  2,
+                )
+              : 'Not recorded'
+          }
+        />
+        <DetailItem
+          label="Estimated Duration"
+          value={
+            audit
+              ? formatDuration(audit.durationSeconds)
+              : 'Not recorded'
+          }
+        />
+        <DetailItem
+          label="Base Fare"
+          value={auditMoney(audit?.baseFare)}
+        />
+        <DetailItem
+          label="Per Km Rate"
+          value={auditMoney(audit?.perKmRate)}
+        />
+        <DetailItem
+          label="Distance Fare"
+          value={auditMoney(audit?.distanceFare)}
+        />
+        <DetailItem
+          label="Time Fare"
+          value={auditMoney(audit?.timeFare)}
+        />
+        <DetailItem
+          label="Base Surge Multiplier"
+          value={
+            audit?.baseSurgeMultiplier == null
+              ? 'Not recorded'
+              : `${audit.baseSurgeMultiplier.toFixed(2)}×`
+          }
+        />
+        <DetailItem
+          label="Surge Including Stops"
+          value={
+            audit
+              ? `${audit.surgeMultiplier.toFixed(2)}×`
+              : 'Not recorded'
+          }
+        />
+        <DetailItem
+          label="Minimum Fare Adjustment"
+          value={auditMoney(audit?.minimumFareAdjustment)}
+        />
+        <DetailItem
+          label="Reservation Fee"
+          value={auditMoney(audit?.reservationFee)}
+        />
+        <DetailItem
+          label="Payment Method at Quote"
+          value={
+            audit
+              ? formatRideType(audit.paymentType)
+              : 'Not recorded'
+          }
+        />
+        <DetailItem
+          label="Payment Channel Fee (Before Discount)"
+          value={auditMoney(audit?.paymentChannelFee)}
+        />
+        <DetailItem
+          label="Fare Rounding"
+          value={auditMoney(audit?.roundingAdjustment)}
+        />
+        <DetailItem
+          label="Fare Before Discount"
+          value={auditMoney(
+            audit?.quotedFareBeforeDiscount,
+          )}
+        />
+        <DetailItem
+          label="Promotion Discount"
+          value={auditMoney(audit?.promotionDiscount)}
+        />
+        <DetailItem
+          label="Fare Before Wallet / Debt"
+          value={auditMoney(
+            audit?.quotedFareBeforeWalletAndDebt,
+          )}
+        />
+        <DetailItem
+          label="Wallet Credit Applied"
+          value={auditMoney(audit?.walletCreditApplied)}
+        />
+        <DetailItem
+          label="Outstanding Balance Applied"
+          value={auditMoney(
+            audit?.outstandingBalanceApplied,
+          )}
+        />
+        <DetailItem
+          label="Quoted Payable Fare"
+          value={auditMoney(audit?.quotedPayableFare)}
+        />
+        <DetailItem
+          label="Pricing Rule ID"
+          value={audit?.pricingRuleId ?? 'Not recorded'}
+          mono
+        />
+        <DetailItem
+          label="Pricing Captured At"
+          value={
+            audit
+              ? formatDate(audit.capturedAtUtc)
+              : 'Not recorded'
+          }
+        />
       </DetailSection>
       {audit?.stops.map((stop, index) => (
-        <DetailSection key={index} title={`Stop ${index + 1}`}>
-          <DetailItem label="Label" value={stop.name || stop.poiNameCity || '—'} />
-          <DetailItem label="Address" value={stop.address || '—'} />
-          <DetailItem label="Coordinates" value={formatCoordinates(stop.latitude, stop.longitude)} mono />
+        <DetailSection
+          key={index}
+          title={`Stop ${index + 1}`}
+        >
+          <DetailItem
+            label="Label"
+            value={stop.name || stop.poiNameCity || '—'}
+          />
+          <DetailItem
+            label="Address"
+            value={stop.address || '—'}
+          />
+          <DetailItem
+            label="Coordinates"
+            value={formatCoordinates(
+              stop.latitude,
+              stop.longitude,
+            )}
+            mono
+          />
         </DetailSection>
       ))}
       <p className="text-xs text-muted-foreground">
@@ -1919,7 +2077,9 @@ export default function RidesActivityPage() {
                               : '—'}
                           </td>
                           <td className="px-4 py-2">
-                            <EstimateStatusBadges estimate={estimate} />
+                            <EstimateStatusBadges
+                              estimate={estimate}
+                            />
                           </td>
                           <td
                             data-sort-type="date"
@@ -1948,7 +2108,10 @@ export default function RidesActivityPage() {
                             )}
                           </td>
                           <td className="px-4 py-2 text-foreground">
-                            {formatDistance(estimate.estimatedDistanceMeters, 2)}
+                            {formatDistance(
+                              estimate.estimatedDistanceMeters,
+                              2,
+                            )}
                           </td>
                           {/* <td className="px-4 py-2 text-muted-foreground">—</td> */}
                           <td className="sticky-actions-cell px-4 py-2 text-right">
@@ -2030,9 +2193,12 @@ export default function RidesActivityPage() {
                       ? formatDuration(
                           ride.actualDurationSeconds,
                         )
-                      : formatDuration(ride.estimatedDurationSeconds);
+                      : formatDuration(
+                          ride.estimatedDurationSeconds,
+                        );
                   const distanceDiff =
-                    (ride.actualDistanceMeters ?? 0) - (ride.estimatedDistanceMeters ?? 0);
+                    (ride.actualDistanceMeters ?? 0) -
+                    (ride.estimatedDistanceMeters ?? 0);
 
                   return (
                     <Fragment key={activityId}>
@@ -2146,12 +2312,31 @@ export default function RidesActivityPage() {
                           <p className="text-xs font-semibold">
                             {ride.actualDistanceMeters ==
                             null
-                              ? formatDistance(ride.estimatedDistanceMeters, 2)
-                              : formatDistance(ride.actualDistanceMeters, 2)}
-                            
+                              ? formatDistance(
+                                  ride.estimatedDistanceMeters,
+                                  2,
+                                )
+                              : formatDistance(
+                                  ride.actualDistanceMeters,
+                                  2,
+                                )}
+
                             {distanceDiff !== 0 && (
-                              <span className={distanceDiff > 0 ? 'text-green-600' : 'text-red-600'}>
-                                {' '}{distanceDiff > 0 ? '+' : '-'}{formatDistanceNoUnit(Math.abs(distanceDiff), 2)}
+                              <span
+                                className={
+                                  distanceDiff > 0
+                                    ? 'text-green-600'
+                                    : 'text-red-600'
+                                }
+                              >
+                                {' '}
+                                {distanceDiff > 0
+                                  ? '+'
+                                  : '-'}
+                                {formatDistanceNoUnit(
+                                  Math.abs(distanceDiff),
+                                  2,
+                                )}
                               </span>
                             )}
                           </p>
@@ -2329,14 +2514,15 @@ export default function RidesActivityPage() {
                                           {
                                             label:
                                               'Charge cancellation rating',
-                                            onSelect: () => {
-                                              setDeletionNotice(
-                                                '',
-                                              );
-                                              setRidePendingRatingCharge(
-                                                ride,
-                                              );
-                                            },
+                                            onSelect:
+                                              () => {
+                                                setDeletionNotice(
+                                                  '',
+                                                );
+                                                setRidePendingRatingCharge(
+                                                  ride,
+                                                );
+                                              },
                                           },
                                         ]
                                       : []),

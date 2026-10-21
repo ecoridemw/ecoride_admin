@@ -230,7 +230,9 @@ export function SelectorMenu({
           buttonClassName,
         )}
       >
-        <span className={`min-w-0 flex-1 truncate text-left flex items-center gap-2 ${helpText ? 'pr-8' : ''}`}>
+        <span
+          className={`min-w-0 flex-1 truncate text-left flex items-center gap-2 ${helpText ? 'pr-8' : ''}`}
+        >
           {selectedColorSwatch ? (
             <span
               className="h-3.5 w-3.5 rounded-full border border-black/20 shadow-sm flex-shrink-0 dark:border-white/30"

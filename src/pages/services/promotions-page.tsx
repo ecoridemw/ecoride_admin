@@ -772,7 +772,9 @@ function NormalPromotionsPage() {
     mutationFn: createPromotion,
     onSuccess: () => {
       removeCreatePromotionDraft();
-      void queryClient.invalidateQueries({ queryKey: ['adminActions', 'campaign'] });
+      void queryClient.invalidateQueries({
+        queryKey: ['adminActions', 'campaign'],
+      });
       queryClient.invalidateQueries({
         queryKey: ['promotions'],
       });
@@ -797,7 +799,9 @@ function NormalPromotionsPage() {
       data: UpdatePromotionRequest;
     }) => updatePromotion(id, data),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['adminActions', 'campaign'] });
+      void queryClient.invalidateQueries({
+        queryKey: ['adminActions', 'campaign'],
+      });
       queryClient.invalidateQueries({
         queryKey: ['promotions'],
       });
@@ -827,7 +831,9 @@ function NormalPromotionsPage() {
             sendRiderPushOverride: notify,
           }),
     onSuccess: (value) => {
-      void queryClient.invalidateQueries({ queryKey: ['adminActions', 'campaign'] });
+      void queryClient.invalidateQueries({
+        queryKey: ['adminActions', 'campaign'],
+      });
       void queryClient.invalidateQueries({
         queryKey: ['promotions'],
       });
@@ -1071,23 +1077,67 @@ function NormalPromotionsPage() {
   );
 
   const inlineDetails = (promo: Promotion) => (
-    <div className="space-y-5 bg-background/80 p-4 text-foreground" onClick={event => event.stopPropagation()}>
+    <div
+      className="space-y-5 bg-background/80 p-4 text-foreground"
+      onClick={(event) => event.stopPropagation()}
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="btn-secondary" onClick={() => openViewModal(promo)}>View promotion details</button>
-        <RowActionsMenu triggerLabel="Promotion actions" ariaLabel="Promotion actions" triggerClassName="btn-secondary inline-flex items-center gap-2"
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => openViewModal(promo)}
+        >
+          View promotion details
+        </button>
+        <RowActionsMenu
+          triggerLabel="Promotion actions"
+          ariaLabel="Promotion actions"
+          triggerClassName="btn-secondary inline-flex items-center gap-2"
           items={[
-            { label: 'Edit promotion', disabled: Boolean(promo.stoppedAt) || lifecycle.isPending, onSelect: () => openEditModal(promo) },
-            { label: promo.isActive ? 'Pause promo' : 'Resume promo', disabled: Boolean(promo.stoppedAt) || lifecycle.isPending, onSelect: () => { void handleToggleActive(promo); } },
-            { label: 'Stop promo', tone: 'danger', disabled: Boolean(promo.stoppedAt) || lifecycle.isPending, onSelect: () => { void handleStop(promo); } },
-          ]} />
+            {
+              label: 'Edit promotion',
+              disabled:
+                Boolean(promo.stoppedAt) ||
+                lifecycle.isPending,
+              onSelect: () => openEditModal(promo),
+            },
+            {
+              label: promo.isActive
+                ? 'Pause promo'
+                : 'Resume promo',
+              disabled:
+                Boolean(promo.stoppedAt) ||
+                lifecycle.isPending,
+              onSelect: () => {
+                void handleToggleActive(promo);
+              },
+            },
+            {
+              label: 'Stop promo',
+              tone: 'danger',
+              disabled:
+                Boolean(promo.stoppedAt) ||
+                lifecycle.isPending,
+              onSelect: () => {
+                void handleStop(promo);
+              },
+            },
+          ]}
+        />
       </div>
       <PromotionSummary promotion={promo} />
       <CampaignAuditLog entityId={promo.id} />
     </div>
   );
   const auditAction = (promo: Promotion) => ({
-    label: expandedId === promo.id ? 'Hide Audit Log' : 'Show Audit Log',
-    onSelect: () => setExpandedId(current => current === promo.id ? undefined : promo.id),
+    label:
+      expandedId === promo.id
+        ? 'Hide Audit Log'
+        : 'Show Audit Log',
+    onSelect: () =>
+      setExpandedId((current) =>
+        current === promo.id ? undefined : promo.id,
+      ),
   });
 
   return (
@@ -1285,161 +1335,166 @@ function NormalPromotionsPage() {
             mobile={filteredPromotions.map((promo) => {
               const status = getStatusBadge(promo);
               return (
-                <Fragment key={promo.id}><div
-                  className="admin-mobile-data-card cursor-pointer"
-                  onClick={() => openViewModal(promo)}
-                  onKeyDown={(e) => {
-                    if (isInteractiveTarget(e.target)) {
-                      return;
-                    }
+                <Fragment key={promo.id}>
+                  <div
+                    className="admin-mobile-data-card cursor-pointer"
+                    onClick={() => openViewModal(promo)}
+                    onKeyDown={(e) => {
+                      if (isInteractiveTarget(e.target)) {
+                        return;
+                      }
 
-                    if (
-                      e.key === 'Enter' ||
-                      e.key === ' '
-                    ) {
-                      e.preventDefault();
-                      openViewModal(promo);
-                    }
-                  }}
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`View promotion ${promo.title}`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <span className="text-2xl">
-                        {promo.icon || '🎉'}
+                      if (
+                        e.key === 'Enter' ||
+                        e.key === ' '
+                      ) {
+                        e.preventDefault();
+                        openViewModal(promo);
+                      }
+                    }}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`View promotion ${promo.title}`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span className="text-2xl">
+                          {promo.icon || '🎉'}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-medium text-foreground">
+                            {promo.title}
+                          </div>
+                          <div className="mt-1 truncate text-xs text-muted-foreground">
+                            {promo.description}
+                          </div>
+                          <code className="mt-2 inline-flex rounded bg-gray-700 px-2 py-0.5 font-mono text-xs text-gray-700">
+                            {promo.code}
+                          </code>
+                        </div>
+                      </div>
+                      {/* Status */}
+                      <span
+                        className={`badge ${status.className}`}
+                      >
+                        {status.text}
                       </span>
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-medium text-foreground">
-                          {promo.title}
-                        </div>
-                        <div className="mt-1 truncate text-xs text-muted-foreground">
-                          {promo.description}
-                        </div>
-                        <code className="mt-2 inline-flex rounded bg-gray-700 px-2 py-0.5 font-mono text-xs text-gray-700">
-                          {promo.code}
-                        </code>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-2 gap-3">
+                      <div>
+                        <p className="admin-mobile-stat-label">
+                          Discount
+                        </p>
+                        <p className="admin-mobile-stat-value font-medium">
+                          {getDiscountBadge(
+                            promo.discountType,
+                            promo.discountValue,
+                          )}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="admin-mobile-stat-label">
+                          Valid Until
+                        </p>
+                        <p className="admin-mobile-stat-value font-mono">
+                          {formatPromotionDate(
+                            promo.expiresAt,
+                          )}
+                        </p>
                       </div>
                     </div>
-                    {/* Status */}
-                    <span
-                      className={`badge ${status.className}`}
-                    >
-                      {status.text}
-                    </span>
-                  </div>
 
-                  <div className="mt-3 grid grid-cols-2 gap-3">
-                    <div>
-                      <p className="admin-mobile-stat-label">
-                        Discount
-                      </p>
-                      <p className="admin-mobile-stat-value font-medium">
-                        {getDiscountBadge(
-                          promo.discountType,
-                          promo.discountValue,
-                        )}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="admin-mobile-stat-label">
-                        Valid Until
-                      </p>
-                      <p className="admin-mobile-stat-value font-mono">
-                        {formatPromotionDate(
-                          promo.expiresAt,
-                        )}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 grid grid-cols-2 gap-3">
-                    <div>
-                      <p className="admin-mobile-stat-label">
-                        Eligible Ride Types
-                      </p>
-                      <p className="admin-mobile-stat-value">
-                        {promotionRideTypesLabel(
-                          promo.eligibleRideTypes,
-                        )}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="admin-mobile-stat-label">
-                        Eligible Payment Methods
-                      </p>
-                      <p className="admin-mobile-stat-value">
-                        {promotionPaymentMethodsLabel(
-                          promo.eligiblePaymentMethods,
-                        )}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="admin-mobile-stat-label">
-                        Redemptions
-                      </p>
-                      <p className="admin-mobile-stat-value">
-                        {promo.usageCount.toLocaleString()}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mt-3">
-                    <p className="admin-mobile-stat-label">
-                      Discount Impact · Lifetime completed
-                      rides
-                    </p>
-                    <p className="admin-mobile-stat-value">
-                      {promo.discountImpactMwk == null
-                        ? '—'
-                        : formatMoney(
-                            promo.discountImpactMwk,
+                    <div className="mt-3 grid grid-cols-2 gap-3">
+                      <div>
+                        <p className="admin-mobile-stat-label">
+                          Eligible Ride Types
+                        </p>
+                        <p className="admin-mobile-stat-value">
+                          {promotionRideTypesLabel(
+                            promo.eligibleRideTypes,
                           )}
-                    </p>
-                  </div>
-                  <div className="mt-4 flex items-center justify-end border-t border-gray-700 pt-3">
-                    <RowActionsMenu
-                      items={[
-                        auditAction(promo),
-                        {
-                          label: 'View details',
-                          onSelect: () =>
-                            openViewModal(promo),
-                        },
-                        {
-                          label: 'Edit',
-                          disabled:
-                            Boolean(promo.stoppedAt) ||
-                            lifecycle.isPending,
-                          onSelect: () =>
-                            openEditModal(promo),
-                        },
-                        {
-                          label: promo.isActive
-                            ? 'Pause promo'
-                            : 'Resume promo',
-                          disabled:
-                            Boolean(promo.stoppedAt) ||
-                            lifecycle.isPending,
-                          onSelect: () => {
-                            void handleToggleActive(promo);
+                        </p>
+                      </div>
+                      <div>
+                        <p className="admin-mobile-stat-label">
+                          Eligible Payment Methods
+                        </p>
+                        <p className="admin-mobile-stat-value">
+                          {promotionPaymentMethodsLabel(
+                            promo.eligiblePaymentMethods,
+                          )}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="admin-mobile-stat-label">
+                          Redemptions
+                        </p>
+                        <p className="admin-mobile-stat-value">
+                          {promo.usageCount.toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-3">
+                      <p className="admin-mobile-stat-label">
+                        Discount Impact · Lifetime completed
+                        rides
+                      </p>
+                      <p className="admin-mobile-stat-value">
+                        {promo.discountImpactMwk == null
+                          ? '—'
+                          : formatMoney(
+                              promo.discountImpactMwk,
+                            )}
+                      </p>
+                    </div>
+                    <div className="mt-4 flex items-center justify-end border-t border-gray-700 pt-3">
+                      <RowActionsMenu
+                        items={[
+                          auditAction(promo),
+                          {
+                            label: 'View details',
+                            onSelect: () =>
+                              openViewModal(promo),
                           },
-                        },
-                        {
-                          label: 'Stop promo',
-                          disabled:
-                            Boolean(promo.stoppedAt) ||
-                            lifecycle.isPending,
-                          tone: 'danger',
-                          onSelect: () => {
-                            void handleStop(promo);
+                          {
+                            label: 'Edit',
+                            disabled:
+                              Boolean(promo.stoppedAt) ||
+                              lifecycle.isPending,
+                            onSelect: () =>
+                              openEditModal(promo),
                           },
-                        },
-                      ]}
-                    />
+                          {
+                            label: promo.isActive
+                              ? 'Pause promo'
+                              : 'Resume promo',
+                            disabled:
+                              Boolean(promo.stoppedAt) ||
+                              lifecycle.isPending,
+                            onSelect: () => {
+                              void handleToggleActive(
+                                promo,
+                              );
+                            },
+                          },
+                          {
+                            label: 'Stop promo',
+                            disabled:
+                              Boolean(promo.stoppedAt) ||
+                              lifecycle.isPending,
+                            tone: 'danger',
+                            onSelect: () => {
+                              void handleStop(promo);
+                            },
+                          },
+                        ]}
+                      />
+                    </div>
                   </div>
-                </div>
-                {expandedId === promo.id && !desktopLayout && inlineDetails(promo)}
+                  {expandedId === promo.id &&
+                    !desktopLayout &&
+                    inlineDetails(promo)}
                 </Fragment>
               );
             })}
@@ -1480,7 +1535,9 @@ function NormalPromotionsPage() {
                       <StandardHeadCell className="w-[150px]">
                         Valid Until
                       </StandardHeadCell>
-                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                      <StandardHeadCell
+                        className={TABLE_STYLE_ROW_ACTIONS}
+                      >
                         Actions
                       </StandardHeadCell>
                     </tr>
@@ -1489,51 +1546,54 @@ function NormalPromotionsPage() {
                     {filteredPromotions.map((promo) => {
                       const status = getStatusBadge(promo);
                       return (
-                        <Fragment key={promo.id}><tr
-                          className="cursor-pointer hover:bg-gray-50"
-                          onClick={() =>
-                            openViewModal(promo)
-                          }
-                          onKeyDown={(e) => {
-                            if (
-                              isInteractiveTarget(e.target)
-                            ) {
-                              return;
+                        <Fragment key={promo.id}>
+                          <tr
+                            className="cursor-pointer hover:bg-gray-50"
+                            onClick={() =>
+                              openViewModal(promo)
                             }
+                            onKeyDown={(e) => {
+                              if (
+                                isInteractiveTarget(
+                                  e.target,
+                                )
+                              ) {
+                                return;
+                              }
 
-                            if (
-                              e.key === 'Enter' ||
-                              e.key === ' '
-                            ) {
-                              e.preventDefault();
-                              openViewModal(promo);
-                            }
-                          }}
-                          tabIndex={0}
-                          role="button"
-                          aria-label={`View promotion ${promo.title}`}
-                        >
-                          <td className="px-4 py-2 whitespace-nowrap">
-                            <div className="flex items-center">
-                              <span className="text-2xl mr-3">
-                                {promo.icon || '🎉'}
-                              </span>
-                              <div>
-                                <div className="font-medium text-foreground">
-                                  {promo.title}
-                                </div>
-                                <div className="text-xs text-muted-foreground max-w-xs truncate">
-                                  {promo.description}
+                              if (
+                                e.key === 'Enter' ||
+                                e.key === ' '
+                              ) {
+                                e.preventDefault();
+                                openViewModal(promo);
+                              }
+                            }}
+                            tabIndex={0}
+                            role="button"
+                            aria-label={`View promotion ${promo.title}`}
+                          >
+                            <td className="px-4 py-2 whitespace-nowrap">
+                              <div className="flex items-center">
+                                <span className="text-2xl mr-3">
+                                  {promo.icon || '🎉'}
+                                </span>
+                                <div>
+                                  <div className="font-medium text-foreground">
+                                    {promo.title}
+                                  </div>
+                                  <div className="text-xs text-muted-foreground max-w-xs truncate">
+                                    {promo.description}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          </td>
-                          <td className="px-4 py-2 whitespace-nowrap">
-                            <code className="px-2 py-0.5 bg-muted rounded text-xs font-mono text-foreground">
-                              {promo.code}
-                            </code>
-                          </td>
-                          {/* <td className="px-4 py-2 whitespace-nowrap">
+                            </td>
+                            <td className="px-4 py-2 whitespace-nowrap">
+                              <code className="px-2 py-0.5 bg-muted rounded text-xs font-mono text-foreground">
+                                {promo.code}
+                              </code>
+                            </td>
+                            {/* <td className="px-4 py-2 whitespace-nowrap">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-800">
                           {getDiscountBadge(promo.discountType, promo.discountValue)}
                         </span>
@@ -1544,109 +1604,123 @@ function NormalPromotionsPage() {
                           <span className="text-muted-foreground">/{promo.totalMaxUses}</span>
                         )}
                       </td> */}
-                          {/* Status pill */}
-                          <td className="px-4 py-2 whitespace-nowrap">
-                            <span
-                              className={`badge ${status.className}`}
+                            {/* Status pill */}
+                            <td className="px-4 py-2 whitespace-nowrap">
+                              <span
+                                className={`badge ${status.className}`}
+                              >
+                                {status.text}
+                              </span>
+                            </td>
+                            <td
+                              className="px-4 py-2 whitespace-nowrap text-xs"
+                              data-sort-type="number"
+                              data-sort-value={
+                                promo.usageCount
+                              }
                             >
-                              {status.text}
-                            </span>
-                          </td>
-                          <td
-                            className="px-4 py-2 whitespace-nowrap text-xs"
-                            data-sort-type="number"
-                            data-sort-value={
-                              promo.usageCount
-                            }
-                          >
-                            {promo.usageCount.toLocaleString()}
-                          </td>
-                          <td className="px-4 py-2 text-xs">
-                            {promotionRideTypesLabel(
-                              promo.eligibleRideTypes,
-                            )}
-                          </td>
-                          <td className="px-4 py-2 text-xs">
-                            {promotionPaymentMethodsLabel(
-                              promo.eligiblePaymentMethods,
-                            )}
-                          </td>
-                          <td
-                            className="px-4 py-2 whitespace-nowrap text-xs"
-                            data-sort-type="number"
-                            data-sort-value={
-                              promo.discountImpactMwk ?? ''
-                            }
-                            title="Lifetime discounts on completed rides"
-                          >
-                            {promo.discountImpactMwk == null
-                              ? '—'
-                              : formatMoney(
-                                  promo.discountImpactMwk,
-                                )}
-                          </td>
-                          <td
-                            data-sort-type="date"
-                            data-sort-value={
-                              promo.expiresAt ?? ''
-                            }
-                            className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground"
-                          >
-                            {formatPromotionDate(
-                              promo.expiresAt,
-                            )}
-                          </td>
-                          <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right text-xs font-medium">
-                            <RowActionsMenu
-                              items={[
-                                auditAction(promo),
-                                {
-                                  label: 'View details',
-                                  onSelect: () =>
-                                    openViewModal(promo),
-                                },
-                                {
-                                  label: 'Edit',
-                                  disabled:
-                                    Boolean(
-                                      promo.stoppedAt,
-                                    ) ||
-                                    lifecycle.isPending,
-                                  onSelect: () =>
-                                    openEditModal(promo),
-                                },
-                                {
-                                  label: promo.isActive
-                                    ? 'Pause promo'
-                                    : 'Resume promo',
-                                  disabled:
-                                    Boolean(
-                                      promo.stoppedAt,
-                                    ) ||
-                                    lifecycle.isPending,
-                                  onSelect: () => {
-                                    void handleToggleActive(
-                                      promo,
-                                    );
+                              {promo.usageCount.toLocaleString()}
+                            </td>
+                            <td className="px-4 py-2 text-xs">
+                              {promotionRideTypesLabel(
+                                promo.eligibleRideTypes,
+                              )}
+                            </td>
+                            <td className="px-4 py-2 text-xs">
+                              {promotionPaymentMethodsLabel(
+                                promo.eligiblePaymentMethods,
+                              )}
+                            </td>
+                            <td
+                              className="px-4 py-2 whitespace-nowrap text-xs"
+                              data-sort-type="number"
+                              data-sort-value={
+                                promo.discountImpactMwk ??
+                                ''
+                              }
+                              title="Lifetime discounts on completed rides"
+                            >
+                              {promo.discountImpactMwk ==
+                              null
+                                ? '—'
+                                : formatMoney(
+                                    promo.discountImpactMwk,
+                                  )}
+                            </td>
+                            <td
+                              data-sort-type="date"
+                              data-sort-value={
+                                promo.expiresAt ?? ''
+                              }
+                              className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground"
+                            >
+                              {formatPromotionDate(
+                                promo.expiresAt,
+                              )}
+                            </td>
+                            <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right text-xs font-medium">
+                              <RowActionsMenu
+                                items={[
+                                  auditAction(promo),
+                                  {
+                                    label: 'View details',
+                                    onSelect: () =>
+                                      openViewModal(promo),
                                   },
-                                },
-                                {
-                                  label: 'Stop promo',
-                                  disabled:
-                                    Boolean(
-                                      promo.stoppedAt,
-                                    ) ||
-                                    lifecycle.isPending,
-                                  tone: 'danger',
-                                  onSelect: () => {
-                                    void handleStop(promo);
+                                  {
+                                    label: 'Edit',
+                                    disabled:
+                                      Boolean(
+                                        promo.stoppedAt,
+                                      ) ||
+                                      lifecycle.isPending,
+                                    onSelect: () =>
+                                      openEditModal(promo),
                                   },
-                                },
-                              ]}
-                            />
-                          </td>
-                        </tr>
-                        {expandedId === promo.id && desktopLayout && <tr className="bg-muted/30"><td className="p-0 text-xs text-muted-foreground" colSpan={9}>{inlineDetails(promo)}</td></tr>}
+                                  {
+                                    label: promo.isActive
+                                      ? 'Pause promo'
+                                      : 'Resume promo',
+                                    disabled:
+                                      Boolean(
+                                        promo.stoppedAt,
+                                      ) ||
+                                      lifecycle.isPending,
+                                    onSelect: () => {
+                                      void handleToggleActive(
+                                        promo,
+                                      );
+                                    },
+                                  },
+                                  {
+                                    label: 'Stop promo',
+                                    disabled:
+                                      Boolean(
+                                        promo.stoppedAt,
+                                      ) ||
+                                      lifecycle.isPending,
+                                    tone: 'danger',
+                                    onSelect: () => {
+                                      void handleStop(
+                                        promo,
+                                      );
+                                    },
+                                  },
+                                ]}
+                              />
+                            </td>
+                          </tr>
+                          {expandedId === promo.id &&
+                            desktopLayout && (
+                              <tr className="bg-muted/30">
+                                <td
+                                  className="p-0 text-xs text-muted-foreground"
+                                  colSpan={9}
+                                >
+                                  {inlineDetails(promo)}
+                                </td>
+                              </tr>
+                            )}
                         </Fragment>
                       );
                     })}
@@ -1730,7 +1804,9 @@ function NormalPromotionsPage() {
             {/* View Mode */}
             {modalMode === 'view' && selectedPromotion && (
               <div className="space-y-2">
-                <PromotionSummary promotion={selectedPromotion} />
+                <PromotionSummary
+                  promotion={selectedPromotion}
+                />
                 <div className={PANEL_BOTTOM_STYLE}>
                   <button
                     onClick={closeModal}
@@ -2161,7 +2237,9 @@ function NormalPromotionsPage() {
                       isOpen={rideTypeMenu.isOpen}
                       selectedLabel={rideTypeLabel}
                       helpTitle="Eligible Ride Types"
-                      helpText={'"All Normal" excludes corporate rides. Use "Corporate Only" for corporate-exclusive promos.'}
+                      helpText={
+                        '"All Normal" excludes corporate rides. Use "Corporate Only" for corporate-exclusive promos.'
+                      }
                       options={rideTypeOptions}
                       onToggle={rideTypeMenu.toggleMenu}
                       onSelect={(value) => {

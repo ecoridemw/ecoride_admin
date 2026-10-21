@@ -43,7 +43,7 @@ import {
 } from '../../components';
 import {
   statusPill,
-  percentile
+  percentile,
 } from '../../components/driver-activity-drawer';
 import {
   downloadDriverReportPdf,
@@ -136,7 +136,8 @@ function isDriverOwing(balance: number | null | undefined) {
   return (balance ?? 0) <= -DRIVER_POSITION_THRESHOLD_MWK;
 }
 
-const BANNER_STYLE = 'mt-3 px-4 py-3 rounded text-xs font-medium';
+const BANNER_STYLE =
+  'mt-3 px-4 py-3 rounded text-xs font-medium';
 const BADGE_CARD_STYLE = 'p-4 rounded-lg min-w-0';
 
 const plateColorLookup: Record<string, string> = {
@@ -541,13 +542,25 @@ export default function DriverDetailPage() {
   const reverseRejectionMutation = useMutation({
     mutationFn: () => reverseDriverRejection(id!),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['driver', id] });
-      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
-      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
-      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
-      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
+      void queryClient.invalidateQueries({
+        queryKey: ['driver', id],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.all,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.pending,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.stats.all,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.shell.all,
+      });
       setError('');
-      setToastMsg('Driver is pending review again. Registration fee and ledger records were preserved.');
+      setToastMsg(
+        'Driver is pending review again. Registration fee and ledger records were preserved.',
+      );
     },
     onError: (error: Error) => setError(error.message),
   });
@@ -804,9 +817,7 @@ export default function DriverDetailPage() {
                 aria-label={`View ${driver.fullName}'s profile picture`}
               >
                 <img
-                  src={
-                    driver.profilePictureUrl
-                  }
+                  src={driver.profilePictureUrl}
                   alt=""
                   className="h-16 w-16 rounded-full object-cover"
                 />
@@ -832,18 +843,18 @@ export default function DriverDetailPage() {
               />
               {/* Status and Approval Pills */}
               <div className="flex flex-wrap items-center gap-2 mt-1">
-                {ranks?.overallPercentile != null
-                  && (
+                {ranks?.overallPercentile != null && (
                   <span
-                    className={statusPill(ranks.overallPercentile)}
+                    className={statusPill(
+                      ranks.overallPercentile,
+                    )}
                   >
                     {percentile({
                       percentile: ranks.overallPercentile,
                       cohortSize: ranks.cohortSize,
                     })}
                   </span>
-                  )
-                }
+                )}
                 <span
                   className={`badge ${getStatusBadge(driver.status)}`}
                 >
@@ -980,16 +991,28 @@ export default function DriverDetailPage() {
               </button>
             )}
 
-          {driver.approvalStatus === 'rejected' && (isSuperAdmin || user?.approvalPrivileges?.canApproveDriverRequests) && (
-            <button className="btn-secondary" disabled={reverseRejectionMutation.isPending}
-              onClick={async () => {
-                if (await dialog.confirm(`Return ${driver.fullName} to pending review? Their fee, refund status and ledger owing will be preserved. Approval remains a separate action.`)) {
-                  reverseRejectionMutation.mutate();
+          {driver.approvalStatus === 'rejected' &&
+            (isSuperAdmin ||
+              user?.approvalPrivileges
+                ?.canApproveDriverRequests) && (
+              <button
+                className="btn-secondary"
+                disabled={
+                  reverseRejectionMutation.isPending
                 }
-              }}>
-              Reverse rejection
-            </button>
-          )}
+                onClick={async () => {
+                  if (
+                    await dialog.confirm(
+                      `Return ${driver.fullName} to pending review? Their fee, refund status and ledger owing will be preserved. Approval remains a separate action.`,
+                    )
+                  ) {
+                    reverseRejectionMutation.mutate();
+                  }
+                }}
+              >
+                Reverse rejection
+              </button>
+            )}
 
           {/* Approval actions for pending drivers */}
           {driver.approvalStatus === 'pending_approval' && (
@@ -1084,10 +1107,9 @@ export default function DriverDetailPage() {
           <RowActionsMenu
             items={[
               {
-                label:
-                  sendOfflineMutation.isPending
-                    ? 'Sending Offline…'
-                    : 'Send Offline',
+                label: sendOfflineMutation.isPending
+                  ? 'Sending Offline…'
+                  : 'Send Offline',
                 onSelect: async () => {
                   if (
                     await dialog.confirm(
@@ -1102,7 +1124,10 @@ export default function DriverDetailPage() {
                 label: 'Temporarily Suspend',
                 onSelect: () => setShowSuspension(true),
                 disabled: Boolean(
-                  driver.suspendedUntil && new Date(driver.suspendedUntil).getTime() > Date.now(),
+                  driver.suspendedUntil &&
+                  new Date(
+                    driver.suspendedUntil,
+                  ).getTime() > Date.now(),
                 ),
               },
               {
@@ -1112,7 +1137,6 @@ export default function DriverDetailPage() {
               },
             ]}
           />
-
         </div>
       </div>
 
@@ -1443,10 +1467,12 @@ export default function DriverDetailPage() {
                   )}
                   {driver.registrationFeeSettlementMode && (
                     <span className="badge badge-gray">
-                      {toTitleCase(driver.registrationFeeSettlementMode.replace(
-                        /_/g,
-                        ' ',
-                      ))}
+                      {toTitleCase(
+                        driver.registrationFeeSettlementMode.replace(
+                          /_/g,
+                          ' ',
+                        ),
+                      )}
                     </span>
                   )}
                   {driver.registrationFeeRefundStatus &&
@@ -2135,8 +2161,12 @@ export default function DriverDetailPage() {
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Registration origin</dt>
-              <dd className="text-xs break-all text-foreground">{formatRegistrationOrigin(driver)}</dd>
+              <dt className="text-xs text-muted-foreground">
+                Registration origin
+              </dt>
+              <dd className="text-xs break-all text-foreground">
+                {formatRegistrationOrigin(driver)}
+              </dd>
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">
@@ -2233,28 +2263,31 @@ export default function DriverDetailPage() {
           </p>
         )}
 
-        {showPendingVehiclePanel && pendingVehicleRequest && (
-          <PendingVehicleRequestPanel
-            key={pendingVehicleRequest.id}
-            request={pendingVehicleRequest}
-            driverName={driver.fullName}
-            busy={approvePendingVehicleMutation.isPending}
-            error={
-              approvePendingVehicleMutation.isError
-                ? vehicleActionError(
-                    approvePendingVehicleMutation.error,
-                    'The vehicle request could not be approved. Please try again.',
-                  )
-                : ''
-            }
-            onClose={() => setShowPendingVehiclePanel(false)}
-            onApprove={() =>
-              approvePendingVehicleMutation.mutate(
-                pendingVehicleRequest.id,
-              )
-            }
-          />
-        )}
+        {showPendingVehiclePanel &&
+          pendingVehicleRequest && (
+            <PendingVehicleRequestPanel
+              key={pendingVehicleRequest.id}
+              request={pendingVehicleRequest}
+              driverName={driver.fullName}
+              busy={approvePendingVehicleMutation.isPending}
+              error={
+                approvePendingVehicleMutation.isError
+                  ? vehicleActionError(
+                      approvePendingVehicleMutation.error,
+                      'The vehicle request could not be approved. Please try again.',
+                    )
+                  : ''
+              }
+              onClose={() =>
+                setShowPendingVehiclePanel(false)
+              }
+              onApprove={() =>
+                approvePendingVehicleMutation.mutate(
+                  pendingVehicleRequest.id,
+                )
+              }
+            />
+          )}
 
         {/* Add Vehicle Modal */}
         {showAddVehicle && (
@@ -2430,7 +2463,9 @@ function PendingVehicleRequestPanel({
     [
       'Vehicle type',
       request.vehicleType
-        ? toTitleCase(request.vehicleType.replace(/_/g, ' '))
+        ? toTitleCase(
+            request.vehicleType.replace(/_/g, ' '),
+          )
         : '—',
     ],
     [
@@ -2457,7 +2492,9 @@ function PendingVehicleRequestPanel({
         [
           'Expiry date',
           request.cofExpiryDate
-            ? formatDate(request.cofExpiryDate).split(',')[0]
+            ? formatDate(request.cofExpiryDate).split(
+                ',',
+              )[0]
             : '—',
         ],
       ],
@@ -2775,7 +2812,9 @@ function VehicleCard({
     }));
   };
 
-  const badgeCardStyle = (doc: VehicleDocument | undefined) => {
+  const badgeCardStyle = (
+    doc: VehicleDocument | undefined,
+  ) => {
     const status =
       doc?.isExpired ||
       (doc?.daysUntilExpiry != null &&
@@ -2787,11 +2826,12 @@ function VehicleCard({
         ? 'bg-red-100/20 border border-red-600/5'
         : status === 'valid'
           ? 'bg-green-100/20 border border-green-600/5'
-            : (status === 'pending_review' || status === 'expiring_soon')
-              ? 'bg-amber-100/20 border border-amber-600/5'
-              : 'bg-gray-100/20 border border-gray-600/5';
+          : status === 'pending_review' ||
+              status === 'expiring_soon'
+            ? 'bg-amber-100/20 border border-amber-600/5'
+            : 'bg-gray-100/20 border border-gray-600/5';
     return `${BADGE_CARD_STYLE} ${conditionStyle}`;
-  }
+  };
 
   // Helper function to get compliance status badge
   const getStatusBadge = (
@@ -3660,7 +3700,10 @@ function AddVehicleModal({
   });
 
   const catalogue = useVehicleCatalog();
-  const carMakes = useMemo(() => getCarMakes(catalogue.data), [catalogue.data]);
+  const carMakes = useMemo(
+    () => getCarMakes(catalogue.data),
+    [catalogue.data],
+  );
   const carModels = useMemo(() => {
     if (!selectedMake) return [];
     return getModelsForMake(selectedMake, catalogue.data);
@@ -4102,9 +4145,22 @@ function AddVehicleModal({
                   }}
                   wrapperClassName="w-full"
                 />
-                {!catalogue.data && <p className="mt-1 text-xs text-muted-foreground">{catalogue.isPending ? 'Loading car assets…' : 'Car assets could not be loaded.'}</p>}
-                {catalogue.isError && <button type="button" className="btn-secondary text-xs mt-1" onClick={() => void catalogue.refetch()}>Retry car assets</button>}
-
+                {!catalogue.data && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {catalogue.isPending
+                      ? 'Loading car assets…'
+                      : 'Car assets could not be loaded.'}
+                  </p>
+                )}
+                {catalogue.isError && (
+                  <button
+                    type="button"
+                    className="btn-secondary text-xs mt-1"
+                    onClick={() => void catalogue.refetch()}
+                  >
+                    Retry car assets
+                  </button>
+                )}
               </div>
 
               <div>
@@ -4122,7 +4178,9 @@ function AddVehicleModal({
                     modelMenu.closeMenu();
                   }}
                   wrapperClassName="w-full"
-                  disabled={!catalogue.data || !selectedMake}
+                  disabled={
+                    !catalogue.data || !selectedMake
+                  }
                 />
                 {!selectedMake ? (
                   <p className="mt-1 text-xs text-muted-foreground">

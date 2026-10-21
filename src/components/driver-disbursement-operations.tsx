@@ -1246,7 +1246,11 @@ export function DriverDisbursementOperations({
                         >
                           Date disbursed
                         </StandardHeadCell>
-                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                        <StandardHeadCell
+                          className={
+                            TABLE_STYLE_ROW_ACTIONS
+                          }
+                        >
                           Actions
                         </StandardHeadCell>
                       </tr>
@@ -1629,7 +1633,11 @@ export function DriverDisbursementOperations({
                         <StandardHeadCell className="w-[212px]">
                           Eligibility
                         </StandardHeadCell>
-                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                        <StandardHeadCell
+                          className={
+                            TABLE_STYLE_ROW_ACTIONS
+                          }
+                        >
                           Actions
                         </StandardHeadCell>
                       </tr>
@@ -1919,7 +1927,11 @@ export function DriverDisbursementOperations({
                         <StandardHeadCell className="w-[160px] text-right">
                           Failed batch value
                         </StandardHeadCell>
-                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                        <StandardHeadCell
+                          className={
+                            TABLE_STYLE_ROW_ACTIONS
+                          }
+                        >
                           Actions
                         </StandardHeadCell>
                       </tr>
@@ -2317,7 +2329,11 @@ export function DriverDisbursementOperations({
                           <StandardHeadCell className="w-[220px]">
                             Uploaded by
                           </StandardHeadCell>
-                          <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                          <StandardHeadCell
+                            className={
+                              TABLE_STYLE_ROW_ACTIONS
+                            }
+                          >
                             Actions
                           </StandardHeadCell>
                         </tr>
@@ -2412,8 +2428,8 @@ export function DriverDisbursementOperations({
                   {runPreview.cadence === 'instant'
                     ? 'instant (eligible 1 minute after completion)'
                     : runPreview.cadence === 'hourly'
-                    ? 'hourly (every :55)'
-                    : `${runPreview.cadence} at ${runPreview.runLocalTime}`}{' '}
+                      ? 'hourly (every :55)'
+                      : `${runPreview.cadence} at ${runPreview.runLocalTime}`}{' '}
                   · {runPreview.timeZone} ·{' '}
                   {runPreview.settlementDelayDays}-day delay
                 </p>

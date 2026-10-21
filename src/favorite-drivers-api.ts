@@ -14,7 +14,12 @@ export interface RiderFavoriteDrivers {
     id: string;
     addedAt: string;
     canRequest: boolean;
-    driver: { id: string; firstName: string; lastName: string; status: string };
+    driver: {
+      id: string;
+      firstName: string;
+      lastName: string;
+      status: string;
+    };
     metrics: FavoriteDriverMetrics;
   }[];
   requests: {
@@ -27,7 +32,13 @@ export interface RiderFavoriteDrivers {
     reminderAvailableAt: string;
   }[];
 }
-export async function getRiderFavoriteDrivers(riderId: string, signal?: AbortSignal): Promise<RiderFavoriteDrivers> {
-  const response = await api.get<RiderFavoriteDrivers>(`/admin/riders/${riderId}/favorite-drivers`, { signal });
+export async function getRiderFavoriteDrivers(
+  riderId: string,
+  signal?: AbortSignal,
+): Promise<RiderFavoriteDrivers> {
+  const response = await api.get<RiderFavoriteDrivers>(
+    `/admin/riders/${riderId}/favorite-drivers`,
+    { signal },
+  );
   return response.data;
 }

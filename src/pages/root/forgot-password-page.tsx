@@ -316,8 +316,8 @@ export default function ForgotPasswordPage() {
 
         <div className="relative z-10">
           <p className="text-red-100 text-sm">
-            © 2026 Ecoride - Admin Portal v{ADMIN_APP_VERSION}. All
-            rights reserved.
+            © 2026 Ecoride - Admin Portal v
+            {ADMIN_APP_VERSION}. All rights reserved.
           </p>
         </div>
       </div>

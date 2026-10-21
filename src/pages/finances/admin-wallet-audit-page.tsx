@@ -508,7 +508,11 @@ export default function AdminWalletAuditPage() {
                         <StandardHeadCell className="text-left py-2">
                           Status
                         </StandardHeadCell>
-                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                        <StandardHeadCell
+                          className={
+                            TABLE_STYLE_ROW_ACTIONS
+                          }
+                        >
                           Actions
                         </StandardHeadCell>
                       </tr>

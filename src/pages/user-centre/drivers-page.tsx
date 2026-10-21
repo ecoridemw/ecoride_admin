@@ -1063,7 +1063,7 @@ export default function DriversPage() {
                             : '↕'}
                         </span> */}
                       </span>
-                    </StandardHeadCell> 
+                    </StandardHeadCell>
                     <StandardHeadCell
                       sortKey="earnings"
                       className="w-[120px] text-right"
@@ -1073,7 +1073,9 @@ export default function DriversPage() {
                     <StandardHeadCell className="w-[132px] text-left">
                       Financial Position
                     </StandardHeadCell>
-                    <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                    <StandardHeadCell
+                      className={TABLE_STYLE_ROW_ACTIONS}
+                    >
                       Actions
                     </StandardHeadCell>
                   </tr>

@@ -575,7 +575,11 @@ export default function SuperAdminPage() {
                         >
                           Last Admin Session
                         </StandardHeadCell>
-                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                        <StandardHeadCell
+                          className={
+                            TABLE_STYLE_ROW_ACTIONS
+                          }
+                        >
                           Actions
                         </StandardHeadCell>
                       </tr>

@@ -325,7 +325,8 @@ function SentCampaigns() {
                                     {[
                                       campaign.riderExternalUrl
                                         ? `rider URL ${campaign.riderExternalUrl}`
-                                        : campaign.riderContextRoute === '/update-app'
+                                        : campaign.riderContextRoute ===
+                                            '/update-app'
                                           ? 'rider app store (update app)'
                                           : campaign.riderContextRoute
                                             ? `rider app ${campaign.riderContextRoute}`

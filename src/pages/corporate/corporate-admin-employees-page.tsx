@@ -591,7 +591,9 @@ export default function CorporateAdminEmployeesPage() {
                   <StandardHeadCell>
                     Eligibility
                   </StandardHeadCell>
-                  <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                  <StandardHeadCell
+                    className={TABLE_STYLE_ROW_ACTIONS}
+                  >
                     Actions
                   </StandardHeadCell>
                 </tr>

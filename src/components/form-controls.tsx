@@ -119,7 +119,11 @@ export const InputControl = forwardRef<
       )}
       {helpText && (
         <FieldHelpButton
-          title={helpTitle ?? inputProps['aria-label'] ?? 'this field'}
+          title={
+            helpTitle ??
+            inputProps['aria-label'] ??
+            'this field'
+          }
           description={helpText}
           className={`absolute top-1/2 -translate-y-1/2 ${hasNativeTrailingControl ? 'right-6' : 'right-2'}`}
         />
@@ -155,7 +159,11 @@ export const TextAreaControl = forwardRef<
     <div className="relative">
       {textarea}
       <FieldHelpButton
-        title={helpTitle ?? textAreaProps['aria-label'] ?? 'this field'}
+        title={
+          helpTitle ??
+          textAreaProps['aria-label'] ??
+          'this field'
+        }
         description={helpText}
         className="absolute right-2 top-2"
       />

@@ -742,7 +742,9 @@ export default function CorporateAdminRidesPage() {
                       >
                         Fare
                       </StandardHeadCell>
-                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                      <StandardHeadCell
+                        className={TABLE_STYLE_ROW_ACTIONS}
+                      >
                         Actions
                       </StandardHeadCell>
                     </tr>

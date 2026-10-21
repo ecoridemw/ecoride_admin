@@ -246,7 +246,9 @@ export function VehicleDetailDialog({
               (request.licensePlate ?? '')
                 .trim()
                 .toUpperCase() ===
-                vehicle.licensePlate.trim().toUpperCase()) &&
+                vehicle.licensePlate
+                  .trim()
+                  .toUpperCase()) &&
           Boolean(
             view === 'cof'
               ? request.cofPictureUrl
@@ -799,12 +801,13 @@ function VehicleEditForm({
   }));
   if (!makes.some((make) => make.value === form.make))
     makes.unshift({ value: form.make, label: form.make });
-  const models = getModelsForMake(form.make, catalogue.data).map(
-    (model) => ({
-      value: model.displayName,
-      label: model.displayName,
-    }),
-  );
+  const models = getModelsForMake(
+    form.make,
+    catalogue.data,
+  ).map((model) => ({
+    value: model.displayName,
+    label: model.displayName,
+  }));
   if (
     form.model &&
     !models.some((model) => model.value === form.model)
@@ -840,7 +843,11 @@ function VehicleEditForm({
   const plateColors: VehicleRequest['licensePlateColor'][] =
     ['blackyellow', 'blackwhite', 'redwhite', 'bluewhite'];
   const selectModel = (model: string) => {
-    const spec = findModelSpec(form.make, model, catalogue.data);
+    const spec = findModelSpec(
+      form.make,
+      model,
+      catalogue.data,
+    );
     const vehicleType = vehicleTypes.find(
       (type) => type === spec?.vehicleType,
     );
@@ -892,18 +899,42 @@ function VehicleEditForm({
         <legend className="px-1 text-xs font-semibold text-foreground">
           Vehicle information
         </legend>
-        {!catalogue.data && <p className="text-xs text-muted-foreground">{catalogue.isPending ? 'Loading car assets…' : 'Car assets could not be loaded.'}</p>}
-        {catalogue.isError && <button type="button" className="btn-secondary text-xs" onClick={() => void catalogue.refetch()}>Retry car assets</button>}
+        {!catalogue.data && (
+          <p className="text-xs text-muted-foreground">
+            {catalogue.isPending
+              ? 'Loading car assets…'
+              : 'Car assets could not be loaded.'}
+          </p>
+        )}
+        {catalogue.isError && (
+          <button
+            type="button"
+            className="btn-secondary text-xs"
+            onClick={() => void catalogue.refetch()}
+          >
+            Retry car assets
+          </button>
+        )}
 
-        {selector('Make', form.make, makes, (make) =>
-          setForm((current) => ({
-            ...current,
-            make,
-            model: '',
-          })),
+        {selector(
+          'Make',
+          form.make,
+          makes,
+          (make) =>
+            setForm((current) => ({
+              ...current,
+              make,
+              model: '',
+            })),
           !catalogue.data,
         )}
-        {selector('Model', form.model, models, selectModel, !catalogue.data)}
+        {selector(
+          'Model',
+          form.model,
+          models,
+          selectModel,
+          !catalogue.data,
+        )}
         <label>
           <span className={labelClassName}>Year</span>
           <InputControl
@@ -1152,8 +1183,8 @@ function VehicleDocumentForm({
                 <StatusPill status="pending" />
               </div>
               <p className="text-xs text-muted-foreground">
-                {source.driverName || 'The driver'}{' '}
-                uploaded this document
+                {source.driverName || 'The driver'} uploaded
+                this document
                 {isRequest
                   ? ` in a vehicle ${pendingUpload.request.requestType} request`
                   : ''}{' '}

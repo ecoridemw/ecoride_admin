@@ -220,7 +220,9 @@ export default function CorporateAdminDepartmentSpendingPage() {
                   <StandardHeadCell className="text-right">
                     Prior period
                   </StandardHeadCell>
-                  <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                  <StandardHeadCell
+                    className={TABLE_STYLE_ROW_ACTIONS}
+                  >
                     Actions
                   </StandardHeadCell>
                 </tr>

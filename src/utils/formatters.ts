@@ -254,6 +254,9 @@ export function formatRegistrationOrigin(driver: {
     ? `${driver.registrationCity} (approx.)${driver.registrationCountryCode ? `, ${driver.registrationCountryCode}` : ''}`
     : 'Unknown city';
   const ip = driver.registrationRequestIp ?? 'Unknown IP';
-  const source = driver.registrationSource === 'admin_portal' ? ' · admin registration' : '';
+  const source =
+    driver.registrationSource === 'admin_portal'
+      ? ' · admin registration'
+      : '';
   return `${place} · ${ip}${source}`;
 }

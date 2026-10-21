@@ -106,7 +106,8 @@ export function WalletAuditDrawer({
       }),
     placeholderData: keepPreviousData,
   });
-  const [isRiderDetailsOpen, setIsRiderDetailsOpen] = useState(false);
+  const [isRiderDetailsOpen, setIsRiderDetailsOpen] =
+    useState(false);
 
   const audit = auditQuery.data;
 
@@ -140,444 +141,458 @@ export function WalletAuditDrawer({
   return (
     <>
       <AdminSidePanel
-      size="xl"
-      labelledBy="wallet-audit-title"
-      onClose={onClose}
-    >
-      <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2
-              id="wallet-audit-title"
-              className="text-lg font-semibold text-foreground"
-            >
-              {audit?.walletHandle ?? wallet.walletHandle}{' '}
-              Wallet Audit
-            </h2>
-            {/* <span className="badge badge-blue font-mono text-sm">{audit?.walletHandle ?? wallet.walletHandle}</span> */}
-            <StatusPill
-              status={
-                audit?.isActive ? 'active' : 'inactive'
-              }
-            >
-              {audit?.isActive ? 'Active' : 'Inactive'}
-            </StatusPill>
+        size="xl"
+        labelledBy="wallet-audit-title"
+        onClose={onClose}
+      >
+        <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2
+                id="wallet-audit-title"
+                className="text-lg font-semibold text-foreground"
+              >
+                {audit?.walletHandle ?? wallet.walletHandle}{' '}
+                Wallet Audit
+              </h2>
+              {/* <span className="badge badge-blue font-mono text-sm">{audit?.walletHandle ?? wallet.walletHandle}</span> */}
+              <StatusPill
+                status={
+                  audit?.isActive ? 'active' : 'inactive'
+                }
+              >
+                {audit?.isActive ? 'Active' : 'Inactive'}
+              </StatusPill>
+            </div>
+            <p className="mt-0 text-xs text-muted-foreground">
+              <button
+                type="button"
+                className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setIsRiderDetailsOpen(true);
+                }}
+              >
+                {audit?.name ||
+                  wallet.name ||
+                  'Unknown rider'}
+              </button>
+              {' · '}
+              {audit?.email ??
+                wallet.email ??
+                'No email'} ·{' '}
+              {audit?.phone ?? wallet.phone ?? 'No phone'}
+            </p>
           </div>
-          <p className="mt-0 text-xs text-muted-foreground">
+          <button
+            type="button"
+            onClick={onClose}
+            className="admin-icon-button"
+            aria-label="Close wallet audit"
+          >
+            <CloseOutlinedIcon sx={{ fontSize: 16 }} />
+          </button>
+        </header>
+
+        <div className="flex-1 space-y-4 overflow-y-auto p-5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-              onClick={(event) => {
-                event.stopPropagation();
-                setIsRiderDetailsOpen(true);
-              }}
+              className="btn-green"
+              onClick={() => setAllocationOpen(true)}
             >
-              {audit?.name ||
-                wallet.name ||
-                'Unknown rider'}
+              Allocate user wallet funds
             </button>
-            {' · '}
-            {audit?.email ?? wallet.email ?? 'No email'} ·{' '}
-            {audit?.phone ?? wallet.phone ?? 'No phone'}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="admin-icon-button"
-          aria-label="Close wallet audit"
-        >
-          <CloseOutlinedIcon sx={{ fontSize: 16 }} />
-        </button>
-      </header>
-
-      <div className="flex-1 space-y-4 overflow-y-auto p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className="btn-green"
-            onClick={() => setAllocationOpen(true)}
-          >
-            Allocate user wallet funds
-          </button>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => setDeallocationOpen(true)}
-          >
-            Inspect / deallocate unused admin credit
-          </button>
-        </div>
-        {auditQuery.isLoading && !audit ? (
-          <div
-            className="rounded-md border border-border p-6 text-center text-sm text-muted-foreground"
-            role="status"
-          >
-            Loading wallet audit…
-          </div>
-        ) : auditQuery.isError ? (
-          <div
-            className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-            role="alert"
-          >
-            The wallet audit could not be loaded.
-          </div>
-        ) : audit ? (
-          <>
-            <section aria-labelledby="wallet-balances-heading">
-              <h3
-                id="wallet-balances-heading"
-                className={SUBTITLE_STYLE_3}
-              >
-                Live Balances and Reservations
-              </h3>
-              <MetricsGrid extraClass="border-0 pt-2">
-                <MetricCard
-                  label="Cash available to transfer or withdraw"
-                  value={formatMoney(
-                    audit.rideHubAvailableBalance,
-                  )}
-                />
-                <MetricCard
-                  label="RideHub balance"
-                  value={formatMoney(audit.rideHubBalance)}
-                />
-                <MetricCard
-                  label="RideHub reserved"
-                  value={formatMoney(
-                    audit.rideHubReservedBalance,
-                  )}
-                />
-                <MetricCard
-                  label="Referral balance"
-                  value={formatMoney(audit.referralBalance)}
-                />
-                <MetricCard
-                  label="Referral reserved"
-                  value={formatMoney(
-                    audit.referralReservedBalance,
-                  )}
-                />
-                <MetricCard
-                  label="Ride credit (non-withdrawable)"
-                  value={
-                    audit.restrictedCreditBalance == null
-                      ? '—'
-                      : formatMoney(
-                          audit.restrictedCreditBalance,
-                        )
-                  }
-                />
-                <MetricCard
-                  label="Ride credit reserved"
-                  value={
-                    audit.restrictedCreditReservedBalance ==
-                    null
-                      ? '—'
-                      : formatMoney(
-                          audit.restrictedCreditReservedBalance,
-                        )
-                  }
-                />
-                <MetricCard
-                  label="Total"
-                  value={formatMoney(
-                    audit.totalDisplayedBalance,
-                  )}
-                />
-              </MetricsGrid>
-            </section>
-
-            <section
-              className={`rounded-md border p-3 ${
-                audit.isReconciled
-                  ? 'border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950/30'
-                  : 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30'
-              }`}
-              aria-label="Wallet reconciliation status"
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setDeallocationOpen(true)}
             >
-              <div className="flex items-start gap-2">
-                {audit.isReconciled ? (
-                  <VerifiedOutlinedIcon
-                    sx={{ fontSize: 16 }}
-                    className="mt-0.5 text-green-700"
-                  />
-                ) : (
-                  <WarningAmberOutlinedIcon
-                    sx={{ fontSize: 16 }}
-                    className="mt-0.5 text-amber-700"
-                  />
-                )}
-                <div>
-                  <p className="text-sm font-semibold text-foreground">
-                    {audit.isReconciled
-                      ? 'Ledger reconciled'
-                      : 'Ledger variance requires review'}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Latest ledger balance:{' '}
-                    {audit.latestLedgerBalance == null
-                      ? 'No ledger entries'
-                      : formatMoney(
-                          audit.latestLedgerBalance,
-                        )}
-                    {' · '}Variance:{' '}
-                    {formatMoney(
-                      audit.reconciliationVariance,
+              Inspect / deallocate unused admin credit
+            </button>
+          </div>
+          {auditQuery.isLoading && !audit ? (
+            <div
+              className="rounded-md border border-border p-6 text-center text-sm text-muted-foreground"
+              role="status"
+            >
+              Loading wallet audit…
+            </div>
+          ) : auditQuery.isError ? (
+            <div
+              className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+              role="alert"
+            >
+              The wallet audit could not be loaded.
+            </div>
+          ) : audit ? (
+            <>
+              <section aria-labelledby="wallet-balances-heading">
+                <h3
+                  id="wallet-balances-heading"
+                  className={SUBTITLE_STYLE_3}
+                >
+                  Live Balances and Reservations
+                </h3>
+                <MetricsGrid extraClass="border-0 pt-2">
+                  <MetricCard
+                    label="Cash available to transfer or withdraw"
+                    value={formatMoney(
+                      audit.rideHubAvailableBalance,
                     )}
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            <section aria-labelledby="wallet-breakdown-heading">
-              <h3
-                id="wallet-breakdown-heading"
-                className={SUBTITLE_STYLE_3}
-              >
-                Financial Breakdown
-              </h3>
-              <MetricsGrid extraClass="border-0 pt-2">
-                <MetricCard
-                  label="Top-ups"
-                  value={formatMoney(
-                    audit.breakdown.topUps,
-                  )}
-                />
-                <MetricCard
-                  label="P2P sent"
-                  value={formatMoney(
-                    audit.breakdown.p2pSent,
-                  )}
-                />
-                <MetricCard
-                  label="P2P received"
-                  value={formatMoney(
-                    audit.breakdown.p2pReceived,
-                  )}
-                />
-                <MetricCard
-                  label="Ride spend"
-                  value={formatMoney(
-                    audit.breakdown.rideSpend,
-                  )}
-                />
-                <MetricCard
-                  label="Refunds"
-                  value={formatMoney(
-                    audit.breakdown.refunds,
-                  )}
-                />
-                <MetricCard
-                  label="Withdrawals"
-                  value={formatMoney(
-                    audit.breakdown.withdrawals,
-                  )}
-                />
-              </MetricsGrid>
-            </section>
-
-            <section
-              className="space-y-4"
-              aria-labelledby="wallet-trail-heading"
-            >
-              <div className="flex flex-col gap-2">
-                <div className="min-w-0 flex-1">
-                  <h3
-                    id="wallet-trail-heading"
-                    className={SUBTITLE_STYLE_3}
-                  >
-                    Audit Trail
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    Complete chronological wallet ledger
-                    with server-side filters.
-                  </p>
-                </div>
-                <div className="flex flex-row items-end gap-2">
-                  <SelectorMenu
-                    menuRef={transactionTypeMenu.menuRef}
-                    isOpen={transactionTypeMenu.isOpen}
-                    selectedValue={transactionType}
-                    selectedLabel={
-                      transactionTypeOptions.find(
-                        (option) =>
-                          option.value === transactionType,
-                      )?.label ?? 'All transaction types'
+                  />
+                  <MetricCard
+                    label="RideHub balance"
+                    value={formatMoney(
+                      audit.rideHubBalance,
+                    )}
+                  />
+                  <MetricCard
+                    label="RideHub reserved"
+                    value={formatMoney(
+                      audit.rideHubReservedBalance,
+                    )}
+                  />
+                  <MetricCard
+                    label="Referral balance"
+                    value={formatMoney(
+                      audit.referralBalance,
+                    )}
+                  />
+                  <MetricCard
+                    label="Referral reserved"
+                    value={formatMoney(
+                      audit.referralReservedBalance,
+                    )}
+                  />
+                  <MetricCard
+                    label="Ride credit (non-withdrawable)"
+                    value={
+                      audit.restrictedCreditBalance == null
+                        ? '—'
+                        : formatMoney(
+                            audit.restrictedCreditBalance,
+                          )
                     }
-                    options={transactionTypeOptions}
-                    onToggle={transactionTypeMenu.toggleMenu}
-                    onSelect={(value) => {
-                      setTransactionType(value);
-                      setPage(1);
-                      transactionTypeMenu.closeMenu();
-                    }}
-                    wrapperClassName="w-full lg:w-52"
                   />
-                  <DateInputField
-                    label="From"
-                    value={fromDate}
-                    onChange={(value) => {
-                      setFromDate(value);
-                      setPage(1);
-                    }}
-                    containerClassName="w-full lg:w-40"
-                    max={toDate || undefined}
+                  <MetricCard
+                    label="Ride credit reserved"
+                    value={
+                      audit.restrictedCreditReservedBalance ==
+                      null
+                        ? '—'
+                        : formatMoney(
+                            audit.restrictedCreditReservedBalance,
+                          )
+                    }
                   />
-                  <DateInputField
-                    label="To"
-                    value={toDate}
-                    onChange={(value) => {
-                      setToDate(value);
-                      setPage(1);
-                    }}
-                    containerClassName="w-full lg:w-40"
-                    min={fromDate || undefined}
+                  <MetricCard
+                    label="Total"
+                    value={formatMoney(
+                      audit.totalDisplayedBalance,
+                    )}
                   />
-                </div>
-              </div>
+                </MetricsGrid>
+              </section>
 
-              {audit.transactions.length === 0 ? (
-                <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                  No wallet transactions match these
-                  filters.
-                </div>
-              ) : (
-                <TableSurface>
-                  <StandardTable className="min-w-[900px] text-sm">
-                    <StandardTableHead>
-                      <tr>
-                        <StandardHeadCell className="w-[112px]">
-                          Occurred
-                        </StandardHeadCell>
-                        <StandardHeadCell className="w-[212px]">
-                          Type
-                        </StandardHeadCell>
-                        <StandardHeadCell className="w-[224px]">
-                          Description
-                        </StandardHeadCell>
-                        <StandardHeadCell className="text-right w-[112px]">
-                          Amount
-                        </StandardHeadCell>
-                        <StandardHeadCell className="text-right w-[112px]">
-                          Balance After
-                        </StandardHeadCell>
-                        <StandardHeadCell className="w-[160px]">
-                          References
-                        </StandardHeadCell>
-                      </tr>
-                    </StandardTableHead>
-                    <tbody className="divide-y divide-border">
-                      {audit.transactions.map(
-                        (transaction) => (
-                          <tr
-                            key={transaction.id}
-                            className="hover:bg-muted/40"
-                          >
-                            <td
-                              data-sort-type="date"
-                              data-sort-value={
-                                transaction.createdAt ?? ''
-                              }
-                              className="px-4 py-2 text-xs text-muted-foreground font-mono"
-                            >
-                              {formatDate(
-                                transaction.createdAt,
-                              )}
-                            </td>
-                            <td className="px-4 py-2">
-                              <StatusPill
-                                status={transaction.type}
-                              >
-                                {formatStatus(
-                                  transaction.type,
-                                )}
-                              </StatusPill>
-                            </td>
-                            <td className="px-4 py-2 text-xs text-foreground">
-                              {transaction.description}
-                              {transaction.metadata ? (
-                                <details className="mt-1 text-muted-foreground">
-                                  <summary className="cursor-pointer select-none">
-                                    Ledger Metadata
-                                  </summary>
-                                  <pre className="mt-1 max-w-xs whitespace-pre-wrap break-all rounded bg-muted p-2 font-mono text-[10px]">
-                                    {transaction.metadata}
-                                  </pre>
-                                </details>
-                              ) : null}
-                            </td>
-                            <td
-                              className={`px-4 py-2 text-right text-xs font-semibold ${
-                                transaction.amount >= 0
-                                  ? 'text-green-600'
-                                  : 'text-red-600'
-                              }`}
-                            >
-                              {formatMoney(
-                                transaction.amount,
-                                transaction.currency,
-                              )}
-                            </td>
-                            <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
-                              {formatMoney(
-                                transaction.balanceAfter,
-                                transaction.currency,
-                              )}
-                            </td>
-                            <td className="px-4 py-2 text-xs text-muted-foreground">
-                              <p className="font-mono">
-                                ID {transaction.id}
-                              </p>
-                              {transaction.rideId ? (
-                                <p className="font-mono">
-                                  Ride {transaction.rideId}
-                                </p>
-                              ) : null}
-                              {transaction.paymentId ? (
-                                <p className="font-mono">
-                                  Payment{' '}
-                                  {transaction.paymentId}
-                                </p>
-                              ) : null}
-                            </td>
-                          </tr>
-                        ),
+              <section
+                className={`rounded-md border p-3 ${
+                  audit.isReconciled
+                    ? 'border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950/30'
+                    : 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30'
+                }`}
+                aria-label="Wallet reconciliation status"
+              >
+                <div className="flex items-start gap-2">
+                  {audit.isReconciled ? (
+                    <VerifiedOutlinedIcon
+                      sx={{ fontSize: 16 }}
+                      className="mt-0.5 text-green-700"
+                    />
+                  ) : (
+                    <WarningAmberOutlinedIcon
+                      sx={{ fontSize: 16 }}
+                      className="mt-0.5 text-amber-700"
+                    />
+                  )}
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">
+                      {audit.isReconciled
+                        ? 'Ledger reconciled'
+                        : 'Ledger variance requires review'}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      Latest ledger balance:{' '}
+                      {audit.latestLedgerBalance == null
+                        ? 'No ledger entries'
+                        : formatMoney(
+                            audit.latestLedgerBalance,
+                          )}
+                      {' · '}Variance:{' '}
+                      {formatMoney(
+                        audit.reconciliationVariance,
                       )}
-                    </tbody>
-                  </StandardTable>
-                </TableSurface>
-              )}
+                    </p>
+                  </div>
+                </div>
+              </section>
 
-              <DataPagination
-                page={audit.page}
-                totalPages={audit.totalPages}
-                totalCount={audit.totalTransactions}
-                pageSize={audit.pageSize}
-                canPrev={audit.page > 1}
-                canNext={audit.page < audit.totalPages}
-                onPrev={() =>
-                  setPage((current) =>
-                    Math.max(1, current - 1),
-                  )
-                }
-                onNext={() =>
-                  setPage((current) =>
-                    Math.min(audit.totalPages, current + 1),
-                  )
-                }
-              />
-            </section>
-          </>
-        ) : null}
-      </div>
-    </AdminSidePanel>
-    {isRiderDetailsOpen && (
-      <RiderDetailsDialog
-        riderId={wallet.userId}
-        onClose={() => setIsRiderDetailsOpen(false)}
-      />
-    )}
-  </>
-);
+              <section aria-labelledby="wallet-breakdown-heading">
+                <h3
+                  id="wallet-breakdown-heading"
+                  className={SUBTITLE_STYLE_3}
+                >
+                  Financial Breakdown
+                </h3>
+                <MetricsGrid extraClass="border-0 pt-2">
+                  <MetricCard
+                    label="Top-ups"
+                    value={formatMoney(
+                      audit.breakdown.topUps,
+                    )}
+                  />
+                  <MetricCard
+                    label="P2P sent"
+                    value={formatMoney(
+                      audit.breakdown.p2pSent,
+                    )}
+                  />
+                  <MetricCard
+                    label="P2P received"
+                    value={formatMoney(
+                      audit.breakdown.p2pReceived,
+                    )}
+                  />
+                  <MetricCard
+                    label="Ride spend"
+                    value={formatMoney(
+                      audit.breakdown.rideSpend,
+                    )}
+                  />
+                  <MetricCard
+                    label="Refunds"
+                    value={formatMoney(
+                      audit.breakdown.refunds,
+                    )}
+                  />
+                  <MetricCard
+                    label="Withdrawals"
+                    value={formatMoney(
+                      audit.breakdown.withdrawals,
+                    )}
+                  />
+                </MetricsGrid>
+              </section>
+
+              <section
+                className="space-y-4"
+                aria-labelledby="wallet-trail-heading"
+              >
+                <div className="flex flex-col gap-2">
+                  <div className="min-w-0 flex-1">
+                    <h3
+                      id="wallet-trail-heading"
+                      className={SUBTITLE_STYLE_3}
+                    >
+                      Audit Trail
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Complete chronological wallet ledger
+                      with server-side filters.
+                    </p>
+                  </div>
+                  <div className="flex flex-row items-end gap-2">
+                    <SelectorMenu
+                      menuRef={transactionTypeMenu.menuRef}
+                      isOpen={transactionTypeMenu.isOpen}
+                      selectedValue={transactionType}
+                      selectedLabel={
+                        transactionTypeOptions.find(
+                          (option) =>
+                            option.value ===
+                            transactionType,
+                        )?.label ?? 'All transaction types'
+                      }
+                      options={transactionTypeOptions}
+                      onToggle={
+                        transactionTypeMenu.toggleMenu
+                      }
+                      onSelect={(value) => {
+                        setTransactionType(value);
+                        setPage(1);
+                        transactionTypeMenu.closeMenu();
+                      }}
+                      wrapperClassName="w-full lg:w-52"
+                    />
+                    <DateInputField
+                      label="From"
+                      value={fromDate}
+                      onChange={(value) => {
+                        setFromDate(value);
+                        setPage(1);
+                      }}
+                      containerClassName="w-full lg:w-40"
+                      max={toDate || undefined}
+                    />
+                    <DateInputField
+                      label="To"
+                      value={toDate}
+                      onChange={(value) => {
+                        setToDate(value);
+                        setPage(1);
+                      }}
+                      containerClassName="w-full lg:w-40"
+                      min={fromDate || undefined}
+                    />
+                  </div>
+                </div>
+
+                {audit.transactions.length === 0 ? (
+                  <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+                    No wallet transactions match these
+                    filters.
+                  </div>
+                ) : (
+                  <TableSurface>
+                    <StandardTable className="min-w-[900px] text-sm">
+                      <StandardTableHead>
+                        <tr>
+                          <StandardHeadCell className="w-[112px]">
+                            Occurred
+                          </StandardHeadCell>
+                          <StandardHeadCell className="w-[212px]">
+                            Type
+                          </StandardHeadCell>
+                          <StandardHeadCell className="w-[224px]">
+                            Description
+                          </StandardHeadCell>
+                          <StandardHeadCell className="text-right w-[112px]">
+                            Amount
+                          </StandardHeadCell>
+                          <StandardHeadCell className="text-right w-[112px]">
+                            Balance After
+                          </StandardHeadCell>
+                          <StandardHeadCell className="w-[160px]">
+                            References
+                          </StandardHeadCell>
+                        </tr>
+                      </StandardTableHead>
+                      <tbody className="divide-y divide-border">
+                        {audit.transactions.map(
+                          (transaction) => (
+                            <tr
+                              key={transaction.id}
+                              className="hover:bg-muted/40"
+                            >
+                              <td
+                                data-sort-type="date"
+                                data-sort-value={
+                                  transaction.createdAt ??
+                                  ''
+                                }
+                                className="px-4 py-2 text-xs text-muted-foreground font-mono"
+                              >
+                                {formatDate(
+                                  transaction.createdAt,
+                                )}
+                              </td>
+                              <td className="px-4 py-2">
+                                <StatusPill
+                                  status={transaction.type}
+                                >
+                                  {formatStatus(
+                                    transaction.type,
+                                  )}
+                                </StatusPill>
+                              </td>
+                              <td className="px-4 py-2 text-xs text-foreground">
+                                {transaction.description}
+                                {transaction.metadata ? (
+                                  <details className="mt-1 text-muted-foreground">
+                                    <summary className="cursor-pointer select-none">
+                                      Ledger Metadata
+                                    </summary>
+                                    <pre className="mt-1 max-w-xs whitespace-pre-wrap break-all rounded bg-muted p-2 font-mono text-[10px]">
+                                      {transaction.metadata}
+                                    </pre>
+                                  </details>
+                                ) : null}
+                              </td>
+                              <td
+                                className={`px-4 py-2 text-right text-xs font-semibold ${
+                                  transaction.amount >= 0
+                                    ? 'text-green-600'
+                                    : 'text-red-600'
+                                }`}
+                              >
+                                {formatMoney(
+                                  transaction.amount,
+                                  transaction.currency,
+                                )}
+                              </td>
+                              <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
+                                {formatMoney(
+                                  transaction.balanceAfter,
+                                  transaction.currency,
+                                )}
+                              </td>
+                              <td className="px-4 py-2 text-xs text-muted-foreground">
+                                <p className="font-mono">
+                                  ID {transaction.id}
+                                </p>
+                                {transaction.rideId ? (
+                                  <p className="font-mono">
+                                    Ride{' '}
+                                    {transaction.rideId}
+                                  </p>
+                                ) : null}
+                                {transaction.paymentId ? (
+                                  <p className="font-mono">
+                                    Payment{' '}
+                                    {transaction.paymentId}
+                                  </p>
+                                ) : null}
+                              </td>
+                            </tr>
+                          ),
+                        )}
+                      </tbody>
+                    </StandardTable>
+                  </TableSurface>
+                )}
+
+                <DataPagination
+                  page={audit.page}
+                  totalPages={audit.totalPages}
+                  totalCount={audit.totalTransactions}
+                  pageSize={audit.pageSize}
+                  canPrev={audit.page > 1}
+                  canNext={audit.page < audit.totalPages}
+                  onPrev={() =>
+                    setPage((current) =>
+                      Math.max(1, current - 1),
+                    )
+                  }
+                  onNext={() =>
+                    setPage((current) =>
+                      Math.min(
+                        audit.totalPages,
+                        current + 1,
+                      ),
+                    )
+                  }
+                />
+              </section>
+            </>
+          ) : null}
+        </div>
+      </AdminSidePanel>
+      {isRiderDetailsOpen && (
+        <RiderDetailsDialog
+          riderId={wallet.userId}
+          onClose={() => setIsRiderDetailsOpen(false)}
+        />
+      )}
+    </>
+  );
 }

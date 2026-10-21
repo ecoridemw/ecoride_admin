@@ -332,8 +332,10 @@ export function AnalyticsReportEditor({
               )}
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 Period and date basis
-                <FieldHelpButton title="Period and date basis"
-                  description="The selected period filters activity. Joining dates are separate filters. Financial measures retain their documented financial dates." />
+                <FieldHelpButton
+                  title="Period and date basis"
+                  description="The selected period filters activity. Joining dates are separate filters. Financial measures retain their documented financial dates."
+                />
               </div>
               {value.grain === 'entity' && (
                 <label className="flex items-center gap-2 text-sm">

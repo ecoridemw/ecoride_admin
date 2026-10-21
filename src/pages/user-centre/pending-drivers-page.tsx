@@ -71,7 +71,11 @@ import {
   hasAnyAdminTier,
   hasAdminTier,
 } from '../../utils/admin-access';
-import { formatDate as formatAdminDate, formatMK, formatRegistrationOrigin } from '../../utils/formatters';
+import {
+  formatDate as formatAdminDate,
+  formatMK,
+  formatRegistrationOrigin,
+} from '../../utils/formatters';
 import {
   EcorideSearchIcon,
   EcorideSuccessIcon,
@@ -641,13 +645,25 @@ export default function PendingDriversPage() {
   const reverseRejectionMutation = useMutation({
     mutationFn: reverseDriverRejection,
     onSuccess: (driver) => {
-      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
-      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
-      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.byId(driver.id) });
-      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
-      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.all,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.pending,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.byId(driver.id),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.stats.all,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.shell.all,
+      });
       setError('');
-      setBatchSuccess(`${driver.fullName} is pending review again. Registration fee and ledger records were preserved.`);
+      setBatchSuccess(
+        `${driver.fullName} is pending review again. Registration fee and ledger records were preserved.`,
+      );
       setReviewStatus('pending');
     },
     onError: (error: Error) => setError(error.message),
@@ -1342,18 +1358,26 @@ export default function PendingDriversPage() {
     driver: DriverSummary,
   ): RowActionItem[] => {
     if (reviewStatus !== 'pending') {
-      const actions: RowActionItem[] = [{
-        label: 'View details',
-        onSelect: () => navigate(`/drivers/${driver.id}`),
-      }];
-      if (driver.approvalStatus === 'rejected' && canApproveDriverRequests) {
+      const actions: RowActionItem[] = [
+        {
+          label: 'View details',
+          onSelect: () => navigate(`/drivers/${driver.id}`),
+        },
+      ];
+      if (
+        driver.approvalStatus === 'rejected' &&
+        canApproveDriverRequests
+      ) {
         actions.push({
           label: 'Reverse rejection',
           disabled: reverseRejectionMutation.isPending,
           onSelect: async () => {
-            if (await dialog.confirm(
-              `Return ${driver.fullName} to pending review? Their registration fee, refund status and ledger owing will be preserved. Approval remains a separate action.`,
-            )) reverseRejectionMutation.mutate(driver.id);
+            if (
+              await dialog.confirm(
+                `Return ${driver.fullName} to pending review? Their registration fee, refund status and ledger owing will be preserved. Approval remains a separate action.`,
+              )
+            )
+              reverseRejectionMutation.mutate(driver.id);
           },
         });
       }
@@ -2143,8 +2167,12 @@ export default function PendingDriversPage() {
                         <p className="admin-mobile-stat-value font-mono">
                           {formatDateTime(driver.createdAt)}
                         </p>
-                        <p className="admin-mobile-stat-label mt-2">Registration origin</p>
-                        <p className="admin-mobile-stat-value break-all">{formatRegistrationOrigin(driver)}</p>
+                        <p className="admin-mobile-stat-label mt-2">
+                          Registration origin
+                        </p>
+                        <p className="admin-mobile-stat-value break-all">
+                          {formatRegistrationOrigin(driver)}
+                        </p>
                       </div>
                       <div>
                         <p className="admin-mobile-stat-label">
@@ -2408,8 +2436,14 @@ export default function PendingDriversPage() {
                                 </span>
                               </div>
                               <div className="lg:col-span-2">
-                                <span className="text-muted-foreground">Registration origin:</span>{' '}
-                                <span className="break-all text-foreground">{formatRegistrationOrigin(driver)}</span>
+                                <span className="text-muted-foreground">
+                                  Registration origin:
+                                </span>{' '}
+                                <span className="break-all text-foreground">
+                                  {formatRegistrationOrigin(
+                                    driver,
+                                  )}
+                                </span>
                               </div>
                               <div className="lg:col-span-2 flex flex-wrap items-center gap-2">
                                 <span className="text-muted-foreground">
@@ -4598,14 +4632,18 @@ export default function PendingDriversPage() {
             >
               <div className="mb-4 flex items-start justify-between gap-4">
                 <PageHeader
-                  title={contextDriver?.fullName ||
-                      'Loading driver...'}
-                  subtitle={contextDriver && (
-                    <p className="">
-                      {contextDriver.email} •{' '}
-                      {contextDriver.phone || 'No phone'}
-                    </p>
-                  )}
+                  title={
+                    contextDriver?.fullName ||
+                    'Loading driver...'
+                  }
+                  subtitle={
+                    contextDriver && (
+                      <p className="">
+                        {contextDriver.email} •{' '}
+                        {contextDriver.phone || 'No phone'}
+                      </p>
+                    )
+                  }
                 />
                 <button
                   type="button"
@@ -4632,16 +4670,16 @@ export default function PendingDriversPage() {
 
               {contextDriver && (
                 <div className="space-y-4">
-                  <MetricsGrid
-                    gridSize={3}
-                  >
+                  <MetricsGrid gridSize={3}>
                     {/* <MetricCard
                       label="Driver Status"
                       value={contextDriver.status}
                     /> */}
                     <MetricCard
                       label="Total Earnings"
-                      value={formatMK(contextDriver.totalEarnings)}
+                      value={formatMK(
+                        contextDriver.totalEarnings,
+                      )}
                     />
                     <MetricCard
                       label="Total Rides"

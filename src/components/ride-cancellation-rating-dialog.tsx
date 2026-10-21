@@ -35,7 +35,8 @@ export function RideCancellationRatingDialog({
     [],
   );
   const mutation = useMutation({
-    mutationFn: () => chargeDriverCancellationRating(ride.id),
+    mutationFn: () =>
+      chargeDriverCancellationRating(ride.id),
     onSuccess: onCharged,
     onError: () => setShowError(true),
   });
@@ -63,9 +64,9 @@ export function RideCancellationRatingDialog({
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               The driver chose a reason that carries no
-              penalty. Charging applies the usual 2.5% rating
-              deduction for a driver cancellation. It can
-              only be charged once.
+              penalty. Charging applies the usual 2.5%
+              rating deduction for a driver cancellation. It
+              can only be charged once.
             </p>
           </div>
           <div className="grid gap-3 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">

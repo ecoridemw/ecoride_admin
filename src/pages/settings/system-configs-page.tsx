@@ -56,7 +56,11 @@ import { hasAdminTier } from '../../utils/admin-access';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate } from '../../utils/formatters';
 import { formatConfigName } from '../../utils/system-config-display';
-import { imageUploadSizeKey, imageUploadSizeUnits, validateImageUploadSize } from '../../utils/image-upload-config';
+import {
+  imageUploadSizeKey,
+  imageUploadSizeUnits,
+  validateImageUploadSize,
+} from '../../utils/image-upload-config';
 import type { DriverAppVersionPolicy } from '../../types';
 import {
   EcorideAddIcon,
@@ -104,21 +108,36 @@ function requiresSuperAdminConfig(
 }
 
 // Mirrors the API's WaitingFeePolicy.Validate so admins see the error beside the field.
-function validateWaitingFeeValue(configKey: string, value: string): string | null {
+function validateWaitingFeeValue(
+  configKey: string,
+  value: string,
+): string | null {
   const text = value.trim();
-  const whole = /^[0-9]+$/.test(text) ? Number(text) : Number.NaN;
+  const whole = /^[0-9]+$/.test(text)
+    ? Number(text)
+    : Number.NaN;
   switch (configKey) {
     case 'WaitingFee:Enabled':
-      return text === 'true' || text === 'false' ? null : 'Use true or false for this feature flag.';
+      return text === 'true' || text === 'false'
+        ? null
+        : 'Use true or false for this feature flag.';
     case 'WaitingFee:FreeMinutes':
-      return whole >= 1 && whole <= 30 ? null : 'Free waiting must be a whole number from 1 to 30 minutes.';
+      return whole >= 1 && whole <= 30
+        ? null
+        : 'Free waiting must be a whole number from 1 to 30 minutes.';
     case 'WaitingFee:Tier1MaxMinutes':
-      return whole >= 1 && whole <= 120 ? null : 'First tier must be a whole number from 1 to 120 minutes.';
+      return whole >= 1 && whole <= 120
+        ? null
+        : 'First tier must be a whole number from 1 to 120 minutes.';
     case 'WaitingFee:Tier1Amount':
     case 'WaitingFee:Tier2Amount': {
       const amount = Number(text);
-      return text !== '' && Number.isFinite(amount) && amount >= 0 && amount <= 100000
-        ? null : 'Waiting fee must be an MWK amount from 0 to 100,000.';
+      return text !== '' &&
+        Number.isFinite(amount) &&
+        amount >= 0 &&
+        amount <= 100000
+        ? null
+        : 'Waiting fee must be an MWK amount from 0 to 100,000.';
     }
     default:
       return null;
@@ -131,31 +150,61 @@ function validateConfigValue(
   value: string,
 ): string | null {
   if (configKey.startsWith('Analytics:')) {
-    if (configKey === 'Analytics:Exports:PersistenceMode') return dataType === 'string' && ['expiring', 'permanent'].includes(value)
-      ? null : 'Choose expiring or permanent using the string data type.';
+    if (configKey === 'Analytics:Exports:PersistenceMode')
+      return dataType === 'string' &&
+        ['expiring', 'permanent'].includes(value)
+        ? null
+        : 'Choose expiring or permanent using the string data type.';
     const limits: Record<string, number> = {
-      'Analytics:Exports:RetentionHours': 876000, 'Analytics:Exports:MaxRows': 1000000,
-      'Analytics:Exports:ConcurrentWorkers': 16, 'Analytics:Exports:TimeoutMinutes': 1440,
-      'Analytics:Exports:MaxAttempts': 10, 'Analytics:Queries:TimeoutSeconds': 600,
-      'Analytics:Graphs:MaxPerReport': 48, 'Analytics:Graphs:MaxPoints': 10000,
+      'Analytics:Exports:RetentionHours': 876000,
+      'Analytics:Exports:MaxRows': 1000000,
+      'Analytics:Exports:ConcurrentWorkers': 16,
+      'Analytics:Exports:TimeoutMinutes': 1440,
+      'Analytics:Exports:MaxAttempts': 10,
+      'Analytics:Queries:TimeoutSeconds': 600,
+      'Analytics:Graphs:MaxPerReport': 48,
+      'Analytics:Graphs:MaxPoints': 10000,
     };
     const maximum = limits[configKey];
-    return maximum && dataType === 'int' && /^[0-9]+$/.test(value) && Number(value) >= 1 && Number(value) <= maximum
-      ? null : `Use the int data type and a whole number from 1 to ${maximum ?? 'the catalogue limit'}.`;
+    return maximum &&
+      dataType === 'int' &&
+      /^[0-9]+$/.test(value) &&
+      Number(value) >= 1 &&
+      Number(value) <= maximum
+      ? null
+      : `Use the int data type and a whole number from 1 to ${maximum ?? 'the catalogue limit'}.`;
   }
-  if (configKey === 'Payments:MobileMoneyConfirmationTimeoutSeconds') {
+  if (
+    configKey ===
+    'Payments:MobileMoneyConfirmationTimeoutSeconds'
+  ) {
     const seconds = Number(value);
-    return dataType === 'int' && /^[0-9]+$/.test(value.trim()) && Number.isInteger(seconds) && seconds >= 1 && seconds <= 3600
-      ? null : 'Enter whole seconds from 1 to 3600 using the int data type.';
+    return dataType === 'int' &&
+      /^[0-9]+$/.test(value.trim()) &&
+      Number.isInteger(seconds) &&
+      seconds >= 1 &&
+      seconds <= 3600
+      ? null
+      : 'Enter whole seconds from 1 to 3600 using the int data type.';
   }
-  if (configKey === 'Payments:OverdrivePaymentSelectionTimeoutSeconds' || configKey === 'Payments:MethodReselectionTimeoutSeconds') {
+  if (
+    configKey ===
+      'Payments:OverdrivePaymentSelectionTimeoutSeconds' ||
+    configKey === 'Payments:MethodReselectionTimeoutSeconds'
+  ) {
     const seconds = Number(value);
-    return dataType === 'int' && /^[0-9]+$/.test(value.trim()) && Number.isInteger(seconds) && seconds >= 1 && seconds <= 300
+    return dataType === 'int' &&
+      /^[0-9]+$/.test(value.trim()) &&
+      Number.isInteger(seconds) &&
+      seconds >= 1 &&
+      seconds <= 300
       ? null
       : 'Enter whole seconds from 1 to 300 using the int data type.';
   }
-  if (configKey === imageUploadSizeKey) return validateImageUploadSize(value, dataType);
-  if (configKey.startsWith('WaitingFee:')) return validateWaitingFeeValue(configKey, value);
+  if (configKey === imageUploadSizeKey)
+    return validateImageUploadSize(value, dataType);
+  if (configKey.startsWith('WaitingFee:'))
+    return validateWaitingFeeValue(configKey, value);
   if (
     configKey === 'Sms:MalawiPhoneNumberSmsRouter' &&
     !["Africa's Talking", 'Twilio'].includes(value)
@@ -221,8 +270,12 @@ function validateConfigValue(
       return 'Driver online duration must be a whole number of hours from 1 to 168.';
     }
   }
-  if (configKey === 'Disbursements:MethodChangeCooldownHours') {
-    return /^\d+$/.test(value.trim()) ? null : 'Enter a non-negative whole number of hours.';
+  if (
+    configKey === 'Disbursements:MethodChangeCooldownHours'
+  ) {
+    return /^\d+$/.test(value.trim())
+      ? null
+      : 'Enter a non-negative whole number of hours.';
   }
 
   if (
@@ -277,10 +330,25 @@ function ConfigValueInput({
   value: string;
   onChange: (nextValue: string) => void;
 }) {
-  if (configKey === 'Analytics:Exports:PersistenceMode') return <DataSelector
+  if (configKey === 'Analytics:Exports:PersistenceMode')
+    return (
+      <DataSelector
         helpText={helpText}
-    ariaLabel="Export persistence" value={value} onChange={onChange}
-    options={[{ value: 'expiring', label: 'Expiring — use retention duration' }, { value: 'permanent', label: 'Permanent — keep indefinitely' }]} />;
+        ariaLabel="Export persistence"
+        value={value}
+        onChange={onChange}
+        options={[
+          {
+            value: 'expiring',
+            label: 'Expiring — use retention duration',
+          },
+          {
+            value: 'permanent',
+            label: 'Permanent — keep indefinitely',
+          },
+        ]}
+      />
+    );
   if (configKey === imageUploadSizeKey) {
     return (
       <InputControl
@@ -371,7 +439,8 @@ function ConfigValueInput({
             ? [
                 {
                   value: 'instant',
-                  label: 'instant (1 minute after completion)',
+                  label:
+                    'instant (1 minute after completion)',
                 },
               ]
             : []),
@@ -493,8 +562,8 @@ function ConfigValueInput({
 
   return (
     <InputControl
-        helpText={helpText}
-        helpTitle={configKey}
+      helpText={helpText}
+      helpTitle={configKey}
       aria-label="Configuration value"
       type="text"
       className="input-corporate"
@@ -619,11 +688,46 @@ export default function SystemConfigsPage() {
   // still deployed. Persisted DB rows remain the authoritative values.
   const configCatalogue = useMemo(() => {
     const entries: ConfigCatalogueEntry[] = [
-      { key: 'Disbursements:MethodChangeCooldownHours', label: 'Payout Detail Security Hold (Hours)', description: 'Security hold after payout-detail changes; 0 disables it. Existing-method switches do not create this hold.', dataType: 'int', defaultValue: '24', layer: 'db', category: 'Disbursements' },
-      { key: 'Disbursements:MethodSwitchCooldownMinutes', label: 'Payout Method Switch Interval (Minutes)', description: 'Wait between default-method switches, 0–10080 minutes; 0 disables the wait.', dataType: 'int', defaultValue: '0', layer: 'db', category: 'Disbursements' },
-      { key: 'SpecialRewards:RequireSecondApproval', label: 'Require second reward approval', description: 'Require a different super administrator after OTP for new multi-award rewards.', dataType: 'bool', defaultValue: 'false', layer: 'db', category: 'Promotions & Discounts' },
+      {
+        key: 'Disbursements:MethodChangeCooldownHours',
+        label: 'Payout Detail Security Hold (Hours)',
+        description:
+          'Security hold after payout-detail changes; 0 disables it. Existing-method switches do not create this hold.',
+        dataType: 'int',
+        defaultValue: '24',
+        layer: 'db',
+        category: 'Disbursements',
+      },
+      {
+        key: 'Disbursements:MethodSwitchCooldownMinutes',
+        label: 'Payout Method Switch Interval (Minutes)',
+        description:
+          'Wait between default-method switches, 0–10080 minutes; 0 disables the wait.',
+        dataType: 'int',
+        defaultValue: '0',
+        layer: 'db',
+        category: 'Disbursements',
+      },
+      {
+        key: 'SpecialRewards:RequireSecondApproval',
+        label: 'Require second reward approval',
+        description:
+          'Require a different super administrator after OTP for new multi-award rewards.',
+        dataType: 'bool',
+        defaultValue: 'false',
+        layer: 'db',
+        category: 'Promotions & Discounts',
+      },
     ];
-    return [...remoteConfigCatalogue, ...entries.filter((entry) => !remoteConfigCatalogue.some((remote) => remote.key === entry.key))];
+    return [
+      ...remoteConfigCatalogue,
+      ...entries.filter(
+        (entry) =>
+          !remoteConfigCatalogue.some(
+            (remote) => remote.key === entry.key,
+          ),
+      ),
+    ];
   }, [remoteConfigCatalogue]);
 
   const {
@@ -2139,18 +2243,25 @@ export default function SystemConfigsPage() {
                     Value
                   </label>
                   <ConfigValueInput
-                    helpText={selectedCatalogueEntry &&
-                    (configForm.key.startsWith('Analytics:') || configForm.key ===
-                      'DriverPresence:OnlinePresenceType' ||
-                      configForm.key ===
-                        'Sms:MalawiPhoneNumberSmsRouter' ||
-                      [
-                        'Dispatch:FirstRoundMinutes',
-                        'Dispatch:RetryRoundMinutes',
-                        'Dispatch:PreferredFirstRoundMinutes',
-                        'Dispatch:MaxRedispatches',
-                        'Dispatch:AutomaticRedispatchEnabled',
-                      ].includes(configForm.key)) ? selectedCatalogueEntry.description : undefined}
+                    helpText={
+                      selectedCatalogueEntry &&
+                      (configForm.key.startsWith(
+                        'Analytics:',
+                      ) ||
+                        configForm.key ===
+                          'DriverPresence:OnlinePresenceType' ||
+                        configForm.key ===
+                          'Sms:MalawiPhoneNumberSmsRouter' ||
+                        [
+                          'Dispatch:FirstRoundMinutes',
+                          'Dispatch:RetryRoundMinutes',
+                          'Dispatch:PreferredFirstRoundMinutes',
+                          'Dispatch:MaxRedispatches',
+                          'Dispatch:AutomaticRedispatchEnabled',
+                        ].includes(configForm.key))
+                        ? selectedCatalogueEntry.description
+                        : undefined
+                    }
                     configKey={configForm.key}
                     dataType={configForm.dataType}
                     value={configForm.value}
@@ -2161,7 +2272,6 @@ export default function SystemConfigsPage() {
                       })
                     }
                   />
-
                 </div>
                 <div className="mb-4">
                   <label className="mb-2 block text-xs font-semibold text-foreground">
@@ -2189,8 +2299,18 @@ export default function SystemConfigsPage() {
                     <DataSelector
                       ariaLabel="Image upload size unit"
                       value={configForm.dataType}
-                      onChange={(dataType) => setConfigForm({ ...configForm, dataType })}
-                      options={imageUploadSizeUnits.map((unit) => ({ value: unit, label: unit }))}
+                      onChange={(dataType) =>
+                        setConfigForm({
+                          ...configForm,
+                          dataType,
+                        })
+                      }
+                      options={imageUploadSizeUnits.map(
+                        (unit) => ({
+                          value: unit,
+                          label: unit,
+                        }),
+                      )}
                     />
                   ) : (
                     <InputControl

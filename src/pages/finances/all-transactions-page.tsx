@@ -135,7 +135,8 @@ function getTransactionStatusBadge(status: string) {
 }
 
 export default function AllTransactionsPage() {
-  const [inherentValue, setInherentValue] = useState<string>('non_zero');
+  const [inherentValue, setInherentValue] =
+    useState<string>('non_zero');
   const [intent, setIntent] = useState('all');
   const [status, setStatus] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -755,39 +756,25 @@ function PayoutBatchDetails({
               >
                 <StandardTableHead>
                   <tr>
-                    <StandardHeadCell
-                      className="w-[180px] text-left"
-                    >
+                    <StandardHeadCell className="w-[180px] text-left">
                       Date / Time
                     </StandardHeadCell>
-                    <StandardHeadCell
-                      className="w-[192px] text-left"
-                    >
+                    <StandardHeadCell className="w-[192px] text-left">
                       Driver
                     </StandardHeadCell>
-                    <StandardHeadCell
-                      className="w-[132px] text-left"
-                    >
+                    <StandardHeadCell className="w-[132px] text-left">
                       Amount
                     </StandardHeadCell>
-                    <StandardHeadCell
-                      className="w-[132px] text-left"
-                    >
+                    <StandardHeadCell className="w-[132px] text-left">
                       Status
                     </StandardHeadCell>
-                    <StandardHeadCell
-                      className="w-[204px] text-left"
-                    >
+                    <StandardHeadCell className="w-[204px] text-left">
                       Method & Destination
                     </StandardHeadCell>
-                    <StandardHeadCell
-                      className="w-[332px] text-left"
-                    >
+                    <StandardHeadCell className="w-[332px] text-left">
                       Provider & Reference
                     </StandardHeadCell>
-                    <StandardHeadCell
-                      className="w-[180px] text-left"
-                    >
+                    <StandardHeadCell className="w-[180px] text-left">
                       Finalised At
                     </StandardHeadCell>
                   </tr>

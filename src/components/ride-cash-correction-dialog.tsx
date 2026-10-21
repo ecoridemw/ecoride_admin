@@ -15,9 +15,7 @@ import {
   PageHeader,
   // TextAreaField,
 } from './data-page-primitives';
-import {
-  EcorideCloseIcon,
-} from '@/icons-barrel';
+import { EcorideCloseIcon } from '@/icons-barrel';
 import {
   PANEL_BOTTOM_STYLE,
   // SUBTITLE_STYLE_3,
@@ -132,33 +130,33 @@ export function RideCashCorrectionDialog({
         }}
       >
         <div className="mr-5">
-        <PageHeader
-          right={
-            <button
-              type="button"
-              className="btn-secondary-round transition"
-              aria-label="Close"
-              disabled={mutation.isPending}
-              onClick={onClose}
-            >
-              <EcorideCloseIcon sx={{ fontSize: 20 }} />
-            </button>
-          }
-          title="Correct cash overcharge"
-          subtitle={
-            <p className="text-muted-foreground">
-              Use when the driver collected the fare in cash
-              while wallet credit was also applied. The
-              wallet credit is refunded to the rider, the
-              trip is recorded as cash, and the driver
-              ledger is reduced so the wallet share is not
-              paid to the driver twice. Your identity and
-              reason are recorded in the audit trail.
-            </p>
-          }
-        />
+          <PageHeader
+            right={
+              <button
+                type="button"
+                className="btn-secondary-round transition"
+                aria-label="Close"
+                disabled={mutation.isPending}
+                onClick={onClose}
+              >
+                <EcorideCloseIcon sx={{ fontSize: 20 }} />
+              </button>
+            }
+            title="Correct cash overcharge"
+            subtitle={
+              <p className="text-muted-foreground">
+                Use when the driver collected the fare in
+                cash while wallet credit was also applied.
+                The wallet credit is refunded to the rider,
+                the trip is recorded as cash, and the driver
+                ledger is reduced so the wallet share is not
+                paid to the driver twice. Your identity and
+                reason are recorded in the audit trail.
+              </p>
+            }
+          />
         </div>
-        
+
         <div className="-mx-4 px-4 border-t border-border pt-4">
           <div className="grid gap-3 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
             <p>

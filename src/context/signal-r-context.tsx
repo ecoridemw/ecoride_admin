@@ -17,7 +17,12 @@ import { createAdminRealtimeRecovery } from '../utils/admin-realtime-recovery';
 const MAX_ADMIN_NOTIFICATIONS = 100;
 
 export type AdminNotificationSeverity =
-  'info' | 'success' | 'warning' | 'error' | 'high' | 'critical';
+  | 'info'
+  | 'success'
+  | 'warning'
+  | 'error'
+  | 'high'
+  | 'critical';
 
 export interface AdminNotification {
   id: string;
