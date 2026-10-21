@@ -1409,15 +1409,19 @@ export async function executeTargetedDriverDisbursementRun(
   driverIds: string[],
   requestId = createRequestId(),
 ): Promise<TargetedDisbursementRunResponse> {
-  const response =
-    await api.post<TargetedDisbursementRunResponse>(
-      '/admin/finances/disbursement-runs/targeted',
-      {
-        requestId,
-        driverIds,
-      },
-    );
-  return response.data;
+  try {
+    const response =
+      await api.post<TargetedDisbursementRunResponse>(
+        '/admin/finances/disbursement-runs/targeted',
+        {
+          requestId,
+          driverIds,
+        },
+      );
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Unable to trigger this disbursement. Please try again.');
+  }
 }
 
 export async function requestDisbursementOtp(

@@ -1,12 +1,17 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
+import { ActionSnackbar } from './action-snackbar';
+import { describeDriverPayoutHolds, describeHoldTiming } from '../utils/disbursement-hold-feedback';
 import {
   useMutation,
+  useQueries,
   useQueryClient,
 } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
   executeTargetedDriverDisbursementRun,
+  getDriver,
+  getDriverDisbursementBatch,
   requestDisbursementOtp,
   verifyDisbursementOtp,
 } from '../api';
@@ -33,6 +38,15 @@ export function TargetedDisbursementDialog({
   const { user } = useAuth();
   const adminEmail = user?.email ?? '';
 
+  const [snackbarError, setSnackbarError] = useState<string | null>(null);
+  const dismissSnackbar = useCallback(() => setSnackbarError(null), []);
+  const driverDetails = useQueries({
+    queries: drivers.map((driver) => ({
+      queryKey: ['driver', driver.driverId],
+      queryFn: () => getDriver(driver.driverId),
+      staleTime: 0,
+    })),
+  });
   const [requestId, setRequestId] =
     useState(createRequestId);
   const [otpSent, setOtpSent] = useState(false);
@@ -52,9 +66,17 @@ export function TargetedDisbursementDialog({
       sum + Math.max(0, driver.matureAvailableBalance),
     0,
   );
-  const ineligible = drivers.filter(
-    (driver) => !driver.eligibleForDisbursement,
-  );
+  const warnings = drivers.flatMap((driver, index) => {
+    const detail = driverDetails[index];
+    const holds = detail.data ? describeDriverPayoutHolds(detail.data, clock) : [];
+    const messages = [...holds];
+    if (driver.ineligibilityReason && !holds.length) {
+      messages.push(driver.ineligibilityReason + (driver.disbursementHoldUntil
+        ? ` ${describeHoldTiming(driver.disbursementHoldUntil, clock)}` : ''));
+    }
+    if (detail.isError) messages.push('Unable to refresh hold details. The server will recheck restrictions when triggered.');
+    return messages.map((message) => ({ driverId: driver.driverId, driverName: driver.driverName, message }));
+  });
 
   const maskedEmail = useMemo(() => {
     if (!adminEmail) return 'your administrator email';
@@ -73,13 +95,12 @@ export function TargetedDisbursementDialog({
     : 0;
 
   useEffect(() => {
-    if (!otpRequestedAt) return undefined;
     setClock(Date.now());
     const timerId = window.setInterval(() => {
       setClock(Date.now());
     }, 1000);
     return () => window.clearInterval(timerId);
-  }, [otpRequestedAt]);
+  }, []);
 
   const sendOtpMutation = useMutation({
     mutationFn: async () => {
@@ -94,7 +115,9 @@ export function TargetedDisbursementDialog({
     onSuccess: () => {
       setOtpSent(true);
       setDigits(Array(OTP_LENGTH).fill(''));
-      setOtpRequestedAt(Date.now());
+      const requestedAt = Date.now();
+      setOtpRequestedAt(requestedAt);
+      setClock(requestedAt);
       setOtpError(null);
     },
     onError: (err: unknown) => {
@@ -127,12 +150,19 @@ export function TargetedDisbursementDialog({
       }
 
       // Step 2: Execute targeted payout run
-      return executeTargetedDriverDisbursementRun(
+      const batch = await executeTargetedDriverDisbursementRun(
         drivers.map((driver) => driver.driverId),
         requestId,
       );
+      // A successful HTTP response can still contain individual payout failures.
+      const detail = batch.status.includes('dry_run') ? null : await getDriverDisbursementBatch(batch.id);
+      const failures = detail?.disbursements.filter((payout) =>
+        ['failed', 'requires_review', 'unknown'].includes(payout.status) ||
+        (payout.status === 'reserved' && payout.failureMessage),
+      ).map((payout) => `${payout.driverName}: ${payout.failureMessage || `Payout ${payout.status.replace(/_/g, ' ')}; review this disbursement before retrying.`}`) ?? [];
+      return { batch, failures };
     },
-    onSuccess: async (batch) => {
+    onSuccess: async ({ batch, failures }) => {
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: ['driverFinancialPositions'],
@@ -150,6 +180,12 @@ export function TargetedDisbursementDialog({
           queryKey: ['driver'],
         }),
       ]);
+      if (failures.length) {
+        const message = failures.join(' ');
+        setOtpError(message);
+        setSnackbarError(message);
+        return;
+      }
       onCompleted?.(
         batch.status.includes('dry_run')
           ? `Dry run created for ${batch.eligibleDriverCount} driver${batch.eligibleDriverCount === 1 ? '' : 's'}.`
@@ -158,10 +194,9 @@ export function TargetedDisbursementDialog({
       onClose();
     },
     onError: (err: unknown) => {
-      setOtpError(
-        (err as Error).message ||
-          'Disbursement payout request failed.',
-      );
+      const message = err instanceof Error ? err.message : 'Disbursement payout request failed.';
+      setOtpError(message);
+      setSnackbarError(message);
     },
   });
 
@@ -178,6 +213,7 @@ export function TargetedDisbursementDialog({
   };
 
   return (
+    <>
     <AdminSidePanel
       labelledBy={panelTitleId + '-1'}
       onClose={onClose}
@@ -265,15 +301,16 @@ export function TargetedDisbursementDialog({
             ))}
           </div>
 
-          {ineligible.length > 0 ? (
+          {warnings.length > 0 ? (
             <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
-              <span className="font-semibold">Notice:</span>{' '}
-              {ineligible.length} driver
-              {ineligible.length === 1 ? ' has' : 's have'}{' '}
-              eligibility warnings. Authoritative
-              server-side ledger recalculation and gateway
-              safeguards will validate balances and holds
-              before funds are reserved.
+              <span className="font-semibold">Payout eligibility and holds:</span>
+              <ul className="mt-1 space-y-2">
+                {warnings.map((warning, index) => (
+                  <li key={`${warning.driverId}-${index}`}>
+                    <span className="font-semibold">{warning.driverName}:</span>{' '}{warning.message}
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : null}
 
@@ -376,5 +413,14 @@ export function TargetedDisbursementDialog({
         </div>
       </div>
     </AdminSidePanel>
+    {snackbarError && (
+      <ActionSnackbar
+        tone="error"
+        title="Disbursement could not complete"
+        description={snackbarError}
+        onDismiss={dismissSnackbar}
+      />
+    )}
+    </>
   );
 }

@@ -1,0 +1,116 @@
+Ecoride Admin v1.0.1.3 Release Notes
+========================================
+
+Release Date: October 21, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.1.3] - 2026-10-21
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.1.2.txt](1.0.1.2.txt). Compared with [1.0.1.1.txt](1.0.1.1.txt).
+Previous documented version: [1.0.1.2.txt](1.0.1.2.txt).
+Branch: `main`. Full comparison commit: `83e98c1531be5a53f9552ed7801b120b8c8cb2e1`,
+the peeled `1.0.1.2` tag and task-entry `HEAD`. No intervening committed
+source delta is included; the tag does not establish publication status.
+Version mapping: `1.0.1.2` → `1.0.1.3`.
+
+Both working trees were clean at task entry. This task owns the scoped changes
+below; no inherited uncommitted work is included. Counts exclude release notes
+and use raw Git numstat without whitespace normalization.
+
+- Tracked scope: `3` text paths, `+100/-30`.
+- Untracked additions: `2` text paths, `+156/-0`.
+- Effective scope: `5` text paths, `+256/-30`; no binary changes.
+
+| Category | Paths | Text lines |
+| --- | ---: | ---: |
+| Runtime | `3` | `+122/-30` |
+| Documentation | `1` | `+20/-0` |
+| Tests | `1` | `+114/-0` |
+
+Auditable scope commands, distinct from application validation:
+
+```bash
+git diff 83e98c1531be5a53f9552ed7801b120b8c8cb2e1 -- . ':(exclude).commits/**'
+git diff 83e98c1531be5a53f9552ed7801b120b8c8cb2e1 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Trigger panel: actionable errors and hold timing
+
+- `executeTargetedDriverDisbursementRun(...)` now uses the existing `toApiError`
+  normalization. The API's `{ error }` explanation reaches the panel instead of
+  Axios's generic `Request failed with status code 409` text.
+- `TargetedDisbursementDialog` reads existing `getDriver(...)` queries for the
+  selected drivers. It shows specific finance/access hold reasons, release
+  dates in `DD-MM-YYYY` format, a live hours/minutes countdown, and an explicit
+  indefinite-hold message. Known method-change holds say that manual admin
+  disbursement bypasses them; other holds say that they cannot be bypassed.
+- Trigger failures stay in the existing inline error container and also use
+  `ActionSnackbar` with its existing error tone, placement, duration and live
+  region. OTP fields, verification sequence, pending-close guard, request ID,
+  panel shell and action placement are preserved.
+- HTTP success is followed by the existing `getDriverDisbursementBatch(...)`
+  request. Individual failed, unknown, review-required or held-reserved payouts
+  surface their recorded reason and keep the panel open instead of emitting a
+  success completion. Fully submitted and dry-run batches keep the existing
+  success flow. Actual payout settlement remains asynchronous.
+- `disbursement-hold-feedback.ts` formats date/countdown and recognizes the exact
+  three method-change reasons. Expired restrictions and non-payout access scopes
+  are excluded. No endpoint, DTO or shared UI primitive is added or modified.
+- The configuration guide distinguishes the existing `24`-hour detail-change
+  hold from `Disbursements:MethodSwitchCooldownMinutes` (`0` default, `0–10080`
+  minutes). Active database overrides remain authoritative.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+13/-9` | Preserve actionable targeted-run API errors. |
+| [`src/components/targeted-disbursement-dialog.tsx`](../src/components/targeted-disbursement-dialog.tsx) | Modified | `+67/-21` | Show specific hold and payout-failure feedback using existing endpoints/components. |
+| [`system-config-readme.md`](../system-config-readme.md) | Modified | `+20/-0` | Document cooldown controls and companion API migration. |
+| [`scripts/check-disbursement-holds.mjs`](../scripts/check-disbursement-holds.mjs) | New | `+114/-0` | Exercise the panel with local API fixtures and browser assertions. |
+| [`src/utils/disbursement-hold-feedback.ts`](../src/utils/disbursement-hold-feedback.ts) | New | `+42/-0` | Format hold timing and identify which method holds manual runs bypass. |
+
+Compatibility and Deployment Notes
+==================================
+
+Deploy with API `1.00.069-beta` and its migration for server-side bypass and switch
+policy. This UI alone cannot bypass a hold on an older API. It reuses existing
+driver and batch response fields and remains compatible with those contracts.
+`ADMIN_APP_VERSION` remains `1.0.0.47`; npm metadata remains `1.0.0`.
+The reference is `src/components/targeted-disbursement-dialog.tsx`; reused
+components are `AdminSidePanel`, `OtpCodeInput` and `ActionSnackbar`, with
+`formatDate` for date formatting. No deliberate visual-shell deviation.
+No live settings, payouts, migrations, deployments, commits or tags were executed.
+
+Validation Performed
+====================
+
+- **Passed:** TypeScript syntactic/semantic diagnostics restricted to the three
+  changed runtime files, using the repository compiler options and Vite ambient
+  declarations. This is not a repository-wide type-check or production build.
+- **Passed:** `node scripts/check-disbursement-holds.mjs`, using a local Vite
+  fixture and mocked Axios adapter. It exercises hold reason/date/countdown,
+  manual bypass wording, indefinite/non-payout/expired restrictions, specific
+  `409` feedback, provider-failure feedback and successful completion.
+- **Passed:** Rendered trigger-panel and error-snackbar screenshot inspection.
+  The existing panel shell, OTP fields, warning/error surfaces, action placement
+  and snackbar presentation were retained. The OTP resend clock is synchronized
+  on code delivery to avoid a stale clock briefly showing 61 seconds.
+- **Corrected during validation:** The scoped check initially lacked Vite ambient
+  types. Browser setup initially timed out, then required a fixture variable
+  rename and typing delays matching OTP focus movement. Final checks pass.
+- **Passed:** Scoped whitespace, note inventory/count, Markdown structure and
+  file-link checks. Markdown visual preview was unavailable (no local renderer).
+- **Not run:** Repository-wide lint/type-check, complete Vite build, full suites,
+  real OTP delivery, live API/provider calls, deployment or production checks.
