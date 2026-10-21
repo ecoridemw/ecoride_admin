@@ -1,0 +1,318 @@
+Ecoride Admin v1.0.1.2 Release Notes
+====================================
+
+Release Date: October 21, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.1.2] - 2026-10-21
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.1.1.txt](1.0.1.1.txt), checked alongside
+[1.0.1.0.txt](1.0.1.0.txt).
+Previous documented release: `1.0.1.1`.
+Branch: `main`.
+Full comparison commit: `b542bf7d69a5f8b64a8e287503ccb4e882af51db`, the peeled
+commit for tag `1.0.1.1`.
+Current `HEAD`: `f35ca2f58bff1ba60e8a30149a2a20bd99788e37`.
+The tag establishes the source baseline, not publication status.
+
+Version mapping is admin `1.0.1.1` → `1.0.1.2`, with requested companion API
+notes `1.00.068-beta`. This follows the four single-digit release policy.
+`ADMIN_APP_VERSION` remains `1.0.0.47`; npm metadata remains `1.0.0`.
+Neither value is changed by this documentation task.
+
+All implementation changes below were already committed before the notes task.
+The initial worktree was clean. This task documents those changes without
+claiming authorship or modifying application code. Analytics Hub, message
+batching and the previous showcase header work are inherited baseline behavior.
+
+- Tracked/effective scope: `10` application paths, raw text `+260/-118`.
+- Untracked source scope: `0` paths; no binary changes.
+- No changed tests, API clients, dependencies, configuration or migrations.
+- Counts are raw baseline-relative Git numstat, not whitespace-normalized.
+  Release notes exclude themselves.
+
+Auditable scope commands, distinct from application validation:
+
+```bash
+git rev-parse HEAD '1.0.1.1^{commit}'
+git diff b542bf7d69a5f8b64a8e287503ccb4e882af51db -- . ':(exclude).commits/**'
+git diff b542bf7d69a5f8b64a8e287503ccb4e882af51db --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Shared detail typography and ride audit presentation
+
+- `DetailItem` changes labels from uppercase, tracked, semibold `10px` text to
+  ordinary `text-xs` muted labels with `mb-1`. Values retain their foreground,
+  wrapping and optional monospace treatment; the separate value top margin is
+  removed. This shared change affects all consumers of the component.
+- `NumberInputField` changes its default label color to `text-muted-foreground`,
+  retaining caller-supplied label classes and existing input behavior.
+- Ride detail sections and Dispatch Queue headings use `text-sm`. Ride details
+  and rating panels reduce vertical section spacing from `space-y-5` to
+  `space-y-4`; estimate details add the same `bg-background/80` surface.
+- `RideAuditTimeline` reduces section spacing, enlarges Ride Ratings and Ride
+  Audit Timeline headings, removes uppercase rating labels and groups rating
+  values/actions inline with a gap. Fetching, rating forgiveness and audit
+  event handling are outside this delta.
+- `GRID_STYLE_PROMOS_2` adds a two-column spacing variant with `px-5 -mx-5`.
+  No call site for this new constant is added in the release diff.
+
+## Cash correction and ride deletion panels
+
+- `RideCashCorrectionDialog` expands `AdminSidePanel` from `md` to `lg`, changes
+  content padding to `p-4`, and replaces its icon-led heading with `PageHeader`
+  and a round close button. That close button is disabled during mutation.
+- Ride/payment summary content gains a top divider. The correction preview
+  uses `text-xs`, `p-4` and wider paragraph spacing; actions reuse
+  `PANEL_BOTTOM_STYLE`. Existing amount calculations, reason validation and
+  `adminCorrectCashOvercharge(...)` request handling are unchanged in the diff.
+- `RideDeletionDialog` expands from `sm` to `lg`, adopts `PageHeader`, adds a
+  round close button and information icon, adjusts OTP/error typography, and
+  uses the same shared action footer. The OTP request/delete mutation logic is
+  unchanged. The new header close button directly calls `onClose` and is not
+  disabled by `isBusy`, although the panel's own `closeDisabled` guard remains.
+
+## Marketing editor, crop controls and referral details
+
+- The marketing showcase editor adjusts header/form spacing, adds a divider
+  beside the control column, gives the live preview its own padding/bottom
+  border and uses `PANEL_BOTTOM_STYLE` for submit actions. Internal controls and
+  save-button disabled opacity change from `50` to `40`.
+- `MarketingShowcaseImageCropDialog` adopts a flex-column wrapper and
+  `PageHeader` with a processing-disabled round close button. The crop viewport
+  removes rounded corners and the explicit slate background. Framing controls,
+  metadata and compression guidance receive updated spacing, with an info icon
+  and a shared action footer. Zoom display uses `x` instead of `×`.
+- Crop geometry, drag/wheel interaction and `exportMarketingShowcaseCrop(...)`
+  are unchanged by this diff. Existing WebP/export/compression behavior is not
+  newly introduced here.
+- Referral details replace the bespoke heading with `PageHeader`, the subtitle
+  “View referral details” and a round close button. The definition list reduces
+  row gaps and adds a top divider; referral fetching and values are unchanged.
+- Special-reward reallocation is not implemented or included in this release
+  delta. The special reward creation/review components and API contracts have
+  no changes against `1.0.1.1`.
+
+Code Files Touched
+==================
+
+All rows are already committed modifications relative to the release baseline.
+Counts include formatting and commented-out markup; they are not counts of new
+functional statements.
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/components/detail-item.tsx`](../src/components/detail-item.tsx) | Modified | `+2/-2` | Shared detail label casing, size and spacing. |
+| [`src/components/form-controls.tsx`](../src/components/form-controls.tsx) | Modified | `+1/-1` | Muted default numeric-input label. |
+| [`src/components/marketing-showcase-image-crop-dialog.tsx`](../src/components/marketing-showcase-image-crop-dialog.tsx) | Modified | `+66/-14` | Crop header, viewport shell, framing controls and footer. |
+| [`src/components/ride-audit-timeline.tsx`](../src/components/ride-audit-timeline.tsx) | Modified | `+8/-8` | Rating/audit headings, inline rating layout and spacing. |
+| [`src/components/ride-cash-correction-dialog.tsx`](../src/components/ride-cash-correction-dialog.tsx) | Modified | `+69/-51` | Larger panel, shared header/footer and payment-summary layout. |
+| [`src/components/ride-deletion-dialog.tsx`](../src/components/ride-deletion-dialog.tsx) | Modified | `+63/-23` | Larger deletion panel, shared header/footer and OTP presentation. |
+| [`src/components/shared-classes-2.tsx`](../src/components/shared-classes-2.tsx) | Modified | `+2/-0` | Additional promotion-grid spacing constant. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+4/-4` | Ride section headings, spacing and estimate surface. |
+| [`src/pages/services/marketing-showcases-page.tsx`](../src/pages/services/marketing-showcases-page.tsx) | Modified | `+13/-9` | Editor/preview spacing, dividers, footer and disabled opacity. |
+| [`src/pages/services/referrals-page.tsx`](../src/pages/services/referrals-page.tsx) | Modified | `+32/-6` | Shared referral heading and compact detail list. |
+
+Compatibility and Deployment Notes
+==================================
+
+- No new backend endpoint, database migration, package dependency or environment
+  setting is required by this incremental admin diff. Existing Analytics Hub
+  deployment requirements from [1.0.1.1.txt](1.0.1.1.txt) remain inherited.
+- `AdminSidePanel`, `PageHeader`, form controls and shared theme classes remain
+  the presentation foundation. Shared label changes also affect other screens;
+  this notes task does not establish their visual or responsive correctness.
+- **Known source-level accessibility gap:** the cash correction, ride deletion,
+  image crop and referral panels retain `labelledBy` references to title IDs
+  removed from active markup during the `PageHeader` replacements. The shared
+  `PageHeader` does not emit those IDs. Dialog accessible-name wiring needs
+  correction and verification before claiming accessibility parity.
+- **Known pending-state gap:** the ride deletion header close button lacks the
+  existing busy-state disablement. Its direct handler can dismiss the panel
+  while an OTP/delete request is pending. This was observed in source, not
+  exercised in a browser, and was not changed by the notes task.
+- The requested companion API note records no API implementation delta.
+  Release identities alone do not imply reward reallocation is available.
+- Runtime version metadata, commits, tags, publication and deployment are
+  unchanged by this task.
+
+Validation Performed
+====================
+
+- **Source inspection:** read all ten baseline-relative diffs, version metadata,
+  prior notes and relevant shared header/panel implementation. Confirmed the
+  initial clean worktree and reconciled the file matrix to `+260/-118`.
+- **Documentation checks:** verified relative links, scope/counts, Markdown
+  heading/table/fence structure and whitespace for this note.
+- **Not run:** application tests, TypeScript, browser regressions, screenshots,
+  accessibility automation, dependency installation or production build. No
+  fresh application-validation result is available for this candidate in this
+  notes task. Prior-release checks do not prove these presentation changes.
+- **Lint not run:** repository instructions prohibit agent-run ESLint.
+- **Presentation limitation:** structural Markdown checks only; no rendered
+  document preview was produced.
+- Only this release-note file changed in the admin repository during this task.
+
+
+Same-Version Implementation Addendum — October 21, 2026
+======================================================
+
+## [1.0.1.2] Approved special-reward reallocation
+
+This addendum records implementation after explicit approval of the reallocation
+plan. It supersedes the earlier statement that reallocation is absent; that
+original section remains the pre-approval documentation snapshot. No new release
+identity, application version bump, commit, tag or deployment is introduced.
+
+## Diff Baseline
+
+The full comparison commit remains `b542bf7d69a5f8b64a8e287503ccb4e882af51db`.
+The branch, `HEAD` and version-metadata mapping recorded above are unchanged.
+Cumulative implementation scope now contains `15` paths, raw text
+`+557/-150`, including new untracked text files and excluding release notes.
+There are no binary changes. The earlier baseline commands remain applicable.
+
+The ten previously committed presentation paths (`+260/-118`) remain untouched
+by this implementation. Reallocation adds five source/test paths (`+297/-32`)
+to that existing release scope. The earlier table remains valid for the ten
+inherited paths; the table below adds the feature's paths.
+
+## Detailed Technical Changes
+
+- Reward Details adds **Reallocate unused rewards** for super administrators on
+  published, unexpired campaigns. The same `CampaignForm` implementation opens
+  with raffle, selected-rider and uploaded-list tabs; signup is omitted.
+- Name, fixed prize, start/end dates and funding are read-only. The API supplies
+  the untouched-credit cap. Source loading, zero eligible awards, failure/retry
+  and over-cap selections prevent review. Existing recipient, import and segment
+  components provide the selection flow, including previous recipients.
+- The form retains the displayed campaign's terms snapshot. Review POSTs send
+  its expected hash and selected method, count and recipients/import evidence;
+  they do not send a client-controlled reclaim balance or replacement dates.
+- `WalletAllocationPanel` displays all original awards to reclaim, the proposed
+  allocation and the amount returning to unallocated campaign budget. Existing
+  OTP and second-admin approval controls remain authoritative; opening or
+  closing either panel does not reclaim credit.
+- Reward Details exposes saved additional allocation reviews, including rounds
+  on signup campaigns, and labels credited counts as lifetime history.
+- The named reference remains `CampaignForm` in `special-rewards.tsx`.
+  `AdminSidePanel`, `ClickableSelectorTab`, form/date fields,
+  `WalletRecipientSelector`, `RiderImportPreview`, `WalletAudienceRanges`,
+  `ActionSnackbar` and standard tables are reused without primitive changes.
+  Intentional differences are the reallocation title/help text, three methods,
+  read-only campaign terms/funding, no generic creation-draft action and the
+  source-review section. The visual shell is preserved.
+
+## Code Files Touched
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+12/-0` | Central typed source-review and reallocation API calls. |
+| [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx) | Modified | `+91/-32` | Reuse creation form for reallocation and expose allocation-round review links. |
+| [`src/components/wallet-allocation-panel.tsx`](../src/components/wallet-allocation-panel.tsx) | Modified | `+23/-0` | Display source awards and reclaim/reissue totals before existing authorization controls. |
+| [`src/types.ts`](../src/types.ts) | Modified | `+21/-0` | Add reallocation request, source-review and allocation metadata types. |
+| [`scripts/check-reward-reallocation.mjs`](../scripts/check-reward-reallocation.mjs) | New | `+150/-0` | Isolated desktop/mobile browser regression for the complete reallocation review flow. |
+
+## Compatibility and Deployment Notes
+
+- Requires the companion API implementation and SQL migration `220`; deploy
+  matching API and allocation/claim workers before this admin flow. Current
+  runtime version constants remain unchanged.
+- Reallocation preserves the original fixed prize and dates. Paused campaigns
+  must resume and expired campaigns must have their end extended first; stopped
+  campaigns remain final. No live funds or messages were changed during testing.
+- Earlier source-level accessibility and deletion-close observations for the
+  unrelated presentation changes remain unresolved; this feature does not edit
+  those files or claim their validation.
+
+## Validation Performed
+
+- **Passed:** `node scripts/check-reward-reallocation.mjs` on desktop `1280px`
+  and mobile `390px`: all three selection methods, source totals/review, original
+  prize, previous recipient, over-budget prevention, cancellation, empty/failure
+  states, permission/lifecycle visibility and matching creation-panel shell.
+  Screenshot inspection covered the form and review. APIs were intercepted and
+  external network requests blocked; no real issuance/notification was performed.
+- **Passed:** `node scripts/check-reward-lifecycle.mjs --snackbar-only` for
+  desktop/mobile creation, draft, validation and shared feedback regressions.
+- **Passed:** changed-file TypeScript diagnostics using the existing compiler
+  configuration and program dependencies for the four changed source files.
+  This was scoped validation, not a full repository type-check/build.
+- **Existing fixture mismatch:** the full `check-reward-lifecycle.mjs` invocation
+  stops at line `190`, expecting `btn-green` on Edit reward. Both baseline and
+  current source use `btn-secondary`. That assertion and source styling were
+  preserved; the full lifecycle fixture is not reported as passing.
+- **Passed:** scoped whitespace and note inventory/link/structure checks.
+  No lint, dependency restore, full build or live API operation was run.
+
+
+Same-Version Verification Addendum — October 21, 2026
+====================================================
+
+## [1.0.1.2] Final candidate documentation update
+
+The approved implementation addendum above describes the current reallocation
+flow. The original statement that reallocation is absent remains a historical
+pre-approval snapshot. This update adds no application changes or release identity.
+
+## Diff Baseline and Code Files Touched
+
+Rechecked branch `main`, `HEAD` `f35ca2f58bff1ba60e8a30149a2a20bd99788e37`
+and the peeled `1.0.1.1` baseline
+`b542bf7d69a5f8b64a8e287503ccb4e882af51db`. Both file matrices above remain
+accurate; the cumulative release scope is unchanged.
+
+| Source scope | Paths | Raw baseline-relative text lines |
+| --- | ---: | ---: |
+| Previously committed presentation changes | `10` | `+260/-118` |
+| Tracked reallocation working-tree changes | `4` | `+147/-32` |
+| Tracked cumulative subtotal | `14` | `+407/-150` |
+| Untracked reallocation browser regression | `1` | `+150/-0` |
+| Effective implementation total | `15` | `+557/-150` |
+
+The tracked subtotal includes the first two rows; it is not additional scope.
+Counts exclude `.commits/`, include no binary files and are not whitespace-normalized.
+The reallocation implementation remains uncommitted. This documentation update
+changes only this note in the admin repository.
+
+## Detailed Technical Changes and Compatibility
+
+- The final form captures the displayed campaign when reallocation opens and
+  submits that campaign's `termsHash`. Refreshing source availability does not
+  silently authorize changed campaign terms. Prize, dates and campaign identity
+  stay read-only; the three destination methods reuse the existing creation form.
+- Companion API `1.00.068-beta`, migration `220` and matching workers remain
+  required before enabling the flow. Runtime `ADMIN_APP_VERSION` remains
+  `1.0.0.47`; npm metadata remains `1.0.0`.
+- The unrelated accessibility and deletion pending-state observations in the
+  original section remain unresolved. No wider UI validation is claimed.
+
+## Validation Performed
+
+- **Final implementation browser evidence:** the last
+  `node scripts/check-reward-reallocation.mjs` execution passed after the
+  displayed-campaign snapshot correction. It covered all three methods, previous
+  recipients, source review, credit caps, cancellation, safe failures,
+  permissions and the desktop/mobile creation-panel shell.
+- **Earlier implementation evidence retained:** scoped TypeScript diagnostics
+  and `check-reward-lifecycle.mjs --snackbar-only` passed. The full lifecycle
+  fixture still has the documented pre-existing `btn-green` versus
+  `btn-secondary` assertion mismatch; it is not reported as passing.
+- **Documentation checks:** reconciled both file matrices, tracked/untracked
+  totals, relative links, table/fence structure and scoped whitespace. Verified
+  that all existing implementation files were preserved.
+- **Not rerun for this update:** browser scenarios, TypeScript, application
+  tests or builds. No lint, dependency installation, live API call, commit, tag,
+  push or deployment was performed.
+- **Presentation limitation:** structural Markdown checks only; no rendered
+  document preview was produced.

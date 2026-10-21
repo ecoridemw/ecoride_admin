@@ -39,6 +39,8 @@ import {
   activateSpecialReward,
   approveSpecialReward,
   createSpecialReward,
+  getRewardReallocationSources,
+  reallocateSpecialReward,
   updateSpecialReward,
   addSpecialRewardRiders,
   drawSpecialReward,
@@ -131,11 +133,13 @@ interface RewardFormDraft {
   importSelection?: RiderImportSelection;
 }
 function CampaignForm({
+  reallocationCampaign,
   initialDraft,
   onClose,
   onCreated,
   onNotice,
 }: {
+  reallocationCampaign?: SpecialRewardCampaign;
   initialDraft?: CreationDraft<RewardFormDraft>;
   onClose: () => void;
   onCreated: (id: string) => void;
@@ -148,16 +152,16 @@ function CampaignForm({
   );
   const initial = initialDraft?.payload;
 
-  const [name, setName] = useState(initial?.name ?? '');
+  const [name, setName] = useState(reallocationCampaign?.name ?? initial?.name ?? '');
   const [dateError, setDateError] = useState('');
   const [kind, setKind] = useState<
     'signup' | 'raffle' | 'upload' | 'targeted'
-  >(initial?.kind ?? 'signup');
+  >(reallocationCampaign ? 'raffle' : initial?.kind ?? 'signup');
   const [selectedRiders, setSelectedRiders] = useState<
     WalletAudienceMember[]
   >(initial?.selectedRiders ?? []);
   const [prize, setPrize] = useState(
-    initial?.prize ?? '5000',
+    initial?.prize ?? String(reallocationCampaign?.prize ?? 5000),
   );
   const [budget, setBudget] = useState(
     initial?.budget ?? '',
@@ -168,9 +172,9 @@ function CampaignForm({
   const [start, setStart] = useState(
     () =>
       initial?.start ??
-      formatLocalDateTimeForInput(new Date()),
+      formatLocalDateTimeForInput(reallocationCampaign ? new Date(reallocationCampaign.startsAt) : new Date()),
   );
-  const [end, setEnd] = useState(initial?.end ?? '');
+  const [end, setEnd] = useState(initial?.end ?? (reallocationCampaign ? formatLocalDateTimeForInput(new Date(reallocationCampaign.endsAt)) : ''));
   const [ranges, setRanges] =
     useState<WalletAudienceRangesValue>(
       initial?.ranges ?? {},
@@ -187,8 +191,19 @@ function CampaignForm({
       : kind === 'upload'
         ? (importSelection?.recipientCount ?? 0)
         : Number(awards);
+  const sourceReview = useQuery({
+    queryKey: ['adminSpecialRewards', reallocationCampaign?.id, 'reallocation'],
+    queryFn: ({ signal }) => {
+      if (!reallocationCampaign) throw new Error('No reward selected');
+      return getRewardReallocationSources(reallocationCampaign.id, signal);
+    },
+    enabled: !!reallocationCampaign,
+    retry: false,
+  });
+  const effectiveBudget = reallocationCampaign ? String(sourceReview.data?.reclaimedAmount ?? 0) : budget;
+  const sourceUnavailable = !!reallocationCampaign && (!sourceReview.data?.sources.length || sourceReview.isError || sourceReview.isFetching);
   const prizeCents = Math.round(Number(prize) * 100);
-  const budgetCents = Math.round(Number(budget) * 100);
+  const budgetCents = Math.round(Number(effectiveBudget) * 100);
   const requiredBudget = (prizeCents * awardCount) / 100;
   const hasAwardTotal =
     Number.isFinite(requiredBudget) &&
@@ -197,10 +212,25 @@ function CampaignForm({
     awardCount > 0;
   const budgetTooLow =
     hasAwardTotal &&
-    budget.trim() !== '' &&
+    effectiveBudget.trim() !== '' &&
     budgetCents < prizeCents * awardCount;
   const create = useMutation({
-    mutationFn: createSpecialReward,
+    mutationFn: async (request: SpecialRewardRequest) => {
+      if (!reallocationCampaign) return createSpecialReward(request);
+      if (request.rewardType === 'signup' || !sourceReview.data) throw new Error('Reallocation review is unavailable');
+      return reallocateSpecialReward(reallocationCampaign.id, {
+        requestId: request.requestId,
+        expectedTermsHash: reallocationCampaign.termsHash,
+        rewardType: request.rewardType,
+        prize: request.prize,
+        maxAwards: request.maxAwards,
+        audience: request.audience,
+        userIds: request.userIds,
+        importReviewId: request.importReviewId,
+        importSnapshotHash: request.importSnapshotHash,
+        importRowIds: request.importRowIds,
+      });
+    },
     onMutate: () => onNotice(null),
     onError: (error) =>
       onNotice({
@@ -212,9 +242,9 @@ function CampaignForm({
       onCreated(value.id);
       onNotice({
         tone: 'info',
-        title: 'Campaign ready for review',
+        title: reallocationCampaign ? 'Reallocation ready for review' : 'Campaign ready for review',
         description:
-          'Campaign details saved. No credit has been issued; complete verification and any required approval to publish.',
+          reallocationCampaign ? 'No credit has moved. Review the untouched awards and new recipients, then complete verification and any required approval.' : 'Campaign details saved. No credit has been issued; complete verification and any required approval to publish.',
       });
     },
   });
@@ -285,10 +315,11 @@ function CampaignForm({
         edited();
       }}
       helperText="Your local time; saved with a UTC offset."
-      dateInputProps={{ required: true }}
+      dateInputProps={{ required: true, readOnly: !!reallocationCampaign }}
       timeInputProps={{
         required: true,
         'aria-label': `${label} time`,
+        readOnly: !!reallocationCampaign,
       }}
     />
   );
@@ -306,7 +337,7 @@ function CampaignForm({
           id="special-reward-create-title"
           className="text-base font-semibold"
         >
-          Create Special Reward
+          {reallocationCampaign ? 'Reallocate unused rewards' : 'Create Special Reward'}
         </h2>
         <button
           type="button"
@@ -356,10 +387,11 @@ function CampaignForm({
             rejectReview('Select at least one rider.');
             return;
           }
+          if (sourceUnavailable) return;
           if (budgetTooLow) {
             onNotice({
               tone: 'error',
-              title: 'Campaign budget is too low',
+              title: reallocationCampaign ? 'Insufficient untouched credit' : 'Campaign budget is too low',
               description: `The budget must cover all ${awardCount.toLocaleString()} awards: ${formatMoney(requiredBudget)}.`,
             });
             return;
@@ -395,7 +427,7 @@ function CampaignForm({
             );
             return;
           }
-          if (from.getTime() < Date.now() - 5 * 60 * 1000) {
+          if (!reallocationCampaign && from.getTime() < Date.now() - 5 * 60 * 1000) {
             rejectReview(
               'The start time is more than five minutes in the past. Set “Starts at” to the current time or a future time, then review again.',
             );
@@ -409,7 +441,7 @@ function CampaignForm({
             name,
             rewardType: kind,
             prize: Number(prize),
-            budget: Number(budget),
+            budget: Number(effectiveBudget),
             maxAwards: awardCount,
             startsAt: from.toISOString(),
             endsAt: to.toISOString(),
@@ -443,10 +475,7 @@ function CampaignForm({
         >
           <ClickableSelectorTab
             items={[
-              {
-                value: 'signup',
-                label: 'New-signup reward',
-              },
+              ...(!reallocationCampaign ? [{ value: 'signup', label: 'New-signup reward' }] : []),
               { value: 'raffle', label: 'Random raffle' },
               {
                 value: 'targeted',
@@ -472,9 +501,19 @@ function CampaignForm({
             }}
             ariaLabel="Special reward type"
           />
+          {reallocationCampaign && (
+            <div className="space-y-2 text-xs text-muted-foreground">
+              <p>Reallocate within {reallocationCampaign.name}. Only wholly untouched, credited awards can be reclaimed. Partially used awards, refunded spend, ride reservations and unclaimed awards are excluded. Previous recipients can receive a new award.</p>
+              <p>All awards listed in the review will be reclaimed after verification and approval. Any amount not assigned to new recipients returns to this campaign’s unallocated budget. The fixed prize and campaign dates stay unchanged.</p>
+              {sourceReview.isFetching ? <p role="status">Checking untouched awards…</p> : sourceReview.isError ? (
+                <><p role="alert">{rewardError(sourceReview.error)}</p><button type="button" className="btn-secondary" onClick={() => void sourceReview.refetch()}>Retry</button></>
+              ) : <p role="status">{sourceReview.data?.sources.length ?? 0} untouched awards · {formatMoney(sourceReview.data?.reclaimedAmount ?? 0)} available to reallocate.</p>}
+            </div>
+          )}
           <TextInputField
             id="special-reward-name"
             label="Campaign name"
+            readOnly={!!reallocationCampaign}
             value={name}
             required
             minLength={3}
@@ -488,6 +527,7 @@ function CampaignForm({
             <TextInputField
               id="special-reward-prize"
               label="Fixed prize per rider (MWK)"
+              readOnly={!!reallocationCampaign}
               type="number"
               min="500"
               step="0.01"
@@ -546,12 +586,13 @@ function CampaignForm({
             />
             <TextInputField
               id="special-reward-budget"
-              label="Total campaign budget (MWK)"
+              label={reallocationCampaign ? 'Untouched credit available (MWK)' : 'Total campaign budget (MWK)'}
+              readOnly={!!reallocationCampaign}
               type="number"
               min="500"
               step="0.01"
               required
-              value={budget}
+              value={effectiveBudget}
               onChange={(value) => {
                 setBudget(value);
                 edited();
@@ -572,9 +613,7 @@ function CampaignForm({
               role="alert"
               className="text-xs text-destructive"
             >
-              Increase the budget to at least{' '}
-              {formatMoney(requiredBudget)} or reduce the
-              award count. Your current budget covers{' '}
+              {reallocationCampaign ? 'Reduce the award count. Untouched credit covers ' : `Increase the budget to at least ${formatMoney(requiredBudget)} or reduce the award count. Your current budget covers `}
               {Math.max(
                 0,
                 Math.floor(budgetCents / prizeCents),
@@ -658,27 +697,25 @@ function CampaignForm({
             complete verified setup before credit is issued.
           </p>
           <div className="flex flex-wrap gap-2">
-            <button
+            {!reallocationCampaign && <button
               type="button"
               className="btn-secondary"
               onClick={() => save.mutate()}
             >
               {save.isPending ? 'Saving…' : 'Save draft'}
-            </button>
+            </button>}
             <button
               type="submit"
               className="btn-primary"
-              disabled={budgetTooLow}
+              disabled={budgetTooLow || sourceUnavailable}
             >
               {create.isPending
                 ? 'Saving review…'
-                : 'Review campaign for publication'}
+                : reallocationCampaign ? 'Review reallocation' : 'Review campaign for publication'}
             </button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Saving does not issue credit. Signup activation
-            or raffle issuance requires admin OTP
-            verification and any required approval.
+            {reallocationCampaign ? 'Reviewing does not move credit. Reallocation requires admin OTP verification and any required approval; changed awards require a new review.' : 'Saving does not issue credit. Signup activation or raffle issuance requires admin OTP verification and any required approval.'}
           </p>
         </fieldset>
       </form>
@@ -1272,18 +1309,21 @@ function CampaignEditor({
 function CampaignReview({
   campaign,
   initiallyEditing = false,
+  onNotice,
   onClose,
   onChanged,
   onDraw,
 }: {
   campaign: SpecialRewardCampaign;
   initiallyEditing?: boolean;
+  onNotice: (message: ActionSnackbarMessage | null) => void;
   onClose: () => void;
   onChanged: () => void;
   onDraw: (id: string) => void;
 }) {
   const [reviewingRecipients, setReviewingRecipients] =
     useState(false);
+  const [reallocating, setReallocating] = useState<SpecialRewardCampaign>();
   const { user } = useAuth();
   const canManage = hasAdminTier(user, 'super_admin');
   const cache = useQueryClient();
@@ -1385,6 +1425,11 @@ function CampaignReview({
     draw.error;
   const expired =
     new Date(campaign.endsAt).getTime() <= Date.now();
+  if (reallocating)
+    return <CampaignForm reallocationCampaign={reallocating} onNotice={onNotice}
+      onClose={() => setReallocating(undefined)} onCreated={(id) => {
+        setReallocating(undefined); onChanged(); onDraw(id);
+      }} />;
   if (editing)
     return (
       <CampaignEditor
@@ -1527,7 +1572,7 @@ function CampaignReview({
                 `${campaign.reservedAwards} / ${campaign.maxAwards}`,
               ],
               [
-                'Awards Credited',
+                'Awards Credited (Lifetime)',
                 String(campaign.creditedCount),
               ],
               [
@@ -1576,6 +1621,15 @@ function CampaignReview({
             the reward’s pause or stop state. Pausing
             preserves credit without extending the dates.
           </p>
+          {!!campaign.additionalAllocationIds?.length && (
+            <div className="flex flex-wrap gap-2">
+              {campaign.additionalAllocationIds.map((id, index) => (
+                <button type="button" className="btn-secondary" key={id} onClick={() => onDraw(id)}>
+                  Review allocation {index + 1}
+                </button>
+              ))}
+            </div>
+          )}
           {campaign.requiresApproval && (
             <p className="text-xs text-muted-foreground">
               A different super administrator must approve
@@ -1771,6 +1825,10 @@ function CampaignReview({
                       Edit reward
                     </button>
                   )}
+                {canManage && !expired && ['active', 'draw_review'].includes(campaign.status) && (
+                  <button type="button" className="btn-secondary" disabled={busy}
+                    onClick={() => setReallocating(campaign)}>Reallocate unused rewards</button>
+                )}
                 {campaign.status === 'paused' ? (
                   campaign.canResume && (
                     <button
@@ -2375,6 +2433,7 @@ export function SpecialRewards() {
           key={selected.id}
           campaign={selected}
           initiallyEditing={editingId === selected.id}
+          onNotice={notify}
           onClose={() => setSelectedId(undefined)}
           onChanged={refresh}
           onDraw={setDrawId}

@@ -8,6 +8,8 @@ import type {
 import { parseRiderAcquisitionMetrics } from './utils/rider-acquisition';
 import type {
   SpecialRewardRequest,
+  ReallocateSpecialRewardRequest,
+  RewardReallocationReview,
   UpdateSpecialRewardRequest,
   AddSpecialRewardRidersRequest,
   SpecialRewardCampaign,
@@ -6714,6 +6716,16 @@ export async function createSpecialReward(
       request,
     )
   ).data;
+}
+export async function getRewardReallocationSources(id: string, signal?: AbortSignal) {
+  return (await api.get<RewardReallocationReview>(
+    `/admin/promotions/special/${encodeURIComponent(id)}/reallocation`, { signal },
+  )).data;
+}
+export async function reallocateSpecialReward(id: string, request: ReallocateSpecialRewardRequest) {
+  return (await api.post<WalletAllocation>(
+    `/admin/promotions/special/${encodeURIComponent(id)}/reallocation`, request,
+  )).data;
 }
 export async function updateSpecialReward(
   id: string,
