@@ -1,0 +1,145 @@
+Ecoride Admin v1.0.1.6 Release Notes
+========================================
+
+Release Date: October 21, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.1.6] - 2026-10-21
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.1.5.txt](1.0.1.5.txt), checked alongside
+[1.0.1.4.txt](1.0.1.4.txt). Previous documented version:
+[1.0.1.5.txt](1.0.1.5.txt). Branch: `main`. Baseline and task-entry `HEAD`:
+`afac416389ff45303568aa16abfc3233eb15c176`, also the `1.0.1.5` tag.
+Version mapping: `1.0.1.5` to `1.0.1.6`. The tag identifies the comparison
+point; it does not establish publication.
+
+Scope is the current uncommitted reward-recipient work against that commit.
+Earlier approval/revocation, page separation, snackbars and login changes are
+already in the baseline and are not counted again. No intervening committed
+source delta is included. Raw Git numstat, without whitespace normalization:
+**2 modified runtime text files, `+31/-11`**. There are no untracked source
+additions, test/configuration changes or binary changes. Release notes are
+excluded from these totals. The existing pill-wrap fix is included alongside
+the later defaults, search and toolbar adjustments. Concurrent user-authored
+header styling edits are also preserved and included in this snapshot.
+
+Scope commands, distinct from application validation:
+
+```bash
+git diff afac416389ff45303568aa16abfc3233eb15c176 -- . ':(exclude).commits/**'
+git diff afac416389ff45303568aa16abfc3233eb15c176 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Credited original and reallocated awards by default
+
+- `RewardRecipientsPanel` initializes credit status to `credited` and allocation
+  history to `current`, labelled `Original & reallocated`. This view includes
+  credited original/replacement awards and excludes deallocated/revoked history
+  through the server filter, preserving correct counts and pagination.
+- The history dropdown adds `Original`. Existing all-history, reallocated,
+  deallocated and revoked selections remain available; administrators can
+  change either filter to inspect other credit states and prior award history.
+- A credited entry with neither reallocation nor deallocation evidence and
+  without revoked approval state gains an `Original` `StatusPill`. Existing
+  Reallocated, Deallocated and Revoked pills retain their meaning. Pending
+  reviews do not receive an Original badge merely because they lack committed
+  replacement evidence.
+
+## Name and wallet-handle search
+
+- `getSpecialRewardRecipients(...)` adds optional `search` to its existing
+  filter object and forwards it through the established Axios GET request.
+  The same cancellation signal and recipient page response are retained.
+- Search state participates in the React Query key with campaign, page and
+  status/history filters. The request sends trimmed search text, or omits it
+  when blank. Typing or clearing search resets the page to `1`; filtering takes
+  place on the server across the complete campaign, not just loaded rows.
+- The input uses the shared `InputControl`, its existing clear treatment and
+  `EcorideSearchIcon`. Placeholder: `Search wallet handle or rider name`;
+  accessible label: `Search reward recipients`. It follows the rides activity
+  search pattern and retains existing snackbar handling for query failures.
+
+## Toolbar and pill layout
+
+- The two existing `SelectorMenu` filters and search now share the same grid.
+  At `lg`, the filters each occupy one of four columns and search spans two,
+  producing one row with a wider search field. At `sm`, search spans the row
+  below two filters; smaller screens stack the controls in one column.
+- The credit/history pill group adds `flex-wrap`, matching allocation review's
+  existing pill layout. Whole pills move to another line when space is tight
+  instead of extending into Push. `whitespace-nowrap` preserves pill text, and
+  the shared table's existing middle alignment keeps row fields centred.
+- References reused:
+  [`rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) search
+  composition and [`wallet-allocation-panel.tsx`](../src/components/wallet-allocation-panel.tsx)
+  wrapping pattern, alongside existing `InputControl`, `SelectorMenu`,
+  `StatusPill`, `StandardTable` and theme roles. Visual changes are limited to
+  the requested toolbar, Original badge and wrapping behavior. Shared table,
+  field, menu and pill implementations are unchanged.
+- A subsequent user edit changes the recipient heading from `SUBTITLE_STYLE_3`
+  to `SUBTITLE_STYLE_2`, adds its import, gives the header `py-4` with a bottom
+  border, and tightens the campaign subtitle spacing to `mt-0.5`. These are
+  included as user work, not attributed to the implementation covered by the
+  earlier browser checks.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+1/-1` | Forward optional recipient search with the existing filters and cancellation signal. |
+| [`src/components/reward-recipients-panel.tsx`](../src/components/reward-recipients-panel.tsx) | Modified | `+30/-10` | Set defaults, show Original pills, search recipients, align the toolbar, wrap pills and preserve the user-edited heading class. |
+
+Compatibility and Deployment Notes
+==================================
+
+Deploy with API `1.00.073-beta`, preferably API first. The new default `current`
+and optional `original` history values require that API; older APIs reject
+those values. Older APIs may ignore the search parameter when another supported
+history value is selected. Both releases are needed for accurate defaults,
+server search and counts.
+
+No dependencies, schema migrations, configuration keys or runtime/package
+versions were changed. `ADMIN_APP_VERSION` remains `1.0.0.47`; npm version
+remains `1.0.0`. Earlier `.commits` notes are retained. Creating these notes does
+not commit, tag, push, publish or deploy anything.
+
+Validation Performed
+====================
+
+These application results come from implementation earlier in this conversation;
+this notes-only step did not rerun application checks.
+
+- **Passed:** Scoped TypeScript diagnostics for the API helper and recipient
+  panel with the Vite type declarations: `0` diagnostics. Later toolbar-only
+  JSX/layout changes were compiled and exercised in the browser fixture.
+- **Passed:** Browser fixtures confirmed initial `credited/current` request
+  parameters, Original/Reallocated badges, exclusion of other history by
+  default, handle/first-name/full-name searches, and access to all-history and
+  all-credit selections. Requests were mocked; these fixtures do not establish
+  live backend/database behavior.
+- **Passed:** Toolbar controls occupy the same desktop row and search is wider.
+  A `390px` viewport check found no page-level horizontal overflow. Browser
+  checks reported no page errors, and screenshots were visually inspected.
+- **Passed:** A focused 20-row fixture checked pill wrapping without overlap
+  into Push, vertical centring and inline pills when sufficient space exists.
+  Scoped whitespace checks also passed during implementation.
+- **Later user edits:** The heading/import, header border/padding and subtitle
+  spacing changes postdate the reported checks. These source edits are
+  preserved; no validation of that concurrent change is claimed by this
+  notes-only task. The earlier TypeScript result predates the current edit.
+- **Notes validation:** Check source inventories/counts, relative links, table
+  structure, code fences, preserved source hashes and unchanged earlier notes.
+- **Not run:** Full app builds, lint, whole repository suites, live API/
+  PostgreSQL integration or deployments. No rendered Markdown visual preview
+  is claimed.
