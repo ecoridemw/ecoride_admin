@@ -261,3 +261,23 @@ Deploy API migration `212_AddInstantDisbursementCadence.sql` and the API before
 using the option. Live automatic payments require `Disbursements:Enabled = true`,
 `Disbursements:AutomatedEnabled = true`, and `Disbursements:DryRun = false`.
 This release does not change those live settings.
+## Payout method cooldown settings
+
+Under **System Configurations → Disbursements**:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `Disbursements:MethodChangeCooldownHours` | `24` hours | Security hold after payout-detail changes; `0` disables it. Selecting an existing method does not create this hold. |
+| `Disbursements:MethodSwitchCooldownMinutes` | `0` minutes | Wait before another default-method switch; `0` allows immediate switching. Range `0–10080`; `15` means 15 minutes, `60` means one hour. Does not hold payouts. |
+
+Active database values override deployment defaults. These defaults do not
+establish the currently deployed values. API migration
+`221_DisbursementMethodSwitchInterval.sql` is required before the updated API.
+
+Manual admin disbursement bypasses recognized method-change holds, while other
+finance/access restrictions, verified payout details, balance and caps still
+apply. The trigger panel reads existing driver details to show the specific
+reason and release time (or that administrator action is required). A `409`
+uses the API's explanation in the existing error container and `ActionSnackbar`.
+Individual provider failures returned in a successful batch response are also
+reported, without closing the panel as a success.
