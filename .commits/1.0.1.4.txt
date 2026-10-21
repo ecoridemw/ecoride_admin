@@ -1,0 +1,102 @@
+Ecoride Admin v1.0.1.4 Release Notes
+====================================
+
+Release Date: October 21, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.1.4] - 2026-10-21
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.1.3.txt](1.0.1.3.txt), checked alongside
+[1.0.1.2.txt](1.0.1.2.txt). Previous documented version:
+[1.0.1.3.txt](1.0.1.3.txt). Branch: `main`. Full comparison commit and
+task-entry `HEAD`: `008edbb8eca4a163064d1681c80758db8f6ee25f`.
+Version mapping: `1.0.1.3` → `1.0.1.4`. No intervening committed source
+delta is included. The task-entry working tree was clean. Counts exclude
+release notes and use raw Git numstat without whitespace normalization.
+
+- Tracked/effective scope: `3` text paths, `+58/-4`.
+- Untracked source additions: `0`; no binary files.
+
+| Category | Paths | Text lines |
+| --- | ---: | ---: |
+| Runtime and API types | `3` | `+58/-4` |
+
+Auditable scope commands (not application validation):
+
+```bash
+git diff 008edbb8eca4a163064d1681c80758db8f6ee25f -- . ':(exclude).commits/**'
+git diff 008edbb8eca4a163064d1681c80758db8f6ee25f --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Reward eligibility fields
+
+- The existing Special Reward campaign/reallocation form adds inclusive
+  minimum and maximum organic rider estimate counts and rider app versions
+  beside the existing balance, rating, spend and trip ranges. Empty bounds
+  remain unbounded. Numeric version input uses the existing `TextInputField`
+  style and dotted-version validation. Draft save/restore retains the fields.
+- The form sends `minEstimates`, `maxEstimates`, `minAppVersion` and
+  `maxAppVersion` through the existing `WalletAudienceFilter` request. Upload
+  and targeted rewards still use their reviewed recipient lists rather than
+  a cohort filter. The help text explains numeric version order and exclusion
+  of riders without a recorded app version.
+- The Reward Details panel's existing `Requires Approval` value and explanatory
+  text now reflect the API's new default-false reward approval policy for newly
+  reviewed campaigns. Previously authorized campaigns retain their saved
+  approval requirement. No panel shell or action placement was changed.
+
+## Configuration discovery
+
+- The System Config catalogue includes an admin-side compatibility entry for
+  `SpecialRewards:RequireSecondApproval` (`false` default),
+  `Disbursements:MethodChangeCooldownHours` (`24` default), and
+  `Disbursements:MethodSwitchCooldownMinutes` (`0` default) when an older API
+  catalogue omits them. An API-provided entry takes precedence.
+- The Add Configuration menu deliberately excludes a key already persisted in
+  System Config; that key appears in the main list for editing. This fallback
+  keeps missing keys selectable during mixed-version rollout, independent of
+  `.env`. The API's active database value remains authoritative. The reward
+  approval key requires a super administrator, and payout-detail hold input
+  rejects negative or fractional hours before confirmation.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx) | Modified | `+38/-3` | Add estimate/version segment inputs and preserve draft/filter mapping. |
+| [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) | Modified | `+16/-1` | Keep controls discoverable and validate/admin-gate config writes. |
+| [`src/types.ts`](../src/types.ts) | Modified | `+4/-0` | Type the new audience bounds. |
+
+Compatibility and Deployment Notes
+==================================
+
+Deploy with companion API `1.00.070-beta` and SQL migration `222` for the
+reward approval setting, segment filtering and missing config rows. An older
+API can show fallback catalogue entries, but cannot apply the new eligibility
+bounds or reward approval policy. `ADMIN_APP_VERSION` remains `1.0.0.47`; npm
+metadata remains `1.0.0`. The UI reference is
+[`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx)
+Reward Details and its existing form; shared `AdminSidePanel`,
+`WalletAudienceRanges`, `TextInputField`, `SelectorMenu` and theme classes were
+reused. No deliberate visual deviation from the panel shell. No live config,
+deployment, commit or tag was executed.
+
+Validation Performed
+====================
+
+- **Passed:** `./node_modules/.bin/tsc --noEmit --pretty false`.
+- **Passed:** Scoped `git diff --check`.
+- **Not run:** Full Vite build, repository lint, browser visual QA, live API or
+  production configuration checks. The Reward Details visual shell was compared
+  at code level with its existing implementation.

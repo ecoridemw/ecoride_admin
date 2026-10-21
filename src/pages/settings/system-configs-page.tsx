@@ -14,6 +14,7 @@ import {
 } from '@tanstack/react-query';
 import {
   ConfigChangelogEntry,
+  ConfigCatalogueEntry,
   ConfirmSystemChangesRequest,
   CreateUpdatePricingRuleDto,
   CreateUpdateSystemConfigurationDto,
@@ -96,6 +97,7 @@ function requiresSuperAdminConfig(
 ): boolean {
   return (
     category === 'Disbursements' ||
+    key.startsWith('SpecialRewards:') ||
     key.startsWith('DriverAutoRating:') ||
     key === 'Safety:DistressPhoneNumber'
   );
@@ -218,6 +220,9 @@ function validateConfigValue(
     ) {
       return 'Driver online duration must be a whole number of hours from 1 to 168.';
     }
+  }
+  if (configKey === 'Disbursements:MethodChangeCooldownHours') {
+    return /^\d+$/.test(value.trim()) ? null : 'Enter a non-negative whole number of hours.';
   }
 
   if (
@@ -604,12 +609,22 @@ export default function SystemConfigsPage() {
   });
 
   const {
-    data: configCatalogue = [],
+    data: remoteConfigCatalogue = [],
     isLoading: configCatalogueLoading,
   } = useQuery({
     queryKey: adminQueryKeys.configs.catalogue,
     queryFn: getConfigCatalogue,
   });
+  // Keep these safety controls discoverable while an older API catalogue is
+  // still deployed. Persisted DB rows remain the authoritative values.
+  const configCatalogue = useMemo(() => {
+    const entries: ConfigCatalogueEntry[] = [
+      { key: 'Disbursements:MethodChangeCooldownHours', label: 'Payout Detail Security Hold (Hours)', description: 'Security hold after payout-detail changes; 0 disables it. Existing-method switches do not create this hold.', dataType: 'int', defaultValue: '24', layer: 'db', category: 'Disbursements' },
+      { key: 'Disbursements:MethodSwitchCooldownMinutes', label: 'Payout Method Switch Interval (Minutes)', description: 'Wait between default-method switches, 0–10080 minutes; 0 disables the wait.', dataType: 'int', defaultValue: '0', layer: 'db', category: 'Disbursements' },
+      { key: 'SpecialRewards:RequireSecondApproval', label: 'Require second reward approval', description: 'Require a different super administrator after OTP for new multi-award rewards.', dataType: 'bool', defaultValue: 'false', layer: 'db', category: 'Promotions & Discounts' },
+    ];
+    return [...remoteConfigCatalogue, ...entries.filter((entry) => !remoteConfigCatalogue.some((remote) => remote.key === entry.key))];
+  }, [remoteConfigCatalogue]);
 
   const {
     data: paymentProviders = [],
