@@ -1,5 +1,5 @@
 param (
-    [int]$Sleep = 180,
+    [int]$Sleep = 69,
     [string]$Branch = "main",
     [string]$MsgType = "file",
     [string]$Msg = "",
@@ -8,7 +8,7 @@ param (
 
 function GitPushPublicSleepDeploySetPrivate {
     param (
-        [int]$Sleep = 180,
+        [int]$Sleep = 60,
         [string]$Branch = "main",
         [string]$MsgType = "file",
         [string]$Msg = "",
