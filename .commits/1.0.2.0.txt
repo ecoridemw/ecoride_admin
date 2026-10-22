@@ -1,0 +1,168 @@
+Ecoride Admin v1.0.2.0 Release Notes
+========================================
+
+Release Date: October 22, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.2.0] - 2026-10-22
+
+Diff Baseline
+=============
+
+Formatting reference and previous documented version:
+[1.0.1.9.txt](1.0.1.9.txt), checked against [1.0.1.8.txt](1.0.1.8.txt).
+Branch: `main`. Comparison commit and notes-task entry `HEAD`:
+`16da7e4811f5523d9474f0b7e64f357e42f26e30`.
+Requested version mapping: `1.0.1.9` to `1.0.2.0`.
+
+The preceding cadence UI and `1.0.1.9` note are now committed. Tag `1.0.1.9`
+resolves to `6b7010185f38f63a7f8eae6657ee615c828b4a9a`; intervening changes
+are confined to a script under `.commits/`. There is no source delta outside
+`.commits/` between that tag and the comparison commit. The matrix uses the
+explicit comparison commit; a tag or deployment commit subject does not
+establish this candidate's publication.
+
+Raw Git numstat, without whitespace normalization: **3 modified tracked
+runtime/type text files, `+76/-13`**. There are no untracked source files,
+binary changes, dependency/configuration changes or repository test additions.
+All three source changes were implemented earlier in this conversation and
+were present at notes-task entry. Existing user edits to `.commits/gppsdsp.ps1`
+are preserved and excluded along with all release-note material.
+
+Scope commands, distinct from application validation:
+
+```bash
+git diff 16da7e4811f5523d9474f0b7e64f357e42f26e30 -- . ':(exclude).commits/**'
+git diff 16da7e4811f5523d9474f0b7e64f357e42f26e30 --numstat -- . ':(exclude).commits/**'
+git diff 1.0.1.9 HEAD --stat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Separate lifetime and recurring rider controls
+
+- `Promotion`, `CreatePromotionRequest` and `UpdatePromotionRequest` gain
+  optional `maxUsesPerUserPerCadence`. Existing `maxUsesPerUser` retains its
+  administrative lifetime meaning. Update adds `clearMaxUsesPerUser` and
+  `clearMaxUsesPerUserPerCadence` flags.
+- `PromotionFormData` stores the new limit as a string, defaults it to blank,
+  includes it in draft-content detection and loads the stored value on edit.
+  The existing side panel, `InputControl`, `SelectorMenu` and mutations are
+  reused; no endpoint or client helper is added.
+- The existing control is labelled “Maximum uses per rider overall” with
+  lifetime/unlimited guidance. Recurring promotions additionally show “Uses
+  per rider each recurrence” with renewal guidance and the reminder that the
+  lifetime cap still applies. Both controls have associated label/input IDs.
+- `PromotionSummary` always displays the lifetime maximum or `Unlimited`;
+  recurring summaries also display the recurrence maximum or `Unlimited`.
+  The existing global redemption limit remains separate.
+
+## Request validation, clearing and cadence changes
+
+- `handleSubmit` parses nonblank limits with `Number(...)` and requires safe
+  positive integers no greater than `2147483647`, matching the API integer
+  range. Blank means unlimited. The recurrence input also uses `min="1"` and
+  `step="1"` for native form validation.
+- Create sends configured numeric limits and omits blank values. Update
+  sends explicit clear flags for blank limits so clearing an existing value
+  survives JSON omission rather than preserving the old stored value.
+- The recurrence control appears only for `daily`, `weekly` or `monthly`.
+  Selecting `none` clears its form state, omits the numeric cap and sends the
+  recurrence clear flag on update. Existing weekly/monthly day validation and
+  bounds submission remain in place.
+- Existing mutation query invalidation and selected-promotion replacement
+  remain responsible for refreshing the form/details after a successful save.
+  Backend validation, authorization and accounting remain authoritative.
+
+## Audit terms and allowance applicability
+
+- `CampaignAuditLog.promotionChanges(...)` labels lifetime maximum,
+  recurrence maximum, cadence and both day bounds. Clearing either cap
+  displays `Unlimited` in before/after details; unrelated null fields retain
+  `Not set`. Details remain accessible through the existing “Promotion
+  changes” help control beside the audit row.
+- The existing scoped audit endpoint and older-API unscoped-result guard are
+  retained. No role, permission, audit pagination or review action is changed.
+- Companion API `1.00.076-beta` reserves allowances during booking, consumes
+  once at settlement/completion and releases once on cancellation or committed
+  discount removal. Its quote/code/booking checks enforce the same effective
+  allowance, including cumulative and global limits.
+- Rider countdown compatibility is implemented entirely by that API: recurring
+  responses reuse shipped `maxUsesPerUser`, `userUsageCount` and `remainingUses`
+  fields for the current occurrence. This admin contract keeps lifetime and
+  recurrence caps separate; no rider application release is included.
+
+Code Files Touched
+==================
+
+| File                                                                                  | Status   | Baseline-relative lines | Responsibility                                                                   |
+| ------------------------------------------------------------------------------------- | -------- | ----------------------: | -------------------------------------------------------------------------------- |
+| [`src/components/campaign-audit-log.tsx`](../src/components/campaign-audit-log.tsx)   | Modified |                 `+6/-2` | Label both caps and cadence changes; display cleared caps as Unlimited.          |
+| [`src/pages/services/promotions-page.tsx`](../src/pages/services/promotions-page.tsx) | Modified |               `+65/-11` | Manage separate limits, validate and clear them, and display current terms.      |
+| [`src/types.ts`](../src/types.ts)                                                     | Modified |                 `+5/-0` | Extend promotion contracts with the recurrence maximum and explicit clear flags. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Pair with [API 1.00.076-beta](../../ecoride/.commits/1.00.076-beta.txt).
+  Apply backend migration `226` after `224`/`225`, then upgrade every API
+  instance before deploying this form or enabling recurrence caps. Older APIs
+  do not enforce the new reservation/cap rules and may ignore clear flags.
+- A null lifetime cap allows recurring allowances to continue until expiry,
+  stopping or the global cap. A null recurrence cap disables only that cap.
+  Configuring a limit does not erase historical lifetime usage; recurring
+  renewal is backend window accounting rather than an admin reset job.
+- Existing routes, permissions, date formatting, shared controls and query
+  behavior remain in use. No dependency, frontend database migration or new
+  configuration key is introduced. The rider, driver and website source trees
+  are not changed by this feature.
+- npm `package.json.version` and `ADMIN_APP_VERSION` remain `1.0.1`.
+  The README badge remains `1.0.1.8`, linking to `1.0.1.7`. The requested
+  four-component `1.0.2.0` is this note's release identity; no metadata bump,
+  commit, tag, production write or deployment is performed by note creation.
+
+Validation Performed
+====================
+
+Application evidence below comes from the preceding implementation in this
+conversation and was not rerun during this notes-only task.
+
+- **Passed:** `npm run build` (`tsc && vite build`) completed successfully.
+  Vite retained its warning about chunks larger than `500 kB`; the build is
+  passing, not warning-free. Captured log: `/tmp/ecoride-admin-cadence-build.log`.
+- **Passed with mocked API:** Local Puppeteer browser checks verified edit
+  values `10` lifetime / `2` recurrence, clearing both caps and omitting their
+  numeric fields, audit before/after details (`2 → Unlimited` and
+  `10 → Unlimited`), changing cadence to `none`, blocking recurrence limit
+  `0`, and creating a daily promotion with recurrence cap `2` and no lifetime
+  cap. The final fixture reported no uncaught page errors.
+- **Browser limits:** These checks intercepted all API mutations and disabled
+  realtime connections. They do not validate live authorization, audit
+  persistence, backend failure behavior or PostgreSQL accounting. Desktop
+  form screenshots were inspected. A `390px` no-document-overflow assertion
+  passed, but the resized screenshot retained a sidebar obscuring content;
+  full mobile visual readiness is not established by that assertion.
+- **Companion API evidence:** Full required non-container suite reported
+  `2,720` passed, `6` skipped and `0` failed; API build had zero warnings/errors.
+  PostgreSQL integration and legacy `DriverMatchingServiceTests` were excluded
+  locally because Docker/Testcontainers are unavailable. Full API formatting
+  verification remains blocked by existing repository diagnostics. See the
+  companion note for exact scope and the distinction between compiled and
+  executed database tests.
+- **Not run during notes generation:** `npm install`/`npm ci`, builds,
+  browser/E2E runs, application tests, live integration or deployment. Existing
+  dependencies were used for the earlier build; no lockfile change is required.
+  No repository `test` or standalone `typecheck` script is configured.
+- **Not run by instruction:** Admin lint and direct ESLint invocation are
+  prohibited by repository instructions.
+- **Passed during this notes task:** Source diff inspection, three-file
+  inventory/count checks, Markdown parsing/structure, relative links and
+  scoped note whitespace checks. Historical notes, application sources and
+  the existing dirty script were hash-checked for preservation.
+- **Presentation limit:** Markdown was parsed with the local Prettier parser;
+  a rendered visual preview of this note was not performed.

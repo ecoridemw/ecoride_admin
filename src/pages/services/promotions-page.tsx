@@ -95,6 +95,7 @@ interface PromotionFormData {
   maxDiscount: string;
   minRideFare: string;
   maxUsesPerUser: string;
+  maxUsesPerUserPerCadence: string;
   cadenceType: PromotionCadenceType;
   startsOnDayPeriod: string;
   endsOnDayPeriod: string;
@@ -119,6 +120,7 @@ const defaultFormData: PromotionFormData = {
   maxDiscount: '',
   minRideFare: '',
   maxUsesPerUser: '',
+  maxUsesPerUserPerCadence: '',
   cadenceType: 'none',
   startsOnDayPeriod: '',
   endsOnDayPeriod: '',
@@ -155,6 +157,7 @@ function hasPromotionDraftContent(
     form.maxDiscount.trim() ||
     form.minRideFare.trim() ||
     form.maxUsesPerUser.trim() ||
+    form.maxUsesPerUserPerCadence.trim() ||
     form.totalMaxUses.trim() ||
     form.expiresAt.trim() ||
     form.isReferralPromo ||
@@ -515,13 +518,21 @@ function PromotionSummary({
               ` / ${promotion.totalMaxUses}`}
           </div>
         </div>
-        {promotion.maxUsesPerUser && (
+        <div>
+          <div className="text-xs text-muted-foreground">
+            Maximum Uses Per Rider Overall
+          </div>
+          <div className="font-medium">
+            {promotion.maxUsesPerUser ?? 'Unlimited'}
+          </div>
+        </div>
+        {promotion.cadenceType && promotion.cadenceType !== 'none' && (
           <div>
             <div className="text-xs text-muted-foreground">
-              Uses Per User
+              Uses Per Rider Each Recurrence
             </div>
             <div className="font-medium">
-              {promotion.maxUsesPerUser}
+              {promotion.maxUsesPerUserPerCadence ?? 'Unlimited'}
             </div>
           </div>
         )}
@@ -935,6 +946,8 @@ function NormalPromotionsPage() {
       minRideFare: promo.minRideFare?.toString() || '',
       maxUsesPerUser:
         promo.maxUsesPerUser?.toString() || '',
+      maxUsesPerUserPerCadence:
+        promo.maxUsesPerUserPerCadence?.toString() || '',
       cadenceType:
         (promo.cadenceType?.toLowerCase() as PromotionCadenceType) ||
         'none',
@@ -1000,6 +1013,16 @@ function NormalPromotionsPage() {
       return;
     }
 
+    const lifetimeLimit = formData.maxUsesPerUser.trim()
+      ? Number(formData.maxUsesPerUser) : undefined;
+    const recurrenceLimit = formData.cadenceType !== 'none' && formData.maxUsesPerUserPerCadence.trim()
+      ? Number(formData.maxUsesPerUserPerCadence) : undefined;
+    if ([lifetimeLimit, recurrenceLimit].some((limit) =>
+      limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1 || limit > 2147483647))) {
+      setFormError('Usage limits must be positive whole numbers, or blank for unlimited.');
+      return;
+    }
+
     if (formData.cadenceType === 'weekly') {
       const start = parseInt(formData.startsOnDayPeriod, 10);
       const end = parseInt(formData.endsOnDayPeriod, 10);
@@ -1049,9 +1072,8 @@ function NormalPromotionsPage() {
         minRideFare: formData.minRideFare
           ? parseFloat(formData.minRideFare)
           : undefined,
-        maxUsesPerUser: formData.maxUsesPerUser
-          ? parseInt(formData.maxUsesPerUser, 10)
-          : undefined,
+        maxUsesPerUser: lifetimeLimit,
+        maxUsesPerUserPerCadence: recurrenceLimit,
         cadenceType: formData.cadenceType || 'none',
         startsOnDayPeriod:
           formData.cadenceType === 'weekly' || formData.cadenceType === 'monthly'
@@ -1092,9 +1114,10 @@ function NormalPromotionsPage() {
         minRideFare: formData.minRideFare
           ? parseFloat(formData.minRideFare)
           : undefined,
-        maxUsesPerUser: formData.maxUsesPerUser
-          ? parseInt(formData.maxUsesPerUser, 10)
-          : undefined,
+        maxUsesPerUser: lifetimeLimit,
+        maxUsesPerUserPerCadence: recurrenceLimit,
+        clearMaxUsesPerUser: lifetimeLimit === undefined,
+        clearMaxUsesPerUserPerCadence: recurrenceLimit === undefined,
         cadenceType: formData.cadenceType || 'none',
         startsOnDayPeriod:
           formData.cadenceType === 'weekly' || formData.cadenceType === 'monthly'
@@ -2147,10 +2170,11 @@ function NormalPromotionsPage() {
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   {/* Max Uses Per User */}
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Uses Per User
+                    <label htmlFor="promotion-lifetime-uses" className="block text-xs font-semibold text-foreground mb-1">
+                      Maximum uses per rider overall
                     </label>
                     <InputControl
+                      id="promotion-lifetime-uses"
                       type="number"
                       value={formData.maxUsesPerUser}
                       onChange={(e) =>
@@ -2163,6 +2187,9 @@ function NormalPromotionsPage() {
                       placeholder="1"
                       min="1"
                     />
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Lifetime maximum across all recurrences. Blank means unlimited.
+                    </p>
                   </div>
 
                   {/* Total Max Uses */}
@@ -2202,6 +2229,8 @@ function NormalPromotionsPage() {
                         setFormData({
                           ...formData,
                           cadenceType: newCadence,
+                          maxUsesPerUserPerCadence: newCadence === 'none'
+                            ? '' : formData.maxUsesPerUserPerCadence,
                           startsOnDayPeriod:
                             newCadence === 'none' || newCadence === 'daily'
                               ? ''
@@ -2216,6 +2245,31 @@ function NormalPromotionsPage() {
                       wrapperClassName="w-full"
                     />
                   </div>
+
+                  {formData.cadenceType !== 'none' && (
+                    <div>
+                      <label htmlFor="promotion-recurrence-uses" className="block text-xs font-semibold text-foreground mb-1">
+                        Uses per rider each recurrence
+                      </label>
+                      <InputControl
+                        id="promotion-recurrence-uses"
+                        type="number"
+                        value={formData.maxUsesPerUserPerCadence}
+                        onChange={(e) => setFormData({
+                          ...formData,
+                          maxUsesPerUserPerCadence: e.target.value,
+                        })}
+                        className="input-promotion"
+                        min="1"
+                        step="1"
+                        placeholder="Unlimited"
+                      />
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Renews each {formData.cadenceType === 'daily' ? 'day' : formData.cadenceType === 'weekly' ? 'weekly window' : 'monthly window'}.
+                        {' '}The lifetime maximum still applies.
+                      </p>
+                    </div>
+                  )}
 
                   {formData.cadenceType === 'weekly' && (
                     <div className="grid grid-cols-2 gap-2 text-xs">

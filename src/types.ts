@@ -1334,6 +1334,7 @@ export interface Promotion {
   maxDiscount?: number;
   minRideFare?: number;
   maxUsesPerUser?: number;
+  maxUsesPerUserPerCadence?: number;
   cadenceType?: PromotionCadenceType;
   startsOnDayPeriod?: number;
   endsOnDayPeriod?: number;
@@ -1363,6 +1364,7 @@ export interface CreatePromotionRequest {
   maxDiscount?: number;
   minRideFare?: number;
   maxUsesPerUser?: number;
+  maxUsesPerUserPerCadence?: number;
   cadenceType?: PromotionCadenceType;
   startsOnDayPeriod?: number;
   endsOnDayPeriod?: number;
@@ -1384,6 +1386,9 @@ export interface UpdatePromotionRequest {
   maxDiscount?: number;
   minRideFare?: number;
   maxUsesPerUser?: number;
+  maxUsesPerUserPerCadence?: number;
+  clearMaxUsesPerUser?: boolean;
+  clearMaxUsesPerUserPerCadence?: boolean;
   cadenceType?: PromotionCadenceType;
   startsOnDayPeriod?: number;
   endsOnDayPeriod?: number;
