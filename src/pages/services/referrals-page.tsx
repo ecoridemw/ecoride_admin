@@ -534,33 +534,33 @@ export default function ReferralsPage() {
         >
           <div className="relative w-full overflow-y-auto bg-card p-4 min-h-full">
             {/* <div className="border-b border-border mb-4"> */}
-              <PageHeader
-                title="Referral Details"
-                subtitle={
-                  <div className="flex items-center gap-2">
-                    <p className="text-xs text-muted-foreground">
-                      View referral details
-                    </p>
-                    {/* {editing === 'new' && draftStatus && (
+            <PageHeader
+              title="Referral Details"
+              subtitle={
+                <div className="flex items-center gap-2">
+                  <p className="text-xs text-muted-foreground">
+                    View referral details
+                  </p>
+                  {/* {editing === 'new' && draftStatus && (
                       <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
                         {draftStatus}
                       </span>
                     )} */}
-                  </div>
-                }
-                right={
-                  <button
-                    type="button"
-                    className="btn-secondary-round transition"
-                    aria-label="Close"
-                    onClick={() => setSelected(null)}
-                  >
-                    <EcorideCloseIcon sx={{ fontSize: 20 }} />
-                  </button>
-                }
-              />
+                </div>
+              }
+              right={
+                <button
+                  type="button"
+                  className="btn-secondary-round transition"
+                  aria-label="Close"
+                  onClick={() => setSelected(null)}
+                >
+                  <EcorideCloseIcon sx={{ fontSize: 20 }} />
+                </button>
+              }
+            />
 
-              {/* <h3
+            {/* <h3
                 id={panelTitleId}
                 className={SUBTITLE_STYLE_3}
               >

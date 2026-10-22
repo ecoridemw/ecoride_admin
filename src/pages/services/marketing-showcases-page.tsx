@@ -73,10 +73,10 @@ import {
   EcorideCloseIcon,
   EcorideSearchIcon,
 } from '@/icons-barrel';
-import { 
+import {
   CARDED_NUMBERS,
   SUBTITLE_STYLE_3,
-  PANEL_BOTTOM_STYLE
+  PANEL_BOTTOM_STYLE,
 } from '@/components/shared-classes-2';
 
 const INTERNAL_INPUT_CLASS =
@@ -961,7 +961,7 @@ export default function MarketingShowcasesPage() {
           note="interacted qualified impressions"
         />
       </MetricsGrid>
-        {/* <MetricsGrid>
+      {/* <MetricsGrid>
 
         </MetricsGrid> */}
 
@@ -1107,7 +1107,9 @@ export default function MarketingShowcasesPage() {
                   ariaLabel="Measurement sponsor"
                   menuRef={measurementSponsorMenu.menuRef}
                   isOpen={measurementSponsorMenu.isOpen}
-                  onToggle={measurementSponsorMenu.toggleMenu}
+                  onToggle={
+                    measurementSponsorMenu.toggleMenu
+                  }
                   selectedLabel={
                     companies.find(
                       (c) => c.id === measurementSponsor,
@@ -1132,15 +1134,21 @@ export default function MarketingShowcasesPage() {
                   ariaLabel="Measurement company audience"
                   menuRef={measurementAudienceMenu.menuRef}
                   isOpen={measurementAudienceMenu.isOpen}
-                  onToggle={measurementAudienceMenu.toggleMenu}
+                  onToggle={
+                    measurementAudienceMenu.toggleMenu
+                  }
                   selectedLabel={
                     companies.find(
                       (c) => c.id === measurementAudience,
-                    )?.companyName ?? 'All company audiences'
+                    )?.companyName ??
+                    'All company audiences'
                   }
                   selectedValue={measurementAudience}
                   options={[
-                    { value: '', label: 'All company audiences' },
+                    {
+                      value: '',
+                      label: 'All company audiences',
+                    },
                     ...companies.map((c) => ({
                       value: c.id,
                       label: c.companyName,
@@ -1157,22 +1165,31 @@ export default function MarketingShowcasesPage() {
                   ariaLabel="Measurement placement"
                   menuRef={measurementPlacementMenu.menuRef}
                   isOpen={measurementPlacementMenu.isOpen}
-                  onToggle={measurementPlacementMenu.toggleMenu}
+                  onToggle={
+                    measurementPlacementMenu.toggleMenu
+                  }
                   selectedLabel={
                     measurementPlacement === 'web_home'
                       ? 'Web Rider'
-                      : measurementPlacement === 'mobile_home'
+                      : measurementPlacement ===
+                          'mobile_home'
                         ? 'Mobile Rider'
                         : 'All Rider placements'
                   }
                   selectedValue={measurementPlacement}
                   options={[
-                    { value: '', label: 'All Rider placements' },
+                    {
+                      value: '',
+                      label: 'All Rider placements',
+                    },
                     {
                       value: 'mobile_home',
                       label: 'Mobile Rider',
                     },
-                    { value: 'web_home', label: 'Web Rider' },
+                    {
+                      value: 'web_home',
+                      label: 'Web Rider',
+                    },
                   ]}
                   onSelect={(value) => {
                     setMeasurementPlacement(value);
@@ -1374,7 +1391,10 @@ export default function MarketingShowcasesPage() {
                         'Interactions',
                         'CTR',
                       ].map((label) => (
-                        <StandardHeadCell key={label} className="w-[114px]">
+                        <StandardHeadCell
+                          key={label}
+                          className="w-[114px]"
+                        >
                           {label}
                         </StandardHeadCell>
                       ))}
@@ -1446,7 +1466,9 @@ export default function MarketingShowcasesPage() {
                             </td>
                             {/* Priority order */}
                             <td className="px-4 py-2">
-                              <span className={CARDED_NUMBERS}>
+                              <span
+                                className={CARDED_NUMBERS}
+                              >
                                 {card.displayOrder}
                               </span>
                             </td>
@@ -1485,37 +1507,48 @@ export default function MarketingShowcasesPage() {
                               )}
                             </td> */}
                             <td className="px-4 py-2 text-xs">
-                              <span className={CARDED_NUMBERS}>
+                              <span
+                                className={CARDED_NUMBERS}
+                              >
                                 {measuredMetrics
                                   ? (
-                                      cardMetrics.get(card.id)
-                                        ?.impressions ?? 0
+                                      cardMetrics.get(
+                                        card.id,
+                                      )?.impressions ?? 0
                                     ).toLocaleString()
                                   : '—'}
                               </span>
                             </td>
                             <td className="px-4 py-2 text-xs">
-                              <span className={CARDED_NUMBERS}>
+                              <span
+                                className={CARDED_NUMBERS}
+                              >
                                 {measuredMetrics
                                   ? (
-                                      cardMetrics.get(card.id)
-                                        ?.uniqueViewers ?? 0
+                                      cardMetrics.get(
+                                        card.id,
+                                      )?.uniqueViewers ?? 0
                                     ).toLocaleString()
                                   : '—'}
                               </span>
                             </td>
                             <td className="px-4 py-2 text-xs">
-                              <span className={CARDED_NUMBERS}>
+                              <span
+                                className={CARDED_NUMBERS}
+                              >
                                 {measuredMetrics
                                   ? (
-                                      cardMetrics.get(card.id)
-                                        ?.interactions ?? 0
+                                      cardMetrics.get(
+                                        card.id,
+                                      )?.interactions ?? 0
                                     ).toLocaleString()
                                   : '—'}
                               </span>
                             </td>
                             <td className="px-4 py-2 text-xs">
-                              <span className={CARDED_NUMBERS}>
+                              <span
+                                className={CARDED_NUMBERS}
+                              >
                                 {measuredMetrics
                                   ? `${(cardMetrics.get(card.id)?.ctrPercent ?? 0).toFixed(2)}%`
                                   : '—'}
@@ -1696,14 +1729,17 @@ export default function MarketingShowcasesPage() {
             {/* Modal Header */}
             <div className="px-8 pt-4 -mx-4 pb-3 border-b border-border">
               <PageHeader
-                title={editing === 'new'
-                        ? 'New Marketing Showcase'
-                        : 'Edit Marketing Showcase'}
+                title={
+                  editing === 'new'
+                    ? 'New Marketing Showcase'
+                    : 'Edit Marketing Showcase'
+                }
                 subtitle={
                   <div className="flex items-center gap-2">
                     <p className="text-xs text-muted-foreground">
-                      Configure copy, targeting rules, colors,
-                      and media for rider app home carousel.
+                      Configure copy, targeting rules,
+                      colors, and media for rider app home
+                      carousel.
                     </p>
                     {editing === 'new' && draftStatus && (
                       <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
@@ -1718,7 +1754,9 @@ export default function MarketingShowcasesPage() {
                     className="btn-secondary-round transition"
                     onClick={closeModal}
                   >
-                    <EcorideCloseIcon sx={{ fontSize: 20 }} />
+                    <EcorideCloseIcon
+                      sx={{ fontSize: 20 }}
+                    />
                   </button>
                 }
               />
@@ -1842,7 +1880,9 @@ export default function MarketingShowcasesPage() {
                       2. Design Tokens & Colors
                     </h3>
                     <div className="grid gap-3 sm:grid-cols-3">
-                      <label className={INTERNAL_LABEL_CLASS}>
+                      <label
+                        className={INTERNAL_LABEL_CLASS}
+                      >
                         <span>Start Color / Token *</span>
                         <SelectorMenu
                           menuRef={startColorMenu.menuRef}
@@ -1886,7 +1926,9 @@ export default function MarketingShowcasesPage() {
                         />
                       </label>
 
-                      <label className={INTERNAL_LABEL_CLASS}>
+                      <label
+                        className={INTERNAL_LABEL_CLASS}
+                      >
                         <span>End Color / Token</span>
                         <SelectorMenu
                           menuRef={endColorMenu.menuRef}
@@ -1939,7 +1981,9 @@ export default function MarketingShowcasesPage() {
                         />
                       </label>
 
-                      <label className={INTERNAL_LABEL_CLASS}>
+                      <label
+                        className={INTERNAL_LABEL_CLASS}
+                      >
                         <span>Text Color / Token *</span>
                         <SelectorMenu
                           menuRef={textColorMenu.menuRef}
@@ -1990,7 +2034,9 @@ export default function MarketingShowcasesPage() {
                       3. Sponsor & Audience Targeting
                     </h3>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <label className={INTERNAL_LABEL_CLASS}>
+                      <label
+                        className={INTERNAL_LABEL_CLASS}
+                      >
                         <span>Sponsor Company</span>
                         <SelectorMenu
                           menuRef={
@@ -2029,7 +2075,9 @@ export default function MarketingShowcasesPage() {
                         />
                       </label>
 
-                      <label className={INTERNAL_LABEL_CLASS}>
+                      <label
+                        className={INTERNAL_LABEL_CLASS}
+                      >
                         <span>Audience Mode</span>
                         <SelectorMenu
                           menuRef={audienceModeMenu.menuRef}
@@ -2188,7 +2236,9 @@ export default function MarketingShowcasesPage() {
                         },
                       )}
                       <div className={INTERNAL_LABEL_CLASS}>
-                        <label htmlFor="showcase-max-version">Max App Version</label>
+                        <label htmlFor="showcase-max-version">
+                          Max App Version
+                        </label>
                         <InputControl
                           id="showcase-max-version"
                           className={INTERNAL_INPUT_CLASS}
@@ -2196,7 +2246,13 @@ export default function MarketingShowcasesPage() {
                           maxLength={64}
                           pattern="[vV]?[0-9]+([.][0-9]+){1,3}([+][0-9]+)?"
                           value={form.maxAppVersion ?? ''}
-                          onChange={(event) => setForm({ ...form, maxAppVersion: event.target.value })}
+                          onChange={(event) =>
+                            setForm({
+                              ...form,
+                              maxAppVersion:
+                                event.target.value,
+                            })
+                          }
                           helpTitle="Max App Version"
                           helpText="Includes this version and older versions. Blank includes all versions. Uses the latest known mobile Rider app version; unknown versions are excluded when set."
                         />
@@ -2219,7 +2275,9 @@ export default function MarketingShowcasesPage() {
                     <div className="grid gap-3 sm:grid-cols-2">
                       <DateInputField
                         label="Starts At"
-                        inputClassName={INTERNAL_INPUT_CLASS}
+                        inputClassName={
+                          INTERNAL_INPUT_CLASS
+                        }
                         type="datetime-local"
                         value={
                           form.startsAt?.slice(0, 16) ?? ''
@@ -2237,7 +2295,9 @@ export default function MarketingShowcasesPage() {
                       />
                       <DateInputField
                         label="Ends At"
-                        inputClassName={INTERNAL_INPUT_CLASS}
+                        inputClassName={
+                          INTERNAL_INPUT_CLASS
+                        }
                         type="datetime-local"
                         value={
                           form.endsAt?.slice(0, 16) ?? ''
@@ -2256,7 +2316,9 @@ export default function MarketingShowcasesPage() {
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <label className={INTERNAL_LABEL_CLASS}>
+                      <label
+                        className={INTERNAL_LABEL_CLASS}
+                      >
                         <span>Action Type</span>
                         <SelectorMenu
                           menuRef={actionTypeMenu.menuRef}
@@ -2310,7 +2372,9 @@ export default function MarketingShowcasesPage() {
                       </label>
                       {form.action?.type ===
                       'internalRoute' ? (
-                        <label className={INTERNAL_LABEL_CLASS}>
+                        <label
+                          className={INTERNAL_LABEL_CLASS}
+                        >
                           <span>Rider Route</span>
                           <SelectorMenu
                             menuRef={riderRouteMenu.menuRef}
@@ -2350,7 +2414,8 @@ export default function MarketingShowcasesPage() {
                               role="alert"
                             >
                               Rider routes are unavailable.
-                              Refresh the page and try again.
+                              Refresh the page and try
+                              again.
                             </span>
                           ) : routeCatalog.data &&
                             !routes.some(
@@ -2369,7 +2434,9 @@ export default function MarketingShowcasesPage() {
                         </label>
                       ) : form.action?.type ===
                         'externalUrl' ? (
-                        <label className={INTERNAL_LABEL_CLASS}>
+                        <label
+                          className={INTERNAL_LABEL_CLASS}
+                        >
                           <span>External HTTPS URL</span>
                           <InputControl
                             className={INTERNAL_INPUT_CLASS}
@@ -2530,7 +2597,9 @@ export default function MarketingShowcasesPage() {
                         </div>
                       )}
                     </div>
-                    <div className={"flex items-center gap-3"}>
+                    <div
+                      className={'flex items-center gap-3'}
+                    >
                       <button
                         type="button"
                         className="btn-secondary text-sm"
@@ -2551,7 +2620,9 @@ export default function MarketingShowcasesPage() {
                 </div>
 
                 {/* Widget Live Preview Column */}
-                <aside className={`lg:sticky lg:top-0 lg:self-start space-y-4 border-b border-border p-4`}>
+                <aside
+                  className={`lg:sticky lg:top-0 lg:self-start space-y-4 border-b border-border p-4`}
+                >
                   <h3 className={SUBTITLE_STYLE_3}>
                     Rider App Widget Preview
                   </h3>

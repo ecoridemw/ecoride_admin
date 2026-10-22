@@ -26,7 +26,12 @@ export type BorderPosition = 'l' | 'r' | 'b' | 't';
 export type BorderPositions =
   | [BorderPosition, BorderPosition]
   | [BorderPosition, BorderPosition, BorderPosition]
-  | [BorderPosition, BorderPosition, BorderPosition, BorderPosition];
+  | [
+      BorderPosition,
+      BorderPosition,
+      BorderPosition,
+      BorderPosition,
+    ];
 
 const BORDER_CLASS_MAP: Record<BorderPosition, string> = {
   l: 'border-l',
@@ -37,9 +42,10 @@ const BORDER_CLASS_MAP: Record<BorderPosition, string> = {
 
 export function getBorderClasses(
   position?: BorderPosition,
-  positions?: BorderPositions
+  positions?: BorderPositions,
 ): string {
-  const activePositions: BorderPosition[] = positions ?? (position ? [position] : []);
+  const activePositions: BorderPosition[] =
+    positions ?? (position ? [position] : []);
   if (activePositions.length === 0) {
     return 'border-border';
   }

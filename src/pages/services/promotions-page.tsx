@@ -50,6 +50,7 @@ import type {
   CreatePromotionRequest,
   UpdatePromotionRequest,
   PromotionDiscountType,
+  PromotionCadenceType,
   PromotionPaymentMethods,
 } from '../../types';
 import {
@@ -62,7 +63,7 @@ import { adminQueryKeys } from '../../utils/admin-query';
 import { EcorideSearchIcon } from '@/icons-barrel';
 import {
   PANEL_BOTTOM_STYLE,
-  SUBTITLE_STYLE_3,
+  // SUBTITLE_STYLE_3,
   SUBTITLE_STYLE_4_SUPER,
   GRID_STYLE_PROMOS,
   SUBTITLE_STYLE_2,
@@ -94,6 +95,9 @@ interface PromotionFormData {
   maxDiscount: string;
   minRideFare: string;
   maxUsesPerUser: string;
+  cadenceType: PromotionCadenceType;
+  startsOnDayPeriod: string;
+  endsOnDayPeriod: string;
   minCompletedRidesForPush: string;
   totalMaxUses: string;
   icon: string;
@@ -115,6 +119,9 @@ const defaultFormData: PromotionFormData = {
   maxDiscount: '',
   minRideFare: '',
   maxUsesPerUser: '',
+  cadenceType: 'none',
+  startsOnDayPeriod: '',
+  endsOnDayPeriod: '',
   minCompletedRidesForPush: '5',
   totalMaxUses: '',
   icon: '🎉',
@@ -286,6 +293,16 @@ const discountTypeOptions: Array<{
   { value: 'percentage', label: 'Percentage (%)' },
   { value: 'fixed', label: 'Fixed Amount (K)' },
   { value: 'upgrade', label: 'Free Upgrade' },
+];
+
+const cadenceTypeOptions: Array<{
+  value: PromotionCadenceType;
+  label: string;
+}> = [
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'daily', label: 'Daily' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'none', label: 'None' },
 ];
 
 // Helper function to format promotion expiry dates in a user-friendly way,
@@ -565,6 +582,32 @@ function PromotionSummary({
             {promotion.isReferralPromo ? 'Yes' : 'No'}
           </div>
         </div>
+        <div>
+          <div className="text-xs text-muted-foreground">
+            Recurring Cadence
+          </div>
+          <div className="font-medium">
+            {promotion.cadenceType === 'weekly' &&
+            promotion.startsOnDayPeriod &&
+            promotion.endsOnDayPeriod
+              ? `Weekly (${
+                  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][
+                    promotion.startsOnDayPeriod - 1
+                  ] ?? promotion.startsOnDayPeriod
+                } – ${
+                  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][
+                    promotion.endsOnDayPeriod - 1
+                  ] ?? promotion.endsOnDayPeriod
+                })`
+              : promotion.cadenceType === 'monthly' &&
+                promotion.startsOnDayPeriod &&
+                promotion.endsOnDayPeriod
+              ? `Monthly (Days ${promotion.startsOnDayPeriod} – ${promotion.endsOnDayPeriod})`
+              : promotion.cadenceType === 'daily'
+              ? 'Daily'
+              : 'None'}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -625,6 +668,7 @@ function NormalPromotionsPage() {
   const rideTypeMenu = useDropdownMenu();
   const paymentMethodMenu = useDropdownMenu();
   const discountTypeMenu = useDropdownMenu();
+  const cadenceTypeMenu = useDropdownMenu();
   const statusFilterMenu = useDropdownMenu();
 
   useEffect(() => {
@@ -656,6 +700,10 @@ function NormalPromotionsPage() {
     discountTypeOptions.find(
       (option) => option.value === formData.discountType,
     )?.label ?? 'Percentage (%)';
+  const cadenceTypeLabel =
+    cadenceTypeOptions.find(
+      (option) => option.value === formData.cadenceType,
+    )?.label ?? 'None';
 
   // Fetch promotions from the server, including inactive ones based on the filter state
   const {
@@ -772,7 +820,9 @@ function NormalPromotionsPage() {
     mutationFn: createPromotion,
     onSuccess: () => {
       removeCreatePromotionDraft();
-      void queryClient.invalidateQueries({ queryKey: ['adminActions', 'campaign'] });
+      void queryClient.invalidateQueries({
+        queryKey: ['adminActions', 'campaign'],
+      });
       queryClient.invalidateQueries({
         queryKey: ['promotions'],
       });
@@ -796,11 +846,16 @@ function NormalPromotionsPage() {
       id: string;
       data: UpdatePromotionRequest;
     }) => updatePromotion(id, data),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['adminActions', 'campaign'] });
+    onSuccess: (value) => {
+      void queryClient.invalidateQueries({
+        queryKey: ['adminActions', 'campaign'],
+      });
       queryClient.invalidateQueries({
         queryKey: ['promotions'],
       });
+      setSelectedPromotion((current) =>
+        current?.id === value.id ? value : current,
+      );
       closeModal();
     },
     onError: (err: Error) => {
@@ -827,7 +882,9 @@ function NormalPromotionsPage() {
             sendRiderPushOverride: notify,
           }),
     onSuccess: (value) => {
-      void queryClient.invalidateQueries({ queryKey: ['adminActions', 'campaign'] });
+      void queryClient.invalidateQueries({
+        queryKey: ['adminActions', 'campaign'],
+      });
       void queryClient.invalidateQueries({
         queryKey: ['promotions'],
       });
@@ -878,6 +935,17 @@ function NormalPromotionsPage() {
       minRideFare: promo.minRideFare?.toString() || '',
       maxUsesPerUser:
         promo.maxUsesPerUser?.toString() || '',
+      cadenceType:
+        (promo.cadenceType?.toLowerCase() as PromotionCadenceType) ||
+        'none',
+      startsOnDayPeriod:
+        promo.startsOnDayPeriod != null
+          ? promo.startsOnDayPeriod.toString()
+          : '',
+      endsOnDayPeriod:
+        promo.endsOnDayPeriod != null
+          ? promo.endsOnDayPeriod.toString()
+          : '',
       minCompletedRidesForPush:
         promo.minCompletedRidesForPush.toString(),
       totalMaxUses: promo.totalMaxUses?.toString() || '',
@@ -932,6 +1000,40 @@ function NormalPromotionsPage() {
       return;
     }
 
+    if (formData.cadenceType === 'weekly') {
+      const start = parseInt(formData.startsOnDayPeriod, 10);
+      const end = parseInt(formData.endsOnDayPeriod, 10);
+      if (
+        isNaN(start) ||
+        start < 1 ||
+        start > 7 ||
+        isNaN(end) ||
+        end < 1 ||
+        end > 7
+      ) {
+        setFormError(
+          'Weekly cadence requires Start Day and End Day between 1 (Monday) and 7 (Sunday)',
+        );
+        return;
+      }
+    } else if (formData.cadenceType === 'monthly') {
+      const start = parseInt(formData.startsOnDayPeriod, 10);
+      const end = parseInt(formData.endsOnDayPeriod, 10);
+      if (
+        isNaN(start) ||
+        start < 1 ||
+        start > 31 ||
+        isNaN(end) ||
+        end < 1 ||
+        end > 31
+      ) {
+        setFormError(
+          'Monthly cadence requires Start Day and End Day between 1 and 31',
+        );
+        return;
+      }
+    }
+
     if (modalMode === 'create') {
       const request: CreatePromotionRequest = {
         creationDraftId: sharedDraft?.id,
@@ -950,6 +1052,15 @@ function NormalPromotionsPage() {
         maxUsesPerUser: formData.maxUsesPerUser
           ? parseInt(formData.maxUsesPerUser, 10)
           : undefined,
+        cadenceType: formData.cadenceType || 'none',
+        startsOnDayPeriod:
+          formData.cadenceType === 'weekly' || formData.cadenceType === 'monthly'
+            ? formData.startsOnDayPeriod ? parseInt(formData.startsOnDayPeriod, 10) : undefined
+            : undefined,
+        endsOnDayPeriod:
+          formData.cadenceType === 'weekly' || formData.cadenceType === 'monthly'
+            ? formData.endsOnDayPeriod ? parseInt(formData.endsOnDayPeriod, 10) : undefined
+            : undefined,
         minCompletedRidesForPush,
         totalMaxUses: formData.totalMaxUses
           ? parseInt(formData.totalMaxUses, 10)
@@ -984,6 +1095,19 @@ function NormalPromotionsPage() {
         maxUsesPerUser: formData.maxUsesPerUser
           ? parseInt(formData.maxUsesPerUser, 10)
           : undefined,
+        cadenceType: formData.cadenceType || 'none',
+        startsOnDayPeriod:
+          formData.cadenceType === 'weekly' || formData.cadenceType === 'monthly'
+            ? formData.startsOnDayPeriod
+              ? parseInt(formData.startsOnDayPeriod, 10)
+              : undefined
+            : undefined,
+        endsOnDayPeriod:
+          formData.cadenceType === 'weekly' || formData.cadenceType === 'monthly'
+            ? formData.endsOnDayPeriod
+              ? parseInt(formData.endsOnDayPeriod, 10)
+              : undefined
+            : undefined,
         minCompletedRidesForPush,
         totalMaxUses: formData.totalMaxUses
           ? parseInt(formData.totalMaxUses, 10)
@@ -1071,23 +1195,67 @@ function NormalPromotionsPage() {
   );
 
   const inlineDetails = (promo: Promotion) => (
-    <div className="space-y-5 bg-background/80 p-4 text-foreground" onClick={event => event.stopPropagation()}>
+    <div
+      className="space-y-5 bg-background/80 p-4 text-foreground"
+      onClick={(event) => event.stopPropagation()}
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="btn-secondary" onClick={() => openViewModal(promo)}>View promotion details</button>
-        <RowActionsMenu triggerLabel="Promotion actions" ariaLabel="Promotion actions" triggerClassName="btn-secondary inline-flex items-center gap-2"
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => openViewModal(promo)}
+        >
+          View promotion details
+        </button>
+        <RowActionsMenu
+          triggerLabel="Promotion actions"
+          ariaLabel="Promotion actions"
+          triggerClassName="btn-secondary inline-flex items-center gap-2"
           items={[
-            { label: 'Edit promotion', disabled: Boolean(promo.stoppedAt) || lifecycle.isPending, onSelect: () => openEditModal(promo) },
-            { label: promo.isActive ? 'Pause promo' : 'Resume promo', disabled: Boolean(promo.stoppedAt) || lifecycle.isPending, onSelect: () => { void handleToggleActive(promo); } },
-            { label: 'Stop promo', tone: 'danger', disabled: Boolean(promo.stoppedAt) || lifecycle.isPending, onSelect: () => { void handleStop(promo); } },
-          ]} />
+            {
+              label: 'Edit promotion',
+              disabled:
+                Boolean(promo.stoppedAt) ||
+                lifecycle.isPending,
+              onSelect: () => openEditModal(promo),
+            },
+            {
+              label: promo.isActive
+                ? 'Pause promo'
+                : 'Resume promo',
+              disabled:
+                Boolean(promo.stoppedAt) ||
+                lifecycle.isPending,
+              onSelect: () => {
+                void handleToggleActive(promo);
+              },
+            },
+            {
+              label: 'Stop promo',
+              tone: 'danger',
+              disabled:
+                Boolean(promo.stoppedAt) ||
+                lifecycle.isPending,
+              onSelect: () => {
+                void handleStop(promo);
+              },
+            },
+          ]}
+        />
       </div>
       <PromotionSummary promotion={promo} />
       <CampaignAuditLog entityId={promo.id} />
     </div>
   );
   const auditAction = (promo: Promotion) => ({
-    label: expandedId === promo.id ? 'Hide Audit Log' : 'Show Audit Log',
-    onSelect: () => setExpandedId(current => current === promo.id ? undefined : promo.id),
+    label:
+      expandedId === promo.id
+        ? 'Hide Audit Log'
+        : 'Show Audit Log',
+    onSelect: () =>
+      setExpandedId((current) =>
+        current === promo.id ? undefined : promo.id,
+      ),
   });
 
   return (
@@ -1285,161 +1453,166 @@ function NormalPromotionsPage() {
             mobile={filteredPromotions.map((promo) => {
               const status = getStatusBadge(promo);
               return (
-                <Fragment key={promo.id}><div
-                  className="admin-mobile-data-card cursor-pointer"
-                  onClick={() => openViewModal(promo)}
-                  onKeyDown={(e) => {
-                    if (isInteractiveTarget(e.target)) {
-                      return;
-                    }
+                <Fragment key={promo.id}>
+                  <div
+                    className="admin-mobile-data-card cursor-pointer"
+                    onClick={() => openViewModal(promo)}
+                    onKeyDown={(e) => {
+                      if (isInteractiveTarget(e.target)) {
+                        return;
+                      }
 
-                    if (
-                      e.key === 'Enter' ||
-                      e.key === ' '
-                    ) {
-                      e.preventDefault();
-                      openViewModal(promo);
-                    }
-                  }}
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`View promotion ${promo.title}`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <span className="text-2xl">
-                        {promo.icon || '🎉'}
+                      if (
+                        e.key === 'Enter' ||
+                        e.key === ' '
+                      ) {
+                        e.preventDefault();
+                        openViewModal(promo);
+                      }
+                    }}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`View promotion ${promo.title}`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span className="text-2xl">
+                          {promo.icon || '🎉'}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-medium text-foreground">
+                            {promo.title}
+                          </div>
+                          <div className="mt-1 truncate text-xs text-muted-foreground">
+                            {promo.description}
+                          </div>
+                          <code className="mt-2 inline-flex rounded bg-gray-700 px-2 py-0.5 font-mono text-xs text-gray-700">
+                            {promo.code}
+                          </code>
+                        </div>
+                      </div>
+                      {/* Status */}
+                      <span
+                        className={`badge ${status.className}`}
+                      >
+                        {status.text}
                       </span>
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-medium text-foreground">
-                          {promo.title}
-                        </div>
-                        <div className="mt-1 truncate text-xs text-muted-foreground">
-                          {promo.description}
-                        </div>
-                        <code className="mt-2 inline-flex rounded bg-gray-700 px-2 py-0.5 font-mono text-xs text-gray-700">
-                          {promo.code}
-                        </code>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-2 gap-3">
+                      <div>
+                        <p className="admin-mobile-stat-label">
+                          Discount
+                        </p>
+                        <p className="admin-mobile-stat-value font-medium">
+                          {getDiscountBadge(
+                            promo.discountType,
+                            promo.discountValue,
+                          )}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="admin-mobile-stat-label">
+                          Valid Until
+                        </p>
+                        <p className="admin-mobile-stat-value font-mono">
+                          {formatPromotionDate(
+                            promo.expiresAt,
+                          )}
+                        </p>
                       </div>
                     </div>
-                    {/* Status */}
-                    <span
-                      className={`badge ${status.className}`}
-                    >
-                      {status.text}
-                    </span>
-                  </div>
 
-                  <div className="mt-3 grid grid-cols-2 gap-3">
-                    <div>
-                      <p className="admin-mobile-stat-label">
-                        Discount
-                      </p>
-                      <p className="admin-mobile-stat-value font-medium">
-                        {getDiscountBadge(
-                          promo.discountType,
-                          promo.discountValue,
-                        )}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="admin-mobile-stat-label">
-                        Valid Until
-                      </p>
-                      <p className="admin-mobile-stat-value font-mono">
-                        {formatPromotionDate(
-                          promo.expiresAt,
-                        )}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 grid grid-cols-2 gap-3">
-                    <div>
-                      <p className="admin-mobile-stat-label">
-                        Eligible Ride Types
-                      </p>
-                      <p className="admin-mobile-stat-value">
-                        {promotionRideTypesLabel(
-                          promo.eligibleRideTypes,
-                        )}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="admin-mobile-stat-label">
-                        Eligible Payment Methods
-                      </p>
-                      <p className="admin-mobile-stat-value">
-                        {promotionPaymentMethodsLabel(
-                          promo.eligiblePaymentMethods,
-                        )}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="admin-mobile-stat-label">
-                        Redemptions
-                      </p>
-                      <p className="admin-mobile-stat-value">
-                        {promo.usageCount.toLocaleString()}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mt-3">
-                    <p className="admin-mobile-stat-label">
-                      Discount Impact · Lifetime completed
-                      rides
-                    </p>
-                    <p className="admin-mobile-stat-value">
-                      {promo.discountImpactMwk == null
-                        ? '—'
-                        : formatMoney(
-                            promo.discountImpactMwk,
+                    <div className="mt-3 grid grid-cols-2 gap-3">
+                      <div>
+                        <p className="admin-mobile-stat-label">
+                          Eligible Ride Types
+                        </p>
+                        <p className="admin-mobile-stat-value">
+                          {promotionRideTypesLabel(
+                            promo.eligibleRideTypes,
                           )}
-                    </p>
-                  </div>
-                  <div className="mt-4 flex items-center justify-end border-t border-gray-700 pt-3">
-                    <RowActionsMenu
-                      items={[
-                        auditAction(promo),
-                        {
-                          label: 'View details',
-                          onSelect: () =>
-                            openViewModal(promo),
-                        },
-                        {
-                          label: 'Edit',
-                          disabled:
-                            Boolean(promo.stoppedAt) ||
-                            lifecycle.isPending,
-                          onSelect: () =>
-                            openEditModal(promo),
-                        },
-                        {
-                          label: promo.isActive
-                            ? 'Pause promo'
-                            : 'Resume promo',
-                          disabled:
-                            Boolean(promo.stoppedAt) ||
-                            lifecycle.isPending,
-                          onSelect: () => {
-                            void handleToggleActive(promo);
+                        </p>
+                      </div>
+                      <div>
+                        <p className="admin-mobile-stat-label">
+                          Eligible Payment Methods
+                        </p>
+                        <p className="admin-mobile-stat-value">
+                          {promotionPaymentMethodsLabel(
+                            promo.eligiblePaymentMethods,
+                          )}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="admin-mobile-stat-label">
+                          Redemptions
+                        </p>
+                        <p className="admin-mobile-stat-value">
+                          {promo.usageCount.toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-3">
+                      <p className="admin-mobile-stat-label">
+                        Discount Impact · Lifetime completed
+                        rides
+                      </p>
+                      <p className="admin-mobile-stat-value">
+                        {promo.discountImpactMwk == null
+                          ? '—'
+                          : formatMoney(
+                              promo.discountImpactMwk,
+                            )}
+                      </p>
+                    </div>
+                    <div className="mt-4 flex items-center justify-end border-t border-gray-700 pt-3">
+                      <RowActionsMenu
+                        items={[
+                          auditAction(promo),
+                          {
+                            label: 'View details',
+                            onSelect: () =>
+                              openViewModal(promo),
                           },
-                        },
-                        {
-                          label: 'Stop promo',
-                          disabled:
-                            Boolean(promo.stoppedAt) ||
-                            lifecycle.isPending,
-                          tone: 'danger',
-                          onSelect: () => {
-                            void handleStop(promo);
+                          {
+                            label: 'Edit',
+                            disabled:
+                              Boolean(promo.stoppedAt) ||
+                              lifecycle.isPending,
+                            onSelect: () =>
+                              openEditModal(promo),
                           },
-                        },
-                      ]}
-                    />
+                          {
+                            label: promo.isActive
+                              ? 'Pause promo'
+                              : 'Resume promo',
+                            disabled:
+                              Boolean(promo.stoppedAt) ||
+                              lifecycle.isPending,
+                            onSelect: () => {
+                              void handleToggleActive(
+                                promo,
+                              );
+                            },
+                          },
+                          {
+                            label: 'Stop promo',
+                            disabled:
+                              Boolean(promo.stoppedAt) ||
+                              lifecycle.isPending,
+                            tone: 'danger',
+                            onSelect: () => {
+                              void handleStop(promo);
+                            },
+                          },
+                        ]}
+                      />
+                    </div>
                   </div>
-                </div>
-                {expandedId === promo.id && !desktopLayout && inlineDetails(promo)}
+                  {expandedId === promo.id &&
+                    !desktopLayout &&
+                    inlineDetails(promo)}
                 </Fragment>
               );
             })}
@@ -1480,7 +1653,9 @@ function NormalPromotionsPage() {
                       <StandardHeadCell className="w-[150px]">
                         Valid Until
                       </StandardHeadCell>
-                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                      <StandardHeadCell
+                        className={TABLE_STYLE_ROW_ACTIONS}
+                      >
                         Actions
                       </StandardHeadCell>
                     </tr>
@@ -1489,51 +1664,54 @@ function NormalPromotionsPage() {
                     {filteredPromotions.map((promo) => {
                       const status = getStatusBadge(promo);
                       return (
-                        <Fragment key={promo.id}><tr
-                          className="cursor-pointer hover:bg-gray-50"
-                          onClick={() =>
-                            openViewModal(promo)
-                          }
-                          onKeyDown={(e) => {
-                            if (
-                              isInteractiveTarget(e.target)
-                            ) {
-                              return;
+                        <Fragment key={promo.id}>
+                          <tr
+                            className="cursor-pointer hover:bg-gray-50"
+                            onClick={() =>
+                              openViewModal(promo)
                             }
+                            onKeyDown={(e) => {
+                              if (
+                                isInteractiveTarget(
+                                  e.target,
+                                )
+                              ) {
+                                return;
+                              }
 
-                            if (
-                              e.key === 'Enter' ||
-                              e.key === ' '
-                            ) {
-                              e.preventDefault();
-                              openViewModal(promo);
-                            }
-                          }}
-                          tabIndex={0}
-                          role="button"
-                          aria-label={`View promotion ${promo.title}`}
-                        >
-                          <td className="px-4 py-2 whitespace-nowrap">
-                            <div className="flex items-center">
-                              <span className="text-2xl mr-3">
-                                {promo.icon || '🎉'}
-                              </span>
-                              <div>
-                                <div className="font-medium text-foreground">
-                                  {promo.title}
-                                </div>
-                                <div className="text-xs text-muted-foreground max-w-xs truncate">
-                                  {promo.description}
+                              if (
+                                e.key === 'Enter' ||
+                                e.key === ' '
+                              ) {
+                                e.preventDefault();
+                                openViewModal(promo);
+                              }
+                            }}
+                            tabIndex={0}
+                            role="button"
+                            aria-label={`View promotion ${promo.title}`}
+                          >
+                            <td className="px-4 py-2 whitespace-nowrap">
+                              <div className="flex items-center">
+                                <span className="text-2xl mr-3">
+                                  {promo.icon || '🎉'}
+                                </span>
+                                <div>
+                                  <div className="font-medium text-foreground">
+                                    {promo.title}
+                                  </div>
+                                  <div className="text-xs text-muted-foreground max-w-xs truncate">
+                                    {promo.description}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          </td>
-                          <td className="px-4 py-2 whitespace-nowrap">
-                            <code className="px-2 py-0.5 bg-muted rounded text-xs font-mono text-foreground">
-                              {promo.code}
-                            </code>
-                          </td>
-                          {/* <td className="px-4 py-2 whitespace-nowrap">
+                            </td>
+                            <td className="px-4 py-2 whitespace-nowrap">
+                              <code className="px-2 py-0.5 bg-muted rounded text-xs font-mono text-foreground">
+                                {promo.code}
+                              </code>
+                            </td>
+                            {/* <td className="px-4 py-2 whitespace-nowrap">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-800">
                           {getDiscountBadge(promo.discountType, promo.discountValue)}
                         </span>
@@ -1544,109 +1722,123 @@ function NormalPromotionsPage() {
                           <span className="text-muted-foreground">/{promo.totalMaxUses}</span>
                         )}
                       </td> */}
-                          {/* Status pill */}
-                          <td className="px-4 py-2 whitespace-nowrap">
-                            <span
-                              className={`badge ${status.className}`}
+                            {/* Status pill */}
+                            <td className="px-4 py-2 whitespace-nowrap">
+                              <span
+                                className={`badge ${status.className}`}
+                              >
+                                {status.text}
+                              </span>
+                            </td>
+                            <td
+                              className="px-4 py-2 whitespace-nowrap text-xs"
+                              data-sort-type="number"
+                              data-sort-value={
+                                promo.usageCount
+                              }
                             >
-                              {status.text}
-                            </span>
-                          </td>
-                          <td
-                            className="px-4 py-2 whitespace-nowrap text-xs"
-                            data-sort-type="number"
-                            data-sort-value={
-                              promo.usageCount
-                            }
-                          >
-                            {promo.usageCount.toLocaleString()}
-                          </td>
-                          <td className="px-4 py-2 text-xs">
-                            {promotionRideTypesLabel(
-                              promo.eligibleRideTypes,
-                            )}
-                          </td>
-                          <td className="px-4 py-2 text-xs">
-                            {promotionPaymentMethodsLabel(
-                              promo.eligiblePaymentMethods,
-                            )}
-                          </td>
-                          <td
-                            className="px-4 py-2 whitespace-nowrap text-xs"
-                            data-sort-type="number"
-                            data-sort-value={
-                              promo.discountImpactMwk ?? ''
-                            }
-                            title="Lifetime discounts on completed rides"
-                          >
-                            {promo.discountImpactMwk == null
-                              ? '—'
-                              : formatMoney(
-                                  promo.discountImpactMwk,
-                                )}
-                          </td>
-                          <td
-                            data-sort-type="date"
-                            data-sort-value={
-                              promo.expiresAt ?? ''
-                            }
-                            className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground"
-                          >
-                            {formatPromotionDate(
-                              promo.expiresAt,
-                            )}
-                          </td>
-                          <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right text-xs font-medium">
-                            <RowActionsMenu
-                              items={[
-                                auditAction(promo),
-                                {
-                                  label: 'View details',
-                                  onSelect: () =>
-                                    openViewModal(promo),
-                                },
-                                {
-                                  label: 'Edit',
-                                  disabled:
-                                    Boolean(
-                                      promo.stoppedAt,
-                                    ) ||
-                                    lifecycle.isPending,
-                                  onSelect: () =>
-                                    openEditModal(promo),
-                                },
-                                {
-                                  label: promo.isActive
-                                    ? 'Pause promo'
-                                    : 'Resume promo',
-                                  disabled:
-                                    Boolean(
-                                      promo.stoppedAt,
-                                    ) ||
-                                    lifecycle.isPending,
-                                  onSelect: () => {
-                                    void handleToggleActive(
-                                      promo,
-                                    );
+                              {promo.usageCount.toLocaleString()}
+                            </td>
+                            <td className="px-4 py-2 text-xs">
+                              {promotionRideTypesLabel(
+                                promo.eligibleRideTypes,
+                              )}
+                            </td>
+                            <td className="px-4 py-2 text-xs">
+                              {promotionPaymentMethodsLabel(
+                                promo.eligiblePaymentMethods,
+                              )}
+                            </td>
+                            <td
+                              className="px-4 py-2 whitespace-nowrap text-xs"
+                              data-sort-type="number"
+                              data-sort-value={
+                                promo.discountImpactMwk ??
+                                ''
+                              }
+                              title="Lifetime discounts on completed rides"
+                            >
+                              {promo.discountImpactMwk ==
+                              null
+                                ? '—'
+                                : formatMoney(
+                                    promo.discountImpactMwk,
+                                  )}
+                            </td>
+                            <td
+                              data-sort-type="date"
+                              data-sort-value={
+                                promo.expiresAt ?? ''
+                              }
+                              className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground"
+                            >
+                              {formatPromotionDate(
+                                promo.expiresAt,
+                              )}
+                            </td>
+                            <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right text-xs font-medium">
+                              <RowActionsMenu
+                                items={[
+                                  auditAction(promo),
+                                  {
+                                    label: 'View details',
+                                    onSelect: () =>
+                                      openViewModal(promo),
                                   },
-                                },
-                                {
-                                  label: 'Stop promo',
-                                  disabled:
-                                    Boolean(
-                                      promo.stoppedAt,
-                                    ) ||
-                                    lifecycle.isPending,
-                                  tone: 'danger',
-                                  onSelect: () => {
-                                    void handleStop(promo);
+                                  {
+                                    label: 'Edit',
+                                    disabled:
+                                      Boolean(
+                                        promo.stoppedAt,
+                                      ) ||
+                                      lifecycle.isPending,
+                                    onSelect: () =>
+                                      openEditModal(promo),
                                   },
-                                },
-                              ]}
-                            />
-                          </td>
-                        </tr>
-                        {expandedId === promo.id && desktopLayout && <tr className="bg-muted/30"><td className="p-0 text-xs text-muted-foreground" colSpan={9}>{inlineDetails(promo)}</td></tr>}
+                                  {
+                                    label: promo.isActive
+                                      ? 'Pause promo'
+                                      : 'Resume promo',
+                                    disabled:
+                                      Boolean(
+                                        promo.stoppedAt,
+                                      ) ||
+                                      lifecycle.isPending,
+                                    onSelect: () => {
+                                      void handleToggleActive(
+                                        promo,
+                                      );
+                                    },
+                                  },
+                                  {
+                                    label: 'Stop promo',
+                                    disabled:
+                                      Boolean(
+                                        promo.stoppedAt,
+                                      ) ||
+                                      lifecycle.isPending,
+                                    tone: 'danger',
+                                    onSelect: () => {
+                                      void handleStop(
+                                        promo,
+                                      );
+                                    },
+                                  },
+                                ]}
+                              />
+                            </td>
+                          </tr>
+                          {expandedId === promo.id &&
+                            desktopLayout && (
+                              <tr className="bg-muted/30">
+                                <td
+                                  className="p-0 text-xs text-muted-foreground"
+                                  colSpan={9}
+                                >
+                                  {inlineDetails(promo)}
+                                </td>
+                              </tr>
+                            )}
                         </Fragment>
                       );
                     })}
@@ -1730,7 +1922,9 @@ function NormalPromotionsPage() {
             {/* View Mode */}
             {modalMode === 'view' && selectedPromotion && (
               <div className="space-y-2">
-                <PromotionSummary promotion={selectedPromotion} />
+                <PromotionSummary
+                  promotion={selectedPromotion}
+                />
                 <div className={PANEL_BOTTOM_STYLE}>
                   <button
                     onClick={closeModal}
@@ -1970,6 +2164,8 @@ function NormalPromotionsPage() {
                       min="1"
                     />
                   </div>
+
+                  {/* Total Max Uses */}
                   <div>
                     <label className="block text-xs font-medium text-gray-700 mb-1">
                       Total Max Uses
@@ -1990,7 +2186,153 @@ function NormalPromotionsPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-1">
+                <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                      Recurring Cadence
+                    </label>
+                    <SelectorMenu
+                      menuRef={cadenceTypeMenu.menuRef}
+                      isOpen={cadenceTypeMenu.isOpen}
+                      selectedLabel={cadenceTypeLabel}
+                      options={cadenceTypeOptions}
+                      onToggle={cadenceTypeMenu.toggleMenu}
+                      onSelect={(value) => {
+                        const newCadence = value as PromotionCadenceType;
+                        setFormData({
+                          ...formData,
+                          cadenceType: newCadence,
+                          startsOnDayPeriod:
+                            newCadence === 'none' || newCadence === 'daily'
+                              ? ''
+                              : formData.startsOnDayPeriod,
+                          endsOnDayPeriod:
+                            newCadence === 'none' || newCadence === 'daily'
+                              ? ''
+                              : formData.endsOnDayPeriod,
+                        });
+                        cadenceTypeMenu.closeMenu();
+                      }}
+                      wrapperClassName="w-full"
+                    />
+                  </div>
+
+                  {formData.cadenceType === 'weekly' && (
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                          Start Day (1–7)
+                        </label>
+                        <InputControl
+                          type="number"
+                          value={formData.startsOnDayPeriod}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              startsOnDayPeriod: e.target.value,
+                            })
+                          }
+                          className="input-promotion"
+                          placeholder="4"
+                          min="1"
+                          max="7"
+                          required
+                        />
+                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                          1=Mon, 4=Thu, 7=Sun
+                        </p>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                          End Day (1–7)
+                        </label>
+                        <InputControl
+                          type="number"
+                          value={formData.endsOnDayPeriod}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              endsOnDayPeriod: e.target.value,
+                            })
+                          }
+                          className="input-promotion"
+                          placeholder="7"
+                          min="1"
+                          max="7"
+                          required
+                        />
+                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                          e.g. 4 to 7 = Thu–Sun
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {formData.cadenceType === 'monthly' && (
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                          Start Day (1–31)
+                        </label>
+                        <InputControl
+                          type="number"
+                          value={formData.startsOnDayPeriod}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              startsOnDayPeriod: e.target.value,
+                            })
+                          }
+                          className="input-promotion"
+                          placeholder="4"
+                          min="1"
+                          max="31"
+                          required
+                        />
+                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                          Day of month (1–31)
+                        </p>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                          End Day (1–31)
+                        </label>
+                        <InputControl
+                          type="number"
+                          value={formData.endsOnDayPeriod}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              endsOnDayPeriod: e.target.value,
+                            })
+                          }
+                          className="input-promotion"
+                          placeholder="15"
+                          min="1"
+                          max="31"
+                          required
+                        />
+                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                          Days 28–31 end month
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {formData.cadenceType === 'daily' && (
+                    <div className="flex items-center text-xs text-muted-foreground pt-4">
+                      Recurs daily across all days of the week.
+                    </div>
+                  )}
+
+                  {formData.cadenceType === 'none' && (
+                    <div className="flex items-center text-xs text-muted-foreground pt-4">
+                      Standard promotion; no recurring cadence restrictions.
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                   {/* Min Completed Rides For Push */}
                   <div>
                     <label className="block text-xs font-medium text-gray-700 mb-1">
@@ -2161,7 +2503,9 @@ function NormalPromotionsPage() {
                       isOpen={rideTypeMenu.isOpen}
                       selectedLabel={rideTypeLabel}
                       helpTitle="Eligible Ride Types"
-                      helpText={'"All Normal" excludes corporate rides. Use "Corporate Only" for corporate-exclusive promos.'}
+                      helpText={
+                        '"All Normal" excludes corporate rides. Use "Corporate Only" for corporate-exclusive promos.'
+                      }
                       options={rideTypeOptions}
                       onToggle={rideTypeMenu.toggleMenu}
                       onSelect={(value) => {

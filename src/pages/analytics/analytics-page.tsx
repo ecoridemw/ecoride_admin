@@ -445,6 +445,15 @@ export default function AnalyticsPage() {
 
   return (
     <div className="space-y-4">
+      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+        <ScrollableTabNav
+          className="px-5"
+          items={tabs}
+          activeValue={tab}
+          onChange={setTab}
+          ariaLabel="Analytics hub"
+        />
+      </div>
       <PageHeader
         title="Analytics"
         subtitle="Generate shared reports, preview the full scope in tables and graphs, and export CSV or XLSX."
@@ -491,12 +500,6 @@ export default function AnalyticsPage() {
           }
         />
       </MetricsGrid>
-      <ScrollableTabNav
-        items={tabs}
-        activeValue={tab}
-        onChange={setTab}
-        ariaLabel="Analytics hub"
-      />
       {notice && (
         <div
           role="status"
@@ -976,6 +979,7 @@ export default function AnalyticsPage() {
           ) : (
             <>
               <StandardColumnTable<AnalyticsExport>
+                className="[&_th]:text-left"
                 rows={exportsQuery.data.items}
                 visibleKeys={[
                   'title',
@@ -1044,7 +1048,7 @@ export default function AnalyticsPage() {
                   },
                   {
                     key: 'generated',
-                    label: 'Snapshot / created',
+                    label: 'Snapshot / Created',
                     render: (job) => (
                       <span className="text-xs">
                         {formatDate(

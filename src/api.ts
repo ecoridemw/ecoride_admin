@@ -1,5 +1,8 @@
 import { isVehicleCatalogAssets } from './utils/vehicle-catalog-validation';
-import type { VehicleCatalogAssets, VehicleCatalogRefresh } from './types';
+import type {
+  VehicleCatalogAssets,
+  VehicleCatalogRefresh,
+} from './types';
 import type {
   AdminRideRating,
   DriverPerformanceMetric,
@@ -1420,7 +1423,10 @@ export async function executeTargetedDriverDisbursementRun(
       );
     return response.data;
   } catch (error) {
-    throw toApiError(error, 'Unable to trigger this disbursement. Please try again.');
+    throw toApiError(
+      error,
+      'Unable to trigger this disbursement. Please try again.',
+    );
   }
 }
 
@@ -1553,49 +1559,131 @@ export async function getMalawiBanks(): Promise<BankDto[]> {
 export async function getVehicleCatalogAssets(): Promise<VehicleCatalogAssets> {
   let data: unknown;
   try {
-    data = (await api.get<unknown>('/vehicle-catalog/assets')).data;
+    data = (
+      await api.get<unknown>('/vehicle-catalog/assets')
+    ).data;
   } catch (error: unknown) {
-    if (!axios.isAxiosError(error) || error.response?.status !== 404) throw error;
+    if (
+      !axios.isAxiosError(error) ||
+      error.response?.status !== 404
+    )
+      throw error;
     data = await loadLegacyVehicleCatalogAssets();
   }
-  if (!isVehicleCatalogAssets(data)) throw new Error('Car assets are unavailable. Please retry.');
+  if (!isVehicleCatalogAssets(data))
+    throw new Error(
+      'Car assets are unavailable. Please retry.',
+    );
   return data;
 }
 
 async function loadLegacyVehicleCatalogAssets(): Promise<unknown> {
   const makes = await getVehicleCatalogMakes();
-  const result: Array<{ id: string; name: string; aliases: string[]; models: Array<{ name: string; displayName: string; vehicleType: string; capacity: number; bodyStyle?: string }> }> = [];
+  const result: Array<{
+    id: string;
+    name: string;
+    aliases: string[];
+    models: Array<{
+      name: string;
+      displayName: string;
+      vehicleType: string;
+      capacity: number;
+      bodyStyle?: string;
+    }>;
+  }> = [];
   let cursor = 0;
   let failed = false;
   const worker = async () => {
     while (!failed && cursor < makes.length) {
       const make = makes[cursor++];
       try {
-        const aliases = make.id === 'vw' ? ['Volkswagen'] : make.id === 'mercedes-benz' ? ['Mercedes Benz'] : [];
-        const models = await getVehicleCatalogModels(make.id);
-        result.push({ ...make, aliases, models: models.map((model) => {
-          let displayName = model.model;
-          for (const prefix of [make.name, ...aliases].sort((a, b) => b.length - a.length)) {
-            if (displayName.toLowerCase().startsWith(`${prefix.toLowerCase()} `)) { displayName = displayName.slice(prefix.length + 1).trim(); break; }
-          }
-          const bodyStyle = ['wagon', 'convertible'].includes(model.vehicleType) ? model.vehicleType : undefined;
-          return { name: model.model, displayName, vehicleType: bodyStyle ? 'other' : model.vehicleType, capacity: model.capacity, ...(bodyStyle ? { bodyStyle } : {}) };
-        }) });
-      } catch (error: unknown) { failed = true; throw error; }
+        const aliases =
+          make.id === 'vw'
+            ? ['Volkswagen']
+            : make.id === 'mercedes-benz'
+              ? ['Mercedes Benz']
+              : [];
+        const models = await getVehicleCatalogModels(
+          make.id,
+        );
+        result.push({
+          ...make,
+          aliases,
+          models: models.map((model) => {
+            let displayName = model.model;
+            for (const prefix of [
+              make.name,
+              ...aliases,
+            ].sort((a, b) => b.length - a.length)) {
+              if (
+                displayName
+                  .toLowerCase()
+                  .startsWith(`${prefix.toLowerCase()} `)
+              ) {
+                displayName = displayName
+                  .slice(prefix.length + 1)
+                  .trim();
+                break;
+              }
+            }
+            const bodyStyle = [
+              'wagon',
+              'convertible',
+            ].includes(model.vehicleType)
+              ? model.vehicleType
+              : undefined;
+            return {
+              name: model.model,
+              displayName,
+              vehicleType: bodyStyle
+                ? 'other'
+                : model.vehicleType,
+              capacity: model.capacity,
+              ...(bodyStyle ? { bodyStyle } : {}),
+            };
+          }),
+        });
+      } catch (error: unknown) {
+        failed = true;
+        throw error;
+      }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(4, makes.length) }, worker));
-  const snapshot = { schemaVersion: 1, makes: result.sort((a, b) => a.name.localeCompare(b.name)) };
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(snapshot)));
-  return { ...snapshot, version: Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('') };
+  await Promise.all(
+    Array.from(
+      { length: Math.min(4, makes.length) },
+      worker,
+    ),
+  );
+  const snapshot = {
+    schemaVersion: 1,
+    makes: result.sort((a, b) =>
+      a.name.localeCompare(b.name),
+    ),
+  };
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(JSON.stringify(snapshot)),
+  );
+  return {
+    ...snapshot,
+    version: Array.from(new Uint8Array(digest), (byte) =>
+      byte.toString(16).padStart(2, '0'),
+    ).join(''),
+  };
 }
 
 export async function refreshVehicleCatalogAssets(): Promise<VehicleCatalogRefresh> {
   try {
-    const response = await api.post<VehicleCatalogRefresh>('/admin/vehicle-catalog/refresh');
+    const response = await api.post<VehicleCatalogRefresh>(
+      '/admin/vehicle-catalog/refresh',
+    );
     return response.data;
   } catch (error: unknown) {
-    throw toApiError(error, 'Unable to refresh car assets. The previous catalogue remains available.');
+    throw toApiError(
+      error,
+      'Unable to refresh car assets. The previous catalogue remains available.',
+    );
   }
 }
 
@@ -2264,14 +2352,19 @@ export async function approveDriver(
   return response.data;
 }
 
-export async function reverseDriverRejection(id: string): Promise<Driver> {
+export async function reverseDriverRejection(
+  id: string,
+): Promise<Driver> {
   try {
     const response = await api.post<Driver>(
       `/admin/drivers/${encodeURIComponent(id)}/rejection/reverse`,
     );
     return response.data;
   } catch (error: unknown) {
-    throw toApiError(error, 'Unable to reverse this rejection.');
+    throw toApiError(
+      error,
+      'Unable to reverse this rejection.',
+    );
   }
 }
 
@@ -2578,7 +2671,13 @@ export type EstimateFareAudit = {
   routedDistanceMeters: number;
   pricingDistanceMeters: number;
   durationSeconds: number;
-  stops: { latitude: number; longitude: number; name?: string | null; address?: string | null; poiNameCity?: string | null }[];
+  stops: {
+    latitude: number;
+    longitude: number;
+    name?: string | null;
+    address?: string | null;
+    poiNameCity?: string | null;
+  }[];
   pricingRuleId: string | null;
   perKmRate: number | null;
   perMinuteRate: number | null;
@@ -6477,14 +6576,19 @@ export async function getAdminActions(
   const params = new URLSearchParams();
   params.set('page', String(query.page ?? 1));
   params.set('pageSize', String(query.pageSize ?? 25));
-  if (query.search?.trim()) params.set('search', query.search.trim());
-  if (query.entityType) params.set('entityType', query.entityType);
-  if (query.entityId) params.set('entityId', query.entityId);
-  if (query.includeRelated) params.set('includeRelated', 'true');
+  if (query.search?.trim())
+    params.set('search', query.search.trim());
+  if (query.entityType)
+    params.set('entityType', query.entityType);
+  if (query.entityId)
+    params.set('entityId', query.entityId);
+  if (query.includeRelated)
+    params.set('includeRelated', 'true');
   if (query.fromUtc) params.set('from', query.fromUtc);
   if (query.toUtc) params.set('to', query.toUtc);
   if (query.sort) params.set('sort', query.sort);
-  if (query.direction) params.set('direction', query.direction);
+  if (query.direction)
+    params.set('direction', query.direction);
   return (
     await api.get<AdminActionLogResponse>(
       `/admin/actions?${params.toString()}`,
@@ -6584,7 +6688,11 @@ export async function getSpecialRewardRecipients(
   id: string,
   page = 1,
   signal?: AbortSignal,
-  filters?: { creditStatus: string; allocationStatus: string; search?: string },
+  filters?: {
+    creditStatus: string;
+    allocationStatus: string;
+    search?: string;
+  },
 ) {
   return (
     await api.get<
@@ -6597,7 +6705,10 @@ export async function getSpecialRewardRecipients(
       }>
     >(
       `/admin/promotions/special/${encodeURIComponent(id)}/recipients`,
-      { params: { page, pageSize: 20, ...filters }, signal },
+      {
+        params: { page, pageSize: 20, ...filters },
+        signal,
+      },
     )
   ).data;
 }
@@ -6651,10 +6762,16 @@ export async function approveWalletAllocation(id: string) {
     )
   ).data;
 }
-export async function approveSelectedWalletAllocation(id: string, recipientIds: string[]) {
-  return (await api.post<WalletAllocation>(
-    `${walletAllocationsPath}/${encodeURIComponent(id)}/approve-selected`, { recipientIds },
-  )).data;
+export async function approveSelectedWalletAllocation(
+  id: string,
+  recipientIds: string[],
+) {
+  return (
+    await api.post<WalletAllocation>(
+      `${walletAllocationsPath}/${encodeURIComponent(id)}/approve-selected`,
+      { recipientIds },
+    )
+  ).data;
 }
 export async function resumeWalletAllocation(id: string) {
   return (
@@ -6739,15 +6856,27 @@ export async function createSpecialReward(
     )
   ).data;
 }
-export async function getRewardReallocationSources(id: string, signal?: AbortSignal) {
-  return (await api.get<RewardReallocationReview>(
-    `/admin/promotions/special/${encodeURIComponent(id)}/reallocation`, { signal },
-  )).data;
+export async function getRewardReallocationSources(
+  id: string,
+  signal?: AbortSignal,
+) {
+  return (
+    await api.get<RewardReallocationReview>(
+      `/admin/promotions/special/${encodeURIComponent(id)}/reallocation`,
+      { signal },
+    )
+  ).data;
 }
-export async function reallocateSpecialReward(id: string, request: ReallocateSpecialRewardRequest) {
-  return (await api.post<WalletAllocation>(
-    `/admin/promotions/special/${encodeURIComponent(id)}/reallocation`, request,
-  )).data;
+export async function reallocateSpecialReward(
+  id: string,
+  request: ReallocateSpecialRewardRequest,
+) {
+  return (
+    await api.post<WalletAllocation>(
+      `/admin/promotions/special/${encodeURIComponent(id)}/reallocation`,
+      request,
+    )
+  ).data;
 }
 export async function updateSpecialReward(
   id: string,
@@ -6870,10 +6999,29 @@ export async function forgiveRiderRating(
   });
 }
 
-
-export async function getMarketingShowcaseMetrics(scope: ShowcaseMeasurementScope, signal?: AbortSignal): Promise<ShowcaseMetricsSummary> {
-  return (await api.get<ShowcaseMetricsSummary>('/marketing-showcase-cards/admin/metrics', { params: scope, signal })).data;
+export async function getMarketingShowcaseMetrics(
+  scope: ShowcaseMeasurementScope,
+  signal?: AbortSignal,
+): Promise<ShowcaseMetricsSummary> {
+  return (
+    await api.get<ShowcaseMetricsSummary>(
+      '/marketing-showcase-cards/admin/metrics',
+      { params: scope, signal },
+    )
+  ).data;
 }
-export async function getMarketingShowcaseImpressions(id: string, scope: ShowcaseMeasurementScope & {page: number; pageSize: number}, signal?: AbortSignal): Promise<ShowcaseImpressionsPage> {
-  return (await api.get<ShowcaseImpressionsPage>(`/marketing-showcase-cards/admin/${id}/impressions`, { params: scope, signal })).data;
+export async function getMarketingShowcaseImpressions(
+  id: string,
+  scope: ShowcaseMeasurementScope & {
+    page: number;
+    pageSize: number;
+  },
+  signal?: AbortSignal,
+): Promise<ShowcaseImpressionsPage> {
+  return (
+    await api.get<ShowcaseImpressionsPage>(
+      `/marketing-showcase-cards/admin/${id}/impressions`,
+      { params: scope, signal },
+    )
+  ).data;
 }

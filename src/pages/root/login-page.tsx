@@ -297,8 +297,16 @@ export default function LoginPage() {
     <div className="relative isolate flex min-h-screen flex-col bg-muted p-3 text-foreground md:p-4 lg:flex-row">
       {/* Inset branding card */}
       <div className="relative hidden min-h-[calc(100vh-2rem)] flex-col justify-between overflow-hidden rounded-[24px] bg-[#17202e] p-12 text-white lg:flex lg:w-1/2 lg:shrink-0 xl:p-16">
-        <img src={isCorporatePortal ? corporateBackground : adminBackground}
-          alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+        <img
+          src={
+            isCorporatePortal
+              ? corporateBackground
+              : adminBackground
+          }
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
         <div className="relative z-10 flex items-center gap-3">
           <EcorideIcon />
           <div>
@@ -314,7 +322,9 @@ export default function LoginPage() {
         <div className="relative z-10 mt-16">
           <div className="mb-6 h-1 w-8 rounded-full bg-[var(--brand)]" />
           <h2 className="max-w-md text-2xl font-semibold leading-snug tracking-tight xl:text-3xl">
-            {isCorporatePortal ? 'Your team has places to be.' : 'Keep the day moving.'}
+            {isCorporatePortal
+              ? 'Your team has places to be.'
+              : 'Keep the day moving.'}
           </h2>
           <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-200">
             {isCorporatePortal

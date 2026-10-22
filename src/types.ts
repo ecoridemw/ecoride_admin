@@ -1316,6 +1316,10 @@ export interface PendingDriversResponse {
 
 export type PromotionDiscountType =
   'percentage' | 'fixed' | 'upgrade';
+
+export type PromotionCadenceType =
+  'daily' | 'weekly' | 'monthly' | 'none';
+
 export type PromotionPaymentMethods =
   'all' | 'cash' | 'wallet' | 'mobile_money';
 
@@ -1330,6 +1334,9 @@ export interface Promotion {
   maxDiscount?: number;
   minRideFare?: number;
   maxUsesPerUser?: number;
+  cadenceType?: PromotionCadenceType;
+  startsOnDayPeriod?: number;
+  endsOnDayPeriod?: number;
   minCompletedRidesForPush: number;
   totalMaxUses?: number;
   usageCount: number;
@@ -1356,6 +1363,9 @@ export interface CreatePromotionRequest {
   maxDiscount?: number;
   minRideFare?: number;
   maxUsesPerUser?: number;
+  cadenceType?: PromotionCadenceType;
+  startsOnDayPeriod?: number;
+  endsOnDayPeriod?: number;
   minCompletedRidesForPush?: number;
   totalMaxUses?: number;
   icon?: string;
@@ -1374,6 +1384,9 @@ export interface UpdatePromotionRequest {
   maxDiscount?: number;
   minRideFare?: number;
   maxUsesPerUser?: number;
+  cadenceType?: PromotionCadenceType;
+  startsOnDayPeriod?: number;
+  endsOnDayPeriod?: number;
   minCompletedRidesForPush?: number;
   totalMaxUses?: number;
   icon?: string;
@@ -3057,7 +3070,11 @@ export interface WalletAllocationPreviewRequest {
   filter?: WalletAudienceFilter;
 }
 export interface WalletAllocationRecipient {
-  approvalStatus?: 'unapproved' | 'awaiting_approval' | 'approved' | 'revoked';
+  approvalStatus?:
+    | 'unapproved'
+    | 'awaiting_approval'
+    | 'approved'
+    | 'revoked';
   contactStatus?: string;
   contactChannel?: string;
   claimExpiresAt?: string;
@@ -3132,7 +3149,13 @@ export interface RewardReallocationReview {
   expectedTermsHash: string;
   rewardType: 'raffle' | 'targeted' | 'upload';
   reclaimedAmount: number;
-  sources: { grantId: string; recipientId: string; userId: string; name: string; amount: number }[];
+  sources: {
+    grantId: string;
+    recipientId: string;
+    userId: string;
+    name: string;
+    amount: number;
+  }[];
 }
 export interface ReallocateSpecialRewardRequest {
   requestId: string;
@@ -3291,7 +3314,6 @@ export interface AdminReferralQuery {
   sortBy: string;
   sortOrder: 'asc' | 'desc';
 }
-
 
 export interface VehicleCatalogAssetModel {
   name: string;

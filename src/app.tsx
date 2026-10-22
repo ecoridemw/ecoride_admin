@@ -240,7 +240,14 @@ function AppRoutes() {
             </OperationsPortalRoute>
           }
         />
-        <Route path="analytics" element={<AdminTierRoute><AnalyticsPage /></AdminTierRoute>} />
+        <Route
+          path="analytics"
+          element={
+            <AdminTierRoute>
+              <AnalyticsPage />
+            </AdminTierRoute>
+          }
+        />
         <Route
           path="account"
           element={<AccountSettingsPage />}

@@ -170,7 +170,9 @@ export default function RidersPage() {
   } | null>(null);
   const [openActionsRiderId, setOpenActionsRiderId] =
     useState<string | null>(null);
-  const [favoriteRiderId, setFavoriteRiderId] = useState<string | null>(null);
+  const [favoriteRiderId, setFavoriteRiderId] = useState<
+    string | null
+  >(null);
   const [bookingRider, setBookingRider] =
     useState<BookingPassenger | null>(null);
   const [walletRider, setWalletRider] =
@@ -569,7 +571,9 @@ export default function RidersPage() {
                     >
                       Last Session
                     </StandardHeadCell>
-                    <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                    <StandardHeadCell
+                      className={TABLE_STYLE_ROW_ACTIONS}
+                    >
                       Actions
                     </StandardHeadCell>
                   </tr>
@@ -746,8 +750,12 @@ export default function RidersPage() {
                                   }),
                               },
                               {
-                                label: 'See Favorite Drivers',
-                                onSelect: () => setFavoriteRiderId(riderId),
+                                label:
+                                  'See Favorite Drivers',
+                                onSelect: () =>
+                                  setFavoriteRiderId(
+                                    riderId,
+                                  ),
                               },
                               {
                                 label: 'View Details',
@@ -809,7 +817,12 @@ export default function RidersPage() {
         </DataCard>
       </div>
 
-      {favoriteRiderId && <FavoriteDriversPanel riderId={favoriteRiderId} onClose={() => setFavoriteRiderId(null)} />}
+      {favoriteRiderId && (
+        <FavoriteDriversPanel
+          riderId={favoriteRiderId}
+          onClose={() => setFavoriteRiderId(null)}
+        />
+      )}
       {bookingRider ? (
         <AdminRideBookingDialog
           key={bookingRider.userId}

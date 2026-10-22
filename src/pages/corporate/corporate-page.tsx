@@ -1165,7 +1165,9 @@ export default function CorporatePage() {
                       <StandardHeadCell className="w-[110px]">
                         Status
                       </StandardHeadCell>
-                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                      <StandardHeadCell
+                        className={TABLE_STYLE_ROW_ACTIONS}
+                      >
                         Actions
                       </StandardHeadCell>
                     </tr>

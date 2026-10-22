@@ -1,4 +1,7 @@
-import { ActionSnackbar, type ActionSnackbarMessage } from './action-snackbar';
+import {
+  ActionSnackbar,
+  type ActionSnackbarMessage,
+} from './action-snackbar';
 import { useQueryErrorNotice } from '../hooks/use-query-error-notice';
 import { SelectorMenu } from './selector-menu';
 import { InputControl } from './form-controls';
@@ -26,12 +29,15 @@ import { WalletAuditDrawer } from './wallet-audit-drawer';
 import { WalletDeallocationPanel } from './wallet-deallocation-panel';
 import { WalletAllocationPanel } from './wallet-allocation-panel';
 import { RiderDetailsDialog } from './rider-details-dialog';
-import { EcorideCloseIcon, EcorideSearchIcon } from '@/icons-barrel';
+import {
+  // EcorideCloseIcon,
+  EcorideSearchIcon,
+} from '@/icons-barrel';
 import {
   LINK_STYLE_1,
   SUBTITLE_STYLE_3,
   SUBTITLE_STYLE_2,
-  PANEL_BOTTOM_STYLE
+  // PANEL_BOTTOM_STYLE
 } from './shared-classes-2';
 import {
   formatDate,
@@ -39,7 +45,8 @@ import {
   formatStatus,
 } from '../utils/formatters';
 
-const recipientLoadError = () => 'Could not load reward recipients. Please try again.';
+const recipientLoadError = () =>
+  'Could not load reward recipients. Please try again.';
 
 const creditOptions = [
   { value: 'all', label: 'All credit statuses' },
@@ -73,12 +80,29 @@ export function RewardRecipientsPanel({
 }) {
   const { user } = useAuth();
   const canIssue = hasAdminTier(user, 'super_admin');
-  const [revocation, setRevocation] = useState<{ allocationId: string; recipientIds: string[] }>();
+  const [revocation, setRevocation] = useState<{
+    allocationId: string;
+    recipientIds: string[];
+  }>();
   const sequence = useRef(0);
-  const [notice, setNotice] = useState<(ActionSnackbarMessage & { id: number }) | null>(null);
-  const notify = useCallback((message: ActionSnackbarMessage | null) => setNotice(message ? { ...message, id: ++sequence.current } : null), []);
-  const dismissNotice = useCallback(() => setNotice(null), []);
-  const [creditStatus, setCreditStatus] = useState('credited');
+  const [notice, setNotice] = useState<
+    (ActionSnackbarMessage & { id: number }) | null
+  >(null);
+  const notify = useCallback(
+    (message: ActionSnackbarMessage | null) =>
+      setNotice(
+        message
+          ? { ...message, id: ++sequence.current }
+          : null,
+      ),
+    [],
+  );
+  const dismissNotice = useCallback(
+    () => setNotice(null),
+    [],
+  );
+  const [creditStatus, setCreditStatus] =
+    useState('credited');
   const [search, setSearch] = useState('');
   const [allocationStatus, setAllocationStatus] =
     useState('current');
@@ -86,7 +110,8 @@ export function RewardRecipientsPanel({
   const allocationMenu = useDropdownMenu();
   const [page, setPage] = useState(1);
   const [batchId, setBatchId] = useState<string>();
-  const [selectedRecipientId, setSelectedRecipientId] = useState<string>();
+  const [selectedRecipientId, setSelectedRecipientId] =
+    useState<string>();
   const [riderId, setRiderId] = useState<string>();
   const [inspectedWallet, setInspectedWallet] =
     useState<WalletAllocationRecipient>();
@@ -109,11 +134,20 @@ export function RewardRecipientsPanel({
         campaign.id,
         page,
         signal,
-        { creditStatus, allocationStatus, search: search.trim() || undefined },
+        {
+          creditStatus,
+          allocationStatus,
+          search: search.trim() || undefined,
+        },
       ),
     refetchInterval: 5000,
   });
-  useQueryErrorNotice(recipients.error, 'Could not load reward recipients', recipientLoadError, notify);
+  useQueryErrorNotice(
+    recipients.error,
+    'Could not load reward recipients',
+    recipientLoadError,
+    notify,
+  );
   const count = recipients.data?.totalCount ?? 0;
   return (
     <>
@@ -187,22 +221,28 @@ export function RewardRecipientsPanel({
             <div className="relative sm:col-span-2">
               <InputControl
                 value={search}
-                onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-                onClear={() => { setSearch(''); setPage(1); }}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+                onClear={() => {
+                  setSearch('');
+                  setPage(1);
+                }}
                 aria-label="Search reward recipients"
                 placeholder="Search wallet handle or rider name"
                 className="input w-full !pl-10"
               />
-              <EcorideSearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" sx={{ fontSize: 18 }} />
+              <EcorideSearchIcon
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                sx={{ fontSize: 18 }}
+              />
             </div>
           </div>
           {recipients.isPending ? (
             <p role="status">Loading reward recipients…</p>
           ) : recipients.isError ? (
-            <div
-              className="py-2"
-            >
-
+            <div className="py-2">
               <button
                 type="button"
                 className="btn-secondary mt-2"
@@ -324,10 +364,23 @@ export function RewardRecipientsPanel({
                                           : undefined
                                       }
                                     />
-                                    {item.approvalStatus === 'revoked' && item.status !== 'revoked' && <StatusPill status="revoked" tone="warning" />}
-                                    {item.status === 'credited' && !isReallocated && !isDeallocated && item.approvalStatus !== 'revoked' && (
-                                      <StatusPill status="original" />
-                                    )}
+                                    {item.approvalStatus ===
+                                      'revoked' &&
+                                      item.status !==
+                                        'revoked' && (
+                                        <StatusPill
+                                          status="revoked"
+                                          tone="warning"
+                                        />
+                                      )}
+                                    {item.status ===
+                                      'credited' &&
+                                      !isReallocated &&
+                                      !isDeallocated &&
+                                      item.approvalStatus !==
+                                        'revoked' && (
+                                        <StatusPill status="original" />
+                                      )}
                                     {isReallocated && (
                                       <StatusPill
                                         status="reallocated"
@@ -385,15 +438,69 @@ export function RewardRecipientsPanel({
                                 <td className="sticky-actions-cell px-4 py-2 text-right text-xs">
                                   <RowActionsMenu
                                     items={[
-                                      ...(canIssue ? [
-                                        { label: 'Approve', disabled: item.approvalStatus === 'revoked' || !['pending', 'awaiting_claim'].includes(item.status), onSelect: () => { setSelectedRecipientId(item.id); setBatchId(batchId); } },
-                                        { label: 'Revoke', disabled: item.approvalStatus === 'revoked' || item.status === 'revoked', onSelect: () => setRevocation({ allocationId: batchId, recipientIds: [item.id] }) },
-                                      ] : []),
+                                      ...(canIssue
+                                        ? [
+                                            {
+                                              label:
+                                                'Approve',
+                                              disabled:
+                                                item.approvalStatus ===
+                                                  'revoked' ||
+                                                ![
+                                                  'pending',
+                                                  'awaiting_claim',
+                                                ].includes(
+                                                  item.status,
+                                                ),
+                                              onSelect:
+                                                () => {
+                                                  setSelectedRecipientId(
+                                                    item.id,
+                                                  );
+                                                  setBatchId(
+                                                    batchId,
+                                                  );
+                                                },
+                                            },
+                                            {
+                                              label:
+                                                'Revoke',
+                                              disabled:
+                                                item.approvalStatus ===
+                                                  'revoked' ||
+                                                item.status ===
+                                                  'revoked',
+                                              onSelect:
+                                                () =>
+                                                  setRevocation(
+                                                    {
+                                                      allocationId:
+                                                        batchId,
+                                                      recipientIds:
+                                                        [
+                                                          item.id,
+                                                        ],
+                                                    },
+                                                  ),
+                                            },
+                                          ]
+                                        : []),
                                       {
                                         label:
                                           'Review allocation',
-                                        disabled: item.status === 'revoked' || item.approvalStatus === 'revoked',
-                                        onSelect: () => { setSelectedRecipientId(item.id); setBatchId(batchId); },
+                                        disabled:
+                                          item.status ===
+                                            'revoked' ||
+                                          item.approvalStatus ===
+                                            'revoked',
+                                        onSelect: () => {
+                                          setSelectedRecipientId(
+                                            item.id,
+                                          );
+                                          setBatchId(
+                                            batchId,
+                                          );
+                                        },
                                       },
                                       {
                                         label:
@@ -461,7 +568,13 @@ export function RewardRecipientsPanel({
           </div> */}
         </div>
       </AdminSidePanel>
-      {notice && <ActionSnackbar key={notice.id} {...notice} onDismiss={dismissNotice} />}
+      {notice && (
+        <ActionSnackbar
+          key={notice.id}
+          {...notice}
+          onDismiss={dismissNotice}
+        />
+      )}
       {batchId && (
         <WalletAllocationPanel
           key={batchId}
@@ -479,7 +592,15 @@ export function RewardRecipientsPanel({
           onClose={() => setInspectedWallet(undefined)}
         />
       )}
-      {revocation && <WalletDeallocationPanel revocation={revocation} onClose={() => { setRevocation(undefined); void recipients.refetch(); }} />}
+      {revocation && (
+        <WalletDeallocationPanel
+          revocation={revocation}
+          onClose={() => {
+            setRevocation(undefined);
+            void recipients.refetch();
+          }}
+        />
+      )}
       {deallocation && (
         <WalletDeallocationPanel
           {...deallocation}

@@ -1,5 +1,8 @@
 import { FieldHelpButton } from '../../components/field-help-button';
-import { useVehicleCatalog, vehicleCatalogQueryKey } from '../../hooks/use-vehicle-catalog';
+import {
+  useVehicleCatalog,
+  vehicleCatalogQueryKey,
+} from '../../hooks/use-vehicle-catalog';
 import { PhoneInputControl } from '@/components/phone-input-control';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useId } from 'react';
@@ -267,10 +270,16 @@ export default function RegisterDriverPage() {
   const refreshAssets = useMutation({
     mutationFn: refreshVehicleCatalogAssets,
     onSuccess: async (result) => {
-      await queryClient.invalidateQueries({ queryKey: vehicleCatalogQueryKey });
-      await dialog.alert(`Car assets ${result.changed ? 'refreshed' : 'are up to date'}: ${result.makeCount} makes and ${result.modelCount} models.`);
+      await queryClient.invalidateQueries({
+        queryKey: vehicleCatalogQueryKey,
+      });
+      await dialog.alert(
+        `Car assets ${result.changed ? 'refreshed' : 'are up to date'}: ${result.makeCount} makes and ${result.modelCount} models.`,
+      );
     },
-    onError: (error: Error) => { void dialog.alert(error.message); },
+    onError: (error: Error) => {
+      void dialog.alert(error.message);
+    },
   });
 
   const navigate = useNavigate();
@@ -409,7 +418,10 @@ export default function RegisterDriverPage() {
 
   // Get car makes from local JSON files
   const catalogue = useVehicleCatalog();
-  const carMakes = useMemo(() => getCarMakes(catalogue.data), [catalogue.data]);
+  const carMakes = useMemo(
+    () => getCarMakes(catalogue.data),
+    [catalogue.data],
+  );
 
   // Get models for selected make
   const carModels = useMemo(() => {
@@ -477,7 +489,8 @@ export default function RegisterDriverPage() {
       (option) =>
         option.value ===
         String(formData.vehicle?.capacity || 4),
-    )?.label ?? `${formData.vehicle?.capacity ?? 4} passengers`;
+    )?.label ??
+    `${formData.vehicle?.capacity ?? 4} passengers`;
   const selectedInsuranceProviderLabel =
     insuranceProviderOptions.find(
       (option) =>
@@ -1166,9 +1179,15 @@ export default function RegisterDriverPage() {
               {draftStatus}
             </span>
           )}
-          <button type="button" onClick={() => refreshAssets.mutate()}
-            disabled={refreshAssets.isPending} className="btn-secondary text-xs py-1.5 px-3">
-            {refreshAssets.isPending ? 'Refreshing car assets…' : 'Refresh car assets'}
+          <button
+            type="button"
+            onClick={() => refreshAssets.mutate()}
+            disabled={refreshAssets.isPending}
+            className="btn-secondary text-xs py-1.5 px-3"
+          >
+            {refreshAssets.isPending
+              ? 'Refreshing car assets…'
+              : 'Refresh car assets'}
           </button>
           <button
             type="button"
@@ -1386,9 +1405,14 @@ export default function RegisterDriverPage() {
                     <span>Upload Profile Picture</span>
                   </button>
                   <div className="flex items-center gap-2">
-                      <span className={TIP_CLASS}>JPEG, PNG, WebP · max 10MB</span>
-                      <FieldHelpButton title="Profile picture upload" description="JPEG, PNG or WebP (Max 10MB). Image will open in the 1:1 facial crop tool." />
-                    </div>
+                    <span className={TIP_CLASS}>
+                      JPEG, PNG, WebP · max 10MB
+                    </span>
+                    <FieldHelpButton
+                      title="Profile picture upload"
+                      description="JPEG, PNG or WebP (Max 10MB). Image will open in the 1:1 facial crop tool."
+                    />
+                  </div>
                 </div>
               </div>
             )}
@@ -1656,8 +1680,8 @@ export default function RegisterDriverPage() {
                   Driver License Number *
                 </label>
                 <InputControl
-                helpTitle="License Number"
-                helpText="Auto-formatted to UPPERCASE"
+                  helpTitle="License Number"
+                  helpText="Auto-formatted to UPPERCASE"
                   type="text"
                   required
                   value={formData.licenseNumber}
@@ -1834,8 +1858,13 @@ export default function RegisterDriverPage() {
                       <span>Upload License Scan</span>
                     </label>
                     <div className="flex items-center gap-2">
-                      <span className={TIP_CLASS}>JPEG, PNG, WebP, GIF, PDF · max 10MB</span>
-                      <FieldHelpButton title="License scan upload" description="Accepted formats: JPEG, PNG, WebP, GIF, PDF (Max 10MB). Image uploads will launch the 16:10 crop tool." />
+                      <span className={TIP_CLASS}>
+                        JPEG, PNG, WebP, GIF, PDF · max 10MB
+                      </span>
+                      <FieldHelpButton
+                        title="License scan upload"
+                        description="Accepted formats: JPEG, PNG, WebP, GIF, PDF (Max 10MB). Image uploads will launch the 16:10 crop tool."
+                      />
                     </div>
                   </div>
                 )}
@@ -2000,9 +2029,22 @@ export default function RegisterDriverPage() {
                   }}
                   wrapperClassName="w-full"
                 />
-                {!catalogue.data && <p className="mt-1 text-xs text-muted-foreground">{catalogue.isPending ? 'Loading car assets…' : 'Car assets could not be loaded.'}</p>}
-                {catalogue.isError && <button type="button" className="btn-secondary text-xs mt-1" onClick={() => void catalogue.refetch()}>Retry car assets</button>}
-
+                {!catalogue.data && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {catalogue.isPending
+                      ? 'Loading car assets…'
+                      : 'Car assets could not be loaded.'}
+                  </p>
+                )}
+                {catalogue.isError && (
+                  <button
+                    type="button"
+                    className="btn-secondary text-xs mt-1"
+                    onClick={() => void catalogue.refetch()}
+                  >
+                    Retry car assets
+                  </button>
+                )}
               </div>
 
               {/* Model Dropdown */}
@@ -2024,7 +2066,9 @@ export default function RegisterDriverPage() {
                     modelMenu.closeMenu();
                   }}
                   wrapperClassName="w-full"
-                  disabled={!catalogue.data || !selectedMake}
+                  disabled={
+                    !catalogue.data || !selectedMake
+                  }
                 />
                 {!selectedMake && (
                   <p className={TIP_CLASS}>
@@ -2086,8 +2130,8 @@ export default function RegisterDriverPage() {
                   License Plate *
                 </label>
                 <InputControl
-                helpTitle="License Plate"
-                helpText="Auto-formatted to UPPERCASE"
+                  helpTitle="License Plate"
+                  helpText="Auto-formatted to UPPERCASE"
                   type="text"
                   required={includeVehicle}
                   value={
@@ -2453,9 +2497,15 @@ export default function RegisterDriverPage() {
                             <span>Upload COF Document</span>
                           </button>
                           <div className="flex items-center gap-2">
-                      <span className={TIP_CLASS}>JPEG, PNG, WebP, GIF, PDF · max 10MB</span>
-                      <FieldHelpButton title="COF document upload" description="Accepted formats: JPEG, PNG, WebP, GIF, PDF (Max 10MB). Image uploads will launch the 1:1 badge crop tool." />
-                    </div>
+                            <span className={TIP_CLASS}>
+                              JPEG, PNG, WebP, GIF, PDF ·
+                              max 10MB
+                            </span>
+                            <FieldHelpButton
+                              title="COF document upload"
+                              description="Accepted formats: JPEG, PNG, WebP, GIF, PDF (Max 10MB). Image uploads will launch the 1:1 badge crop tool."
+                            />
+                          </div>
                         </div>
                       )}
                       {cofUploadError && (
@@ -2727,9 +2777,15 @@ export default function RegisterDriverPage() {
                             </span>
                           </button>
                           <div className="flex items-center gap-2">
-                      <span className={TIP_CLASS}>JPEG, PNG, WebP, GIF, PDF · max 10MB</span>
-                      <FieldHelpButton title="Insurance badge upload" description="Accepted formats: JPEG, PNG, WebP, GIF, PDF (Max 10MB). Image uploads will launch the 1:1 badge crop tool." />
-                    </div>
+                            <span className={TIP_CLASS}>
+                              JPEG, PNG, WebP, GIF, PDF ·
+                              max 10MB
+                            </span>
+                            <FieldHelpButton
+                              title="Insurance badge upload"
+                              description="Accepted formats: JPEG, PNG, WebP, GIF, PDF (Max 10MB). Image uploads will launch the 1:1 badge crop tool."
+                            />
+                          </div>
                         </div>
                       )}
                       {insuranceUploadError && (

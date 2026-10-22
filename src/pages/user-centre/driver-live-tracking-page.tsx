@@ -42,7 +42,9 @@ function formatEta(etaSeconds: number | null): string {
 }
 
 function getOnlineStatusBadge(status: string | undefined) {
-  return status === 'Online' ? 'badge badge-green' : 'badge badge-red';
+  return status === 'Online'
+    ? 'badge badge-green'
+    : 'badge badge-red';
 }
 
 export default function DriverLiveTrackingPage() {
@@ -184,18 +186,19 @@ export default function DriverLiveTrackingPage() {
               />
               {connectionLabel}
             </span>
-            {activeRide != null 
-              ? (
+            {activeRide != null ? (
               <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
                 On ride · {formatStatus(activeRide.status)}
               </span>
-              ) 
-              : (
-              <span className={getOnlineStatusBadge(formatStatus(snapshot.driver.status))}>
+            ) : (
+              <span
+                className={getOnlineStatusBadge(
+                  formatStatus(snapshot.driver.status),
+                )}
+              >
                 {formatStatus(snapshot.driver.status)}
               </span>
-              )
-            }
+            )}
           </div>
         </div>
 

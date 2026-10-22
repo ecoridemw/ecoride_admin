@@ -7,9 +7,9 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { InputControl } from './form-controls';
-import { 
+import {
   EcorideCloseIcon,
-  EcorideInfoIcon
+  EcorideInfoIcon,
 } from '@/icons-barrel';
 import {
   calculateMarketingCropRect,
@@ -38,10 +38,10 @@ import {
   // StandardTableHead,
   // TableSurface,
 } from '../components';
-import { 
+import {
   // CARDED_NUMBERS,
   SUBTITLE_STYLE_3,
-  PANEL_BOTTOM_STYLE
+  PANEL_BOTTOM_STYLE,
 } from '@/components/shared-classes-2';
 
 interface MarketingShowcaseImageCropDialogProps {
@@ -265,7 +265,8 @@ export function MarketingShowcaseImageCropDialog({
                   id="marketing-crop-description"
                   className="text-xs text-muted-foreground"
                 >
-                  Drag to reposition, mouse wheel or slider to zoom, double-click to reset.
+                  Drag to reposition, mouse wheel or slider
+                  to zoom, double-click to reset.
                 </p>
               </div>
             }
@@ -402,9 +403,7 @@ export function MarketingShowcaseImageCropDialog({
               max={100}
               step={1}
               value={position.x}
-              disabled={
-                processing || travelX < 1
-              }
+              disabled={processing || travelX < 1}
               onChange={(event) =>
                 setPosition((current) => ({
                   ...current,
@@ -427,9 +426,7 @@ export function MarketingShowcaseImageCropDialog({
               max={100}
               step={1}
               value={position.y}
-              disabled={
-                processing || travelY < 1
-              }
+              disabled={processing || travelY < 1}
               onChange={(event) =>
                 setPosition((current) => ({
                   ...current,
@@ -478,8 +475,8 @@ export function MarketingShowcaseImageCropDialog({
         </div>
 
         <p className="inline-flex items-center gap-2 text-xs text-muted-foreground mx-4 mt-2 mb-4">
-          <EcorideInfoIcon sx={{ fontSize: 20 }} />
-          A high-quality WebP is exported first. Compression
+          <EcorideInfoIcon sx={{ fontSize: 20 }} />A
+          high-quality WebP is exported first. Compression
           is applied only when that cropped export exceeds 5
           MB.
         </p>

@@ -14,7 +14,7 @@ import {
 } from './data-page-primitives';
 import {
   EcorideCloseIcon,
-  EcorideInfoIcon
+  EcorideInfoIcon,
 } from '@/icons-barrel';
 import {
   PANEL_BOTTOM_STYLE,
