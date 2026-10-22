@@ -1,0 +1,183 @@
+Ecoride Admin v1.0.1.9 Release Notes
+========================================
+
+Release Date: October 22, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.1.9] - 2026-10-22
+
+Diff Baseline
+=============
+
+Formatting reference and previous documented version:
+[1.0.1.8.txt](1.0.1.8.txt), checked against [1.0.1.7.txt](1.0.1.7.txt).
+Branch: `main`. Comparison commit and notes-task entry `HEAD`:
+`4e5791b6b780ad64a2602e3123b92a55469e413d`.
+Requested version mapping: `1.0.1.8` to `1.0.1.9`.
+
+The previous `1.0.1.8` note is untracked, and there is no `1.0.1.8` tag or
+separate committed source checkpoint for that candidate. This note therefore
+records the current cumulative working-tree snapshot against the comparison
+commit, including the promotion cadence, analytics and metadata edits already
+described by `1.0.1.8`. No exact incremental `1.0.1.8` to `1.0.1.9` source
+delta can be established, and no distinct new admin runtime implementation is
+claimed for the notes task.
+
+The last available release tag, `1.0.1.7`, resolves to
+`98d59a9e7080af4b695e91626987fb19bace66e6`. It is not the comparison commit
+used in the matrix below. Intermediate committed work is already in `HEAD`
+and excluded from these totals. This avoids recounting the larger wallet,
+reward and operational-panel history included in the earlier note's broader
+tag-relative scope. Tags and note filenames do not establish publication.
+
+Raw Git numstat against the comparison commit, without whitespace
+normalization: **6 modified tracked text files, `+296/-12`**. There are no
+untracked source files, binary changes or test additions. The previous note
+and this note are excluded from source scope totals. All listed source edits
+were present before this notes-only task and remain preserved user work.
+
+| Category | Paths | Baseline-relative lines |
+| --- | ---: | ---: |
+| Runtime pages, promotion types and release constant | `4` | `+293/-10` |
+| Package version metadata | `1` | `+1/-1` |
+| README metadata and contents | `1` | `+2/-1` |
+
+Scope commands, distinct from application validation:
+
+```bash
+git diff 4e5791b6b780ad64a2602e3123b92a55469e413d -- . ':(exclude).commits/**'
+git diff 4e5791b6b780ad64a2602e3123b92a55469e413d --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Inherited promotion cadence contract and form state
+
+- `PromotionCadenceType` adds the values `daily`, `weekly`, `monthly` and
+  `none`. `Promotion`, `CreatePromotionRequest` and `UpdatePromotionRequest`
+  gain optional `cadenceType`, `startsOnDayPeriod` and `endsOnDayPeriod`
+  properties. The day-bound fields use the backend's existing camelCase
+  contract names.
+- `PromotionFormData` stores the cadence and two string-valued day inputs.
+  New forms default to `none` with blank bounds. Editing initializes those
+  values from the selected promotion, and the summary displays weekly day
+  names, monthly numeric bounds, `Daily` or `None`.
+- The existing `SelectorMenu` and `useDropdownMenu()` own the cadence menu.
+  Weekly/monthly selections expose paired `InputControl` fields. Selecting
+  `none` or `daily` clears the stored bounds and displays contextual help.
+- These edits are inherited from the uncommitted `1.0.1.8` candidate; the
+  new note does not represent an additional cadence UI implementation.
+
+## Inherited create, update and selected-promotion behavior
+
+- `handleSubmit` parses the weekly day strings with `parseInt(..., 10)` and
+  rejects missing/unparseable bounds or values outside `1..7`, where Monday
+  is `1` and Sunday is `7`. Monthly bounds use the same parsing and validation
+  pattern with range `1..31`.
+- Create and update requests send `cadenceType` and numeric bounds for weekly
+  or monthly schedules. For `none` and `daily`, bounds are `undefined` and
+  omitted from JSON. Existing promotion fields and mutation methods are
+  reused; no route, API client helper or separate scheduling endpoint is
+  added in this snapshot.
+- The monthly helper explains that end values `28..31` mean month-end.
+  Calendar length, start-day clamping and eligibility remain backend rules;
+  the admin sends the configured numeric values.
+- On a successful update, the mutation continues to invalidate the campaign
+  audit and promotions queries and replaces `selectedPromotion` with the
+  returned value when their IDs match. This lets the selected details view
+  reflect the saved cadence before the form closes.
+- The form adds the cadence/input row and places the following push controls
+  in a two-column responsive grid. It retains the existing panel, controls
+  and form error handling.
+
+## Inherited analytics and metadata edits
+
+- `AnalyticsPage` moves `ScrollableTabNav` above `PageHeader`, within a
+  divided full-width header wrapper. The existing tab values, `tab` state,
+  `setTab` handler and `Analytics hub` accessible label are reused.
+- The export table adds `[&_th]:text-left` for header alignment and changes
+  the generated column label to `Snapshot / Created`. These are presentation
+  edits; the snapshot adds no analytics request or reporting rule.
+- Existing dirty metadata changes set npm `package.json.version` to `1.0.1`
+  and `ADMIN_APP_VERSION` to `1.0.1`. The README badge displays `1.0.1.8`
+  while its link points to the `1.0.1.7` release URL, and the contents gain a
+  rider-favorite-drivers entry. These exact existing values are documented
+  without a metadata bump for this notes request.
+- The requested `1.0.1.9` is the four-component admin release identity. npm's
+  three-component value and the current runtime constant are not evidence
+  that this candidate has been built or released under that identity.
+
+Code Files Touched
+==================
+
+All matrix rows describe inherited modifications against the comparison
+commit, not files edited while creating this note.
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/pages/services/promotions-page.tsx`](../src/pages/services/promotions-page.tsx) | Modified, inherited | `+268/-2` | Add cadence form state, summary, inputs, submission bounds and selected-detail refresh. |
+| [`src/types.ts`](../src/types.ts) | Modified, inherited | `+13/-0` | Add the cadence union and optional schedule fields to three promotion contracts. |
+| [`src/pages/analytics/analytics-page.tsx`](../src/pages/analytics/analytics-page.tsx) | Modified, inherited | `+11/-7` | Move hub tabs and adjust export-table header presentation. |
+| [`src/utils/app-release.ts`](../src/utils/app-release.ts) | Modified, inherited | `+1/-1` | Set the current runtime version constant to `1.0.1`. |
+| [`package.json`](../package.json) | Modified, inherited | `+1/-1` | Set the current npm package version to `1.0.1`. |
+| [`README.md`](../README.md) | Modified, inherited | `+2/-1` | Preserve the current release badge/link and contents changes. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Pair this candidate with
+  [API 1.00.075-beta](../../ecoride/.commits/1.00.075-beta.txt), preferably
+  deploying the backend first. API `1.00.074-beta` introduced the schedule
+  fields and migration `224`; `1.00.075-beta` fixes short-month start handling,
+  rejects incomplete schedules at runtime and adds forward migration `225`
+  with explicit non-null bounds. This admin snapshot supplies the same
+  existing cadence request fields and needs no additional endpoint for those
+  corrections.
+- Apply backend migrations `224` then `225` through its ordered SQL runner.
+  Existing malformed weekly/monthly rows can prevent migration `225` from
+  validating and must have their schedules corrected through the appropriate
+  administrative process. No database or production operation was performed
+  while preparing these notes.
+- Older APIs that lack cadence support do not provide the scheduling
+  guarantee expected by this form. Server validation and server eligibility
+  remain authoritative; successful client-side range checks do not establish
+  correct database enforcement or date behavior.
+- The API's new nullable estimate bounds are additive. No rider or driver
+  source change is included here, and the admin continues to use its existing
+  promotion management contract. Displaying those estimate bounds in a rider
+  UI would be separate client work.
+- This scope introduces no dependencies, configuration keys, permission
+  changes or frontend database migrations. Version metadata and the previous
+  untracked note are preserved. Creating this note does not commit, tag,
+  publish or deploy either candidate.
+
+Validation Performed
+====================
+
+- **Passed during notes generation:** Source diff inspection, six-file
+  inventory/count checks, Markdown parsing, heading/table/code-fence checks,
+  relative link checks and scoped note whitespace verification. Existing
+  source and earlier release-note hashes were checked for preservation.
+- **Historical report only:** [1.0.1.8.txt](1.0.1.8.txt) records a successful
+  `npm run build` (`tsc && vite build`) and reports cadence form/menu checks.
+  Those results were not executed or independently verified in this
+  conversation and do not establish validation of the present `1.0.1.9`
+  snapshot. The larger file counts in that note also use a different baseline.
+- **Companion API evidence:** Earlier implementation in this conversation
+  passed the required non-container API suite (`2,689` passed, `6` skipped,
+  `0` failed), followed by the final focused cadence run (`47` passed).
+  These backend results do not validate admin rendering, browser interaction
+  or live API integration. Full timing/scope caveats are recorded in the API
+  note.
+- **Not run during this notes-only task:** `npm install`/`npm ci`,
+  `npm run build`, browser/E2E tests, live admin/API integration, database
+  checks or deployments. No application source changed in this task.
+- **Not run by instruction:** Admin lint and direct ESLint invocation are
+  prohibited by this repository's agent instructions.
+- **Presentation limit:** Markdown was parsed using the locally available
+  Prettier Markdown parser; a rendered visual preview was not performed.

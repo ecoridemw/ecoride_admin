@@ -50,6 +50,7 @@ import type {
   CreatePromotionRequest,
   UpdatePromotionRequest,
   PromotionDiscountType,
+  PromotionCadenceType,
   PromotionPaymentMethods,
 } from '../../types';
 import {
@@ -94,6 +95,9 @@ interface PromotionFormData {
   maxDiscount: string;
   minRideFare: string;
   maxUsesPerUser: string;
+  cadenceType: PromotionCadenceType;
+  startsOnDayPeriod: string;
+  endsOnDayPeriod: string;
   minCompletedRidesForPush: string;
   totalMaxUses: string;
   icon: string;
@@ -115,6 +119,9 @@ const defaultFormData: PromotionFormData = {
   maxDiscount: '',
   minRideFare: '',
   maxUsesPerUser: '',
+  cadenceType: 'none',
+  startsOnDayPeriod: '',
+  endsOnDayPeriod: '',
   minCompletedRidesForPush: '5',
   totalMaxUses: '',
   icon: '🎉',
@@ -286,6 +293,16 @@ const discountTypeOptions: Array<{
   { value: 'percentage', label: 'Percentage (%)' },
   { value: 'fixed', label: 'Fixed Amount (K)' },
   { value: 'upgrade', label: 'Free Upgrade' },
+];
+
+const cadenceTypeOptions: Array<{
+  value: PromotionCadenceType;
+  label: string;
+}> = [
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'daily', label: 'Daily' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'none', label: 'None' },
 ];
 
 // Helper function to format promotion expiry dates in a user-friendly way,
@@ -565,6 +582,32 @@ function PromotionSummary({
             {promotion.isReferralPromo ? 'Yes' : 'No'}
           </div>
         </div>
+        <div>
+          <div className="text-xs text-muted-foreground">
+            Recurring Cadence
+          </div>
+          <div className="font-medium">
+            {promotion.cadenceType === 'weekly' &&
+            promotion.startsOnDayPeriod &&
+            promotion.endsOnDayPeriod
+              ? `Weekly (${
+                  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][
+                    promotion.startsOnDayPeriod - 1
+                  ] ?? promotion.startsOnDayPeriod
+                } – ${
+                  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][
+                    promotion.endsOnDayPeriod - 1
+                  ] ?? promotion.endsOnDayPeriod
+                })`
+              : promotion.cadenceType === 'monthly' &&
+                promotion.startsOnDayPeriod &&
+                promotion.endsOnDayPeriod
+              ? `Monthly (Days ${promotion.startsOnDayPeriod} – ${promotion.endsOnDayPeriod})`
+              : promotion.cadenceType === 'daily'
+              ? 'Daily'
+              : 'None'}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -625,6 +668,7 @@ function NormalPromotionsPage() {
   const rideTypeMenu = useDropdownMenu();
   const paymentMethodMenu = useDropdownMenu();
   const discountTypeMenu = useDropdownMenu();
+  const cadenceTypeMenu = useDropdownMenu();
   const statusFilterMenu = useDropdownMenu();
 
   useEffect(() => {
@@ -656,6 +700,10 @@ function NormalPromotionsPage() {
     discountTypeOptions.find(
       (option) => option.value === formData.discountType,
     )?.label ?? 'Percentage (%)';
+  const cadenceTypeLabel =
+    cadenceTypeOptions.find(
+      (option) => option.value === formData.cadenceType,
+    )?.label ?? 'None';
 
   // Fetch promotions from the server, including inactive ones based on the filter state
   const {
@@ -798,13 +846,16 @@ function NormalPromotionsPage() {
       id: string;
       data: UpdatePromotionRequest;
     }) => updatePromotion(id, data),
-    onSuccess: () => {
+    onSuccess: (value) => {
       void queryClient.invalidateQueries({
         queryKey: ['adminActions', 'campaign'],
       });
       queryClient.invalidateQueries({
         queryKey: ['promotions'],
       });
+      setSelectedPromotion((current) =>
+        current?.id === value.id ? value : current,
+      );
       closeModal();
     },
     onError: (err: Error) => {
@@ -884,6 +935,17 @@ function NormalPromotionsPage() {
       minRideFare: promo.minRideFare?.toString() || '',
       maxUsesPerUser:
         promo.maxUsesPerUser?.toString() || '',
+      cadenceType:
+        (promo.cadenceType?.toLowerCase() as PromotionCadenceType) ||
+        'none',
+      startsOnDayPeriod:
+        promo.startsOnDayPeriod != null
+          ? promo.startsOnDayPeriod.toString()
+          : '',
+      endsOnDayPeriod:
+        promo.endsOnDayPeriod != null
+          ? promo.endsOnDayPeriod.toString()
+          : '',
       minCompletedRidesForPush:
         promo.minCompletedRidesForPush.toString(),
       totalMaxUses: promo.totalMaxUses?.toString() || '',
@@ -938,6 +1000,40 @@ function NormalPromotionsPage() {
       return;
     }
 
+    if (formData.cadenceType === 'weekly') {
+      const start = parseInt(formData.startsOnDayPeriod, 10);
+      const end = parseInt(formData.endsOnDayPeriod, 10);
+      if (
+        isNaN(start) ||
+        start < 1 ||
+        start > 7 ||
+        isNaN(end) ||
+        end < 1 ||
+        end > 7
+      ) {
+        setFormError(
+          'Weekly cadence requires Start Day and End Day between 1 (Monday) and 7 (Sunday)',
+        );
+        return;
+      }
+    } else if (formData.cadenceType === 'monthly') {
+      const start = parseInt(formData.startsOnDayPeriod, 10);
+      const end = parseInt(formData.endsOnDayPeriod, 10);
+      if (
+        isNaN(start) ||
+        start < 1 ||
+        start > 31 ||
+        isNaN(end) ||
+        end < 1 ||
+        end > 31
+      ) {
+        setFormError(
+          'Monthly cadence requires Start Day and End Day between 1 and 31',
+        );
+        return;
+      }
+    }
+
     if (modalMode === 'create') {
       const request: CreatePromotionRequest = {
         creationDraftId: sharedDraft?.id,
@@ -956,6 +1052,15 @@ function NormalPromotionsPage() {
         maxUsesPerUser: formData.maxUsesPerUser
           ? parseInt(formData.maxUsesPerUser, 10)
           : undefined,
+        cadenceType: formData.cadenceType || 'none',
+        startsOnDayPeriod:
+          formData.cadenceType === 'weekly' || formData.cadenceType === 'monthly'
+            ? formData.startsOnDayPeriod ? parseInt(formData.startsOnDayPeriod, 10) : undefined
+            : undefined,
+        endsOnDayPeriod:
+          formData.cadenceType === 'weekly' || formData.cadenceType === 'monthly'
+            ? formData.endsOnDayPeriod ? parseInt(formData.endsOnDayPeriod, 10) : undefined
+            : undefined,
         minCompletedRidesForPush,
         totalMaxUses: formData.totalMaxUses
           ? parseInt(formData.totalMaxUses, 10)
@@ -990,6 +1095,19 @@ function NormalPromotionsPage() {
         maxUsesPerUser: formData.maxUsesPerUser
           ? parseInt(formData.maxUsesPerUser, 10)
           : undefined,
+        cadenceType: formData.cadenceType || 'none',
+        startsOnDayPeriod:
+          formData.cadenceType === 'weekly' || formData.cadenceType === 'monthly'
+            ? formData.startsOnDayPeriod
+              ? parseInt(formData.startsOnDayPeriod, 10)
+              : undefined
+            : undefined,
+        endsOnDayPeriod:
+          formData.cadenceType === 'weekly' || formData.cadenceType === 'monthly'
+            ? formData.endsOnDayPeriod
+              ? parseInt(formData.endsOnDayPeriod, 10)
+              : undefined
+            : undefined,
         minCompletedRidesForPush,
         totalMaxUses: formData.totalMaxUses
           ? parseInt(formData.totalMaxUses, 10)
@@ -2046,6 +2164,8 @@ function NormalPromotionsPage() {
                       min="1"
                     />
                   </div>
+
+                  {/* Total Max Uses */}
                   <div>
                     <label className="block text-xs font-medium text-gray-700 mb-1">
                       Total Max Uses
@@ -2066,7 +2186,153 @@ function NormalPromotionsPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-1">
+                <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                      Recurring Cadence
+                    </label>
+                    <SelectorMenu
+                      menuRef={cadenceTypeMenu.menuRef}
+                      isOpen={cadenceTypeMenu.isOpen}
+                      selectedLabel={cadenceTypeLabel}
+                      options={cadenceTypeOptions}
+                      onToggle={cadenceTypeMenu.toggleMenu}
+                      onSelect={(value) => {
+                        const newCadence = value as PromotionCadenceType;
+                        setFormData({
+                          ...formData,
+                          cadenceType: newCadence,
+                          startsOnDayPeriod:
+                            newCadence === 'none' || newCadence === 'daily'
+                              ? ''
+                              : formData.startsOnDayPeriod,
+                          endsOnDayPeriod:
+                            newCadence === 'none' || newCadence === 'daily'
+                              ? ''
+                              : formData.endsOnDayPeriod,
+                        });
+                        cadenceTypeMenu.closeMenu();
+                      }}
+                      wrapperClassName="w-full"
+                    />
+                  </div>
+
+                  {formData.cadenceType === 'weekly' && (
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                          Start Day (1–7)
+                        </label>
+                        <InputControl
+                          type="number"
+                          value={formData.startsOnDayPeriod}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              startsOnDayPeriod: e.target.value,
+                            })
+                          }
+                          className="input-promotion"
+                          placeholder="4"
+                          min="1"
+                          max="7"
+                          required
+                        />
+                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                          1=Mon, 4=Thu, 7=Sun
+                        </p>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                          End Day (1–7)
+                        </label>
+                        <InputControl
+                          type="number"
+                          value={formData.endsOnDayPeriod}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              endsOnDayPeriod: e.target.value,
+                            })
+                          }
+                          className="input-promotion"
+                          placeholder="7"
+                          min="1"
+                          max="7"
+                          required
+                        />
+                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                          e.g. 4 to 7 = Thu–Sun
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {formData.cadenceType === 'monthly' && (
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                          Start Day (1–31)
+                        </label>
+                        <InputControl
+                          type="number"
+                          value={formData.startsOnDayPeriod}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              startsOnDayPeriod: e.target.value,
+                            })
+                          }
+                          className="input-promotion"
+                          placeholder="4"
+                          min="1"
+                          max="31"
+                          required
+                        />
+                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                          Day of month (1–31)
+                        </p>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                          End Day (1–31)
+                        </label>
+                        <InputControl
+                          type="number"
+                          value={formData.endsOnDayPeriod}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              endsOnDayPeriod: e.target.value,
+                            })
+                          }
+                          className="input-promotion"
+                          placeholder="15"
+                          min="1"
+                          max="31"
+                          required
+                        />
+                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                          Days 28–31 end month
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {formData.cadenceType === 'daily' && (
+                    <div className="flex items-center text-xs text-muted-foreground pt-4">
+                      Recurs daily across all days of the week.
+                    </div>
+                  )}
+
+                  {formData.cadenceType === 'none' && (
+                    <div className="flex items-center text-xs text-muted-foreground pt-4">
+                      Standard promotion; no recurring cadence restrictions.
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                   {/* Min Completed Rides For Push */}
                   <div>
                     <label className="block text-xs font-medium text-gray-700 mb-1">

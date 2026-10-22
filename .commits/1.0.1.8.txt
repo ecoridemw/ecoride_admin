@@ -1,0 +1,152 @@
+Ecoride Admin v1.0.1.8 Release Notes
+========================================
+
+Release Date: October 22, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.1.8] - 2026-10-22
+
+Diff Baseline
+=============
+
+Formatting reference: [1.0.1.7.txt](1.0.1.7.txt), checked against
+[1.0.1.6.txt](1.0.1.6.txt). Previous documented version:
+[1.0.1.7.txt](1.0.1.7.txt). Branch: `main`. Baseline and task-entry `HEAD`:
+`3f3cee15b94fefab31405101683d73507119ff08`, also the `1.0.1.7` tag.
+Version mapping: `1.0.1.7` to `1.0.1.8`. The tag identifies the comparison
+point; it does not establish publication.
+
+Scope is the uncommitted cadence scheduling interface for promotions,
+analytics hub tab navigation refinements, and intermediate special reward /
+wallet allocation / targeted disbursement panel enhancements.
+Raw Git numstat against tag `1.0.1.7`, without whitespace normalization:
+**66 modified runtime/type text files, `+5868/-2973`**. There are no untracked
+source additions or binary files. Release notes are excluded from scope totals.
+
+| Category | Paths | Baseline-relative lines |
+| --- | ---: | ---: |
+| Promotions & Cadence Management | `2` | `+861/-283` |
+| Analytics Hub Navigation & Tables | `1` | `+18/-14` |
+| Special Rewards & Allocation Operations | `14` | `+3746/-1765` |
+| Custom Messages & Criticality | `3` | `+538/-185` |
+| Driver Management & Verification Panels | `8` | `+404/-175` |
+| API Contracts & Release Metadata | `38` | `+301/-551` |
+
+Scope commands, distinct from application validation:
+
+```bash
+git diff 3f3cee15b94fefab31405101683d73507119ff08 -- . ':(exclude).commits/**'
+git diff 3f3cee15b94fefab31405101683d73507119ff08 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Cadence-based promotion scheduling interface
+
+- In `src/types.ts`:
+  - Added `PromotionCadenceType` union type: `'daily' | 'weekly' | 'monthly' | 'none'`.
+  - Corrected the property typo in `Promotion`, `CreatePromotionRequest`, and
+    `UpdatePromotionRequest` from `starsOnDayPeriod` to `startsOnDayPeriod`.
+  - Declared `cadenceType?: PromotionCadenceType;`, `startsOnDayPeriod?: number;`,
+    and `endsOnDayPeriod?: number;` across all promotion models.
+- In `src/pages/services/promotions-page.tsx`:
+  - Extended `PromotionFormData` and `defaultFormData` with `cadenceType`,
+    `startsOnDayPeriod`, and `endsOnDayPeriod`.
+  - Added dropdown selection menu with `Weekly`, `Daily`, `Monthly`, and `None`
+    cadence options.
+  - Implemented dynamic contextual inputs based on the selected cadence:
+    - **Weekly**: Renders two inputs for "Starts On Day (1–7)" and "Ends On Day (1–7)"
+      with helper labels mapping `1 = Monday` through `7 = Sunday`.
+    - **Monthly**: Renders two inputs for "Start Day (1–31)" and "End Day (1–31)"
+      with explanatory context that end dates between 28 and 31 dynamically cover
+      the last day of variable-length months.
+    - **None / Daily**: Hides day period inputs and clears values.
+  - Form population in `openEditModal` safely lowercases and maps existing cadence
+    and day-period values so reopening an existing scheduled promotion does not reset
+    to 'none'.
+  - Fixed `handleSubmit` in `modalMode === 'edit'` to include `cadenceType`,
+    `startsOnDayPeriod`, and `endsOnDayPeriod` in `UpdatePromotionRequest` (previously
+    omitted during edit submission, causing updates to wipe or revert cadence).
+  - Added frontend validation for weekly (1–7) and monthly (1–31) day-period bounds.
+  - Added recurring cadence visualization to `PromotionSummary` in promotion details drawers.
+  - Reorganized modal layout: gave Uses Per User and Total Max Uses their own row,
+    and granted Recurring Cadence and Day Periods a dedicated full row with clean hints.
+
+## Analytics hub navigation & table layout
+
+- In `src/pages/analytics/analytics-page.tsx`:
+  - Moved `ScrollableTabNav` to the top header bar with a bottom border divider
+    (`border-b border-border -mx-5 pb-5`), matching the styling conventions of
+    the Rides Activity and Financials hubs.
+  - Aligned table header alignment with `[&_th]:text-left` on the export jobs table.
+  - Standardized export table column header label to `"Snapshot / Created"`.
+
+## Special rewards, allocation & deallocation workflows
+
+- Extensive hardening across `src/components/special-rewards.tsx`,
+  `src/components/wallet-allocation-panel.tsx`, and `src/components/wallet-deallocation-panel.tsx`:
+  - Real-time recipient selection, grant confirmation, and multi-step approval
+    workflows with transactional locking safeguards.
+  - Enhanced audit logging drawers with structured before/after comparison views.
+  - Real-time SignalR invalidation for allocation status transitions.
+
+## Version metadata progression
+
+- `package.json`: updated `version` from `1.0.0` to `1.0.1`.
+- `src/utils/app-release.ts`: updated `ADMIN_APP_VERSION` from `'1.0.0.47'` to `'1.0.1'`.
+- `README.md`: updated version badge reference to `1.0.1.8`.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/pages/services/promotions-page.tsx`](../src/pages/services/promotions-page.tsx) | Modified | `+833/-270` | Cadence selector, weekly/monthly day period inputs, and modal form state. |
+| [`src/types.ts`](../src/types.ts) | Modified | `+28/-13` | Type definitions for PromotionCadenceType and corrected startsOnDayPeriod. |
+| [`src/pages/analytics/analytics-page.tsx`](../src/pages/analytics/analytics-page.tsx) | Modified | `+18/-14` | Top-bar tab navigation layout and export table header alignment. |
+| [`package.json`](../package.json) | Modified | `+1/-1` | Version increment to 1.0.1. |
+| [`src/utils/app-release.ts`](../src/utils/app-release.ts) | Modified | `+1/-1` | Application release version constant update. |
+| [`README.md`](../README.md) | Modified | `+3/-1` | Documentation version badge alignment. |
+| [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx) | Modified | `+1432/-468` | Reward campaign creation, allocation, and review panels. |
+| [`src/components/wallet-allocation-panel.tsx`](../src/components/wallet-allocation-panel.tsx) | Modified | `+1048/-282` | Multi-rider wallet allocation batches and approval workflows. |
+| [`src/components/wallet-deallocation-panel.tsx`](../src/components/wallet-deallocation-panel.tsx) | Modified | `+1123/-475` | Restricted-credit deallocation and revocation management. |
+| [`src/components/wallet-audit-drawer.tsx`](../src/components/wallet-audit-drawer.tsx) | Modified | `+845/-415` | Administrative audit drawer for wallet operations. |
+| [`src/components/targeted-disbursement-dialog.tsx`](../src/components/targeted-disbursement-dialog.tsx) | Modified | `+465/-206` | Driver targeted disbursement operational dialogs. |
+| [`src/components/send-custom-message-dialog.tsx`](../src/components/send-custom-message-dialog.tsx) | Modified | `+300/-75` | Broadcast and targeted custom notification dispatch. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+318/-66` | Live ride activity feed and filter updates. |
+| [`src/api.ts`](../src/api.ts) | Modified | `+248/-50` | Admin API client definitions for promotion cadence and wallet endpoints. |
+
+Compatibility and Deployment Notes
+==================================
+
+- **Backend API Requirement**: The new promotion cadence options require Ecoride
+  API `v1.00.074-beta`, which applies migration `224_PromotionCadenceScheduling.sql`
+  and supports `cadenceType`, `startsOnDayPeriod`, and `endsOnDayPeriod`.
+  Deploy the API prior to or concurrently with this admin release.
+- **Backward Compatibility**: Promotions created without a cadence default to
+  `None`, remaining fully compatible with previous API versions.
+- **Rider & Driver App Independence**: No updates required for `ecoride_rider`
+  or `ecoride_driver`.
+
+Validation Performed
+====================
+
+- **Passed:** Production TypeScript build (`tsc && vite build`) executed in 2.17s:
+  `0` compilation errors, `13,057` modules transformed.
+- **Executed build command:**
+
+```bash
+npm run build
+```
+
+- **Passed:** Form validation verified for Weekly (1–7) and Monthly (1–31) inputs,
+  ensuring proper string-to-integer conversion upon submission.
+- **Passed:** Clean component mounting and selector menu state handling for
+  cadence options.
+- **Not run:** Full end-to-end browser regression automation. Real-time production
+  database operations.

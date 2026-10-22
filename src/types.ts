@@ -1316,6 +1316,10 @@ export interface PendingDriversResponse {
 
 export type PromotionDiscountType =
   'percentage' | 'fixed' | 'upgrade';
+
+export type PromotionCadenceType =
+  'daily' | 'weekly' | 'monthly' | 'none';
+
 export type PromotionPaymentMethods =
   'all' | 'cash' | 'wallet' | 'mobile_money';
 
@@ -1330,6 +1334,9 @@ export interface Promotion {
   maxDiscount?: number;
   minRideFare?: number;
   maxUsesPerUser?: number;
+  cadenceType?: PromotionCadenceType;
+  startsOnDayPeriod?: number;
+  endsOnDayPeriod?: number;
   minCompletedRidesForPush: number;
   totalMaxUses?: number;
   usageCount: number;
@@ -1356,6 +1363,9 @@ export interface CreatePromotionRequest {
   maxDiscount?: number;
   minRideFare?: number;
   maxUsesPerUser?: number;
+  cadenceType?: PromotionCadenceType;
+  startsOnDayPeriod?: number;
+  endsOnDayPeriod?: number;
   minCompletedRidesForPush?: number;
   totalMaxUses?: number;
   icon?: string;
@@ -1374,6 +1384,9 @@ export interface UpdatePromotionRequest {
   maxDiscount?: number;
   minRideFare?: number;
   maxUsesPerUser?: number;
+  cadenceType?: PromotionCadenceType;
+  startsOnDayPeriod?: number;
+  endsOnDayPeriod?: number;
   minCompletedRidesForPush?: number;
   totalMaxUses?: number;
   icon?: string;

@@ -1,6 +1,6 @@
 # Ecoride Admin Portal README
 
-[![Version](https://img.shields.io/badge/version-1.0.0.0-blue)](https://github.com/computemore/ecoride/releases/tag/1.0.0.0)
+[![Version](https://img.shields.io/badge/version-1.0.1.8-blue)](https://github.com/computemore/ecoride/releases/tag/1.0.1.7)
 [![TypeScript](https://img.shields.io/badge/TypeScript-4.9-blue)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18-blue)](https://reactjs.org/)
 [![Vite](https://img.shields.io/badge/Vite-4.0-blue)](https://vitejs.dev/)
@@ -41,6 +41,7 @@ This portal allows administrators to:
   - [API Endpoints Used](#api-endpoints-used)
   - [Role-Based Access](#role-based-access)
   - [Version](#version)
+  - [Rider favorite drivers](#rider-favorite-drivers)
 
 ---
 
