@@ -66,9 +66,10 @@
     "puppeteer": "^25.4.0",
     "tailwindcss": "^3.3.5",
     "typescript-eslint": "^8.70.1",
-    "vite": "^8.3.0"
+    "vite": "^8.3.5"
   },
   "overrides": {
+    "postcss-selector-parser": "$postcss-selector-parser",
     "@typescript-eslint/parser": {
       "typescript": "$typescript"
     },

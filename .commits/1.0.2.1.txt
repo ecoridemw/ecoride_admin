@@ -1,0 +1,125 @@
+Ecoride Admin v1.0.2.1 Release Notes
+========================================
+
+Release Date: October 22, 2026 — dependency remediation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.2.1] - 2026-10-22
+
+Diff Baseline
+=============
+
+Formatting reference and previous documented version:
+[1.0.2.0.txt](1.0.2.0.txt). Branch: `main`. Comparison commit and tag
+`1.0.2.0`: `14bcf5fe5c593f13d9b1d30299acc3488ee6019e`.
+Requested release mapping: `1.0.2.0` to `1.0.2.1`. The release identity is
+the four-component admin tag; npm `package.json.version` remains `1.0.1`.
+
+The baseline was clean except for an already untracked `command_centre.md`.
+That file is preserved outside this dependency-fix commit. Raw Git numstat
+against the baseline, excluding this note: **2 modified dependency text files,
+`+95/-122`**. No application source, tests, generated output, backend
+contract, or runtime version metadata changed.
+
+Scope commands, distinct from application validation:
+
+```bash
+git diff 1.0.2.0 -- . ':(exclude).commits/**'
+git diff 1.0.2.0 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Vite development server and editor advisories
+
+- The direct `vite` dev dependency moves from `^8.3.0` to `^8.3.5`; the lockfile
+  resolves `8.3.5`. This exceeds the first patched `8.3.3` release for
+  Dependabot alerts `#90`–`#95`, covering the three editor-launch findings,
+  file access through `server.fs`, and custom-middleware script execution.
+- The existing `npm run dev` command still uses `--host`. The security fix is
+  the dependency update; no Vite server option, proxy route, or application
+  middleware was changed. Fixture calls to `transformIndexHtml` use fixed paths
+  where inspected, rather than an unchanged request URL.
+- Vite's compatible transitive `rolldown` and platform bindings also refresh
+  from `1.2.9` to `1.2.15`; `@oxc-project/types` moves from `0.150.0` to
+  `0.155.0` through npm resolution.
+
+## Redirect, source-map, and selector-parser advisories
+
+- `follow-redirects`, reached through `axios`, moves from `1.16.0` to
+  `1.16.1`. This covers alerts `#88` and `#89` for custom sensitive-header
+  matching and array-form headers on cross-origin redirects. The Axios client
+  and request behavior in application source remain unchanged.
+- `source-map-js`, reached through `postcss`, moves from `1.2.1` to `1.2.2`,
+  covering alert `#87`. npm also resolves compatible `postcss` `8.5.31` from
+  `8.5.28` and `nanoid` `3.3.20` from `3.3.18`.
+- The root override `"postcss-selector-parser": "$postcss-selector-parser"`
+  makes Tailwind CSS and `postcss-nested` use the declared direct dependency.
+  npm resolves one `7.1.7` copy instead of a top-level `7.1.6` plus two nested
+  vulnerable `6.1.4` copies, covering alert `#86`. The override crosses the
+  old parent packages' `^6.1.x` range, so build output was compared with the
+  `1.0.2.0` baseline; the generated CSS was byte-identical.
+
+## Remaining unpatched `braces` advisory
+
+- `braces@3.0.3` remains through Tailwind CSS `3.4.19` → `chokidar@3.6.0`
+  and `micromatch@4.0.8`. Advisory `GHSA-vfj7-8cjw-p6xm` has no patched
+  upstream release as of this candidate. `npm audit` therefore still reports
+  five high-severity dependency-tree findings rooted in this one package.
+- The package is development-only in this portal. `npm audit --omit=dev`
+  reports zero vulnerabilities. Alert `#85` and its tracking issue remain open;
+  a major Tailwind migration or an unreviewed fork is not represented here as
+  a security fix.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`package.json`](../package.json) | Modified | `+2/-1` | Raise the direct Vite range and deduplicate selector parsing through the existing direct dependency. |
+| [`package-lock.json`](../package-lock.json) | Modified | `+93/-121` | Resolve patched Vite, redirect, source-map and selector-parser versions and compatible transitive updates. |
+
+Compatibility and Deployment Notes
+==================================
+
+- No admin API route, DTO, authentication rule, backend migration, Vite proxy,
+  or environment key changes. The lockfile remains npm lockfile version `3`.
+- The Vite `8.3.5` package declares Node `^20.19.0 || >=22.12.0`, as the
+  preceding Vite `8.3.0` package did. Run `npm ci` against the committed
+  lockfile before building or serving the portal.
+- The root selector-parser override intentionally crosses a transitive major
+  range. The unchanged generated CSS and passing build support this release,
+  but any future Tailwind or `postcss-nested` update should recheck the override
+  before removing it.
+- The unresolved dev-only `braces` advisory must stay tracked. Do not interpret
+  the zero production-dependency audit result as a fixed development tree.
+  No issue should be closed for alert `#85` until a compatible patched path or
+  separately approved risk disposition exists.
+- The four-component release identity is recorded by this note and tag.
+  `package.json.version`, `src/utils/app-release.ts`, and README version text
+  were not changed as part of dependency remediation.
+
+Validation Performed
+====================
+
+- **Passed:** `npm install` and clean `npm ci` resolved the lockfile.
+- **Passed:** `npm run build` (`tsc && vite build`) compiled and bundled
+  `13,056` modules with Vite `8.3.5`. The existing large-chunk warning remains.
+- **Passed:** A separate `git archive 1.0.2.0` baseline with clean `npm ci`
+  and `npm run build` produced the same `180,750`-byte CSS file and SHA-256
+  `ad3612b5afdbb799bff34920c53da9bfa6d38f43ae2b554657e8c7917f3e94e5`
+  as this candidate.
+- **Passed:** `npm ls` resolves Vite `8.3.5`, `follow-redirects` `1.16.1`,
+  `source-map-js` `1.2.2`, and a single selector-parser `7.1.7` copy.
+- **Known remaining finding:** `npm audit` reports five high-severity findings
+  through unpatched development dependency `braces@3.0.3`.
+  `npm audit --omit=dev` reports zero vulnerabilities.
+- **Not run:** Browser/E2E and live API tests; no test script is configured for
+  this repository. These checks do not establish behavior on Windows or WSL.
+- **Not run by instruction:** Admin lint and direct ESLint invocation are
+  prohibited by repository instructions.
