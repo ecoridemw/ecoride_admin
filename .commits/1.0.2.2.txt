@@ -1,0 +1,136 @@
+Ecoride Admin v1.0.2.2 Release Notes
+====================================
+
+Release Date: October 23, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.2.2] - 2026-10-23
+
+Diff Baseline
+=============
+
+Formatting reference and previous documented version:
+[1.0.2.1.txt](1.0.2.1.txt), checked alongside [1.0.2.0.txt](1.0.2.0.txt).
+Branch: `main`. Baseline comparison tag `1.0.2.1`:
+`d755884b7b87fcc4d5c48f03ee884fec0c10bf72`. Current comparison commit and
+task-entry `HEAD`: `0080ac89d10901f62ea569d256039d160a7bebe7`.
+Requested version mapping: `1.0.2.1` → `1.0.2.2`.
+
+The previous dependency remediation was tagged at `1.0.2.1`. An intervening
+commit (`0080ac8`, subject `deployment`) added the operational documentation
+`command_centre.md` to tracked source. The effective delta across the
+working tree combines that addition with three UI layout and typography token
+refinements.
+
+Raw Git numstat against tag `1.0.2.1`, excluding release note material:
+**4 modified/tracked text files, `+64/-6` lines**. Against commit `HEAD`:
+**4 modified text files, `+7/-7` lines**. There are no binary changes,
+dependency changes, backend schema updates, or runtime package version bumps.
+The release identity is the four-component admin tag; npm `package.json.version`
+remains `1.0.1`.
+
+Scope commands, distinct from application validation:
+
+```bash
+git diff 1.0.2.1 -- . ':(exclude).commits/**'
+git diff 1.0.2.1 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Desktop Navigation Sidebar Expansion and Header Alignment
+
+- The primary desktop layout sidebar (`aside[data-tour="app-navigation"]` in
+  `src/components/layout.tsx`) expands its uncollapsed desktop width from
+  `lg:w-64` (16rem / 256px) to `lg:w-72` (18rem / 288px).
+- The sidebar header container (`aside > div:first-child`) adjusts horizontal
+  padding from symmetric `px-4` (16px left/right) to asymmetric `pl-2 pr-5`
+  (8px left padding, 20px right padding).
+- When expanded (`!isCollapsed`), this realignment accommodates the internal
+  brand wrapper (`div.flex.items-center.ml-2.gap-2`) containing the SVG emblem
+  (`h-8 w-8`) and portal title (`text-base font-semibold text-foreground`).
+  The additional 32px of horizontal rail prevents navigation item labels,
+  status badges, and badge indicators from line-wrapping or crowding at desktop
+  resolutions (`lg:` viewport breakpoint).
+- The collapsed sidebar state (`lg:w-24`) and responsive mobile sliding drawer
+  (`w-64`, `-translate-x-full` to `translate-x-0`) retain their existing
+  geometry, transition duration (200ms ease-in-out), and z-index layer.
+
+## User Centre Table Status Badge Typography Normalization
+
+- In `DriversPage` (`src/pages/user-centre/drivers-page.tsx`):
+  - Removed arbitrary micro-typography utility classes `text-[11px]` and
+    `font-semibold` from the driver rating pill badge
+    (`span.inline-flex.items-center.gap-0.5.rounded-full.bg-amber-100...`)
+    and driver total trips pill badge
+    (`span.inline-flex.items-center.gap-0.5.rounded-full.bg-slate-100...`).
+  - Badges now cleanly inherit standard design system typography: font size
+    `text-xs` (12px / 0.75rem) from parent table cell
+    `<td className="px-4 py-2 text-right text-xs">` and font weight
+    `font-medium` (500) from parent flex wrapper
+    `<div className="inline-flex items-center justify-end gap-1 font-medium">`.
+- In `RidersPage` (`src/pages/user-centre/riders-page.tsx`):
+  - Stripped redundant `text-[11px]` and `font-semibold` utility classes from
+    both the rider rating pill badge (`span.bg-amber-100...`) and the rider
+    total rides count pill badge (`span.bg-slate-100...`).
+  - Badges inherit `text-xs font-semibold text-foreground` from table cell
+    `<td className="px-4 py-2 text-right text-xs font-semibold text-foreground">`,
+    establishing typographic consistency and token alignment between Driver and
+    Rider rosters in User Centre.
+
+## Operational Command Centre Dependabot Triage Documentation
+
+- Added operational triage runbook `command_centre.md` documenting GitHub CLI
+  (`gh api`) and `jq` pipeline recipes for administrative Dependabot management.
+- Details pagination and slurping of security advisories from
+  `repos/ecoridemw/ecoride_admin/dependabot/alerts?per_page=100` into
+  `/tmp/ecoride_admin_dependabot_alerts.json`.
+- Provides aggregation queries to group and tally alert counts by status
+  (`open`, `fixed`), generate tab-delimited tabular overviews of open findings
+  (alert number, severity, package name, version constraints, GHSA ID,
+  vulnerable ranges, first patched release identifier, summary, and HTML URL),
+  and extract structured advisory summaries for triage.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`command_centre.md`](../command_centre.md) | Added / Tracked | `+58/-0` | Operational triage documentation for Dependabot security alerts and CLI pipelines. |
+| [`src/components/layout.tsx`](../src/components/layout.tsx) | Modified | `+2/-2` | Desktop navigation sidebar expansion to `lg:w-72` and header padding realignment. |
+| [`src/pages/user-centre/drivers-page.tsx`](../src/pages/user-centre/drivers-page.tsx) | Modified | `+2/-2` | Token normalization removing arbitrary `text-[11px]` from driver rating and trip badges. |
+| [`src/pages/user-centre/riders-page.tsx`](../src/pages/user-centre/riders-page.tsx) | Modified | `+2/-2` | Token normalization removing arbitrary `text-[11px]` from rider rating and ride badges. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Pure frontend presentation and documentation update. No API contracts, DTO
+  interfaces, backend endpoints, database migrations, or environment keys were
+  introduced or altered.
+- Backwards compatible with all existing backend response payloads for drivers,
+  riders, and layout state.
+- Version progression conforms strictly to the four-component admin format
+  `^[0-9]\.[0-9]\.[0-9]\.[0-9]$`: advancing from `1.0.2.1` to `1.0.2.2`.
+- Package dependencies and lockfile remain unchanged (npm lockfile v3).
+  `package.json.version` remains `1.0.1` per existing package versioning policy.
+
+Validation Performed
+====================
+
+- **Passed:** `npm run build` (`tsc && vite build`) compiled without errors.
+  13,056 modules transformed in 2.32s with zero TypeScript diagnostics.
+- **Passed:** Output asset verification:
+  - `dist/index.html` (1.37 kB)
+  - `dist/assets/index-BCFQjTQq.css` (180.75 kB)
+  - `dist/assets/index-CkZ7Erwb.js` (3,548.98 kB)
+  - Asset sizes align with baseline release builds; Vite 500 kB chunk warning
+    remains expected for the single vendor bundle.
+- **Not run:** Unit and end-to-end tests; no test suite or runner is currently
+  configured in `package.json`.
+- **Not run by instruction:** Linting and direct ESLint invocations were
+  omitted per mandatory `AGENTS.md` rules.

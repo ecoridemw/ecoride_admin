@@ -415,7 +415,7 @@ export default function Layout() {
         data-tour="app-navigation"
         className={`
           fixed inset-y-0 left-0 z-[1300] flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden
-          w-64 ${isCollapsed ? 'lg:w-24' : 'lg:w-64'}
+          w-64 ${isCollapsed ? 'lg:w-24' : 'lg:w-72'}
           bg-white text-slate-900 border-r border-border
           lg:static lg:z-auto lg:h-full
           transform transition-all duration-200 ease-in-out
@@ -427,7 +427,7 @@ export default function Layout() {
         <div
           className={`
             flex py-5 border-b border-border shrink-0 
-            items-center justify-between px-4  ${isCollapsed ? 'lg:justify-center' : ''} transition-all
+            items-center justify-between pl-2 pr-5  ${isCollapsed ? 'lg:justify-center' : ''} transition-all
             `}
         >
           {!isCollapsed && (

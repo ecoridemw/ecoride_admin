@@ -12,7 +12,7 @@ gh api --paginate --slurp \
   | jq '[.[][]]' > /tmp/ecoride_admin_dependabot_alerts.json
 ```
 
-### Count alerts by state
+### Count alerts by state/
 
 ```bash
 jq '{
