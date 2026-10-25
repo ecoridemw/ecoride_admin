@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { PayoutAccountNumber } from './payout-account-number';
 import { AdminSidePanel } from './admin-side-panel';
 import { PlatformFundingPanel } from './platform-funding-panel';
 import {
@@ -1714,7 +1715,9 @@ export function DriverDisbursementOperations({
                             </td>
                             <td className="truncate px-4 py-2 text-xs capitalize text-muted-foreground">
                               {driver.payoutMethodType
-                                ? `${formatStatus(driver.payoutMethodType)} ${driver.payoutMethodMasked ?? ''}`
+                                ? <>{formatStatus(driver.payoutMethodType)}{' '}
+                                  {driver.payoutMethodMasked && <PayoutAccountNumber target={{ kind: 'driver', id: driver.driverId }} masked={driver.payoutMethodMasked} />}
+                                  </>
                                 : '—'}
                             </td>
                             <td className="px-4 py-2 text-xs">
@@ -2559,7 +2562,7 @@ export function DriverDisbursementOperations({
                   )}
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  {selectedDisbursement.maskedAccountNumber}{' '}
+                  <PayoutAccountNumber target={{ kind: 'disbursement', id: selectedDisbursement.id }} masked={selectedDisbursement.maskedAccountNumber} />{' '}
                   ·{' '}
                   {formatStatus(
                     selectedDisbursement.methodType,
