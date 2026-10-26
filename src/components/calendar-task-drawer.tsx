@@ -1,4 +1,5 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
+import axios from 'axios';
 import { AdminSidePanel } from './admin-side-panel';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -11,10 +12,12 @@ import {
   createAdminCalendarTask,
   getAdminCalendarTask,
   getAdminUsers,
+  getCompanies,
   updateAdminCalendarTask,
   type AdminCalendarTaskResponse,
 } from '../api';
 import { useAuth } from '../context/auth-context';
+import { useAdminDialog } from '../context/admin-dialog-context';
 import type { AdminUserSummary } from '../types';
 import { adminQueryKeys } from '../utils/admin-query';
 import {
@@ -30,6 +33,8 @@ interface CalendarTaskDrawerProps {
   mode: CalendarTaskDrawerMode;
   taskId?: string | null;
   initialDate?: Date | null;
+  initialCompanyId?: string;
+  initialCompanyName?: string;
   onClose: () => void;
   onSaved?: (task: AdminCalendarTaskResponse) => void;
 }
@@ -100,16 +105,31 @@ function buildDefaultWindow(initialDate?: Date | null) {
   };
 }
 
-export function CalendarTaskDrawer({
+export function CalendarTaskDrawer(props: CalendarTaskDrawerProps) {
+  const { user } = useAuth();
+  return <CalendarTaskDrawerForm key={`${user?.id}:${props.mode}:${props.taskId ?? ''}:${props.initialCompanyId ?? ''}`} {...props} />;
+}
+
+function CalendarTaskDrawerForm({
   mode,
   taskId,
   initialDate,
+  initialCompanyId,
+  initialCompanyName,
   onClose,
   onSaved,
 }: CalendarTaskDrawerProps) {
   const panelTitleId = useId();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const dialog = useAdminDialog();
+  const submitting = useRef(false);
+  const hydrated = useRef(false);
+  const [baseline, setBaseline] = useState<string | null>(null);
+  const [revision, setRevision] = useState<number>();
+  const [companyId, setCompanyId] = useState(initialCompanyId ?? '');
+  const [conflict, setConflict] = useState(false);
+  const [validation, setValidation] = useState<Record<string, string>>({});
   const defaultWindow = useMemo(
     () => buildDefaultWindow(initialDate),
     [initialDate],
@@ -144,10 +164,12 @@ export function CalendarTaskDrawer({
   });
 
   const taskQuery = useQuery({
-    queryKey: adminQueryKeys.calendar.task(taskId ?? ''),
-    queryFn: () => getAdminCalendarTask(taskId!),
+    queryKey: [...adminQueryKeys.calendar.task(taskId ?? ''), user?.id],
+    queryFn: ({ signal }) => getAdminCalendarTask(taskId!, signal),
     enabled: mode === 'edit' && Boolean(taskId),
   });
+
+  const companiesQuery = useQuery({ queryKey: ['companies'], queryFn: getCompanies });
 
   const assignableAdmins = useMemo(
     () =>
@@ -158,17 +180,7 @@ export function CalendarTaskDrawer({
   );
 
   useEffect(() => {
-    if (mode !== 'create') {
-      return;
-    }
-
-    setTitle('');
-    setDescription('');
-    setStartAt(defaultWindow.startAt);
-    setEndAt(defaultWindow.endAt);
-    setStatus('scheduled');
-    setWatcherAdminIds([]);
-
+    if (mode !== 'create' || hydrated.current) return;
     const currentUserRoles = user?.adminRoles?.length
       ? user.adminRoles
       : user?.adminRole
@@ -178,65 +190,55 @@ export function CalendarTaskDrawer({
       currentUserRoles.includes('admin') ||
       currentUserRoles.includes('super_admin');
 
-    if (user?.id && currentUserIsAssignable) {
-      setOwnerAdminId(user.id);
-      return;
-    }
-
-    if (assignableAdmins.length > 0 && !ownerAdminId) {
-      setOwnerAdminId(assignableAdmins[0].id);
-    }
+    const owner = user?.id && currentUserIsAssignable ? user.id : assignableAdmins[0]?.id;
+    if (!owner) return;
+    hydrated.current = true;
+    setOwnerAdminId(owner);
+    setBaseline(JSON.stringify(['', '', defaultWindow.startAt, defaultWindow.endAt, 'scheduled', owner, [], initialCompanyId ?? '']));
   }, [
     assignableAdmins,
     defaultWindow.endAt,
     defaultWindow.startAt,
     mode,
-    ownerAdminId,
+    initialCompanyId,
     user,
   ]);
 
+  const scopeMatches = !initialCompanyId || taskQuery.data?.companyId === initialCompanyId;
+  const hydrate = (task: AdminCalendarTaskResponse) => {
+    hydrated.current = true;
+    setTitle(task.title);
+    setDescription(task.description ?? '');
+    setStartAt(formatDateTimeLocal(task.startAt));
+    setEndAt(formatDateTimeLocal(task.endAt));
+    setStatus(task.status as TaskStatus);
+    setOwnerAdminId(task.ownerAdminId);
+    setWatcherAdminIds(task.watchers.map(watcher => watcher.adminUserId));
+    setCompanyId(task.companyId ?? '');
+    setRevision(task.revision);
+    setBaseline(JSON.stringify([task.title, task.description ?? '', formatDateTimeLocal(task.startAt), formatDateTimeLocal(task.endAt), task.status, task.ownerAdminId, task.watchers.map(watcher => watcher.adminUserId).sort(), task.companyId ?? '']));
+    setConflict(false);
+    setValidation({});
+  };
   useEffect(() => {
-    if (!taskQuery.data) {
-      return;
-    }
+    // Background refetches must never replace an opened form or its revision.
+    if (!hydrated.current && taskQuery.data && scopeMatches) hydrate(taskQuery.data);
+  }, [taskQuery.data, scopeMatches]);
 
-    setTitle(taskQuery.data.title);
-    setDescription(taskQuery.data.description ?? '');
-    setStartAt(formatDateTimeLocal(taskQuery.data.startAt));
-    setEndAt(formatDateTimeLocal(taskQuery.data.endAt));
-    setStatus(taskQuery.data.status as TaskStatus);
-    setOwnerAdminId(taskQuery.data.ownerAdminId);
-    setWatcherAdminIds(
-      taskQuery.data.watchers.map(
-        (watcher) => watcher.adminUserId,
-      ),
-    );
-  }, [taskQuery.data]);
+  const dirty = baseline !== null && baseline !== JSON.stringify([title, description, startAt, endAt, status, ownerAdminId, [...watcherAdminIds].sort(), companyId]);
+  const canEdit = mode === 'create' || (taskQuery.isSuccess && scopeMatches && taskQuery.data.canEdit && hydrated.current);
 
   const mutation = useMutation({
     mutationFn: async () => {
-      if (!title.trim()) {
-        throw new Error('Task title is required.');
-      }
-
-      if (!ownerAdminId) {
-        throw new Error('Select an owner for this task.');
-      }
-
-      if (
-        !startAt ||
-        !endAt ||
-        !dayjs(endAt).isAfter(dayjs(startAt))
-      ) {
-        throw new Error(
-          'End time must be after start time.',
-        );
-      }
+      if (!canEdit || conflict) throw new Error('Task unavailable');
 
       if (mode === 'edit' && taskId) {
         return updateAdminCalendarTask(taskId, {
+          companyId: companyId || undefined,
+          clearCompany: !companyId,
+          expectedRevision: revision,
           title: title.trim(),
-          description: description.trim() || undefined,
+          description: description.trim(),
           startAt: dayjs(startAt).format(
             'YYYY-MM-DDTHH:mm:ss',
           ),
@@ -248,6 +250,7 @@ export function CalendarTaskDrawer({
       }
 
       return createAdminCalendarTask({
+        companyId: companyId || undefined,
         title: title.trim(),
         description: description.trim() || undefined,
         startAt: dayjs(startAt).format(
@@ -261,6 +264,7 @@ export function CalendarTaskDrawer({
     },
     onSuccess: async (task) => {
       setErrorMessage(null);
+      hydrate(task);
       await queryClient.invalidateQueries({
         queryKey: adminQueryKeys.calendar.all,
       });
@@ -270,12 +274,28 @@ export function CalendarTaskDrawer({
       onSaved?.(task);
     },
     onError: (error: Error) => {
+      const stale = axios.isAxiosError(error) && error.response?.status === 409;
+      setConflict(stale);
       setErrorMessage(
-        error.message ||
-          'Unable to save the task right now.',
+        stale ? 'This task changed since it was opened. Your unsaved form has been kept. Reload its current details before retrying.' : 'Unable to save the task. Check its details and your access, then try again.',
       );
     },
+    onSettled: () => { submitting.current = false; },
   });
+
+  const close = async () => {
+    if (submitting.current || mutation.isPending) return;
+    if (dirty && await dialog.confirm('Discard these unsaved task changes?') !== true) return;
+    onClose();
+  };
+  const reload = async () => {
+    if (dirty && await dialog.confirm('Reload current task details and discard your unsaved changes?') !== true) return;
+    const result = await taskQuery.refetch();
+    if (result.isSuccess && result.data && (!initialCompanyId || result.data.companyId === initialCompanyId)) {
+      hydrate(result.data);
+      setErrorMessage(null);
+    } else setErrorMessage('Unable to reload this task. It may have moved or your access may have changed. Your form has been kept.');
+  };
 
   const availableWatchers = useMemo(
     () =>
@@ -304,7 +324,7 @@ export function CalendarTaskDrawer({
     <>
       <AdminSidePanel
         labelledBy={panelTitleId}
-        onClose={onClose}
+        onClose={() => void close()}
         closeDisabled={mutation.isPending}
         size="md"
       >
@@ -323,7 +343,8 @@ export function CalendarTaskDrawer({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => void close()}
+            disabled={mutation.isPending}
             className="rounded p-1 text-muted-foreground hover:bg-gray-100 hover:text-foreground dark:text-muted-foreground dark:hover:bg-gray-800"
             aria-label="Close panel"
           >
@@ -346,7 +367,15 @@ export function CalendarTaskDrawer({
         <form
           onSubmit={(event) => {
             event.preventDefault();
+            if (submitting.current || !canEdit || conflict) return;
+            const errors: Record<string, string> = {};
+            if (!title.trim()) errors.title = 'Task title is required.';
+            if (!ownerAdminId) errors.owner = 'Select an owner for this task.';
+            if (!startAt || !endAt || !dayjs(endAt).isAfter(dayjs(startAt))) errors.end = 'End time must be after start time.';
+            setValidation(errors);
+            if (Object.keys(errors).length) return;
             setErrorMessage(null);
+            submitting.current = true;
             mutation.mutate();
           }}
           className="flex flex-1 flex-col gap-5 px-6 py-5"
@@ -356,6 +385,15 @@ export function CalendarTaskDrawer({
               {errorMessage}
             </div>
           ) : null}
+          {mode === 'edit' && (taskQuery.isError || (taskQuery.isSuccess && !scopeMatches)) ? (
+            <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300">This task is unavailable in the current company or your access has changed.</div>
+          ) : null}
+          {mode === 'edit' && taskQuery.isSuccess && scopeMatches && !taskQuery.data.canEdit ? (
+            <p className="text-xs text-muted-foreground">You can view this task. Only its creator, owner or a super admin can edit it.</p>
+          ) : null}
+          {mode === 'edit' && (conflict || taskQuery.isError) ? (
+            <button type="button" className="btn-secondary self-start" disabled={taskQuery.isFetching} onClick={() => void reload()}>Reload task details</button>
+          ) : null}
 
           {mode === 'edit' && taskQuery.isLoading ? (
             <div className="rounded-md bg-gray-50 p-3 text-xs text-muted-foreground dark:bg-gray-800 dark:text-gray-300">
@@ -363,6 +401,7 @@ export function CalendarTaskDrawer({
             </div>
           ) : null}
 
+          <fieldset disabled={!canEdit || mutation.isPending || conflict} className="contents">
           <div>
             <label
               className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300"
@@ -382,6 +421,7 @@ export function CalendarTaskDrawer({
               className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
               placeholder="e.g. Review onboarding backlog"
             />
+            {validation.title ? <p className="mt-1 text-xs text-red-800 dark:text-red-300">{validation.title}</p> : null}
           </div>
 
           <div>
@@ -403,6 +443,19 @@ export function CalendarTaskDrawer({
             />
           </div>
 
+          <DataSelector
+            label="Company (optional)"
+            ariaLabel="Task company"
+            value={companyId}
+            onChange={setCompanyId}
+            disabled={Boolean(initialCompanyId) || !canEdit || mutation.isPending || conflict}
+            options={[
+              { value: '', label: 'No company' },
+              ...(companiesQuery.data ?? []).map(company => ({ value: company.id, label: company.companyName })),
+              ...(companyId && !companiesQuery.data?.some(company => company.id === companyId) ? [{ value: companyId, label: initialCompanyName ?? taskQuery.data?.companyName ?? 'Linked company' }] : []),
+            ]}
+            helpText={initialCompanyId ? 'Linked to this corporate account. The company link can be changed from the calendar.' : 'Optional link for corporate account follow-ups. Existing task visibility rules still apply.'}
+          />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <DateInputField
               id="calendar-task-start"
@@ -413,6 +466,7 @@ export function CalendarTaskDrawer({
               onChange={setStartAt}
               inputClassName="w-full"
             />
+            <div>
             <DateInputField
               id="calendar-task-end"
               type="datetime-local"
@@ -422,11 +476,15 @@ export function CalendarTaskDrawer({
               onChange={setEndAt}
               inputClassName="w-full"
             />
+            {validation.end ? <p className="mt-1 text-xs text-red-800 dark:text-red-300">{validation.end}</p> : null}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
             <DataSelector
               label="Owner *"
+              disabled={!canEdit || mutation.isPending || conflict}
               placeholder="Select an owner"
               value={ownerAdminId}
               onChange={(value) => {
@@ -442,9 +500,12 @@ export function CalendarTaskDrawer({
                 label: `${admin.fullName} · ${admin.adminRole}`,
               }))}
             />
+            {validation.owner ? <p className="text-xs text-red-800 dark:text-red-300">{validation.owner}</p> : null}
+            </div>
 
             <DataSelector
               label="Status *"
+              disabled={!canEdit || mutation.isPending || conflict}
               value={status}
               onChange={(value) =>
                 setStatus(value as TaskStatus)
@@ -512,11 +573,13 @@ export function CalendarTaskDrawer({
               )}
             </div>
           </div>
+          </fieldset>
 
           <div className="mt-auto flex gap-3 pt-2">
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => void close()}
+              disabled={mutation.isPending}
               className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
             >
               Cancel
@@ -525,6 +588,7 @@ export function CalendarTaskDrawer({
               type="submit"
               disabled={
                 mutation.isPending ||
+                !canEdit || conflict || baseline === null ||
                 assignableAdminsQuery.isLoading ||
                 (mode === 'edit' && taskQuery.isLoading)
               }

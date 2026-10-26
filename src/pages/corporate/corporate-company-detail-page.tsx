@@ -39,6 +39,7 @@ import {
 } from '../../components';
 import { MarketingShowcaseImageCropDialog } from '../../components/marketing-showcase-image-crop-dialog';
 import { CorporateDriverAssignmentsCard } from '../../components/corporate-driver-assignments-card';
+import { CorporateAccountHealthSection } from '../../components/corporate-account-health-section';
 import {
   prepareMarketingImageSource,
   type MarketingImageSource,
@@ -390,6 +391,16 @@ export default function CorporateCompanyDetailPage() {
         <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {imageError}
         </p>
+      ) : null}
+
+      {isPlatformAdmin && company?.id === activeCompanyId ? (
+        <CorporateAccountHealthSection
+          key={`${user?.id}:${activeCompanyId}`}
+          companyId={activeCompanyId}
+          companyName={company.companyName}
+          billing={summary.data}
+          billingUnavailable={summary.isError}
+        />
       ) : null}
 
       {/* Corporate Hub Decoration Artwork Card */}

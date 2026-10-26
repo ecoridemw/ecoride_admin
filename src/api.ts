@@ -1,4 +1,5 @@
 import { isVehicleCatalogAssets } from './utils/vehicle-catalog-validation';
+import type { CorporateAccountHealthResponse } from './types';
 import type {
   VehicleCatalogAssets,
   VehicleCatalogRefresh,
@@ -1060,6 +1061,8 @@ export async function getAdminFinanceLedger(params: {
 
 export async function getAdminTransactions(
   params?: {
+    rideId?: string;
+    paymentId?: string;
     fromUtc?: string;
     toUtc?: string;
     inherentValue?: string;
@@ -1109,6 +1112,8 @@ export async function detectCriticalityCases(): Promise<{
 
 export async function getCriticalityCases(
   params?: {
+    rideId?: string;
+    paymentId?: string;
     status?: string;
     category?: string;
     page?: number;
@@ -1147,6 +1152,8 @@ export async function transitionCriticalityCase(
   status: string,
   note?: string,
   resolutionCode?: string,
+  playbookRevision?: number,
+  followUpAt?: string,
 ): Promise<CriticalityCase> {
   const response = await api.post<CriticalityCase>(
     `/admin/criticality/cases/${encodeURIComponent(id)}/transition`,
@@ -1154,6 +1161,8 @@ export async function transitionCriticalityCase(
       status,
       note,
       resolutionCode,
+      playbookRevision,
+      followUpAt,
     },
   );
   return response.data;
@@ -1164,16 +1173,18 @@ export async function refundCriticalityCaseToWallet(
   amount?: number,
   note?: string,
   notificationMethod: RefundNotificationMethod = 'sms',
+  reasonCode = 'service_not_honoured',
+  requestId = createRequestId(),
 ): Promise<RefundToWalletResult> {
   const response = await api.post<RefundToWalletResult>(
     `/admin/criticality/cases/${encodeURIComponent(id)}/actions/refund-to-wallet`,
     {
       amount,
-      reasonCode: 'service_not_honoured',
+      reasonCode,
       note,
       notificationMethod,
     },
-    { headers: { 'Idempotency-Key': createRequestId() } },
+    { headers: { 'Idempotency-Key': requestId } },
   );
   return response.data;
 }
@@ -1183,18 +1194,38 @@ export async function refundCriticalityCaseToSource(
   amount?: number,
   note?: string,
   notificationMethod: RefundNotificationMethod = 'sms',
+  reasonCode = 'service_not_honoured',
+  requestId = createRequestId(),
 ): Promise<RefundToWalletResult> {
   const response = await api.post<RefundToWalletResult>(
     `/admin/criticality/cases/${encodeURIComponent(id)}/actions/refund-to-source`,
     {
       amount,
-      reasonCode: 'service_not_honoured',
+      reasonCode,
       note,
       notificationMethod,
     },
-    { headers: { 'Idempotency-Key': createRequestId() } },
+    { headers: { 'Idempotency-Key': requestId } },
   );
   return response.data;
+}
+
+export interface CasePlaybook {
+  supported: boolean;
+  templateVersion: string | null;
+  revision: number | null;
+  closed: boolean;
+  steps: { key: string; label: string; kind: 'automatic' | 'manual' | 'authorized_action'; verified: boolean; outcome: string | null; note: string | null; actorId: string | null; recordedAt: string | null; evidence: string | null }[];
+}
+
+export async function getCasePlaybook(id: string, signal?: AbortSignal): Promise<CasePlaybook> {
+  return (await api.get<CasePlaybook>(`/admin/criticality/cases/${encodeURIComponent(id)}/playbook`, { signal })).data;
+}
+export async function startCasePlaybook(id: string): Promise<CasePlaybook> {
+  return (await api.post<CasePlaybook>(`/admin/criticality/cases/${encodeURIComponent(id)}/playbook/start`)).data;
+}
+export async function updateCasePlaybook(id: string, request: { revision: number; stepKey: string; outcome: string; note: string; followUpAt?: string; evidenceId?: string }, requestId: string): Promise<CasePlaybook> {
+  return (await api.post<CasePlaybook>(`/admin/criticality/cases/${encodeURIComponent(id)}/playbook/progress`, request, { headers: { 'Idempotency-Key': requestId } })).data;
 }
 
 export async function withdrawCriticalityWallet(
@@ -2778,6 +2809,8 @@ export type AdminRideActivityResponse = {
 };
 
 export type GetRideActivityQuery = {
+  funnelStage?: string;
+  schedule?: 'all' | 'instant' | 'scheduled';
   paymentMethod?:
     | 'all'
     | 'cash'
@@ -2799,6 +2832,27 @@ export type GetRideActivityQuery = {
   toUtc?: string;
   scope?: 'all' | 'normal' | 'corporate';
 };
+
+export type RideFunnelFilter = Pick<GetRideActivityQuery, 'fromUtc' | 'toUtc' | 'toExclusive' | 'scope' | 'paymentMethod' | 'city' | 'cityAddress' | 'riderId' | 'search' | 'schedule'>;
+export interface RideFunnelResponse {
+  generatedAt: string; requested: number; scheduled: number; futureScheduled: number;
+  cancelled: number; expired: number; open: number; adminCompleted: number; endedEarly: number;
+  stages: { key: string; label: string; count: number; denominator: number | null; ratePercent: number | null; missingPrerequisites: number; timestampCoverage: number }[];
+  durations: { key: string; label: string; samples: number; medianSeconds: number | null; p90Seconds: number | null }[];
+  settlement: Record<string, number>; warnings: string[];
+  quotes?: {
+    organicViewed: number; booked: number; noRequestYet: number;
+    accepted: number; completed: number; openLinkedQuotes: number;
+    distinctLinkedRequests: number; deletedLinkedRequests: number;
+    requestsWithoutObservedQuote: number; unknownSourceQuotes: number;
+    missingClientVersionQuotes: number; legacyDestinationIntents: number;
+    excludedSeededIntents: number; requestFiltersApplied: boolean;
+    bookingRatePercent: number | null; clientSources: Record<string, number>; notes: string[];
+  } | null;
+}
+export async function getRideFunnel(filter: RideFunnelFilter, signal?: AbortSignal): Promise<RideFunnelResponse> {
+  return (await api.get<RideFunnelResponse>('/admin/rides/funnel', { params: filter, signal })).data;
+}
 
 export type GetLiveRidesQuery = {
   limit?: number;
@@ -2894,6 +2948,8 @@ export async function getRideActivity(
   params.set('pageSize', String(pageSize));
   params.set('scope', scope);
   if (query.toExclusive) params.set('toExclusive', 'true');
+  if (query.funnelStage) params.set('funnelStage', query.funnelStage);
+  if (query.schedule) params.set('schedule', query.schedule);
   if (query.riderId) params.set('riderId', query.riderId);
   if (query.paymentMethod && query.paymentMethod !== 'all')
     params.set('paymentMethod', query.paymentMethod);
@@ -2948,6 +3004,17 @@ export async function getRideActivity(
   };
 }
 
+export async function createFareDispute(request: { rideId: string; complaintType: string; description: string; reportedAmount?: number }, requestId: string): Promise<CriticalityCase> {
+  return (await api.post<CriticalityCase>('/admin/criticality/cases/fare-disputes', request, { headers: { 'Idempotency-Key': requestId } })).data;
+}
+
+export async function getAdminRideEvidence(rideId: string, signal?: AbortSignal): Promise<AdminLiveRide> {
+  const result = await getRideActivity({ search: rideId, scope: 'all', status: 'all', page: 1, pageSize: 1 }, signal);
+  const match = result.items.find(item => item.activityType === 'ride' && item.ride.id.toLowerCase() === rideId.toLowerCase());
+  if (!match || match.activityType !== 'ride') throw new Error('Ride evidence is unavailable.');
+  return match.ride;
+}
+
 export type RidePaymentStatus = {
   paymentId: string;
   rideId: string;
@@ -2956,6 +3023,20 @@ export type RidePaymentStatus = {
   amount: number;
   currency: string;
   completedAt: string | null;
+  providerCode?: string | null;
+  paymentMethod?: string | null;
+  initiatedAt?: string | null;
+  confirmationExpiresAtUtc?: string | null;
+  recovery?: {
+    id: string;
+    revision: number;
+    state: string;
+    paymentId?: string | null;
+    providerCode?: string | null;
+    applyWallet?: boolean;
+    paymentExpiresAtUtc?: string | null;
+    selectionExpiresAtUtc?: string | null;
+  } | null;
 };
 
 export async function getRidePaymentStatus(
@@ -2967,6 +3048,58 @@ export async function getRidePaymentStatus(
     { signal },
   );
   return response.data;
+}
+
+export type AdminPaymentAttemptEvidence = {
+  paymentId: string;
+  paymentType?: string | null;
+  purpose: string;
+  status: string;
+  amount: number;
+  currency: string;
+  providerCode: string | null;
+  reference: string | null;
+  initiatedAt: string;
+  completedAt: string | null;
+  lastVerifiedAt: string | null;
+  verifyAttempts: number;
+  disposition: string;
+  appliedToFare: number | null;
+  walletCredited: number;
+  refundedToSource: number;
+  pendingRefund: number;
+  caseIds: string[];
+  warnings: string[];
+};
+
+export type AdminPaymentInvestigation = {
+  userId: string;
+  rideId: string | null;
+  generatedAt: string;
+  page: number;
+  pageSize: number;
+  totalAttempts: number;
+  attempts: AdminPaymentAttemptEvidence[];
+  events: Array<{
+    source: string;
+    sourceId: string;
+    paymentId: string;
+    action: string;
+    occurredAt: string;
+    amount: number | null;
+    currency: string;
+    status: string;
+    isMirror: boolean;
+  }>;
+  warnings: string[];
+};
+
+export async function getAdminPaymentInvestigation(paymentId: string, signal?: AbortSignal): Promise<AdminPaymentInvestigation> {
+  return (await api.get<AdminPaymentInvestigation>(`/admin/payments/${encodeURIComponent(paymentId)}/investigation`, { signal })).data;
+}
+
+export async function getAdminRidePaymentInvestigation(rideId: string, page = 1, signal?: AbortSignal): Promise<AdminPaymentInvestigation> {
+  return (await api.get<AdminPaymentInvestigation>(`/admin/rides/${encodeURIComponent(rideId)}/payment-investigation`, { params: { page, pageSize: 25 }, signal })).data;
 }
 
 /** Charges the usual cancellation rating deduction for a driver cancellation that carried none. */
@@ -3230,9 +3363,12 @@ export async function deletePromotion(
 
 export async function getPromoStats(
   days = 30,
+  options?: { mode: 'completed_impact'; dateBasis: 'request' | 'completion'; fromUtc?: string; toUtc?: string },
+  signal?: AbortSignal,
 ): Promise<AdminPromoStats> {
   const response = await api.get<AdminPromoStats>(
     `/promotions/admin/stats?days=${days}`,
+    { params: options, signal },
   );
   return response.data;
 }
@@ -4647,6 +4783,28 @@ export async function getAdminCorporateBillingSummary(
       },
     )
   ).data;
+}
+
+export async function getAdminCompanyOverview(
+  companyId: string,
+  params: CorporateReportingQuery,
+  signal?: AbortSignal,
+): Promise<CorporateAdminOverviewResponse> {
+  return (await api.get<CorporateAdminOverviewResponse>(
+    `/admin/corporate-billing/companies/${companyId}/overview`,
+    { params, signal },
+  )).data;
+}
+
+export async function getAdminCompanyHealth(
+  companyId: string,
+  params: CorporateReportingQuery,
+  signal?: AbortSignal,
+): Promise<CorporateAccountHealthResponse> {
+  return (await api.get<CorporateAccountHealthResponse>(
+    `/admin/corporate-billing/companies/${companyId}/health`,
+    { params, signal },
+  )).data;
 }
 
 export async function createAdminCorporateInvoice(
@@ -6134,6 +6292,8 @@ export interface PendingDriversForMeetingResponse {
 
 export interface AdminCalendarEventResponse {
   id: string;
+  companyId?: string | null;
+  taskRevision?: number;
   sourceId: string;
   eventType: string;
   title: string;
@@ -6173,6 +6333,9 @@ export interface AdminCalendarTaskWatcherResponse {
 
 export interface AdminCalendarTaskResponse {
   id: string;
+  companyId?: string | null;
+  companyName?: string | null;
+  revision?: number;
   createdByAdminId: string;
   createdByAdminName: string;
   ownerAdminId: string;
@@ -6190,6 +6353,7 @@ export interface AdminCalendarTaskResponse {
 
 export interface CreateAdminCalendarTaskRequest {
   title: string;
+  companyId?: string;
   description?: string;
   startAt: string;
   endAt: string;
@@ -6200,6 +6364,9 @@ export interface CreateAdminCalendarTaskRequest {
 
 export interface UpdateAdminCalendarTaskRequest {
   title?: string;
+  companyId?: string;
+  clearCompany?: boolean;
+  expectedRevision?: number;
   description?: string;
   startAt?: string;
   endAt?: string;
@@ -6402,11 +6569,31 @@ export async function createAdminCalendarTask(
 
 export async function getAdminCalendarTask(
   taskId: string,
+  signal?: AbortSignal,
 ): Promise<AdminCalendarTaskResponse> {
   const res = await api.get<AdminCalendarTaskResponse>(
     `/admin/calendar/tasks/${taskId}`,
+    { signal },
   );
   return res.data;
+}
+
+export interface AdminCompanyCalendarTasksResponse {
+  companyId: string;
+  totalVisible: number;
+  page: number;
+  pageSize: number;
+  items: AdminCalendarTaskResponse[];
+}
+
+export async function getCompanyCalendarTasks(
+  companyId: string,
+  signal?: AbortSignal,
+): Promise<AdminCompanyCalendarTasksResponse> {
+  return (await api.get<AdminCompanyCalendarTasksResponse>(
+    '/admin/calendar/tasks',
+    { params: { companyId, activeOnly: true, page: 1, pageSize: 20 }, signal },
+  )).data;
 }
 
 export async function updateAdminCalendarTask(
@@ -6465,16 +6652,19 @@ export async function searchAdminWallets(
 export async function getAdminWalletAudit(
   userId: string,
   params: {
+    rideId?: string;
+    paymentId?: string;
     transactionType?: string;
     fromUtc?: string;
     toUtc?: string;
     page?: number;
     pageSize?: number;
   } = {},
+  signal?: AbortSignal,
 ): Promise<AdminWalletAudit> {
   const response = await api.get<AdminWalletAudit>(
     `/admin/wallets/audit/${encodeURIComponent(userId)}`,
-    { params },
+    { params, signal },
   );
   return response.data;
 }

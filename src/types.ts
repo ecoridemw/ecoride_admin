@@ -1825,6 +1825,57 @@ export interface CorporateAdminOverviewResponse {
   generatedAt: string;
 }
 
+export interface CorporateAccountHealthResponse {
+  companyId: string;
+  generatedAt: string;
+  period: CorporateReportingPeriod;
+  dateBasis: string;
+  previousFromUtc: string;
+  recentCompletionCutoffUtc: string;
+  requestedRides: number;
+  completedRides: number;
+  previousCompletedRides: number;
+  openRides: number;
+  employeesWithCompletedRides: number;
+  enabledEmployees: number;
+  linkedEnabledEmployees: number;
+  unlinkedEnabledEmployees: number;
+  disabledLinkedAccounts: number;
+  noRecentCompletedRideEmployees: number;
+  neverRecordedCompletedRideEmployees: number;
+  previouslyUsedNoRecentRideEmployees: number;
+  unknownUsageHistoryEmployees: number;
+  unattributedRidesInPeriod: number;
+  conflictingAffiliationRidesInPeriod: number;
+  differentRecordedCompanyRidesInPeriod: number;
+  overdueInvoiceCount: number;
+  overdueInvoiceBalanceMwk: number;
+  outstandingInvoicesWithoutDueDate: number;
+  pendingTransferCount: number;
+  pendingTransferAmountMwk: number;
+  trackedOpenCaseCount: number;
+  trackedCases: Array<{
+    id: string;
+    caseNumber: number;
+    rideId: string;
+    companyId: string;
+    category: string;
+    status: string;
+    summary: string;
+    createdAt: string;
+    evidenceSource: string;
+  }>;
+  employeeUsage: Array<{
+    corporateUserId: string;
+    name: string;
+    department?: string | null;
+    state: string;
+    lastRecordedCompletionAt?: string | null;
+    linkedAccountDisabled: boolean;
+  }>;
+  evidenceNotes: string[];
+}
+
 export interface CorporatePolicy {
   id?: string;
   allowedRideTypes: string[];
@@ -2264,6 +2315,14 @@ export interface DailyPromoUsage {
 }
 
 export interface AdminPromoStats {
+  mode?: 'legacy' | 'completed_impact';
+  dateBasis?: 'request' | 'completion';
+  fromUtc?: string | null;
+  toUtcExclusive?: string | null;
+  missingRequiredDateRides?: number;
+  missingFareEvidenceRides?: number;
+  completedServiceFareMwk?: number | null;
+  completedRiderPayableMwk?: number | null;
   days: number;
   totalRedemptions: number;
   totalDiscountMwk: number;
@@ -2876,6 +2935,11 @@ export interface CriticalityCase {
   status: string;
   source: string;
   summary: string;
+  followUpAt?: string | null;
+  resolutionCode?: string | null;
+  resolutionSummary?: string | null;
+  resolvedAt?: string | null;
+  fareDispute?: { complaintType: string; reportedAmount: number | null } | null;
   userId?: string | null;
   userName?: string | null;
   userEmail?: string | null;
@@ -2887,6 +2951,8 @@ export interface CriticalityCase {
   refundId?: string | null;
   withdrawalId?: string | null;
   refundStatus?: string | null;
+  refundNotificationStatus?: string | null;
+  refundNotificationMethod?: string | null;
   refundProviderCode?: string | null;
   refundMaskedDestination?: string | null;
   registrationFeeSettlementMode?: RegistrationFeeSettlementMode | null;

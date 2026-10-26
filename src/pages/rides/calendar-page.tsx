@@ -506,6 +506,7 @@ export default function CalendarPage() {
       if (event.eventType === 'admin_task') {
         return updateAdminCalendarTask(event.sourceId, {
           status,
+          expectedRevision: event.taskRevision,
         });
       }
       return updateVerificationMeeting(event.sourceId, {
@@ -560,6 +561,7 @@ export default function CalendarPage() {
     }) => {
       if (event.eventType === 'admin_task') {
         return updateAdminCalendarTask(event.sourceId, {
+          expectedRevision: event.taskRevision,
           startAt: dayjs(start).format(
             'YYYY-MM-DDTHH:mm:ss',
           ),
