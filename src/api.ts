@@ -1292,6 +1292,26 @@ export async function getDriverDisbursement(
   return response.data;
 }
 
+export type PayoutAccountTarget = {
+  kind: 'driver' | 'disbursement';
+  id: string;
+};
+
+export async function revealPayoutAccount(target: PayoutAccountTarget): Promise<string> {
+  const id = encodeURIComponent(target.id);
+  const path = target.kind === 'driver'
+    ? `drivers/${id}/payout-account`
+    : `disbursements/${id}/account`;
+  const response = await api.get<{ unmaskedAccountNumber: string }>(
+    `/admin/finances/${path}`,
+  );
+  const number = response.data.unmaskedAccountNumber;
+  if (typeof number !== 'string' || !number.trim()) {
+    throw new Error('The payout account number is unavailable.');
+  }
+  return number;
+}
+
 export async function reconcileDriverDisbursement(
   id: string,
 ): Promise<DriverDisbursementDetail> {

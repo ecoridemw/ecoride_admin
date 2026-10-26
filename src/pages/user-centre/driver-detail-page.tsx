@@ -1,4 +1,5 @@
 import { useVehicleCatalog } from '../../hooks/use-vehicle-catalog';
+import { PayoutAccountNumber } from '../../components/payout-account-number';
 import { formatRegistrationOrigin } from '../../utils/formatters';
 import { DriverActivityDrawer } from '../../components/driver-activity-drawer';
 import { SuspendDriverDialog } from '../../components/suspend-driver-dialog';
@@ -1832,7 +1833,9 @@ export default function DriverDetailPage() {
               </dt>
               <dd className="text-xs font-semibold capitalize">
                 {driver.defaultPayoutMethodMasked
-                  ? `${(driver.defaultPayoutMethodType ?? '').replace(/_/g, ' ')} ${driver.defaultPayoutMethodMasked}`
+                  ? <>{(driver.defaultPayoutMethodType ?? '').replace(/_/g, ' ')}{' '}
+                    <PayoutAccountNumber target={{ kind: 'driver', id: driver.id }} masked={driver.defaultPayoutMethodMasked} />
+                    </>
                   : 'Method required'}
               </dd>
             </div>

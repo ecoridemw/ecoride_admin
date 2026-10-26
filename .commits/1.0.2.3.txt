@@ -1,0 +1,61 @@
+Ecoride Admin v1.0.2.3 Release Notes
+====================================
+
+Release Date: October 25, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.2.3] - 2026-10-25
+
+Diff Baseline
+=============
+
+Formatting reference and previous documented version: [1.0.2.2.txt](1.0.2.2.txt), checked against [1.0.2.1.txt](1.0.2.1.txt). Branch: `feature/241026refinements`. Comparison `HEAD`: `81d2ca6d1d19762268064b5b9a22d4c843c0004c`, which already contains the `1.0.2.2` note and its earlier UI work. There is no `1.0.2.2` tag, so this is a working-tree candidate delta, not a verified published-release delta. The latest available tag is `1.0.2.1`; it is not used as the formatting reference or the incremental baseline.
+
+Excluding `.commits/**`, the `HEAD` comparison has **3 modified text paths, `+29/-3`**. Seven untracked additions contribute **3 text paths, `+318` lines**, and **4 PNG files, 25,053 bytes**. Effective scope: **10 paths, text `+347/-3`, plus 4 binary images**. These changes predate this note-writing task; the note does not claim authorship. The npm package version remains `1.0.1`, distinct from the requested four-component release identity.
+
+Scope inspection commands (not application validation):
+
+```bash
+git diff HEAD -- . ':(exclude).commits/**'
+git diff HEAD --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## On-demand payout-account reveal
+
+- `revealPayoutAccount(target)` selects the existing finance routes `GET /admin/finances/drivers/{driverId}/payout-account` and `GET /admin/finances/disbursements/{id}/account`. It accepts only a nonempty `unmaskedAccountNumber`; the API remains responsible for authorization and decryption.
+- `PayoutAccountNumber` starts masked and uses the existing visibility icons. Its local state holds plaintext only while revealed. Hiding, changing the record key, or unmounting discards or invalidates that state; plaintext is not added to a shared query cache or persisted storage. Loading blocks duplicate requests, and failures show a generic inline error without exposing the underlying exception.
+- The driver detail page and disbursement operations reuse this control for the driver's default payout method. The disbursement detail view uses the disbursement-specific target, preserving the account associated with that historical payment rather than assuming the current default.
+- The focused browser fixture covers masked and revealed light/dark states, endpoint selection, hide, safe error text, loading, and record replacement. Its four PNG captures are review artifacts, not evidence of a production API round trip.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+20/-0` | Typed reveal target and existing finance-route client. |
+| [`src/components/driver-disbursement-operations.tsx`](../src/components/driver-disbursement-operations.tsx) | Modified | `+5/-2` | Reveal in the driver list and selected disbursement detail. |
+| [`src/pages/user-centre/driver-detail-page.tsx`](../src/pages/user-centre/driver-detail-page.tsx) | Modified | `+4/-1` | Reveal beside the default masked payout method. |
+| [`src/components/payout-account-number.tsx`](../src/components/payout-account-number.tsx) | Untracked | `+100/-0` | Local reveal state, icons and feedback. |
+| [`scripts/check-payout-account-reveal.mjs`](../scripts/check-payout-account-reveal.mjs) | Untracked | `+217/-0` | Focused browser interaction and render fixture. |
+| [`docs/ux-review/251026-payout-account-reveal/index.html`](../docs/ux-review/251026-payout-account-reveal/index.html) | Untracked | `+1/-0` | Review gallery for the four light/dark captures. |
+| `docs/ux-review/251026-payout-account-reveal/*.png` | 4 untracked binaries | 25,053 bytes | Masked/revealed visual captures. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy the matching API finance reveal endpoints before exposing the controls to administrators. Existing masked fields remain the initial display and continue to work without a reveal request. No admin database migration, new frontend environment key, or dependency change is included here.
+- Revealed payout numbers are sensitive: the controls deliberately avoid provider/query persistence, but the live API still determines who may call each endpoint. Screenshots use synthetic fixture numbers. `package.json.version` is unchanged; no runtime version bump, tag, publish, or deployment is represented by this note.
+
+Validation Performed
+====================
+
+- **Source inspection:** confirmed the admin client paths match the API's existing driver and disbursement reveal routes. Verified Git scope and note links.
+- **Fixture present, not rerun for this note:** `scripts/check-payout-account-reveal.mjs` contains masked/revealed, hide, error, loading and record-switch checks. Four light/dark PNG captures are present as existing artifacts; this note does not claim a fresh browser pass or visual inspection.
+- **Not run for note writing:** admin build, lint, live API authorization, and deployment checks. No source or test file was edited to create this note.
