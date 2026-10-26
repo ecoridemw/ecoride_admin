@@ -108,6 +108,10 @@ export const adminQueryKeys = {
     ] as const,
   },
   corporate: {
+    overview: (actorId: string, companyId: string, query: unknown) =>
+      ['adminCompany', actorId, companyId, 'overview', query] as const,
+    health: (actorId: string, companyId: string, query: unknown) =>
+      ['adminCompany', actorId, companyId, 'health', query] as const,
     requests: ['corporateDriverRequests'] as const,
     requestsByStatus: (status: string) =>
       ['corporateDriverRequests', status] as const,
@@ -231,6 +235,8 @@ export const adminQueryKeys = {
   },
   calendar: {
     all: ['adminCalendar'] as const,
+    companyTasks: (actorId: string, companyId: string) =>
+      ['adminCalendar', 'companyTasks', actorId, companyId] as const,
     range: (
       fromDate: string,
       toDate: string,

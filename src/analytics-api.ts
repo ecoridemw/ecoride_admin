@@ -3,6 +3,10 @@ import api from './api';
 
 export type AnalyticsDatasetKey =
   'drivers' | 'riders' | 'rides' | 'promotions' | 'rewards';
+
+export async function getPromotionPerformancePreset(promotionId: string, fromUtc?: string | null, toUtc?: string | null, signal?: AbortSignal): Promise<{ title: string; definition: AnalyticsDefinition }> {
+  return (await api.get<{ title: string; definition: AnalyticsDefinition }>('/admin/analytics/presets/promotion-performance', { params: { promotionId, fromUtc: fromUtc || undefined, toUtc: toUtc || undefined }, signal })).data;
+}
 export type AnalyticsGrain =
   'entity' | 'related' | 'summary';
 export type AnalyticsDataType =

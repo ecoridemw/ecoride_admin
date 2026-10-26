@@ -33,6 +33,9 @@ import {
 import { SelectorMenu } from './selector-menu';
 import { StatusPill } from './status-pill';
 import { SUBTITLE_STYLE_3 } from './shared-classes-2';
+import { PaymentInvestigationPanel } from './payment-investigation-panel';
+import { useAuth } from '../context/auth-context';
+import { hasAnyAdminTier } from '../utils/admin-access';
 
 const transactionTypeOptions = [
   { value: 'all', label: 'All transaction types' },
@@ -59,6 +62,7 @@ function utcEndOfDay(value: string): string | undefined {
 
 export function WalletAuditDrawer({
   wallet,
+  ledgerContext,
   onClose,
 }: {
   wallet: Pick<
@@ -68,7 +72,10 @@ export function WalletAuditDrawer({
     walletHandle?: string;
   };
   onClose: () => void;
+  ledgerContext?: { rideId?: string; paymentId?: string };
 }) {
+  const { user } = useAuth();
+  const [investigatingPaymentId, setInvestigatingPaymentId] = useState<string | null>(null);
   const [deallocationOpen, setDeallocationOpen] =
     useState(false);
   const [allocationOpen, setAllocationOpen] =
@@ -82,6 +89,7 @@ export function WalletAuditDrawer({
   const pageSize = 25;
 
   const auditFilters = {
+    ...ledgerContext,
     transactionType,
     fromUtc: dateStrToUtcIsoStart(fromDate),
     toUtc: utcEndOfDay(toDate),
@@ -93,8 +101,9 @@ export function WalletAuditDrawer({
       wallet.userId,
       auditFilters,
     ),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       getAdminWalletAudit(wallet.userId, {
+        ...ledgerContext,
         transactionType:
           transactionType === 'all'
             ? undefined
@@ -103,7 +112,7 @@ export function WalletAuditDrawer({
         toUtc: auditFilters.toUtc,
         page,
         pageSize,
-      }),
+      }, signal),
     placeholderData: keepPreviousData,
   });
   const [isRiderDetailsOpen, setIsRiderDetailsOpen] =
@@ -140,6 +149,7 @@ export function WalletAuditDrawer({
 
   return (
     <>
+      {investigatingPaymentId && <PaymentInvestigationPanel key={investigatingPaymentId} paymentId={investigatingPaymentId} onClose={() => setInvestigatingPaymentId(null)} />}
       <AdminSidePanel
         size="xl"
         labelledBy="wallet-audit-title"
@@ -195,6 +205,7 @@ export function WalletAuditDrawer({
         </header>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
+          {(ledgerContext?.rideId || ledgerContext?.paymentId) && <p className="break-all text-xs text-muted-foreground">Ledger filtered to {ledgerContext.paymentId ? `payment ${ledgerContext.paymentId}` : `ride ${ledgerContext.rideId}`}. Balances, reconciliation and summary breakdown remain account-wide.</p>}
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -548,8 +559,7 @@ export function WalletAuditDrawer({
                                 ) : null}
                                 {transaction.paymentId ? (
                                   <p className="font-mono">
-                                    Payment{' '}
-                                    {transaction.paymentId}
+                                    {hasAnyAdminTier(user, ['admin', 'super_admin']) ? <button type="button" className="text-left text-primary underline" onClick={() => setInvestigatingPaymentId(transaction.paymentId!)}>Investigate payment {transaction.paymentId}</button> : <>Payment {transaction.paymentId}</>}
                                   </p>
                                 ) : null}
                               </td>

@@ -1,0 +1,265 @@
+Ecoride Admin v1.0.2.4 Release Notes
+====================================
+
+Release Date: October 26, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.2.4] - 2026-10-26
+
+Diff Baseline
+=============
+
+Formatting reference and previous documented version: [1.0.2.3.txt](1.0.2.3.txt),
+checked against [1.0.2.2.txt](1.0.2.2.txt). Branch:
+`feature/261026adminoperations`. Comparison tag `1.0.2.3` and captured `HEAD`
+both resolve to `b7ba72a72bf525d9b598c9426942152f55995ca6`. Requested progression:
+`1.0.2.3` to `1.0.2.4`. A tag/note establishes a comparison point, not publication.
+The npm package remains `1.0.1`; this task does not change runtime metadata.
+
+The matrix captures the full current working-tree candidate after that commit,
+including untracked components and browser fixtures. Existing payout-account
+reveal work is already in the baseline. Implementation and review corrections
+predate note authoring; no source/test authorship is assigned to this notes task.
+All `.commits/**` material is excluded from the totals and from its own inventory.
+
+- **Tracked comparison:** `15` text paths, `+652/-292` lines; `0` binary paths and `0` binary bytes.
+- **Untracked additions:** `15` text paths, `+5,785/-0` lines; `0` binary paths and `0` binary bytes.
+- **Effective scope:** `30` text paths, `+6,437/-292` lines; `0` binary paths and `0` binary bytes.
+- **Tracked normalization:** ignoring end-of-line whitespace gives `+652/-292`; `-w` gives `+651/-291`. These are text-normalization counts, not semantic-change counts.
+
+| Category | Effective paths | Text lines |
+| --- | ---: | ---: |
+| Runtime and contracts | `21` | `+3,946/-288` |
+| Tests and fixtures | `9` | `+2,491/-4` |
+
+Scope inspection commands, distinct from application validation:
+
+```bash
+git rev-parse HEAD
+git diff b7ba72a72bf525d9b598c9426942152f55995ca6 -- . ':(exclude).commits/**'
+git diff b7ba72a72bf525d9b598c9426942152f55995ca6 --numstat -- . ':(exclude).commits/**'
+git diff -w b7ba72a72bf525d9b598c9426942152f55995ca6 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Payment journey investigation and exact linked evidence
+
+- `PaymentInvestigationPanel` reuses `AdminSidePanel` and the established detail,
+  table, status and feedback components. It keeps a selected recorded attempt
+  separate from the ride's current recovery disposition and exposes all returned
+  attempts, wallet/refund provenance and received/verification timestamps.
+- The two authorized read routes are `GET /admin/payments/{paymentId}/investigation`
+  and `GET /admin/rides/{rideId}/payment-investigation`. Opening evidence does not
+  verify a provider charge, initiate a payment or trigger a refund.
+- Transactions, wallet audit and Criticality consume exact optional `rideId` and
+  `paymentId` filters through the existing clients. Whole-account ledger balances
+  remain labelled as whole-account context. Missing, conflicting or truncated
+  allocation evidence stays unavailable rather than becoming a paid fare.
+
+## Fare-dispute intake, reviewed remedies and pinned case playbooks
+
+- `FareDisputePanel` starts from an existing ride and reuses existing-case history,
+  a stable intake request identity, explicit complaint input and dirty/pending
+  dismissal guards. The server derives ride/rider/payment ownership; a reported
+  amount does not prove an amount is refundable.
+- `RideFareEvidence` is extracted from the existing ride composition and reused
+  with route snapshots, audit history, recorded funding and the existing cash
+  correction dialog. The dispute link carries `scope=corporate` or `scope=normal`,
+  the selected ride search and `period=all`. `RidesActivityPage` honors that explicit
+  period so current-month defaults do not hide older disputes.
+- Three server-owned opt-in templates are exposed through the current case panel:
+  `paid_service_not_honoured:v1`, `wallet_topup_not_accredited:v1` and
+  `fare_dispute:v1`. Starting/progressing a playbook records manual evidence;
+  it does not itself move money or confirm message delivery.
+- `CaseReviewControls` requires an explicit amount/reason and follows recorded
+  applied-fare, pending-refund, owner and super-admin checks for refund actions.
+  Cash remedies reuse the existing cash/wallet/driver correction path. Resolution
+  follows posted/succeeded remedy evidence or an explicit no-adjustment outcome;
+  submission alone does not prove completion.
+- Progress HTTP `400` rejection now releases the frozen attempt while retaining
+  the date, note and other editable values. A corrected submission receives a new
+  request identity. Missing responses and server errors keep the frozen payload
+  and identity for safe replay; the existing HTTP `409` refresh flow remains.
+- Notifications remain recorded facts with status/method. A communication failure
+  is visible and is not relabelled as successful delivery.
+
+## Booking funnel with independently measured quote coverage
+
+- The Request funnel uses the existing activity table, metric cards, selectors and
+  Malawi business periods. Distinct request-time cohort membership and stage
+  predicates are shared with backend drill-downs before paging. Historical
+  acceptance is counted once, including later cancellation; completed service and
+  financial settlement remain separate facts.
+- Missing/inconsistent timestamps withhold affected transition rates. Duration
+  medians and p90 values require at least five valid nonnegative samples.
+  Future scheduled requests remain pending. Settlement uses the shared persisted
+  financial projection, including the actual overdrive terminal state `paid`.
+- The old independent-count metric is labelled `Requests / estimate observations`;
+  values above `100%` are not clamped or described as attributed conversion.
+- Displayed-quote reporting uses a distinct viewing-time cohort and exact signed
+  estimate links. Linked requests/acceptance/completion can occur after that
+  viewing period. Mobile/web source counts, missing release metadata, unknown
+  sources, legacy/seeded observations, deleted links and unobserved requests are
+  explicit coverage limits; historical observations are not inferred by proximity.
+- Payment method, normal/corporate scope and search filter request outcomes only.
+  Abandoned quotes cannot be assigned an eventual payment method/company, so the
+  measured booking rate is withheld under those filters. The activity table below
+  retains its separate request-time meaning. Missing quote support from an older
+  API renders an unavailable state while request reporting remains usable.
+
+## Completed promotion economics and mature repeat usage
+
+- Promotions requests additive `completed_impact` statistics using its own explicit
+  completion period. Campaign starts-date filters and lifetime allowance counters
+  are labelled separately; the old rolling-day Dashboard consumer is preserved.
+- `Open performance report` obtains a vetted server definition and opens a new
+  unsaved Analytics report. It neither replaces an existing shared draft nor
+  automatically runs/saves/exports it. Existing dirty edits require the established
+  confirmation before opening a replacement; StrictMode does not duplicate work.
+- The preset uses frozen commission, recorded subsidy, their difference before
+  unrecorded provider/operating costs, and financial snapshot coverage. Missing
+  snapshots stay unavailable. This is not net profit, causal ROI or provider cash
+  collection, and child payment/refund rows do not multiply ride facts.
+- First qualifying completion per `(promotionId, riderId)` in the selected window
+  defines a cohort membership. Only fully elapsed `7`/`30`-day horizons enter the
+  repeat denominators. Immature members, any repeats, repeats with a recorded
+  promotion, repeats with no recorded promotion/discount, and nonzero-discount
+  repeats with missing promotion identity are separate. Same-instant rides are
+  excluded; repeats can fall after the cohort window. Campaigns/categories can
+  overlap, so their rates/counts are not additive global unique riders.
+- Existing tables, graph components, shared drafts, result filters and CSV/XLSX
+  jobs carry the additional fields. The missing-completion-date counter is
+  explicitly all-time because those records cannot be assigned to a cohort period.
+
+## Corporate account health and existing calendar follow-ups
+
+- Company detail inserts Account health before artwork and retains driver
+  assignments and existing lower sections. It reuses the corporate dashboard's
+  `MetricCard`, `MetricsGrid`, `StandardTable`, `TableSurface`, `StatusPill` and
+  `CorporatePeriodControls`; no weighted health score is invented.
+- Verified historical company usage is separate from the preserved legacy report
+  based on ride creation dates and current employee membership. Recorded policy
+  identity/invoice evidence establishes affiliation; missing/conflicting evidence
+  stays unknown. Current employee membership alone cannot assign historical cases.
+- Usage comparison shows both equal-duration window counts; enabled records,
+  employees completing rides, unlinked/disabled linked accounts and trailing
+  `30`-day employee evidence stay distinct. Current overdue non-void balances,
+  pending transfers, cleared unapplied credit and tracked cases retain their
+  different meanings and time bases.
+- Company-linked follow-ups use `CalendarTaskDrawer`. The view shows only tasks
+  visible under existing creator/owner/watcher/super-admin rules, including overdue
+  nonterminal tasks. Watchers remain read-only; owner changes/refetches do not erase
+  notes; stale revisions require explicit reload. Pending/dirty dismissal and
+  company/actor-scoped query keys prevent silent edits or previous-company leakage.
+- Company association is optional for existing tasks. Creation from company detail
+  is disabled while its scoped task read is unavailable; calendar status/time edits
+  include the loaded revision. Changing/deleting a company is handled by the API's
+  validated relationship and `SET NULL` policy, not a second reminder subsystem.
+
+## Marketing Showcases expansion width
+
+- The active table has ten columns while the Media column is commented out. The
+  expanded impressions cell now uses `colSpan={10}`, removing the anonymous
+  eleventh column that compressed normal rows. Existing previews, tables,
+  impression details, colors and responsive card composition are retained.
+
+Code Files Touched
+==================
+
+Statuses below are the captured working-tree state, not commit/deployment status.
+
+## Runtime and contracts
+
+| File | Status | Baseline-relative text lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/analytics-api.ts`](../src/analytics-api.ts) | Modified | `+4/-0` | Read the server-vetted promotion performance preset through the existing client. |
+| [`src/api.ts`](../src/api.ts) | Modified | `+195/-5` | Centralize typed investigation, dispute, playbook, funnel, company-health and calendar companion contracts. |
+| [`src/components/calendar-task-drawer.tsx`](../src/components/calendar-task-drawer.tsx) | Modified | `+127/-63` | Reuse the existing editor for company follow-ups, read-only watchers, dirty/pending guards and explicit stale reload. |
+| [`src/components/case-review-controls.tsx`](../src/components/case-review-controls.tsx) | Untracked | `+884/-0` | Keep explicit reviewed remedies/progress; unlock definitive HTTP 400 rejection while freezing uncertain retries. |
+| [`src/components/corporate-account-health-section.tsx`](../src/components/corporate-account-health-section.tsx) | Untracked | `+648/-0` | Compose existing metric/table/status controls for scoped usage, payment attention, cases and visible follow-ups. |
+| [`src/components/fare-dispute-evidence.tsx`](../src/components/fare-dispute-evidence.tsx) | Untracked | `+181/-0` | Reuse recorded fare/route/timeline/cash correction evidence and retain the selected ride scope/date context. |
+| [`src/components/fare-dispute-panel.tsx`](../src/components/fare-dispute-panel.tsx) | Untracked | `+269/-0` | Provide one server-linked intake with existing-case reuse, exact reported input and guarded dismissal. |
+| [`src/components/payment-investigation-panel.tsx`](../src/components/payment-investigation-panel.tsx) | Untracked | `+785/-0` | Compose persisted attempts/current recovery/timeline and exact existing transaction, wallet and case links. |
+| [`src/components/ride-fare-evidence.tsx`](../src/components/ride-fare-evidence.tsx) | Untracked | `+164/-0` | Extract the existing fare evidence composition for reuse without visual reinterpretation. |
+| [`src/components/ride-funnel-section.tsx`](../src/components/ride-funnel-section.tsx) | Untracked | `+367/-0` | Render measured quote and distinct request cohorts separately using existing cards and tables. |
+| [`src/components/wallet-audit-drawer.tsx`](../src/components/wallet-audit-drawer.tsx) | Modified | `+14/-4` | Open exact payment/ride investigation context within the established wallet audit surface. |
+| [`src/pages/analytics/analytics-page.tsx`](../src/pages/analytics/analytics-page.tsx) | Modified | `+52/-2` | Open a new unsaved preset without silently replacing shared drafts or discarding dirty work. |
+| [`src/pages/corporate/corporate-company-detail-page.tsx`](../src/pages/corporate/corporate-company-detail-page.tsx) | Modified | `+11/-0` | Insert account health before artwork while preserving existing corporate sections. |
+| [`src/pages/finances/all-transactions-page.tsx`](../src/pages/finances/all-transactions-page.tsx) | Modified | `+24/-6` | Preserve exact ride/payment context, all-time linked lookup and the shared investigation panel. |
+| [`src/pages/rides/calendar-page.tsx`](../src/pages/rides/calendar-page.tsx) | Modified | `+2/-0` | Supply loaded task revisions during task status and time changes. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+52/-151` | Reuse the ride table for request-stage drill-downs, expose the funnel, and honor explicit all-time dispute context. |
+| [`src/pages/services/criticality-centre-page.tsx`](../src/pages/services/criticality-centre-page.tsx) | Modified | `+40/-8` | Compose dispute evidence, review/playbooks, exact linked filters and dirty/pending ownership guards. |
+| [`src/pages/services/marketing-showcases-page.tsx`](../src/pages/services/marketing-showcases-page.tsx) | Modified | `+1/-1` | Correct expanded detail colspan from eleven to the ten actual columns. |
+| [`src/pages/services/promotions-page.tsx`](../src/pages/services/promotions-page.tsx) | Modified | `+54/-48` | Separate completed-impact period/scope from campaign filters and lifetime counters; open the Analytics preset. |
+| [`src/types.ts`](../src/types.ts) | Modified | `+66/-0` | Type dispute, evidence, company-health and promotion reporting additions centrally. |
+| [`src/utils/admin-query.ts`](../src/utils/admin-query.ts) | Modified | `+6/-0` | Keep company/actor query scopes and linked calendar invalidation in established keys. |
+
+## Tests and fixtures
+
+| File | Status | Baseline-relative text lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`scripts/check-admin-review-fixes.mjs`](../scripts/check-admin-review-fixes.mjs) | Untracked | `+312/-0` | Reproduce HTTP 400 recovery, uncertain same-request replay and historical normal/corporate ride drill-downs. |
+| [`scripts/check-case-playbooks.mjs`](../scripts/check-case-playbooks.mjs) | Untracked | `+271/-0` | Exercise manual progress, conflicts, refund replay, notification facts, pending guards and existing responsive surfaces. |
+| [`scripts/check-corporate-account-health.mjs`](../scripts/check-corporate-account-health.mjs) | Untracked | `+444/-0` | Exercise the actual company page/editor, private-task access, switching, stale edits and unavailable-read recovery. |
+| [`scripts/check-fare-disputes.mjs`](../scripts/check-fare-disputes.mjs) | Untracked | `+84/-0` | Exercise intake, existing-case reuse, stable retry identities, closure guards and recorded fare composition. |
+| [`scripts/check-payment-investigation.mjs`](../scripts/check-payment-investigation.mjs) | Untracked | `+441/-0` | Exercise the read-only panel, linked evidence, retries, roles, focus and responsive themes. |
+| [`scripts/check-promotion-performance.mjs`](../scripts/check-promotion-performance.mjs) | Untracked | `+407/-0` | Exercise completed scope, economics/cohort preset, preserved drafts, graph/table and export requests. |
+| [`scripts/check-promotion-reporting.mjs`](../scripts/check-promotion-reporting.mjs) | Modified | `+4/-4` | Adjust completed-impact and lifetime-counter expectations in the existing reporting fixture. |
+| [`scripts/check-ride-funnel.mjs`](../scripts/check-ride-funnel.mjs) | Untracked | `+307/-0` | Exercise honest legacy ratio, request stages, measured quote coverage, filtered rates and API fallback. |
+| [`scripts/check-showcase-expansion.mjs`](../scripts/check-showcase-expansion.mjs) | Untracked | `+221/-0` | Compare real column geometry before/after expansion, collapse parity and mobile long-value containment. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Apply the companion API's ordered migrations `228`–`231` and deploy API
+  `1.00.079-beta` support before exposing schema-dependent actions. Deploy Rider
+  `1.0.58.102` instrumentation for newly measured quote coverage. Historical/older
+  client observations stay explicitly unlinked/unmeasured; no backfill is implied.
+- All UX additions reuse existing shells, fields, selectors, buttons, status and
+  feedback components. The showcase fix changes only the detail span; review fixes
+  change state/context handling, not styling. No admin dependency/lockfile,
+  database schema, runtime version metadata or environment key is changed.
+- Source evidence reads do not contact providers. Authorized dispute remedies
+  still use the API's established settlement/refund/cash correction boundaries.
+  The server remains authoritative for permissions, exact allocation and closure.
+- The note identity follows the four-single-digit policy `1.0.2.4`; npm remains
+  `1.0.1`. No commit, tag, push, publication or deployment is performed here.
+
+Validation Performed
+====================
+
+Application results below were recorded during implementation/review, **not rerun
+while writing notes**. Local fixture HTTP is synthetic; it does not demonstrate
+production settlement. The companion [implementation record](../../ecoride/docs/ideas/october/26Oct26-AdminOperationsFeaturePlanningFixes.md)
+retains phased evidence and limitations.
+
+- **Earlier recorded passes:** payment investigation, fare-dispute, playbook,
+  request/quote funnel, promotion performance/cohort, company health and showcase
+  browser fixtures. These exercise the actual production components with local
+  intercepted HTTP, including error/retry, role, focus, stale/dirty/pending states
+  and responsive light/dark surfaces at `1440`, `1024`, `768`, `375` pixels.
+- **Earlier geometry passes:** showcase columns remain stable through expansion
+  and collapse at `2048`, `1440`, `1024` in both themes, with full-span details and
+  long nested values contained. Mobile expansion also passed at `768`/`375`.
+- **Earlier scoped TypeScript passes:** phased `7`-file company and `5`-file final
+  funnel/promotion/showcase checks reported zero errors; these are not a full
+  project build.
+- **Latest review passes:** `node scripts/check-admin-review-fixes.mjs` completed
+  seven scenarios: editable HTTP `400` recovery with preserved note/new corrected
+  identity; frozen same-payload identity after network/server failures; historical
+  normal/corporate drill-down at `1440`/`375`. The three edited UI files reported
+  zero TypeScript errors. Retained review logs: `/tmp/ecoride-review-admin-browser.log`
+  and `/tmp/ecoride-review-typescript.log`.
+- **Not run for this notes task:** application tests, dependency install/restore,
+  full build, lint, coverage, live backend/provider requests or deployment checks.
+  Earlier temporary implementation logs are not all available now; their recorded
+  pass summaries are cited as earlier evidence, not reconstructed as fresh runs.
+- **Note-authoring validation:** baseline/inventory arithmetic, original-content
+  preservation, Markdown AST/rendering, local file links and scoped whitespace
+  are checked separately. Only the three requested note paths are written.

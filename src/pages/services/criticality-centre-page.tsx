@@ -1,4 +1,8 @@
 import { AdminSidePanel } from '../../components/admin-side-panel';
+import { PaymentInvestigationPanel, type PaymentInvestigationSelection } from '../../components/payment-investigation-panel';
+import { FareDisputeEvidence } from '../../components/fare-dispute-evidence';
+import { DetailItem } from '../../components/detail-item';
+import { CaseReviewControls, type CaseReviewGuard } from '../../components/case-review-controls';
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import { InputControl } from '../../components/form-controls';
 import {
@@ -6,7 +10,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { openExternalTrackingLink } from '../../utils/external-tracking-link';
 import {
@@ -149,9 +153,24 @@ async function getAllCriticalityCases(
 }
 
 export default function CriticalityCentrePage() {
+  const [paymentInvestigation, setPaymentInvestigation] = useState<PaymentInvestigationSelection | null>(null);
   const dialog = useAdminDialog();
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('case');
+  const [reviewGuard, setReviewGuard] = useState<CaseReviewGuard>();
+  const reviewGuardRef = useRef<CaseReviewGuard>();
+  const updateReviewGuard = useCallback((guard: CaseReviewGuard) => {
+    reviewGuardRef.current = guard;
+    setReviewGuard(guard);
+  }, []);
+  const closeCase = async () => {
+    const guard = reviewGuardRef.current;
+    if (guard?.caseId === selectedId) {
+      if (guard.busy) return;
+      if (guard.dirty && await dialog.confirm('Discard the unsaved case review? Any submitted financial action remains recorded.') !== true) return;
+    }
+    setParams({});
+  };
   const [status, setStatus] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [severityFilter, setSeverityFilter] =
@@ -326,8 +345,10 @@ export default function CriticalityCentrePage() {
   const isRegistrationRefund =
     detail.data?.category ===
     'driver_registration_fee_refund_required';
+  const isFareDispute = detail.data?.category === 'fare_dispute';
   const canRefundToSource =
     !isSafetyPing &&
+    !isFareDispute &&
     (isRegistrationRefund
       ? canApproveDriverRequests
       : isSuperAdmin);
@@ -336,8 +357,7 @@ export default function CriticalityCentrePage() {
     detail.data.refundStatus === 'failed' ||
     detail.data.status === 'action_pending';
   const canResolveCase =
-    !isRegistrationRefund ||
-    detail.data?.refundStatus === 'succeeded';
+    !isFareDispute && !(reviewGuard?.caseId === selectedId && reviewGuard.active) && (!isRegistrationRefund || detail.data?.refundStatus === 'succeeded');
 
   const allCases = allCasesQuery.data ?? [];
 
@@ -493,6 +513,7 @@ export default function CriticalityCentrePage() {
 
   return (
     <div className="space-y-4">
+      {paymentInvestigation && <PaymentInvestigationPanel key={paymentInvestigation.paymentId} {...paymentInvestigation} onClose={() => setPaymentInvestigation(null)} />}
       <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
         <ScrollableTabNav
           className="px-5"
@@ -719,7 +740,8 @@ export default function CriticalityCentrePage() {
       {selectedId && detail.data ? (
         <AdminSidePanel
           labelledBy="criticality-case-title"
-          onClose={() => setParams({})}
+          onClose={() => void closeCase()}
+          closeDisabled={reviewGuard?.caseId === selectedId && reviewGuard.busy}
           size="md"
         >
           <section
@@ -742,7 +764,8 @@ export default function CriticalityCentrePage() {
               <button
                 className="btn-secondary"
                 aria-label="Close case portal"
-                onClick={() => setParams({})}
+                onClick={() => void closeCase()}
+                disabled={reviewGuard?.caseId === selectedId && reviewGuard.busy}
               >
                 Close
               </button>
@@ -774,7 +797,7 @@ export default function CriticalityCentrePage() {
                   Payment
                 </span>
                 <div className="break-all text-xs">
-                  {detail.data.paymentId || '—'}
+                  {detail.data.paymentId ? <button type="button" className="text-left text-primary underline" onClick={() => setPaymentInvestigation({ paymentId: detail.data!.paymentId!, rideId: detail.data!.rideId, criticalityCaseId: detail.data!.id })}>Investigate payment {detail.data.paymentId}</button> : '—'}
                 </div>
               </div>
               <div>
@@ -1061,7 +1084,7 @@ export default function CriticalityCentrePage() {
                   </>
                 ) : null}
                 {isSuperAdmin &&
-                !isRegistrationRefund &&
+                !isRegistrationRefund && !isFareDispute &&
                 detail.data.userId ? (
                   <button
                     className="btn btn-secondary"
@@ -1112,7 +1135,7 @@ export default function CriticalityCentrePage() {
                   'The refund could not be submitted.'}
               </p>
             ) : null}
-            {!isSafetyPing && !canRefundToSource ? (
+            {!isSafetyPing && !isFareDispute && !canRefundToSource ? (
               <p className="mt-3 text-xs text-blue-700">
                 {isRegistrationRefund
                   ? 'Registration refund actions require driver-approval privileges.'
@@ -1120,6 +1143,15 @@ export default function CriticalityCentrePage() {
               </p>
             ) : null}
 
+            {['fare_dispute', 'paid_service_not_honoured', 'wallet_topup_not_accredited'].includes(detail.data.category) && <CaseReviewControls key={detail.data.id} item={detail.data} isSuperAdmin={isSuperAdmin} actorId={user?.id} onGuardChange={updateReviewGuard} />}
+            {isFareDispute && detail.data.rideId && <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <DetailItem label="Complaint type" value={formatStatus(detail.data.fareDispute?.complaintType)} />
+                <DetailItem label="Customer-reported amount" value={detail.data.fareDispute?.reportedAmount == null ? '—' : formatMoney(detail.data.fareDispute.reportedAmount, 'MWK')} />
+                <DetailItem label="Resolution" value={detail.data.resolutionSummary ?? 'Not yet recorded'} />
+              </div>
+              <FareDisputeEvidence key={detail.data.rideId} rideId={detail.data.rideId} />
+            </>}
             <h3 className="mt-6 font-semibold">
               Audit timeline
             </h3>
