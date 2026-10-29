@@ -757,6 +757,20 @@ export default function Layout() {
                       {renderNavIcon(Groups2Rounded)}
                       {!isCollapsed && <span>Riders</span>}
                     </SidebarNavLink>
+                    {isAdminTier && (
+                      <SidebarNavLink
+                        to="/relations"
+                        collapsed={isCollapsed}
+                        onClick={() =>
+                          setMobileMenuOpen(false)
+                        }
+                      >
+                        {renderNavIcon(Groups2Rounded)}
+                        {!isCollapsed && (
+                          <span>Relations</span>
+                        )}
+                      </SidebarNavLink>
+                    )}
                     <SidebarNavLink
                       to="/drivers/new"
                       collapsed={isCollapsed}

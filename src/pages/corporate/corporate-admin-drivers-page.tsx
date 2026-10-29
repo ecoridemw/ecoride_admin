@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link, useSearchParams } from 'react-router-dom';
 import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 import StarRateRoundedIcon from '@mui/icons-material/StarRateRounded';
 import {
@@ -23,6 +24,8 @@ import {
 } from '../../utils/admin-query';
 
 export default function CorporateAdminDriversPage() {
+  const [searchParams] = useSearchParams();
+  const selectedDriverId = searchParams.get('driverId');
   const dashboard = useQuery({
     queryKey: adminQueryKeys.corporateAdmin.profile,
     queryFn: getCorporateAdminDashboard,
@@ -35,7 +38,7 @@ export default function CorporateAdminDriversPage() {
     staleTime: adminPollingTiers.standard,
     refetchInterval: 30_000,
   });
-  const pool = drivers.data ?? [];
+  const pool = selectedDriverId ? (drivers.data ?? []).filter((driver) => driver.driverId === selectedDriverId) : drivers.data ?? [];
 
   if (drivers.error)
     return (
@@ -51,17 +54,18 @@ export default function CorporateAdminDriversPage() {
         title="Our Drivers"
         subtitle={`Drivers assigned by Ecoride to ${dashboard.data?.companyName ?? 'your company'}. Eligible company drivers are offered corporate requests before the wider enrolled corporate pool.`}
       />
+      {selectedDriverId ? <Link to="/company-drivers" className="text-sm text-blue-600 underline dark:text-blue-400">Show all drivers</Link> : null}
       <MetricsGrid>
         <MetricCard
           icon={<BadgeOutlinedIcon sx={{ fontSize: 16 }} />}
           label="Assigned drivers"
-          value={pool.length.toLocaleString()}
+          value={(drivers.data ?? []).length.toLocaleString()}
           note="company-first dispatch tier"
         />
         <MetricCard
           icon={<BadgeOutlinedIcon sx={{ fontSize: 16 }} />}
           label="Available now"
-          value={pool
+          value={(drivers.data ?? [])
             .filter((driver) => driver.isOnline)
             .length.toLocaleString()}
           note="online within the company-first tier"
@@ -120,7 +124,8 @@ export default function CorporateAdminDriversPage() {
                     className="hover:bg-muted/40"
                   >
                     <td className="px-4 py-2 font-semibold">
-                      {driver.fullName}
+                      <Link className="text-blue-600 underline dark:text-blue-400"
+                        to={`/company-drivers?driverId=${encodeURIComponent(driver.driverId)}`}>{driver.fullName}</Link>
                     </td>
                     <td className="px-4 py-2 text-center">
                       <span className="inline-flex items-center gap-1 text-amber-600">

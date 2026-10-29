@@ -15,6 +15,7 @@ import AnalyticsPage from './pages/analytics/analytics-page';
 import CalendarPage from './pages/rides/calendar-page';
 import DriversPage from './pages/user-centre/drivers-page';
 import RidersPage from './pages/user-centre/riders-page';
+import RelationsPage from './pages/user-centre/relations-page';
 import DeactivatedDriversPage from './pages/user-centre/deactivated-drivers-page';
 import DriverDetailPage from './pages/user-centre/driver-detail-page';
 import DriverLiveTrackingPage from './pages/user-centre/driver-live-tracking-page';
@@ -274,6 +275,14 @@ function AppRoutes() {
             <OperationsPortalRoute>
               <RidersPage />
             </OperationsPortalRoute>
+          }
+        />
+        <Route
+          path="relations"
+          element={
+            <AdminTierRoute>
+              <RelationsPage />
+            </AdminTierRoute>
           }
         />
         <Route

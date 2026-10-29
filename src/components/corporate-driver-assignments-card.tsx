@@ -1,4 +1,5 @@
 import { AdminSidePanel } from './admin-side-panel';
+import { Link } from 'react-router-dom';
 import { useId } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -249,9 +250,10 @@ export function CorporateDriverAssignmentsCard({
                   className="hover:bg-muted/40"
                 >
                   <td className="px-4 py-2">
-                    <p className="font-semibold">
+                    <Link to={`/drivers/${encodeURIComponent(driver.driverId)}`}
+                      className="font-semibold text-blue-600 underline dark:text-blue-400">
                       {driver.fullName}
-                    </p>
+                    </Link>
                     <p className="text-xs text-muted-foreground">
                       {driver.rating.toFixed(1)} rating ·{' '}
                       {driver.complianceStatus}

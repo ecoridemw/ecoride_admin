@@ -2180,7 +2180,7 @@ function CampaignReview({
           ) : (
             !inline && rewardActions
           ))}
-        
+
         {!inline && (
           <div
             className={`${PANEL_BOTTOM_STYLE} ${inline ? '' : 'sticky bottom-0 z-10'}`}
@@ -2253,8 +2253,9 @@ function CampaignReview({
                       digits.join('').length !==
                         OTP_LENGTH) ||
                     (campaign.rewardType === 'raffle' &&
-                      new Date(campaign.startsAt).getTime() >
-                        Date.now())
+                      new Date(
+                        campaign.startsAt,
+                      ).getTime() > Date.now())
                   }
                   onClick={() =>
                     campaign.rewardType === 'signup'
@@ -2266,7 +2267,8 @@ function CampaignReview({
                 >
                   {busy
                     ? 'Processing…'
-                    : campaign.rewardType === 'signup' && otp
+                    : campaign.rewardType === 'signup' &&
+                        otp
                       ? 'Activate reward'
                       : 'Publish reward'}
                 </button>

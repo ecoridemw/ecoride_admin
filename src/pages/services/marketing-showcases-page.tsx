@@ -1608,7 +1608,7 @@ export default function MarketingShowcasesPage() {
                             <tr className="bg-muted/30">
                               <td
                                 className="p-0 text-xs text-muted-foreground"
-                                colSpan={11}
+                                colSpan={10}
                               >
                                 {impressionsPanel(card.id)}
                               </td>

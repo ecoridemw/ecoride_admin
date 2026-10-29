@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { CoordinateLink } from '../../components/coordinate-link';
 import DriverTrackingMap from '../../components/maps/driver-tracking-map';
 import { useAdminDriverTracking } from '../../hooks/use-admin-driver-tracking';
 import { isValidUuid } from '../../utils/admin-driver-tracking';
@@ -139,7 +140,6 @@ export default function DriverLiveTrackingPage() {
   if (!snapshot) return null;
 
   const lastLocationAt = snapshot.location?.timestamp;
-  const lastLocationCoords = `${snapshot.location?.latitude}, ${snapshot.location?.longitude}`;
   const activeRide = snapshot.activeRide;
   const connectionLabel = formatStatus(
     tracking.connectionStatus,
@@ -299,7 +299,7 @@ export default function DriverLiveTrackingPage() {
                 Last location
               </dt>
               <dd className="mt-1 font-medium text-foreground">
-                {lastLocationCoords}
+                <CoordinateLink latitude={snapshot.location?.latitude} longitude={snapshot.location?.longitude} />
               </dd>
             </div>
             <div>

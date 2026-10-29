@@ -42,3 +42,59 @@ export async function getRiderFavoriteDrivers(
   );
   return response.data;
 }
+
+export interface FavoriteRelation {
+  id: string;
+  status: 'active' | 'pending';
+  createdAt: string;
+  riderId: string;
+  riderName: string;
+  riderPhone: string | null;
+  riderEmail: string | null;
+  driverId: string;
+  driverName: string;
+  driverPhone: string | null;
+  driverEmail: string | null;
+}
+
+export interface FavoriteRelationsQuery {
+  search: string;
+  status: 'all' | 'active' | 'pending';
+  page: number;
+  pageSize: number;
+}
+
+export interface FavoriteRelationsResponse {
+  items: FavoriteRelation[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  activeCount: number;
+  pendingCount: number;
+}
+
+export async function getFavoriteRelations(
+  query: FavoriteRelationsQuery,
+  signal?: AbortSignal,
+): Promise<FavoriteRelationsResponse> {
+  const response = await api.get<FavoriteRelationsResponse>(
+    '/admin/relations/favorite-drivers',
+    { params: query, signal },
+  );
+  return response.data;
+}
+
+export async function removeFavoriteRelation(
+  relation: FavoriteRelation,
+): Promise<void> {
+  if (relation.status === 'active') {
+    await api.delete(
+      `/admin/relations/favorite-drivers/${encodeURIComponent(relation.id)}`,
+    );
+  } else {
+    await api.post(
+      `/admin/relations/favorite-driver-requests/${encodeURIComponent(relation.id)}/cancel`,
+    );
+  }
+}

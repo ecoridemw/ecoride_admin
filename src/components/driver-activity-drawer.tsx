@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { Link } from 'react-router-dom';
 import { RideRatingDetails } from './ride-audit-timeline';
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -373,8 +374,8 @@ export function DriverActivityDrawer({
                                   </div>
                                   <p className="mt-2 text-xs text-muted-foreground">
                                     Rider:{' '}
-                                    {ride.riderName ||
-                                      'Unknown rider'}
+                                    <Link className="text-blue-600 underline dark:text-blue-400"
+                                      to={`/riders?riderId=${encodeURIComponent(ride.riderId)}`}>{ride.riderName || 'Unknown rider'}</Link>
                                   </p>
                                   {(ride.ratings ?? []).map(
                                     (rating) => (

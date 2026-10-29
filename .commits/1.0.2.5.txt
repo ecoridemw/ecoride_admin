@@ -1,0 +1,110 @@
+Ecoride Admin v1.0.2.5 Release Notes
+====================================
+
+Release Date: October 27, 2026 — implementation candidate
+
+MAJOR CHANGES
+=============
+
+## [1.0.2.5] - 2026-10-27
+
+Diff Baseline
+=============
+
+Formatting reference and previous documented version:
+[1.0.2.4.txt](1.0.2.4.txt), checked against [1.0.2.3.txt](1.0.2.3.txt).
+Branch: `feature/261026adminoperations`. Captured comparison `HEAD`: `b723185943016a5d8e9c180818118a803c327dab`.
+This commit contains the `1.0.2.4` note. No `1.0.2.4` tag is available, so this is
+the subsequent working-tree candidate delta, not proof of a published-release
+boundary. The working tree was clean at implementation entry. The npm package
+remains `1.0.1`, distinct from the requested four-component note identity.
+
+```bash
+git diff b723185943016a5d8e9c180818118a803c327dab -- . ':(exclude).commits/**'
+git diff b723185943016a5d8e9c180818118a803c327dab --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## User Centre Relations
+
+- Add `/relations` under User Centre using `AdminTierRoute`; the sidebar entry
+  is limited to existing admin/super-admin tiers. Backend authorization remains
+  authoritative and rejects rider, driver, fleet-manager and corporate-admin claims.
+- Show active rider–driver favorites and pending consent requests with search,
+  status filtering, server paging and search-wide total/active/pending counts.
+  Rows retain the relationship/request ID separately from both people's IDs.
+  Dates use the established `formatDate` treatment.
+- Use the existing Riders page as the composition reference: `PageHeader`,
+  `MetricsGrid`, `MetricCard`, `DataCard`, `InputControl`, `SelectorMenu`,
+  `ResponsiveDataSurface`, standard tables/pagination, `ContactCell` and
+  `StatusPill`. The filter grid preserves a readable status selector. No shared
+  component, CSS token or icon system was changed.
+- Row actions reuse `RowActionsMenu` and its existing `btn-secondary-round`
+  trigger. `AdminSidePanel` confirms **Unlink** or **Cancel request**, preserves
+  focus/dismissal behavior, and blocks dismissal/duplicate submission while pending.
+  Failure retains the relationship and offers the existing-style refresh action;
+  success uses `ActionSnackbar` and invalidates both Relations and the affected
+  `riderFavoriteDrivers` query. An emptied last page navigates back into range.
+
+## API and state boundary
+
+- The typed API module calls the new admin Relations routes. Active favorites
+  use `DELETE`; pending requests use `POST .../cancel`. An already accepted
+  request is a conflict, not permission to remove its resulting active link.
+- Existing per-rider favorite inspection is retained. Reuse server data rather
+  than duplicating per-rider metrics, adding unrelated fields or fetching every
+  rider to synthesize a global relationship list.
+- URL page values are bounded before issuing requests, filters reset to page
+  one, and actions are disabled against React Query placeholder rows.
+
+Code Files Touched
+==================
+
+- Tracked task scope: **3 text paths, `+63/-0`**.
+- New/untracked task scope: **2 text paths, `+621/-0`**; ordinary `git diff` does not include them.
+- Effective task scope, excluding `.commits/**`: **5 text paths, `+684/-0`**. No binary release paths.
+
+| File | Status | Task-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/app.tsx`](../src/app.tsx) | Modified | `+2/-0` | Admin-tier Relations route. |
+| [`src/components/layout.tsx`](../src/components/layout.tsx) | Modified | `+5/-0` | Admin-only User Centre navigation entry. |
+| [`src/favorite-drivers-api.ts`](../src/favorite-drivers-api.ts) | Modified | `+56/-0` | Typed relation list and active/pending mutation clients. |
+| [`src/pages/user-centre/relations-page.tsx`](../src/pages/user-centre/relations-page.tsx) | New | `+441/-0` | Shared-component page, search/status/paging, confirmations and query invalidation. |
+| [`scripts/test-favorite-relations.mjs`](../scripts/test-favorite-relations.mjs) | New | `+180/-0` | Intercepted production-page scenarios, guard assertions and disposable visual captures. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Requires the companion API Relations endpoints and existing admin claims.
+  Deploy the API first. No new frontend dependency, environment key, schema or
+  runtime-version change. New requests remain possible after unlinking under
+  existing consent rules; no rides, chats or historical requests are erased.
+- New page content and relationship actions are the authorized differences from
+  the Riders reference. Controls, confirmations, feedback and responsive surfaces
+  reuse existing components; no deliberate design-system deviation.
+- No commit, tag, upload, publish or deployment was performed.
+
+Validation Performed
+====================
+
+- **Passed:** `node scripts/test-favorite-relations.mjs` — **9** focused browser
+  scenarios plus production route/sidebar guard assertions. Coverage includes
+  desktop/mobile at `1440`/`390`, light/dark, circular shared action triggers,
+  keyboard dismissal, guarded pending cancellation, `409` recovery, successful
+  unlink, search/status requests, final-page correction and load retry. API
+  traffic was intercepted; no live users or backend records were changed.
+- **Passed:** touched-file TypeScript diagnostics for the page, API client, route
+  and sidebar — **0 errors**. No repository-wide build or lint was run.
+- **Visual review:** inspected the production-page desktop and dark mobile
+  captures; no page overflow. Captures are temporary artifacts outside release
+  scope; the fixture entry is cleaned up after each run.
+- **Not run:** full admin build, lint, unrelated browser scripts, a live authenticated
+  end-to-end deployment or production API calls. Backend authorization was tested
+  separately in the companion API tests; browser guard assertions inspect the
+  production route/sidebar composition.
+- **Note checks:** local links, tables, fences and scoped whitespace verified.
+  No rendered Markdown visual preview was performed.

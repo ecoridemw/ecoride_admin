@@ -136,17 +136,28 @@ function Write-Error {
 }
 
 # Get available versions from .commits directory
+# Prefer Markdown release notes while retaining historical text notes.
+function Get-VersionNotePath {
+    param([string]$VersionNumber)
+
+    $markdownFile = Join-Path $PSScriptRoot "$VersionNumber.md"
+    if (Test-Path $markdownFile) {
+        return $markdownFile
+    }
+    return Join-Path $PSScriptRoot "$VersionNumber.txt"
+}
+
 function Get-AvailableVersions {
     $commitsDir = Join-Path $PSScriptRoot "."
-    $txtFiles = Get-ChildItem -Path $commitsDir -Filter "*.txt" | Where-Object { $_.Name -match '\d+\.\d+\.\d+.*\.txt$' }
+    $noteFiles = Get-ChildItem -Path $commitsDir -File | Where-Object { $_.Name -match '^v?\d+\.\d+\.\d+.*\.(md|txt)$' }
     
     $versions = @()
-    foreach ($file in $txtFiles) {
+    foreach ($file in $noteFiles) {
         $versionName = $file.BaseName
         $versions += $versionName
     }
     
-    return $versions | Sort-Object
+    return $versions | Sort-Object -Unique
 }
 
 # Display available versions
@@ -158,12 +169,12 @@ function Show-AvailableVersions {
     
     if ($versions.Count -eq 0) {
         Write-Warning "No version files found in .commits/ directory"
-        Write-Info "Expected format: v*.txt (e.g., v0.1.0-alpha.txt)"
+        Write-Info "Expected format: VERSION.md (historical VERSION.txt is also supported)"
         return $false
     }
     
     foreach ($version in $versions) {
-        $filePath = Join-Path $PSScriptRoot "$version.txt"
+        $filePath = Get-VersionNotePath $version
         $fileInfo = Get-Item $filePath
         Write-Host "  📦 $version" -ForegroundColor Yellow
         Write-Host "     Created: $($fileInfo.CreationTime)" -ForegroundColor DarkGray
@@ -178,7 +189,7 @@ function Show-AvailableVersions {
 function Test-VersionExists {
     param([string]$VersionNumber)
     
-    $versionFile = Join-Path $PSScriptRoot "$VersionNumber.txt"
+    $versionFile = Get-VersionNotePath $VersionNumber
     
     if (-not (Test-Path $versionFile)) {
         Write-Error "Version file not found: $versionFile"
@@ -245,7 +256,7 @@ function Invoke-GitAdd {
 function Invoke-GitCommit {
     param([string]$VersionNumber)
     
-    $commitMessageFile = Join-Path $PSScriptRoot "$VersionNumber.txt"
+    $commitMessageFile = Get-VersionNotePath $VersionNumber
     
     Write-Info "Committing with message from: $commitMessageFile"
     
@@ -294,7 +305,7 @@ function Invoke-GitTag {
     }
     
     # Create annotated tag with message from file
-    $tagMessageFile = Join-Path $PSScriptRoot "$VersionNumber.txt"
+    $tagMessageFile = Get-VersionNotePath $VersionNumber
     Invoke-Git @('tag', '-a', $VersionNumber, '-F', $tagMessageFile)
     
     if ($LASTEXITCODE -eq 0) {
@@ -417,7 +428,7 @@ function Invoke-Release {
     # Confirm
     Write-Warning "This will:"
     Write-Host "  1. Stage all changes (git add .)" -ForegroundColor Yellow
-    Write-Host "  2. Commit with message from .commits/$VersionNumber.txt" -ForegroundColor Yellow
+    Write-Host "  2. Commit with message from .commits/$VersionNumber.md" -ForegroundColor Yellow
     Write-Host "  3. Create tag $VersionNumber" -ForegroundColor Yellow
     Write-Host "  4. Push to $Remote/$Branch" -ForegroundColor Yellow
     Write-Host "  5. Push tag $VersionNumber to $Remote" -ForegroundColor Yellow
@@ -529,7 +540,7 @@ switch ($Action.ToLower()) {
         Write-Host "  status     - Show git status"
         Write-Host "  release    - Complete release workflow (add, commit, push, tag)"
         Write-Host "  add        - Stage all changes (git add .)"
-        Write-Host "  commit     - Commit with version message (git commit -F .commits/VERSION.txt)"
+        Write-Host "  commit     - Commit with version message (git commit -F .commits/VERSION.md)"
         Write-Host "  tag        - Create and push tag"
         Write-Host "  push       - Push to remote branch"
         Write-Host "  help       - Show this help message"

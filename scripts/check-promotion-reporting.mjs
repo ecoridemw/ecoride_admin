@@ -37,7 +37,7 @@ const shell={totalDrivers:20,totalRiders:100,totalTransactions:178,totalRevenueM
 api.defaults.adapter=async config=>{
  const {method,url,params={}}=config; window.requests.push({url,params,method}); let data;
  if(url.startsWith('/promotions/admin/all')) data=promos;
- else if(url.startsWith('/promotions/admin/stats')) data={days:30,totalRedemptions:2,totalDiscountMwk:600,topPromos:[],dailyUsage:[]};
+ else if(url.startsWith('/promotions/admin/stats')) data={mode:params.mode??'legacy',dateBasis:'completion',days:30,totalRedemptions:2,totalDiscountMwk:600,completedServiceFareMwk:2000,completedRiderPayableMwk:1400,topPromos:[],dailyUsage:[]};
  else if(url==='/admin/promotions/special') data=rewards;
  else if(url.startsWith('/admin/creation-drafts/')) data=[];
  else if(url==='/admin/shell-summary') data=shell;
@@ -76,8 +76,8 @@ try {
   for (const width of [1440, 390]) {
     await page.setViewport({ width, height: 1100 });
     await page.goto(base, { waitUntil: 'networkidle0' });
-    await page.waitForFunction(() => document.body.textContent.includes('Total Redemptions'));
-    assert.equal(await metric('Total Redemptions'), '31');
+    await page.waitForFunction(() => document.body.textContent.includes('Lifetime allowance uses'));
+    assert.equal(await metric('Lifetime allowance uses'), '31');
     for (const label of ['Eligible Ride Types', 'Eligible Payment Methods', 'Redemptions', 'Fast Only', 'Cash Only', 'Corporate Only', 'Mobile Money Only', 'All Normal (Fast & Luxury)', 'All Payment Methods'])
       assert.ok(await page.evaluate(label => document.body.textContent.includes(label), label), label);
     if (width === 1440) {
@@ -89,7 +89,7 @@ try {
       assert.equal(headers.length, 9);
     }
     await page.type('input[placeholder="Search by code, title, or description..."]', 'Cash');
-    assert.equal(await metric('Total Redemptions'), '31');
+    assert.equal(await metric('Lifetime allowance uses'), '7');
     await click('Clear filters');
     await page.screenshot({ path: path.join(out, 'promotions-'+width+'.png'), fullPage: true });
     if(width===1440) {

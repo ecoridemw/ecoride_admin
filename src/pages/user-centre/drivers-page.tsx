@@ -471,6 +471,11 @@ export default function DriversPage() {
             ? searchDigits
             : '';
 
+      const cleanSearch = activeSearch.replace(
+        /[^a-z0-9]/g,
+        '',
+      );
+
       list = list.filter((driver) => {
         const fullName =
           driver.fullName?.toLowerCase() ?? '';
@@ -483,6 +488,23 @@ export default function DriversPage() {
           driver.licenseNumber?.toLowerCase() ?? '';
         const nationalId =
           driver.nationalId?.toLowerCase() ?? '';
+        const driverId = driver.id?.toLowerCase() ?? '';
+        const userId = driver.userId?.toLowerCase() ?? '';
+        const cleanDriverId = driverId.replace(
+          /[^a-z0-9]/g,
+          '',
+        );
+        const cleanUserId = userId.replace(
+          /[^a-z0-9]/g,
+          '',
+        );
+
+        const matchesId =
+          driverId.includes(activeSearch) ||
+          userId.includes(activeSearch) ||
+          (cleanSearch.length >= 4 &&
+            (cleanDriverId.includes(cleanSearch) ||
+              cleanUserId.includes(cleanSearch)));
 
         return (
           fullName.includes(activeSearch) ||
@@ -491,7 +513,8 @@ export default function DriversPage() {
           (localPhone !== '' &&
             phoneDigits.includes(localPhone)) ||
           license.includes(activeSearch) ||
-          nationalId.includes(activeSearch)
+          nationalId.includes(activeSearch) ||
+          matchesId
         );
       });
     }

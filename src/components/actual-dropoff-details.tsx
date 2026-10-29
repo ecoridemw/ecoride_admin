@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { reverseGeocodeLocation } from '../api';
 import { DetailItem } from './detail-item';
+import { CoordinateLink } from './coordinate-link';
 
 export function ActualDropoffDetails({
   latitude,
@@ -66,7 +67,7 @@ export function ActualDropoffDetails({
         label="Actual Drop-off Coordinates"
         value={
           hasCoordinates
-            ? `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`
+            ? <CoordinateLink latitude={latitude} longitude={longitude} />
             : 'Not recorded'
         }
         mono
