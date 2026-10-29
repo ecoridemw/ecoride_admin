@@ -381,6 +381,7 @@ export type DriverPerformanceMetric =
 export interface DriverPerformanceRide {
   ratings?: AdminRideRating[];
   rideId: string;
+  riderId: string;
   riderName: string;
   status: string;
   rideType: string;
@@ -2082,6 +2083,8 @@ export interface CorporateAnomaly {
 }
 
 export interface CorporateRideHistoryItem {
+  riderId?: string | null;
+  driverId?: string | null;
   actualDropoffLatitude?: number | null;
   actualDropoffLongitude?: number | null;
   adminBookingId?: string | null;
@@ -2338,6 +2341,7 @@ export interface AdminPromoStats {
 
 export interface FleetRecentRide {
   rideId: string;
+  driverId?: string | null;
   driverName: string;
   pickupAddress: string;
   dropoffAddress: string;

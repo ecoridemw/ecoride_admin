@@ -117,7 +117,7 @@ function pingLocation(item: CriticalityCase | undefined) {
       return null;
     return {
       label: `${latitude}, ${longitude}`,
-      href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${latitude},${longitude}`)}`,
+      href: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${latitude},${longitude}`)}`,
     };
   } catch {
     return null;

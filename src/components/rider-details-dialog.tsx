@@ -1,7 +1,4 @@
-import { Fragment } from 'react';
-import { RideRatingDetails } from './ride-audit-timeline';
 import { AdminSidePanel } from './admin-side-panel';
-import { RouteSnapshotImage } from './route-snapshot-image';
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
@@ -18,16 +15,11 @@ import { adminQueryKeys } from '../utils/admin-query';
 import {
   formatDate,
   formatMoney,
-  formatStatus,
 } from '../utils/formatters';
 import { formatAppVersion } from '../utils/version-utils';
 import { formatContactValue } from './contact-cell';
-import {
-  MetricCard,
-  MetricsGridFive,
-  StandardTable,
-  StandardHeadCell,
-} from './data-page-primitives';
+import { MetricCard, MetricsGridFive } from './data-page-primitives';
+import { RiderActivityTabs } from './rider-activity-tabs';
 import { ProfilePicturePortal } from './profile-picture-portal';
 import { WalletAuditDrawer } from './wallet-audit-drawer';
 import { useAuth } from '../context/auth-context';
@@ -48,34 +40,6 @@ function getInitials(name: string | undefined) {
     .join('');
 }
 
-function formatDistance(meters?: number) {
-  if (!meters || meters <= 0) return '—';
-  if (meters < 1000) return `${meters} m`;
-  return `${(meters / 1000).toFixed(1)} km`;
-}
-
-function formatDuration(seconds?: number) {
-  if (!seconds || seconds <= 0) return '—';
-  const totalMinutes = Math.round(seconds / 60);
-  if (totalMinutes < 60) return `${totalMinutes} min`;
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  return minutes > 0
-    ? `${hours}h ${minutes}m`
-    : `${hours}h`;
-}
-
-function getRideStatusBadge(status: string) {
-  const normalized = status.toLowerCase();
-  if (normalized === 'completed')
-    return 'badge badge-green';
-  if (normalized === 'cancelled') return 'badge badge-red';
-  if (normalized === 'scheduled') return 'badge badge-blue';
-  if (normalized.includes('payment'))
-    return 'badge badge-yellow';
-  return 'badge badge-gray';
-}
-
 export function RiderDetailsDialog({
   riderId,
   onClose,
@@ -83,16 +47,6 @@ export function RiderDetailsDialog({
   riderId: string;
   onClose: () => void;
 }) {
-  const [expandedRatings, setExpandedRatings] = useState<
-    Set<string>
-  >(new Set());
-  const toggleRatings = (id: string) =>
-    setExpandedRatings((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   const { user } = useAuth();
   const canAuditWallets = hasAnyAdminTier(user, [
     'admin',
@@ -467,205 +421,7 @@ export function RiderDetailsDialog({
                   )}
                 </div>
 
-                <div className="px-5 pb-6">
-                  <h3 className="mb-3 text-xs font-semibold tracking-wider text-muted-foreground">
-                    Ride History
-                  </h3>
-                  {riderQuery.data.rides.length === 0 ? (
-                    <div className="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
-                      No rides found for this rider.
-                    </div>
-                  ) : (
-                    <div className="admin-table-surface overflow-x-auto rounded-md border border-border">
-                      <StandardTable className="standard-data-table min-w-full table-fixed text-sm">
-                        <thead className="table-head-standard">
-                          <tr>
-                            <StandardHeadCell className="w-[216px]">
-                              Ride Detail
-                            </StandardHeadCell>
-                            <StandardHeadCell className="w-[144px]">
-                              Timeline
-                            </StandardHeadCell>
-                            <StandardHeadCell className="w-[132px]">
-                              Route Details
-                            </StandardHeadCell>
-                            <StandardHeadCell className="text-right w-[102px]">
-                              Fare
-                            </StandardHeadCell>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
-                          {riderQuery.data.rides.map(
-                            (ride) => (
-                              <Fragment key={ride.rideId}>
-                                <tr className="align-top">
-                                  <td className="px-4 py-4">
-                                    <div className="flex items-start gap-3">
-                                      {ride.routeSnapshotUrl ? (
-                                        <RouteSnapshotImage
-                                          src={
-                                            ride.routeSnapshotUrl
-                                          }
-                                          className="h-32 w-32 rounded-md border border-border object-cover"
-                                        />
-                                      ) : (
-                                        <div className="flex h-32 w-32 items-center justify-center rounded-md border border-dashed border-border bg-muted text-[11px] text-muted-foreground">
-                                          No map
-                                        </div>
-                                      )}
-                                      <div className="min-w-0">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                          <span className="text-sm font-semibold text-foreground">
-                                            {formatStatus(
-                                              ride.rideType,
-                                            )}
-                                          </span>
-                                          <span
-                                            className={getRideStatusBadge(
-                                              ride.status,
-                                            )}
-                                          >
-                                            {formatStatus(
-                                              ride.status,
-                                            )}
-                                          </span>
-                                        </div>
-                                        <div className="mt-1 text-xs text-muted-foreground">
-                                          {formatStatus(
-                                            ride.paymentType,
-                                          )}
-                                          {ride.isCorporateRide
-                                            ? ' • Corporate'
-                                            : ''}
-                                        </div>
-                                        <div className="mt-2 text-xs text-muted-foreground">
-                                          Driver:{' '}
-                                          {ride.driverName ??
-                                            'Unassigned'}
-                                        </div>
-                                        <div className="mt-2 text-xs text-muted-foreground">
-                                          Rating given (to
-                                          driver):{' '}
-                                          {ride.ratingGiven
-                                            ? `${ride.ratingGiven.rating}/5`
-                                            : '—'}
-                                        </div>
-                                        <div className="mt-1 text-xs text-muted-foreground">
-                                          Rating received
-                                          (from driver):{' '}
-                                          {ride.ratingReceived
-                                            ? `${ride.ratingReceived.rating}/5${ride.ratingReceived.forgiven ? ' · Forgiven' : ''}`
-                                            : '—'}
-                                        </div>
-                                        {ride.automaticDriverRating && (
-                                          <div className="mt-1 text-xs text-muted-foreground">
-                                            Automatic driver
-                                            rating:{' '}
-                                            {
-                                              ride
-                                                .automaticDriverRating
-                                                .rating
-                                            }
-                                            /5
-                                          </div>
-                                        )}
-                                      </div>
-                                    </div>
-                                    <button
-                                      type="button"
-                                      className="btn-secondary mt-2 text-xs"
-                                      aria-expanded={expandedRatings.has(
-                                        ride.rideId,
-                                      )}
-                                      onClick={() =>
-                                        toggleRatings(
-                                          ride.rideId,
-                                        )
-                                      }
-                                    >
-                                      {expandedRatings.has(
-                                        ride.rideId,
-                                      )
-                                        ? 'Hide ratings & comments'
-                                        : 'View ratings & comments'}
-                                    </button>
-                                  </td>
-                                  <td
-                                    data-sort-type="date"
-                                    data-sort-value={
-                                      ride.requestTime ?? ''
-                                    }
-                                    className="px-4 py-4 text-xs font-mono text-muted-foreground"
-                                  >
-                                    <div>
-                                      Requested:{' '}
-                                      {formatDate(
-                                        ride.requestTime,
-                                      )}
-                                    </div>
-                                    <div className="mt-1">
-                                      Started:{' '}
-                                      {formatDate(
-                                        ride.startedAt,
-                                      )}
-                                    </div>
-                                    <div className="mt-1">
-                                      Ended:{' '}
-                                      {formatDate(
-                                        ride.completedAt,
-                                      )}
-                                    </div>
-                                    <div className="mt-2 font-sans font-medium text-foreground">
-                                      {formatDuration(
-                                        ride.durationSeconds,
-                                      )}{' '}
-                                      •{' '}
-                                      {formatDistance(
-                                        ride.distanceMeters,
-                                      )}
-                                    </div>
-                                  </td>
-                                  <td className="px-4 py-4 text-xs text-muted-foreground">
-                                    <div className="max-w-[280px] truncate font-medium text-foreground">
-                                      {ride.pickupLabel}
-                                    </div>
-                                    <div className="mt-1 max-w-[280px] truncate">
-                                      to {ride.dropoffLabel}
-                                    </div>
-                                  </td>
-                                  <td className="px-4 py-4 text-right text-xs">
-                                    <div className="font-semibold text-foreground">
-                                      {formatMoney(
-                                        ride.grossFare,
-                                      )}
-                                    </div>
-                                    <div className="mt-1 text-muted-foreground">
-                                      Rider payable{' '}
-                                      {formatMoney(
-                                        ride.actualFare,
-                                      )}
-                                    </div>
-                                  </td>
-                                </tr>
-                                {expandedRatings.has(
-                                  ride.rideId,
-                                ) && (
-                                  <tr>
-                                    <td colSpan={4}>
-                                      <RideRatingDetails
-                                        rideId={ride.rideId}
-                                      />
-                                    </td>
-                                  </tr>
-                                )}
-                              </Fragment>
-                            ),
-                          )}
-                        </tbody>
-                      </StandardTable>
-                    </div>
-                  )}
-                </div>
+                <RiderActivityTabs key={riderId} riderId={riderId} />
               </>
             ) : null}
           </div>

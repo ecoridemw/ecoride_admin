@@ -1,3 +1,4 @@
+import { CoordinateLink } from '../../components/coordinate-link';
 import {
   DetailSection,
   RideFareEvidence,
@@ -73,7 +74,6 @@ import {
   formatMK,
   formatMoney,
   formatRideType,
-  formatCoordinates,
   formatDuration,
   formatDistance,
   formatYesNo,
@@ -628,10 +628,7 @@ function RideDetailsPanel({
         />
         <DetailItem
           label="Pickup Coordinates"
-          value={formatCoordinates(
-            ride.originLatitude,
-            ride.originLongitude,
-          )}
+          value={<CoordinateLink latitude={ride.originLatitude} longitude={ride.originLongitude} />}
           mono
         />
         <DetailItem
@@ -644,10 +641,7 @@ function RideDetailsPanel({
         />
         <DetailItem
           label="Destination Coordinates"
-          value={formatCoordinates(
-            ride.destinationLatitude,
-            ride.destinationLongitude,
-          )}
+          value={<CoordinateLink latitude={ride.destinationLatitude} longitude={ride.destinationLongitude} />}
           mono
         />
         <ActualDropoffDetails
@@ -837,10 +831,7 @@ function RideDetailsPanel({
         />
         <DetailItem
           label="Cancelled At Coordinates"
-          value={formatCoordinates(
-            ride.cancelledLatitude ?? null,
-            ride.cancelledLongitude ?? null,
-          )}
+          value={<CoordinateLink latitude={ride.cancelledLatitude ?? null} longitude={ride.cancelledLongitude ?? null} />}
           mono
         />
         {(ride.cancelledBy ?? '').toLowerCase() ===
@@ -948,10 +939,7 @@ function EstimateDetailsPanel({
         />
         <DetailItem
           label="Pickup Coordinates"
-          value={formatCoordinates(
-            estimate.originLatitude,
-            estimate.originLongitude,
-          )}
+          value={<CoordinateLink latitude={estimate.originLatitude} longitude={estimate.originLongitude} />}
           mono
         />
         <DetailItem
@@ -964,10 +952,7 @@ function EstimateDetailsPanel({
         />
         <DetailItem
           label="Destination Coordinates"
-          value={formatCoordinates(
-            estimate.destinationLatitude,
-            estimate.destinationLongitude,
-          )}
+          value={<CoordinateLink latitude={estimate.destinationLatitude} longitude={estimate.destinationLongitude} />}
           mono
         />
         <DetailItem
@@ -1137,10 +1122,7 @@ function EstimateDetailsPanel({
           />
           <DetailItem
             label="Coordinates"
-            value={formatCoordinates(
-              stop.latitude,
-              stop.longitude,
-            )}
+            value={<CoordinateLink latitude={stop.latitude} longitude={stop.longitude} />}
             mono
           />
         </DetailSection>

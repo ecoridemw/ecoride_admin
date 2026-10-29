@@ -2855,6 +2855,7 @@ export type AdminRideActivityResponse = {
 };
 
 export type GetRideActivityQuery = {
+  activityType?: 'all' | 'ride' | 'estimate';
   funnelStage?: string;
   schedule?: 'all' | 'instant' | 'scheduled';
   paymentMethod?:
@@ -2878,6 +2879,35 @@ export type GetRideActivityQuery = {
   toUtc?: string;
   scope?: 'all' | 'normal' | 'corporate';
 };
+
+export type RiderAccountAction = {
+  id: string;
+  source: string;
+  occurredAt: string;
+  action: string;
+  detail: string;
+};
+
+export type RiderAccountHistoryResponse = {
+  items: RiderAccountAction[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+};
+
+export async function getRiderAccountHistory(
+  riderId: string,
+  page: number,
+  pageSize: number,
+  signal?: AbortSignal,
+): Promise<RiderAccountHistoryResponse> {
+  const response = await api.get<RiderAccountHistoryResponse>(
+    `/admin/riders/${encodeURIComponent(riderId)}/account-actions`,
+    { params: { page, pageSize }, signal },
+  );
+  return response.data;
+}
 
 export type RideFunnelFilter = Pick<
   GetRideActivityQuery,
@@ -3045,6 +3075,8 @@ export async function getRideActivity(
   params.set('page', String(page));
   params.set('pageSize', String(pageSize));
   params.set('scope', scope);
+  if (query.activityType && query.activityType !== 'all')
+    params.set('activityType', query.activityType);
   if (query.toExclusive) params.set('toExclusive', 'true');
   if (query.funnelStage)
     params.set('funnelStage', query.funnelStage);
@@ -4621,6 +4653,7 @@ export async function createCorporateIncident(input: {
  */
 export async function getCorporateAdminEmployees(
   query: {
+    userId?: string;
     page?: number;
     pageSize?: number;
     search?: string;

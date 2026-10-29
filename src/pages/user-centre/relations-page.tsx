@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   keepPreviousData,
   useMutation,
@@ -152,11 +153,14 @@ export default function RelationsPage() {
     name: string,
     phone: string | null,
     email: string | null,
+    id: string,
+    kind: 'rider' | 'driver',
   ) => (
     <div className="min-w-0">
-      <p className="truncate font-semibold text-foreground">
+      <Link className="truncate font-semibold text-blue-600 underline underline-offset-2 dark:text-blue-400"
+        to={kind === 'rider' ? `/riders?riderId=${encodeURIComponent(id)}` : `/drivers/${encodeURIComponent(id)}`}>
         {name}
-      </p>
+      </Link>
       <ContactCell
         phone={phone}
         email={email}
@@ -268,6 +272,8 @@ export default function RelationsPage() {
                     relation.riderName,
                     relation.riderPhone,
                     relation.riderEmail,
+                    relation.riderId,
+                    'rider',
                   )}
                 </div>
                 <div>
@@ -278,6 +284,8 @@ export default function RelationsPage() {
                     relation.driverName,
                     relation.driverPhone,
                     relation.driverEmail,
+                    relation.driverId,
+                    'driver',
                   )}
                 </div>
                 <p className="text-muted-foreground">
@@ -321,6 +329,8 @@ export default function RelationsPage() {
                             relation.riderName,
                             relation.riderPhone,
                             relation.riderEmail,
+                            relation.riderId,
+                            'rider',
                           )}
                         </td>
                         <td className="px-4 py-2">
@@ -328,6 +338,8 @@ export default function RelationsPage() {
                             relation.driverName,
                             relation.driverPhone,
                             relation.driverEmail,
+                            relation.driverId,
+                            'driver',
                           )}
                         </td>
                         <td className="px-4 py-2">

@@ -1,3 +1,4 @@
+import { CoordinateLink } from '../../components/coordinate-link';
 import { ActualDropoffDetails } from '../../components/actual-dropoff-details';
 import { DetailItem } from '../../components/detail-item';
 import { RouteSnapshotImage } from '../../components/route-snapshot-image';
@@ -55,7 +56,7 @@ import {
   adminPollingTiers,
   adminQueryKeys,
 } from '../../utils/admin-query';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 const formatRideDate = (
   dateStr: string | undefined | null,
@@ -68,11 +69,6 @@ const rideStatusFilterOptions = [
   { value: 'in_progress', label: 'In Progress' },
   { value: 'requested', label: 'Requested' },
 ];
-
-function formatCoordinates(lat?: number, lng?: number) {
-  if (lat == null || lng == null) return '—';
-  return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-}
 
 function formatDistance(meters?: number) {
   if (!meters || meters <= 0) return '—';
@@ -202,10 +198,7 @@ function CorporateRideDetailsPanel({
         />
         <DetailItem
           label="Pickup Coordinates"
-          value={formatCoordinates(
-            ride.originLatitude,
-            ride.originLongitude,
-          )}
+          value={<CoordinateLink latitude={ride.originLatitude} longitude={ride.originLongitude} />}
           mono
         />
         <DetailItem
@@ -218,10 +211,7 @@ function CorporateRideDetailsPanel({
         />
         <DetailItem
           label="Destination Coordinates"
-          value={formatCoordinates(
-            ride.destinationLatitude,
-            ride.destinationLongitude,
-          )}
+          value={<CoordinateLink latitude={ride.destinationLatitude} longitude={ride.destinationLongitude} />}
           mono
         />
         <ActualDropoffDetails
@@ -789,9 +779,9 @@ export default function CorporateAdminRidesPage() {
                               )}
                             </td>
                             <td className="px-4 py-2 text-xs">
-                              <div className="font-medium text-foreground">
-                                {ride.riderName}
-                              </div>
+                              {ride.riderId ? <Link className="font-medium text-blue-600 underline dark:text-blue-400"
+                                to={`/company-employees?userId=${encodeURIComponent(ride.riderId)}`} onClick={(event) => event.stopPropagation()}>{ride.riderName}</Link>
+                                : <div className="font-medium text-foreground">{ride.riderName}</div>}
                               {ride.riderEmployeeId && (
                                 <div className="text-xs text-muted-foreground">
                                   ID: {ride.riderEmployeeId}
@@ -814,7 +804,9 @@ export default function CorporateAdminRidesPage() {
                           </div>
                         </td> */}
                             <td className="px-4 py-2 text-xs text-foreground">
-                              {ride.driverName || '—'}
+                              {ride.driverId && ride.driverName ? <Link className="text-blue-600 underline dark:text-blue-400"
+                                to={`/company-drivers?driverId=${encodeURIComponent(ride.driverId)}`} onClick={(event) => event.stopPropagation()}>{ride.driverName}</Link>
+                                : ride.driverName || '—'}
                             </td>
                             <td className="px-4 py-2 text-xs text-muted-foreground">
                               {ride.vehicleMake &&

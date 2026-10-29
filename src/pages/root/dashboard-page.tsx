@@ -15,7 +15,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   useMutation,
   useQuery,
@@ -1701,10 +1701,13 @@ export default function DashboardPage() {
                           }
                         >
                           <td className="py-3 pr-4 text-foreground font-medium whitespace-nowrap">
-                            {r.riderName}
+                            <Link to={`/riders?riderId=${encodeURIComponent(r.riderId)}`}
+                              className="text-blue-600 underline dark:text-blue-400" onClick={(event) => event.stopPropagation()}>{r.riderName}</Link>
                           </td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
-                            {r.driverName ?? '—'}
+                            {r.driverId && r.driverName ? <Link to={`/drivers/${encodeURIComponent(r.driverId)}`}
+                              className="text-blue-600 underline dark:text-blue-400" onClick={(event) => event.stopPropagation()}>{r.driverName}</Link>
+                              : r.driverName ?? '—'}
                           </td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
                             {formatLiveRideStatus(r.status)}
@@ -1832,8 +1835,9 @@ export default function DashboardPage() {
                                     Driver
                                   </p>
                                   <p className="mt-1 text-xs text-foreground">
-                                    {r.driverName ||
-                                      'Unassigned'}
+                                    {r.driverId && r.driverName ? <Link to={`/drivers/${encodeURIComponent(r.driverId)}`}
+                                      className="text-blue-600 underline dark:text-blue-400" onClick={(event) => event.stopPropagation()}>{r.driverName}</Link>
+                                      : r.driverName || 'Unassigned'}
                                   </p>
                                 </div>
                               </div>
