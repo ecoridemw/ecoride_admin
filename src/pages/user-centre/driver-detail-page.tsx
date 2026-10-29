@@ -1832,11 +1832,24 @@ export default function DriverDetailPage() {
                 Default Payout Method
               </dt>
               <dd className="text-xs font-semibold capitalize">
-                {driver.defaultPayoutMethodMasked
-                  ? <>{(driver.defaultPayoutMethodType ?? '').replace(/_/g, ' ')}{' '}
-                    <PayoutAccountNumber target={{ kind: 'driver', id: driver.id }} masked={driver.defaultPayoutMethodMasked} />
-                    </>
-                  : 'Method required'}
+                {driver.defaultPayoutMethodMasked ? (
+                  <>
+                    {(
+                      driver.defaultPayoutMethodType ?? ''
+                    ).replace(/_/g, ' ')}{' '}
+                    <PayoutAccountNumber
+                      target={{
+                        kind: 'driver',
+                        id: driver.id,
+                      }}
+                      masked={
+                        driver.defaultPayoutMethodMasked
+                      }
+                    />
+                  </>
+                ) : (
+                  'Method required'
+                )}
               </dd>
             </div>
             <div className="flex items-center justify-between">

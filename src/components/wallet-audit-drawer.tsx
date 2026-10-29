@@ -75,7 +75,10 @@ export function WalletAuditDrawer({
   ledgerContext?: { rideId?: string; paymentId?: string };
 }) {
   const { user } = useAuth();
-  const [investigatingPaymentId, setInvestigatingPaymentId] = useState<string | null>(null);
+  const [
+    investigatingPaymentId,
+    setInvestigatingPaymentId,
+  ] = useState<string | null>(null);
   const [deallocationOpen, setDeallocationOpen] =
     useState(false);
   const [allocationOpen, setAllocationOpen] =
@@ -102,17 +105,21 @@ export function WalletAuditDrawer({
       auditFilters,
     ),
     queryFn: ({ signal }) =>
-      getAdminWalletAudit(wallet.userId, {
-        ...ledgerContext,
-        transactionType:
-          transactionType === 'all'
-            ? undefined
-            : transactionType,
-        fromUtc: auditFilters.fromUtc,
-        toUtc: auditFilters.toUtc,
-        page,
-        pageSize,
-      }, signal),
+      getAdminWalletAudit(
+        wallet.userId,
+        {
+          ...ledgerContext,
+          transactionType:
+            transactionType === 'all'
+              ? undefined
+              : transactionType,
+          fromUtc: auditFilters.fromUtc,
+          toUtc: auditFilters.toUtc,
+          page,
+          pageSize,
+        },
+        signal,
+      ),
     placeholderData: keepPreviousData,
   });
   const [isRiderDetailsOpen, setIsRiderDetailsOpen] =
@@ -149,7 +156,13 @@ export function WalletAuditDrawer({
 
   return (
     <>
-      {investigatingPaymentId && <PaymentInvestigationPanel key={investigatingPaymentId} paymentId={investigatingPaymentId} onClose={() => setInvestigatingPaymentId(null)} />}
+      {investigatingPaymentId && (
+        <PaymentInvestigationPanel
+          key={investigatingPaymentId}
+          paymentId={investigatingPaymentId}
+          onClose={() => setInvestigatingPaymentId(null)}
+        />
+      )}
       <AdminSidePanel
         size="xl"
         labelledBy="wallet-audit-title"
@@ -205,7 +218,17 @@ export function WalletAuditDrawer({
         </header>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          {(ledgerContext?.rideId || ledgerContext?.paymentId) && <p className="break-all text-xs text-muted-foreground">Ledger filtered to {ledgerContext.paymentId ? `payment ${ledgerContext.paymentId}` : `ride ${ledgerContext.rideId}`}. Balances, reconciliation and summary breakdown remain account-wide.</p>}
+          {(ledgerContext?.rideId ||
+            ledgerContext?.paymentId) && (
+            <p className="break-all text-xs text-muted-foreground">
+              Ledger filtered to{' '}
+              {ledgerContext.paymentId
+                ? `payment ${ledgerContext.paymentId}`
+                : `ride ${ledgerContext.rideId}`}
+              . Balances, reconciliation and summary
+              breakdown remain account-wide.
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -559,7 +582,32 @@ export function WalletAuditDrawer({
                                 ) : null}
                                 {transaction.paymentId ? (
                                   <p className="font-mono">
-                                    {hasAnyAdminTier(user, ['admin', 'super_admin']) ? <button type="button" className="text-left text-primary underline" onClick={() => setInvestigatingPaymentId(transaction.paymentId!)}>Investigate payment {transaction.paymentId}</button> : <>Payment {transaction.paymentId}</>}
+                                    {hasAnyAdminTier(user, [
+                                      'admin',
+                                      'super_admin',
+                                    ]) ? (
+                                      <button
+                                        type="button"
+                                        className="text-left text-primary underline"
+                                        onClick={() =>
+                                          setInvestigatingPaymentId(
+                                            transaction.paymentId!,
+                                          )
+                                        }
+                                      >
+                                        Investigate payment{' '}
+                                        {
+                                          transaction.paymentId
+                                        }
+                                      </button>
+                                    ) : (
+                                      <>
+                                        Payment{' '}
+                                        {
+                                          transaction.paymentId
+                                        }
+                                      </>
+                                    )}
                                   </p>
                                 ) : null}
                               </td>

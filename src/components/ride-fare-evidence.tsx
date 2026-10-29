@@ -11,7 +11,9 @@ import {
 } from '../utils/formatters';
 import { DetailItem } from './detail-item';
 
-export function getPaymentTypeLabel(ride: AdminLiveRide): string {
+export function getPaymentTypeLabel(
+  ride: AdminLiveRide,
+): string {
   const type = ride.paymentType
     .trim()
     .toLowerCase()

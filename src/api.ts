@@ -1215,17 +1215,58 @@ export interface CasePlaybook {
   templateVersion: string | null;
   revision: number | null;
   closed: boolean;
-  steps: { key: string; label: string; kind: 'automatic' | 'manual' | 'authorized_action'; verified: boolean; outcome: string | null; note: string | null; actorId: string | null; recordedAt: string | null; evidence: string | null }[];
+  steps: {
+    key: string;
+    label: string;
+    kind: 'automatic' | 'manual' | 'authorized_action';
+    verified: boolean;
+    outcome: string | null;
+    note: string | null;
+    actorId: string | null;
+    recordedAt: string | null;
+    evidence: string | null;
+  }[];
 }
 
-export async function getCasePlaybook(id: string, signal?: AbortSignal): Promise<CasePlaybook> {
-  return (await api.get<CasePlaybook>(`/admin/criticality/cases/${encodeURIComponent(id)}/playbook`, { signal })).data;
+export async function getCasePlaybook(
+  id: string,
+  signal?: AbortSignal,
+): Promise<CasePlaybook> {
+  return (
+    await api.get<CasePlaybook>(
+      `/admin/criticality/cases/${encodeURIComponent(id)}/playbook`,
+      { signal },
+    )
+  ).data;
 }
-export async function startCasePlaybook(id: string): Promise<CasePlaybook> {
-  return (await api.post<CasePlaybook>(`/admin/criticality/cases/${encodeURIComponent(id)}/playbook/start`)).data;
+export async function startCasePlaybook(
+  id: string,
+): Promise<CasePlaybook> {
+  return (
+    await api.post<CasePlaybook>(
+      `/admin/criticality/cases/${encodeURIComponent(id)}/playbook/start`,
+    )
+  ).data;
 }
-export async function updateCasePlaybook(id: string, request: { revision: number; stepKey: string; outcome: string; note: string; followUpAt?: string; evidenceId?: string }, requestId: string): Promise<CasePlaybook> {
-  return (await api.post<CasePlaybook>(`/admin/criticality/cases/${encodeURIComponent(id)}/playbook/progress`, request, { headers: { 'Idempotency-Key': requestId } })).data;
+export async function updateCasePlaybook(
+  id: string,
+  request: {
+    revision: number;
+    stepKey: string;
+    outcome: string;
+    note: string;
+    followUpAt?: string;
+    evidenceId?: string;
+  },
+  requestId: string,
+): Promise<CasePlaybook> {
+  return (
+    await api.post<CasePlaybook>(
+      `/admin/criticality/cases/${encodeURIComponent(id)}/playbook/progress`,
+      request,
+      { headers: { 'Idempotency-Key': requestId } },
+    )
+  ).data;
 }
 
 export async function withdrawCriticalityWallet(
@@ -1328,17 +1369,22 @@ export type PayoutAccountTarget = {
   id: string;
 };
 
-export async function revealPayoutAccount(target: PayoutAccountTarget): Promise<string> {
+export async function revealPayoutAccount(
+  target: PayoutAccountTarget,
+): Promise<string> {
   const id = encodeURIComponent(target.id);
-  const path = target.kind === 'driver'
-    ? `drivers/${id}/payout-account`
-    : `disbursements/${id}/account`;
-  const response = await api.get<{ unmaskedAccountNumber: string }>(
-    `/admin/finances/${path}`,
-  );
+  const path =
+    target.kind === 'driver'
+      ? `drivers/${id}/payout-account`
+      : `disbursements/${id}/account`;
+  const response = await api.get<{
+    unmaskedAccountNumber: string;
+  }>(`/admin/finances/${path}`);
   const number = response.data.unmaskedAccountNumber;
   if (typeof number !== 'string' || !number.trim()) {
-    throw new Error('The payout account number is unavailable.');
+    throw new Error(
+      'The payout account number is unavailable.',
+    );
   }
   return number;
 }
@@ -2833,25 +2879,77 @@ export type GetRideActivityQuery = {
   scope?: 'all' | 'normal' | 'corporate';
 };
 
-export type RideFunnelFilter = Pick<GetRideActivityQuery, 'fromUtc' | 'toUtc' | 'toExclusive' | 'scope' | 'paymentMethod' | 'city' | 'cityAddress' | 'riderId' | 'search' | 'schedule'>;
+export type RideFunnelFilter = Pick<
+  GetRideActivityQuery,
+  | 'fromUtc'
+  | 'toUtc'
+  | 'toExclusive'
+  | 'scope'
+  | 'paymentMethod'
+  | 'city'
+  | 'cityAddress'
+  | 'riderId'
+  | 'search'
+  | 'schedule'
+>;
 export interface RideFunnelResponse {
-  generatedAt: string; requested: number; scheduled: number; futureScheduled: number;
-  cancelled: number; expired: number; open: number; adminCompleted: number; endedEarly: number;
-  stages: { key: string; label: string; count: number; denominator: number | null; ratePercent: number | null; missingPrerequisites: number; timestampCoverage: number }[];
-  durations: { key: string; label: string; samples: number; medianSeconds: number | null; p90Seconds: number | null }[];
-  settlement: Record<string, number>; warnings: string[];
+  generatedAt: string;
+  requested: number;
+  scheduled: number;
+  futureScheduled: number;
+  cancelled: number;
+  expired: number;
+  open: number;
+  adminCompleted: number;
+  endedEarly: number;
+  stages: {
+    key: string;
+    label: string;
+    count: number;
+    denominator: number | null;
+    ratePercent: number | null;
+    missingPrerequisites: number;
+    timestampCoverage: number;
+  }[];
+  durations: {
+    key: string;
+    label: string;
+    samples: number;
+    medianSeconds: number | null;
+    p90Seconds: number | null;
+  }[];
+  settlement: Record<string, number>;
+  warnings: string[];
   quotes?: {
-    organicViewed: number; booked: number; noRequestYet: number;
-    accepted: number; completed: number; openLinkedQuotes: number;
-    distinctLinkedRequests: number; deletedLinkedRequests: number;
-    requestsWithoutObservedQuote: number; unknownSourceQuotes: number;
-    missingClientVersionQuotes: number; legacyDestinationIntents: number;
-    excludedSeededIntents: number; requestFiltersApplied: boolean;
-    bookingRatePercent: number | null; clientSources: Record<string, number>; notes: string[];
+    organicViewed: number;
+    booked: number;
+    noRequestYet: number;
+    accepted: number;
+    completed: number;
+    openLinkedQuotes: number;
+    distinctLinkedRequests: number;
+    deletedLinkedRequests: number;
+    requestsWithoutObservedQuote: number;
+    unknownSourceQuotes: number;
+    missingClientVersionQuotes: number;
+    legacyDestinationIntents: number;
+    excludedSeededIntents: number;
+    requestFiltersApplied: boolean;
+    bookingRatePercent: number | null;
+    clientSources: Record<string, number>;
+    notes: string[];
   } | null;
 }
-export async function getRideFunnel(filter: RideFunnelFilter, signal?: AbortSignal): Promise<RideFunnelResponse> {
-  return (await api.get<RideFunnelResponse>('/admin/rides/funnel', { params: filter, signal })).data;
+export async function getRideFunnel(
+  filter: RideFunnelFilter,
+  signal?: AbortSignal,
+): Promise<RideFunnelResponse> {
+  return (
+    await api.get<RideFunnelResponse>(
+      '/admin/rides/funnel',
+      { params: filter, signal },
+    )
+  ).data;
 }
 
 export type GetLiveRidesQuery = {
@@ -2948,8 +3046,10 @@ export async function getRideActivity(
   params.set('pageSize', String(pageSize));
   params.set('scope', scope);
   if (query.toExclusive) params.set('toExclusive', 'true');
-  if (query.funnelStage) params.set('funnelStage', query.funnelStage);
-  if (query.schedule) params.set('schedule', query.schedule);
+  if (query.funnelStage)
+    params.set('funnelStage', query.funnelStage);
+  if (query.schedule)
+    params.set('schedule', query.schedule);
   if (query.riderId) params.set('riderId', query.riderId);
   if (query.paymentMethod && query.paymentMethod !== 'all')
     params.set('paymentMethod', query.paymentMethod);
@@ -3004,14 +3104,45 @@ export async function getRideActivity(
   };
 }
 
-export async function createFareDispute(request: { rideId: string; complaintType: string; description: string; reportedAmount?: number }, requestId: string): Promise<CriticalityCase> {
-  return (await api.post<CriticalityCase>('/admin/criticality/cases/fare-disputes', request, { headers: { 'Idempotency-Key': requestId } })).data;
+export async function createFareDispute(
+  request: {
+    rideId: string;
+    complaintType: string;
+    description: string;
+    reportedAmount?: number;
+  },
+  requestId: string,
+): Promise<CriticalityCase> {
+  return (
+    await api.post<CriticalityCase>(
+      '/admin/criticality/cases/fare-disputes',
+      request,
+      { headers: { 'Idempotency-Key': requestId } },
+    )
+  ).data;
 }
 
-export async function getAdminRideEvidence(rideId: string, signal?: AbortSignal): Promise<AdminLiveRide> {
-  const result = await getRideActivity({ search: rideId, scope: 'all', status: 'all', page: 1, pageSize: 1 }, signal);
-  const match = result.items.find(item => item.activityType === 'ride' && item.ride.id.toLowerCase() === rideId.toLowerCase());
-  if (!match || match.activityType !== 'ride') throw new Error('Ride evidence is unavailable.');
+export async function getAdminRideEvidence(
+  rideId: string,
+  signal?: AbortSignal,
+): Promise<AdminLiveRide> {
+  const result = await getRideActivity(
+    {
+      search: rideId,
+      scope: 'all',
+      status: 'all',
+      page: 1,
+      pageSize: 1,
+    },
+    signal,
+  );
+  const match = result.items.find(
+    (item) =>
+      item.activityType === 'ride' &&
+      item.ride.id.toLowerCase() === rideId.toLowerCase(),
+  );
+  if (!match || match.activityType !== 'ride')
+    throw new Error('Ride evidence is unavailable.');
   return match.ride;
 }
 
@@ -3094,12 +3225,29 @@ export type AdminPaymentInvestigation = {
   warnings: string[];
 };
 
-export async function getAdminPaymentInvestigation(paymentId: string, signal?: AbortSignal): Promise<AdminPaymentInvestigation> {
-  return (await api.get<AdminPaymentInvestigation>(`/admin/payments/${encodeURIComponent(paymentId)}/investigation`, { signal })).data;
+export async function getAdminPaymentInvestigation(
+  paymentId: string,
+  signal?: AbortSignal,
+): Promise<AdminPaymentInvestigation> {
+  return (
+    await api.get<AdminPaymentInvestigation>(
+      `/admin/payments/${encodeURIComponent(paymentId)}/investigation`,
+      { signal },
+    )
+  ).data;
 }
 
-export async function getAdminRidePaymentInvestigation(rideId: string, page = 1, signal?: AbortSignal): Promise<AdminPaymentInvestigation> {
-  return (await api.get<AdminPaymentInvestigation>(`/admin/rides/${encodeURIComponent(rideId)}/payment-investigation`, { params: { page, pageSize: 25 }, signal })).data;
+export async function getAdminRidePaymentInvestigation(
+  rideId: string,
+  page = 1,
+  signal?: AbortSignal,
+): Promise<AdminPaymentInvestigation> {
+  return (
+    await api.get<AdminPaymentInvestigation>(
+      `/admin/rides/${encodeURIComponent(rideId)}/payment-investigation`,
+      { params: { page, pageSize: 25 }, signal },
+    )
+  ).data;
 }
 
 /** Charges the usual cancellation rating deduction for a driver cancellation that carried none. */
@@ -3363,7 +3511,12 @@ export async function deletePromotion(
 
 export async function getPromoStats(
   days = 30,
-  options?: { mode: 'completed_impact'; dateBasis: 'request' | 'completion'; fromUtc?: string; toUtc?: string },
+  options?: {
+    mode: 'completed_impact';
+    dateBasis: 'request' | 'completion';
+    fromUtc?: string;
+    toUtc?: string;
+  },
   signal?: AbortSignal,
 ): Promise<AdminPromoStats> {
   const response = await api.get<AdminPromoStats>(
@@ -4790,10 +4943,12 @@ export async function getAdminCompanyOverview(
   params: CorporateReportingQuery,
   signal?: AbortSignal,
 ): Promise<CorporateAdminOverviewResponse> {
-  return (await api.get<CorporateAdminOverviewResponse>(
-    `/admin/corporate-billing/companies/${companyId}/overview`,
-    { params, signal },
-  )).data;
+  return (
+    await api.get<CorporateAdminOverviewResponse>(
+      `/admin/corporate-billing/companies/${companyId}/overview`,
+      { params, signal },
+    )
+  ).data;
 }
 
 export async function getAdminCompanyHealth(
@@ -4801,10 +4956,12 @@ export async function getAdminCompanyHealth(
   params: CorporateReportingQuery,
   signal?: AbortSignal,
 ): Promise<CorporateAccountHealthResponse> {
-  return (await api.get<CorporateAccountHealthResponse>(
-    `/admin/corporate-billing/companies/${companyId}/health`,
-    { params, signal },
-  )).data;
+  return (
+    await api.get<CorporateAccountHealthResponse>(
+      `/admin/corporate-billing/companies/${companyId}/health`,
+      { params, signal },
+    )
+  ).data;
 }
 
 export async function createAdminCorporateInvoice(
@@ -6590,10 +6747,20 @@ export async function getCompanyCalendarTasks(
   companyId: string,
   signal?: AbortSignal,
 ): Promise<AdminCompanyCalendarTasksResponse> {
-  return (await api.get<AdminCompanyCalendarTasksResponse>(
-    '/admin/calendar/tasks',
-    { params: { companyId, activeOnly: true, page: 1, pageSize: 20 }, signal },
-  )).data;
+  return (
+    await api.get<AdminCompanyCalendarTasksResponse>(
+      '/admin/calendar/tasks',
+      {
+        params: {
+          companyId,
+          activeOnly: true,
+          page: 1,
+          pageSize: 20,
+        },
+        signal,
+      },
+    )
+  ).data;
 }
 
 export async function updateAdminCalendarTask(

@@ -1,4 +1,8 @@
-import { DetailSection, RideFareEvidence, getPaymentTypeLabel } from '../../components/ride-fare-evidence';
+import {
+  DetailSection,
+  RideFareEvidence,
+  getPaymentTypeLabel,
+} from '../../components/ride-fare-evidence';
 import { FareDisputePanel } from '../../components/fare-dispute-panel';
 import { RideFunnelSection } from '../../components/ride-funnel-section';
 import { ScrollableTabNav } from '../../components/scrollable-tab-nav';
@@ -9,7 +13,10 @@ import {
 } from '../../components/admin-period-selector';
 import { AdminUserDetailsDialog } from '../../components/admin-user-details-dialog';
 import { RideAuditTimeline } from '../../components/ride-audit-timeline';
-import { PaymentInvestigationPanel, type PaymentInvestigationSelection } from '../../components/payment-investigation-panel';
+import {
+  PaymentInvestigationPanel,
+  type PaymentInvestigationSelection,
+} from '../../components/payment-investigation-panel';
 import {
   RideReassignmentDialog,
   canReassignRide,
@@ -20,12 +27,7 @@ import { DetailItem } from '../../components/detail-item';
 import { RouteSnapshotImage } from '../../components/route-snapshot-image';
 import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dialog';
 import { InputControl } from '../../components/form-controls';
-import {
-  Fragment,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { Fragment, useMemo, useRef, useState } from 'react';
 import {
   useQuery,
   useQueryClient,
@@ -683,7 +685,10 @@ function RideDetailsPanel({
         />
       </DetailSection>
 
-      <RideFareEvidence ride={ride} paidPayment={paidPayment} />
+      <RideFareEvidence
+        ride={ride}
+        paidPayment={paidPayment}
+      />
 
       <DetailSection title="Adjustments And Exceptions">
         {(ride.adjustments ?? [])
@@ -1261,8 +1266,10 @@ function EstimateDetailsPanel({
 }
 
 export default function RidesActivityPage() {
-  const [disputedRide, setDisputedRide] = useState<AdminLiveRide | null>(null);
-  const [paymentInvestigation, setPaymentInvestigation] = useState<PaymentInvestigationSelection | null>(null);
+  const [disputedRide, setDisputedRide] =
+    useState<AdminLiveRide | null>(null);
+  const [paymentInvestigation, setPaymentInvestigation] =
+    useState<PaymentInvestigationSelection | null>(null);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [dispatchMode, setDispatchMode] = useState<
     'reassign' | 'redispatch'
@@ -1301,15 +1308,23 @@ export default function RidesActivityPage() {
     () => searchParams.get('search') ?? '',
   );
   const { period, setPeriod, bounds } = useAdminPeriod({
-    preset: searchParams.get('period') === 'all' ? 'all' : 'month',
+    preset:
+      searchParams.get('period') === 'all'
+        ? 'all'
+        : 'month',
     from: '',
     to: '',
   });
-  const [activityView, setActivityView] = useState<'activity' | 'funnel'>('activity');
+  const [activityView, setActivityView] = useState<
+    'activity' | 'funnel'
+  >('activity');
   const [funnelStage, setFunnelStage] = useState('all');
-  const [scheduleFilter, setScheduleFilter] = useState<'all' | 'instant' | 'scheduled'>('all');
+  const [scheduleFilter, setScheduleFilter] = useState<
+    'all' | 'instant' | 'scheduled'
+  >('all');
   const scheduleMenu = useDropdownMenu();
-  const showFunnel = activityView === 'funnel' && canCompleteRides;
+  const showFunnel =
+    activityView === 'funnel' && canCompleteRides;
   const [expandedActivityId, setExpandedActivityId] =
     useState<string | null>(null);
   const selectedRiderId = searchParams.get('riderId');
@@ -1370,16 +1385,36 @@ export default function RidesActivityPage() {
     [isCorporateScope],
   );
   const effectiveStatus =
-    showFunnel || (isCorporateScope && status === 'estimated')
+    showFunnel ||
+    (isCorporateScope && status === 'estimated')
       ? 'all'
       : status;
 
-  const funnelFilter = { fromUtc, toUtc, toExclusive: true, scope: isCorporateScope ? 'corporate' as const : 'normal' as const,
-    paymentMethod, city: city || undefined, cityAddress, riderId: selectedRiderId || undefined,
-    search: searchTerm.trim() || undefined, schedule: scheduleFilter };
-  const funnelQuery = useQuery({ queryKey: [...adminQueryKeys.rideActivity.all, 'funnel', funnelFilter],
-    queryFn: ({ signal }) => getRideFunnel(funnelFilter, signal),
-    enabled: showFunnel && !bounds.error, refetchInterval: adminPollingTiers.realtime });
+  const funnelFilter = {
+    fromUtc,
+    toUtc,
+    toExclusive: true,
+    scope: isCorporateScope
+      ? ('corporate' as const)
+      : ('normal' as const),
+    paymentMethod,
+    city: city || undefined,
+    cityAddress,
+    riderId: selectedRiderId || undefined,
+    search: searchTerm.trim() || undefined,
+    schedule: scheduleFilter,
+  };
+  const funnelQuery = useQuery({
+    queryKey: [
+      ...adminQueryKeys.rideActivity.all,
+      'funnel',
+      funnelFilter,
+    ],
+    queryFn: ({ signal }) =>
+      getRideFunnel(funnelFilter, signal),
+    enabled: showFunnel && !bounds.error,
+    refetchInterval: adminPollingTiers.realtime,
+  });
 
   const query = useQuery({
     queryKey: adminQueryKeys.rideActivity.list({
@@ -1421,7 +1456,9 @@ export default function RidesActivityPage() {
         },
         signal,
       ),
-    enabled: !bounds.error && (!showFunnel || funnelQuery.isSuccess),
+    enabled:
+      !bounds.error &&
+      (!showFunnel || funnelQuery.isSuccess),
     refetchInterval: adminPollingTiers.realtime,
   });
 
@@ -1612,6 +1649,25 @@ export default function RidesActivityPage() {
 
   return (
     <div className="space-y-4">
+      {canCompleteRides && (
+        <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+          <ScrollableTabNav
+            className="px-5"
+            ariaLabel="Ride reporting views"
+            activeValue={activityView}
+            items={[
+              { value: 'activity', label: 'Activity' },
+              { value: 'funnel', label: 'Request funnel' },
+            ]}
+            onChange={(value) => {
+              setActivityView(value);
+              setPage(1);
+              setExpandedActivityId(null);
+            }}
+          />
+        </div>
+      )}
+
       {(bookingOpen || viewBookingId) && (
         <AdminRideBookingDialog
           bookingId={viewBookingId}
@@ -1621,8 +1677,20 @@ export default function RidesActivityPage() {
           }}
         />
       )}
-      {paymentInvestigation && <PaymentInvestigationPanel key={paymentInvestigation.paymentId} {...paymentInvestigation} onClose={() => setPaymentInvestigation(null)} />}
-      {disputedRide && <FareDisputePanel key={disputedRide.id} ride={disputedRide} onClose={() => setDisputedRide(null)} />}
+      {paymentInvestigation && (
+        <PaymentInvestigationPanel
+          key={paymentInvestigation.paymentId}
+          {...paymentInvestigation}
+          onClose={() => setPaymentInvestigation(null)}
+        />
+      )}
+      {disputedRide && (
+        <FareDisputePanel
+          key={disputedRide.id}
+          ride={disputedRide}
+          onClose={() => setDisputedRide(null)}
+        />
+      )}
       <PageHeader
         right={
           canCompleteRides ? (
@@ -1653,7 +1721,11 @@ export default function RidesActivityPage() {
             ? 'Corporate Rides'
             : 'Normal & Fast Rides'
         }
-        subtitle={showFunnel ? 'Distinct ride requests and their recorded service and payment outcomes.' : 'Ride requests and estimates in the selected Malawi business period.'}
+        subtitle={
+          showFunnel
+            ? 'Distinct ride requests and their recorded service and payment outcomes.'
+            : 'Ride requests and estimates in the selected Malawi business period.'
+        }
       />
 
       {deletionNotice ? (
@@ -1665,12 +1737,12 @@ export default function RidesActivityPage() {
         </div>
       ) : null}
 
-      {canCompleteRides && <ScrollableTabNav ariaLabel="Ride reporting views" activeValue={activityView} items={[{ value: 'activity', label: 'Activity' }, { value: 'funnel', label: 'Request funnel' }]} onChange={value => { setActivityView(value); setPage(1); setExpandedActivityId(null); }} />}
-      {!showFunnel && (isCorporateScope ? (
-        <MetricsGrid>{metricCards}</MetricsGrid>
-      ) : (
-        <MetricsGridFive>{metricCards}</MetricsGridFive>
-      ))}
+      {!showFunnel &&
+        (isCorporateScope ? (
+          <MetricsGrid>{metricCards}</MetricsGrid>
+        ) : (
+          <MetricsGridFive>{metricCards}</MetricsGridFive>
+        ))}
 
       {trackingError && (
         <p
@@ -1813,7 +1885,9 @@ export default function RidesActivityPage() {
           </div>
 
           <AdminPeriodSelector
-            label={showFunnel ? 'Ride requests' : 'Ride activity'}
+            label={
+              showFunnel ? 'Ride requests' : 'Ride activity'
+            }
             value={period}
             onChange={(next) => {
               setPeriod(next);
@@ -1821,12 +1895,60 @@ export default function RidesActivityPage() {
               setExpandedActivityId(null);
             }}
           />
-          {showFunnel && <SelectorMenu {...scheduleMenu} onToggle={scheduleMenu.toggleMenu} ariaLabel="Filter request scheduling" selectedLabel={scheduleFilter === 'all' ? 'Instant and scheduled requests' : scheduleFilter === 'instant' ? 'Instant requests' : 'Scheduled requests'} options={[{ value: 'all', label: 'Instant and scheduled requests' }, { value: 'instant', label: 'Instant requests' }, { value: 'scheduled', label: 'Scheduled requests' }]} onSelect={value => { setScheduleFilter(value as typeof scheduleFilter); setPage(1); setExpandedActivityId(null); scheduleMenu.closeMenu(); }} />}
+          {showFunnel && (
+            <SelectorMenu
+              {...scheduleMenu}
+              onToggle={scheduleMenu.toggleMenu}
+              ariaLabel="Filter request scheduling"
+              selectedLabel={
+                scheduleFilter === 'all'
+                  ? 'Instant and scheduled requests'
+                  : scheduleFilter === 'instant'
+                    ? 'Instant requests'
+                    : 'Scheduled requests'
+              }
+              options={[
+                {
+                  value: 'all',
+                  label: 'Instant and scheduled requests',
+                },
+                {
+                  value: 'instant',
+                  label: 'Instant requests',
+                },
+                {
+                  value: 'scheduled',
+                  label: 'Scheduled requests',
+                },
+              ]}
+              onSelect={(value) => {
+                setScheduleFilter(
+                  value as typeof scheduleFilter,
+                );
+                setPage(1);
+                setExpandedActivityId(null);
+                scheduleMenu.closeMenu();
+              }}
+            />
+          )}
         </DataCardHeader>
 
-        {showFunnel && <RideFunnelSection query={funnelQuery} invalidPeriod={bounds.error} stage={funnelStage} onStageChange={stage => { setFunnelStage(stage); setPage(1); setExpandedActivityId(null); }} />}
+        {showFunnel && (
+          <RideFunnelSection
+            query={funnelQuery}
+            invalidPeriod={bounds.error}
+            stage={funnelStage}
+            onStageChange={(stage) => {
+              setFunnelStage(stage);
+              setPage(1);
+              setExpandedActivityId(null);
+            }}
+          />
+        )}
 
-        {bounds.error || showFunnel && !funnelQuery.isSuccess ? null : query.isLoading ? (
+        {bounds.error ||
+        (showFunnel &&
+          !funnelQuery.isSuccess) ? null : query.isLoading ? (
           <div className="p-6 text-xs text-muted-foreground">
             Loading rides activity...
           </div>
@@ -2309,11 +2431,35 @@ export default function RidesActivityPage() {
                                     },
                                   ]
                                 : []),
-                              ...(canCompleteRides ? [{ label: 'Open fare dispute', onSelect: () => setDisputedRide(ride) }] : []),
-                              ...(canCompleteRides && ride.paymentId ? [{
-                                label: 'Investigate payment',
-                                onSelect: () => setPaymentInvestigation({ paymentId: ride.paymentId!, rideId: ride.id }),
-                              }] : []),
+                              ...(canCompleteRides
+                                ? [
+                                    {
+                                      label:
+                                        'Open fare dispute',
+                                      onSelect: () =>
+                                        setDisputedRide(
+                                          ride,
+                                        ),
+                                    },
+                                  ]
+                                : []),
+                              ...(canCompleteRides &&
+                              ride.paymentId
+                                ? [
+                                    {
+                                      label:
+                                        'Investigate payment',
+                                      onSelect: () =>
+                                        setPaymentInvestigation(
+                                          {
+                                            paymentId:
+                                              ride.paymentId!,
+                                            rideId: ride.id,
+                                          },
+                                        ),
+                                    },
+                                  ]
+                                : []),
                               ...(ride.adminBookingId &&
                               canCompleteRides
                                 ? [

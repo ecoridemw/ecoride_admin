@@ -79,10 +79,30 @@ export default function AnalyticsPage() {
   const promotionId = params.get('promotionId') ?? '';
   const presetFrom = params.get('fromUtc');
   const presetTo = params.get('toUtc');
-  const presetKey = JSON.stringify([presetName, promotionId, presetFrom, presetTo]);
-  const presetQuery = useQuery({ queryKey: [...adminQueryKeys.analytics.all, 'preset', presetKey],
-    queryFn: ({ signal }) => getPromotionPerformancePreset(promotionId, presetFrom, presetTo, signal),
-    enabled: presetName === 'promotion-performance' && !!promotionId, retry: shouldRetryAdminQuery });
+  const presetKey = JSON.stringify([
+    presetName,
+    promotionId,
+    presetFrom,
+    presetTo,
+  ]);
+  const presetQuery = useQuery({
+    queryKey: [
+      ...adminQueryKeys.analytics.all,
+      'preset',
+      presetKey,
+    ],
+    queryFn: ({ signal }) =>
+      getPromotionPerformancePreset(
+        promotionId,
+        presetFrom,
+        presetTo,
+        signal,
+      ),
+    enabled:
+      presetName === 'promotion-performance' &&
+      !!promotionId,
+    retry: shouldRetryAdminQuery,
+  });
   const handledPreset = useRef<string>();
   const client = useQueryClient();
   const dialog = useAdminDialog();
@@ -107,7 +127,11 @@ export default function AnalyticsPage() {
   const [graphEditor, setGraphEditor] =
     useState<AnalyticsGraph | null>(null);
   const [operationBusy, setBusy] = useState(false);
-  const busy = operationBusy || presetName === 'promotion-performance' && !!promotionId && presetQuery.isFetching;
+  const busy =
+    operationBusy ||
+    (presetName === 'promotion-performance' &&
+      !!promotionId &&
+      presetQuery.isFetching);
   const working = useRef(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -170,36 +194,87 @@ export default function AnalyticsPage() {
   currentPresetState.current = { dirty };
   const activePresetKey = useRef(presetKey);
   activePresetKey.current = presetKey;
-  const applyPerformancePreset = (preset: NonNullable<typeof presetQuery.data>, key: string) => {
+  const applyPerformancePreset = (
+    preset: NonNullable<typeof presetQuery.data>,
+    key: string,
+  ) => {
     handledPreset.current = key;
     if (!isAnalyticsDefinition(preset.definition)) {
-      setError('This report preset version is unsupported. Your report has been kept.');
+      setError(
+        'This report preset version is unsupported. Your report has been kept.',
+      );
       return;
     }
-    setDefinition(preset.definition);setTitle(preset.title);setSaved(null);setDraftId(createRequestId());
-    setExecution(null);generation.current++;setPage(1);setTab('analytics');setError('');
-    setNotice('Promotion performance preset opened. Review and explicitly save it as a new shared draft.');
+    setDefinition(preset.definition);
+    setTitle(preset.title);
+    setSaved(null);
+    setDraftId(createRequestId());
+    setExecution(null);
+    generation.current++;
+    setPage(1);
+    setTab('analytics');
+    setError('');
+    setNotice(
+      'Promotion performance preset opened. Review and explicitly save it as a new shared draft.',
+    );
   };
   const openPerformancePreset = async () => {
     if (busy || !presetQuery.isSuccess) return;
-    const key = presetKey;const preset = presetQuery.data;
-    if (dirty && !(await dialog.confirm('Replace the unsaved report settings with this promotion performance preset?', { title: 'Open performance report', confirmLabel: 'Open preset' }))) {
-      handledPreset.current = key;setNotice('The performance preset was not opened. Your report has been kept.');return;
-    }
-    if (activePresetKey.current === key) applyPerformancePreset(preset, key);
-  };
-  useEffect(() => {
-    if (!presetName || handledPreset.current === presetKey || operationBusy) return;
-    if (presetName !== 'promotion-performance' || !promotionId) {
-      handledPreset.current = presetKey;
-      setError('This report preset link is unsupported or incomplete. Your report has been kept.');
+    const key = presetKey;
+    const preset = presetQuery.data;
+    if (
+      dirty &&
+      !(await dialog.confirm(
+        'Replace the unsaved report settings with this promotion performance preset?',
+        {
+          title: 'Open performance report',
+          confirmLabel: 'Open preset',
+        },
+      ))
+    ) {
+      handledPreset.current = key;
+      setNotice(
+        'The performance preset was not opened. Your report has been kept.',
+      );
       return;
     }
-    if (presetQuery.isError) { setError(analyticsError(presetQuery.error)); return; }
+    if (activePresetKey.current === key)
+      applyPerformancePreset(preset, key);
+  };
+  useEffect(() => {
+    if (
+      !presetName ||
+      handledPreset.current === presetKey ||
+      operationBusy
+    )
+      return;
+    if (
+      presetName !== 'promotion-performance' ||
+      !promotionId
+    ) {
+      handledPreset.current = presetKey;
+      setError(
+        'This report preset link is unsupported or incomplete. Your report has been kept.',
+      );
+      return;
+    }
+    if (presetQuery.isError) {
+      setError(analyticsError(presetQuery.error));
+      return;
+    }
     if (!presetQuery.data) return;
-    if (!currentPresetState.current.dirty) applyPerformancePreset(presetQuery.data, presetKey);
-    else setNotice('A promotion performance preset is ready. Open it to replace the unsaved report settings.');
-  }, [presetKey, presetQuery.data, presetQuery.error, operationBusy]);
+    if (!currentPresetState.current.dirty)
+      applyPerformancePreset(presetQuery.data, presetKey);
+    else
+      setNotice(
+        'A promotion performance preset is ready. Open it to replace the unsaved report settings.',
+      );
+  }, [
+    presetKey,
+    presetQuery.data,
+    presetQuery.error,
+    operationBusy,
+  ]);
   const outputKeys = visibleAnalyticsKeys(definition);
   const result = execution ? preview.data : undefined;
   const run = async (
@@ -555,9 +630,37 @@ export default function AnalyticsPage() {
           {notice}
         </div>
       )}
-      {presetName === 'promotion-performance' && !!promotionId && presetQuery.isPending && <p role="status" className="text-xs text-muted-foreground">Loading promotion performance preset…</p>}
-      {presetName === 'promotion-performance' && presetQuery.isError && <button className="btn-secondary" disabled={busy} onClick={() => void presetQuery.refetch()}>Retry performance preset</button>}
-      {presetQuery.isSuccess && handledPreset.current !== presetKey && dirty && <button className="btn-secondary" disabled={busy} onClick={() => void openPerformancePreset()}>Open performance preset</button>}
+      {presetName === 'promotion-performance' &&
+        !!promotionId &&
+        presetQuery.isPending && (
+          <p
+            role="status"
+            className="text-xs text-muted-foreground"
+          >
+            Loading promotion performance preset…
+          </p>
+        )}
+      {presetName === 'promotion-performance' &&
+        presetQuery.isError && (
+          <button
+            className="btn-secondary"
+            disabled={busy}
+            onClick={() => void presetQuery.refetch()}
+          >
+            Retry performance preset
+          </button>
+        )}
+      {presetQuery.isSuccess &&
+        handledPreset.current !== presetKey &&
+        dirty && (
+          <button
+            className="btn-secondary"
+            disabled={busy}
+            onClick={() => void openPerformancePreset()}
+          >
+            Open performance preset
+          </button>
+        )}
       {error && (
         <div
           role="alert"

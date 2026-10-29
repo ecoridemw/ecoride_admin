@@ -65,7 +65,8 @@ function promotionChanges(
     maxDiscount: 'Maximum discount',
     minRideFare: 'Minimum ride fare',
     maxUsesPerUser: 'Maximum uses per rider overall',
-    maxUsesPerUserPerCadence: 'Uses per rider each recurrence',
+    maxUsesPerUserPerCadence:
+      'Uses per rider each recurrence',
     cadenceType: 'Recurring cadence',
     startsOnDayPeriod: 'Recurrence start day',
     endsOnDayPeriod: 'Recurrence end day',
@@ -83,7 +84,10 @@ function promotionChanges(
   };
   const display = (value: unknown, key: string) =>
     value == null
-      ? key === 'maxUsesPerUser' || key === 'maxUsesPerUserPerCadence' ? 'Unlimited' : 'Not set'
+      ? key === 'maxUsesPerUser' ||
+        key === 'maxUsesPerUserPerCadence'
+        ? 'Unlimited'
+        : 'Not set'
       : typeof value === 'boolean'
         ? value
           ? 'Yes'

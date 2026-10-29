@@ -301,8 +301,10 @@ export function CaseReviewControls({
       await refresh();
     },
     onError: (error, action) => {
-      const validationRejected = action === 'progress' &&
-        (error as { response?: { status?: number } })?.response?.status === 400;
+      const validationRejected =
+        action === 'progress' &&
+        (error as { response?: { status?: number } })
+          ?.response?.status === 400;
       // The API rejects invalid progress before writing it. Keep editable values,
       // but a corrected submission must receive a new request identity.
       // Missing responses and server failures retain the frozen retry payload.
@@ -310,10 +312,9 @@ export function CaseReviewControls({
       setFeedback({
         tone: 'error',
         title: 'Case action could not be completed',
-        description:
-          validationRejected
-            ? 'Your notes have been retained. Correct the rejected review details and submit again.'
-            : 'Your notes have been retained. Review the current case evidence before retrying.',
+        description: validationRejected
+          ? 'Your notes have been retained. Correct the rejected review details and submit again.'
+          : 'Your notes have been retained. Review the current case evidence before retrying.',
       });
     },
     onSettled: () => {
@@ -743,7 +744,8 @@ export function CaseReviewControls({
                 </button>
               </p>
             )}
-            {isSuperAdmin && evidence?.paymentType === 'mobile_money' ? (
+            {isSuperAdmin &&
+            evidence?.paymentType === 'mobile_money' ? (
               <>
                 <NumberInputField
                   label="Refund amount (MWK)"
@@ -844,7 +846,11 @@ export function CaseReviewControls({
                 </button>
               </>
             ) : isSuperAdmin ? (
-              <p className="text-xs text-muted-foreground">{evidence?.paymentType === 'cash' ? 'Review the cash collection and correction evidence below.' : 'Payment method evidence is unavailable. Review the payment investigation before submitting a refund.'}</p>
+              <p className="text-xs text-muted-foreground">
+                {evidence?.paymentType === 'cash'
+                  ? 'Review the cash collection and correction evidence below.'
+                  : 'Payment method evidence is unavailable. Review the payment investigation before submitting a refund.'}
+              </p>
             ) : (
               <p className="text-xs text-muted-foreground">
                 Refund actions require a super

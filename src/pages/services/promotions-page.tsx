@@ -1,6 +1,9 @@
 import { CreationDrafts } from '../../components/creation-drafts';
 import { useNavigate } from 'react-router-dom';
-import { AdminPeriodSelector, useAdminPeriod } from '../../components/admin-period-selector';
+import {
+  AdminPeriodSelector,
+  useAdminPeriod,
+} from '../../components/admin-period-selector';
 import {
   saveCreationDraft,
   creationDraftError,
@@ -61,7 +64,10 @@ import {
   formatLocalDateTimeForInput,
   formatMoney,
 } from '../../utils/formatters';
-import { adminQueryKeys, adminPollingTiers } from '../../utils/admin-query';
+import {
+  adminQueryKeys,
+  adminPollingTiers,
+} from '../../utils/admin-query';
 import { EcorideSearchIcon } from '@/icons-barrel';
 import {
   PANEL_BOTTOM_STYLE,
@@ -503,16 +509,18 @@ function PromotionSummary({
             {promotion.maxUsesPerUser ?? 'Unlimited'}
           </div>
         </div>
-        {promotion.cadenceType && promotion.cadenceType !== 'none' && (
-          <div>
-            <div className="text-xs text-muted-foreground">
-              Uses Per Rider Each Recurrence
+        {promotion.cadenceType &&
+          promotion.cadenceType !== 'none' && (
+            <div>
+              <div className="text-xs text-muted-foreground">
+                Uses Per Rider Each Recurrence
+              </div>
+              <div className="font-medium">
+                {promotion.maxUsesPerUserPerCadence ??
+                  'Unlimited'}
+              </div>
             </div>
-            <div className="font-medium">
-              {promotion.maxUsesPerUserPerCadence ?? 'Unlimited'}
-            </div>
-          </div>
-        )}
+          )}
         <div>
           <div className="text-xs text-muted-foreground">
             Starts At
@@ -579,21 +587,35 @@ function PromotionSummary({
             promotion.startsOnDayPeriod &&
             promotion.endsOnDayPeriod
               ? `Weekly (${
-                  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][
-                    promotion.startsOnDayPeriod - 1
-                  ] ?? promotion.startsOnDayPeriod
+                  [
+                    'Mon',
+                    'Tue',
+                    'Wed',
+                    'Thu',
+                    'Fri',
+                    'Sat',
+                    'Sun',
+                  ][promotion.startsOnDayPeriod - 1] ??
+                  promotion.startsOnDayPeriod
                 } – ${
-                  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][
-                    promotion.endsOnDayPeriod - 1
-                  ] ?? promotion.endsOnDayPeriod
+                  [
+                    'Mon',
+                    'Tue',
+                    'Wed',
+                    'Thu',
+                    'Fri',
+                    'Sat',
+                    'Sun',
+                  ][promotion.endsOnDayPeriod - 1] ??
+                  promotion.endsOnDayPeriod
                 })`
               : promotion.cadenceType === 'monthly' &&
-                promotion.startsOnDayPeriod &&
-                promotion.endsOnDayPeriod
-              ? `Monthly (Days ${promotion.startsOnDayPeriod} – ${promotion.endsOnDayPeriod})`
-              : promotion.cadenceType === 'daily'
-              ? 'Daily'
-              : 'None'}
+                  promotion.startsOnDayPeriod &&
+                  promotion.endsOnDayPeriod
+                ? `Monthly (Days ${promotion.startsOnDayPeriod} – ${promotion.endsOnDayPeriod})`
+                : promotion.cadenceType === 'daily'
+                  ? 'Daily'
+                  : 'None'}
           </div>
         </div>
       </div>
@@ -704,14 +726,40 @@ function NormalPromotionsPage() {
   });
 
   const navigate = useNavigate();
-  const { period: impactPeriod, setPeriod: setImpactPeriod, bounds: impactBounds } = useAdminPeriod({ preset: 'month', from: '', to: '' });
-  const impactError = impactBounds.error ?? (impactPeriod.preset === 'custom' && (!impactPeriod.from || !impactPeriod.to) ? 'Choose both dates for completed-promotion reporting.' : undefined);
+  const {
+    period: impactPeriod,
+    setPeriod: setImpactPeriod,
+    bounds: impactBounds,
+  } = useAdminPeriod({ preset: 'month', from: '', to: '' });
+  const impactError =
+    impactBounds.error ??
+    (impactPeriod.preset === 'custom' &&
+    (!impactPeriod.from || !impactPeriod.to)
+      ? 'Choose both dates for completed-promotion reporting.'
+      : undefined);
 
   const promoStatsQuery = useQuery({
-    queryKey: [...adminQueryKeys.rideActivity.all, 'promotionCompletedImpact', impactBounds.fromUtc, impactBounds.toUtc],
+    queryKey: [
+      ...adminQueryKeys.rideActivity.all,
+      'promotionCompletedImpact',
+      impactBounds.fromUtc,
+      impactBounds.toUtc,
+    ],
     queryFn: async ({ signal }) => {
-      const result = await getPromoStats(30, { mode: 'completed_impact', dateBasis: 'completion', fromUtc: impactBounds.fromUtc, toUtc: impactBounds.toUtc }, signal);
-      if (result.mode !== 'completed_impact') throw new Error('Completed-impact reporting is unavailable.');
+      const result = await getPromoStats(
+        30,
+        {
+          mode: 'completed_impact',
+          dateBasis: 'completion',
+          fromUtc: impactBounds.fromUtc,
+          toUtc: impactBounds.toUtc,
+        },
+        signal,
+      );
+      if (result.mode !== 'completed_impact')
+        throw new Error(
+          'Completed-impact reporting is unavailable.',
+        );
       return result;
     },
     enabled: !impactError,
@@ -995,17 +1043,33 @@ function NormalPromotionsPage() {
     }
 
     const lifetimeLimit = formData.maxUsesPerUser.trim()
-      ? Number(formData.maxUsesPerUser) : undefined;
-    const recurrenceLimit = formData.cadenceType !== 'none' && formData.maxUsesPerUserPerCadence.trim()
-      ? Number(formData.maxUsesPerUserPerCadence) : undefined;
-    if ([lifetimeLimit, recurrenceLimit].some((limit) =>
-      limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1 || limit > 2147483647))) {
-      setFormError('Usage limits must be positive whole numbers, or blank for unlimited.');
+      ? Number(formData.maxUsesPerUser)
+      : undefined;
+    const recurrenceLimit =
+      formData.cadenceType !== 'none' &&
+      formData.maxUsesPerUserPerCadence.trim()
+        ? Number(formData.maxUsesPerUserPerCadence)
+        : undefined;
+    if (
+      [lifetimeLimit, recurrenceLimit].some(
+        (limit) =>
+          limit !== undefined &&
+          (!Number.isSafeInteger(limit) ||
+            limit < 1 ||
+            limit > 2147483647),
+      )
+    ) {
+      setFormError(
+        'Usage limits must be positive whole numbers, or blank for unlimited.',
+      );
       return;
     }
 
     if (formData.cadenceType === 'weekly') {
-      const start = parseInt(formData.startsOnDayPeriod, 10);
+      const start = parseInt(
+        formData.startsOnDayPeriod,
+        10,
+      );
       const end = parseInt(formData.endsOnDayPeriod, 10);
       if (
         isNaN(start) ||
@@ -1021,7 +1085,10 @@ function NormalPromotionsPage() {
         return;
       }
     } else if (formData.cadenceType === 'monthly') {
-      const start = parseInt(formData.startsOnDayPeriod, 10);
+      const start = parseInt(
+        formData.startsOnDayPeriod,
+        10,
+      );
       const end = parseInt(formData.endsOnDayPeriod, 10);
       if (
         isNaN(start) ||
@@ -1057,12 +1124,18 @@ function NormalPromotionsPage() {
         maxUsesPerUserPerCadence: recurrenceLimit,
         cadenceType: formData.cadenceType || 'none',
         startsOnDayPeriod:
-          formData.cadenceType === 'weekly' || formData.cadenceType === 'monthly'
-            ? formData.startsOnDayPeriod ? parseInt(formData.startsOnDayPeriod, 10) : undefined
+          formData.cadenceType === 'weekly' ||
+          formData.cadenceType === 'monthly'
+            ? formData.startsOnDayPeriod
+              ? parseInt(formData.startsOnDayPeriod, 10)
+              : undefined
             : undefined,
         endsOnDayPeriod:
-          formData.cadenceType === 'weekly' || formData.cadenceType === 'monthly'
-            ? formData.endsOnDayPeriod ? parseInt(formData.endsOnDayPeriod, 10) : undefined
+          formData.cadenceType === 'weekly' ||
+          formData.cadenceType === 'monthly'
+            ? formData.endsOnDayPeriod
+              ? parseInt(formData.endsOnDayPeriod, 10)
+              : undefined
             : undefined,
         minCompletedRidesForPush,
         totalMaxUses: formData.totalMaxUses
@@ -1098,16 +1171,19 @@ function NormalPromotionsPage() {
         maxUsesPerUser: lifetimeLimit,
         maxUsesPerUserPerCadence: recurrenceLimit,
         clearMaxUsesPerUser: lifetimeLimit === undefined,
-        clearMaxUsesPerUserPerCadence: recurrenceLimit === undefined,
+        clearMaxUsesPerUserPerCadence:
+          recurrenceLimit === undefined,
         cadenceType: formData.cadenceType || 'none',
         startsOnDayPeriod:
-          formData.cadenceType === 'weekly' || formData.cadenceType === 'monthly'
+          formData.cadenceType === 'weekly' ||
+          formData.cadenceType === 'monthly'
             ? formData.startsOnDayPeriod
               ? parseInt(formData.startsOnDayPeriod, 10)
               : undefined
             : undefined,
         endsOnDayPeriod:
-          formData.cadenceType === 'weekly' || formData.cadenceType === 'monthly'
+          formData.cadenceType === 'weekly' ||
+          formData.cadenceType === 'monthly'
             ? formData.endsOnDayPeriod
               ? parseInt(formData.endsOnDayPeriod, 10)
               : undefined
@@ -1191,17 +1267,29 @@ function NormalPromotionsPage() {
   const expiredCount = filteredPromotions.filter(
     (p) => getStatusBadge(p).text === 'Expired',
   ).length;
-  const completedImpact = impactError || promoStatsQuery.isError ? undefined : promoStatsQuery.data;
+  const completedImpact =
+    impactError || promoStatsQuery.isError
+      ? undefined
+      : promoStatsQuery.data;
   const totalRedemptions = filteredPromotions.reduce(
     (sum, promo) => sum + promo.usageCount,
     0,
   );
-  const performanceAction = (promo: Promotion) => ({ label: 'Open performance report', disabled: !!impactError, onSelect: () => {
-    const params = new URLSearchParams({ preset: 'promotion-performance', promotionId: promo.id });
-    if (impactBounds.fromUtc) params.set('fromUtc', impactBounds.fromUtc);
-    if (impactBounds.toUtc) params.set('toUtc', impactBounds.toUtc);
-    navigate(`/analytics?${params.toString()}`);
-  } });
+  const performanceAction = (promo: Promotion) => ({
+    label: 'Open performance report',
+    disabled: !!impactError,
+    onSelect: () => {
+      const params = new URLSearchParams({
+        preset: 'promotion-performance',
+        promotionId: promo.id,
+      });
+      if (impactBounds.fromUtc)
+        params.set('fromUtc', impactBounds.fromUtc);
+      if (impactBounds.toUtc)
+        params.set('toUtc', impactBounds.toUtc);
+      navigate(`/analytics?${params.toString()}`);
+    },
+  });
 
   const inlineDetails = (promo: Promotion) => (
     <div
@@ -1295,34 +1383,136 @@ function NormalPromotionsPage() {
           }
           note="current counters for visible promotions"
         />
+        <MetricCard
+          label="Completed promo rides"
+          value={
+            completedImpact?.totalRedemptions.toLocaleString() ??
+            '—'
+          }
+          note="within the selected completion period"
+        />
+        <MetricCard
+          label="Promotion discount granted"
+          value={
+            completedImpact
+              ? formatMoney(
+                  completedImpact.totalDiscountMwk,
+                )
+              : '—'
+          }
+          note="nominal discount on completed rides"
+        />
+        <MetricCard
+          label="Completed service fare"
+          value={
+            completedImpact?.completedServiceFareMwk ==
+            null
+              ? '—'
+              : formatMoney(
+                  completedImpact.completedServiceFareMwk,
+                )
+          }
+          note="gross service fare before funding"
+        />
+        <MetricCard
+          label="Completed rider payable"
+          value={
+            completedImpact?.completedRiderPayableMwk ==
+            null
+              ? '—'
+              : formatMoney(
+                  completedImpact.completedRiderPayableMwk,
+                )
+          }
+          note="recorded payable after funding"
+        />
       </MetricsGrid>
+      <AdminPeriodSelector
+        label="Completed promotion impact"
+        value={impactPeriod}
+        onChange={setImpactPeriod}
+      />
+      <div className="space-y-0">
+        {!impactError && promoStatsQuery.isPending && (
+          <p
+            role="status"
+            className="text-xs text-muted-foreground"
+          >
+            Loading completed promotion impact…
+          </p>
+        )}
+        {promoStatsQuery.isError && !impactError && (
+          <p
+            role="alert"
+            className="text-xs text-destructive"
+          >
+            Completed promotion impact could not be
+            loaded.{' '}
+            <button
+              className="btn-secondary"
+              onClick={() =>
+                void promoStatsQuery.refetch()
+              }
+            >
+              Retry completed impact
+            </button>
+          </p>
+        )}
+      </div>
 
-      <DataCard>
+      {/* <DataCard>
         <DataCardHeader>
-          <h2 className="text-sm font-semibold">Completed promotion impact</h2>
-          <p className="text-xs text-muted-foreground">All promotions, on completed ride dates in Malawi time. Campaign list filters below apply to the campaign list and its current counters.</p>
-          <AdminPeriodSelector label="Completed promotion impact" value={impactPeriod} onChange={setImpactPeriod} />
-          {impactError && !impactBounds.error && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{impactError}</p>}
-        </DataCardHeader>
-        <div className="space-y-3 p-5">
+          <h2 className="text-sm font-semibold">
+            Completed promotion impact
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            All promotions, on completed ride dates in
+            Malawi time. Campaign list filters below apply
+            to the campaign list and its current counters.
+          </p>
           <MetricsGrid>
-            <MetricCard label="Completed promo rides" value={completedImpact?.totalRedemptions.toLocaleString() ?? '—'} note="within the selected completion period" />
-            <MetricCard label="Promotion discount granted" value={completedImpact ? formatMoney(completedImpact.totalDiscountMwk) : '—'} note="nominal discount on completed rides" />
-            <MetricCard label="Completed service fare" value={completedImpact?.completedServiceFareMwk == null ? '—' : formatMoney(completedImpact.completedServiceFareMwk)} note="gross service fare before funding" />
-            <MetricCard label="Completed rider payable" value={completedImpact?.completedRiderPayableMwk == null ? '—' : formatMoney(completedImpact.completedRiderPayableMwk)} note="recorded payable after funding" />
+
           </MetricsGrid>
-          {!impactError && promoStatsQuery.isPending && <p role="status" className="text-xs text-muted-foreground">Loading completed promotion impact…</p>}
-          {promoStatsQuery.isError && !impactError && <p role="alert" className="text-xs text-destructive">Completed promotion impact could not be loaded. <button className="btn-secondary" onClick={() => void promoStatsQuery.refetch()}>Retry completed impact</button></p>}
-          {!!completedImpact?.missingRequiredDateRides && <p className="text-xs text-muted-foreground">Missing completion dates: {completedImpact.missingRequiredDateRides}. These rides cannot be assigned to a bounded period.</p>}
-          {!!completedImpact?.missingFareEvidenceRides && <p className="text-xs text-muted-foreground">Completed rides with incomplete fare evidence: {completedImpact.missingFareEvidenceRides}. Affected totals remain unavailable.</p>}
-          <p className="text-xs text-muted-foreground">Open a promotion's performance report for frozen commission, recorded subsidy and snapshot coverage. Commission less recorded subsidy excludes unrecorded provider and operating costs.</p>
-        </div>
-      </DataCard>
+
+          <AdminPeriodSelector
+            label="Completed promotion impact"
+            value={impactPeriod}
+            onChange={setImpactPeriod}
+          />
+          {impactError && !impactBounds.error && (
+            <p
+              role="alert"
+              className="text-xs text-red-700 dark:text-red-400"
+            >
+              {impactError}
+            </p>
+          )}
+        </DataCardHeader>
+      </DataCard> */}
 
       <DataCard>
         <DataCardHeader>
           <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_220px_176px_176px] lg:items-end">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-[192px_minmax(0,1fr)_140px_176px_176px_96px] lg:items-end">
+              <button
+                onClick={openCreateModal}
+                className="btn-green flex items-center gap-2"
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                  />
+                </svg>
+                Create New Promotion
+              </button>
               <div className="relative w-full">
                 <InputControl
                   type="text"
@@ -1392,9 +1582,6 @@ function NormalPromotionsPage() {
                 inputClassName="input h-10"
                 containerClassName="w-full"
               />
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -1407,27 +1594,11 @@ function NormalPromotionsPage() {
               >
                 Clear filters
               </button>
-
-              <button
-                onClick={openCreateModal}
-                className="btn-green flex items-center gap-2"
-              >
-                <svg
-                  className="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                  />
-                </svg>
-                Create New Promotion
-              </button>
             </div>
+
+            {/* <div className="flex flex-wrap items-center justify-between gap-3">
+
+            </div> */}
           </div>
         </DataCardHeader>
 
@@ -1440,6 +1611,30 @@ function NormalPromotionsPage() {
             status and try again.
           </p>
         )}
+
+        {!!completedImpact?.missingRequiredDateRides && (
+          <p className="text-xs text-muted-foreground">
+            Missing completion dates:{' '}
+            {completedImpact.missingRequiredDateRides}.
+            These rides cannot be assigned to a bounded
+            period.
+          </p>
+        )}
+        {!!completedImpact?.missingFareEvidenceRides && (
+          <p className="text-xs text-muted-foreground">
+            Completed rides with incomplete fare evidence:{' '}
+            {completedImpact.missingFareEvidenceRides}.
+            Affected totals remain unavailable.
+          </p>
+        )}
+        <p className="text-xs text-muted-foreground">
+          Open a promotion's performance report for frozen
+          commission, recorded subsidy and snapshot
+          coverage. Commission less recorded subsidy
+          excludes unrecorded provider and operating
+          costs.
+        </p>
+
         {/* Promotions Table */}
         {isLoading ? (
           <div className="flex justify-center py-12">
@@ -2176,7 +2371,10 @@ function NormalPromotionsPage() {
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   {/* Max Uses Per User */}
                   <div>
-                    <label htmlFor="promotion-lifetime-uses" className="block text-xs font-semibold text-foreground mb-1">
+                    <label
+                      htmlFor="promotion-lifetime-uses"
+                      className="block text-xs font-semibold text-foreground mb-1"
+                    >
                       Maximum uses per rider overall
                     </label>
                     <InputControl
@@ -2194,7 +2392,8 @@ function NormalPromotionsPage() {
                       min="1"
                     />
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Lifetime maximum across all recurrences. Blank means unlimited.
+                      Lifetime maximum across all
+                      recurrences. Blank means unlimited.
                     </p>
                   </div>
 
@@ -2231,18 +2430,23 @@ function NormalPromotionsPage() {
                       options={cadenceTypeOptions}
                       onToggle={cadenceTypeMenu.toggleMenu}
                       onSelect={(value) => {
-                        const newCadence = value as PromotionCadenceType;
+                        const newCadence =
+                          value as PromotionCadenceType;
                         setFormData({
                           ...formData,
                           cadenceType: newCadence,
-                          maxUsesPerUserPerCadence: newCadence === 'none'
-                            ? '' : formData.maxUsesPerUserPerCadence,
+                          maxUsesPerUserPerCadence:
+                            newCadence === 'none'
+                              ? ''
+                              : formData.maxUsesPerUserPerCadence,
                           startsOnDayPeriod:
-                            newCadence === 'none' || newCadence === 'daily'
+                            newCadence === 'none' ||
+                            newCadence === 'daily'
                               ? ''
                               : formData.startsOnDayPeriod,
                           endsOnDayPeriod:
-                            newCadence === 'none' || newCadence === 'daily'
+                            newCadence === 'none' ||
+                            newCadence === 'daily'
                               ? ''
                               : formData.endsOnDayPeriod,
                         });
@@ -2254,25 +2458,40 @@ function NormalPromotionsPage() {
 
                   {formData.cadenceType !== 'none' && (
                     <div>
-                      <label htmlFor="promotion-recurrence-uses" className="block text-xs font-semibold text-foreground mb-1">
+                      <label
+                        htmlFor="promotion-recurrence-uses"
+                        className="block text-xs font-semibold text-foreground mb-1"
+                      >
                         Uses per rider each recurrence
                       </label>
                       <InputControl
                         id="promotion-recurrence-uses"
                         type="number"
-                        value={formData.maxUsesPerUserPerCadence}
-                        onChange={(e) => setFormData({
-                          ...formData,
-                          maxUsesPerUserPerCadence: e.target.value,
-                        })}
+                        value={
+                          formData.maxUsesPerUserPerCadence
+                        }
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            maxUsesPerUserPerCadence:
+                              e.target.value,
+                          })
+                        }
                         className="input-promotion"
                         min="1"
                         step="1"
                         placeholder="Unlimited"
                       />
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Renews each {formData.cadenceType === 'daily' ? 'day' : formData.cadenceType === 'weekly' ? 'weekly window' : 'monthly window'}.
-                        {' '}The lifetime maximum still applies.
+                        Renews each{' '}
+                        {formData.cadenceType === 'daily'
+                          ? 'day'
+                          : formData.cadenceType ===
+                              'weekly'
+                            ? 'weekly window'
+                            : 'monthly window'}
+                        . The lifetime maximum still
+                        applies.
                       </p>
                     </div>
                   )}
@@ -2289,7 +2508,8 @@ function NormalPromotionsPage() {
                           onChange={(e) =>
                             setFormData({
                               ...formData,
-                              startsOnDayPeriod: e.target.value,
+                              startsOnDayPeriod:
+                                e.target.value,
                             })
                           }
                           className="input-promotion"
@@ -2312,7 +2532,8 @@ function NormalPromotionsPage() {
                           onChange={(e) =>
                             setFormData({
                               ...formData,
-                              endsOnDayPeriod: e.target.value,
+                              endsOnDayPeriod:
+                                e.target.value,
                             })
                           }
                           className="input-promotion"
@@ -2340,7 +2561,8 @@ function NormalPromotionsPage() {
                           onChange={(e) =>
                             setFormData({
                               ...formData,
-                              startsOnDayPeriod: e.target.value,
+                              startsOnDayPeriod:
+                                e.target.value,
                             })
                           }
                           className="input-promotion"
@@ -2363,7 +2585,8 @@ function NormalPromotionsPage() {
                           onChange={(e) =>
                             setFormData({
                               ...formData,
-                              endsOnDayPeriod: e.target.value,
+                              endsOnDayPeriod:
+                                e.target.value,
                             })
                           }
                           className="input-promotion"
@@ -2381,13 +2604,15 @@ function NormalPromotionsPage() {
 
                   {formData.cadenceType === 'daily' && (
                     <div className="flex items-center text-xs text-muted-foreground pt-4">
-                      Recurs daily across all days of the week.
+                      Recurs daily across all days of the
+                      week.
                     </div>
                   )}
 
                   {formData.cadenceType === 'none' && (
                     <div className="flex items-center text-xs text-muted-foreground pt-4">
-                      Standard promotion; no recurring cadence restrictions.
+                      Standard promotion; no recurring
+                      cadence restrictions.
                     </div>
                   )}
                 </div>

@@ -277,7 +277,14 @@ function AppRoutes() {
             </OperationsPortalRoute>
           }
         />
-        <Route path="relations" element={<AdminTierRoute><RelationsPage /></AdminTierRoute>} />
+        <Route
+          path="relations"
+          element={
+            <AdminTierRoute>
+              <RelationsPage />
+            </AdminTierRoute>
+          }
+        />
         <Route
           path="drivers/deactivated"
           element={

@@ -2939,7 +2939,10 @@ export interface CriticalityCase {
   resolutionCode?: string | null;
   resolutionSummary?: string | null;
   resolvedAt?: string | null;
-  fareDispute?: { complaintType: string; reportedAmount: number | null } | null;
+  fareDispute?: {
+    complaintType: string;
+    reportedAmount: number | null;
+  } | null;
   userId?: string | null;
   userName?: string | null;
   userEmail?: string | null;

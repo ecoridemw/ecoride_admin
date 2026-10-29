@@ -393,7 +393,8 @@ export default function CorporateCompanyDetailPage() {
         </p>
       ) : null}
 
-      {isPlatformAdmin && company?.id === activeCompanyId ? (
+      {isPlatformAdmin &&
+      company?.id === activeCompanyId ? (
         <CorporateAccountHealthSection
           key={`${user?.id}:${activeCompanyId}`}
           companyId={activeCompanyId}

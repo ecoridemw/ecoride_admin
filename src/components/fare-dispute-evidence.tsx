@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
   getAdminRideEvidence,
@@ -24,7 +27,10 @@ import { ActualDropoffDetails } from './actual-dropoff-details';
 import { RouteSnapshotImage } from './route-snapshot-image';
 import { RideAuditTimeline } from './ride-audit-timeline';
 import { AdminUserDetailsDialog } from './admin-user-details-dialog';
-import { RideCashCorrectionDialog, canCorrectCashOvercharge } from './ride-cash-correction-dialog';
+import {
+  RideCashCorrectionDialog,
+  canCorrectCashOvercharge,
+} from './ride-cash-correction-dialog';
 import { useAuth } from '../context/auth-context';
 import { hasAnyAdminTier } from '../utils/admin-access';
 
@@ -34,7 +40,8 @@ export function FareDisputeEvidence({
   rideId: string;
 }) {
   const [adminId, setAdminId] = useState<string>();
-  const [correctingCash, setCorrectingCash] = useState(false);
+  const [correctingCash, setCorrectingCash] =
+    useState(false);
   const client = useQueryClient();
   const { user } = useAuth();
   const rideQuery = useQuery({
@@ -160,12 +167,30 @@ export function FareDisputeEvidence({
       >
         Open ride details and correction actions
       </Link>
-      {hasAnyAdminTier(user, ['admin', 'super_admin']) && canCorrectCashOvercharge(ride) && <button className="btn-secondary text-xs" onClick={() => setCorrectingCash(true)}>Review cash overcharge correction</button>}
-      {correctingCash && <RideCashCorrectionDialog ride={ride} onClose={() => setCorrectingCash(false)} onCorrected={() => {
-        setCorrectingCash(false);
-        void client.invalidateQueries({ queryKey: adminQueryKeys.rideActivity.all });
-        void client.invalidateQueries({ queryKey: ['criticality'] });
-      }} />}
+      {hasAnyAdminTier(user, ['admin', 'super_admin']) &&
+        canCorrectCashOvercharge(ride) && (
+          <button
+            className="btn-secondary text-xs"
+            onClick={() => setCorrectingCash(true)}
+          >
+            Review cash overcharge correction
+          </button>
+        )}
+      {correctingCash && (
+        <RideCashCorrectionDialog
+          ride={ride}
+          onClose={() => setCorrectingCash(false)}
+          onCorrected={() => {
+            setCorrectingCash(false);
+            void client.invalidateQueries({
+              queryKey: adminQueryKeys.rideActivity.all,
+            });
+            void client.invalidateQueries({
+              queryKey: ['criticality'],
+            });
+          }}
+        />
+      )}
       <RideAuditTimeline
         rideId={rideId}
         onAdminSelected={setAdminId}

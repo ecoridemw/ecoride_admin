@@ -1321,6 +1321,24 @@ export default function PendingDriversPage() {
       if (!isDateInRange(driver.createdAt)) return false;
       if (!normalizedSearch) return true;
 
+      const driverId = driver.id?.toLowerCase() ?? '';
+      const userId = driver.userId?.toLowerCase() ?? '';
+      const cleanSearch = normalizedSearch.replace(
+        /[^a-z0-9]/g,
+        '',
+      );
+      const cleanDriverId = driverId.replace(
+        /[^a-z0-9]/g,
+        '',
+      );
+      const cleanUserId = userId.replace(/[^a-z0-9]/g, '');
+      const matchesId =
+        driverId.includes(normalizedSearch) ||
+        userId.includes(normalizedSearch) ||
+        (cleanSearch.length >= 4 &&
+          (cleanDriverId.includes(cleanSearch) ||
+            cleanUserId.includes(cleanSearch)));
+
       const searchableText = [
         driver.fullName,
         driver.email,
@@ -1332,7 +1350,10 @@ export default function PendingDriversPage() {
         .join(' ')
         .toLowerCase();
 
-      return searchableText.includes(normalizedSearch);
+      return (
+        searchableText.includes(normalizedSearch) ||
+        matchesId
+      );
     });
   }, [
     driversList,

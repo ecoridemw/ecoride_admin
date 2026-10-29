@@ -4,7 +4,10 @@ import { Fragment, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/auth-context';
 import { hasAnyAdminTier } from '../../utils/admin-access';
-import { PaymentInvestigationPanel, type PaymentInvestigationSelection } from '../../components/payment-investigation-panel';
+import {
+  PaymentInvestigationPanel,
+  type PaymentInvestigationSelection,
+} from '../../components/payment-investigation-panel';
 import {
   getAdminTransactions,
   getAdminPayoutGroup,
@@ -139,11 +142,17 @@ function getTransactionStatusBadge(status: string) {
 
 export default function AllTransactionsPage() {
   const [contextParams] = useSearchParams();
-  const contextRideId = contextParams.get('rideId') || undefined;
-  const contextPaymentId = contextParams.get('paymentId') || undefined;
+  const contextRideId =
+    contextParams.get('rideId') || undefined;
+  const contextPaymentId =
+    contextParams.get('paymentId') || undefined;
   const { user } = useAuth();
-  const canInvestigatePayments = hasAnyAdminTier(user, ['admin', 'super_admin']);
-  const [paymentInvestigation, setPaymentInvestigation] = useState<PaymentInvestigationSelection | null>(null);
+  const canInvestigatePayments = hasAnyAdminTier(user, [
+    'admin',
+    'super_admin',
+  ]);
+  const [paymentInvestigation, setPaymentInvestigation] =
+    useState<PaymentInvestigationSelection | null>(null);
   const [inherentValue, setInherentValue] =
     useState<string>('non_zero');
   const [intent, setIntent] = useState('all');
@@ -166,7 +175,8 @@ export default function AllTransactionsPage() {
     string | null
   >(null);
   const { period, setPeriod, bounds } = useAdminPeriod({
-    preset: contextRideId || contextPaymentId ? 'all' : 'month',
+    preset:
+      contextRideId || contextPaymentId ? 'all' : 'month',
     from: '',
     to: '',
   });
@@ -237,7 +247,13 @@ export default function AllTransactionsPage() {
 
   return (
     <div className="space-y-4">
-      {paymentInvestigation && <PaymentInvestigationPanel key={paymentInvestigation.paymentId} {...paymentInvestigation} onClose={() => setPaymentInvestigation(null)} />}
+      {paymentInvestigation && (
+        <PaymentInvestigationPanel
+          key={paymentInvestigation.paymentId}
+          {...paymentInvestigation}
+          onClose={() => setPaymentInvestigation(null)}
+        />
+      )}
       <PageHeader
         title="All Transactions"
         subtitle="Every financial intent and money movement, whether or not a ride was completed."
@@ -251,7 +267,21 @@ export default function AllTransactionsPage() {
         }
       />
 
-      {(contextRideId || contextPaymentId) && <p className="break-all text-xs text-muted-foreground">Exact context: {contextPaymentId ? `payment ${contextPaymentId}` : `ride ${contextRideId}`}. <Link className="text-primary underline" to="/finances/transactions">Show all transactions</Link></p>}
+      {(contextRideId || contextPaymentId) && (
+        <p className="break-all text-xs text-muted-foreground">
+          Exact context:{' '}
+          {contextPaymentId
+            ? `payment ${contextPaymentId}`
+            : `ride ${contextRideId}`}
+          .{' '}
+          <Link
+            className="text-primary underline"
+            to="/finances/transactions"
+          >
+            Show all transactions
+          </Link>
+        </p>
+      )}
       <MetricsGrid>
         <MetricCard
           label="Wallet Transactions"
@@ -633,21 +663,48 @@ export default function AllTransactionsPage() {
                         )}
                       </td>
                       <td className="sticky-actions-cell px-4 py-2 text-right">
-                        {(item.payoutGroupId && item.payoutGroupKind) || (canInvestigatePayments && item.paymentId) ? (
+                        {(item.payoutGroupId &&
+                          item.payoutGroupKind) ||
+                        (canInvestigatePayments &&
+                          item.paymentId) ? (
                           <RowActionsMenu
                             items={[
-                              ...(item.payoutGroupId && item.payoutGroupKind ? [{
-                                label:
-                                  expandedId === item.id
-                                    ? 'Hide Driver Payouts'
-                                    : 'View Driver Payouts',
-                                onSelect: () =>
-                                  togglePayout(item.id),
-                              }] : []),
-                              ...(canInvestigatePayments && item.paymentId ? [{
-                                label: 'Investigate payment',
-                                onSelect: () => setPaymentInvestigation({ paymentId: item.paymentId!, rideId: item.rideId, criticalityCaseId: item.criticalityCaseId }),
-                              }] : []),
+                              ...(item.payoutGroupId &&
+                              item.payoutGroupKind
+                                ? [
+                                    {
+                                      label:
+                                        expandedId ===
+                                        item.id
+                                          ? 'Hide Driver Payouts'
+                                          : 'View Driver Payouts',
+                                      onSelect: () =>
+                                        togglePayout(
+                                          item.id,
+                                        ),
+                                    },
+                                  ]
+                                : []),
+                              ...(canInvestigatePayments &&
+                              item.paymentId
+                                ? [
+                                    {
+                                      label:
+                                        'Investigate payment',
+                                      onSelect: () =>
+                                        setPaymentInvestigation(
+                                          {
+                                            paymentId:
+                                              item.paymentId!,
+                                            rideId:
+                                              item.rideId,
+                                            criticalityCaseId:
+                                              item.criticalityCaseId,
+                                          },
+                                        ),
+                                    },
+                                  ]
+                                : []),
                             ]}
                           />
                         ) : (

@@ -34,6 +34,7 @@ import {
   type FavoriteRelationsQuery,
 } from '../../favorite-drivers-api';
 import { formatDate } from '../../utils/formatters';
+import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 
 const statusOptions = [
   { value: 'all', label: 'All relations' },
@@ -292,19 +293,19 @@ export default function RelationsPage() {
                 >
                   <StandardTableHead>
                     <tr>
-                      <StandardHeadCell>
+                      <StandardHeadCell className="text-left">
                         Rider
                       </StandardHeadCell>
-                      <StandardHeadCell>
+                      <StandardHeadCell className="text-left">
                         Driver
                       </StandardHeadCell>
-                      <StandardHeadCell>
+                      <StandardHeadCell className="text-left">
                         Status
                       </StandardHeadCell>
-                      <StandardHeadCell>
+                      <StandardHeadCell className="text-left">
                         Added / requested
                       </StandardHeadCell>
-                      <StandardHeadCell>
+                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                         Actions
                       </StandardHeadCell>
                     </tr>
@@ -315,29 +316,29 @@ export default function RelationsPage() {
                         key={`${relation.status}-${relation.id}`}
                         className="border-t border-border text-xs"
                       >
-                        <td className="p-4">
+                        <td className="px-4 py-2">
                           {identity(
                             relation.riderName,
                             relation.riderPhone,
                             relation.riderEmail,
                           )}
                         </td>
-                        <td className="p-4">
+                        <td className="px-4 py-2">
                           {identity(
                             relation.driverName,
                             relation.driverPhone,
                             relation.driverEmail,
                           )}
                         </td>
-                        <td className="p-4">
+                        <td className="px-4 py-2">
                           <StatusPill
                             status={relation.status}
                           />
                         </td>
-                        <td className="p-4">
+                        <td className="px-4 py-2">
                           {formatDate(relation.createdAt)}
                         </td>
-                        <td className="p-4">
+                        <td className="px-4 py-2 text-right">
                           {actions(relation)}
                         </td>
                       </tr>

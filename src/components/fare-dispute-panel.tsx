@@ -73,7 +73,9 @@ export function FareDisputePanel({
         },
         requestId,
       ),
-    onSettled: () => { submitting.current = false; },
+    onSettled: () => {
+      submitting.current = false;
+    },
     onSuccess: (item) => {
       onClose();
       navigate(
@@ -139,7 +141,8 @@ export function FareDisputePanel({
             valid &&
             existing.isSuccess &&
             !existingCase &&
-            !mutation.isPending && !submitting.current
+            !mutation.isPending &&
+            !submitting.current
           ) {
             submitting.current = true;
             mutation.mutate();
@@ -198,22 +201,24 @@ export function FareDisputePanel({
         ) : (
           <>
             <div>
-            <p className="block text-xs font-semibold text-foreground mb-1">Complaint type</p>
-            <SelectorMenu
-              {...complaintMenu}
-              onToggle={complaintMenu.toggleMenu}
-              ariaLabel="Complaint type"
-              selectedLabel={
-                complaints.find(
-                  (item) => item.value === complaintType,
-                )?.label ?? 'Choose complaint'
-              }
-              options={complaints}
-              onSelect={(value) => {
-                setComplaintType(value);
-                complaintMenu.closeMenu();
-              }}
-            />
+              <p className="block text-xs font-semibold text-foreground mb-1">
+                Complaint type
+              </p>
+              <SelectorMenu
+                {...complaintMenu}
+                onToggle={complaintMenu.toggleMenu}
+                ariaLabel="Complaint type"
+                selectedLabel={
+                  complaints.find(
+                    (item) => item.value === complaintType,
+                  )?.label ?? 'Choose complaint'
+                }
+                options={complaints}
+                onSelect={(value) => {
+                  setComplaintType(value);
+                  complaintMenu.closeMenu();
+                }}
+              />
             </div>
             <TextAreaField
               label="Complaint description (required)"
