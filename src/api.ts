@@ -375,7 +375,13 @@ function notifyAdminSessionExpired() {
   if (typeof window === 'undefined') return;
 
   window.dispatchEvent(new Event('admin-auth-expired'));
-  if (window.location.pathname !== '/login') {
+  // Public reset links hold their one-time token in memory after clearing the fragment.
+  // Revoked sessions must be cleared without navigating away from that recovery form.
+  if (
+    window.location.pathname !== '/login' &&
+    window.location.pathname.replace(/\/+$/, '') !==
+      '/login/reset-credentials'
+  ) {
     window.location.href = '/login';
   }
 }

@@ -60,6 +60,7 @@ import {
   EcorideAddIcon,
   EcorideSearchIcon,
 } from '@/icons-barrel';
+import { PANEL_BOTTOM_STYLE } from '@/components/shared-classes-2';
 
 const adminRoleFilterOptions = [
   { value: '', label: 'All admin tiers' },
@@ -900,7 +901,7 @@ export default function SuperAdminPage() {
             size="sm"
           >
             <div
-              className="w-full bg-white p-5 min-h-full"
+              className="w-full bg-white p-4 min-h-full"
               onClick={(event) => event.stopPropagation()}
             >
               <div className="mb-4">
@@ -1099,7 +1100,7 @@ function AdminCredentialPanel({
       closeDisabled={pending}
       size="sm"
     >
-      <div className="flex min-h-full flex-col gap-4 bg-card p-5">
+      <div className="flex min-h-full flex-col gap-4 bg-card p-4">
         <div>
           <h2
             id={titleId}
@@ -1189,7 +1190,7 @@ function AdminCredentialPanel({
                 {pending ? 'Sending…' : 'Send verification code'}
               </button>
             )}
-            <div className="flex justify-end gap-2 border-t border-border pt-4">
+            <div className={PANEL_BOTTOM_STYLE}>
               <button type="button" className="btn-secondary" onClick={onClose} disabled={pending}>
                 Cancel
               </button>
