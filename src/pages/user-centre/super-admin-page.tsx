@@ -1,6 +1,8 @@
 import { adminQueryKeys } from '../../utils/admin-query';
 import { useId } from 'react';
+import axios from 'axios';
 import { AdminSidePanel } from '../../components/admin-side-panel';
+import { OtpCodeInput } from '../../components';
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import { AdminUserDetailsDialog } from '../../components/admin-user-details-dialog';
 import {
@@ -8,7 +10,7 @@ import {
   getScopeLabel,
   getApprovalPrivilegeLabels,
 } from '../../utils/admin-user-display';
-import { InputControl } from '../../components/form-controls';
+import { InputControl, TextInputField } from '../../components/form-controls';
 import { useState, useMemo } from 'react';
 import {
   useMutation,
@@ -20,7 +22,12 @@ import {
   Navigate,
   useNavigate,
 } from 'react-router-dom';
-import { getAdminUsers, updateAdminUser } from '../../api';
+import {
+  getAdminUsers,
+  updateAdminUser,
+  requestAdminCredentialOtp,
+  manageAdminCredentials,
+} from '../../api';
 import {
   ContactCell,
   DataCard,
@@ -42,6 +49,8 @@ import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type {
   AdminApprovalPrivileges,
+  AdminCredentialAction,
+  AdminCredentialOtpResponse,
   AdminUserSummary,
   ListAdminUsersQuery,
 } from '../../types';
@@ -116,6 +125,10 @@ export default function SuperAdminPage() {
     useState<AdminUserSummary | null>(null);
   const [editingAdminUser, setEditingAdminUser] =
     useState<AdminUserSummary | null>(null);
+  const [credentialAction, setCredentialAction] = useState<{
+    adminUser: AdminUserSummary;
+    action: AdminCredentialAction;
+  } | null>(null);
   const [openActionsAdminId, setOpenActionsAdminId] =
     useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<
@@ -798,6 +811,37 @@ export default function SuperAdminPage() {
             <>
               {canManageAdminUser(selectedAdminUser) && (
                 <div className="mt-4 flex flex-wrap justify-end gap-2">
+                  <RowActionsMenu
+                    triggerLabel="Credentials"
+                    ariaLabel="Credentials"
+                    triggerClassName="btn-secondary inline-flex items-center gap-2 text-xs"
+                    items={[
+                      {
+                        label: 'Reset credentials',
+                        onSelect: () =>
+                          setCredentialAction({
+                            adminUser: selectedAdminUser,
+                            action: 'reset',
+                          }),
+                      },
+                      {
+                        label: 'Resend credentials',
+                        onSelect: () =>
+                          setCredentialAction({
+                            adminUser: selectedAdminUser,
+                            action: 'resend',
+                          }),
+                      },
+                      {
+                        label: 'Set credentials',
+                        onSelect: () =>
+                          setCredentialAction({
+                            adminUser: selectedAdminUser,
+                            action: 'set',
+                          }),
+                      },
+                    ]}
+                  />
                   <button
                     type="button"
                     onClick={() =>
@@ -827,6 +871,24 @@ export default function SuperAdminPage() {
               )}
             </>
           }
+        />
+      )}
+
+      {credentialAction && (
+        <AdminCredentialPanel
+          key={`${credentialAction.adminUser.id}:${credentialAction.action}`}
+          adminUser={credentialAction.adminUser}
+          action={credentialAction.action}
+          onClose={() => setCredentialAction(null)}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
+            queryClient.invalidateQueries({
+              queryKey: [
+                'adminUserActivity',
+                credentialAction.adminUser.id,
+              ],
+            });
+          }}
         />
       )}
 
@@ -928,6 +990,223 @@ export default function SuperAdminPage() {
           </AdminSidePanel>
         )}
     </div>
+  );
+}
+
+function AdminCredentialPanel({
+  adminUser,
+  action,
+  onClose,
+  onSuccess,
+}: {
+  adminUser: AdminUserSummary;
+  action: AdminCredentialAction;
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
+  const titleId = useId();
+  const [challenge, setChallenge] =
+    useState<AdminCredentialOtpResponse | null>(null);
+  const [otpDigits, setOtpDigits] = useState<string[]>(() =>
+    Array(6).fill(''),
+  );
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const actionTitle =
+    action === 'reset'
+      ? 'Reset credentials'
+      : action === 'resend'
+        ? 'Resend credentials'
+        : 'Set credentials';
+  const description =
+    action === 'reset'
+      ? 'The current password and sessions will be invalidated. A one-time link to set a new password will be emailed to this admin user. The link expires in 30 minutes.'
+      : action === 'resend'
+        ? 'A fresh temporary password will replace the current one and be sent in a new welcome email. Existing sessions will end.'
+        : 'Enter a new password for this admin user. Existing sessions will end. The email notification will not contain the password, so share it through a secure channel.';
+
+  const errorMessage = (value: unknown, fallback: string) => {
+    if (axios.isAxiosError<{ error?: string }>(value)) {
+      return value.response?.data?.error ?? fallback;
+    }
+    return value instanceof Error ? value.message : fallback;
+  };
+
+  const requestCode = async () => {
+    setPending(true);
+    setError('');
+    try {
+      const result = await requestAdminCredentialOtp(
+        adminUser.id,
+        action,
+      );
+      setChallenge(result);
+      setOtpDigits(Array(6).fill(''));
+    } catch (value) {
+      setError(
+        errorMessage(value, 'Could not send the verification code.'),
+      );
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!challenge || pending) return;
+    if (action === 'set') {
+      if (password.length < 8 || password.length > 128) {
+        setError('Password must be between 8 and 128 characters.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError('Passwords do not match.');
+        return;
+      }
+    }
+    setPending(true);
+    setError('');
+    try {
+      const result = await manageAdminCredentials(
+        adminUser.id,
+        action,
+        challenge.challengeId,
+        otpDigits.join(''),
+        action === 'set' ? password : undefined,
+      );
+      setSuccess(result.message);
+      setPassword('');
+      setConfirmPassword('');
+      setOtpDigits(Array(6).fill(''));
+      onSuccess();
+    } catch (value) {
+      setError(
+        errorMessage(value, 'Could not complete this credential action.'),
+      );
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <AdminSidePanel
+      labelledBy={titleId}
+      onClose={onClose}
+      closeDisabled={pending}
+      size="sm"
+    >
+      <div className="flex min-h-full flex-col gap-4 bg-card p-5">
+        <div>
+          <h2
+            id={titleId}
+            className="text-lg font-semibold text-foreground"
+          >
+            {actionTitle}
+          </h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {adminUser.fullName || adminUser.email} · {adminUser.email}
+          </p>
+        </div>
+        <p className="text-sm text-foreground">{description}</p>
+        {error && (
+          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+            {error}
+          </p>
+        )}
+        {success ? (
+          <>
+            <p role="status" className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+              {success}
+            </p>
+            <button type="button" className="btn-primary self-end" onClick={onClose}>
+              Done
+            </button>
+          </>
+        ) : (
+          <form className="space-y-4" onSubmit={(event) => void submit(event)}>
+            {action === 'set' && (
+              <div className="space-y-3">
+                <TextInputField
+                  label="New password"
+                  labelClassName="block text-xs font-semibold text-foreground mb-1"
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={setPassword}
+                  minLength={8}
+                  maxLength={128}
+                  required
+                  disabled={pending}
+                  allowClear={false}
+                />
+                <TextInputField
+                  label="Confirm new password"
+                  labelClassName="block text-xs font-semibold text-foreground mb-1"
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={setConfirmPassword}
+                  minLength={8}
+                  maxLength={128}
+                  required
+                  disabled={pending}
+                  allowClear={false}
+                />
+              </div>
+            )}
+            {challenge ? (
+              <div className="space-y-2">
+                <p className="text-xs text-muted-foreground">
+                  Enter the verification code (PIN) sent to your super admin email: {challenge.emailHint}.
+                </p>
+                <OtpCodeInput
+                  digits={otpDigits}
+                  onDigitsChange={setOtpDigits}
+                  autoFocusKey={challenge.challengeId}
+                  disabled={pending}
+                  extraClasses="otp-code-input-alt"
+                />
+                <button
+                  type="button"
+                  className="btn-secondary text-xs"
+                  onClick={() => void requestCode()}
+                  disabled={pending}
+                >
+                  Resend code
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => void requestCode()}
+                disabled={pending}
+              >
+                {pending ? 'Sending…' : 'Send verification code'}
+              </button>
+            )}
+            <div className="flex justify-end gap-2 border-t border-border pt-4">
+              <button type="button" className="btn-secondary" onClick={onClose} disabled={pending}>
+                Cancel
+              </button>
+              {challenge && (
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  disabled={pending || otpDigits.join('').length !== 6}
+                >
+                  {pending ? 'Verifying…' : `Verify and ${actionTitle.toLowerCase()}`}
+                </button>
+              )}
+            </div>
+          </form>
+        )}
+      </div>
+    </AdminSidePanel>
   );
 }
 
