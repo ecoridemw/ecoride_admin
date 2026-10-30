@@ -43,6 +43,9 @@ import type {
   AdminLoginChallenge,
   AdminUsersListResponse,
   AdminUserSummary,
+  AdminCredentialAction,
+  AdminCredentialOtpResponse,
+  AdminCredentialActionResponse,
   AuthResponse,
   User,
   Driver,
@@ -372,7 +375,13 @@ function notifyAdminSessionExpired() {
   if (typeof window === 'undefined') return;
 
   window.dispatchEvent(new Event('admin-auth-expired'));
-  if (window.location.pathname !== '/login') {
+  // Public reset links hold their one-time token in memory after clearing the fragment.
+  // Revoked sessions must be cleared without navigating away from that recovery form.
+  if (
+    window.location.pathname !== '/login' &&
+    window.location.pathname.replace(/\/+$/, '') !==
+      '/login/reset-credentials'
+  ) {
     window.location.href = '/login';
   }
 }
@@ -852,6 +861,43 @@ export async function updateAdminUser(
     AdminUsersListResponse['users'][number]
   >(`/admin/users/${id}`, data);
   return response.data;
+}
+
+export async function requestAdminCredentialOtp(
+  id: string,
+  action: AdminCredentialAction,
+): Promise<AdminCredentialOtpResponse> {
+  const response = await api.post<AdminCredentialOtpResponse>(
+    `/admin/users/${id}/credentials/otp`,
+    { action },
+  );
+  return response.data;
+}
+
+export async function manageAdminCredentials(
+  id: string,
+  action: AdminCredentialAction,
+  challengeId: string,
+  otpCode: string,
+  newPassword?: string,
+): Promise<AdminCredentialActionResponse> {
+  const response = await api.post<AdminCredentialActionResponse>(
+    `/admin/users/${id}/credentials/${action}`,
+    { challengeId, otpCode, newPassword },
+  );
+  return response.data;
+}
+
+export async function redeemAdminCredentialReset(
+  resetId: string,
+  token: string,
+  newPassword: string,
+): Promise<void> {
+  await api.post('/auth/admin-credential-reset', {
+    resetId,
+    token,
+    newPassword,
+  });
 }
 
 export async function getStats(): Promise<AdminStats> {

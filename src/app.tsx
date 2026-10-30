@@ -10,6 +10,7 @@ import AuthLayout from './components/auth-layout';
 import Layout from './components/layout';
 import LoginPage from './pages/root/login-page';
 import ForgotPasswordPage from './pages/root/forgot-password-page';
+import AdminCredentialResetPage from './pages/root/admin-credential-reset-page';
 import DashboardPage from './pages/root/dashboard-page';
 import AnalyticsPage from './pages/analytics/analytics-page';
 import CalendarPage from './pages/rides/calendar-page';
@@ -217,6 +218,10 @@ function AppRoutes() {
         <Route
           path="/forgot-password"
           element={<ForgotPasswordPage />}
+        />
+        <Route
+          path="/login/reset-credentials"
+          element={<AdminCredentialResetPage />}
         />
       </Route>
       <Route

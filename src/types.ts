@@ -236,6 +236,18 @@ export interface AdminUsersListResponse {
   hasPreviousPage: boolean;
 }
 
+export type AdminCredentialAction = 'reset' | 'resend' | 'set';
+
+export interface AdminCredentialOtpResponse {
+  challengeId: string;
+  emailHint: string;
+  expiresAt: string;
+}
+
+export interface AdminCredentialActionResponse {
+  message: string;
+}
+
 export interface AdminPasswordResetRequest {
   email: string;
   otpCode: string;

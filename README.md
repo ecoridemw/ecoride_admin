@@ -175,3 +175,13 @@ Riders' row actions include **See Favorite Drivers**. The drawer uses `AdminSide
 Companion API migration `209_FavoriteDriverConsent.sql` introduces the request/delivery tables and the three System Config feature flags. Deploy it and the API before the admin UI. Configuring phone hiding off also clears stored hiding preferences; enabling Favorites or consent is independent of that flag.
 
 Run `node scripts/render-favorite-drivers.mjs` for the [offline state gallery](docs/ux-reviews/favorite-drivers/index.html). It renders production drawer/content with synthetic data, checks retry, Escape dismissal and viewport overflow, and captures loading, empty, error, active, offline, unrated, pending and declined states at desktop/mobile widths in light/dark. It does not contact the API or require credentials. The design detector's side-border advisory is deliberately retained: the user explicitly requested the existing MetricCard composition with a red variant.
+
+## Admin credential management
+
+The Super Admin user details panel has a **Credentials** menu for reset, resend, and direct password setting. Each action requires a fresh email verification code sent to the acting super admin. Reset emails the target a single-use setup link; resend rotates the temporary password and emails a new welcome message; set applies the password entered by the super admin and emails a notification without the password.
+
+Deploy the companion API and `235_AdminCredentialManagement.sql` migration before this portal update. The API requires HTTPS `PublicUrls:AdminPortalBaseUrl` and `PublicUrls:CorporatePortalBaseUrl` origins for reset links. See the backend `docs/api/AdminReference.md` for request bodies and security behaviour.
+
+The public `/login/reset-credentials` page retains its in-memory link token when an old stored session expires or has been revoked. Expiry still clears the stored credentials; protected pages continue to redirect to login. API `1.00.086-beta` fixes action routing, invalidates pending logins on credential changes and invalidates setup links after other password recovery flows.
+
+For the mocked browser regression, run `npm run build`, start `npm run preview -- --host 127.0.0.1 --port 4309 --strictPort`, then run `node scripts/admin-credential-reset-regression.mjs`. Set `PUPPETEER_EXECUTABLE_PATH` if using an installed Chrome instead of Puppeteer's downloaded browser. The check only accepts a loopback `ECORIDE_QA_URL` and intercepts API calls; it tests revoked/expired/absent sessions, rejected links, a trailing-slash recovery URL, and protected-route expiry navigation.
