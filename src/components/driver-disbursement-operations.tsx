@@ -2883,7 +2883,9 @@ export function DriverDisbursementOperations({
               <p className="mt-1 text-xs text-muted-foreground">
                 {actionDialog.kind === 'execute'
                   ? 'The active system configuration still determines dry-run versus live provider submission.'
-                  : 'This financial action is audited. Record enough evidence for a later reconciliation review.'}
+                  : actionDialog.kind === 'reverse'
+                    ? 'The driver will owe the payout amount, recovered from future earnings. To link the reversal to a fare dispute, reverse it from that dispute’s page.'
+                    : 'This financial action is audited. Record enough evidence for a later reconciliation review.'}
               </p>
             </div>
             <div className="space-y-4 p-5">

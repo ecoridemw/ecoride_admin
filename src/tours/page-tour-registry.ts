@@ -120,6 +120,16 @@ export const PAGE_TOUR_ROUTE_MANIFEST = [
     aliases: [],
   },
   {
+    pageId: 'fare-disputes',
+    canonicalPath: '/fare-disputes',
+    aliases: ['/fare-disputes/new'],
+  },
+  {
+    pageId: 'fare-dispute-detail',
+    canonicalPath: '/fare-disputes/:caseId',
+    aliases: [],
+  },
+  {
     pageId: 'super-admin',
     canonicalPath: '/super-admin',
     aliases: [],
@@ -1330,6 +1340,70 @@ const DEFINITIONS: Record<
       ),
     ],
   ),
+  'fare-disputes': definition('fare-disputes', [
+    step(
+      'fare-disputes',
+      'welcome',
+      PAGE_HEADER,
+      'Fare disputes',
+      'Every rider fare complaint lives here, from first review to closure.',
+    ),
+    step(
+      'fare-disputes',
+      'guide',
+      '[data-tour="fare-dispute-guide"]',
+      'The five steps',
+      'Check evidence, record your review, refund the rider, recover from the driver, then resolve. Use each info button for detail.',
+    ),
+    step(
+      'fare-disputes',
+      'stages',
+      PAGE_TABS,
+      'Open and resolved',
+      'Switch between disputes still needing work and those already closed.',
+    ),
+    step(
+      'fare-disputes',
+      'cases',
+      firstAvailableTarget(
+        '#table-fare-disputes',
+        PAGE_TABLE,
+        PAGE_CONTENT,
+      ),
+      'Open a dispute',
+      'Select a row to work the dispute on its own page. New disputes start from Rides Activity.',
+    ),
+  ]),
+  'fare-dispute-detail': definition('fare-dispute-detail', [
+    step(
+      'fare-dispute-detail',
+      'summary',
+      PAGE_DATA,
+      'Complaint and status',
+      'The complaint type, the amount the rider reported and the current resolution.',
+    ),
+    step(
+      'fare-dispute-detail',
+      'evidence',
+      '[data-tour="fare-dispute-evidence"]',
+      'Ride evidence',
+      'Compare the booked fare with what was charged and collected before choosing a remedy.',
+    ),
+    step(
+      'fare-dispute-detail',
+      'review',
+      '[data-tour="fare-dispute-review"]',
+      'Review and refund',
+      'Record review steps, refund an overcharge to the wallet or source, and resolve when money has settled.',
+    ),
+    step(
+      'fare-dispute-detail',
+      'payouts',
+      '[data-tour="fare-dispute-payouts"]',
+      'Recover from the driver',
+      'Reverse a payout that included the overcharge. The driver then owes the amount, and the reversal is recorded on this case.',
+    ),
+  ]),
   criticality: definition('criticality', [
     step(
       'criticality',
@@ -1855,6 +1929,12 @@ export function resolvePageTour(
     return DEFINITIONS['driver-detail'];
   if (matchesDynamicPath(pathname, '/corporate/:companyId'))
     return DEFINITIONS['corporate-company-detail'];
+  if (
+    pathname.startsWith('/fare-disputes/') &&
+    pathname !== '/fare-disputes/new' &&
+    !pathname.slice('/fare-disputes/'.length).includes('/')
+  )
+    return DEFINITIONS['fare-dispute-detail'];
 
   for (const route of PAGE_TOUR_ROUTE_MANIFEST) {
     if (

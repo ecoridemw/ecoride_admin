@@ -57,6 +57,7 @@ import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
+import GavelRoundedIcon from '@mui/icons-material/GavelRounded';
 import KeyboardDoubleArrowLeftRoundedIcon from '@mui/icons-material/KeyboardDoubleArrowLeftRounded';
 import KeyboardDoubleArrowRightRoundedIcon from '@mui/icons-material/KeyboardDoubleArrowRightRounded';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -708,6 +709,18 @@ export default function Layout() {
                       )}
                       {!isCollapsed && (
                         <span>Criticality Centre</span>
+                      )}
+                    </SidebarNavLink>
+                    <SidebarNavLink
+                      to="/fare-disputes"
+                      collapsed={isCollapsed}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
+                    >
+                      {renderNavIcon(GavelRoundedIcon)}
+                      {!isCollapsed && (
+                        <span>Fare Disputes</span>
                       )}
                     </SidebarNavLink>
                   </div>

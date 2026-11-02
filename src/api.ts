@@ -1466,14 +1466,42 @@ export async function resolveDriverDisbursementReview(
   return response.data;
 }
 
+/**
+ * Reverses a successful payout as a clawback: the driver owes the amount.
+ * Optionally links the reversal to the driver's fare dispute case.
+ */
 export async function reverseDriverDisbursement(
   id: string,
   reason: string,
+  criticalityCaseId?: string,
 ): Promise<void> {
   await api.post(
     `/admin/finances/disbursements/${encodeURIComponent(id)}/reverse`,
-    { reason },
+    criticalityCaseId ? { reason, criticalityCaseId } : { reason },
   );
+}
+
+export type FareDisputeDriverPayout = {
+  id: string;
+  amountMwk: number;
+  currency: string;
+  status: string;
+  methodType?: string | null;
+  accountLastFour?: string | null;
+  succeededAt?: string | null;
+  reversed: boolean;
+};
+
+/** Recent payouts of a fare dispute's driver, for a linked clawback. */
+export async function getFareDisputeDriverPayouts(
+  caseId: string,
+  signal?: AbortSignal,
+): Promise<FareDisputeDriverPayout[]> {
+  const response = await api.get<FareDisputeDriverPayout[]>(
+    `/admin/criticality/cases/${encodeURIComponent(caseId)}/driver-payouts`,
+    { signal },
+  );
+  return response.data;
 }
 
 export async function previewDriverDisbursementRun(): Promise<DisbursementRunPreview> {
@@ -3420,9 +3448,10 @@ export async function adminReassignRide(
 
 export type AdminCompleteRideRequest = {
   reason: string;
-  cashReceived?: number;
   removeWalletCredit?: boolean;
   recordAsCash?: boolean;
+  /** The only way to reprice an admin completion (0.1–500 km, one decimal). */
+  overdrivenKilometres?: number;
 };
 
 export type AdminCompleteRideResponse = {
@@ -3435,7 +3464,45 @@ export type AdminCompleteRideResponse = {
   cashReceived: number;
   changeReturned: number;
   resultingDebt: number;
+  bookedFare: number;
+  chargedFare: number;
+  overdrivenKilometres?: number | null;
 };
+
+/** Booked fare charged by admin completion, plus the live system estimate for audit only. */
+export type AdminCompletionPreview = {
+  rideId: string;
+  status: string;
+  paymentType: string;
+  bookedFare: number;
+  bookedServiceFare?: number | null;
+  estimatedDistanceMeters?: number | null;
+  estimatedDurationSeconds?: number | null;
+  measuredDistanceMeters?: number | null;
+  elapsedSeconds?: number | null;
+  liveEstimatedFare: number;
+  overdrivenKilometres?: number | null;
+  repricedFare?: number | null;
+  overdriveAlreadyPaid: boolean;
+};
+
+export async function getAdminCompletionPreview(
+  rideId: string,
+  overdrivenKilometres?: number,
+  signal?: AbortSignal,
+): Promise<AdminCompletionPreview> {
+  const response = await api.get<AdminCompletionPreview>(
+    `/admin/rides/${rideId}/completion-preview`,
+    {
+      params:
+        overdrivenKilometres === undefined
+          ? undefined
+          : { overdrivenKilometres },
+      signal,
+    },
+  );
+  return response.data;
+}
 
 export async function adminCompleteRide(
   rideId: string,
