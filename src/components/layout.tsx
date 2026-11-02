@@ -483,7 +483,7 @@ export default function Layout() {
         {/* Navigation Links */}
         <nav
           ref={sidebarNavRef}
-          className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain py-4 space-y-3"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain py-2 space-y-2"
         >
           {isCorporateAdmin ? (
             <>
@@ -1570,7 +1570,7 @@ function SidebarNavLink({
         computedIsActive ? 'true' : undefined
       }
       className={`
-        relative mx-3 flex items-center gap-3 rounded-md border px-4 py-2.5 text-xs transition-all
+        relative mx-4 flex items-center gap-3 rounded-md border px-2 py-2 text-xs transition-all
         ${collapsed ? 'justify-center px-2' : ''}
         ${
           computedIsActive

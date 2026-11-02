@@ -62,7 +62,7 @@ try {
   assert.deepEqual(calls[1].body, { rideId: 'ride-fixture', complaintType: 'fare_difference', description: 'A synthetic disputed waiting fee.', reportedAmount: 99999 });
   await open('pending');await page.waitForSelector('textarea');await page.type('textarea', 'Synthetic pending intake.');await click('Open dispute case');
   await page.waitForFunction(() => typeof window.releaseIntake === 'function');
-  assert.equal(await page.$eval('button[type="submit"]', element => element.disabled), true);
+  await page.waitForFunction(() => document.querySelector('button[type="submit"]')?.disabled === true, { timeout: 5000 });
   await page.evaluate(() => window.releaseIntake());await page.waitForFunction(() => window.observedRoute === '/fare-disputes/case-fixture');
   await visit('evidence');await page.waitForFunction(() => document.body.innerText.includes('Payment and Fare'));
   const body = await page.$eval('body', element => element.innerText);assert.match(body, /Waiting Fee/);assert.match(body, /MWK\s*2,500/);assert.match(body, /not proof of the quote/);

@@ -2,15 +2,21 @@ import { useCallback, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { getCriticalityCase } from '../../api';
-import { PageHeader } from '../../components';
+import {
+  PageHeader,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  TableSurface,
+} from '../../components';
 import {
   CaseReviewControls,
   type CaseReviewGuard,
 } from '../../components/case-review-controls';
 import { DetailItem } from '../../components/detail-item';
+import { FareDisputeActors } from '../../components/fare-dispute-actors';
 import { FareDisputeDriverPayouts } from '../../components/fare-dispute-driver-payouts';
 import { FareDisputeEvidence } from '../../components/fare-dispute-evidence';
-import { FareDisputeGuide } from '../../components/fare-dispute-guide';
 import { useAuth } from '../../context/auth-context';
 import {
   hasAdminTier,
@@ -51,156 +57,193 @@ export default function FareDisputeDetailPage() {
       </p>
     );
   }
+  if (detail.isLoading) {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        Loading dispute…
+      </p>
+    );
+  }
+  if (detail.isError || !item) {
+    return (
+      <p role="alert" className="text-sm text-red-700">
+        This dispute could not be loaded.{' '}
+        <button
+          type="button"
+          className="btn-secondary text-xs"
+          onClick={() => void detail.refetch()}
+        >
+          Retry
+        </button>
+      </p>
+    );
+  }
+  if (item.category !== 'fare_dispute') {
+    return (
+      <p className="text-sm text-muted-foreground">
+        CR-{item.caseNumber} is not a fare dispute.{' '}
+        <Link
+          className="text-primary hover:underline"
+          to={`/criticality?case=${encodeURIComponent(item.id)}`}
+        >
+          Open it in the Criticality Centre
+        </Link>
+      </p>
+    );
+  }
 
   return (
     <div className="space-y-4">
-      <Link
-        to="/fare-disputes"
-        className="text-xs font-semibold text-primary hover:underline"
+      <PageHeader
+        title={`Fare dispute CR-${item.caseNumber}`}
+        subtitle={item.summary}
+        right={
+          <span className="badge badge-blue">
+            {formatStatus(item.status)}
+          </span>
+        }
+      />
+
+      <section
+        data-tour="page-data"
+        aria-label="Dispute summary"
+        className="-mx-5 grid gap-3 border-y border-border px-5 py-4 sm:grid-cols-2 xl:grid-cols-4"
       >
-        ← Fare disputes
-      </Link>
-      {detail.isLoading ? (
-        <p className="text-sm text-muted-foreground">
-          Loading dispute…
-        </p>
-      ) : detail.isError || !item ? (
-        <p role="alert" className="text-sm text-red-700">
-          This dispute could not be loaded.{' '}
-          <button
-            type="button"
-            className="btn-secondary text-xs"
-            onClick={() => void detail.refetch()}
-          >
-            Retry
-          </button>
-        </p>
-      ) : item.category !== 'fare_dispute' ? (
-        <p className="text-sm text-muted-foreground">
-          CR-{item.caseNumber} is not a fare dispute.{' '}
-          <Link
-            className="text-primary hover:underline"
-            to={`/criticality?case=${encodeURIComponent(item.id)}`}
-          >
-            Open it in the Criticality Centre
-          </Link>
-        </p>
-      ) : (
-        <>
-          <PageHeader
-            title={`Fare dispute CR-${item.caseNumber}`}
-            subtitle={item.summary}
-            right={
-              <span className="badge badge-blue">
-                {formatStatus(item.status)}
-              </span>
-            }
+        <DetailItem
+          label="Complaint type"
+          value={formatStatus(
+            item.fareDispute?.complaintType ?? '',
+          )}
+        />
+        <DetailItem
+          label="Rider-reported amount"
+          value={
+            item.fareDispute?.reportedAmount == null
+              ? '—'
+              : formatMoney(
+                  item.fareDispute.reportedAmount,
+                  item.currency,
+                )
+          }
+        />
+        <DetailItem
+          label="Opened"
+          value={formatDate(item.createdAt)}
+        />
+        <DetailItem
+          label="Resolution"
+          value={item.resolutionSummary ?? 'Not yet recorded'}
+        />
+      </section>
+
+      <section
+        data-tour="fare-dispute-actors"
+        aria-labelledby="fare-dispute-actors-title"
+        className="-mx-5 border-b border-border px-5 pb-4"
+      >
+        <h2
+          id="fare-dispute-actors-title"
+          className="mb-2 text-sm font-semibold text-foreground"
+        >
+          People on this dispute
+        </h2>
+        <FareDisputeActors actors={item.actors} />
+      </section>
+
+      <div className="-mx-5 !mt-0 grid border-b border-border xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:divide-x xl:divide-border">
+        <div
+          data-tour="fare-dispute-review"
+          className="px-5 py-4"
+        >
+          <CaseReviewControls
+            key={item.id}
+            item={item}
+            isSuperAdmin={isSuperAdmin}
+            actorId={user?.id}
+            onGuardChange={updateReviewGuard}
           />
-          <FareDisputeGuide />
+        </div>
+        <div className="border-t border-border px-5 py-4 xl:border-t-0">
+          <FareDisputeDriverPayouts
+            caseId={item.id}
+            hasDriver={!!item.driverId}
+            isSuperAdmin={isSuperAdmin}
+          />
+        </div>
+      </div>
 
-          <section
-            data-tour="page-data"
-            className="grid gap-3 rounded-lg border border-border p-4 sm:grid-cols-2 xl:grid-cols-4"
-          >
-            <DetailItem
-              label="Complaint type"
-              value={formatStatus(
-                item.fareDispute?.complaintType ?? '',
-              )}
-            />
-            <DetailItem
-              label="Rider-reported amount"
-              value={
-                item.fareDispute?.reportedAmount == null
-                  ? '—'
-                  : formatMoney(
-                      item.fareDispute.reportedAmount,
-                      item.currency,
-                    )
-              }
-            />
-            <DetailItem
-              label="Rider"
-              value={item.userName || item.userEmail || '—'}
-            />
-            <DetailItem
-              label="Resolution"
-              value={
-                item.resolutionSummary ?? 'Not yet recorded'
-              }
-            />
-          </section>
+      {item.rideId ? (
+        <section
+          data-tour="fare-dispute-evidence"
+          aria-label="Ride evidence"
+        >
+          <FareDisputeEvidence
+            key={item.rideId}
+            rideId={item.rideId}
+            divider={false}
+          />
+        </section>
+      ) : null}
 
-          <div className="grid gap-4 xl:grid-cols-2">
-            <section
-              data-tour="fare-dispute-review"
-              aria-label="Review and rider remedy"
-              className="rounded-lg border border-border p-4"
-            >
-              <CaseReviewControls
-                key={item.id}
-                item={item}
-                isSuperAdmin={isSuperAdmin}
-                actorId={user?.id}
-                onGuardChange={updateReviewGuard}
-              />
-            </section>
-            <FareDisputeDriverPayouts
-              caseId={item.id}
-              hasDriver={!!item.driverId}
-              isSuperAdmin={isSuperAdmin}
-            />
-          </div>
-
-          {item.rideId ? (
-            <section
-              data-tour="fare-dispute-evidence"
-              aria-label="Ride evidence"
-            >
-              <FareDisputeEvidence
-                key={item.rideId}
-                rideId={item.rideId}
-              />
-            </section>
-          ) : null}
-
-          <section
-            aria-labelledby="fare-dispute-audit-title"
-            className="rounded-lg border border-border p-4"
-          >
-            <h2
-              id="fare-dispute-audit-title"
-              className="text-sm font-semibold text-foreground"
-            >
-              Audit timeline
-            </h2>
-            <ol className="mt-2 space-y-2">
-              <li className="rounded border border-border p-3 text-xs">
-                <div className="font-medium">Opened</div>
-                <div className="font-mono text-muted-foreground">
-                  {formatDate(item.createdAt)}
-                </div>
-              </li>
+      <section
+        aria-labelledby="fare-dispute-audit-title"
+        className="space-y-2 pt-2"
+      >
+        <h2
+          id="fare-dispute-audit-title"
+          className="text-sm font-semibold text-foreground"
+        >
+          Audit timeline
+        </h2>
+        <TableSurface id="table-fare-dispute-audit">
+          <StandardTable className="w-full min-w-[760px] table-fixed text-xs">
+            <StandardTableHead>
+              <tr>
+                <StandardHeadCell className="w-44">
+                  When
+                </StandardHeadCell>
+                <StandardHeadCell className="w-48">
+                  Event
+                </StandardHeadCell>
+                <StandardHeadCell className="w-40">
+                  By
+                </StandardHeadCell>
+                <StandardHeadCell sortable={false}>
+                  Note
+                </StandardHeadCell>
+              </tr>
+            </StandardTableHead>
+            <tbody>
               {item.events.map((event) => (
-                <li
+                <tr
                   key={event.id}
-                  className="rounded border border-border p-3 text-xs"
+                  className="border-t border-border align-top"
                 >
-                  <div className="font-medium capitalize">
-                    {event.eventType.split('_').join(' ')}
-                  </div>
-                  <div className="font-mono text-muted-foreground">
+                  <td
+                    data-sort-type="date"
+                    data-sort-value={event.createdAt}
+                    className="px-4 py-2 font-mono"
+                  >
                     {formatDate(event.createdAt)}
-                  </div>
-                  {event.note ? (
-                    <p className="mt-1">{event.note}</p>
-                  ) : null}
-                </li>
+                  </td>
+                  <td className="px-4 py-2 capitalize">
+                    {event.eventType.split('_').join(' ')}
+                  </td>
+                  <td className="px-4 py-2">
+                    {event.actorName ??
+                      (event.actorType === 'system'
+                        ? 'System'
+                        : '—')}
+                  </td>
+                  <td className="whitespace-pre-wrap break-words px-4 py-2">
+                    {event.note ?? '—'}
+                  </td>
+                </tr>
               ))}
-            </ol>
-          </section>
-        </>
-      )}
+            </tbody>
+          </StandardTable>
+        </TableSurface>
+      </section>
     </div>
   );
 }

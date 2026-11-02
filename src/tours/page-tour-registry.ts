@@ -125,6 +125,11 @@ export const PAGE_TOUR_ROUTE_MANIFEST = [
     aliases: ['/fare-disputes/new'],
   },
   {
+    pageId: 'fare-dispute-guide',
+    canonicalPath: '/fare-disputes/guide',
+    aliases: [],
+  },
+  {
     pageId: 'fare-dispute-detail',
     canonicalPath: '/fare-disputes/:caseId',
     aliases: [],
@@ -387,7 +392,7 @@ function dashboardDefinition(
           PAGE_CONTENT,
         ),
         'Operational health',
-        'Use the headline cards and time-window controls to compare today with recent performance.',
+        'Use the headline cards and time-window controls to compare today with recent performance. Select a card or its View pill to open the matching rides, finance, or driver page.',
       ),
       step(
         'dashboard-operations',
@@ -1350,10 +1355,17 @@ const DEFINITIONS: Record<
     ),
     step(
       'fare-disputes',
+      'metrics',
+      PAGE_METRICS,
+      'Dispute workload and money',
+      'Open disputes, time to resolve, and how much was refunded to riders or recovered from drivers.',
+    ),
+    step(
+      'fare-disputes',
       'guide',
-      '[data-tour="fare-dispute-guide"]',
-      'The five steps',
-      'Check evidence, record your review, refund the rider, recover from the driver, then resolve. Use each info button for detail.',
+      PAGE_PRIMARY_ACTION,
+      'Learn the five steps',
+      'Learn more opens a step-by-step guide with screenshots: check evidence, record your review, refund the rider, recover from the driver, then resolve.',
     ),
     step(
       'fare-disputes',
@@ -1370,8 +1382,31 @@ const DEFINITIONS: Record<
         PAGE_TABLE,
         PAGE_CONTENT,
       ),
-      'Open a dispute',
-      'Select a row to work the dispute on its own page. New disputes start from Rides Activity.',
+      'Disputes and the people on them',
+      'Each dispute lists its rider, driver, who opened it, its owner and every admin who worked on it. Select one to work it on its own page.',
+    ),
+  ]),
+  'fare-dispute-guide': definition('fare-dispute-guide', [
+    step(
+      'fare-dispute-guide',
+      'steps',
+      '[data-tour="fare-dispute-guide-steps"]',
+      'Pick a step',
+      'The guide follows a dispute from evidence to closure. Select any step to read about it.',
+    ),
+    step(
+      'fare-dispute-guide',
+      'screenshot',
+      '[data-tour="fare-dispute-guide-screenshot"]',
+      'Where it happens',
+      'The screenshot shows the part of the dispute page for this step. Select it to enlarge it.',
+    ),
+    step(
+      'fare-dispute-guide',
+      'text',
+      '[data-tour="fare-dispute-guide-text"]',
+      'What to do and check',
+      'What the step is for, what to check, and anything that needs a super administrator.',
     ),
   ]),
   'fare-dispute-detail': definition('fare-dispute-detail', [
@@ -1381,6 +1416,20 @@ const DEFINITIONS: Record<
       PAGE_DATA,
       'Complaint and status',
       'The complaint type, the amount the rider reported and the current resolution.',
+    ),
+    step(
+      'fare-dispute-detail',
+      'actors',
+      '[data-tour="fare-dispute-actors"]',
+      'People on this dispute',
+      'The rider, driver, who opened the dispute, its owner and every admin who has worked on it.',
+    ),
+    step(
+      'fare-dispute-detail',
+      'steps',
+      '[data-tour="case-review-steps"]',
+      'Review steps',
+      'Select any step to work on it. The form below always acts on the selected step, so a recorded step is never overwritten by accident.',
     ),
     step(
       'fare-dispute-detail',
@@ -1932,6 +1981,7 @@ export function resolvePageTour(
   if (
     pathname.startsWith('/fare-disputes/') &&
     pathname !== '/fare-disputes/new' &&
+    pathname !== '/fare-disputes/guide' &&
     !pathname.slice('/fare-disputes/'.length).includes('/')
   )
     return DEFINITIONS['fare-dispute-detail'];

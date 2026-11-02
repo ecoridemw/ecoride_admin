@@ -1256,22 +1256,38 @@ export async function refundCriticalityCaseToSource(
   return response.data;
 }
 
+export type CasePlaybookStepStatus =
+  | 'verified'
+  | 'recorded'
+  | 'skipped'
+  | 'pending'
+  | 'blocked';
+
+export interface CasePlaybookStep {
+  key: string;
+  label: string;
+  kind: 'automatic' | 'manual' | 'authorized_action';
+  verified: boolean;
+  outcome: string | null;
+  note: string | null;
+  actorId: string | null;
+  recordedAt: string | null;
+  evidence: string | null;
+  order: number;
+  status: CasePlaybookStepStatus;
+  skippable: boolean;
+  allowedOutcomes: string[] | null;
+  actorName: string | null;
+}
+
 export interface CasePlaybook {
   supported: boolean;
   templateVersion: string | null;
   revision: number | null;
   closed: boolean;
-  steps: {
-    key: string;
-    label: string;
-    kind: 'automatic' | 'manual' | 'authorized_action';
-    verified: boolean;
-    outcome: string | null;
-    note: string | null;
-    actorId: string | null;
-    recordedAt: string | null;
-    evidence: string | null;
-  }[];
+  steps: CasePlaybookStep[];
+  /** First step that still needs attention; null when every step is done. */
+  currentStepKey: string | null;
 }
 
 export async function getCasePlaybook(
@@ -1303,6 +1319,8 @@ export async function updateCasePlaybook(
     note: string;
     followUpAt?: string;
     evidenceId?: string;
+    /** Required to change a step already recorded in this review cycle. */
+    replace?: boolean;
   },
   requestId: string,
 ): Promise<CasePlaybook> {
@@ -1479,6 +1497,28 @@ export async function reverseDriverDisbursement(
     `/admin/finances/disbursements/${encodeURIComponent(id)}/reverse`,
     criticalityCaseId ? { reason, criticalityCaseId } : { reason },
   );
+}
+
+export type FareDisputeSummary = {
+  open: number;
+  awaitingProvider: number;
+  openedLast30Days: number;
+  resolvedLast30Days: number;
+  averageHoursToResolve: number | null;
+  openReportedAmount: number;
+  refundedToRidersAmount: number;
+  clawedBackFromDriversAmount: number;
+  currency: string;
+};
+
+export async function getFareDisputeSummary(
+  signal?: AbortSignal,
+): Promise<FareDisputeSummary> {
+  const response = await api.get<FareDisputeSummary>(
+    '/admin/criticality/fare-disputes/summary',
+    { signal },
+  );
+  return response.data;
 }
 
 export type FareDisputeDriverPayout = {

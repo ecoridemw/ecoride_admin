@@ -56,6 +56,7 @@
   --green-card-bg-light: #02bf5e41;
   --green-card-bg-hover-light: #0e84393b;
   --teal-card-bg: #2c9c8e;
+  --teal-card-bg-transparent: #2c9c8f3e;
   --teal-card-bg-hover: #1f6e65;
   --admin-chart-grid: #d1d5db;
   --admin-dark-surface: #080c15;
@@ -899,8 +900,8 @@ input[type='datetime-local'] {
 
 .btn-danger {
   @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] text-white px-3 h-9 font-medium leading-none hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
-  background-color: var(--brand);
-  border-color: var(--brand-hover);
+  background-color: var(--brand-light);
+  border-color: var(--brand-light);
   border-radius: var(--admin-radius);
   box-shadow: 0 18px 40px -28px rgba(220, 38, 38, 0.7);
 }
@@ -911,37 +912,39 @@ input[type='datetime-local'] {
 }
 
 .btn-green {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-green-600 text-foreground px-3 h-9 font-medium leading-none hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
-  background-color: var(--green-card-bg-light);
-  /* border-color: var(--muted);
-  border-radius: var(--admin-radius); */
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-green-600 text-foreground px-3 h-9 font-medium leading-none hover:bg-teal-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  background-color: var(--teal-card-bg);
+  border-color: var(--teal-card-bg-transparent);
+  border-radius: var(--admin-radius);
 }
 
 .btn-green-light {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-green-600 text-foreground px-3 h-9 font-medium leading-none hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
-  background-color: var(--green-card-bg-light);
-  /* border-color: var(--muted);
-  border-radius: var(--admin-radius); */
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-green-600 text-foreground px-3 h-9 font-medium leading-none hover:bg-teal-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  background-color: var(--teal-card-bg);
+  border-color: var(--teal-card-bg-transparent);
+  border-radius: var(--admin-radius);
 }
 
 .btn-blue {
   @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border text-foreground px-3 h-9 font-medium leading-none hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   background-color: var(--corporate-brand-light);
-  /* border-color: var(--corporate-brand-hover);
-  border-radius: var(--admin-radius); */
+  border-color: var(--corporate-brand-light);
+  border-radius: var(--admin-radius);
+  box-shadow: 0 18px 40px -28px rgba(2, 85, 219, 0.7);
 }
 
 .btn-red {
   @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border text-foreground px-3 h-9 font-medium leading-none hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   background-color: var(--brand-light);
-  /* border-color: var(--brand-hover);
-  border-radius: var(--admin-radius); */
+  border-color: var(--brand-light);
+  border-radius: var(--admin-radius);
+  box-shadow: 0 18px 40px -28px rgba(220, 38, 38, 0.7);
 }
 
 .btn-login {
   @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] text-white px-3 h-9 font-semibold leading-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
-  background-color: var(--green-card-bg);
-  border-color: var(--green-card-bg-hover);
+  background-color: var(--teal-card-bg);
+  border-color: var(--teal-card-bg-hover);
   border-radius: var(--admin-radius);
 }
 
@@ -1336,11 +1339,11 @@ html.dark .input-login:focus {
 }
 
 .tab-control-active {
-  background: var(--brand-transparent);
-  color: var(--brand);
+  background: var(--teal-card-bg-transparent);
+  color: var(--teal-card-bg);
   box-shadow: 0 8px 16px -12px
-    color-mix(in srgb, var(--brand) 80%, transparent);
-  outline: 1px solid var(--brand);
+    color-mix(in srgb, var(--teal-card-bg) 80%, transparent);
+  outline: 1px solid var(--teal-card-bg);
   outline-offset: -1px;
 }
 .tab-control-inactive {

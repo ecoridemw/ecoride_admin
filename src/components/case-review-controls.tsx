@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import {
+  claimCriticalityCase,
   getAdminPaymentInvestigation,
   getCasePlaybook,
   refundCriticalityCaseToSource,
@@ -35,6 +36,92 @@ import {
   ActionSnackbar,
   type ActionSnackbarMessage,
 } from './action-snackbar';
+import { FieldHelpButton } from './field-help-button';
+import { StepSelector } from './step-selector';
+import {
+  CheckboxField,
+  InputControl,
+} from './form-controls';
+import { useAdminDialog } from '../context/admin-dialog-context';
+import type { CasePlaybookStep } from '../api';
+
+/** What each guided-review step means, shown behind its info button. */
+const STEP_HELP: Record<string, string> = {
+  identity:
+    'Checked automatically: the case is linked to the rider and to the ride or payment. Nothing to record here.',
+  payment:
+    'Checked automatically from the payment record: how it was collected, what was applied to the fare, and any earlier returns.',
+  evidence_review:
+    'Compare the booked fare with what was charged and collected, then record what you checked. Required before resolving. Recording does not move money.',
+  customer_explanation:
+    'Record whether you explained the outcome to the rider. If the rider cannot be reached, skip this step with a reason.',
+  remedy:
+    'Refund or correct any overcharge, then record the resolution to close the case. Choose “Explained — no adjustment” when nothing is owed.',
+};
+
+const STATUS_LABELS: Record<CasePlaybookStep['status'], string> = {
+  verified: 'Verified',
+  recorded: 'Recorded',
+  skipped: 'Skipped',
+  pending: 'Needs review',
+  blocked: 'Blocked',
+};
+
+const STATUS_BADGES: Record<CasePlaybookStep['status'], string> = {
+  verified: 'badge badge-green',
+  recorded: 'badge badge-green',
+  skipped: 'badge badge-yellow',
+  pending: 'badge badge-gray',
+  blocked: 'badge badge-red',
+};
+
+const OUTCOME_LABELS: Record<string, string> = {
+  reviewed: 'Reviewed',
+  contacted: 'Rider contacted',
+  not_contacted: 'Explanation prepared, rider not contacted',
+  skipped: 'Skipped',
+};
+
+function isDone(step: CasePlaybookStep) {
+  return ['verified', 'recorded', 'skipped'].includes(step.status);
+}
+
+/**
+ * Older APIs return steps without order/status. Derive them from the step's
+ * position, kind and verified flag so the stepper still works mid-deploy.
+ */
+function normalizeSteps(
+  steps: CasePlaybookStep[] | undefined,
+): CasePlaybookStep[] {
+  return (steps ?? []).map((step, index) => ({
+    ...step,
+    order: step.order ?? index + 1,
+    status:
+      step.status ??
+      (step.kind === 'automatic'
+        ? step.verified
+          ? 'verified'
+          : 'blocked'
+        : step.kind === 'manual'
+          ? step.verified
+            ? step.outcome === 'skipped'
+              ? 'skipped'
+              : 'recorded'
+            : 'pending'
+          : step.verified
+            ? 'verified'
+            : 'pending'),
+    skippable:
+      step.skippable ?? step.key === 'customer_explanation',
+    allowedOutcomes:
+      step.allowedOutcomes ??
+      (step.key === 'evidence_review'
+        ? ['reviewed']
+        : step.key === 'customer_explanation'
+          ? ['contacted', 'not_contacted', 'skipped']
+          : null),
+  }));
+}
 
 export type CaseReviewGuard = {
   caseId: string;
@@ -76,8 +163,12 @@ export function CaseReviewControls({
   const [note, setNote] = useState('');
   const [followUpAt, setFollowUpAt] = useState('');
   const [evidenceId, setEvidenceId] = useState('');
-  const [stepKey, setStepKey] = useState('evidence_review');
+  // undefined follows the playbook's current step; a click pins a step.
+  const [selectedKey, setSelectedKey] = useState<string>();
+  const [replacing, setReplacing] = useState(false);
+  const [skipping, setSkipping] = useState(false);
   const [outcome, setOutcome] = useState('reviewed');
+  const dialog = useAdminDialog();
   const [resolution, setResolution] = useState(
     'explained_no_adjustment',
   );
@@ -101,12 +192,11 @@ export function CaseReviewControls({
     note: string;
     followUpAt?: string;
     evidenceId?: string;
+    replace?: boolean;
   }>();
   const [feedback, setFeedback] =
     useState<ActionSnackbarMessage>();
   const working = useRef(false);
-  const stepMenu = useDropdownMenu();
-  const outcomeMenu = useDropdownMenu();
   const resolutionMenu = useDropdownMenu();
   const destinationMenu = useDropdownMenu();
   const notificationMenu = useDropdownMenu();
@@ -146,6 +236,17 @@ export function CaseReviewControls({
     queryFn: ({ signal }) =>
       getCasePlaybook(item.id, signal),
   });
+  const steps = normalizeSteps(playbook.data?.steps);
+  const currentStepKey =
+    playbook.data?.currentStepKey ??
+    steps.find((step) => !isDone(step))?.key;
+  const selectedStep =
+    steps.find((step) => step.key === selectedKey) ??
+    steps.find((step) => step.key === currentStepKey) ??
+    steps[steps.length - 1];
+  const selectedIndex = selectedStep
+    ? steps.indexOf(selectedStep)
+    : -1;
   const payment = useQuery({
     queryKey: ['adminPaymentInvestigation', item.paymentId],
     queryFn: ({ signal }) =>
@@ -190,6 +291,7 @@ export function CaseReviewControls({
   const mutation = useMutation({
     mutationFn: async (
       action:
+        | 'claim'
         | 'start'
         | 'progress'
         | 'refund'
@@ -197,22 +299,29 @@ export function CaseReviewControls({
         | 'reopen'
         | 'waiting',
     ) => {
+      if (action === 'claim')
+        return {
+          action,
+          result: await claimCriticalityCase(item.id),
+        };
       if (action === 'start')
         return {
           action,
           result: await startCasePlaybook(item.id),
         };
       if (action === 'progress') {
+        // The request always targets the selected step, never a default.
         const request = progressAttempt ?? {
           id: createRequestId(),
           revision: playbook.data!.revision!,
-          stepKey,
-          outcome,
+          stepKey: selectedStep!.key,
+          outcome: skipping ? 'skipped' : effectiveOutcome,
           note: note.trim(),
           evidenceId: evidenceId || undefined,
           followUpAt: followUpAt
             ? new Date(followUpAt).toISOString()
             : undefined,
+          replace: replacing || undefined,
         };
         setProgressAttempt(request);
         return {
@@ -285,17 +394,28 @@ export function CaseReviewControls({
           tone: 'info',
           title:
             action === 'progress'
-              ? 'Review evidence recorded'
-              : 'Case updated',
+              ? skipping
+                ? 'Step skipped'
+                : 'Step recorded'
+              : action === 'claim'
+                ? 'Case claimed'
+                : 'Case updated',
           description:
             action === 'progress'
               ? 'This is a manual record. Notification delivery and money movements are verified separately.'
               : 'The case history has been updated.',
         });
-        if (action !== 'start') {
+        if (action !== 'start' && action !== 'claim') {
           setNote('');
           setFollowUpAt('');
+          setEvidenceId('');
           setProgressAttempt(undefined);
+        }
+        if (action === 'progress') {
+          // Move on to the next step that needs attention.
+          setSelectedKey(undefined);
+          setReplacing(false);
+          setSkipping(false);
         }
       }
       await refresh();
@@ -377,14 +497,63 @@ export function CaseReviewControls({
     refundNote.trim().length >= 3 &&
     refundNote.trim().length <= 2000 &&
     notificationAvailable;
+  const missingSteps = steps.filter(
+    (step) => step.kind === 'manual' && !isDone(step),
+  );
+  const selectStep = (key: string) => {
+    if (progressAttempt) return;
+    setSelectedKey(key);
+    setReplacing(false);
+    setSkipping(false);
+    const target = steps.find((step) => step.key === key);
+    const first = target?.allowedOutcomes?.find(
+      (value) => value !== 'skipped',
+    );
+    if (first) setOutcome(first);
+  };
+  const confirmReplace = async () => {
+    if (!selectedStep) return;
+    if (
+      (await dialog.confirm(
+        `Replace the recorded “${selectedStep.label}”? The current record stays in the audit timeline.`,
+      )) === true
+    ) {
+      setReplacing(true);
+      setSkipping(false);
+      const first = selectedStep.allowedOutcomes?.find(
+        (value) => value !== 'skipped',
+      );
+      if (first) setOutcome(first);
+    }
+  };
+  const manualFormOpen =
+    !!selectedStep &&
+    selectedStep.kind === 'manual' &&
+    (!isDone(selectedStep) || replacing);
+  const contactOutcomes = (
+    selectedStep?.allowedOutcomes ?? []
+  ).filter((value) => value !== 'skipped');
+  // The recorded outcome always belongs to the selected step.
+  const effectiveOutcome = contactOutcomes.includes(outcome)
+    ? outcome
+    : (contactOutcomes[0] ?? outcome);
+
   return (
     <section
-      className="space-y-4 border-t border-border pt-4"
-      aria-label="Case review and playbook"
+      className="space-y-4"
+      aria-label="Guided case review"
     >
-      <h3 className="font-semibold">
-        Case review and playbook
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">
+          Guided review
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          {playbook.data?.templateVersion}
+          {active
+            ? ` · Revision ${playbook.data?.revision}`
+            : ' · Not started'}
+        </p>
+      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <DetailItem
           label="Next follow-up"
@@ -411,6 +580,22 @@ export function CaseReviewControls({
           </>
         )}
       </div>
+      {!owner && !closed && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-muted-foreground">
+            Only the case owner can record steps. Claim this
+            case to work on it.
+          </span>
+          <button
+            type="button"
+            className="btn-secondary text-xs"
+            disabled={mutation.isPending}
+            onClick={() => run('claim')}
+          >
+            Claim case
+          </button>
+        </div>
+      )}
       {playbook.isPending ? (
         <p
           role="status"
@@ -431,18 +616,13 @@ export function CaseReviewControls({
             Retry playbook
           </button>
         </p>
-      ) : (
-        <>
-          <p className="text-xs text-muted-foreground">
-            {playbook.data?.templateVersion} ·{' '}
-            {active
-              ? `Revision ${playbook.data?.revision}`
-              : 'Not started'}
-            . Automatic evidence is read from current
-            records; manual notes do not confirm payment or
-            delivery.
-          </p>
-          {!active && !closed && (
+      ) : !active ? (
+        !closed && (
+          <div className="space-y-2">
+            <p className="text-xs text-muted-foreground">
+              Start the guided review to work through each step
+              in order.
+            </p>
             <button
               className="btn-secondary"
               disabled={!owner || mutation.isPending}
@@ -450,268 +630,279 @@ export function CaseReviewControls({
             >
               Start guided review
             </button>
-          )}
-          {active && (
-            <p className="text-xs text-muted-foreground">
-              Next step:{' '}
-              {playbook.data?.steps.find(
-                (step) => !step.verified,
-              )?.label ??
-                'Review the recorded outcome before closing.'}
-            </p>
-          )}
-          {active && (
-            <ol className="space-y-3">
-              {playbook.data?.steps.map((step) => (
-                <li
-                  key={step.key}
-                  className="rounded border border-border p-3 text-xs"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <span className="font-semibold">
-                      {step.label}
-                    </span>
-                    <span
-                      className={
-                        step.verified
-                          ? 'badge badge-green'
-                          : 'badge badge-gray'
-                      }
-                    >
-                      {step.verified
-                        ? step.kind === 'manual'
-                          ? 'Recorded'
-                          : 'Verified'
-                        : 'Review required'}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-muted-foreground">
-                    {step.kind.replace(/_/g, ' ')}
-                    {step.outcome
-                      ? ` · ${step.outcome.replace(/_/g, ' ')}`
+          </div>
+        )
+      ) : (
+        <>
+          <StepSelector
+            ariaLabel="Review steps"
+            dataTour="case-review-steps"
+            selectedKey={selectedStep?.key}
+            onSelect={selectStep}
+            disabled={!!progressAttempt}
+            items={steps.map((step) => ({
+              key: step.key,
+              title: `Step ${step.order}`,
+              description: step.label,
+              badge: {
+                label: STATUS_LABELS[step.status],
+                className: STATUS_BADGES[step.status],
+              },
+              meta:
+                step.recordedAt && step.kind === 'manual'
+                  ? `${step.actorName ?? 'Admin'} · ${formatDate(step.recordedAt)}`
+                  : undefined,
+            }))}
+          />
+
+          {selectedStep && (
+            <div
+              data-tour="case-review-workspace"
+              className="space-y-3"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    Step {selectedStep.order} of {steps.length}
+                  </p>
+                  <h4 className="text-sm font-semibold">
+                    {selectedStep.label}
+                  </h4>
+                </div>
+                <FieldHelpButton
+                  title={selectedStep.label}
+                  description={
+                    STEP_HELP[selectedStep.key] ??
+                    'Review this step before moving on.'
+                  }
+                />
+              </div>
+
+              {selectedStep.kind === 'automatic' && (
+                <div className="space-y-1 text-xs">
+                  <p
+                    className={
+                      selectedStep.status === 'blocked'
+                        ? 'text-red-700'
+                        : 'text-muted-foreground'
+                    }
+                  >
+                    {selectedStep.status === 'blocked'
+                      ? 'This automatic check did not pass. Review the linked records below before continuing.'
+                      : 'Verified automatically from current records. Nothing to record.'}
+                    {selectedStep.outcome
+                      ? ` (${selectedStep.outcome.replace(/_/g, ' ')})`
                       : ''}
                   </p>
-                  {step.note && (
-                    <p className="mt-1 whitespace-pre-wrap break-words">
-                      {step.note}
+                  {selectedStep.evidence && (
+                    <p className="break-all font-mono text-muted-foreground">
+                      Evidence: {selectedStep.evidence}
                     </p>
                   )}
-                  {step.recordedAt && (
-                    <p className="mt-1 text-muted-foreground">
-                      {formatDate(step.recordedAt)}
-                      {step.actorId
-                        ? ` · ${step.actorId}`
-                        : ''}
-                    </p>
-                  )}
-                  {step.evidence && (
-                    <p className="mt-1 break-all font-mono text-muted-foreground">
-                      Evidence: {step.evidence}
-                    </p>
-                  )}
-                </li>
-              ))}
-            </ol>
-          )}
-        </>
-      )}
-      {!owner && (
-        <p className="text-xs text-muted-foreground">
-          Claim this case to record a review or resolution.
-        </p>
-      )}
-      {active && !closed && (
-        <>
-          <SelectorMenu
-            {...stepMenu}
-            disabled={
-              mutation.isPending || !!progressAttempt
-            }
-            onToggle={stepMenu.toggleMenu}
-            ariaLabel="Review step"
-            selectedLabel={
-              stepKey === 'evidence_review'
-                ? 'Evidence review'
-                : 'Customer explanation'
-            }
-            options={[
-              {
-                value: 'evidence_review',
-                label: 'Evidence review',
-              },
-              {
-                value: 'customer_explanation',
-                label: 'Customer explanation',
-              },
-            ]}
-            onSelect={(value) => {
-              setStepKey(value);
-              stepMenu.closeMenu();
-            }}
-          />
-          <SelectorMenu
-            {...outcomeMenu}
-            disabled={
-              mutation.isPending || !!progressAttempt
-            }
-            onToggle={outcomeMenu.toggleMenu}
-            ariaLabel="Recorded contact outcome"
-            selectedLabel={
-              outcome === 'reviewed'
-                ? 'Reviewed'
-                : outcome === 'contacted'
-                  ? 'Contact recorded'
-                  : 'Not contacted'
-            }
-            options={[
-              { value: 'reviewed', label: 'Reviewed' },
-              {
-                value: 'contacted',
-                label: 'Contact recorded',
-              },
-              {
-                value: 'not_contacted',
-                label: 'Not contacted',
-              },
-            ]}
-            onSelect={(value) => {
-              setOutcome(value);
-              outcomeMenu.closeMenu();
-            }}
-          />
-        </>
-      )}
-      {(active || item.category === 'fare_dispute') && (
-        <>
-          <TextAreaField
-            label="Review or resolution explanation (required)"
-            rows={3}
-            value={note}
-            onChange={setNote}
-            disabled={
-              mutation.isPending || !!progressAttempt
-            }
-            maxLength={2000}
-          />
-          {!closed && active && (
-            <>
-              <SelectorMenu
-                {...evidenceMenu}
-                disabled={
-                  mutation.isPending || !!progressAttempt
-                }
-                onToggle={evidenceMenu.toggleMenu}
-                ariaLabel="Review evidence reference"
-                selectedLabel={
-                  evidenceOptions.find(
-                    (x) => x.value === evidenceId,
-                  )?.label ?? 'Choose linked evidence'
-                }
-                options={evidenceOptions}
-                onSelect={(value) => {
-                  setEvidenceId(value);
-                  evidenceMenu.closeMenu();
-                }}
-              />
-              <DateInputField
-                type="datetime-local"
-                label="Next follow-up (optional, local time)"
-                value={followUpAt}
-                onChange={setFollowUpAt}
-                disabled={
-                  mutation.isPending || !!progressAttempt
-                }
-              />
-              <button
-                className="btn-secondary"
-                disabled={
-                  !owner || !validNote || mutation.isPending
-                }
-                onClick={() => run('progress')}
-              >
-                {progressAttempt
-                  ? 'Retry recording the same review'
-                  : 'Record review step'}
-              </button>
-              {progressAttempt && conflict && (
-                <button
-                  className="btn-secondary"
-                  disabled={mutation.isPending}
-                  onClick={async () => {
-                    await playbook.refetch();
-                    setProgressAttempt(undefined);
-                  }}
-                >
-                  Refresh progress and keep my note
-                </button>
+                </div>
               )}
-            </>
-          )}
-          {!closed ? (
-            <>
-              <SelectorMenu
-                {...resolutionMenu}
-                disabled={mutation.isPending}
-                onToggle={resolutionMenu.toggleMenu}
-                ariaLabel="Case resolution"
-                selectedLabel={
-                  resolutions.find(
-                    (x) => x.value === resolution,
-                  )!.label
-                }
-                options={resolutions}
-                onSelect={(value) => {
-                  setResolution(value);
-                  resolutionMenu.closeMenu();
-                }}
-              />
-              <div className="flex flex-wrap gap-2">
-                <button
-                  className="btn-primary"
-                  disabled={
-                    !owner ||
-                    !validNote ||
-                    mutation.isPending ||
-                    playbook.isError ||
-                    playbook.isPending ||
-                    !!progressAttempt ||
-                    !!refundAttempt ||
-                    !active
-                  }
-                  onClick={() => run('resolve')}
-                >
-                  Record resolution and close
-                </button>
-                <button
-                  className="btn-secondary"
-                  disabled={
-                    !owner ||
-                    !validNote ||
-                    mutation.isPending
-                  }
-                  onClick={() => run('waiting')}
-                >
-                  Record awaiting provider
-                </button>
-              </div>
-            </>
-          ) : (
-            <button
-              className="btn-secondary"
-              disabled={
-                !owner ||
-                !validNote ||
-                mutation.isPending ||
-                playbook.isError ||
-                playbook.isPending
-              }
-              onClick={() => run('reopen')}
-            >
-              Reopen for further review
-            </button>
-          )}
-        </>
-      )}
+
+              {selectedStep.kind === 'manual' &&
+                isDone(selectedStep) &&
+                !replacing && (
+                  <div className="space-y-2 text-xs">
+                    <p>
+                      <span className="font-semibold">
+                        {OUTCOME_LABELS[
+                          selectedStep.outcome ?? ''
+                        ] ?? selectedStep.outcome}
+                      </span>{' '}
+                      <span className="text-muted-foreground">
+                        by {selectedStep.actorName ?? 'Admin'}
+                        {selectedStep.recordedAt
+                          ? `, ${formatDate(selectedStep.recordedAt)}`
+                          : ''}
+                      </span>
+                    </p>
+                    {selectedStep.note && (
+                      <p className="whitespace-pre-wrap break-words">
+                        {selectedStep.note}
+                      </p>
+                    )}
+                    {selectedStep.evidence && (
+                      <p className="break-all font-mono text-muted-foreground">
+                        Evidence: {selectedStep.evidence}
+                      </p>
+                    )}
+                    {!closed && (
+                      <button
+                        type="button"
+                        className="btn-secondary text-xs"
+                        disabled={!owner || mutation.isPending}
+                        onClick={() => void confirmReplace()}
+                      >
+                        Replace this record
+                      </button>
+                    )}
+                  </div>
+                )}
+
+              {manualFormOpen && !closed && (
+                <div className="space-y-3">
+                  {replacing && (
+                    <p
+                      role="status"
+                      className="text-xs text-amber-600"
+                    >
+                      You are replacing the recorded step. The
+                      current record stays in the audit
+                      timeline.
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+                  {!skipping && contactOutcomes.length > 1 && (
+                    <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                      <legend className="sr-only">Outcome</legend>
+                      <span
+                        aria-hidden="true"
+                        className="text-xs font-semibold text-foreground"
+                      >
+                        Outcome
+                      </span>
+                      {contactOutcomes.map((value) => (
+                        <label
+                          key={value}
+                          className="flex cursor-pointer items-center gap-2 text-xs text-foreground"
+                        >
+                          <InputControl
+                            type="radio"
+                            name={`outcome-${item.id}`}
+                            checked={effectiveOutcome === value}
+                            disabled={
+                              mutation.isPending ||
+                              !!progressAttempt
+                            }
+                            onChange={() => setOutcome(value)}
+                            className="h-4 w-4 border-border text-primary focus:ring-primary/30"
+                          />
+                          <span>
+                            {OUTCOME_LABELS[value] ?? value}
+                          </span>
+                        </label>
+                      ))}
+                    </fieldset>
+                  )}
+                  {selectedStep.skippable && (
+                    <CheckboxField
+                      label="Skip this step"
+                      checked={skipping}
+                      onChange={setSkipping}
+                      disabled={
+                        mutation.isPending || !!progressAttempt
+                      }
+                    />
+                  )}
+                  </div>
+                  <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                    <TextAreaField
+                      label={
+                        skipping
+                          ? 'Reason for skipping (required)'
+                          : selectedStep.key === 'evidence_review'
+                            ? 'What you checked (required)'
+                            : 'What you told the rider (required)'
+                      }
+                      rows={5}
+                      inputClassName="min-h-28 py-2"
+                      value={note}
+                      onChange={setNote}
+                      disabled={
+                        mutation.isPending || !!progressAttempt
+                      }
+                      maxLength={2000}
+                    />
+                    <div className="space-y-3">
+                      {!skipping && (
+                        <div>
+                          <p className="mb-1 block text-xs font-medium text-muted-foreground">
+                            Evidence reference (optional)
+                          </p>
+                          <SelectorMenu
+                            {...evidenceMenu}
+                            disabled={
+                              mutation.isPending ||
+                              !!progressAttempt
+                            }
+                            onToggle={evidenceMenu.toggleMenu}
+                            ariaLabel="Review evidence reference"
+                            selectedLabel={
+                              evidenceOptions.find(
+                                (x) => x.value === evidenceId,
+                              )?.label ?? 'Choose linked evidence'
+                            }
+                            options={evidenceOptions}
+                            onSelect={(value) => {
+                              setEvidenceId(value);
+                              evidenceMenu.closeMenu();
+                            }}
+                          />
+                        </div>
+                      )}
+                      <DateInputField
+                        type="datetime-local"
+                        label="Next follow-up (optional, local time)"
+                        value={followUpAt}
+                        onChange={setFollowUpAt}
+                        disabled={
+                          mutation.isPending || !!progressAttempt
+                        }
+                      />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      className="btn-primary"
+                      disabled={
+                        !owner || !validNote || mutation.isPending
+                      }
+                      onClick={() => run('progress')}
+                    >
+                      {progressAttempt
+                        ? 'Retry the same submission'
+                        : skipping
+                          ? 'Skip step'
+                          : replacing
+                            ? 'Save replacement'
+                            : selectedStep.key === 'evidence_review'
+                              ? 'Record evidence review'
+                              : 'Record contact outcome'}
+                    </button>
+                    {replacing && !progressAttempt && (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={mutation.isPending}
+                        onClick={() => {
+                          setReplacing(false);
+                          setSkipping(false);
+                        }}
+                      >
+                        Cancel replacement
+                      </button>
+                    )}
+                    {progressAttempt && conflict && (
+                      <button
+                        className="btn-secondary"
+                        disabled={mutation.isPending}
+                        onClick={async () => {
+                          await playbook.refetch();
+                          setProgressAttempt(undefined);
+                        }}
+                      >
+                        Refresh progress and keep my note
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {selectedStep.kind === 'authorized_action' && (
+                <div className="space-y-3">
       {item.category === 'fare_dispute' &&
         item.paymentId &&
         !closed && (
@@ -859,6 +1050,143 @@ export function CaseReviewControls({
             )}
           </div>
         )}
+                  {!closed && missingSteps.length > 0 && (
+                    <div
+                      role="status"
+                      className="text-xs text-amber-600"
+                    >
+                      <p>Complete these steps before resolving:</p>
+                      <ul className="mt-1 flex flex-wrap gap-2">
+                        {missingSteps.map((step) => (
+                          <li key={step.key}>
+                            <button
+                              type="button"
+                              className="font-semibold underline"
+                              onClick={() => selectStep(step.key)}
+                            >
+                              Step {step.order}: {step.label}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                      <TextAreaField
+                        label={
+                          closed
+                            ? 'Reason for reopening (required)'
+                            : 'Resolution explanation (required)'
+                        }
+                        rows={5}
+                      inputClassName="min-h-28 py-2"
+                        value={note}
+                        onChange={setNote}
+                        disabled={
+                          mutation.isPending || !!progressAttempt
+                        }
+                        maxLength={2000}
+                      />
+                    <div className="space-y-3">
+                      {!closed ? (
+                        <>
+                          <p className="mb-1 block text-xs font-medium text-muted-foreground">
+                            Resolution
+                          </p>
+                          <SelectorMenu
+                            {...resolutionMenu}
+                            disabled={mutation.isPending}
+                            onToggle={resolutionMenu.toggleMenu}
+                            ariaLabel="Case resolution"
+                            selectedLabel={
+                              resolutions.find(
+                                (x) => x.value === resolution,
+                              )!.label
+                            }
+                            options={resolutions}
+                            onSelect={(value) => {
+                              setResolution(value);
+                              resolutionMenu.closeMenu();
+                            }}
+                          />
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              className="btn-primary"
+                              disabled={
+                                !owner ||
+                                !validNote ||
+                                mutation.isPending ||
+                                missingSteps.length > 0 ||
+                                !!progressAttempt ||
+                                !!refundAttempt
+                              }
+                              onClick={() => run('resolve')}
+                            >
+                              Record resolution and close
+                            </button>
+                            <button
+                              className="btn-secondary"
+                              disabled={
+                                !owner ||
+                                !validNote ||
+                                mutation.isPending
+                              }
+                              onClick={() => run('waiting')}
+                            >
+                              Record awaiting provider
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <button
+                          className="btn-secondary"
+                          disabled={
+                            !owner ||
+                            !validNote ||
+                            mutation.isPending
+                          }
+                          onClick={() => run('reopen')}
+                        >
+                          Reopen for further review
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex justify-between gap-2 border-t border-border pt-3">
+                <button
+                  type="button"
+                  className="btn-secondary text-xs"
+                  disabled={
+                    selectedIndex <= 0 || !!progressAttempt
+                  }
+                  onClick={() =>
+                    selectStep(steps[selectedIndex - 1].key)
+                  }
+                >
+                  ← Previous step
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary text-xs"
+                  disabled={
+                    selectedIndex < 0 ||
+                    selectedIndex >= steps.length - 1 ||
+                    !!progressAttempt
+                  }
+                  onClick={() =>
+                    selectStep(steps[selectedIndex + 1].key)
+                  }
+                >
+                  Next step →
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
       {mutation.isError && (
         <div
           role="alert"

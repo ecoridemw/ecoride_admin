@@ -74,7 +74,7 @@ export function FareDisputeDriverPayouts({
     <section
       aria-labelledby="fare-dispute-payouts-title"
       data-tour="fare-dispute-payouts"
-      className="rounded-lg border border-border p-4"
+      className="space-y-2"
     >
       <div className="flex items-center justify-between gap-2">
         <h2
@@ -91,7 +91,7 @@ export function FareDisputeDriverPayouts({
       {notice ? (
         <p
           role="status"
-          className="mt-2 rounded-md border border-blue-200 bg-blue-50 p-2 text-xs text-blue-900"
+          className="text-xs text-blue-700"
         >
           {notice}
         </p>

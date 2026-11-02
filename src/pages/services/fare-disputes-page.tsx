@@ -1,8 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
-import { getCriticalityCases } from '../../api';
+import { Link, useNavigate } from 'react-router-dom';
 import {
+  getCriticalityCases,
+  getFareDisputeSummary,
+} from '../../api';
+import {
+  MetricCard,
+  MetricsGrid,
   PageHeader,
   ScrollableTabNav,
   type ScrollableTabNavItem,
@@ -11,7 +16,7 @@ import {
   StandardTableHead,
   TableSurface,
 } from '../../components';
-import { FareDisputeGuide } from '../../components/fare-dispute-guide';
+import type { CriticalityCase } from '../../types';
 import { useAuth } from '../../context/auth-context';
 import { hasAnyAdminTier } from '../../utils/admin-access';
 import { adminPollingTiers } from '../../utils/admin-query';
@@ -22,6 +27,16 @@ import {
 } from '../../utils/formatters';
 
 const CLOSED = ['resolved', 'dismissed'];
+
+function actorNames(
+  item: CriticalityCase,
+  role: NonNullable<CriticalityCase['actors']>[number]['role'],
+) {
+  const names = (item.actors ?? [])
+    .filter((actor) => actor.role === role)
+    .map((actor) => actor.name);
+  return names.length > 0 ? names.join(', ') : '—';
+}
 
 export default function FareDisputesPage() {
   const { user } = useAuth();
@@ -35,6 +50,12 @@ export default function FareDisputesPage() {
         { category: 'fare_dispute', page: 1, pageSize: 100 },
         signal,
       ),
+    enabled: allowed,
+    refetchInterval: adminPollingTiers.frequent,
+  });
+  const summary = useQuery({
+    queryKey: ['criticality', 'fareDisputeSummary'],
+    queryFn: ({ signal }) => getFareDisputeSummary(signal),
     enabled: allowed,
     refetchInterval: adminPollingTiers.frequent,
   });
@@ -75,6 +96,16 @@ export default function FareDisputesPage() {
         ? !CLOSED.includes(item.status)
         : CLOSED.includes(item.status),
   );
+  const metrics = summary.data;
+  const currency = metrics?.currency ?? 'MWK';
+  const metric = (value: number | null | undefined) =>
+    summary.isLoading ? '…' : (value ?? '—');
+  const money = (value: number | undefined) =>
+    summary.isLoading
+      ? '…'
+      : value === undefined
+        ? '—'
+        : formatMoney(value, currency);
 
   if (!allowed) {
     return (
@@ -86,10 +117,7 @@ export default function FareDisputesPage() {
 
   return (
     <div className="space-y-4">
-      <div
-        data-tour="page-tabs"
-        className="mb-0 border-b border-border -mx-5 pb-5"
-      >
+      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
         <ScrollableTabNav
           className="px-5"
           items={tabs}
@@ -100,30 +128,87 @@ export default function FareDisputesPage() {
       <PageHeader
         title="Fare Disputes"
         subtitle="Review a rider's fare complaint, refund any overcharge, recover it from the driver, and close the case."
+        right={
+          <Link
+            to="/fare-disputes/guide"
+            data-tour="page-primary-action"
+            className="btn-secondary"
+          >
+            Learn more
+          </Link>
+        }
       />
-      <FareDisputeGuide />
+      {summary.isError ? (
+        <p role="alert" className="text-xs text-red-700">
+          Dispute metrics could not be loaded.
+        </p>
+      ) : null}
+      <MetricsGrid gridSize={3}>
+        <MetricCard
+          label="Open disputes"
+          value={metric(metrics?.open)}
+          note={`${metric(metrics?.awaitingProvider)} awaiting a provider`}
+        />
+        <MetricCard
+          label="Opened (30 days)"
+          value={metric(metrics?.openedLast30Days)}
+          note={`${metric(metrics?.resolvedLast30Days)} resolved in 30 days`}
+        />
+        <MetricCard
+          label="Average time to resolve"
+          value={
+            summary.isLoading
+              ? '…'
+              : metrics?.averageHoursToResolve == null
+                ? '—'
+                : `${metrics.averageHoursToResolve} h`
+          }
+          note="Disputes resolved in the last 30 days"
+        />
+        <MetricCard
+          label="Reported on open disputes"
+          value={money(metrics?.openReportedAmount)}
+          note="Amounts riders say they were overcharged"
+        />
+        <MetricCard
+          label="Refunded to riders"
+          value={money(metrics?.refundedToRidersAmount)}
+          note="Completed refunds linked to disputes"
+        />
+        <MetricCard
+          label="Recovered from drivers"
+          value={money(metrics?.clawedBackFromDriversAmount)}
+          note="Payouts reversed so the driver owes them"
+        />
+      </MetricsGrid>
       <p className="text-xs text-muted-foreground">
         Open a dispute from Rides Activity: choose a ride, then
         “Open fare dispute”.
       </p>
+
       <TableSurface id="table-fare-disputes">
-        <StandardTable className="w-full min-w-[960px] text-xs">
+        <StandardTable className="w-full min-w-[1280px] table-fixed text-xs">
           <StandardTableHead>
             <tr>
-              <StandardHeadCell>Opened</StandardHeadCell>
-              <StandardHeadCell>Case</StandardHeadCell>
-              <StandardHeadCell>Complaint</StandardHeadCell>
+              <StandardHeadCell className="w-24">Case</StandardHeadCell>
+              <StandardHeadCell className="w-32">Complaint</StandardHeadCell>
+              <StandardHeadCell className="w-28">Reported</StandardHeadCell>
               <StandardHeadCell>Rider</StandardHeadCell>
-              <StandardHeadCell>Reported amount</StandardHeadCell>
-              <StandardHeadCell>Status</StandardHeadCell>
+              <StandardHeadCell>Driver</StandardHeadCell>
+              <StandardHeadCell>Opened by</StandardHeadCell>
+              <StandardHeadCell>Owner</StandardHeadCell>
+              <StandardHeadCell className="w-36">Contributors</StandardHeadCell>
+              <StandardHeadCell className="w-40">Status</StandardHeadCell>
+              <StandardHeadCell className="w-40">Opened</StandardHeadCell>
+              <StandardHeadCell className="w-40">Updated</StandardHeadCell>
             </tr>
           </StandardTableHead>
           <tbody>
             {cases.isLoading ? (
               <tr>
                 <td
-                  colSpan={6}
-                  className="p-8 text-center text-xs text-muted-foreground"
+                  colSpan={11}
+                  className="p-8 text-center text-muted-foreground"
                 >
                   Loading fare disputes…
                 </td>
@@ -131,9 +216,9 @@ export default function FareDisputesPage() {
             ) : cases.isError ? (
               <tr>
                 <td
-                  colSpan={6}
+                  colSpan={11}
                   role="alert"
-                  className="p-8 text-center text-xs text-red-700"
+                  className="p-8 text-center text-red-700"
                 >
                   Fare disputes could not be loaded.{' '}
                   <button
@@ -148,8 +233,8 @@ export default function FareDisputesPage() {
             ) : displayed.length === 0 ? (
               <tr>
                 <td
-                  colSpan={6}
-                  className="p-8 text-center text-xs text-muted-foreground"
+                  colSpan={11}
+                  className="p-8 text-center text-muted-foreground"
                 >
                   No fare disputes in this stage.
                 </td>
@@ -168,25 +253,21 @@ export default function FareDisputesPage() {
                   }}
                   className="cursor-pointer border-t border-border hover:bg-muted/40 focus:bg-muted/40 focus:outline-none"
                 >
-                  <td
-                    data-sort-type="date"
-                    data-sort-value={item.createdAt}
-                    className="px-4 py-2 font-mono"
-                  >
-                    {formatDate(item.createdAt)}
-                  </td>
                   <td className="px-4 py-2 font-semibold">
                     CR-{item.caseNumber}
                   </td>
                   <td className="px-4 py-2">
                     {formatStatus(
                       item.fareDispute?.complaintType ?? '',
-                    )}
+                    ) || '—'}
                   </td>
-                  <td className="px-4 py-2">
-                    {item.userName || item.userEmail || '—'}
-                  </td>
-                  <td className="px-4 py-2 font-semibold">
+                  <td
+                    data-sort-type="number"
+                    data-sort-value={
+                      item.fareDispute?.reportedAmount ?? 0
+                    }
+                    className="px-4 py-2 font-semibold"
+                  >
                     {item.fareDispute?.reportedAmount == null
                       ? '—'
                       : formatMoney(
@@ -194,16 +275,45 @@ export default function FareDisputesPage() {
                           item.currency,
                         )}
                   </td>
+                  <td className="truncate px-4 py-2">
+                    {actorNames(item, 'rider')}
+                  </td>
+                  <td className="truncate px-4 py-2">
+                    {actorNames(item, 'driver')}
+                  </td>
+                  <td className="truncate px-4 py-2">
+                    {actorNames(item, 'opened_by')}
+                  </td>
+                  <td className="truncate px-4 py-2">
+                    {actorNames(item, 'owner')}
+                  </td>
+                  <td className="truncate px-4 py-2">
+                    {actorNames(item, 'contributor')}
+                  </td>
                   <td className="px-4 py-2">
                     <span
-                      className={
+                      className={`whitespace-nowrap ${
                         CLOSED.includes(item.status)
                           ? 'badge badge-green'
                           : 'badge badge-yellow'
-                      }
+                      }`}
                     >
                       {formatStatus(item.status)}
                     </span>
+                  </td>
+                  <td
+                    data-sort-type="date"
+                    data-sort-value={item.createdAt}
+                    className="px-4 py-2 font-mono"
+                  >
+                    {formatDate(item.createdAt)}
+                  </td>
+                  <td
+                    data-sort-type="date"
+                    data-sort-value={item.updatedAt}
+                    className="px-4 py-2 font-mono"
+                  >
+                    {formatDate(item.updatedAt)}
                   </td>
                 </tr>
               ))

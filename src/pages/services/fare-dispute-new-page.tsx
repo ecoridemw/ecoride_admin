@@ -101,12 +101,6 @@ export default function FareDisputeNewPage() {
 
   return (
     <div className="space-y-4">
-      <Link
-        to="/fare-disputes"
-        className="text-xs font-semibold text-primary hover:underline"
-      >
-        ← Fare disputes
-      </Link>
       <PageHeader
         title="Open fare dispute"
         subtitle={
@@ -123,7 +117,7 @@ export default function FareDisputeNewPage() {
       ) : (
         <form
           data-tour="page-content"
-          className="max-w-2xl space-y-4 rounded-lg border border-border p-5"
+          className="-mx-5 max-w-2xl space-y-4 border-t border-border px-5 pt-4"
           onSubmit={(event) => {
             event.preventDefault();
             if (

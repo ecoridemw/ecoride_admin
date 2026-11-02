@@ -500,10 +500,10 @@ export default function HotspotHeatmap({
                 <button
                   key={option.value}
                   type="button"
-                  className={`rounded-full border px-2 py-0.5 text-xs font-medium transition-colors ${
+                  className={`px-2 py-0.5 rounded-full text-xs font-medium transition-colors ${
                     isSelected
-                      ? 'border-primary-600 bg-primary-50 text-primary-700 dark:bg-primary-950/40 dark:text-primary-200'
-                      : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                      ? 'bg-primary-600 text-white shadow-sm'
+                      : 'border border-border bg-muted text-muted-foreground hover:text-foreground'
                   }`}
                   aria-pressed={isSelected}
                   onClick={() =>
