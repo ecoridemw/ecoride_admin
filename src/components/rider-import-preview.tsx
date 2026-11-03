@@ -290,7 +290,7 @@ export function RiderImportPreview({
             }))}
             onChange={chooseSheet}
           />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             {(
               Object.keys(mapping) as Array<
                 keyof RiderColumnMapping
@@ -420,7 +420,7 @@ export function RiderImportPreview({
             {review.rows.map((row) => (
               <label
                 key={row.id}
-                className="flex items-start gap-3 p-3 text-xs"
+                className="flex items-start gap-2 p-3 text-xs"
               >
                 <InputControl
                   type="checkbox"

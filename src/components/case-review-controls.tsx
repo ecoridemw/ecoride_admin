@@ -554,7 +554,7 @@ export function CaseReviewControls({
             : ' · Not started'}
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-2 sm:grid-cols-2">
         <DetailItem
           label="Next follow-up"
           value={

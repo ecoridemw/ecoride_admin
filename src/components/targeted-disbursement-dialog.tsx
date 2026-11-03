@@ -286,7 +286,7 @@ export function TargetedDisbursementDialog({
           </div>
 
           <div className="space-y-4 p-5">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2">
               <div className="admin-panel-muted p-3">
                 <div className="text-xs uppercase tracking-wider text-muted-foreground">
                   Selected drivers

@@ -574,7 +574,7 @@ export function SchedulingPanel({
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="flex flex-1 flex-col gap-3 px-4 py-2"
+          className="flex flex-1 flex-col gap-2 px-4 py-2"
         >
           {errorMsg && (
             <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300">
@@ -599,7 +599,7 @@ export function SchedulingPanel({
             </div>
           ) : driverOptions ? (
             <div>
-              <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="mb-4 flex items-center justify-between gap-2">
                 {/* Drivers header */}
                 <div>
                   <p className="text-base mb-1 font-semibold text-gray-700 dark:text-gray-300">
@@ -916,7 +916,7 @@ export function SchedulingPanel({
                 </GoogleMap>
               )}
             </div>
-            <div className="mt-1 flex items-center justify-between gap-3">
+            <div className="mt-1 flex items-center justify-between gap-2">
               {pinSet ? (
                 <p className="text-xs text-muted-foreground">
                   Pin: {lat.toFixed(5)}, {lng.toFixed(5)}
@@ -965,7 +965,7 @@ export function SchedulingPanel({
           </p>
 
           {/* Actions */}
-          <div className="mt-auto flex gap-3 pt-2">
+          <div className="mt-auto flex gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}

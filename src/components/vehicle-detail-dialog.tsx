@@ -470,7 +470,7 @@ export function VehicleDetailDialog({
                     note="Gross fares, before fees or adjustments"
                   />
                 </div>
-                <dl className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4 text-xs sm:grid-cols-2">
+                <dl className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-card p-4 text-xs sm:grid-cols-2">
                   {[
                     [
                       'Status',
@@ -1190,7 +1190,7 @@ function VehicleDocumentForm({
                   : ''}{' '}
                 on {formatDate(submittedAt)}.
               </p>
-              <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                 {[
                   ['Document number', pendingNumber || '—'],
                   [

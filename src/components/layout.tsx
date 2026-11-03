@@ -1174,7 +1174,7 @@ export default function Layout() {
               setMobileMenuOpen(false);
               navigate('/account');
             }}
-            className={`w-full flex items-center gap-3 rounded-md border border-transparent transition-colors ${
+            className={`w-full flex items-center gap-2 rounded-md border border-transparent transition-colors ${
               accountNavActive
                 ? 'bg-teal-300 text-slate-900 border-teal-300'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -1222,7 +1222,7 @@ export default function Layout() {
           className="sticky top-0 z-20 flex py-5 shrink-0 items-center justify-between border-b border-border bg-card px-5 backdrop-blur-md"
         >
           {/* Left: Navigation Toggle & Search Bar Trigger */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             {/* Menu */}
             {/* <button
               onClick={() => setMobileMenuOpen(true)}
@@ -1485,7 +1485,7 @@ function NotificationCenterPanel({
                 onClick={() => onSelect(notification)}
                 className={`flex w-full flex-col gap-2 px-4 py-4 text-left transition hover:bg-muted ${notification.isRead ? 'bg-card' : 'bg-muted/40'}`}
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="text-xs font-medium text-slate-900">
                       {notification.title}
@@ -1575,7 +1575,7 @@ function SidebarNavLink({
         computedIsActive ? 'true' : undefined
       }
       className={`
-        relative mx-4 flex items-center gap-3 rounded-md border px-2 py-2 text-xs transition-all
+        relative mx-4 flex items-center gap-2 rounded-md border px-2 py-2 text-xs transition-all
         ${collapsed ? 'justify-center px-2' : ''}
         ${
           computedIsActive

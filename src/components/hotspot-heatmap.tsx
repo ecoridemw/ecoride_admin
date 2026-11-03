@@ -504,7 +504,7 @@ export default function HotspotHeatmap({
       </div>
 
       <div className="-mx-5 bg-card px-5 pb-3 text-card-foreground">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-0 block text-xs font-medium text-foreground">
               Driver Status:
@@ -532,7 +532,7 @@ export default function HotspotHeatmap({
               );
             })}
           </div>
-          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span>
               {driverLocationsQuery.data?.drivers.length ??
                 0}{' '}
@@ -675,7 +675,7 @@ export default function HotspotHeatmap({
         {/* Loading overlay */}
         {isLoading && !data && (
           <div className="absolute inset-0 z-[1000] flex items-center justify-center bg-card/70">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <svg
                 className="animate-spin h-6 w-6 text-primary-600"
                 fill="none"
@@ -932,7 +932,7 @@ export default function HotspotHeatmap({
             </div>
           )}
           {showDrivers && driverLocationsQuery.data && (
-            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               {driverStatusOptions
                 .filter((option) =>
                   driverStatuses.includes(option.value),

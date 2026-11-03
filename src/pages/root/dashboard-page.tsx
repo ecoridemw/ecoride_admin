@@ -1139,7 +1139,7 @@ export default function DashboardPage() {
                         (isOpen) => !isOpen,
                       )
                     }
-                    className="inline-flex min-w-[240px] max-w-full items-center justify-between gap-3 rounded-full border border-border bg-[var(--metric-bg)] px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[var(--metric-bg-hover)]"
+                    className="inline-flex min-w-[240px] max-w-full items-center justify-between gap-2 rounded-full border border-border bg-[var(--metric-bg)] px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[var(--metric-bg-hover)]"
                     style={
                       {
                         '--metric-bg':
@@ -1355,7 +1355,7 @@ export default function DashboardPage() {
         )}
 
         {/* <div className="bg-white border border-border p-4 lg:col-span-8">
-          <div className="flex items-start justify-between gap-3 mb-4">
+          <div className="flex items-start justify-between gap-2 mb-4">
             <h2 className="text-xs font-semibold text-muted-foreground ">Live Map</h2>
             <div className="text-xs text-muted-foreground">Drivers & surge visualization</div>
           </div>
@@ -1403,7 +1403,7 @@ export default function DashboardPage() {
 
       {/* Growth & Finance */}
       {/* <div className="mb-4">
-        <div className="flex items-start justify-between gap-3 mb-4">
+        <div className="flex items-start justify-between gap-2 mb-4">
           <div>
             <h2 className="text-xs font-semibold text-foreground tracking-wide">Growth Metrics</h2>
             <p className="text-xs text-muted-foreground">
@@ -1513,7 +1513,7 @@ export default function DashboardPage() {
         // to restore them.
         // {/* Promotional Impact */}
         // <div className="mb-4">
-        //   {/* <div className="flex items-start justify-between gap-3 mb-4">
+        //   {/* <div className="flex items-start justify-between gap-2 mb-4">
         //     <div>
         //       <h2 className="text-xs font-semibold text-foreground tracking-wide">Promotional Impact ({promoStatsDays}d)</h2>
         //       <p className="text-xs text-muted-foreground">
@@ -1570,7 +1570,7 @@ export default function DashboardPage() {
         //   {promoStats?.topPromos &&
         //     promoStats.topPromos.length > 0 && (
         //       <div className="py-1">
-        //         <div className="flex items-start justify-between gap-3 mb-4">
+        //         <div className="flex items-start justify-between gap-2 mb-4">
         //           <div>
         //             <h2 className="text-sm font-semibold text-foreground">
         //               Promotional Usage
@@ -1645,7 +1645,7 @@ export default function DashboardPage() {
         //
         // {/* Live Activity */}
         // <div className="pb-4">
-        //   <div className="flex flex-wrap items-start justify-between gap-3">
+        //   <div className="flex flex-wrap items-start justify-between gap-2">
         //     <div>
         //       <h2 className="text-sm font-semibold text-foreground">
         //         Rides Activity

@@ -103,7 +103,7 @@ function DetailSection({
       <p className="text-xs font-semibold text-foreground">
         {title}
       </p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {children}
       </div>
     </div>
@@ -617,7 +617,7 @@ export default function CorporateAdminRidesPage() {
                     }
                     aria-expanded={isExpanded}
                   >
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="font-medium text-foreground">
                           {ride.riderName}
@@ -633,7 +633,7 @@ export default function CorporateAdminRidesPage() {
                         {formatStatus(ride.status)}
                       </StatusPill>
                     </div>
-                    <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
+                    <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                       <div>
                         <p className="admin-mobile-stat-label">
                           Driver

@@ -871,7 +871,7 @@ export default function CorporatePage() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      {/* <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"> */}
+      {/* <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"> */}
       <PageHeader
         title="Corporate Program"
         subtitle="Manage corporate clients and employee riders."
@@ -1021,7 +1021,7 @@ export default function CorporatePage() {
                 key={company.id}
                 className="admin-mobile-data-card"
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-foreground">
                       {company.companyName}
@@ -1047,7 +1047,7 @@ export default function CorporatePage() {
                   />
                 </div>
 
-                <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="mt-3 grid grid-cols-2 gap-2">
                   <div>
                     <p className="admin-mobile-stat-label">
                       Employees
@@ -1347,7 +1347,7 @@ export default function CorporatePage() {
 
               {modalMode === 'create' ? (
                 <section className="space-y-4 rounded-xl border border-border bg-muted/20 p-4">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                       <h4
                         id="company-contacts-heading"
@@ -1397,7 +1397,7 @@ export default function CorporatePage() {
                         contact.isSaved ? (
                           <article
                             key={contact.id}
-                            className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 sm:flex-row sm:items-center sm:justify-between"
+                            className="flex flex-col gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 sm:flex-row sm:items-center sm:justify-between"
                           >
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
@@ -1445,7 +1445,7 @@ export default function CorporatePage() {
                             <legend className="px-1 text-xs font-semibold text-foreground">
                               Contact person {index + 1}
                             </legend>
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                               <TextInputField
                                 label="First Name *"
                                 value={contact.firstName}
@@ -1587,7 +1587,7 @@ export default function CorporatePage() {
                 placeholder="Company tax ID"
               />
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-5 border-t border-border">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-5 border-t border-border">
                 <div>
                   {modalMode === 'create' && (
                     <div className="flex items-center gap-2">
@@ -1610,7 +1610,7 @@ export default function CorporatePage() {
                     </div>
                   )}
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={closeModal}
@@ -1715,7 +1715,7 @@ export default function CorporatePage() {
                             : draft.status}
                         </StatusPill>
                       </div>
-                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                         <TextInputField
                           label="First Name *"
                           value={draft.firstName}
@@ -1982,7 +1982,7 @@ function CompanyDetailModal({
                   key={user.id}
                   className="admin-mobile-data-card"
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-foreground">
                         {user.firstName} {user.lastName}
@@ -2013,7 +2013,7 @@ function CompanyDetailModal({
                     </StatusPill>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div className="mt-3 grid grid-cols-2 gap-2">
                     <div>
                       <p className="admin-mobile-stat-label">
                         Department
@@ -2253,7 +2253,7 @@ function CsvUploadModal({
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {/* Download template */}
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-2">
               <EcorideInfoIcon
                 sx={{ fontSize: 18 }}
                 className="mt-0.5 text-blue-600"
@@ -2310,7 +2310,7 @@ function CsvUploadModal({
           {/* Selected file */}
           {selectedFile && (
             <div className="flex items-center justify-between bg-gray-50 rounded-lg p-4">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 <EcorideInfoIcon
                   sx={{ fontSize: 28 }}
                   className="text-accent-600"

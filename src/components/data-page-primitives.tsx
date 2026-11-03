@@ -652,7 +652,7 @@ export function DataPagination({
   const menu = useDropdownMenu();
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground">
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground">
       <div>
         {summary ? (
           summary

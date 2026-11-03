@@ -93,7 +93,7 @@ export function WalletRecipientSelector({
             {audience.data?.items.map((member) => (
               <label
                 key={member.userId}
-                className="flex items-start gap-3 p-3 text-xs"
+                className="flex items-start gap-2 p-3 text-xs"
               >
                 <InputControl
                   type="checkbox"

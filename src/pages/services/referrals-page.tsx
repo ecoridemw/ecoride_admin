@@ -206,7 +206,7 @@ export default function ReferralsPage() {
       <DataCard>
         <DataCardHeader>
           <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_220px_176px_176px] lg:items-end">
+            <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_220px_176px_176px] lg:items-end">
               <div className="relative w-full">
                 <InputControl
                   className="input-corporate rounded-full"
@@ -318,7 +318,7 @@ export default function ReferralsPage() {
                   openOnKey(event, item)
                 }
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-2">
                   <div>
                     {person(
                       item.referredName,
@@ -331,7 +331,7 @@ export default function ReferralsPage() {
                   </div>
                   {badge(item)}
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="mt-3 grid grid-cols-2 gap-2">
                   {[
                     ['Referral Code', item.code],
                     [

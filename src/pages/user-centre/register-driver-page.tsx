@@ -1165,7 +1165,7 @@ export default function RegisterDriverPage() {
 
   const content = (
     <div className="">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         {/* Header */}
         <div>
           <PageHeader
@@ -1259,8 +1259,8 @@ export default function RegisterDriverPage() {
               className="hidden"
             />
             {profilePictureFile ? (
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 rounded-xl border border-border bg-card">
-                <div className="flex items-center gap-3">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 rounded-xl border border-border bg-card">
+                <div className="flex items-center gap-2">
                   {profilePicturePreviewUrl ? (
                     <div className="relative w-14 h-14 rounded-full overflow-hidden border-2 border-primary/20 bg-slate-900 shrink-0">
                       <img
@@ -1298,7 +1298,7 @@ export default function RegisterDriverPage() {
                     onClick={() =>
                       void handleReCrop('profilePicture')
                     }
-                    className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
+                    className="btn-secondary text-xs flex items-center gap-2 py-1 px-2.5"
                     title="Adjust crop and zoom"
                   >
                     <svg
@@ -1321,7 +1321,7 @@ export default function RegisterDriverPage() {
                     onClick={() =>
                       profilePictureInputRef.current?.click()
                     }
-                    className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
+                    className="btn-secondary text-xs flex items-center gap-2 py-1 px-2.5"
                     title="Replace image"
                   >
                     <svg
@@ -1365,7 +1365,7 @@ export default function RegisterDriverPage() {
                 </div>
               </div>
             ) : (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 <div className="w-14 h-14 rounded-full border border-dashed border-gray-300 flex items-center justify-center text-muted-foreground bg-white shrink-0">
                   <svg
                     className="w-6 h-6"
@@ -1423,7 +1423,7 @@ export default function RegisterDriverPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-2">
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">
                 First Name *
@@ -1639,7 +1639,7 @@ export default function RegisterDriverPage() {
               </p>
             </div>
             <div className="md:col-span-2">
-              <label className="flex items-center gap-3 p-3 rounded-lg border border-border bg-gray-50">
+              <label className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50">
                 <InputControl
                   type="checkbox"
                   checked={Boolean(
@@ -1666,7 +1666,7 @@ export default function RegisterDriverPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {/* License Information */}
           <div
             className={`space-y-4 ${CARD_CLASS} border-r border-borde`}
@@ -1674,7 +1674,7 @@ export default function RegisterDriverPage() {
             <h2 className="text-base font-semibold text-foreground mb-3">
               License Information
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">
                   Driver License Number *
@@ -1725,8 +1725,8 @@ export default function RegisterDriverPage() {
                   id="licenseFileInput"
                 />
                 {licenseFile ? (
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 rounded-xl border border-border bg-gray-50">
-                    <div className="flex items-center gap-3">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 rounded-xl border border-border bg-gray-50">
+                    <div className="flex items-center gap-2">
                       {licensePreviewUrl ? (
                         <div className="relative w-20 aspect-[16/10] rounded-md overflow-hidden border border-border bg-slate-900 shrink-0">
                           <img
@@ -1769,7 +1769,7 @@ export default function RegisterDriverPage() {
                           onClick={() =>
                             void handleReCrop('license')
                           }
-                          className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
+                          className="btn-secondary text-xs flex items-center gap-2 py-1 px-2.5"
                           title="Adjust crop and rotation"
                         >
                           <svg
@@ -1793,7 +1793,7 @@ export default function RegisterDriverPage() {
                         onClick={() =>
                           licenseInputRef.current?.click()
                         }
-                        className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
+                        className="btn-secondary text-xs flex items-center gap-2 py-1 px-2.5"
                         title="Replace file"
                       >
                         <svg
@@ -1908,10 +1908,10 @@ export default function RegisterDriverPage() {
               </label>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               <div>
-                <div className="flex items-center gap-3">
-                  <div className="flex-1 flex-col items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 flex-col items-center gap-2">
                     <label className="block text-xs font-medium text-foreground mb-1">
                       Amount (MWK)
                     </label>
@@ -1940,7 +1940,7 @@ export default function RegisterDriverPage() {
                     />
                   </div>
                   {/* <div className="flex-1 md:col-span-2">
-                    <label className="flex items-center gap-3 p-3 rounded-lg border border-border bg-gray-50">
+                    <label className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50">
                       <InputControl
                         type="checkbox"
                         checked={!!formData.registrationFeePaid}
@@ -2007,7 +2007,7 @@ export default function RegisterDriverPage() {
           </div>
 
           {includeVehicle && (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
               {/* Make Dropdown */}
               <div>
                 <label
@@ -2298,7 +2298,7 @@ export default function RegisterDriverPage() {
                     </svg>
                     Certificate of Fitness (COF)
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div>
                       <label
                         htmlFor="cofNumber"
@@ -2361,8 +2361,8 @@ export default function RegisterDriverPage() {
                         className="hidden"
                       />
                       {cofFile ? (
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 rounded-xl border border-border bg-white">
-                          <div className="flex items-center gap-3">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 rounded-xl border border-border bg-white">
+                          <div className="flex items-center gap-2">
                             {cofPreviewUrl ? (
                               <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-border bg-slate-900 shrink-0">
                                 <img
@@ -2405,7 +2405,7 @@ export default function RegisterDriverPage() {
                                 onClick={() =>
                                   void handleReCrop('cof')
                                 }
-                                className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
+                                className="btn-secondary text-xs flex items-center gap-2 py-1 px-2.5"
                                 title="Adjust crop and rotation"
                               >
                                 <svg
@@ -2429,7 +2429,7 @@ export default function RegisterDriverPage() {
                               onClick={() =>
                                 cofInputRef.current?.click()
                               }
-                              className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
+                              className="btn-secondary text-xs flex items-center gap-2 py-1 px-2.5"
                               title="Replace file"
                             >
                               <svg
@@ -2535,7 +2535,7 @@ export default function RegisterDriverPage() {
                     </svg>
                     Insurance Badge
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div>
                       <label
                         htmlFor="insuranceNumber"
@@ -2635,8 +2635,8 @@ export default function RegisterDriverPage() {
                         className="hidden"
                       />
                       {insuranceFile ? (
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 rounded-xl border border-border bg-white">
-                          <div className="flex items-center gap-3">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 rounded-xl border border-border bg-white">
+                          <div className="flex items-center gap-2">
                             {insurancePreviewUrl ? (
                               <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-border bg-slate-900 shrink-0">
                                 <img
@@ -2681,7 +2681,7 @@ export default function RegisterDriverPage() {
                                     'insurance',
                                   )
                                 }
-                                className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
+                                className="btn-secondary text-xs flex items-center gap-2 py-1 px-2.5"
                                 title="Adjust crop and rotation"
                               >
                                 <svg
@@ -2705,7 +2705,7 @@ export default function RegisterDriverPage() {
                               onClick={() =>
                                 insuranceInputRef.current?.click()
                               }
-                              className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
+                              className="btn-secondary text-xs flex items-center gap-2 py-1 px-2.5"
                               title="Replace file"
                             >
                               <svg
@@ -2834,7 +2834,7 @@ export default function RegisterDriverPage() {
 
           <div className="p-3.5 bg-muted/40 rounded-xl border border-border space-y-3">
             <div className="flex flex-wrap items-center gap-12">
-              <label className="flex items-center gap-3 cursor-pointer text-xs font-medium text-foreground select-none">
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-foreground select-none">
                 <InputControl
                   type="checkbox"
                   checked={notifyViaPhone}
@@ -2843,7 +2843,7 @@ export default function RegisterDriverPage() {
                   }
                   className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 h-4 w-4"
                 />
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   {/* <svg className="w-4 h-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                   </svg> */}
@@ -2851,7 +2851,7 @@ export default function RegisterDriverPage() {
                 </div>
               </label>
 
-              <label className="flex items-center gap-3 cursor-pointer text-xs font-medium text-foreground select-none">
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-foreground select-none">
                 <InputControl
                   type="checkbox"
                   checked={notifyViaEmail}
@@ -2860,7 +2860,7 @@ export default function RegisterDriverPage() {
                   }
                   className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 h-4 w-4"
                 />
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   {/* <svg className="w-4 h-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                   </svg> */}

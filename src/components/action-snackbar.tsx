@@ -49,7 +49,7 @@ export function ActionSnackbar({
       role={tone === 'error' ? 'alert' : 'status'}
       aria-live={tone === 'error' ? 'assertive' : 'polite'}
       aria-atomic="true"
-      className={`pointer-events-none fixed left-1/2 flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 items-start gap-3 rounded-[12px] border px-4 py-3 shadow-lg ${
+      className={`pointer-events-none fixed left-1/2 flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 items-start gap-2 rounded-[12px] border px-4 py-3 shadow-lg ${
         tone === 'error'
           ? 'border-red-200 bg-red-100 text-red-600'
           : 'border-border bg-white text-foreground'

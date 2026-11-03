@@ -152,7 +152,7 @@ export function RideCompletionDialog({
           if (canSubmit) mutation.mutate();
         }}
       >
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-2">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
             <TaskAltOutlinedIcon sx={{ fontSize: 22 }} />
           </span>
@@ -172,7 +172,7 @@ export function RideCompletionDialog({
           </div>
         </div>
 
-        <div className="grid gap-3 border-y border-border py-4 text-xs sm:grid-cols-2">
+        <div className="grid gap-2 border-y border-border py-4 text-xs sm:grid-cols-2">
           <p>
             <span className="font-semibold">Ride:</span>{' '}
             <span className="font-mono">{ride.id}</span>

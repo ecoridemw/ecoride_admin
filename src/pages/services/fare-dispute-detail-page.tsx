@@ -107,7 +107,7 @@ export default function FareDisputeDetailPage() {
       <section
         data-tour="page-data"
         aria-label="Dispute summary"
-        className="-mx-5 grid gap-3 border-y border-border px-5 py-4 sm:grid-cols-2 xl:grid-cols-4"
+        className="-mx-5 grid gap-2 border-y border-border px-5 py-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         <DetailItem
           label="Complaint type"

@@ -587,7 +587,7 @@ export function SendCustomMessageDialog({
               className="grid min-w-0 gap-5 lg:grid-cols-[1.15fr_0.85fr]"
             >
               <div className="space-y-3">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center justify-between gap-2">
                   <ClickableSelectorTab<Audience>
                     ariaLabel="Message recipients"
                     items={[
@@ -685,7 +685,7 @@ export function SendCustomMessageDialog({
                       return (
                         <label
                           key={key}
-                          className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 hover:bg-muted/40"
+                          className="flex cursor-pointer items-start gap-2 rounded-lg border border-border p-3 hover:bg-muted/40"
                         >
                           <InputControl
                             type="checkbox"
@@ -1026,7 +1026,7 @@ export function SendCustomMessageDialog({
               />
             </MetricsGrid>
 
-            {/* <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+            {/* <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
     
               <div className="admin-panel-muted p-3">
                 <p className="text-[10px] uppercase text-muted-foreground">

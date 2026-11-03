@@ -802,7 +802,7 @@ export default function FinancesPage() {
           {/* Headline Metrics */}
           <div
             data-tour="page-metrics"
-            className="grid w-full grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6"
+            className="grid w-full grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6"
           >
             {overview.headlineMetrics.map((metric) => (
               <FinanceHeadlineCard
@@ -1051,7 +1051,7 @@ export default function FinancesPage() {
             </div>
 
             {/* Pie Chart Section */}
-            <div className="mt-2 flex min-w-0 flex-col items-center gap-4 2xl:min-h-[320px] 2xl:grid 2xl:grid-cols-[minmax(0,200px)_minmax(0,1fr)] 2xl:gap-3">
+            <div className="mt-2 flex min-w-0 flex-col items-center gap-4 2xl:min-h-[320px] 2xl:grid 2xl:grid-cols-[minmax(0,200px)_minmax(0,1fr)] 2xl:gap-2">
               <div
                 className={`relative mx-auto h-[220px] w-full max-w-[220px] min-w-0 flex-none 2xl:h-[200px] 2xl:max-w-[200px] ${pieState.clickable ? 'cursor-pointer' : ''}`}
                 onClick={() => {
@@ -1214,9 +1214,9 @@ export default function FinancesPage() {
                 {pieState.data.map((slice, index) => (
                   <div
                     key={slice.key}
-                    className="flex items-start gap-3 py-2 first:pt-0 last:pb-0"
+                    className="flex items-start gap-2 py-2 first:pt-0 last:pb-0"
                   >
-                    <div className="flex min-w-0 items-start gap-3">
+                    <div className="flex min-w-0 items-start gap-2">
                       <span
                         className="mt-0.5 h-10 w-1 flex-none rounded-0"
                         style={{
@@ -1255,7 +1255,7 @@ export default function FinancesPage() {
         >
           <DataCardHeader>
             <div>
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+              <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
                 <div>
                   <h2 className="text-sm font-semibold text-foreground">
                     Recent Financial Transactions
@@ -1388,7 +1388,7 @@ export default function FinancesPage() {
                           }
                         }}
                       >
-                        <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="text-xs font-semibold text-foreground">
                               {item.subject}
@@ -1410,7 +1410,7 @@ export default function FinancesPage() {
                           </p>
                         ) : null}
 
-                        <div className="mt-3 grid grid-cols-2 gap-3">
+                        <div className="mt-3 grid grid-cols-2 gap-2">
                           <div>
                             <p className="admin-mobile-stat-label">
                               Type
@@ -1593,7 +1593,7 @@ export default function FinancesPage() {
               {/* Pagination */}
               <div
                 id="finance-ledger-pagination"
-                className="flex flex-col gap-3 px-4 py-2 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 px-4 py-2 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="text-xs text-muted-foreground">
                   Showing{' '}
@@ -1907,7 +1907,7 @@ export default function FinancesPage() {
                                     <td
                                       className={`px-4 py-2 text-xs ${subTextClassName}`}
                                     >
-                                      <div className="flex items-start gap-3">
+                                      <div className="flex items-start gap-2">
                                         {ride.routeSnapshotUrl ? (
                                           <RouteSnapshotImage
                                             src={

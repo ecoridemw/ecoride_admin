@@ -384,7 +384,7 @@ export default function CorporateAdminDashboardPage() {
 
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)] border-b border-border -mx-5 px-5 pb-2">
         <DataCard>
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-foreground">
                 Department spend
@@ -485,7 +485,7 @@ export default function CorporateAdminDashboardPage() {
       </div>
 
       <DataCard>
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-foreground">
               Recent activity

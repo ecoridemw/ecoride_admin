@@ -289,8 +289,8 @@ export default function CorporateAdminControlsPage() {
         className="-mb-4"
       >
         {/* <div className="border border-border p-4 rounded-lg"> */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
             <div>
               <h2 className="font-semibold">
                 Travel policy
@@ -625,7 +625,7 @@ export default function CorporateAdminControlsPage() {
             {centresQuery.data?.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-3 py-3"
+                className="flex items-center justify-between gap-2 py-3"
               >
                 <div>
                   <p className="font-medium">
@@ -790,7 +790,7 @@ export default function CorporateAdminControlsPage() {
                 key={item.id}
                 className="rounded-xl border border-border p-3"
               >
-                <div className="flex justify-between gap-3">
+                <div className="flex justify-between gap-2">
                   <p className="font-medium capitalize">
                     {item.scopeType}
                     {item.scopeReference
@@ -832,8 +832,8 @@ export default function CorporateAdminControlsPage() {
 
       {/* Pending Approvals Section */}
       <DataCard>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
             <div>
               <h2 className="font-semibold">
                 Pending approvals
@@ -856,7 +856,7 @@ export default function CorporateAdminControlsPage() {
           {approvalsQuery.data?.map((item) => (
             <div
               key={item.id}
-              className="flex flex-col justify-between gap-3 py-4 md:flex-row md:items-center"
+              className="flex flex-col justify-between gap-2 py-4 md:flex-row md:items-center"
             >
               <div>
                 <p className="font-medium">{item.reason}</p>

@@ -971,7 +971,7 @@ export default function MarketingShowcasesPage() {
           value={period}
           onChange={setPeriod}
         />
-        {/* <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {/* <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
 
         </div> */}
         <p className="text-xs text-muted-foreground">
@@ -1001,8 +1001,8 @@ export default function MarketingShowcasesPage() {
       {/* Main Data Container */}
       <DataCard>
         <DataCardHeader>
-          <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_136px_124px_180px_204px_180px] lg:items-end">
+          <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_136px_124px_180px_204px_180px] lg:items-end">
               {/* Search Bar */}
               <div className="relative w-full">
                 <InputControl
@@ -1266,7 +1266,7 @@ export default function MarketingShowcasesPage() {
                       className="admin-mobile-data-card cursor-pointer p-4 transition-colors hover:bg-muted/40"
                       onClick={() => openModal(card)}
                     >
-                      <div className="flex items-start justify-between gap-3 mb-2">
+                      <div className="flex items-start justify-between gap-2 mb-2">
                         <div className="space-y-1.5 flex-1 min-w-0">
                           <RiderAppWidgetCardPreview
                             card={card}
@@ -1289,7 +1289,7 @@ export default function MarketingShowcasesPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground pt-3 border-t border-border mt-3">
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2">
                           <span>
                             Audience:{' '}
                             <strong className="text-foreground">
@@ -1815,7 +1815,7 @@ export default function MarketingShowcasesPage() {
                     <h3 className={SUBTITLE_STYLE_3}>
                       1. Copy & Messaging
                     </h3>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-2 sm:grid-cols-2">
                       {field(
                         'Badge Text (Max 40)',
                         'badgeText',
@@ -1879,7 +1879,7 @@ export default function MarketingShowcasesPage() {
                     <h3 className={SUBTITLE_STYLE_3}>
                       2. Design Tokens & Colors
                     </h3>
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="grid gap-2 sm:grid-cols-3">
                       <label
                         className={INTERNAL_LABEL_CLASS}
                       >
@@ -2033,7 +2033,7 @@ export default function MarketingShowcasesPage() {
                     <h3 className={SUBTITLE_STYLE_3}>
                       3. Sponsor & Audience Targeting
                     </h3>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-2 sm:grid-cols-2">
                       <label
                         className={INTERNAL_LABEL_CLASS}
                       >
@@ -2164,7 +2164,7 @@ export default function MarketingShowcasesPage() {
                     <h3 className={SUBTITLE_STYLE_3}>
                       4. Geofencing & Qualification Rules
                     </h3>
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="grid gap-2 sm:grid-cols-3">
                       {field('Latitude', 'targetLatitude', {
                         type: 'number',
                         step: 'any',
@@ -2190,7 +2190,7 @@ export default function MarketingShowcasesPage() {
                       )}
                     </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                       {field('Min Rating', 'minRating', {
                         type: 'number',
                         min: 0,
@@ -2272,7 +2272,7 @@ export default function MarketingShowcasesPage() {
                     <h3 className={SUBTITLE_STYLE_3}>
                       5. Schedule & Tap Action
                     </h3>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-2 sm:grid-cols-2">
                       <DateInputField
                         label="Starts At"
                         inputClassName={
@@ -2315,7 +2315,7 @@ export default function MarketingShowcasesPage() {
                       />
                     </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-2 sm:grid-cols-2">
                       <label
                         className={INTERNAL_LABEL_CLASS}
                       >
@@ -2598,7 +2598,7 @@ export default function MarketingShowcasesPage() {
                       )}
                     </div>
                     <div
-                      className={'flex items-center gap-3'}
+                      className={'flex items-center gap-2'}
                     >
                       <button
                         type="button"

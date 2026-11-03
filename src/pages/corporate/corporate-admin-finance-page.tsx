@@ -146,7 +146,7 @@ export default function CorporateAdminFinancePage() {
       </MetricsGrid>
 
       <DataCard>
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-foreground">
               Invoices and digital logbooks
@@ -426,7 +426,7 @@ export default function CorporateAdminFinancePage() {
                 key={account.id}
                 className="rounded-md border border-border p-3 text-xs"
               >
-                <div className="flex justify-between gap-3">
+                <div className="flex justify-between gap-2">
                   <dt className="text-muted-foreground">
                     Bank
                   </dt>
@@ -434,7 +434,7 @@ export default function CorporateAdminFinancePage() {
                     {account.bankName}
                   </dd>
                 </div>
-                <div className="mt-2 flex justify-between gap-3">
+                <div className="mt-2 flex justify-between gap-2">
                   <dt className="text-muted-foreground">
                     Branch
                   </dt>
@@ -442,7 +442,7 @@ export default function CorporateAdminFinancePage() {
                     {account.branchName}
                   </dd>
                 </div>
-                <div className="mt-2 flex justify-between gap-3">
+                <div className="mt-2 flex justify-between gap-2">
                   <dt className="text-muted-foreground">
                     Account name
                   </dt>
@@ -450,7 +450,7 @@ export default function CorporateAdminFinancePage() {
                     {account.accountName}
                   </dd>
                 </div>
-                <div className="mt-2 flex justify-between gap-3">
+                <div className="mt-2 flex justify-between gap-2">
                   <dt className="text-muted-foreground">
                     Account
                   </dt>
@@ -471,7 +471,7 @@ export default function CorporateAdminFinancePage() {
       </DataCard> */}
 
       <DataCard>
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-foreground">
               Anomaly review
@@ -489,7 +489,7 @@ export default function CorporateAdminFinancePage() {
           {anomalies.data?.map((item) => (
             <div
               key={item.id}
-              className="flex flex-col justify-between gap-3 py-3 md:flex-row md:items-center"
+              className="flex flex-col justify-between gap-2 py-3 md:flex-row md:items-center"
             >
               <div>
                 <p className="text-sm font-medium">

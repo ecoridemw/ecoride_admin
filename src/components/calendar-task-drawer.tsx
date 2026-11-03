@@ -698,7 +698,7 @@ function CalendarTaskDrawerForm({
             </div>
 
             <div>
-              <div className="mb-2 flex items-center justify-between gap-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-medium text-gray-700 dark:text-gray-300">
                     Watchers
@@ -726,7 +726,7 @@ function CalendarTaskDrawerForm({
                     return (
                       <label
                         key={admin.id}
-                        className="flex cursor-pointer items-start gap-3 rounded-lg border border-transparent bg-white px-3 py-2 hover:border-gray-200 dark:bg-gray-900/60 dark:hover:border-gray-700"
+                        className="flex cursor-pointer items-start gap-2 rounded-lg border border-transparent bg-white px-3 py-2 hover:border-gray-200 dark:bg-gray-900/60 dark:hover:border-gray-700"
                       >
                         <InputControl
                           type="checkbox"
@@ -753,7 +753,7 @@ function CalendarTaskDrawerForm({
             </div>
           </fieldset>
 
-          <div className="mt-auto flex gap-3 pt-2">
+          <div className="mt-auto flex gap-2 pt-2">
             <button
               type="button"
               onClick={() => void close()}

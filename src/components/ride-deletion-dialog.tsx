@@ -122,7 +122,7 @@ export function RideDeletionDialog({
           />
         </div>
 
-        {/* <div className="flex items-start gap-3">
+        {/* <div className="flex items-start gap-2">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/40">
             <DeleteForeverOutlinedIcon
               sx={{ fontSize: 22 }}

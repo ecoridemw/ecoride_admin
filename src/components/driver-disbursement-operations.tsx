@@ -899,7 +899,7 @@ export function DriverDisbursementOperations({
         title="Settlement operations"
         subtitle="Provider initiation only reserves funds. A verified provider success or independently approved manual bank record posts the ledger debit."
         right={
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               className="btn-green"
@@ -938,7 +938,7 @@ export function DriverDisbursementOperations({
         }
       />
 
-      {/* <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between"> */}
+      {/* <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between"> */}
       {operationMessage ? (
         <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
           {operationMessage}
@@ -948,7 +948,7 @@ export function DriverDisbursementOperations({
       {/* </div> */}
 
       {/* <Pag>
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <h2 className="text-base font-semibold text-foreground">Settlement operations</h2>
               <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
@@ -1045,7 +1045,7 @@ export function DriverDisbursementOperations({
       {activeTab === 'disbursements' ? (
         <DataCard>
           <DataCardHeader>
-            <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
+            <div className="flex flex-col gap-2 xl:flex-row xl:items-start xl:justify-between">
               <div>
                 <h2 className="text-base font-semibold text-foreground">
                   Disbursement feed
@@ -1145,7 +1145,7 @@ export function DriverDisbursementOperations({
                     key={item.id}
                     className="admin-mobile-data-card"
                   >
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         {driverNameLink(
                           item.driverId,
@@ -1162,7 +1162,7 @@ export function DriverDisbursementOperations({
                         {formatStatus(item.status)}
                       </span>
                     </div>
-                    <div className="mt-3 grid grid-cols-2 gap-3">
+                    <div className="mt-3 grid grid-cols-2 gap-2">
                       <div>
                         <div className="admin-mobile-stat-label">
                           Amount
@@ -1360,7 +1360,7 @@ export function DriverDisbursementOperations({
       {activeTab === 'positions' ? (
         <DataCard>
           <DataCardHeader>
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
               <div>
                 <h2 className="text-base font-semibold text-foreground">
                   Driver financial positions
@@ -1492,7 +1492,7 @@ export function DriverDisbursementOperations({
                     key={driver.driverId}
                     className={`admin-mobile-data-card ${selected ? 'bg-blue-50 dark:bg-blue-950/20' : ''}`}
                   >
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         {driverNameLink(
                           driver.driverId,
@@ -1511,7 +1511,7 @@ export function DriverDisbursementOperations({
                         {driver.position}
                       </span>
                     </div>
-                    <div className="mt-3 grid grid-cols-2 gap-3">
+                    <div className="mt-3 grid grid-cols-2 gap-2">
                       <div>
                         <div className="admin-mobile-stat-label">
                           Net position
@@ -1877,7 +1877,7 @@ export function DriverDisbursementOperations({
                     loadBatchMutation.mutate(batch.id)
                   }
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="text-sm font-semibold text-foreground">
                         {batch.cadence} payout
@@ -2035,7 +2035,7 @@ export function DriverDisbursementOperations({
         <div className="space-y-4">
           <DataCard>
             <DataCardHeader>
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+              <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
                 <div>
                   <h2 className="text-base font-semibold text-foreground">
                     Manual bank disbursement CSV
@@ -2081,7 +2081,7 @@ export function DriverDisbursementOperations({
                 </div>
               </div>
             </DataCardHeader>
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-2 md:grid-cols-3">
               <div className="admin-panel-muted p-3">
                 <div className="text-xs font-semibold text-foreground">
                   1. Validate
@@ -2115,7 +2115,7 @@ export function DriverDisbursementOperations({
           {selectedImport ? (
             <DataCard>
               <DataCardHeader>
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-semibold text-foreground">
@@ -2293,7 +2293,7 @@ export function DriverDisbursementOperations({
                     key={item.id}
                     className="admin-mobile-data-card"
                   >
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold">
                           {item.fileName}
@@ -2308,7 +2308,7 @@ export function DriverDisbursementOperations({
                         {formatStatus(item.status)}
                       </span>
                     </div>
-                    <div className="mt-3 flex items-end justify-between gap-3">
+                    <div className="mt-3 flex items-end justify-between gap-2">
                       <div className="text-xs text-muted-foreground">
                         {item.totalRows} rows ·{' '}
                         {formatMoney(item.totalAmountMwk)}
@@ -2429,7 +2429,7 @@ export function DriverDisbursementOperations({
             className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-border p-5">
+            <div className="flex items-start justify-between gap-2 border-b border-border p-5">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Payout run preview
@@ -2564,7 +2564,7 @@ export function DriverDisbursementOperations({
             className="h-full w-full overflow-y-auto bg-white p-5 dark:bg-slate-950 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-border pb-4 px-5 -mx-5">
+            <div className="flex items-start justify-between gap-2 border-b border-border pb-4 px-5 -mx-5">
               <div>
                 <h3
                   id={panelTitleId + '-2'}
@@ -2610,7 +2610,7 @@ export function DriverDisbursementOperations({
               >
                 Disbursement Details
               </h3>
-              <div className="mt-2 grid grid-cols-2 gap-3">
+              <div className="mt-2 grid grid-cols-2 gap-2">
                 <MetricCard
                   label="Amount"
                   value={formatMoney(
@@ -2744,7 +2744,7 @@ export function DriverDisbursementOperations({
                     key={attempt.id}
                     className={`bg-card shadow-0 space-y-0 pb-0.5 border-l-4 ${borderClasses(attempt.status)} pl-3`}
                   >
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold">
                         Attempt {attempt.attemptNumber}
                       </span>
@@ -2794,7 +2794,7 @@ export function DriverDisbursementOperations({
             className="h-full w-full overflow-y-auto bg-white p-5 dark:bg-slate-950 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Payout batch

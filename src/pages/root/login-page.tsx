@@ -307,7 +307,7 @@ export default function LoginPage() {
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover"
         />
-        <div className="relative z-10 flex items-center gap-3">
+        <div className="relative z-10 flex items-center gap-2">
           <EcorideIcon />
           <div>
             <span className="block font-poppins text-4xl font-semibold tracking-tight">
@@ -342,7 +342,7 @@ export default function LoginPage() {
       <div className="relative flex flex-1 items-center justify-center px-4 py-10 sm:p-12 lg:p-16">
         <div className="w-full max-w-[380px]">
           {/* Mobile Logo */}
-          <div className="mb-10 flex items-center gap-3 lg:hidden">
+          <div className="mb-10 flex items-center gap-2 lg:hidden">
             <img
               src={logo}
               alt="Ecoride"
@@ -391,8 +391,8 @@ export default function LoginPage() {
 
             {pendingExistingChallenge && (
               <div className="mb-4 rounded-[12px] border border-red-100 bg-red-50 p-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
                     <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-red-100">
                       <svg
                         className="h-5 w-5 text-red-600"
@@ -437,7 +437,7 @@ export default function LoginPage() {
             {/* Error Message */}
             {error && (
               <div className="mb-4 p-4 bg-red-50 border border-red-100 rounded-[12px]">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   <div className="w-10 h-10 bg-red-100 rounded-[12px] flex items-center justify-center flex-shrink-0">
                     <svg
                       className="w-5 h-5 text-red-600"
@@ -467,7 +467,7 @@ export default function LoginPage() {
               {loginChallenge ? (
                 <>
                   <div className="rounded-[12px] border border-slate-200 bg-slate-50 p-4">
-                    <div className="flex items-center justify-center gap-3">
+                    <div className="flex items-center justify-center gap-2">
                       <div>
                         {/* <p className="text-sm font-semibold text-slate-700">
                           OTP Entry
@@ -495,7 +495,7 @@ export default function LoginPage() {
                       />
                     </div>
 
-                    <div className="mt-4 flex flex-col items-center justify-center gap-3 text-xs space-y-0">
+                    <div className="mt-4 flex flex-col items-center justify-center gap-2 text-xs space-y-0">
                       <div className="text-slate-500 text-center">
                         {challengeExpiresInSeconds > 0
                           ? `This code expires in ${formatOtpCountdown(challengeExpiresInSeconds)}`
@@ -519,7 +519,7 @@ export default function LoginPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-col gap-3 sm:flex-row mb-2 pt-2">
+                  <div className="flex flex-col gap-2 sm:flex-row mb-2 pt-2">
                     <button
                       type="submit"
                       disabled={

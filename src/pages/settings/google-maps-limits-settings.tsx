@@ -207,7 +207,7 @@ export function GoogleMapsLimitsSettings() {
 
       <DataCard>
         <DataCardHeader>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-2">
               <h3 className="text-sm font-semibold text-foreground">
                 Google Cloud connection
@@ -235,7 +235,7 @@ export function GoogleMapsLimitsSettings() {
             above.
           </p>
         )}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
           <DetailItem
             label="Service account identity"
             value={
@@ -390,7 +390,7 @@ export function GoogleMapsLimitsSettings() {
                         status={item.usageStatus}
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-2">
                       <DetailItem
                         label="Requests"
                         value={count(item.requests)}

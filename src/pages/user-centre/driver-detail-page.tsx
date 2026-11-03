@@ -2566,7 +2566,7 @@ function PendingVehicleRequestPanel({
           <h3 className="text-xs font-semibold text-foreground">
             Vehicle details
           </h3>
-          <dl className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4 text-xs sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-card p-4 text-xs sm:grid-cols-2">
             {vehicleDetails.map(([label, value]) => (
               <div
                 key={label}
@@ -2591,7 +2591,7 @@ function PendingVehicleRequestPanel({
           <h3 className="text-xs font-semibold text-foreground">
             Compliance documents
           </h3>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {documents.map((document) => (
               <div
                 key={document.key}

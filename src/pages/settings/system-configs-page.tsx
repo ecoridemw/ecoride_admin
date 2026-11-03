@@ -1421,7 +1421,7 @@ export default function SystemConfigsPage() {
           onClose={() => setOpenDocument(null)}
         />
       ) : null}
-      {/* <div className="flex flex-col items-end gap-3"> */}
+      {/* <div className="flex flex-col items-end gap-2"> */}
       {/* </div> */}
       {/* </div> */}
 
@@ -1481,7 +1481,7 @@ export default function SystemConfigsPage() {
 
       {activeTab === 'configs' && (
         <div>
-          <div className="mb-4 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+          <div className="mb-4 flex flex-col justify-between gap-2 lg:flex-row lg:items-center">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center flex-wrap">
               <SelectorMenu
                 menuRef={configCategoryMenu.menuRef}
@@ -1586,7 +1586,7 @@ export default function SystemConfigsPage() {
 
           {/* {selectedConfigCategory === 'Disbursements' && disbursementMasterSwitches.length > 0 ? (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/70 dark:bg-amber-950/20">
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+              <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
                 <div>
                   <h2 className="text-sm font-semibold text-amber-950 dark:text-amber-100">Driver disbursement safety controls</h2>
                   <p className="mt-1 max-w-3xl text-xs text-amber-800 dark:text-amber-200/80">
@@ -1664,7 +1664,7 @@ export default function SystemConfigsPage() {
                       key={config.id}
                       className="admin-mobile-data-card"
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p
                             className="truncate text-sm font-semibold text-foreground"
@@ -1968,7 +1968,7 @@ export default function SystemConfigsPage() {
 
       {activeTab === 'pricing' && (
         <div>
-          <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="mb-4 flex items-center justify-between gap-2">
             <button
               onClick={() => {
                 resetPricingForm();
@@ -2244,7 +2244,7 @@ export default function SystemConfigsPage() {
                         {provider.operatorId || '—'}
                       </td>
                       <td className="px-4 py-3">
-                        <label className="flex items-center justify-end gap-3">
+                        <label className="flex items-center justify-end gap-2">
                           <span
                             className={`badge ${provider.isActive ? 'badge-green' : 'badge-red'}`}
                           >
@@ -3005,7 +3005,7 @@ function DriverAppVersionPolicySection() {
             />
           </div>
 
-          <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-gray-50 dark:bg-slate-900">
+          <div className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50 dark:bg-slate-900">
             <InputControl
               type="checkbox"
               id="enforceMin"

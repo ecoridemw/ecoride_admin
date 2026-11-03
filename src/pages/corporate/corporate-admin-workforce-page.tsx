@@ -228,7 +228,7 @@ export default function CorporateAdminWorkforcePage() {
               permanent rider account is required.
             </p>
             <form
-              className="mt-4 grid gap-3"
+              className="mt-4 grid gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
                 guestMutation.mutate();
@@ -361,7 +361,7 @@ export default function CorporateAdminWorkforcePage() {
               />
             </div>
             <form
-              className="mt-4 grid gap-3"
+              className="mt-4 grid gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
                 manifestMutation.mutate();
@@ -442,7 +442,7 @@ export default function CorporateAdminWorkforcePage() {
               {(manifests.data ?? []).map((x) => (
                 <div
                   key={x.id}
-                  className="flex items-center justify-between gap-3 py-3"
+                  className="flex items-center justify-between gap-2 py-3"
                 >
                   <div>
                     <p className="text-sm font-medium">
@@ -487,7 +487,7 @@ export default function CorporateAdminWorkforcePage() {
               {active.map((x) => (
                 <div
                   key={x.id}
-                  className="flex items-center justify-between gap-3 py-3"
+                  className="flex items-center justify-between gap-2 py-3"
                 >
                   <div>
                     <p className="text-sm font-medium">

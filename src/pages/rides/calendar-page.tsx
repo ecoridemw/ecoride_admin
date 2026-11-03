@@ -787,7 +787,7 @@ export default function CalendarPage() {
   return (
     <div className="admin-calendar-page mx-auto flex w-full max-w-[1760px] flex-col gap-4 p-0">
       <section className="flex flex-col gap-4">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+        <div className="flex flex-col gap-2 xl:flex-row xl:items-end xl:justify-between">
           <PageHeader
             title="Verification Calendar"
             subtitle="Track verification meetings and internal admin tasks in one focused operations schedule."
@@ -847,8 +847,8 @@ export default function CalendarPage() {
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="rounded-lg border border-border bg-white p-4 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]">
           <div className="flex flex-col gap-4 border-b border-gray-100 pb-4 dark:border-[var(--admin-dark-border)]">
-            <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-              <div className="flex min-w-0 items-center gap-3">
+            <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
+              <div className="flex min-w-0 items-center gap-2">
                 {/* <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                   <EcorideCalendarIcon sx={{ fontSize: 20 }} />
                 </span> */}
@@ -905,7 +905,7 @@ export default function CalendarPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex flex-wrap gap-2 xl:flex-row xl:items-center xl:justify-between">
               <ScrollableTabNav
                 items={viewItems}
                 activeValue={viewMode}
@@ -915,7 +915,7 @@ export default function CalendarPage() {
                 activeButtonClassName="bg-white text-foreground shadow-sm dark:bg-white/10 dark:text-white"
                 inactiveButtonClassName="text-muted-foreground hover:bg-white/80 hover:text-foreground dark:text-white/60 dark:hover:bg-white/5 dark:hover:text-white"
               />
-              <div className="flex w-full flex-col gap-3 xl:w-auto xl:flex-row xl:items-center justify-end">
+              <div className="flex w-full flex-col gap-2 xl:w-auto xl:flex-row xl:items-center justify-end">
                 <div className="relative min-w-0 xl:w-[320px]">
                   <EcorideSearchIcon
                     sx={{ fontSize: 16 }}
@@ -1126,7 +1126,7 @@ export default function CalendarPage() {
           </div>
 
           <div className="rounded-lg border border-border bg-white px-4 py-4 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-semibold text-muted-foreground dark:text-white/50">
                   Day agenda
@@ -1176,7 +1176,7 @@ export default function CalendarPage() {
 
           <div className="rounded-lg border border-border bg-white p-4 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]">
             <div className="border-b border-gray-100 pb-4 dark:border-[var(--admin-dark-border)]">
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground dark:text-white/50">
                     {selectedPanelCopy.heading}
@@ -1250,7 +1250,7 @@ export default function CalendarPage() {
             {selectedEvent ? (
               selectedEvent.eventType === 'admin_task' ? (
                 <div className="mt-4 space-y-4 text-xs text-gray-700 dark:text-white/70">
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center justify-between gap-2">
                     <span
                       className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${getStatusTone(selectedEvent.status)}`}
                     >
@@ -1310,7 +1310,7 @@ export default function CalendarPage() {
                 </div>
               ) : (
                 <div className="mt-4 space-y-4 text-xs text-gray-700 dark:text-white/70">
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center justify-between gap-2">
                     <span
                       className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${getStatusTone(selectedEvent.status)}`}
                     >

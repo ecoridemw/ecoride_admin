@@ -115,7 +115,7 @@ export function AdminDocumentPortal({
 
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-auto bg-muted/40 p-4 sm:p-6">
           {documentQuery.isError ? (
-            <div className="flex flex-col items-center gap-3 text-center">
+            <div className="flex flex-col items-center gap-2 text-center">
               <p
                 className="text-xs text-destructive"
                 role="alert"

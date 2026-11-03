@@ -2098,7 +2098,7 @@ export default function PendingDriversPage() {
               {canApproveDriverRequests &&
                 reviewStatus === 'pending' &&
                 filteredDrivers.length > 0 && (
-                  <div className="mb-5 flex items-center gap-3">
+                  <div className="mb-5 flex items-center gap-2">
                     <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
                       <InputControl
                         type="checkbox"
@@ -2129,7 +2129,7 @@ export default function PendingDriversPage() {
                 reviewStatus === 'pending' &&
                 selectedDriverIds.size > 0 && (
                   <div className="admin-panel mb-5 relative left-0 right-0 z-30 px-4 py-2">
-                    <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
+                    <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-2">
                       <span className="text-xs font-medium text-foreground">
                         {selectedDriverIds.size} driver
                         {selectedDriverIds.size !== 1
@@ -2224,7 +2224,7 @@ export default function PendingDriversPage() {
                     key={driver.id}
                     className={`card ${selectedDriverIds.has(driver.id) ? 'ring-2 ring-blue-500' : ''}`}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
                       {canApproveDriverRequests &&
                         reviewStatus === 'pending' && (
                           <InputControl
@@ -2320,7 +2320,7 @@ export default function PendingDriversPage() {
                           {driver.phone}
                         </p>
                       </div>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <div>
                           <p className="admin-mobile-stat-label">
                             National ID/Passport
@@ -2859,7 +2859,7 @@ export default function PendingDriversPage() {
             <>
               {canApproveDocumentRequests &&
                 filteredDocuments.length > 0 && (
-                  <div className="mb-5 flex items-center gap-3">
+                  <div className="mb-5 flex items-center gap-2">
                     <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
                       <InputControl
                         type="checkbox"
@@ -2886,7 +2886,7 @@ export default function PendingDriversPage() {
               {canApproveDocumentRequests &&
                 selectedDocumentIds.size > 0 && (
                   <div className="admin-panel mb-5 relative left-0 right-0 z-30 px-4 py-2">
-                    <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
+                    <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-2">
                       <span className="text-xs font-medium text-foreground">
                         {selectedDocumentIds.size} document
                         {selectedDocumentIds.size !== 1
@@ -3053,7 +3053,7 @@ export default function PendingDriversPage() {
                             </p>
                           </div>
 
-                          <div className="grid grid-cols-2 gap-3 pt-0">
+                          <div className="grid grid-cols-2 gap-2 pt-0">
                             <div>
                               <p className="text-muted-foreground text-xs">
                                 Submitted
@@ -3241,7 +3241,7 @@ export default function PendingDriversPage() {
               {canReviewCorporate &&
                 reviewStatus === 'pending' &&
                 filteredCorporateRequests.length > 0 && (
-                  <div className="mb-5 flex items-center gap-3">
+                  <div className="mb-5 flex items-center gap-2">
                     <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
                       <InputControl
                         type="checkbox"
@@ -3274,7 +3274,7 @@ export default function PendingDriversPage() {
                 reviewStatus === 'pending' &&
                 selectedCorporateIds.size > 0 && (
                   <div className="admin-panel mb-5 relative left-0 right-0 z-30 px-4 py-2">
-                    <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
+                    <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-2">
                       <span className="text-xs font-medium text-foreground">
                         {selectedCorporateIds.size} request
                         {selectedCorporateIds.size !== 1
@@ -3387,7 +3387,7 @@ export default function PendingDriversPage() {
                         >
                           {request.driverName}
                         </Link>
-                        <div className="mt-2 grid gap-3">
+                        <div className="mt-2 grid gap-2">
                           {request.driverEmail ? (
                             <div>
                               <p className="admin-mobile-stat-label">
@@ -3408,7 +3408,7 @@ export default function PendingDriversPage() {
                               </p>
                             </div>
                           ) : null}
-                          <div className="grid grid-cols-2 gap-3">
+                          <div className="grid grid-cols-2 gap-2">
                             <div>
                               <p className="admin-mobile-stat-label">
                                 Driver&apos;s License
@@ -3614,7 +3614,7 @@ export default function PendingDriversPage() {
                     >
                       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-3">
+                          <div className="flex flex-wrap items-center gap-2">
                             {canReviewCorporate &&
                               reviewStatus ===
                                 'pending' && (
@@ -3939,7 +3939,7 @@ export default function PendingDriversPage() {
               {canApproveVehicleRequests &&
                 reviewStatus === 'pending' &&
                 filteredVehicleRequests.length > 0 && (
-                  <div className="mb-5 flex items-center gap-3">
+                  <div className="mb-5 flex items-center gap-2">
                     <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
                       <InputControl
                         type="checkbox"
@@ -3976,7 +3976,7 @@ export default function PendingDriversPage() {
                 reviewStatus === 'pending' &&
                 selectedVehicleRequestIds.size > 0 && (
                   <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-2">
-                    <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
+                    <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-2">
                       <span className="text-xs font-medium text-foreground">
                         {selectedVehicleRequestIds.size}{' '}
                         request
@@ -4040,8 +4040,8 @@ export default function PendingDriversPage() {
                     key={request.id}
                     className="bg-white dark:bg-slate-900 border-r border-b p-5 border-border hover:bg-green-100/60 transition-all"
                   >
-                    <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
-                      <div className="flex flex-1 items-start gap-3">
+                    <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2">
+                      <div className="flex flex-1 items-start gap-2">
                         {reviewStatus === 'pending' &&
                           canApproveVehicleRequests && (
                             <InputControl
@@ -4301,7 +4301,7 @@ export default function PendingDriversPage() {
                                 request.insurancePictureUrl ||
                                 request.insuranceNumber ||
                                 request.insuranceDocumentExpiryDate) && (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                   {/* COF */}
                                   <div className="bg-gray-50 dark:bg-slate-800 rounded-lg p-3">
                                     <p className="text-xs font-semibold text-foreground mb-1">

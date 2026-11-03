@@ -388,7 +388,7 @@ export default function ForgotPasswordPage() {
                 className="space-y-2"
               >
                 <div className="rounded-[24px] border border-slate-200 bg-slate-50 p-4">
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center justify-between gap-2">
                     <div>
                       <p className="text-sm font-medium text-slate-700">
                         OTP Entry
@@ -414,7 +414,7 @@ export default function ForgotPasswordPage() {
                     />
                   </div>
 
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="text-slate-500">
                       {challengeExpiresInSeconds > 0
                         ? `This code expires in ${formatOtpCountdown(challengeExpiresInSeconds)}`
@@ -538,7 +538,7 @@ export default function ForgotPasswordPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-3 sm:flex-row pt-2">
+                <div className="flex flex-col gap-2 sm:flex-row pt-2">
                   <button
                     type="submit"
                     disabled={isSubmittingReset}
@@ -584,7 +584,7 @@ export default function ForgotPasswordPage() {
                   type="button"
                   onClick={requestOtp}
                   disabled={isRequestingOtp}
-                  className="btn-login w-full inline-flex items-center justify-center gap-3 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="btn-login w-full inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <PinIcon
                     sx={{ color: 'white', fontSize: 20 }}
@@ -596,7 +596,7 @@ export default function ForgotPasswordPage() {
 
                 <Link
                   to="/login"
-                  className="w-full inline-flex gap-3 items-center justify-center rounded-[32px] border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                  className="w-full inline-flex gap-2 items-center justify-center rounded-[32px] border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
                 >
                   <BackIcon
                     sx={{ color: 'gray', fontSize: 20 }}

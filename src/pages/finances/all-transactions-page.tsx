@@ -314,7 +314,7 @@ export default function AllTransactionsPage() {
       <DataCard id="transactions-workspace">
         <DataCardHeader>
           {/* Search, Filter, and Sort Controls */}
-          <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
             <form
               onSubmit={(e) => e.preventDefault()}
               className="relative flex-1"

@@ -1493,7 +1493,7 @@ function NormalPromotionsPage() {
       <DataCard>
         <DataCardHeader>
           <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-[192px_minmax(0,1fr)_140px_176px_176px_96px] lg:items-end">
+            <div className="grid grid-cols-1 gap-2 lg:grid-cols-[192px_minmax(0,1fr)_140px_176px_176px_96px] lg:items-end">
               <button
                 onClick={openCreateModal}
                 className="btn-green flex items-center gap-2"
@@ -1596,7 +1596,7 @@ function NormalPromotionsPage() {
               </button>
             </div>
 
-            {/* <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* <div className="flex flex-wrap items-center justify-between gap-2">
 
             </div> */}
           </div>
@@ -1696,8 +1696,8 @@ function NormalPromotionsPage() {
                     role="button"
                     aria-label={`View promotion ${promo.title}`}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-start gap-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-start gap-2">
                         <span className="text-2xl">
                           {promo.icon || '🎉'}
                         </span>
@@ -1721,7 +1721,7 @@ function NormalPromotionsPage() {
                       </span>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-2 gap-3">
+                    <div className="mt-3 grid grid-cols-2 gap-2">
                       <div>
                         <p className="admin-mobile-stat-label">
                           Discount
@@ -1745,7 +1745,7 @@ function NormalPromotionsPage() {
                       </div>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-2 gap-3">
+                    <div className="mt-3 grid grid-cols-2 gap-2">
                       <div>
                         <p className="admin-mobile-stat-label">
                           Eligible Ride Types
@@ -2902,7 +2902,7 @@ function NormalPromotionsPage() {
                       </div>
                     )}
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={closeModal}

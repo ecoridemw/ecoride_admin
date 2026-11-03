@@ -714,7 +714,7 @@ export function AdminRideBookingDialog({
             {current.invitations.map((invitation) => (
               <div
                 key={invitation.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-4"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 p-4"
               >
                 <div className="space-y-1 text-sm">
                   <p>

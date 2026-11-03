@@ -436,7 +436,7 @@ export function DriverDocumentCropDialog({
         </div>
 
         {/* Sliders for Zoom, Horizontal & Vertical positioning */}
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-3">
           <label className="block text-xs font-semibold text-foreground">
             <span className="mb-1 flex items-center justify-between">
               <span>Zoom</span>

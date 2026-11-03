@@ -133,7 +133,7 @@ export default function AdminCredentialResetPage() {
                 {error}
               </p>
             )}
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
               <Link to="/login" className="btn-secondary inline-flex">
                 Back to login
               </Link>

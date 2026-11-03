@@ -402,7 +402,7 @@ export function AnalyticsColumnControls({
                 <div />
               )}
             </div>
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-2">
               <p className="text-xs text-muted-foreground">
                 {field?.temporalMeaning ??
                   'Calculated on compatible activity records.'}

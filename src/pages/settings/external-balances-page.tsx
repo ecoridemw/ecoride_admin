@@ -212,7 +212,7 @@ export default function ExternalBalancesPage() {
                 </div>
                 {badge(row)}
               </div>
-              <dl className="grid grid-cols-2 gap-3 text-xs">
+              <dl className="grid grid-cols-2 gap-2 text-xs">
                 <div>
                   <dt>Usage</dt>
                   <dd className="font-medium">

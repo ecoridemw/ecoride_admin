@@ -407,7 +407,7 @@ export function CorporateDriverAssignmentsCard({
             />
           ))}
         </div>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">
             {selectedDriverIds.length} active company
             drivers
@@ -444,7 +444,7 @@ export function CorporateDriverAssignmentsCard({
                 and priority.
               </p>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-2">
               <DataSelector
                 label="Assignment status"
                 value={assignmentDraft.assignmentStatus}
@@ -564,7 +564,7 @@ export function CorporateDriverAssignmentsCard({
               }
             />
             {accessDraft.status === 'restricted' ? (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-2 sm:grid-cols-2">
                 <TextInputField
                   label="Restriction code"
                   value={accessDraft.restrictionCode ?? ''}

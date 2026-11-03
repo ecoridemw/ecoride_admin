@@ -151,7 +151,7 @@ export default function DriverLiveTrackingPage() {
       data-tour="page-content"
     >
       <header
-        className="z-30 flex flex-col gap-3 border-b border-border bg-card px-4 py-3 text-card-foreground lg:flex-row lg:items-center lg:justify-between lg:px-5"
+        className="z-30 flex flex-col gap-2 border-b border-border bg-card px-4 py-3 text-card-foreground lg:flex-row lg:items-center lg:justify-between lg:px-5"
         data-tour="page-header"
       >
         <div className="min-w-0">
@@ -269,7 +269,7 @@ export default function DriverLiveTrackingPage() {
           id="driver-live-tracking-state"
           className="absolute right-5 top-5 z-[1000] max-h-[calc(100%-1.5rem)] w-[min(360px,calc(100%-1.5rem))] overflow-y-auto rounded-xl border border-border bg-card/95 p-4 text-card-foreground shadow-xl backdrop-blur-sm"
         >
-          {/* <div className="flex items-start justify-between gap-3">
+          {/* <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-muted-foreground">
                 Current state
@@ -347,7 +347,7 @@ export default function DriverLiveTrackingPage() {
 
           {activeRide ? (
             <div className="mt-4 border-t border-border pt-4">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     Active ride
@@ -363,7 +363,7 @@ export default function DriverLiveTrackingPage() {
                   Audit ride
                 </Link>
               </div>
-              <dl className="mt-3 grid grid-cols-2 gap-3 text-xs">
+              <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
                 <div className="col-span-2">
                   <dt className="text-muted-foreground">
                     Ride ID

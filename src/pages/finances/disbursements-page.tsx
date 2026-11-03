@@ -32,7 +32,7 @@ export default function DisbursementsPage() {
 
   return (
     <div className="space-y-2">
-      {/* <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      {/* <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <PageHeader
           title="Driver Disbursements"
           subtitle="Run, reconcile, and audit automated and manual driver payouts."
@@ -40,7 +40,7 @@ export default function DisbursementsPage() {
       </div> */}
 
       {!canManage ? (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/90 dark:border-blue-700 dark:bg-blue-50/5 p-3 text-xs text-blue-900 shadow-sm backdrop-blur-sm">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/90 dark:border-blue-700 dark:bg-blue-50/5 p-3 text-xs text-blue-900 shadow-sm backdrop-blur-sm">
           You have read-only payout oversight. Execution,
           reconciliation, approval, reversal, and retry
           actions require a super administrator.

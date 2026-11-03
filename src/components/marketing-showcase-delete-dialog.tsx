@@ -35,7 +35,7 @@ export function MarketingShowcaseDeleteDialog({
         aria-describedby="delete-showcase-description"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-2">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
             <EcorideDeleteIcon sx={{ fontSize: 22 }} />
           </span>

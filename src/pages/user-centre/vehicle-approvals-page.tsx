@@ -1142,7 +1142,7 @@ export default function VehicleApprovalsPage() {
                 {batchError}
               </p>
             )}
-            <div className="flex gap-3 mt-4">
+            <div className="flex gap-2 mt-4">
               <button
                 onClick={() => {
                   setShowBatchRejectModal(false);
@@ -1203,7 +1203,7 @@ export default function VehicleApprovalsPage() {
               rows={4}
               className="input mb-3 h-24 w-full resize-none"
             />
-            <div className="flex gap-3 mt-4">
+            <div className="flex gap-2 mt-4">
               <button
                 onClick={() => {
                   setShowRejectModal(false);
@@ -1304,7 +1304,7 @@ export default function VehicleApprovalsPage() {
               {/* Returned JSX */}
               {contextDriver && (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     <div className="rounded-lg border border-border bg-gray-50 p-3">
                       <p className="text-xs text-muted-foreground">
                         Driver Status

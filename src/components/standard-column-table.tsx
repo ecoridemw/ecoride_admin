@@ -149,7 +149,7 @@ export function StandardColumnPicker({
               {columns.map((column) => (
                 <label
                   key={column.key}
-                  className="flex items-center gap-3 text-sm text-foreground"
+                  className="flex items-center gap-2 text-sm text-foreground"
                 >
                   <InputControl
                     type="checkbox"

@@ -399,7 +399,7 @@ export default function FleetsPage() {
                 key={fleet.id}
                 className="admin-mobile-data-card"
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="truncate text-xs font-semibold text-foreground">
                       {fleet.fleetName}
@@ -420,7 +420,7 @@ export default function FleetsPage() {
                   </span>
                 </div>
 
-                <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="mt-3 grid grid-cols-2 gap-2">
                   <div>
                     <p className="admin-mobile-stat-label">
                       Vehicles
@@ -764,7 +764,7 @@ export default function FleetsPage() {
                 />
               </div>
 
-              <div className="flex gap-3 pt-2">
+              <div className="flex gap-2 pt-2">
                 <button
                   type="button"
                   onClick={closeModal}
@@ -1017,7 +1017,7 @@ function FleetDetailModal({
                       key={driver.id}
                       className="bg-gray-50 rounded-lg p-4 flex items-center justify-between"
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2">
                         {driver.profilePictureUrl ? (
                           <img
                             src={driver.profilePictureUrl}

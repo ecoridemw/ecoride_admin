@@ -433,7 +433,7 @@ export default function SuperAdminPage() {
                     setSelectedAdminUser(adminUser)
                   }
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-2">
                     <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
                       {adminUser.profilePictureUrl ? (
                         <img
@@ -613,7 +613,7 @@ export default function SuperAdminPage() {
                           }
                         >
                           <td className="px-4 py-2 whitespace-nowrap">
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-2">
                               <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center overflow-hidden">
                                 {adminUser.profilePictureUrl ? (
                                   <img
@@ -968,7 +968,7 @@ export default function SuperAdminPage() {
                 </p>
               )}
 
-              <div className="mt-5 flex gap-3">
+              <div className="mt-5 flex gap-2">
                 <button
                   type="button"
                   onClick={() => setEditingAdminUser(null)}
@@ -1221,7 +1221,7 @@ function PrivilegeCheckbox({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 text-sm text-foreground hover:bg-gray-50">
+    <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-3 text-sm text-foreground hover:bg-gray-50">
       <InputControl
         type="checkbox"
         checked={checked}

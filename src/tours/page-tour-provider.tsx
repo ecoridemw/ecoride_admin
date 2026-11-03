@@ -72,7 +72,7 @@ function EcorideTourCard({
       className="z-[3000] w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-2xl"
     >
       <div className="border-b border-border px-4 py-3">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p
               aria-live="polite"
@@ -116,7 +116,7 @@ function EcorideTourCard({
         </p>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
+      <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-3">
         <button
           type="button"
           {...skipProps}

@@ -827,7 +827,7 @@ export default function CriticalityCentrePage() {
                 Close
               </button>
             </div>
-            <div className="my-4 grid grid-cols-2 gap-3 text-xs">
+            <div className="my-4 grid grid-cols-2 gap-2 text-xs">
               <div>
                 <span className="text-muted-foreground">
                   Status
@@ -956,7 +956,7 @@ export default function CriticalityCentrePage() {
                 <p className="font-semibold text-foreground">
                   Driver contact & ping location
                 </p>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   <div>
                     <p className="text-muted-foreground">
                       Driver phone
@@ -1237,7 +1237,7 @@ export default function CriticalityCentrePage() {
             )}
             {isFareDispute && detail.data.rideId && (
               <>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-2 sm:grid-cols-2">
                   <DetailItem
                     label="Complaint type"
                     value={formatStatus(

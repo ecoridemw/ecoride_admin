@@ -293,7 +293,7 @@ export function RideFunnelSection({
         Settlement evidence — separate from service
         progression
       </h3>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {Object.entries(data.settlement).map(
           ([key, count]) => (
             <MetricCard

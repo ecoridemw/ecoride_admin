@@ -127,7 +127,7 @@ export default function FareDisputeGuidePage() {
               {step.note}
             </p>
           ) : null}
-          <div className="flex justify-end gap-3">
+          <div className="flex justify-end gap-2">
             <button
               type="button"
               className="btn-secondary text-xs"

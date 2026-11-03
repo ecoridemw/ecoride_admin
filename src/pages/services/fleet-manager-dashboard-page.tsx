@@ -325,7 +325,7 @@ export default function FleetManagerDashboardPage() {
                 key={ride.rideId}
                 className="admin-mobile-data-card"
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-foreground">
                       {ride.driverId ? <Link className="text-blue-600 underline dark:text-blue-400" to={`/drivers/${encodeURIComponent(ride.driverId)}`}>{ride.driverName}</Link> : ride.driverName}
@@ -338,7 +338,7 @@ export default function FleetManagerDashboardPage() {
                     MWK {ride.fare.toLocaleString()}
                   </p>
                 </div>
-                <div className="mt-3 grid gap-3">
+                <div className="mt-3 grid gap-2">
                   <div>
                     <p className="admin-mobile-stat-label">
                       Pickup

@@ -59,7 +59,7 @@ export function RideCancellationDialog({
               mutation.mutate();
           }}
         >
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-2">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/40">
               <CancelOutlinedIcon sx={{ fontSize: 22 }} />
             </span>
@@ -79,7 +79,7 @@ export function RideCancellationDialog({
               </p>
             </div>
           </div>
-          <div className="grid gap-3 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
+          <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
             <p>
               <span className="font-semibold">Ride:</span>{' '}
               <span className="font-mono">{ride.id}</span>

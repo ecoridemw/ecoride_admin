@@ -260,7 +260,7 @@ export default function RelationsPage() {
                 key={`${relation.status}-${relation.id}`}
                 className="space-y-3 p-4 text-xs"
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-2">
                   <StatusPill status={relation.status} />
                   {actions(relation)}
                 </div>

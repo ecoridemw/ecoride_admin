@@ -348,7 +348,7 @@ export function DriverActivityDrawer({
                         <Fragment key={ride.rideId}>
                           <tr className="align-top">
                             <td className="px-4 py-4">
-                              <div className="flex items-start gap-3">
+                              <div className="flex items-start gap-2">
                                 {ride.routeSnapshotUrl ? (
                                   <RouteSnapshotImage
                                     src={

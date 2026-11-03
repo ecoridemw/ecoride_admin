@@ -901,7 +901,7 @@ export function WalletAllocationPanel({
                             (member) => (
                               <label
                                 key={member.userId}
-                                className="flex items-start gap-3 p-3 text-xs"
+                                className="flex items-start gap-2 p-3 text-xs"
                               >
                                 {mode !== 'segment' && (
                                   <InputControl
@@ -977,7 +977,7 @@ export function WalletAllocationPanel({
                 <legend className="mb-0 text-sm font-semibold">
                   Amount and purpose
                 </legend>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-2 sm:grid-cols-2">
                   <TextInputField
                     label="Credit per rider (MWK)"
                     type="number"
@@ -1335,7 +1335,7 @@ export function WalletAllocationPanel({
                             />
                           </div>
                           {canIssue && (
-                            <div className="flex flex-wrap items-center gap-3 text-xs">
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
                               <CheckboxField
                                 label="Select this page"
                                 disabled={

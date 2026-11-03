@@ -218,7 +218,7 @@ export function GlobalSearchModal({
                   onMouseEnter={() =>
                     setSelectedIndex(index)
                   }
-                  className={`group flex items-center justify-between gap-3 rounded-lg p-3 cursor-pointer transition-colors ${
+                  className={`group flex items-center justify-between gap-2 rounded-lg p-3 cursor-pointer transition-colors ${
                     isSelected
                       ? 'bg-primary/10 text-primary border'
                       : 'hover:bg-muted/60 text-foreground'
@@ -228,7 +228,7 @@ export function GlobalSearchModal({
                       : 'border-teal-600 dark:border-teal-400'
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     <div
                       className={`flex h-9 w-9 items-center justify-center rounded-lg flex-shrink-0 ${
                         item.category === 'table'
@@ -279,7 +279,7 @@ export function GlobalSearchModal({
 
         {/* Modal Footer Controls */}
         <div className="flex items-center justify-between border-t border-border p-3 bg-muted/20 text-xs text-muted-foreground">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <span>
               <kbd className="rounded border bg-muted-fg-bg-color px-2 py-0.5 font-mono">
                 ↑↓

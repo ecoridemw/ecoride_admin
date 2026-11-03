@@ -474,7 +474,7 @@ export default function CorporateAdminEmployeesPage() {
       <DataCard>
         {filters.userId ? <Link to="/company-employees" className="mb-3 inline-block text-sm text-blue-600 underline dark:text-blue-400"
           onClick={() => { setFilters((current) => ({ ...current, userId: undefined, page: 1 })); setSearchInput(''); }}>Show all employees</Link> : null}
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_200px_160px_160px]">
+        <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_200px_160px_160px]">
           <TextInputField
             label="Search"
             value={searchInput}

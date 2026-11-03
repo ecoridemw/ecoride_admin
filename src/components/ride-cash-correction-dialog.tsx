@@ -158,7 +158,7 @@ export function RideCashCorrectionDialog({
         </div>
 
         <div className="-mx-4 px-4 border-t border-border pt-4">
-          <div className="grid gap-3 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
+          <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
             <p>
               <span className="font-semibold">Ride:</span>{' '}
               <span className="font-mono">{ride.id}</span>

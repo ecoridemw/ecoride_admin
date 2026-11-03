@@ -1419,7 +1419,7 @@ function CampaignEditor({
               minLength={3}
               maxLength={120}
             />
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-2">
               <TextInputField
                 id="edit-reward-prize"
                 label="Prize per rider (MWK)"
@@ -2516,7 +2516,7 @@ export function SpecialRewards() {
       <DataCard>
         <DataCardHeader>
           <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_220px_176px_176px] lg:items-end">
+            <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_220px_176px_176px] lg:items-end">
               <div className="relative w-full">
                 <InputControl
                   type="text"
@@ -2568,7 +2568,7 @@ export function SpecialRewards() {
                 containerClassName="w-full"
               />
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 className="btn-secondary text-xs"
@@ -2658,8 +2658,8 @@ export function SpecialRewards() {
                     }
                   }}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-start gap-2">
                       <span className="text-2xl">🎉</span>
                       <div className="min-w-0">
                         <div className="truncate text-sm font-medium text-foreground">
@@ -2678,7 +2678,7 @@ export function SpecialRewards() {
                       {formatStatus(state(item))}
                     </span>
                   </div>
-                  <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div className="mt-3 grid grid-cols-2 gap-2">
                     <div>
                       <p className="admin-mobile-stat-label">
                         Awards

@@ -641,7 +641,7 @@ export function SendDriverUpdateSmsDialog({
               return (
                 <label
                   key={driver.id}
-                  className={`flex items-center gap-3 rounded-xl border border-border p-3 ${hasPhone ? 'cursor-pointer hover:bg-muted/40' : 'cursor-not-allowed opacity-60'}`}
+                  className={`flex items-center gap-2 rounded-xl border border-border p-3 ${hasPhone ? 'cursor-pointer hover:bg-muted/40' : 'cursor-not-allowed opacity-60'}`}
                 >
                   <InputControl
                     type="checkbox"

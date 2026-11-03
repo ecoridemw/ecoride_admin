@@ -131,7 +131,7 @@ export function DriverOwingForgivenessDialog({
       closeDisabled={busy}
       size="md"
     >
-      <header className="flex items-start justify-between gap-3 border-b border-border p-5">
+      <header className="flex items-start justify-between gap-2 border-b border-border p-5">
         <div>
           <h2
             id="driver-owing-forgiveness-title"

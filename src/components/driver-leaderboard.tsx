@@ -47,7 +47,7 @@ export function DriverLeaderboard() {
   return (
     <section
       aria-labelledby="driver-leaderboard-title"
-      className="flex min-w-0 flex-col gap-3 px-5 py-3"
+      className="flex min-w-0 flex-col gap-2 px-5 py-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2
