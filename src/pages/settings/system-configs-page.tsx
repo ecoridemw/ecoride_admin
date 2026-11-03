@@ -32,7 +32,9 @@ import {
   setPaymentProviderActive,
   getDriverAppVersionPolicy,
   updateDriverAppVersionPolicy,
+  type AdminDocumentSlug,
 } from '../../api';
+import { AdminDocumentPortal } from '../../components/admin-document-portal';
 import {
   DateInputField,
   PageHeader,
@@ -688,6 +690,14 @@ export default function SystemConfigsPage() {
 
   const [activeTab, setActiveTab] =
     useState<TabType>('configs');
+  const [openDocument, setOpenDocument] =
+    useState<AdminDocumentSlug | null>(null);
+  const documentSlug: AdminDocumentSlug | null =
+    activeTab === 'configs'
+      ? 'system-configs'
+      : activeTab === 'pricing'
+        ? 'pricing-rules'
+        : null;
   const [
     selectedConfigCategory,
     setSelectedConfigCategory,
@@ -1393,7 +1403,24 @@ export default function SystemConfigsPage() {
       <PageHeader
         title="System Configurations"
         subtitle="Manage system-wide settings and pricing rules."
+        right={
+          documentSlug ? (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setOpenDocument(documentSlug)}
+            >
+              Documentation
+            </button>
+          ) : undefined
+        }
       />
+      {openDocument ? (
+        <AdminDocumentPortal
+          slug={openDocument}
+          onClose={() => setOpenDocument(null)}
+        />
+      ) : null}
       {/* <div className="flex flex-col items-end gap-3"> */}
       {/* </div> */}
       {/* </div> */}

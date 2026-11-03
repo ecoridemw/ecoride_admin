@@ -178,6 +178,10 @@ export const adminQueryKeys = {
     singleSystem: (key: string) =>
       ['systemConfig', key] as const,
   },
+  documents: {
+    link: (slug: string) =>
+      ['adminDocumentLink', slug] as const,
+  },
   messages: {
     all: ['adminMessages'] as const,
     list: (limit: number, offset: number) =>

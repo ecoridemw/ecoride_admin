@@ -5939,6 +5939,31 @@ export async function deleteSystemConfiguration(
   );
 }
 
+/** Reference PDFs published to the private admin documentation bucket. */
+export type AdminDocumentSlug =
+  | 'system-configs'
+  | 'pricing-rules';
+
+/** Short-lived presigned link; `sha256` identifies the exact PDF content. */
+export interface AdminDocumentLink {
+  slug: AdminDocumentSlug;
+  title: string;
+  sha256: string;
+  bytes: number;
+  publishedAt: string;
+  url: string;
+  expiresAt: string;
+}
+
+export async function getAdminDocumentLink(
+  slug: AdminDocumentSlug,
+): Promise<AdminDocumentLink> {
+  const res = await api.get<AdminDocumentLink>(
+    `/admin/documents/${encodeURIComponent(slug)}`,
+  );
+  return res.data;
+}
+
 const driverAppConfigurationKeys = {
   currentVersion: [
     'CurrentDriverAppVersion',
