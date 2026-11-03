@@ -49,7 +49,7 @@ export function DriverLeaderboard() {
       aria-labelledby="driver-leaderboard-title"
       className="flex min-w-0 flex-col gap-2 px-5 py-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-col items-start justify-between gap-2">
         <h2
           id="driver-leaderboard-title"
           className="text-sm font-semibold text-foreground"
@@ -74,12 +74,15 @@ export function DriverLeaderboard() {
           <StandardTableHead>
             <tr>
               <StandardHeadCell
-                className="w-[48px]"
+                className="w-[24px] text-left"
                 sortable={false}
               >
                 #
               </StandardHeadCell>
-              <StandardHeadCell sortable={false}>
+              <StandardHeadCell 
+                className="w-[160px] text-left"
+                sortable={false}
+              >
                 Driver
               </StandardHeadCell>
               <StandardHeadCell

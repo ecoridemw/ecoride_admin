@@ -4,7 +4,9 @@ import {
   useCallback,
   useEffect,
   useRef,
+  type ReactNode,
 } from 'react';
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import {
   MapContainer,
   Polygon,
@@ -102,6 +104,20 @@ function hexToPolygon(
   return null;
 }
 
+// Leaflet only measures its container on mount; redraw tiles when a stretching
+// container (compact layout) grows or shrinks with its grid row.
+function InvalidateSizeOnResize() {
+  const map = useMap();
+  useEffect(() => {
+    const container = map.getContainer();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
+}
+
 // Fly the map to the selected city center + zoom whenever the city changes.
 // On initial mount it uses flyTo so the transition is instant (no animation delay).
 function FlyToCity({ city }: { city: CityConfig }) {
@@ -116,6 +132,101 @@ function FlyToCity({ city }: { city: CityConfig }) {
 }
 
 // The main component? no this is a data shape fro the component builder
+const NOTICE_SWIPE_DISTANCE = 48; // px moved in any direction that dismisses
+const NOTICE_TAP_DISTANCE = 8; // px or less counts as a tap
+
+/**
+ * Map overlay notice that dismisses on a tap, a swipe in any direction, Escape,
+ * or its close button. Taps on its own buttons (for example Retry) do not dismiss it.
+ */
+function DismissibleMapNotice({
+  className,
+  onDismiss,
+  children,
+}: {
+  className: string;
+  onDismiss: () => void;
+  children: ReactNode;
+}) {
+  const start = useRef<{
+    x: number;
+    y: number;
+    pointerId: number;
+  } | null>(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
+  const distance = Math.hypot(offset.x, offset.y);
+
+  const finish = (dismiss: boolean) => {
+    start.current = null;
+    setDragging(false);
+    setOffset({ x: 0, y: 0 });
+    if (dismiss) onDismiss();
+  };
+
+  return (
+    <div
+      role="status"
+      tabIndex={-1}
+      className={`${className} cursor-pointer touch-none select-none ${
+        dragging
+          ? ''
+          : 'transition-[transform,opacity] duration-150 motion-reduce:transition-none'
+      }`}
+      style={{
+        transform: `translate(${offset.x}px, ${offset.y}px)`,
+        opacity: 1 - Math.min(distance / 160, 0.6),
+      }}
+      onPointerDown={(event) => {
+        // Buttons inside the notice keep their own behaviour.
+        if ((event.target as HTMLElement).closest('button')) return;
+        event.stopPropagation();
+        start.current = {
+          x: event.clientX,
+          y: event.clientY,
+          pointerId: event.pointerId,
+        };
+        event.currentTarget.setPointerCapture(event.pointerId);
+        setDragging(true);
+      }}
+      onPointerMove={(event) => {
+        const origin = start.current;
+        if (!origin || origin.pointerId !== event.pointerId) return;
+        setOffset({
+          x: event.clientX - origin.x,
+          y: event.clientY - origin.y,
+        });
+      }}
+      onPointerUp={(event) => {
+        const origin = start.current;
+        if (!origin || origin.pointerId !== event.pointerId) return;
+        const moved = Math.hypot(
+          event.clientX - origin.x,
+          event.clientY - origin.y,
+        );
+        finish(
+          moved <= NOTICE_TAP_DISTANCE ||
+            moved >= NOTICE_SWIPE_DISTANCE,
+        );
+      }}
+      onPointerCancel={() => finish(false)}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onDismiss();
+      }}
+    >
+      <button
+        type="button"
+        className="admin-icon-button absolute right-1.5 top-1.5"
+        aria-label="Dismiss notice"
+        onClick={onDismiss}
+      >
+        <CloseOutlinedIcon sx={{ fontSize: 16 }} />
+      </button>
+      {children}
+    </div>
+  );
+}
+
 interface HotspotHeatmapProps {
   className?: string;
   defaultCenter?: [number, number];
@@ -204,6 +315,10 @@ export default function HotspotHeatmap({
     string | null
   >(null);
   const [showDrivers, setShowDrivers] = useState(true);
+  // The driver-layer notice stays dismissed until positions load successfully again
+  // (dataUpdatedAt advances), so automatic retries do not keep re-opening it.
+  const [driverNoticeDismissedAt, setDriverNoticeDismissedAt] =
+    useState<number | null>(null);
   const [driverStatuses, setDriverStatuses] = useState<
     Driver['status'][]
   >(defaultDriverStatuses);
@@ -221,12 +336,13 @@ export default function HotspotHeatmap({
       [resolution, metricType, dateRange, selectedCity],
     );
 
-  // Fetch hotspot data
+  // Fetch hotspot data. The compact (Drivers page) map shows drivers only, so it never loads hotspots.
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['hotspots', requestParams],
     queryFn: () => getHotspotVisualization(requestParams),
     staleTime: 5 * 60 * 1000, // 5 minutes
     refetchOnWindowFocus: false,
+    enabled: !isCompact,
   });
 
   const driverMapQuery = useMemo(
@@ -344,7 +460,7 @@ export default function HotspotHeatmap({
     <div
       className={`${
         isCompact
-          ? 'bg-card px-5 text-card-foreground'
+          ? 'flex h-full flex-col bg-card px-5 text-card-foreground'
           : '-mx-5 rounded-[0px] border-t border-border bg-card px-5 text-card-foreground'
       } ${className}`}
     >
@@ -484,7 +600,7 @@ export default function HotspotHeatmap({
       )}
 
       {/* City Toggle */}
-      <div className={`${isCompact ? 'pt-3' : 'pt-2'} pb-3 flex items-center gap-2 flex-wrap`}>
+      <div className={`${isCompact ? 'pt-3' : 'pt-2'} pb-1 flex items-center gap-2 flex-wrap`}>
         <span className="mr-0 block text-xs font-medium text-foreground">
           City:
         </span>
@@ -503,7 +619,7 @@ export default function HotspotHeatmap({
         ))}
       </div>
 
-      <div className="-mx-5 bg-card px-5 pb-3 text-card-foreground">
+      <div className="-mx-5 bg-card px-5 pb-1 text-card-foreground">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-0 block text-xs font-medium text-foreground">
@@ -552,7 +668,7 @@ export default function HotspotHeatmap({
             </span>
             <button
               type="button"
-              className="btn-secondary text-xs"
+              className="btn-secondary text-xs mb-2"
               disabled={
                 !showDrivers ||
                 driverStatuses.length === 0 ||
@@ -607,8 +723,42 @@ export default function HotspotHeatmap({
         </div>
       )}
 
+      {/* Compact: driver-only summary in place of the hotspot strip */}
+      {isCompact && (
+        <div
+          className="-mx-5 px-5 py-2 bg-teal-600/80 text-white text-xs flex flex-wrap gap-x-4 gap-y-1"
+          aria-live="polite"
+        >
+          <span>
+            City:{' '}
+            <span className="font-semibold">
+              {cityConfigs.find(
+                (city) => city.key === selectedCity,
+              )?.label ?? selectedCity}
+            </span>
+          </span>
+          {driverStatusOptions
+            .filter((option) =>
+              driverStatuses.includes(option.value),
+            )
+            .map((option) => (
+              <span key={option.value}>
+                {option.label}:{' '}
+                <span className="font-semibold">
+                  {driverLocationsQuery.data
+                    ? driverLocationsQuery.data.drivers.filter(
+                        (driver) =>
+                          driver.status === option.value,
+                      ).length
+                    : '—'}
+                </span>
+              </span>
+            ))}
+        </div>
+      )}
+
       {/* Debug strip */}
-      {data?.debug && (
+      {!isCompact && data?.debug && (
         <div className="-mx-5 px-5 py-2 bg-teal-600/80 text-white text-xs flex flex-wrap gap-x-4 gap-y-1">
           <span>
             Range:{' '}
@@ -671,9 +821,10 @@ export default function HotspotHeatmap({
       )}
 
       {/* Map Container */}
-      <div className="relative h-[540px]">
+      {/* Compact fills the rest of its grid cell so the map meets the section's bottom edge. */}
+      <div className={`relative ${isCompact ? 'min-h-[480px] flex-1' : 'h-[540px]'}`}>
         {/* Loading overlay */}
-        {isLoading && !data && (
+        {!isCompact && isLoading && !data && (
           <div className="absolute inset-0 z-[1000] flex items-center justify-center bg-card/70">
             <div className="flex items-center gap-2">
               <svg
@@ -703,7 +854,7 @@ export default function HotspotHeatmap({
         )}
 
         {/* Error message */}
-        {error instanceof Error && (
+        {!isCompact && error instanceof Error && (
           <div className="absolute left-3 top-3 z-[1000] max-w-sm rounded-lg border border-destructive/20 bg-card p-3 shadow-lg">
             <div>
               <p className="text-sm font-medium text-foreground">
@@ -723,8 +874,17 @@ export default function HotspotHeatmap({
         )}
 
         {driverLocationsQuery.error instanceof Error &&
-          showDrivers && (
-            <div className="absolute right-3 top-3 z-[1000] max-w-sm rounded-lg border border-border bg-card p-3 shadow-lg">
+          showDrivers &&
+          driverNoticeDismissedAt !==
+          driverLocationsQuery.dataUpdatedAt && (
+            <DismissibleMapNotice
+              className="absolute right-3 top-3 z-[1000] max-w-sm rounded-lg border border-border bg-card p-3 pr-9 shadow-lg"
+              onDismiss={() =>
+                setDriverNoticeDismissedAt(
+                  driverLocationsQuery.dataUpdatedAt,
+                )
+              }
+            >
               <p className="text-sm font-medium text-foreground">
                 {driverLocationsQuery.data
                   ? 'Driver updates delayed'
@@ -744,8 +904,9 @@ export default function HotspotHeatmap({
               >
                 Retry driver layer
               </button>
-            </div>
-          )}
+            </DismissibleMapNotice>
+          )
+        }
 
         <MapContainer
           center={defaultCenter}
@@ -755,6 +916,7 @@ export default function HotspotHeatmap({
         >
           <AdminBasemapLayer isDarkMode={isDarkMode} />
           {/* Fly to city whenever selectedCity changes */}
+          {isCompact && <InvalidateSizeOnResize />}
           <FlyToCity
             city={cityConfigs.find(
               (c) => c.key === selectedCity,
@@ -762,7 +924,7 @@ export default function HotspotHeatmap({
           />
 
           {/* Render hexagons — skip cells where backend failed to compute a boundary */}
-          {data?.hexagons?.map((hex) => {
+          {!isCompact && data?.hexagons?.map((hex) => {
             const positions = hexToPolygon(hex);
             if (!positions) return null; // boundary unavailable — skip silently
 

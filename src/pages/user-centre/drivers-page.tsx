@@ -230,10 +230,14 @@ function DriversLiveOverview() {
     <section
       id={LIVE_OVERVIEW_ID}
       aria-label="Live map and driver leaderboard"
-      className="-mx-5 grid border-y border-border lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]"
+      className="-mx-5 grid border-t border-border lg:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]"
     >
-      <div className="min-w-0 border-b border-border lg:border-b-0 lg:border-r">
-        <HotspotHeatmap variant="compact" defaultZoom={12} />
+      <div className="flex min-w-0 flex-col border-b border-border lg:border-b-0 lg:border-r -mb-4">
+        <HotspotHeatmap
+          variant="compact"
+          defaultZoom={12}
+          className="flex-1"
+        />
       </div>
       <DriverLeaderboard />
     </section>
