@@ -912,14 +912,14 @@ input[type='datetime-local'] {
 }
 
 .btn-green {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-green-600 text-foreground px-3 h-9 font-medium leading-none hover:bg-teal-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-green-600 text-white px-3 h-9 font-medium leading-none hover:bg-teal-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   background-color: var(--teal-card-bg);
   border-color: var(--teal-card-bg-transparent);
   border-radius: var(--admin-radius);
 }
 
 .btn-green-light {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-green-600 text-foreground px-3 h-9 font-medium leading-none hover:bg-teal-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-green-600 text-white px-3 h-9 font-medium leading-none hover:bg-teal-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   background-color: var(--teal-card-bg);
   border-color: var(--teal-card-bg-transparent);
   border-radius: var(--admin-radius);
