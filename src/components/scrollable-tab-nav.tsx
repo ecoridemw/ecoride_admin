@@ -106,7 +106,7 @@ export function ScrollableTabNav<Value extends string>({
                   buttons?.[nextIndex]?.focus();
                 }}
                 className={joinClasses(
-                  'tab-control inline-flex h-9 min-w-0 items-center justify-center whitespace-nowrap text-center transition-all',
+                  'tab-control inline-flex h-8 min-w-0 items-center justify-center whitespace-nowrap text-center transition-all',
                   isActive
                     ? (activeButtonClassName ??
                         'tab-control-active')

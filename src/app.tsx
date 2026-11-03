@@ -50,6 +50,10 @@ import AdminMessagesPage from './pages/services/admin-messages-page';
 import RidesActivityPage from './pages/rides/rides-activity-page';
 import AllTransactionsPage from './pages/finances/all-transactions-page';
 import CriticalityCentrePage from './pages/services/criticality-centre-page';
+import FareDisputesPage from './pages/services/fare-disputes-page';
+import FareDisputeNewPage from './pages/services/fare-dispute-new-page';
+import FareDisputeGuidePage from './pages/services/fare-dispute-guide-page';
+import FareDisputeDetailPage from './pages/services/fare-dispute-detail-page';
 import AdminWalletAuditPage from './pages/finances/admin-wallet-audit-page';
 import {
   getPrimaryAdminRole,
@@ -406,6 +410,38 @@ function AppRoutes() {
           element={
             <OperationsPortalRoute>
               <CriticalityCentrePage />
+            </OperationsPortalRoute>
+          }
+        />
+        <Route
+          path="fare-disputes"
+          element={
+            <OperationsPortalRoute>
+              <FareDisputesPage />
+            </OperationsPortalRoute>
+          }
+        />
+        <Route
+          path="fare-disputes/new"
+          element={
+            <OperationsPortalRoute>
+              <FareDisputeNewPage />
+            </OperationsPortalRoute>
+          }
+        />
+        <Route
+          path="fare-disputes/guide"
+          element={
+            <OperationsPortalRoute>
+              <FareDisputeGuidePage />
+            </OperationsPortalRoute>
+          }
+        />
+        <Route
+          path="fare-disputes/:caseId"
+          element={
+            <OperationsPortalRoute>
+              <FareDisputeDetailPage />
             </OperationsPortalRoute>
           }
         />

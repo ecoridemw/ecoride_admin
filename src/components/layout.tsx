@@ -57,6 +57,7 @@ import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
+import GavelRoundedIcon from '@mui/icons-material/GavelRounded';
 import KeyboardDoubleArrowLeftRoundedIcon from '@mui/icons-material/KeyboardDoubleArrowLeftRounded';
 import KeyboardDoubleArrowRightRoundedIcon from '@mui/icons-material/KeyboardDoubleArrowRightRounded';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -482,7 +483,7 @@ export default function Layout() {
         {/* Navigation Links */}
         <nav
           ref={sidebarNavRef}
-          className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain py-4 space-y-3"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain py-2 space-y-2"
         >
           {isCorporateAdmin ? (
             <>
@@ -710,6 +711,19 @@ export default function Layout() {
                         <span>Criticality Centre</span>
                       )}
                     </SidebarNavLink>
+                    <SidebarNavLink
+                      to="/fare-disputes"
+                      collapsed={isCollapsed}
+                      badge={shellSummary?.openFareDisputes}
+                      onClick={() =>
+                        setMobileMenuOpen(false)
+                      }
+                    >
+                      {renderNavIcon(GavelRoundedIcon)}
+                      {!isCollapsed && (
+                        <span>Fare Disputes</span>
+                      )}
+                    </SidebarNavLink>
                   </div>
                 )}
               </div>
@@ -761,6 +775,7 @@ export default function Layout() {
                       <SidebarNavLink
                         to="/relations"
                         collapsed={isCollapsed}
+                        badge={shellSummary?.totalFavoriteRelations}
                         onClick={() =>
                           setMobileMenuOpen(false)
                         }
@@ -1111,6 +1126,9 @@ export default function Layout() {
                           <SidebarNavLink
                             to="/admin-actions"
                             collapsed={isCollapsed}
+                            badge={
+                              shellSummary?.adminActionsLast24Hours
+                            }
                             onClick={() =>
                               setMobileMenuOpen(false)
                             }
@@ -1557,7 +1575,7 @@ function SidebarNavLink({
         computedIsActive ? 'true' : undefined
       }
       className={`
-        relative mx-3 flex items-center gap-3 rounded-md border px-4 py-2.5 text-xs transition-all
+        relative mx-4 flex items-center gap-3 rounded-md border px-2 py-2 text-xs transition-all
         ${collapsed ? 'justify-center px-2' : ''}
         ${
           computedIsActive

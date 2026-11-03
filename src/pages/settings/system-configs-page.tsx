@@ -32,7 +32,9 @@ import {
   setPaymentProviderActive,
   getDriverAppVersionPolicy,
   updateDriverAppVersionPolicy,
+  type AdminDocumentSlug,
 } from '../../api';
+import { AdminDocumentPortal } from '../../components/admin-document-portal';
 import {
   DateInputField,
   PageHeader,
@@ -95,6 +97,37 @@ const pricingRideTypeOptions = Object.entries(
   RIDE_TYPE_LABELS,
 ).map(([value, label]) => ({ value, label }));
 
+// Mirrors the API's AutomaticTripConfiguration keys and bounds.
+const AUTOMATIC_TRIP_ALLOWED_DRIVERS_KEY =
+  'DriverAutomaticTripTransitions:AllowedDriverIds';
+const AUTOMATIC_TRIP_FLAG_KEYS = [
+  'Features:DriverAutomaticTripTransitionsEnabled',
+  'Features:DriverAutomaticTripTransitionsObserveOnly',
+];
+const AUTOMATIC_TRIP_LIMITS: Record<
+  string,
+  { min: number; max: number; whole: boolean; label: string; unit: string }
+> = {
+  'AutomaticTrip:StopDwellSeconds': { min: 10, max: 120, whole: true, label: 'Stop duration', unit: 'seconds' },
+  'AutomaticTrip:StopSpeedKmh': { min: 1, max: 15, whole: false, label: 'Stopped speed', unit: 'km/h' },
+  'AutomaticTrip:ZoneRadiusMeters': { min: 30, max: 300, whole: true, label: 'Zone radius', unit: 'metres' },
+  'AutomaticTrip:DropoffDepartureMeters': { min: 50, max: 1000, whole: true, label: 'Drop-off departure distance', unit: 'metres' },
+  'AutomaticTrip:DepartureSpeedKmh': { min: 5, max: 60, whole: false, label: 'Pickup departure speed', unit: 'km/h' },
+  'AutomaticTrip:PickupProgressPercent': { min: 10, max: 90, whole: true, label: 'Pickup confirmation progress', unit: 'percent' },
+  'AutomaticTrip:CountdownSeconds': { min: 5, max: 45, whole: true, label: 'Countdown', unit: 'seconds' },
+  'AutomaticTrip:MaximumAccuracyMeters': { min: 5, max: 50, whole: true, label: 'Maximum GPS accuracy', unit: 'metres' },
+};
+const DRIVER_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isAutomaticTripConfig(key: string): boolean {
+  return (
+    key === AUTOMATIC_TRIP_ALLOWED_DRIVERS_KEY ||
+    AUTOMATIC_TRIP_FLAG_KEYS.includes(key) ||
+    key in AUTOMATIC_TRIP_LIMITS
+  );
+}
+
 function requiresSuperAdminConfig(
   key: string,
   category?: string | null,
@@ -103,6 +136,8 @@ function requiresSuperAdminConfig(
     category === 'Disbursements' ||
     key.startsWith('SpecialRewards:') ||
     key.startsWith('DriverAutoRating:') ||
+    // Automatic trips move fare cutoffs.
+    isAutomaticTripConfig(key) ||
     key === 'Safety:DistressPhoneNumber'
   );
 }
@@ -149,6 +184,35 @@ function validateConfigValue(
   dataType: string,
   value: string,
 ): string | null {
+  if (configKey === AUTOMATIC_TRIP_ALLOWED_DRIVERS_KEY) {
+    // Blank uses the deployment list.
+    const ids = value.split(/[\s,;]+/).filter(Boolean);
+    if (ids.length > 200) return 'Enter at most 200 driver IDs.';
+    const invalid = ids.find(
+      (id) =>
+        !DRIVER_ID_PATTERN.test(id) ||
+        /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(id),
+    );
+    return invalid
+      ? `'${invalid}' is not a valid driver ID. Use comma-separated driver IDs.`
+      : null;
+  }
+  const automaticTripLimit = AUTOMATIC_TRIP_LIMITS[configKey];
+  if (automaticTripLimit) {
+    const { min, max, whole, label, unit } = automaticTripLimit;
+    const number = Number(value);
+    if (
+      !value.trim() ||
+      !Number.isFinite(number) ||
+      (whole && !Number.isInteger(number)) ||
+      number < min ||
+      number > max
+    ) {
+      return whole
+        ? `${label} must be a whole number from ${min} to ${max} ${unit}.`
+        : `${label} must be from ${min} to ${max} ${unit}.`;
+    }
+  }
   if (configKey.startsWith('Analytics:')) {
     if (configKey === 'Analytics:Exports:PersistenceMode')
       return dataType === 'string' &&
@@ -394,6 +458,19 @@ function ConfigValueInput({
       />
     );
   }
+  if (configKey === AUTOMATIC_TRIP_ALLOWED_DRIVERS_KEY) {
+    // Not required: blank falls back to the deployment list.
+    return (
+      <InputControl
+        helpText={helpText}
+        helpTitle={configKey}
+        aria-label="Automatic trip pilot driver IDs"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Driver ID, driver ID"
+      />
+    );
+  }
   if (configKey === 'DriverPresence:OnlinePresenceType') {
     return (
       <DataSelector
@@ -613,6 +690,14 @@ export default function SystemConfigsPage() {
 
   const [activeTab, setActiveTab] =
     useState<TabType>('configs');
+  const [openDocument, setOpenDocument] =
+    useState<AdminDocumentSlug | null>(null);
+  const documentSlug: AdminDocumentSlug | null =
+    activeTab === 'configs'
+      ? 'system-configs'
+      : activeTab === 'pricing'
+        ? 'pricing-rules'
+        : null;
   const [
     selectedConfigCategory,
     setSelectedConfigCategory,
@@ -717,6 +802,26 @@ export default function SystemConfigsPage() {
         defaultValue: 'false',
         layer: 'db',
         category: 'Promotions & Discounts',
+      },
+      {
+        key: 'Features:DriverAutomaticTripTransitionsEnabled',
+        label: 'Automatic pickup and drop-off',
+        description:
+          'Pilot switch. Only drivers in the pilot driver list take part; turning it off cancels pending automatic work.',
+        dataType: 'bool',
+        defaultValue: 'false',
+        layer: 'db',
+        category: 'Automatic Trips',
+      },
+      {
+        key: 'Features:DriverAutomaticTripTransitionsObserveOnly',
+        label: 'Automatic trips: observe only',
+        description:
+          'true records evidence without countdowns or trip changes. Set false only after reviewing observed pilot rides.',
+        dataType: 'bool',
+        defaultValue: 'true',
+        layer: 'db',
+        category: 'Automatic Trips',
       },
     ];
     return [
@@ -1298,7 +1403,24 @@ export default function SystemConfigsPage() {
       <PageHeader
         title="System Configurations"
         subtitle="Manage system-wide settings and pricing rules."
+        right={
+          documentSlug ? (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setOpenDocument(documentSlug)}
+            >
+              Documentation
+            </button>
+          ) : undefined
+        }
       />
+      {openDocument ? (
+        <AdminDocumentPortal
+          slug={openDocument}
+          onClose={() => setOpenDocument(null)}
+        />
+      ) : null}
       {/* <div className="flex flex-col items-end gap-3"> */}
       {/* </div> */}
       {/* </div> */}
@@ -2258,7 +2380,8 @@ export default function SystemConfigsPage() {
                           'Dispatch:PreferredFirstRoundMinutes',
                           'Dispatch:MaxRedispatches',
                           'Dispatch:AutomaticRedispatchEnabled',
-                        ].includes(configForm.key))
+                        ].includes(configForm.key) ||
+                        isAutomaticTripConfig(configForm.key))
                         ? selectedCatalogueEntry.description
                         : undefined
                     }

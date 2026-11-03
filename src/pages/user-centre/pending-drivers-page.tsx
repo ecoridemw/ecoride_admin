@@ -38,7 +38,16 @@ import {
   getPendingCorporateRequestsCount,
   getPendingVehicleRequestsCount,
   sendPendingApprovalsReminder,
+  assignPendingApprovals,
+  getPendingApprovalAssignments,
+  type ApprovalAssignmentKind,
+  type PendingApprovalAssignment,
 } from '../../api';
+import {
+  AssignActorPanel,
+  approvalKindNoun,
+} from '../../components/assign-actor-panel';
+import { StatusPill } from '../../components/status-pill';
 import {
   DataSelector,
   DateInputField,
@@ -83,6 +92,16 @@ import {
 
 type TabType =
   'drivers' | 'documents' | 'corporate' | 'vehicles';
+
+const ASSIGNMENT_KIND_BY_TAB: Record<
+  TabType,
+  ApprovalAssignmentKind
+> = {
+  drivers: 'driver_registration',
+  documents: 'compliance_document',
+  corporate: 'corporate_enrolment',
+  vehicles: 'vehicle_request',
+};
 
 const TAB_HEADER_CONFIG: Record<
   TabType,
@@ -612,6 +631,140 @@ export default function PendingDriversPage() {
     queryFn: () => getDriver(contextDriverId!),
     enabled: Boolean(contextDriverId),
   });
+
+  // Advisory follow-up actors. Any admin can still approve or reject an assigned item.
+  const canAssignActors = hasAnyAdminTier(user, [
+    'admin',
+    'super_admin',
+  ]);
+  const activeAssignmentKind =
+    ASSIGNMENT_KIND_BY_TAB[activeTab];
+  // Documents has no Pending/Reviewed toggle; its list is always pending.
+  const showAssignments =
+    canAssignActors &&
+    (reviewStatus === 'pending' || activeTab === 'documents');
+  const { data: assignmentRows } = useQuery({
+    queryKey: adminQueryKeys.approvalAssignments.list(
+      activeAssignmentKind,
+    ),
+    queryFn: () =>
+      getPendingApprovalAssignments(activeAssignmentKind),
+    enabled: showAssignments,
+    refetchInterval: adminPollingTiers.standard,
+  });
+  const assignmentByItem = useMemo(
+    () =>
+      new Map<string, PendingApprovalAssignment>(
+        (assignmentRows ?? []).map((row) => [row.itemId, row]),
+      ),
+    [assignmentRows],
+  );
+  const [assignTarget, setAssignTarget] = useState<{
+    kind: ApprovalAssignmentKind;
+    itemIds: string[];
+  } | null>(null);
+
+  const clearSelectionForKind = (
+    kind: ApprovalAssignmentKind,
+  ) => {
+    if (kind === 'driver_registration')
+      setSelectedDriverIds(new Set());
+    else if (kind === 'compliance_document')
+      setSelectedDocumentIds(new Set());
+    else if (kind === 'corporate_enrolment')
+      setSelectedCorporateIds(new Set());
+    else setSelectedVehicleRequestIds(new Set());
+  };
+
+  const unassignMutation = useMutation({
+    mutationFn: (target: {
+      kind: ApprovalAssignmentKind;
+      itemId: string;
+    }) =>
+      assignPendingApprovals({
+        kind: target.kind,
+        itemIds: [target.itemId],
+        assigneeUserId: null,
+      }),
+    onSuccess: (_result, target) => {
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.approvalAssignments.list(
+          target.kind,
+        ),
+      });
+    },
+    onError: (error: Error) => {
+      void dialog.alert(error.message);
+    },
+  });
+
+  const assignmentActions = (
+    kind: ApprovalAssignmentKind,
+    itemId: string,
+    isPending: boolean,
+  ): RowActionItem[] => {
+    if (!canAssignActors || !isPending) return [];
+    const current = assignmentByItem.get(itemId);
+    const actions: RowActionItem[] = [
+      {
+        label: current ? 'Reassign actor' : 'Assign actor',
+        onSelect: () =>
+          setAssignTarget({ kind, itemIds: [itemId] }),
+      },
+    ];
+    if (current) {
+      actions.push({
+        label: 'Unassign',
+        disabled: unassignMutation.isPending,
+        onSelect: () => {
+          void dialog
+            .confirm(
+              `Remove ${current.assigneeName} as the actor for this ${approvalKindNoun(kind, 1)}?`,
+              { confirmLabel: 'Unassign' },
+            )
+            .then((confirmed) => {
+              if (confirmed)
+                unassignMutation.mutate({ kind, itemId });
+            });
+        },
+      });
+    }
+    return actions;
+  };
+
+  const renderAssignedPill = (itemId: string) => {
+    const current = assignmentByItem.get(itemId);
+    if (!current || !showAssignments) return null;
+    return (
+      <StatusPill
+        tone="info"
+        className="mr-2 whitespace-nowrap"
+      >
+        Assigned · {current.assigneeName}
+      </StatusPill>
+    );
+  };
+
+  const renderBulkAssignButton = (
+    kind: ApprovalAssignmentKind,
+    selectedIds: Set<string>,
+    disabled: boolean,
+  ) =>
+    canAssignActors ? (
+      <button
+        type="button"
+        onClick={() =>
+          setAssignTarget({
+            kind,
+            itemIds: Array.from(selectedIds),
+          })
+        }
+        disabled={disabled}
+        className="btn-secondary text-xs"
+      >
+        Assign Actor to Selected
+      </button>
+    ) : null;
 
   const reminderMutation = useMutation({
     mutationFn: () => sendPendingApprovalsReminder(),
@@ -2020,6 +2173,11 @@ export default function PendingDriversPage() {
                             ? 'Approving…'
                             : 'Approve Selected'}
                         </button>
+                        {renderBulkAssignButton(
+                          'driver_registration',
+                          selectedDriverIds,
+                          batchApproveMutation.isPending,
+                        )}
                         <button
                           onClick={() =>
                             setShowSchedulingPanel(true)
@@ -2255,11 +2413,22 @@ export default function PendingDriversPage() {
 
                     <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-1">
                       {canApproveDriverRequests ? (
-                        <RowActionsMenu
-                          items={buildDriverReviewActions(
-                            driver,
-                          )}
-                        />
+                        <>
+                          {renderAssignedPill(driver.id)}
+                          <RowActionsMenu
+                            items={[
+                              ...buildDriverReviewActions(
+                                driver,
+                              ),
+                              ...assignmentActions(
+                                'driver_registration',
+                                driver.id,
+                                driver.approvalStatus ===
+                                  'pending_approval',
+                              ),
+                            ]}
+                          />
+                        </>
                       ) : (
                         <span className="text-xs text-muted-foreground">
                           Approval privilege required
@@ -2521,11 +2690,22 @@ export default function PendingDriversPage() {
 
                       <div className="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
                         {canApproveDriverRequests ? (
-                          <RowActionsMenu
-                            items={buildDriverReviewActions(
-                              driver,
-                            )}
-                          />
+                          <>
+                            {renderAssignedPill(driver.id)}
+                            <RowActionsMenu
+                              items={[
+                                ...buildDriverReviewActions(
+                                  driver,
+                                ),
+                                ...assignmentActions(
+                                  'driver_registration',
+                                  driver.id,
+                                  driver.approvalStatus ===
+                                    'pending_approval',
+                                ),
+                              ]}
+                            />
+                          </>
                         ) : (
                           <span className="text-xs text-muted-foreground">
                             Approval privilege required
@@ -2734,6 +2914,11 @@ export default function PendingDriversPage() {
                             ? 'Approving…'
                             : 'Approve Selected'}
                         </button>
+                        {renderBulkAssignButton(
+                          'compliance_document',
+                          selectedDocumentIds,
+                          batchApproveDocumentsMutation.isPending,
+                        )}
                         <button
                           onClick={() =>
                             setShowBatchDocRejectModal(true)
@@ -2901,7 +3086,8 @@ export default function PendingDriversPage() {
                       <div className="mt-2 pt-2 border-t border-border">
                         {canApproveDocumentRequests ? (
                           <>
-                            <div className="flex justify-end">
+                            <div className="flex items-center justify-end">
+                              {renderAssignedPill(doc.id)}
                               <RowActionsMenu
                                 items={[
                                   {
@@ -2923,6 +3109,11 @@ export default function PendingDriversPage() {
                                         doc.id,
                                       ),
                                   },
+                                  ...assignmentActions(
+                                    'compliance_document',
+                                    doc.id,
+                                    true,
+                                  ),
                                 ]}
                               />
                             </div>
@@ -3111,6 +3302,11 @@ export default function PendingDriversPage() {
                             ? 'Approving…'
                             : 'Approve Selected'}
                         </button>
+                        {renderBulkAssignButton(
+                          'corporate_enrolment',
+                          selectedCorporateIds,
+                          batchApproveCorporateMutation.isPending,
+                        )}
                         <button
                           onClick={() =>
                             setShowBatchCorporateRejectModal(
@@ -3288,6 +3484,8 @@ export default function PendingDriversPage() {
 
                       <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
                         {canReviewCorporate ? (
+                          <>
+                          {renderAssignedPill(request.id)}
                           <RowActionsMenu
                             items={
                               reviewStatus === 'pending'
@@ -3326,6 +3524,11 @@ export default function PendingDriversPage() {
                                           request.id,
                                         ),
                                     },
+                                    ...assignmentActions(
+                                      'corporate_enrolment',
+                                      request.id,
+                                      true,
+                                    ),
                                   ]
                                 : [
                                     {
@@ -3338,6 +3541,7 @@ export default function PendingDriversPage() {
                                   ]
                             }
                           />
+                          </>
                         ) : (
                           <span className="text-xs text-muted-foreground">
                             Admin approval required
@@ -3531,6 +3735,8 @@ export default function PendingDriversPage() {
 
                         <div className="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
                           {canReviewCorporate ? (
+                            <>
+                            {renderAssignedPill(request.id)}
                             <RowActionsMenu
                               items={
                                 reviewStatus === 'pending'
@@ -3570,6 +3776,11 @@ export default function PendingDriversPage() {
                                             request.id,
                                           ),
                                       },
+                                      ...assignmentActions(
+                                        'corporate_enrolment',
+                                        request.id,
+                                        true,
+                                      ),
                                     ]
                                   : [
                                       {
@@ -3583,6 +3794,7 @@ export default function PendingDriversPage() {
                                     ]
                               }
                             />
+                            </>
                           ) : (
                             <span className="text-xs text-muted-foreground">
                               Admin approval required
@@ -3788,6 +4000,11 @@ export default function PendingDriversPage() {
                             ? 'Approving…'
                             : 'Approve Selected'}
                         </button>
+                        {renderBulkAssignButton(
+                          'vehicle_request',
+                          selectedVehicleRequestIds,
+                          batchReviewVehicleMutation.isPending,
+                        )}
                         <button
                           onClick={() => {
                             setBatchVehicleError('');
@@ -4219,6 +4436,8 @@ export default function PendingDriversPage() {
                       {/* Actions */}
                       <div className="flex shrink-0 items-center justify-end">
                         {request.status === 'pending' ? (
+                          <>
+                          {renderAssignedPill(request.id)}
                           <RowActionsMenu
                             items={[
                               ...(canApproveVehicleRequests
@@ -4255,8 +4474,14 @@ export default function PendingDriversPage() {
                                       request.driverName,
                                   }),
                               },
+                              ...assignmentActions(
+                                'vehicle_request',
+                                request.id,
+                                true,
+                              ),
                             ]}
                           />
+                          </>
                         ) : (
                           <RowActionsMenu
                             items={[
@@ -4282,6 +4507,32 @@ export default function PendingDriversPage() {
             </>
           )}
         </div>
+      )}
+
+      {assignTarget && (
+        <AssignActorPanel
+          kind={assignTarget.kind}
+          itemIds={assignTarget.itemIds}
+          assignments={assignmentByItem}
+          onClose={() => setAssignTarget(null)}
+          onAssigned={(result, assigneeName) => {
+            const target = assignTarget;
+            setAssignTarget(null);
+            if (target.itemIds.length > 1)
+              clearSelectionForKind(target.kind);
+            const noun = approvalKindNoun(
+              target.kind,
+              result.assignedCount,
+            );
+            void dialog.alert(
+              `Assigned ${result.assignedCount} ${noun} to ${assigneeName}. ${
+                result.emailQueued
+                  ? 'An email with the list is on its way.'
+                  : 'Email delivery is off, so no email was sent.'
+              }`,
+            );
+          }}
+        />
       )}
 
       {/* Batch reject modal */}

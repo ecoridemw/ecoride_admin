@@ -1,25 +1,26 @@
-import { getRideFare } from '../../utils/ride-fare';
+// import { getRideFare } from '../../utils/ride-fare'; // dashboard sections
 import {
   AdminPeriodSelector,
   useAdminPeriod,
 } from '../../components/admin-period-selector';
+// import { // dashboard sections
+  // RideReassignmentDialog,
+  // canReassignRide,
+// } from '../../components/ride-reassignment-dialog';
+// import type { AdminLiveRide } from '../../api'; // dashboard sections
 import {
-  RideReassignmentDialog,
-  canReassignRide,
-} from '../../components/ride-reassignment-dialog';
-import type { AdminLiveRide } from '../../api';
-import {
-  Fragment,
+  // Fragment, // dashboard sections
+  type ReactNode,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom'; // useNavigate: dashboard sections
 import {
-  useMutation,
+  // useMutation, // dashboard sections
   useQuery,
-  useQueryClient,
+  // useQueryClient, // dashboard sections
 } from '@tanstack/react-query';
 import {
   Area,
@@ -34,26 +35,28 @@ import {
   YAxis,
 } from 'recharts';
 import {
-  adminCancelRide,
+  // adminCancelRide, // dashboard sections
   getCharts,
   getGrowthFinance,
-  getLiveRides,
+  // getLiveRides, // dashboard sections
   getRideActivity,
   getPulse,
-  getPromoStats,
+  // getPromoStats, // dashboard sections
   getStats,
 } from '../../api';
 import type { DailyMetricPoint } from '../../types';
 import HotspotHeatmap from '../../components/hotspot-heatmap';
+import { MalawiClock } from '../../components/malawi-clock';
 import {
   MetricCard,
   MetricsGridFive,
   PageHeader,
-  RowActionsMenu,
-  StandardHeadCell,
-  StandardTable,
-  StandardTableHead,
-  TableSurface,
+  // RowActionsMenu, // dashboard sections
+  // StandardHeadCell,
+  // StandardTable,
+  // StandardTableHead,
+  StatusPill,
+  // TableSurface, // dashboard sections
 } from '../../components';
 import {
   adminPollingTiers,
@@ -64,9 +67,9 @@ import {
   formatMK,
   toChartNumber,
 } from '../../utils/formatters';
-import { EcorideArrowRightIcon } from '@/icons-barrel';
+// import { EcorideArrowRightIcon } from '@/icons-barrel'; // dashboard sections
 
-const DASHBOARD_LIVE_ACTIVITY_LIMIT = 20;
+// const DASHBOARD_LIVE_ACTIVITY_LIMIT = 20; // dashboard sections
 const TOP_STATS_CLASS =
   'text-sm font-semibold text-foreground mb-1';
 const TOP_KPI_CLASS_EXTRA =
@@ -215,38 +218,38 @@ function getDashboardChartAxis(series: DailyMetricPoint[]) {
   };
 }
 
-const formatDateTime = formatDate;
+// const formatDateTime = formatDate; // dashboard sections
 
-// Reusable function to format ride types
-function formatRideType(
-  value: string | null | undefined,
-): string {
-  if (!value) {
-    return '—';
-  }
+// // Reusable function to format ride types // dashboard sections
+// function formatRideType(
+  // value: string | null | undefined,
+// ): string {
+  // if (!value) {
+    // return '—';
+  // }
+// // dashboard sections
+  // return value
+    // .replace(/_/g, ' ')
+    // .trim()
+    // .replace(/\b\w/g, (char) => char.toUpperCase());
+// }
 
-  return value
-    .replace(/_/g, ' ')
-    .trim()
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
-function formatDistance(
-  distanceMeters: number | null | undefined,
-): string {
-  if (
-    distanceMeters === null ||
-    distanceMeters === undefined ||
-    !Number.isFinite(distanceMeters)
-  ) {
-    return '—';
-  }
-
-  return `${(distanceMeters / 1000).toFixed(1)} km`;
-}
+// function formatDistance( // dashboard sections
+  // distanceMeters: number | null | undefined,
+// ): string {
+  // if (
+    // distanceMeters === null ||
+    // distanceMeters === undefined ||
+    // !Number.isFinite(distanceMeters)
+  // ) {
+    // return '—';
+  // }
+// // dashboard sections
+  // return `${(distanceMeters / 1000).toFixed(1)} km`;
+// }
 
 export default function DashboardPage() {
-  const queryClient = useQueryClient();
+  // const queryClient = useQueryClient(); // dashboard sections
   const { hash } = useLocation();
   const chartMetricMenuRef = useRef<HTMLDivElement | null>(
     null,
@@ -283,8 +286,8 @@ export default function DashboardPage() {
     setPeriod: setEarningsPeriod,
     bounds: earningsBounds,
   } = useAdminPeriod({ preset: 'today', from: '', to: '' });
-  const [expandedLiveRideId, setExpandedLiveRideId] =
-    useState<string | null>(null);
+  // const [expandedLiveRideId, setExpandedLiveRideId] = // dashboard sections
+    // useState<string | null>(null);
 
   useEffect(() => {
     if (!isChartMetricMenuOpen) {
@@ -357,16 +360,16 @@ export default function DashboardPage() {
     refetchInterval: adminPollingTiers.frequent,
   });
 
-  const { data: liveRides } = useQuery({
-    queryKey: adminQueryKeys.dashboard.liveRides,
-    queryFn: () =>
-      getLiveRides({
-        limit: DASHBOARD_LIVE_ACTIVITY_LIMIT,
-        pageSize: DASHBOARD_LIVE_ACTIVITY_LIMIT,
-        liveOnly: true,
-      }),
-    refetchInterval: adminPollingTiers.realtime,
-  });
+  // const { data: liveRides } = useQuery({ // dashboard sections
+    // queryKey: adminQueryKeys.dashboard.liveRides,
+    // queryFn: () =>
+      // getLiveRides({
+        // limit: DASHBOARD_LIVE_ACTIVITY_LIMIT,
+        // pageSize: DASHBOARD_LIVE_ACTIVITY_LIMIT,
+        // liveOnly: true,
+      // }),
+    // refetchInterval: adminPollingTiers.realtime,
+  // });
 
   const ridesPeriodQuery = useQuery({
     queryKey: adminQueryKeys.rideActivity.list({
@@ -395,45 +398,45 @@ export default function DashboardPage() {
     refetchInterval: adminPollingTiers.realtime,
   });
 
-  const formatLiveRideStatus = (
-    status: string | null | undefined,
-  ) => {
-    if (!status) return '—';
-    return status
-      .toString()
-      .replace(/_/g, ' ')
-      .trim()
-      .replace(
-        /\b\w/g,
-        (c: string) =>
-          c.charAt(0).toUpperCase() + c.slice(1),
-      );
-  };
+  // const formatLiveRideStatus = ( // dashboard sections
+    // status: string | null | undefined,
+  // ) => {
+    // if (!status) return '—';
+    // return status
+      // .toString()
+      // .replace(/_/g, ' ')
+      // .trim()
+      // .replace(
+        // /\b\w/g,
+        // (c: string) =>
+          // c.charAt(0).toUpperCase() + c.slice(1),
+      // );
+  // };
 
-  const cancelRideMutation = useMutation({
-    mutationFn: ({
-      rideId,
-      reason,
-    }: {
-      rideId: string;
-      reason?: string;
-    }) => adminCancelRide(rideId, { reason }),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.dashboard.liveRides,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.stats.all,
-        }),
-      ]);
-    },
-  });
+  // const cancelRideMutation = useMutation({ // dashboard sections
+    // mutationFn: ({
+      // rideId,
+      // reason,
+    // }: {
+      // rideId: string;
+      // reason?: string;
+    // }) => adminCancelRide(rideId, { reason }),
+    // onSuccess: async () => {
+      // await Promise.all([
+        // queryClient.invalidateQueries({
+          // queryKey: adminQueryKeys.dashboard.liveRides,
+        // }),
+        // queryClient.invalidateQueries({
+          // queryKey: adminQueryKeys.stats.all,
+        // }),
+      // ]);
+    // },
+  // });
 
-  const [
-    ridePendingReassignment,
-    setRidePendingReassignment,
-  ] = useState<AdminLiveRide | null>(null);
+  // const [ // dashboard sections
+    // ridePendingReassignment,
+    // setRidePendingReassignment,
+  // ] = useState<AdminLiveRide | null>(null);
 
   const { data: pulse } = useQuery({
     queryKey: adminQueryKeys.dashboard.pulse,
@@ -450,14 +453,14 @@ export default function DashboardPage() {
     refetchInterval: adminPollingTiers.slow,
   });
 
-  // Promo stats
-  const promoStatsDays = 30;
-  const { data: promoStats } = useQuery({
-    queryKey:
-      adminQueryKeys.dashboard.promoStats(promoStatsDays),
-    queryFn: () => getPromoStats(promoStatsDays),
-    refetchInterval: adminPollingTiers.slow,
-  });
+  // // Promo stats // dashboard sections
+  // const promoStatsDays = 30;
+  // const { data: promoStats } = useQuery({
+    // queryKey:
+      // adminQueryKeys.dashboard.promoStats(promoStatsDays),
+    // queryFn: () => getPromoStats(promoStatsDays),
+    // refetchInterval: adminPollingTiers.slow,
+  // });
 
   const chartQueryParams = {
     fromUtc: chartBounds.fromUtc,
@@ -512,22 +515,22 @@ export default function DashboardPage() {
     refetchInterval: adminPollingTiers.standard,
   });
 
-  const navigate = useNavigate();
-  const handleClick = (internalRoute: string) => {
-    navigate(internalRoute);
-  };
+  // const navigate = useNavigate(); // dashboard sections
+  // const handleClick = (internalRoute: string) => {
+    // navigate(internalRoute);
+  // };
 
-  const liveActivityRows = useMemo(() => {
-    return [...(liveRides?.rides ?? [])].sort(
-      (left, right) =>
-        new Date(right.requestedAt).getTime() -
-        new Date(left.requestedAt).getTime(),
-    );
-  }, [liveRides?.rides]);
-  const topTwentyRows = liveActivityRows.slice(
-    0,
-    DASHBOARD_LIVE_ACTIVITY_LIMIT,
-  );
+  // const liveActivityRows = useMemo(() => { // dashboard sections
+    // return [...(liveRides?.rides ?? [])].sort(
+      // (left, right) =>
+        // new Date(right.requestedAt).getTime() -
+        // new Date(left.requestedAt).getTime(),
+    // );
+  // }, [liveRides?.rides]);
+  // const topTwentyRows = liveActivityRows.slice(
+    // 0,
+    // DASHBOARD_LIVE_ACTIVITY_LIMIT,
+  // );
 
   const chartMetricConfig = useMemo(() => {
     const buildConfig = (
@@ -710,22 +713,99 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-0">
-      {ridePendingReassignment && (
-        <RideReassignmentDialog
-          ride={ridePendingReassignment}
-          onClose={() => setRidePendingReassignment(null)}
-          onReassigned={() => {
-            setRidePendingReassignment(null);
-            void queryClient.invalidateQueries();
-          }}
-        />
-      )}
+      {
+        // {ridePendingReassignment && (
+        //   <RideReassignmentDialog
+        //     ride={ridePendingReassignment}
+        //     onClose={() => setRidePendingReassignment(null)}
+        //     onReassigned={() => {
+        //       setRidePendingReassignment(null);
+        //       void queryClient.invalidateQueries();
+        //     }}
+        //   />
+        // )}
+      }
       <div className="mb-4">
         <PageHeader
           title="Dashboard"
-          subtitle="Visualise and monitor driver activity and performance."
+          subtitle="Visualise and monitor driver activity and performance. Today's operations · All ride scopes · Malawi time"
+          right={<MalawiClock />}
         />
       </div>
+
+      {/* Today's operations: each card opens Rides Activity */}
+      <MetricsGridFive extraClass="border-t border-border pb-4">
+        <MetricCard
+          link="/rides-activity"
+          label="Rider : Driver Ratio"
+          value={
+            pulse?.riderToDriverRatio === null ||
+            pulse?.riderToDriverRatio === undefined
+              ? '—'
+              : `${pulse.riderToDriverRatio.toFixed(2)}x`
+          }
+          note={
+            pulse
+              ? `${pulse.activeRidersToday} riders / ${pulse.onlineDrivers} online drivers`
+              : '—'
+          }
+        />
+
+        <MetricCard
+          link="/rides-activity"
+          label="Fulfillment Rate Today"
+          value={
+            pulse
+              ? `${pulse.fulfillmentRateTodayPercent.toFixed(0)}%`
+              : '—'
+          }
+          note={
+            pulse
+              ? `${pulse.totalRidesCompletedToday} completed / ${pulse.totalRidesRequestedToday} requested`
+              : '—'
+          }
+        />
+
+        <MetricCard
+          link="/rides-activity"
+          label="Average Wait Time (ETA)"
+          value={
+            pulse?.averageWaitTimeMinutesToday === null ||
+            pulse?.averageWaitTimeMinutesToday === undefined
+              ? '—'
+              : `${pulse.averageWaitTimeMinutesToday.toFixed(0)} mins`
+          }
+          note={
+            pulse ? `Online drivers: ${pulse.onlineDrivers}` : '—'
+          }
+        />
+
+        <MetricCard
+          link="/rides-activity"
+          label="Total KM Driven"
+          value={
+            pulse
+              ? `${pulse.totalKilometresDrivenToday.toFixed(1)} km`
+              : '—'
+          }
+          note={
+            pulse
+              ? `All-time: ${pulse.totalKilometresDrivenAllTime.toFixed(0)} km`
+              : '—'
+          }
+        />
+
+        <MetricCard
+          link="/rides-activity"
+          label="Total Hours Logged (Today)"
+          value={
+            pulse
+              ? `${pulse.onTripHoursToday.toFixed(1)} hrs`
+              : '—'
+          }
+          note={`Online: ${pulse?.onlineHoursToday === null || pulse?.onlineHoursToday === undefined ? '—' : `${pulse.onlineHoursToday.toFixed(1)}h`} · On Trip: ${pulse ? `${pulse.onTripHoursToday.toFixed(1)}h` : '—'}`}
+        />
+      </MetricsGridFive>
 
       {/* Operational Health */}
       {/* <div className="mb-4">
@@ -744,11 +824,16 @@ export default function DashboardPage() {
         {/* Rides Today */}
         <div className={TOP_KPI_CLASS_EXTRA}>
           <div>
-            <h3 className={TOP_STATS_CLASS}>
-              {ridesPeriod.preset === 'today'
-                ? 'Rides Today'
-                : 'Ride Requests'}
-            </h3>
+            <div className="flex items-start justify-between gap-2">
+              <h3 className={TOP_STATS_CLASS}>
+                {ridesPeriod.preset === 'today'
+                  ? 'Rides Today'
+                  : 'Ride Requests'}
+              </h3>
+              <DashboardViewLink to="/rides-activity">
+                View Rides
+              </DashboardViewLink>
+            </div>
             <AdminPeriodSelector
               label="Dashboard rides"
               value={ridesPeriod}
@@ -811,11 +896,16 @@ export default function DashboardPage() {
         {/* Earnings Today */}
         <div className={`${TOP_KPI_CLASS_EXTRA} md:pl-5`}>
           <div>
-            <h3 className={TOP_STATS_CLASS}>
-              {earningsPeriod.preset === 'today'
-                ? 'Earnings Today'
-                : 'Earnings'}
-            </h3>
+            <div className="flex items-start justify-between gap-2">
+              <h3 className={TOP_STATS_CLASS}>
+                {earningsPeriod.preset === 'today'
+                  ? 'Earnings Today'
+                  : 'Earnings'}
+              </h3>
+              <DashboardViewLink to="/finances">
+                View Finances
+              </DashboardViewLink>
+            </div>
             <AdminPeriodSelector
               label="Dashboard earnings"
               value={earningsPeriod}
@@ -887,6 +977,11 @@ export default function DashboardPage() {
                   {stats?.pendingApprovalCount ?? 0}
                 </span>
               </div>
+            </div>
+            <div className="mt-2">
+              <DashboardViewLink to="/drivers">
+                View Drivers
+              </DashboardViewLink>
             </div>
           </div>
 
@@ -965,6 +1060,11 @@ export default function DashboardPage() {
                   {paidCountNumber}
                 </span>
               </div>
+            </div>
+            <div className="mt-2">
+              <DashboardViewLink to="/drivers">
+                View Drivers
+              </DashboardViewLink>
             </div>
           </div>
 
@@ -1297,81 +1397,6 @@ export default function DashboardPage() {
           defaultCenter={mapCenters[mapCity]}
           defaultZoom={12}
         />
-
-        {/* Other KPIs */}
-        <p className="mt-4 text-xs text-muted-foreground">
-          Today's operations · All ride scopes · Malawi time
-        </p>
-        <MetricsGridFive>
-          <MetricCard
-            label="Rider : Driver Ratio"
-            value={
-              pulse?.riderToDriverRatio === null ||
-              pulse?.riderToDriverRatio === undefined
-                ? '—'
-                : `${pulse.riderToDriverRatio.toFixed(2)}x`
-            }
-            note={
-              pulse
-                ? `${pulse.activeRidersToday} riders / ${pulse.onlineDrivers} online drivers`
-                : '—'
-            }
-          />
-
-          <MetricCard
-            label="Fulfillment Rate Today"
-            value={
-              pulse
-                ? `${pulse.fulfillmentRateTodayPercent.toFixed(0)}%`
-                : '—'
-            }
-            note={
-              pulse
-                ? `${pulse.totalRidesCompletedToday} completed / ${pulse.totalRidesRequestedToday} requested`
-                : '—'
-            }
-          />
-
-          <MetricCard
-            label="Average Wait Time (ETA)"
-            value={
-              pulse?.averageWaitTimeMinutesToday === null ||
-              pulse?.averageWaitTimeMinutesToday ===
-                undefined
-                ? '—'
-                : `${pulse.averageWaitTimeMinutesToday.toFixed(0)} mins`
-            }
-            note={
-              pulse
-                ? `Online drivers: ${pulse.onlineDrivers}`
-                : '—'
-            }
-          />
-
-          <MetricCard
-            label="Total KM Driven"
-            value={
-              pulse
-                ? `${pulse.totalKilometresDrivenToday.toFixed(1)} km`
-                : '—'
-            }
-            note={
-              pulse
-                ? `All-time: ${pulse.totalKilometresDrivenAllTime.toFixed(0)} km`
-                : '—'
-            }
-          />
-
-          <MetricCard
-            label="Total Hours Logged (Today)"
-            value={
-              pulse
-                ? `${pulse.onTripHoursToday.toFixed(1)} hrs`
-                : '—'
-            }
-            note={`Online: ${pulse?.onlineHoursToday === null || pulse?.onlineHoursToday === undefined ? '—' : `${pulse.onlineHoursToday.toFixed(1)}h`} · On Trip: ${pulse ? `${pulse.onTripHoursToday.toFixed(1)}h` : '—'}`}
-          />
-        </MetricsGridFive>
       </div>
 
       {/* Growth & Finance */}
@@ -1480,384 +1505,407 @@ export default function DashboardPage() {
         </div>
       </div> */}
 
-      {/* Promotional Impact */}
-      <div className="mb-4">
-        {/* <div className="flex items-start justify-between gap-3 mb-4">
-          <div>
-            <h2 className="text-xs font-semibold text-foreground tracking-wide">Promotional Impact ({promoStatsDays}d)</h2>
-            <p className="text-xs text-muted-foreground">
-              Monitor the impact of promotions on earnings and ride volume
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={async () => {
-                handleClick("/promotions")
-              }}
-            >
-              Manage Promotions →
-            </button>
-          </div>
-        </div> */}
-        {/* <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
-          <div className="admin-panel p-4">
-            <div className="text-xs font-semibold text-muted-foreground ">Total Redemptions</div>
-            <div className="mt-1 text-xl font-semibold text-foreground">
-              {promoStats?.totalRedemptions ?? 0}
-            </div>
-            <div className="mt-1 text-xs text-muted-foreground">Rides with promo applied</div>
-          </div>
-
-          <div className="admin-panel p-4">
-            <div className="text-xs font-semibold text-muted-foreground ">Total Discounts Given</div>
-            <div className="mt-1 text-xl font-semibold text-[#FF0000]">
-              -{formatMK(promoStats?.totalDiscountMwk ?? 0)}
-            </div>
-            <div className="mt-1 text-xs text-muted-foreground">Revenue impact from promos</div>
-          </div>
-
-          <div className="admin-panel p-4">
-            <div className="text-xs font-semibold text-muted-foreground ">Original Fares</div>
-            <div className="mt-1 text-xl font-semibold text-foreground">
-              {formatMK(promoStats?.totalOriginalFareMwk ?? 0)}
-            </div>
-            <div className="mt-1 text-xs text-muted-foreground">Before promo discounts</div>
-          </div>
-
-          <div className="admin-panel p-4">
-            <div className="text-xs font-semibold text-muted-foreground ">Actual Earnings</div>
-            <div className="mt-1 text-xl font-semibold text-green-600">
-              {formatMK(promoStats?.totalActualFareMwk ?? 0)}
-            </div>
-            <div className="mt-1 text-xs text-muted-foreground">After promo discounts</div>
-          </div>
-        </div> */}
-
-        {/* Top Promos Table */}
-        {promoStats?.topPromos &&
-          promoStats.topPromos.length > 0 && (
-            <div className="py-1">
-              <div className="flex items-start justify-between gap-3 mb-4">
-                <div>
-                  <h2 className="text-sm font-semibold text-foreground">
-                    Promotional Usage
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    Top promos over the last{' '}
-                    {promoStatsDays} Malawi business days
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={async () => {
-                    handleClick('/promotions');
-                  }}
-                >
-                  Manage Promotions
-                  <EcorideArrowRightIcon
-                    sx={{ ml: 1, fontSize: 16 }}
-                  />
-                </button>
-              </div>
-              <TableSurface>
-                <StandardTable>
-                  <StandardTableHead>
-                    <tr>
-                      <StandardHeadCell className="w-[250px]">
-                        Code
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[170px]">
-                        Title
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[170px] text-right">
-                        Redemptions
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[170px] text-right">
-                        Total Discount
-                      </StandardHeadCell>
-                    </tr>
-                  </StandardTableHead>
-                  <tbody>
-                    {promoStats.topPromos
-                      .slice(0, 5)
-                      .map((promo) => (
-                        <tr
-                          key={promo.promotionId}
-                          className="border-b border-gray-100 hover:bg-gray-50"
-                        >
-                          <td className="py-2 px-4 font-mono text-[#FF0000]">
-                            {promo.code}
-                          </td>
-                          <td className="py-2 px-4 text-foreground">
-                            {promo.title}
-                          </td>
-                          <td className="py-2 px-4 text-right font-semibold">
-                            {promo.usageCount}
-                          </td>
-                          <td className="py-2 px-4 text-right text-[#FF0000]">
-                            -
-                            {formatMK(
-                              promo.totalDiscountMwk,
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </StandardTable>
-              </TableSurface>
-            </div>
-          )}
-      </div>
-
-      {/* Live Activity */}
-      <div className="pb-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold text-foreground">
-              Rides Activity
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Monitor the latest rides activity
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => navigate('/rides-activity')}
-              // className="px-2 py-0.5.5 text-xs font-semibold border border-gray-300 text-gray-700 hover:bg-gray-100"
-            >
-              View all rides activity
-              <EcorideArrowRightIcon
-                sx={{ ml: 1, fontSize: 16 }}
-              />
-            </button>
-          </div>
-        </div>
-
-        {liveActivityRows.length > 0 ? (
-          <>
-            {/* <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-lg border border-border bg-white dark:bg-slate-950 px-3 py-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total Rides</p>
-                <p className="mt-1 text-xs font-semibold text-foreground">{liveRides?.totalCount ?? liveActivityRows.length}</p>
-              </div>
-              <div className="rounded-lg border border-border bg-white px-3 py-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total Spend</p>
-                <p className="mt-1 text-xs font-semibold text-foreground">{formatMK(liveActivityTotalFare)}</p>
-              </div>
-              <div className="rounded-lg border border-border bg-white px-3 py-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Showing</p>
-                <p className="mt-1 text-xs font-semibold text-foreground">{topTwentyRows.length} rides</p>
-              </div>
-              <div className="rounded-lg border border-border bg-white px-3 py-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Page</p>
-                <p className="mt-1 text-xs font-semibold text-foreground">
-                  {`1 / ${Math.max(1, Math.ceil((liveRides?.totalCount ?? topTwentyRows.length) / DASHBOARD_LIVE_ACTIVITY_LIMIT))}`}
-                </p>
-              </div>
-            </div> */}
-
-            <div className="admin-table-surface overflow-x-auto">
-              <StandardTable className="standard-data-table min-w-full table-fixed text-xs">
-                <thead>
-                  <tr className="text-left text-xs font-semibold text-muted-foreground border-b border-border">
-                    <th className="py-2 pr-4">Rider</th>
-                    <th className="py-2 pr-4">Driver</th>
-                    <th className="py-2 pr-4">Status</th>
-                    <StandardHeadCell className="py-2 pr-4">
-                      Ordered At
-                    </StandardHeadCell>
-                    <StandardHeadCell className="py-2 pr-4">
-                      Accepted At
-                    </StandardHeadCell>
-                    <th className="py-2 pr-4">Ride Type</th>
-                    <th className="py-2 pr-4">Fare</th>
-                    <th className="py-2 pr-4">ETA</th>
-                    <th className="sticky-actions-head py-2 pr-4">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {topTwentyRows.map((r) => {
-                    const isExpanded =
-                      expandedLiveRideId === r.id;
-
-                    return (
-                      <Fragment key={r.id}>
-                        <tr
-                          className="border-b border-border hover:bg-gray-50"
-                          onClick={() =>
-                            setExpandedLiveRideId(
-                              (current) =>
-                                current === r.id
-                                  ? null
-                                  : r.id,
-                            )
-                          }
-                        >
-                          <td className="py-3 pr-4 text-foreground font-medium whitespace-nowrap">
-                            <Link to={`/riders?riderId=${encodeURIComponent(r.riderId)}`}
-                              className="text-blue-600 underline dark:text-blue-400" onClick={(event) => event.stopPropagation()}>{r.riderName}</Link>
-                          </td>
-                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
-                            {r.driverId && r.driverName ? <Link to={`/drivers/${encodeURIComponent(r.driverId)}`}
-                              className="text-blue-600 underline dark:text-blue-400" onClick={(event) => event.stopPropagation()}>{r.driverName}</Link>
-                              : r.driverName ?? '—'}
-                          </td>
-                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
-                            {formatLiveRideStatus(r.status)}
-                          </td>
-                          <td
-                            data-sort-type="date"
-                            data-sort-value={
-                              r.requestedAt ?? ''
-                            }
-                            className="py-3 pr-4 text-gray-700 whitespace-nowrap"
-                          >
-                            {formatDateTime(r.requestedAt)}
-                          </td>
-                          <td
-                            data-sort-type="date"
-                            data-sort-value={
-                              r.acceptedAt ?? ''
-                            }
-                            className="py-3 pr-4 text-gray-700 whitespace-nowrap"
-                          >
-                            {formatDateTime(r.acceptedAt)}
-                          </td>
-                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
-                            {formatRideType(r.rideType)}
-                          </td>
-                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
-                            {formatMK(getRideFare(r))}
-                          </td>
-                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
-                            {r.etaMinutes == null
-                              ? '—'
-                              : `${r.etaMinutes}m`}
-                          </td>
-                          <td
-                            className="sticky-actions-cell py-3 pr-4 whitespace-nowrap"
-                            onClick={(event) =>
-                              event.stopPropagation()
-                            }
-                          >
-                            <RowActionsMenu
-                              items={[
-                                {
-                                  label: 'Cancel',
-                                  tone: 'danger',
-                                  disabled:
-                                    cancelRideMutation.isPending,
-                                  onSelect: () =>
-                                    cancelRideMutation.mutate(
-                                      { rideId: r.id },
-                                    ),
-                                },
-                                {
-                                  label: 'Re-assign',
-                                  disabled:
-                                    !canReassignRide(
-                                      r.status,
-                                      r.pickupTime,
-                                      r.dropoffTime,
-                                    ),
-                                  onSelect: () =>
-                                    setRidePendingReassignment(
-                                      r,
-                                    ),
-                                },
-                              ]}
-                            />
-                          </td>
-                        </tr>
-                        {isExpanded ? (
-                          <tr className="border-b border-border bg-gray-50">
-                            <td
-                              className="px-3 py-3 text-xs text-gray-700"
-                              colSpan={9}
-                            >
-                              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                                <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                                    Pickup
-                                  </p>
-                                  <p className="mt-1 text-xs text-foreground">
-                                    {r.pickupLabel || '—'}
-                                  </p>
-                                </div>
-                                <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                                    Destination
-                                  </p>
-                                  <p className="mt-1 text-xs text-foreground">
-                                    {r.destinationLabel ||
-                                      '—'}
-                                  </p>
-                                </div>
-                                <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                                    Distance
-                                  </p>
-                                  <p className="mt-1 text-xs text-foreground">
-                                    {formatDistance(
-                                      r.distanceMeters,
-                                    )}
-                                  </p>
-                                </div>
-                                <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                                    Fare
-                                  </p>
-                                  <p className="mt-1 text-xs text-foreground">
-                                    {formatMK(
-                                      getRideFare(r),
-                                    )}
-                                  </p>
-                                </div>
-                                <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                                    ETA
-                                  </p>
-                                  <p className="mt-1 text-xs text-foreground">
-                                    {r.etaMinutes == null
-                                      ? '—'
-                                      : `${r.etaMinutes} min`}
-                                  </p>
-                                </div>
-                                <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                                    Driver
-                                  </p>
-                                  <p className="mt-1 text-xs text-foreground">
-                                    {r.driverId && r.driverName ? <Link to={`/drivers/${encodeURIComponent(r.driverId)}`}
-                                      className="text-blue-600 underline dark:text-blue-400" onClick={(event) => event.stopPropagation()}>{r.driverName}</Link>
-                                      : r.driverName || 'Unassigned'}
-                                  </p>
-                                </div>
-                              </div>
-                            </td>
-                          </tr>
-                        ) : null}
-                      </Fragment>
-                    );
-                  })}
-                </tbody>
-              </StandardTable>
-            </div>
-          </>
-        ) : (
-          <p className="text-muted-foreground text-xs">
-            No live rides
-          </p>
-        )}
-      </div>
+      {
+        // Promotional Usage and Rides Activity are hidden from the dashboard.
+        // Uncomment this block (and the declarations marked "dashboard sections")
+        // to restore them.
+        // {/* Promotional Impact */}
+        // <div className="mb-4">
+        //   {/* <div className="flex items-start justify-between gap-3 mb-4">
+        //     <div>
+        //       <h2 className="text-xs font-semibold text-foreground tracking-wide">Promotional Impact ({promoStatsDays}d)</h2>
+        //       <p className="text-xs text-muted-foreground">
+        //         Monitor the impact of promotions on earnings and ride volume
+        //       </p>
+        //     </div>
+        //     <div className="flex items-center gap-2">
+        //       <button
+        //         type="button"
+        //         className="btn-secondary"
+        //         onClick={async () => {
+        //           handleClick("/promotions")
+        //         }}
+        //       >
+        //         Manage Promotions →
+        //       </button>
+        //     </div>
+        //   </div> */}
+        //   {/* <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
+        //     <div className="admin-panel p-4">
+        //       <div className="text-xs font-semibold text-muted-foreground ">Total Redemptions</div>
+        //       <div className="mt-1 text-xl font-semibold text-foreground">
+        //         {promoStats?.totalRedemptions ?? 0}
+        //       </div>
+        //       <div className="mt-1 text-xs text-muted-foreground">Rides with promo applied</div>
+        //     </div>
+        //
+        //     <div className="admin-panel p-4">
+        //       <div className="text-xs font-semibold text-muted-foreground ">Total Discounts Given</div>
+        //       <div className="mt-1 text-xl font-semibold text-[#FF0000]">
+        //         -{formatMK(promoStats?.totalDiscountMwk ?? 0)}
+        //       </div>
+        //       <div className="mt-1 text-xs text-muted-foreground">Revenue impact from promos</div>
+        //     </div>
+        //
+        //     <div className="admin-panel p-4">
+        //       <div className="text-xs font-semibold text-muted-foreground ">Original Fares</div>
+        //       <div className="mt-1 text-xl font-semibold text-foreground">
+        //         {formatMK(promoStats?.totalOriginalFareMwk ?? 0)}
+        //       </div>
+        //       <div className="mt-1 text-xs text-muted-foreground">Before promo discounts</div>
+        //     </div>
+        //
+        //     <div className="admin-panel p-4">
+        //       <div className="text-xs font-semibold text-muted-foreground ">Actual Earnings</div>
+        //       <div className="mt-1 text-xl font-semibold text-green-600">
+        //         {formatMK(promoStats?.totalActualFareMwk ?? 0)}
+        //       </div>
+        //       <div className="mt-1 text-xs text-muted-foreground">After promo discounts</div>
+        //     </div>
+        //   </div> */}
+        //
+        //   {/* Top Promos Table */}
+        //   {promoStats?.topPromos &&
+        //     promoStats.topPromos.length > 0 && (
+        //       <div className="py-1">
+        //         <div className="flex items-start justify-between gap-3 mb-4">
+        //           <div>
+        //             <h2 className="text-sm font-semibold text-foreground">
+        //               Promotional Usage
+        //             </h2>
+        //             <p className="text-xs text-muted-foreground">
+        //               Top promos over the last{' '}
+        //               {promoStatsDays} Malawi business days
+        //             </p>
+        //           </div>
+        //           <button
+        //             type="button"
+        //             className="btn-secondary"
+        //             onClick={async () => {
+        //               handleClick('/promotions');
+        //             }}
+        //           >
+        //             Manage Promotions
+        //             <EcorideArrowRightIcon
+        //               sx={{ ml: 1, fontSize: 16 }}
+        //             />
+        //           </button>
+        //         </div>
+        //         <TableSurface>
+        //           <StandardTable>
+        //             <StandardTableHead>
+        //               <tr>
+        //                 <StandardHeadCell className="w-[250px]">
+        //                   Code
+        //                 </StandardHeadCell>
+        //                 <StandardHeadCell className="w-[170px]">
+        //                   Title
+        //                 </StandardHeadCell>
+        //                 <StandardHeadCell className="w-[170px] text-right">
+        //                   Redemptions
+        //                 </StandardHeadCell>
+        //                 <StandardHeadCell className="w-[170px] text-right">
+        //                   Total Discount
+        //                 </StandardHeadCell>
+        //               </tr>
+        //             </StandardTableHead>
+        //             <tbody>
+        //               {promoStats.topPromos
+        //                 .slice(0, 5)
+        //                 .map((promo) => (
+        //                   <tr
+        //                     key={promo.promotionId}
+        //                     className="border-b border-gray-100 hover:bg-gray-50"
+        //                   >
+        //                     <td className="py-2 px-4 font-mono text-[#FF0000]">
+        //                       {promo.code}
+        //                     </td>
+        //                     <td className="py-2 px-4 text-foreground">
+        //                       {promo.title}
+        //                     </td>
+        //                     <td className="py-2 px-4 text-right font-semibold">
+        //                       {promo.usageCount}
+        //                     </td>
+        //                     <td className="py-2 px-4 text-right text-[#FF0000]">
+        //                       -
+        //                       {formatMK(
+        //                         promo.totalDiscountMwk,
+        //                       )}
+        //                     </td>
+        //                   </tr>
+        //                 ))}
+        //             </tbody>
+        //           </StandardTable>
+        //         </TableSurface>
+        //       </div>
+        //     )}
+        // </div>
+        //
+        // {/* Live Activity */}
+        // <div className="pb-4">
+        //   <div className="flex flex-wrap items-start justify-between gap-3">
+        //     <div>
+        //       <h2 className="text-sm font-semibold text-foreground">
+        //         Rides Activity
+        //       </h2>
+        //       <p className="text-xs text-muted-foreground">
+        //         Monitor the latest rides activity
+        //       </p>
+        //     </div>
+        //     <div className="flex items-center gap-2">
+        //       <button
+        //         type="button"
+        //         className="btn-secondary"
+        //         onClick={() => navigate('/rides-activity')}
+        //         // className="px-2 py-0.5.5 text-xs font-semibold border border-gray-300 text-gray-700 hover:bg-gray-100"
+        //       >
+        //         View all rides activity
+        //         <EcorideArrowRightIcon
+        //           sx={{ ml: 1, fontSize: 16 }}
+        //         />
+        //       </button>
+        //     </div>
+        //   </div>
+        //
+        //   {liveActivityRows.length > 0 ? (
+        //     <>
+        //       {/* <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        //         <div className="rounded-lg border border-border bg-white dark:bg-slate-950 px-3 py-2">
+        //           <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total Rides</p>
+        //           <p className="mt-1 text-xs font-semibold text-foreground">{liveRides?.totalCount ?? liveActivityRows.length}</p>
+        //         </div>
+        //         <div className="rounded-lg border border-border bg-white px-3 py-2">
+        //           <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total Spend</p>
+        //           <p className="mt-1 text-xs font-semibold text-foreground">{formatMK(liveActivityTotalFare)}</p>
+        //         </div>
+        //         <div className="rounded-lg border border-border bg-white px-3 py-2">
+        //           <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Showing</p>
+        //           <p className="mt-1 text-xs font-semibold text-foreground">{topTwentyRows.length} rides</p>
+        //         </div>
+        //         <div className="rounded-lg border border-border bg-white px-3 py-2">
+        //           <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Page</p>
+        //           <p className="mt-1 text-xs font-semibold text-foreground">
+        //             {`1 / ${Math.max(1, Math.ceil((liveRides?.totalCount ?? topTwentyRows.length) / DASHBOARD_LIVE_ACTIVITY_LIMIT))}`}
+        //           </p>
+        //         </div>
+        //       </div> */}
+        //
+        //       <div className="admin-table-surface overflow-x-auto">
+        //         <StandardTable className="standard-data-table min-w-full table-fixed text-xs">
+        //           <thead>
+        //             <tr className="text-left text-xs font-semibold text-muted-foreground border-b border-border">
+        //               <th className="py-2 pr-4">Rider</th>
+        //               <th className="py-2 pr-4">Driver</th>
+        //               <th className="py-2 pr-4">Status</th>
+        //               <StandardHeadCell className="py-2 pr-4">
+        //                 Ordered At
+        //               </StandardHeadCell>
+        //               <StandardHeadCell className="py-2 pr-4">
+        //                 Accepted At
+        //               </StandardHeadCell>
+        //               <th className="py-2 pr-4">Ride Type</th>
+        //               <th className="py-2 pr-4">Fare</th>
+        //               <th className="py-2 pr-4">ETA</th>
+        //               <th className="sticky-actions-head py-2 pr-4">
+        //                 Actions
+        //               </th>
+        //             </tr>
+        //           </thead>
+        //           <tbody>
+        //             {topTwentyRows.map((r) => {
+        //               const isExpanded =
+        //                 expandedLiveRideId === r.id;
+        //
+        //               return (
+        //                 <Fragment key={r.id}>
+        //                   <tr
+        //                     className="border-b border-border hover:bg-gray-50"
+        //                     onClick={() =>
+        //                       setExpandedLiveRideId(
+        //                         (current) =>
+        //                           current === r.id
+        //                             ? null
+        //                             : r.id,
+        //                       )
+        //                     }
+        //                   >
+        //                     <td className="py-3 pr-4 text-foreground font-medium whitespace-nowrap">
+        //                       <Link to={`/riders?riderId=${encodeURIComponent(r.riderId)}`}
+        //                         className="text-blue-600 underline dark:text-blue-400" onClick={(event) => event.stopPropagation()}>{r.riderName}</Link>
+        //                     </td>
+        //                     <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
+        //                       {r.driverId && r.driverName ? <Link to={`/drivers/${encodeURIComponent(r.driverId)}`}
+        //                         className="text-blue-600 underline dark:text-blue-400" onClick={(event) => event.stopPropagation()}>{r.driverName}</Link>
+        //                         : r.driverName ?? '—'}
+        //                     </td>
+        //                     <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
+        //                       {formatLiveRideStatus(r.status)}
+        //                     </td>
+        //                     <td
+        //                       data-sort-type="date"
+        //                       data-sort-value={
+        //                         r.requestedAt ?? ''
+        //                       }
+        //                       className="py-3 pr-4 text-gray-700 whitespace-nowrap"
+        //                     >
+        //                       {formatDateTime(r.requestedAt)}
+        //                     </td>
+        //                     <td
+        //                       data-sort-type="date"
+        //                       data-sort-value={
+        //                         r.acceptedAt ?? ''
+        //                       }
+        //                       className="py-3 pr-4 text-gray-700 whitespace-nowrap"
+        //                     >
+        //                       {formatDateTime(r.acceptedAt)}
+        //                     </td>
+        //                     <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
+        //                       {formatRideType(r.rideType)}
+        //                     </td>
+        //                     <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
+        //                       {formatMK(getRideFare(r))}
+        //                     </td>
+        //                     <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
+        //                       {r.etaMinutes == null
+        //                         ? '—'
+        //                         : `${r.etaMinutes}m`}
+        //                     </td>
+        //                     <td
+        //                       className="sticky-actions-cell py-3 pr-4 whitespace-nowrap"
+        //                       onClick={(event) =>
+        //                         event.stopPropagation()
+        //                       }
+        //                     >
+        //                       <RowActionsMenu
+        //                         items={[
+        //                           {
+        //                             label: 'Cancel',
+        //                             tone: 'danger',
+        //                             disabled:
+        //                               cancelRideMutation.isPending,
+        //                             onSelect: () =>
+        //                               cancelRideMutation.mutate(
+        //                                 { rideId: r.id },
+        //                               ),
+        //                           },
+        //                           {
+        //                             label: 'Re-assign',
+        //                             disabled:
+        //                               !canReassignRide(
+        //                                 r.status,
+        //                                 r.pickupTime,
+        //                                 r.dropoffTime,
+        //                               ),
+        //                             onSelect: () =>
+        //                               setRidePendingReassignment(
+        //                                 r,
+        //                               ),
+        //                           },
+        //                         ]}
+        //                       />
+        //                     </td>
+        //                   </tr>
+        //                   {isExpanded ? (
+        //                     <tr className="border-b border-border bg-gray-50">
+        //                       <td
+        //                         className="px-3 py-3 text-xs text-gray-700"
+        //                         colSpan={9}
+        //                       >
+        //                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        //                           <div>
+        //                             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        //                               Pickup
+        //                             </p>
+        //                             <p className="mt-1 text-xs text-foreground">
+        //                               {r.pickupLabel || '—'}
+        //                             </p>
+        //                           </div>
+        //                           <div>
+        //                             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        //                               Destination
+        //                             </p>
+        //                             <p className="mt-1 text-xs text-foreground">
+        //                               {r.destinationLabel ||
+        //                                 '—'}
+        //                             </p>
+        //                           </div>
+        //                           <div>
+        //                             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        //                               Distance
+        //                             </p>
+        //                             <p className="mt-1 text-xs text-foreground">
+        //                               {formatDistance(
+        //                                 r.distanceMeters,
+        //                               )}
+        //                             </p>
+        //                           </div>
+        //                           <div>
+        //                             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        //                               Fare
+        //                             </p>
+        //                             <p className="mt-1 text-xs text-foreground">
+        //                               {formatMK(
+        //                                 getRideFare(r),
+        //                               )}
+        //                             </p>
+        //                           </div>
+        //                           <div>
+        //                             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        //                               ETA
+        //                             </p>
+        //                             <p className="mt-1 text-xs text-foreground">
+        //                               {r.etaMinutes == null
+        //                                 ? '—'
+        //                                 : `${r.etaMinutes} min`}
+        //                             </p>
+        //                           </div>
+        //                           <div>
+        //                             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        //                               Driver
+        //                             </p>
+        //                             <p className="mt-1 text-xs text-foreground">
+        //                               {r.driverId && r.driverName ? <Link to={`/drivers/${encodeURIComponent(r.driverId)}`}
+        //                                 className="text-blue-600 underline dark:text-blue-400" onClick={(event) => event.stopPropagation()}>{r.driverName}</Link>
+        //                                 : r.driverName || 'Unassigned'}
+        //                             </p>
+        //                           </div>
+        //                         </div>
+        //                       </td>
+        //                     </tr>
+        //                   ) : null}
+        //                 </Fragment>
+        //               );
+        //             })}
+        //           </tbody>
+        //         </StandardTable>
+        //       </div>
+        //     </>
+        //   ) : (
+        //     <p className="text-muted-foreground text-xs">
+        //       No live rides
+        //     </p>
+        //   )}
+        // </div>
+      }
     </div>
+  );
+}
+
+/** Status-pill styled link from a top KPI to the page that explains it. */
+function DashboardViewLink({
+  to,
+  children,
+}: {
+  to: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      to={to}
+      className="inline-flex shrink-0 rounded-full transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+    >
+      <StatusPill tone="info">{children}</StatusPill>
+    </Link>
   );
 }
 

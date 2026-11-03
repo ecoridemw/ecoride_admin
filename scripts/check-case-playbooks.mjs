@@ -22,22 +22,26 @@ const evidenceDirectory = path.join(
 await mkdir(evidenceDirectory, { recursive: true });
 const html = `<html><body><div id="root"></div><script type="module">
 import React from 'react';import {createRoot} from 'react-dom/client';import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
-import {CaseReviewControls} from '/src/components/case-review-controls.tsx';import {AdminSidePanel} from '/src/components/admin-side-panel.tsx';import api from '/src/api.ts';import '/src/index.css';
+import {CaseReviewControls} from '/src/components/case-review-controls.tsx';import {AdminDialogProvider} from '/src/context/admin-dialog-context.tsx';import {AdminSidePanel} from '/src/components/admin-side-panel.tsx';import api from '/src/api.ts';import '/src/index.css';
 const h=React.createElement,mode=new URLSearchParams(location.search).get('case');window.records=[];window.guard=null;let progressFailed=false,refundFailed=false,revision=0;
 const item={id:'case-fixture',category:'fare_dispute',status:'assigned',assignedTo:'actor-fixture',userId:'rider-fixture',paymentId:'payment-fixture',currency:'MWK',phoneVerified:true,userEmail:'fixture@example.test',events:[]};
-const step={key:'evidence_review',label:'Record the fare, route and charge evidence reviewed',kind:'manual',verified:false,outcome:null,note:null,actorId:null,recordedAt:null,evidence:null};
+const base={verified:false,outcome:null,note:null,actorId:null,recordedAt:null,evidence:null,skippable:false,allowedOutcomes:null,actorName:null};
+const steps=[{...base,key:'identity',label:'Confirm the linked rider, ride and payment',kind:'automatic',verified:true,order:1,status:'verified'},
+ {...base,key:'evidence_review',label:'Record the fare, route and charge evidence reviewed',kind:'manual',order:2,status:'pending',allowedOutcomes:['reviewed']},
+ {...base,key:'customer_explanation',label:'Record explanation and contact outcome',kind:'manual',order:3,status:'pending',skippable:true,allowedOutcomes:['contacted','not_contacted','skipped']},
+ {...base,key:'remedy',label:'Use the existing correction or refund controls',kind:'authorized_action',order:4,status:'pending'}];
 const response=(config,data)=>({config,data,status:200,statusText:'OK',headers:{}});
 api.defaults.adapter=async config=>{const url=config.url,body=config.data?JSON.parse(config.data):null;
  if(config.method==='post')window.records.push({url,body,key:config.headers['Idempotency-Key']});
  if(url.endsWith('/investigation'))return response(config,{attempts:[{paymentId:item.paymentId,paymentType:mode==='cash'?'cash':'mobile_money',appliedToFare:4000,pendingRefund:mode==='pending-evidence'?1000:0}],events:[]});
- if(url.endsWith('/playbook')&&config.method==='get')return response(config,{supported:true,templateVersion:'fare_dispute:v1',revision,closed:false,steps:[step,{...step,key:'customer_explanation',label:'Record explanation and contact outcome'}]});
- if(url.endsWith('/progress')){if(!progressFailed){progressFailed=true;revision=1;throw {response:{status:409,data:{error:'The case progress changed. Review your unsaved note.'}}};}revision++;return response(config,{supported:true,templateVersion:'fare_dispute:v1',revision,steps:[]});}
+ if(url.endsWith('/playbook')&&config.method==='get')return response(config,{supported:true,templateVersion:'fare_dispute:v1',revision,closed:false,currentStepKey:'evidence_review',steps});
+ if(url.endsWith('/progress')){if(!progressFailed){progressFailed=true;revision=1;throw {response:{status:409,data:{error:'The case progress changed. Review your unsaved note.'}}};}revision++;return response(config,{supported:true,templateVersion:'fare_dispute:v1',revision,closed:false,currentStepKey:'evidence_review',steps});}
  if(url.endsWith('/refund-to-wallet')){if(mode==='pending')await new Promise(resolve=>window.releaseRefund=resolve);if(mode!=='pending'&&!refundFailed){refundFailed=true;throw {response:{status:500,data:{error:'Synthetic internal detail must not be shown'}}};}return response(config,{status:'succeeded',amount:body.amount,communicationStatus:'failed',notificationMethod:'push'});}
  if(url.endsWith('/transition'))return response(config,{...item,status:body.status});
  throw Error('Unexpected synthetic request '+config.method+' '+url);
 };
 function App(){const [open,setOpen]=React.useState(true),guard=React.useRef();const update=React.useCallback(value=>{window.guard=value;guard.current=value;},[]);return open?h(AdminSidePanel,{size:'md',labelledBy:'title',closeDisabled:false,onClose:()=>{if(!guard.current?.busy&&!guard.current?.dirty)setOpen(false);}},h('div',{className:'space-y-4 overflow-y-auto p-6'},h('h2',{id:'title'},'Synthetic case review'),h(CaseReviewControls,{item,isSuperAdmin:mode!=='admin',actorId:mode==='unclaimed'?'other-actor':'actor-fixture',onGuardChange:update}))):h('p',null,'Closed');}
-const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client},h(App)));
+const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client},h(AdminDialogProvider,null,h(App))));
 </script></body></html>`;
 const server = await createServer({
   root,
@@ -108,9 +112,15 @@ try {
     );
   };
   const typeRefund = async () => {
+    await page.evaluate(() =>
+      [...document.querySelectorAll('ol[aria-label="Review steps"] button')]
+        .find((b) => b.textContent.includes('Step 4'))
+        .click(),
+    );
+    await page.waitForSelector('input[type="number"]');
     await page.type('input[type="number"]', '500');
     const fields = await page.$$('textarea');
-    await fields[1].type(
+    await fields[0].type(
       'Verified a synthetic waiting charge adjustment.',
     );
   };
@@ -123,7 +133,7 @@ try {
     'textarea',
     'Compared the exact recorded fare and route.',
   );
-  await click('Record review step');
+  await click('Record evidence review');
   await page.waitForFunction(() =>
     document.body.innerText.includes(
       'The case progress changed.',
@@ -134,7 +144,7 @@ try {
     'Compared the exact recorded fare and route.',
   );
   await click('Refresh progress and keep my note');
-  await click('Record review step');
+  await click('Record evidence review');
   await page.waitForFunction(
     () => document.querySelector('textarea').value === '',
   );
@@ -193,6 +203,12 @@ try {
     () => window.guard.busy === false,
   );
   await visit('admin');
+  await page.evaluate(() =>
+    [...document.querySelectorAll('ol[aria-label="Review steps"] button')]
+      .find((b) => b.textContent.includes('Step 4'))
+      .click(),
+  );
+  await page.waitForFunction(() => document.body.innerText.includes('Existing payment refund'));
   assert.doesNotMatch(
     await page.$eval('body', (e) => e.innerText),
     /Submit reviewed refund/,
@@ -208,7 +224,7 @@ try {
       (buttons) =>
         buttons.find(
           (b) =>
-            b.textContent.trim() === 'Record review step',
+            b.textContent.trim() === 'Record evidence review',
         ).disabled,
     ),
     true,

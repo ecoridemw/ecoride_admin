@@ -36,8 +36,11 @@ import { hasAnyAdminTier } from '../utils/admin-access';
 
 export function FareDisputeEvidence({
   rideId,
+  divider = true,
 }: {
   rideId: string;
+  /** Draws the top divider; off where the host already separates the section. */
+  divider?: boolean;
 }) {
   const [adminId, setAdminId] = useState<string>();
   const [correctingCash, setCorrectingCash] =
@@ -103,7 +106,13 @@ export function FareDisputeEvidence({
       </p>
     );
   return (
-    <div className="space-y-4 border-t border-border pt-4">
+    <div
+      className={
+        divider
+          ? 'space-y-4 border-t border-border pt-4'
+          : 'space-y-4'
+      }
+    >
       <RideFareEvidence
         ride={ride}
         paidPayment={paidPayment}

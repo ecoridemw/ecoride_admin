@@ -1256,22 +1256,38 @@ export async function refundCriticalityCaseToSource(
   return response.data;
 }
 
+export type CasePlaybookStepStatus =
+  | 'verified'
+  | 'recorded'
+  | 'skipped'
+  | 'pending'
+  | 'blocked';
+
+export interface CasePlaybookStep {
+  key: string;
+  label: string;
+  kind: 'automatic' | 'manual' | 'authorized_action';
+  verified: boolean;
+  outcome: string | null;
+  note: string | null;
+  actorId: string | null;
+  recordedAt: string | null;
+  evidence: string | null;
+  order: number;
+  status: CasePlaybookStepStatus;
+  skippable: boolean;
+  allowedOutcomes: string[] | null;
+  actorName: string | null;
+}
+
 export interface CasePlaybook {
   supported: boolean;
   templateVersion: string | null;
   revision: number | null;
   closed: boolean;
-  steps: {
-    key: string;
-    label: string;
-    kind: 'automatic' | 'manual' | 'authorized_action';
-    verified: boolean;
-    outcome: string | null;
-    note: string | null;
-    actorId: string | null;
-    recordedAt: string | null;
-    evidence: string | null;
-  }[];
+  steps: CasePlaybookStep[];
+  /** First step that still needs attention; null when every step is done. */
+  currentStepKey: string | null;
 }
 
 export async function getCasePlaybook(
@@ -1303,6 +1319,8 @@ export async function updateCasePlaybook(
     note: string;
     followUpAt?: string;
     evidenceId?: string;
+    /** Required to change a step already recorded in this review cycle. */
+    replace?: boolean;
   },
   requestId: string,
 ): Promise<CasePlaybook> {
@@ -1466,14 +1484,64 @@ export async function resolveDriverDisbursementReview(
   return response.data;
 }
 
+/**
+ * Reverses a successful payout as a clawback: the driver owes the amount.
+ * Optionally links the reversal to the driver's fare dispute case.
+ */
 export async function reverseDriverDisbursement(
   id: string,
   reason: string,
+  criticalityCaseId?: string,
 ): Promise<void> {
   await api.post(
     `/admin/finances/disbursements/${encodeURIComponent(id)}/reverse`,
-    { reason },
+    criticalityCaseId ? { reason, criticalityCaseId } : { reason },
   );
+}
+
+export type FareDisputeSummary = {
+  open: number;
+  awaitingProvider: number;
+  openedLast30Days: number;
+  resolvedLast30Days: number;
+  averageHoursToResolve: number | null;
+  openReportedAmount: number;
+  refundedToRidersAmount: number;
+  clawedBackFromDriversAmount: number;
+  currency: string;
+};
+
+export async function getFareDisputeSummary(
+  signal?: AbortSignal,
+): Promise<FareDisputeSummary> {
+  const response = await api.get<FareDisputeSummary>(
+    '/admin/criticality/fare-disputes/summary',
+    { signal },
+  );
+  return response.data;
+}
+
+export type FareDisputeDriverPayout = {
+  id: string;
+  amountMwk: number;
+  currency: string;
+  status: string;
+  methodType?: string | null;
+  accountLastFour?: string | null;
+  succeededAt?: string | null;
+  reversed: boolean;
+};
+
+/** Recent payouts of a fare dispute's driver, for a linked clawback. */
+export async function getFareDisputeDriverPayouts(
+  caseId: string,
+  signal?: AbortSignal,
+): Promise<FareDisputeDriverPayout[]> {
+  const response = await api.get<FareDisputeDriverPayout[]>(
+    `/admin/criticality/cases/${encodeURIComponent(caseId)}/driver-payouts`,
+    { signal },
+  );
+  return response.data;
 }
 
 export async function previewDriverDisbursementRun(): Promise<DisbursementRunPreview> {
@@ -3420,9 +3488,10 @@ export async function adminReassignRide(
 
 export type AdminCompleteRideRequest = {
   reason: string;
-  cashReceived?: number;
   removeWalletCredit?: boolean;
   recordAsCash?: boolean;
+  /** The only way to reprice an admin completion (0.1–500 km, one decimal). */
+  overdrivenKilometres?: number;
 };
 
 export type AdminCompleteRideResponse = {
@@ -3435,7 +3504,45 @@ export type AdminCompleteRideResponse = {
   cashReceived: number;
   changeReturned: number;
   resultingDebt: number;
+  bookedFare: number;
+  chargedFare: number;
+  overdrivenKilometres?: number | null;
 };
+
+/** Booked fare charged by admin completion, plus the live system estimate for audit only. */
+export type AdminCompletionPreview = {
+  rideId: string;
+  status: string;
+  paymentType: string;
+  bookedFare: number;
+  bookedServiceFare?: number | null;
+  estimatedDistanceMeters?: number | null;
+  estimatedDurationSeconds?: number | null;
+  measuredDistanceMeters?: number | null;
+  elapsedSeconds?: number | null;
+  liveEstimatedFare: number;
+  overdrivenKilometres?: number | null;
+  repricedFare?: number | null;
+  overdriveAlreadyPaid: boolean;
+};
+
+export async function getAdminCompletionPreview(
+  rideId: string,
+  overdrivenKilometres?: number,
+  signal?: AbortSignal,
+): Promise<AdminCompletionPreview> {
+  const response = await api.get<AdminCompletionPreview>(
+    `/admin/rides/${rideId}/completion-preview`,
+    {
+      params:
+        overdrivenKilometres === undefined
+          ? undefined
+          : { overdrivenKilometres },
+      signal,
+    },
+  );
+  return response.data;
+}
 
 export async function adminCompleteRide(
   rideId: string,
@@ -5832,6 +5939,31 @@ export async function deleteSystemConfiguration(
   );
 }
 
+/** Reference PDFs published to the private admin documentation bucket. */
+export type AdminDocumentSlug =
+  | 'system-configs'
+  | 'pricing-rules';
+
+/** Short-lived presigned link; `sha256` identifies the exact PDF content. */
+export interface AdminDocumentLink {
+  slug: AdminDocumentSlug;
+  title: string;
+  sha256: string;
+  bytes: number;
+  publishedAt: string;
+  url: string;
+  expiresAt: string;
+}
+
+export async function getAdminDocumentLink(
+  slug: AdminDocumentSlug,
+): Promise<AdminDocumentLink> {
+  const res = await api.get<AdminDocumentLink>(
+    `/admin/documents/${encodeURIComponent(slug)}`,
+  );
+  return res.data;
+}
+
 const driverAppConfigurationKeys = {
   currentVersion: [
     'CurrentDriverAppVersion',
@@ -6131,6 +6263,84 @@ export async function sendPendingApprovalsReminder(
     }
     throw new Error(
       'Could not queue the operations reminder. Please try again.',
+    );
+  }
+}
+
+/** Pending Approvals item kinds that can be assigned to an actor. */
+export type ApprovalAssignmentKind =
+  | 'driver_registration'
+  | 'compliance_document'
+  | 'corporate_enrolment'
+  | 'vehicle_request';
+
+/** Advisory follow-up owner of a pending item. Any admin can still approve or reject it. */
+export interface PendingApprovalAssignment {
+  itemKind: ApprovalAssignmentKind;
+  itemId: string;
+  assigneeUserId: string;
+  assigneeName: string;
+  assignedByUserId: string;
+  assignedByName: string;
+  assignedAt: string;
+}
+
+export interface ApprovalAssignmentActor {
+  id: string;
+  fullName: string;
+  adminRole: 'admin' | 'super_admin';
+}
+
+export interface AssignPendingApprovalsResult {
+  assignedCount: number;
+  unassignedCount: number;
+  emailQueued: boolean;
+  emailId?: string | null;
+}
+
+export async function getPendingApprovalAssignments(
+  kind: ApprovalAssignmentKind,
+): Promise<PendingApprovalAssignment[]> {
+  const response = await api.get<PendingApprovalAssignment[]>(
+    '/admin/approval-assignments',
+    { params: { kind } },
+  );
+  return response.data;
+}
+
+export async function getApprovalAssignmentActors(
+  kind: ApprovalAssignmentKind,
+): Promise<ApprovalAssignmentActor[]> {
+  const response = await api.get<ApprovalAssignmentActor[]>(
+    '/admin/approval-assignments/actors',
+    { params: { kind } },
+  );
+  return response.data;
+}
+
+/** Assigns the items to `assigneeUserId`, or unassigns them when it is null. */
+export async function assignPendingApprovals({
+  kind,
+  itemIds,
+  assigneeUserId,
+  requestId = createRequestId(),
+}: {
+  kind: ApprovalAssignmentKind;
+  itemIds: string[];
+  assigneeUserId: string | null;
+  requestId?: string;
+}): Promise<AssignPendingApprovalsResult> {
+  try {
+    const response =
+      await api.post<AssignPendingApprovalsResult>(
+        '/admin/approval-assignments',
+        { requestId, kind, itemIds, assigneeUserId },
+      );
+    return response.data;
+  } catch (error) {
+    throw toApiError(
+      error,
+      'Could not update the assignment. Please try again.',
     );
   }
 }

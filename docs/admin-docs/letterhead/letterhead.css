@@ -1,0 +1,169 @@
+/*
+ * Ecoride admin documentation print styles for markdown-pdf (yzane).
+ * Loaded through "markdown-pdf.styles" after the extension's default stylesheets.
+ * Page size and margins come from the markdown-pdf settings so that the
+ * letterhead header and footer templates line up with the .docx template.
+ */
+:root {
+  color-scheme: light;
+  --ink: #111827;
+  --muted: #4b5563;
+  --rule: #9ca3af;
+  --rule-strong: #48433c;
+  --brand-teal: #0a7f78;
+  --brand-red: #d9352d;
+  --surface: #f3f4f6;
+}
+
+body {
+  color: var(--ink);
+  font-family: Calibri, Carlito, Arial, Helvetica, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.45;
+  padding: 0;
+  margin: 0;
+  max-width: none;
+}
+
+h1, h2, h3, h4 {
+  color: var(--ink);
+  font-family: Calibri, Carlito, Arial, Helvetica, sans-serif;
+  line-height: 1.25;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+h1 {
+  font-size: 20pt;
+  font-weight: 700;
+  border-bottom: 2px solid var(--brand-teal);
+  padding-bottom: 0.25rem;
+  margin: 0 0 0.75rem;
+}
+
+h2 {
+  font-size: 14pt;
+  font-weight: 700;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 0.2rem;
+  margin-top: 1.6rem;
+}
+
+h3 {
+  font-size: 11.5pt;
+  font-weight: 700;
+  margin: 1.1rem 0 0.3rem;
+}
+
+h3 code {
+  font-size: 10.5pt;
+}
+
+p, li {
+  orphans: 3;
+  widows: 3;
+}
+
+a {
+  color: var(--brand-teal);
+  text-decoration: none;
+}
+
+code {
+  font-family: "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 9pt;
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: 2px;
+  padding: 0 0.2em;
+  overflow-wrap: break-word;
+}
+
+/* markdown-pdf colours inline code gold; keep it legible on the grey chip instead. */
+:not(pre):not(.hljs) > code {
+  color: #1f2937;
+  font-size: 0.88em;
+}
+
+pre {
+  background: var(--surface);
+  border-left: 3px solid var(--rule);
+  padding: 0.5rem 0.75rem;
+  white-space: pre-wrap;
+  break-inside: avoid;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 9pt;
+  font-variant-numeric: tabular-nums;
+  margin: 0.5rem 0 0.9rem;
+}
+
+th, td {
+  border: 1px solid var(--rule);
+  padding: 0.3rem 0.45rem;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+th {
+  background: var(--surface);
+  font-weight: 700;
+}
+
+thead {
+  display: table-header-group;
+}
+
+tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+blockquote {
+  margin: 0.6rem 0;
+  padding: 0.3rem 0.8rem;
+  border-left: 3px solid var(--brand-teal);
+  color: var(--muted);
+  background: none;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 1.2rem 0;
+}
+
+/* Title block on the first page */
+.doc-meta {
+  border-collapse: collapse;
+  width: auto;
+  font-size: 10pt;
+  margin: 0.25rem 0 1rem;
+}
+
+.doc-meta td {
+  border: 0;
+  padding: 0.1rem 1rem 0.1rem 0;
+}
+
+.doc-meta td:first-child {
+  color: var(--muted);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 8.5pt;
+  letter-spacing: 0.04em;
+}
+
+.page-break {
+  break-after: page;
+  page-break-after: always;
+}

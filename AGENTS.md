@@ -115,6 +115,32 @@ Preserve:
 - Colour contrast, status indicators that do not rely only on colour, reduced motion, and touch targets.
 - Responsive desktop/tablet behaviour and existing responsive data surfaces.
 
+### Core product layout rules — mandatory
+
+These rules come from the product owner and override any generic UI habit. Audit new or changed UI against them before handoff.
+
+1. **No rounded cards.**
+   - Never draw rounded or boxed cards or panels to group content: no `rounded-*` combined with `border`/`bg-*` around sections, list items, step items, notices or metric groups.
+   - Separate content with dividers, as on the Dashboard: `border-t`, `border-b` or `border-r` with `border-border`, or `divide-y divide-border`.
+   - Rounding is allowed only on controls: buttons, inputs, selects, pills/badges, segmented controls, menus and `AdminSidePanel`.
+   - Inline notices are plain text in the semantic colour, with `role="alert"` or `role="status"` as appropriate, not tinted boxes.
+2. **Tab navigation fits its content.** `ScrollableTabNav` is never full width. Always wrap it exactly like comparable pages:
+
+   ```tsx
+   <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+     <ScrollableTabNav className="px-5" items={tabs} activeValue={view} onChange={setView} />
+   </div>
+   ```
+3. **Lists of the same kind of object use a standard table.**
+   - Records such as cases, disputes, payouts, audit events or timeline entries are shown with `TableSurface` + `StandardTable` + `StandardTableHead`/`StandardHeadCell`, with one row per object and one column per attribute.
+   - Never present them as stacked cards, cards inside cards, or free-form divided blocks.
+   - Rows that open a detail page are focusable and open on click or Enter.
+4. **No back links or eyebrows above the page header.**
+   - Do not place a back link, breadcrumb, "← Parent" link or eyebrow text above `PageHeader`. The global header already has a back button.
+   - `PageHeader` carries the title, an optional subtitle and an optional `right` slot only.
+
+Use the `impeccable` skill to produce design notes and to audit a design against these rules whenever compliance is uncertain.
+
 ### Portal & Form Input Standardisation
 All detail entry portals and modal dialogs across all platform sections (including Corporate Admin portals) must use `AdminSidePanel`, opening from the right. This supersedes the earlier centered-modal standard for the approved wallet and app-experience work:
 - **Modal surface**: reuse `src/components/admin-side-panel.tsx` for backdrop, responsive width, scroll locking, focus trapping/restoration, and nested Escape handling. Preserve the owning form's pending/dirty-close guards.

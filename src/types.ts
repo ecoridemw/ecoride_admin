@@ -1135,6 +1135,12 @@ export interface AdminShellSummary {
   driversOwed: number;
   driversOwing: number;
   disbursementsRequiringReview: number;
+  /** Fare disputes that are not resolved or dismissed. */
+  openFareDisputes?: number;
+  /** Active rider-driver favorite relations. */
+  totalFavoriteRelations?: number;
+  /** Admin Actions entries from the last 24 hours visible to the caller. */
+  adminActionsLast24Hours?: number;
   updatedAt: string;
 }
 
@@ -2931,10 +2937,17 @@ export interface AdminTransactionListResponse {
   items: AdminTransaction[];
 }
 
+export interface CriticalityCaseActor {
+  role: 'rider' | 'driver' | 'opened_by' | 'owner' | 'contributor';
+  userId: string;
+  name: string;
+}
+
 export interface CriticalityEvent {
   id: string;
   eventType: string;
   actorId?: string | null;
+  actorName?: string | null;
   actorType: string;
   fromStatus?: string | null;
   toStatus?: string | null;
@@ -2986,6 +2999,8 @@ export interface CriticalityCase {
   createdAt: string;
   updatedAt: string;
   events: CriticalityEvent[];
+  /** Fare disputes: rider, driver, opener, owner and contributing administrators. */
+  actors?: CriticalityCaseActor[];
 }
 
 export interface CriticalityCaseListResponse {

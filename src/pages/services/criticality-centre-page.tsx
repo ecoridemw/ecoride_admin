@@ -22,7 +22,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  Navigate,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
 import { openExternalTrackingLink } from '../../utils/external-tracking-link';
 import {
   claimCriticalityCase,
@@ -168,6 +173,9 @@ export default function CriticalityCentrePage() {
     useState<PaymentInvestigationSelection | null>(null);
   const dialog = useAdminDialog();
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const navigateToFareDispute = (id: string) =>
+    navigate(`/fare-disputes/${encodeURIComponent(id)}`);
   const selectedId = params.get('case');
   const [reviewGuard, setReviewGuard] =
     useState<CaseReviewGuard>();
@@ -718,7 +726,9 @@ export default function CriticalityCentrePage() {
                   <tr
                     key={item.id}
                     onClick={() =>
-                      setParams({ case: item.id })
+                      item.category === 'fare_dispute'
+                        ? navigateToFareDispute(item.id)
+                        : setParams({ case: item.id })
                     }
                     className="cursor-pointer border-t border-border hover:bg-muted/40"
                   >
@@ -772,7 +782,13 @@ export default function CriticalityCentrePage() {
         </TableSurface>
       </>
 
-      {selectedId && detail.data ? (
+      {selectedId && detail.data?.category === 'fare_dispute' ? (
+        // Fare disputes have their own page.
+        <Navigate
+          to={`/fare-disputes/${encodeURIComponent(selectedId)}`}
+          replace
+        />
+      ) : selectedId && detail.data ? (
         <AdminSidePanel
           labelledBy="criticality-case-title"
           onClose={() => void closeCase()}

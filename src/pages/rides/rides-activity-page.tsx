@@ -4,7 +4,6 @@ import {
   RideFareEvidence,
   getPaymentTypeLabel,
 } from '../../components/ride-fare-evidence';
-import { FareDisputePanel } from '../../components/fare-dispute-panel';
 import { RideFunnelSection } from '../../components/ride-funnel-section';
 import { ScrollableTabNav } from '../../components/scrollable-tab-nav';
 import { getRideFare } from '../../utils/ride-fare';
@@ -33,7 +32,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { setSelectedRiderId } from '../../utils/common-functions';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
@@ -1248,8 +1247,7 @@ function EstimateDetailsPanel({
 }
 
 export default function RidesActivityPage() {
-  const [disputedRide, setDisputedRide] =
-    useState<AdminLiveRide | null>(null);
+  const navigate = useNavigate();
   const [paymentInvestigation, setPaymentInvestigation] =
     useState<PaymentInvestigationSelection | null>(null);
   const [bookingOpen, setBookingOpen] = useState(false);
@@ -1664,13 +1662,6 @@ export default function RidesActivityPage() {
           key={paymentInvestigation.paymentId}
           {...paymentInvestigation}
           onClose={() => setPaymentInvestigation(null)}
-        />
-      )}
-      {disputedRide && (
-        <FareDisputePanel
-          key={disputedRide.id}
-          ride={disputedRide}
-          onClose={() => setDisputedRide(null)}
         />
       )}
       <PageHeader
@@ -2419,8 +2410,8 @@ export default function RidesActivityPage() {
                                       label:
                                         'Open fare dispute',
                                       onSelect: () =>
-                                        setDisputedRide(
-                                          ride,
+                                        navigate(
+                                          `/fare-disputes/new?rideId=${encodeURIComponent(ride.id)}`,
                                         ),
                                     },
                                   ]
@@ -2720,7 +2711,7 @@ export default function RidesActivityPage() {
                 ? ` Rider RideHub debt is now ${formatMK(response.resultingDebt)}.`
                 : '';
             setDeletionNotice(
-              `Ride completed successfully.${debtNotice}`,
+              `Ride completed. Charged ${formatMK(response.chargedFare)} (booked ${formatMK(response.bookedFare)}).${debtNotice}`,
             );
             void queryClient.invalidateQueries({
               queryKey: ['adminRidesActivity'],
