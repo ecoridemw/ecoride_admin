@@ -756,7 +756,7 @@ export default function DashboardPage() {
           label="Fulfillment Rate Today"
           value={
             pulse
-              ? `${pulse.fulfillmentRateTodayPercent.toFixed(0)}%`
+              ? `${pulse.fulfillmentRateTodayPercent.toFixed(1)}%`
               : '—'
           }
           note={
@@ -768,17 +768,17 @@ export default function DashboardPage() {
 
         <MetricCard
           link="/rides-activity"
-          label="Average Wait Time (Today)"
+          label="Average Ride Waiting Time (Today)"
           value={
             pulse?.averageWaitTimeMinutesToday === null ||
             pulse?.averageWaitTimeMinutesToday === undefined
               ? '—'
-              : `${pulse.averageWaitTimeMinutesToday.toFixed(0)} mins`
+              : `${pulse.averageWaitTimeMinutesToday.toFixed(2)} mins`
           }
           note={
             pulse?.averageWaitTimeMinutesAllTime == null
               ? '—'
-              : `All time average: ${pulse.averageWaitTimeMinutesAllTime.toFixed(0)} mins`
+              : `All time average: ${pulse.averageWaitTimeMinutesAllTime.toFixed(2)} mins`
           }
         />
 
@@ -787,12 +787,12 @@ export default function DashboardPage() {
           label="Total KM Driven"
           value={
             pulse
-              ? `${pulse.totalKilometresDrivenToday.toFixed(1)} km`
+              ? `${pulse.totalKilometresDrivenToday.toFixed(2)} km`
               : '—'
           }
           note={
             pulse
-              ? `All-time: ${pulse.totalKilometresDrivenAllTime.toFixed(0)} km`
+              ? `All-time: ${pulse.totalKilometresDrivenAllTime.toFixed(1)} km`
               : '—'
           }
         />
@@ -802,10 +802,10 @@ export default function DashboardPage() {
           label="Total Hours Logged (Today)"
           value={
             pulse
-              ? `${pulse.onTripHoursToday.toFixed(1)} hrs`
+              ? `${pulse.onTripHoursToday.toFixed(2)} hrs`
               : '—'
           }
-          note={`Online: ${pulse?.onlineHoursToday === null || pulse?.onlineHoursToday === undefined ? '—' : `${pulse.onlineHoursToday.toFixed(1)}h`} · On Trip: ${pulse ? `${pulse.onTripHoursToday.toFixed(1)}h` : '—'}`}
+          note={`Online: ${pulse?.onlineHoursToday === null || pulse?.onlineHoursToday === undefined ? '—' : `${pulse.onlineHoursToday.toFixed(2)}h`} · On Trip: ${pulse ? `${pulse.onTripHoursToday.toFixed(2)}h` : '—'}`}
         />
       </MetricsGridFive>
 
