@@ -6267,6 +6267,84 @@ export async function sendPendingApprovalsReminder(
   }
 }
 
+/** Pending Approvals item kinds that can be assigned to an actor. */
+export type ApprovalAssignmentKind =
+  | 'driver_registration'
+  | 'compliance_document'
+  | 'corporate_enrolment'
+  | 'vehicle_request';
+
+/** Advisory follow-up owner of a pending item. Any admin can still approve or reject it. */
+export interface PendingApprovalAssignment {
+  itemKind: ApprovalAssignmentKind;
+  itemId: string;
+  assigneeUserId: string;
+  assigneeName: string;
+  assignedByUserId: string;
+  assignedByName: string;
+  assignedAt: string;
+}
+
+export interface ApprovalAssignmentActor {
+  id: string;
+  fullName: string;
+  adminRole: 'admin' | 'super_admin';
+}
+
+export interface AssignPendingApprovalsResult {
+  assignedCount: number;
+  unassignedCount: number;
+  emailQueued: boolean;
+  emailId?: string | null;
+}
+
+export async function getPendingApprovalAssignments(
+  kind: ApprovalAssignmentKind,
+): Promise<PendingApprovalAssignment[]> {
+  const response = await api.get<PendingApprovalAssignment[]>(
+    '/admin/approval-assignments',
+    { params: { kind } },
+  );
+  return response.data;
+}
+
+export async function getApprovalAssignmentActors(
+  kind: ApprovalAssignmentKind,
+): Promise<ApprovalAssignmentActor[]> {
+  const response = await api.get<ApprovalAssignmentActor[]>(
+    '/admin/approval-assignments/actors',
+    { params: { kind } },
+  );
+  return response.data;
+}
+
+/** Assigns the items to `assigneeUserId`, or unassigns them when it is null. */
+export async function assignPendingApprovals({
+  kind,
+  itemIds,
+  assigneeUserId,
+  requestId = createRequestId(),
+}: {
+  kind: ApprovalAssignmentKind;
+  itemIds: string[];
+  assigneeUserId: string | null;
+  requestId?: string;
+}): Promise<AssignPendingApprovalsResult> {
+  try {
+    const response =
+      await api.post<AssignPendingApprovalsResult>(
+        '/admin/approval-assignments',
+        { requestId, kind, itemIds, assigneeUserId },
+      );
+    return response.data;
+  } catch (error) {
+    throw toApiError(
+      error,
+      'Could not update the assignment. Please try again.',
+    );
+  }
+}
+
 export async function getAdminUnreadMessageCount(): Promise<AdminCountResponse> {
   const res = await api.get<AdminCountResponse>(
     '/admin/messages/unread-count',

@@ -1135,6 +1135,12 @@ export interface AdminShellSummary {
   driversOwed: number;
   driversOwing: number;
   disbursementsRequiringReview: number;
+  /** Fare disputes that are not resolved or dismissed. */
+  openFareDisputes?: number;
+  /** Active rider-driver favorite relations. */
+  totalFavoriteRelations?: number;
+  /** Admin Actions entries from the last 24 hours visible to the caller. */
+  adminActionsLast24Hours?: number;
   updatedAt: string;
 }
 

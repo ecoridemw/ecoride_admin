@@ -10,7 +10,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined';
 import DoneAllOutlinedIcon from '@mui/icons-material/DoneAllOutlined';
@@ -503,7 +503,90 @@ function SentCampaigns() {
 }
 
 type MessageFilter =
-  'all' | 'unread' | 'system' | 'api_errors';
+  | 'all'
+  | 'unread'
+  | 'system'
+  | 'api_errors'
+  | 'internal';
+
+function metadataText(
+  metadata: Record<string, unknown> | undefined,
+  key: string,
+): string | null {
+  const value = metadata?.[key];
+  return typeof value === 'string' && value.trim()
+    ? value.trim()
+    : null;
+}
+
+/** User and device behind an API error, recorded by the API from the caller's token and login session. */
+function ApiErrorCaller({
+  metadata,
+  onOpenRider,
+}: {
+  metadata: Record<string, unknown> | undefined;
+  onOpenRider: (riderId: string) => void;
+}) {
+  const userId = metadataText(metadata, 'userId');
+  if (!userId) return null;
+  const kind = metadataText(metadata, 'userKind');
+  const name = metadataText(metadata, 'userName') ?? userId;
+  const driverId = metadataText(metadata, 'driverId');
+  const appVersion = metadataText(metadata, 'deviceAppVersion');
+  const device =
+    [
+      [
+        metadataText(metadata, 'devicePlatform'),
+        metadataText(metadata, 'deviceOsVersion'),
+      ]
+        .filter(Boolean)
+        .join(' '),
+      metadataText(metadata, 'deviceModel'),
+    ]
+      .filter(Boolean)
+      .join(' · ') || null;
+  const linkClass =
+    'font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300';
+
+  return (
+    <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground">
+      <dt>User</dt>
+      <dd className="min-w-0 break-words">
+        {kind === 'driver' && driverId ? (
+          <Link to={`/drivers/${driverId}`} className={linkClass}>
+            {name}
+          </Link>
+        ) : kind === 'rider' ? (
+          <button
+            type="button"
+            className={`text-left ${linkClass}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenRider(userId);
+            }}
+          >
+            {name}
+          </button>
+        ) : (
+          <span className="text-foreground">{name}</span>
+        )}{' '}
+        ({kind ?? 'user'} · {userId})
+      </dd>
+      {appVersion ? (
+        <>
+          <dt>App version</dt>
+          <dd className="min-w-0 break-words">{appVersion}</dd>
+        </>
+      ) : null}
+      {device ? (
+        <>
+          <dt>Device</dt>
+          <dd className="min-w-0 break-words">{device}</dd>
+        </>
+      ) : null}
+    </dl>
+  );
+}
 
 export default function AdminMessagesPage() {
   const { user } = useAuth();
@@ -518,6 +601,9 @@ export default function AdminMessagesPage() {
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const focusedMessageId = searchParams.get('messageId');
+  const [apiErrorRiderId, setApiErrorRiderId] = useState<
+    string | null
+  >(null);
   const [expandedMessageId, setExpandedMessageId] =
     useState<string | null>(focusedMessageId);
   const [filter, setFilter] =
@@ -835,6 +921,11 @@ export default function AdminMessagesPage() {
       return scopedMessages.filter(
         (message) => message.type === 'api_error',
       );
+    // Internal: messages shared inside the admin portal, i.e. everything except API errors.
+    if (filter === 'internal')
+      return scopedMessages.filter(
+        (message) => message.type !== 'api_error',
+      );
     if (filter === 'unread')
       return scopedMessages.filter(
         (message) => !message.isReadByMe,
@@ -1071,6 +1162,10 @@ export default function AdminMessagesPage() {
                             value: 'api_errors' as const,
                             label: 'API Errors',
                           },
+                          {
+                            value: 'internal' as const,
+                            label: 'Internal',
+                          },
                         ]
                       : []),
                   ]}
@@ -1182,6 +1277,12 @@ export default function AdminMessagesPage() {
                               )}
                             </p>
                           ) : null}
+                          {message.type === 'api_error' ? (
+                            <ApiErrorCaller
+                              metadata={message.metadata}
+                              onOpenRider={setApiErrorRiderId}
+                            />
+                          ) : null}
                         </div>
                       ) : null}
                     </article>
@@ -1207,6 +1308,12 @@ export default function AdminMessagesPage() {
             setSuccessMessage(message);
             setView('sent');
           }}
+        />
+      ) : null}
+      {apiErrorRiderId ? (
+        <RiderDetailsDialog
+          riderId={apiErrorRiderId}
+          onClose={() => setApiErrorRiderId(null)}
         />
       ) : null}
     </div>

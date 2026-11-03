@@ -714,6 +714,7 @@ export default function Layout() {
                     <SidebarNavLink
                       to="/fare-disputes"
                       collapsed={isCollapsed}
+                      badge={shellSummary?.openFareDisputes}
                       onClick={() =>
                         setMobileMenuOpen(false)
                       }
@@ -774,6 +775,7 @@ export default function Layout() {
                       <SidebarNavLink
                         to="/relations"
                         collapsed={isCollapsed}
+                        badge={shellSummary?.totalFavoriteRelations}
                         onClick={() =>
                           setMobileMenuOpen(false)
                         }
@@ -1124,6 +1126,9 @@ export default function Layout() {
                           <SidebarNavLink
                             to="/admin-actions"
                             collapsed={isCollapsed}
+                            badge={
+                              shellSummary?.adminActionsLast24Hours
+                            }
                             onClick={() =>
                               setMobileMenuOpen(false)
                             }

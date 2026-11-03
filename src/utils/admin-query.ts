@@ -178,6 +178,13 @@ export const adminQueryKeys = {
     singleSystem: (key: string) =>
       ['systemConfig', key] as const,
   },
+  approvalAssignments: {
+    all: ['approvalAssignments'] as const,
+    list: (kind: string) =>
+      ['approvalAssignments', 'list', kind] as const,
+    actors: (kind: string) =>
+      ['approvalAssignments', 'actors', kind] as const,
+  },
   documents: {
     link: (slug: string) =>
       ['adminDocumentLink', slug] as const,
