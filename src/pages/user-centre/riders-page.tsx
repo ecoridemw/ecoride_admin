@@ -18,6 +18,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AndroidIcon from '@mui/icons-material/Android';
 import AppleIcon from '@mui/icons-material/Apple';
+import LanguageOutlinedIcon from '@mui/icons-material/LanguageOutlined';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
@@ -115,6 +116,23 @@ function PlatformValue({
   appVersion?: string;
 }) {
   const normalizedPlatform = platform?.toLowerCase();
+  // Rider web app sessions (platform "web") come from app.ecoridemw.com.
+  if (normalizedPlatform === 'web')
+    return (
+      <div
+        className="inline-flex items-center gap-1.5 text-xs text-foreground"
+        title={`Web · app.ecoridemw.com${appVersion ? ` · v${appVersion.replace(/^v/i, '')}` : ''}`}
+      >
+        <span className="font-medium font-mono">
+          app.ecoridemw.com
+        </span>
+        <LanguageOutlinedIcon
+          sx={{ fontSize: 16 }}
+          className="text-muted-foreground"
+          aria-label="web"
+        />
+      </div>
+    );
   const Icon =
     normalizedPlatform === 'android'
       ? AndroidIcon
