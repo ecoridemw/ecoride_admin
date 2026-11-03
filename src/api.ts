@@ -3170,7 +3170,11 @@ export async function getLiveRides(
   };
 }
 
-export type DriverLeaderboardPeriod = 'today' | 'week';
+export type DriverLeaderboardPeriod =
+  | 'today'
+  | 'week'
+  | 'month'
+  | 'all';
 
 export interface DriverLeaderboardEntry {
   rank: number;

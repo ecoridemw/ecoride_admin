@@ -22,11 +22,13 @@ import { formatDate } from '../utils/formatters';
 const PERIOD_LABELS: Record<DriverLeaderboardPeriod, string> = {
   today: 'today',
   week: 'this week',
+  month: 'this month',
+  all: 'overall',
 };
 
 /**
- * Top drivers by the existing driver ranking score, for today or this week
- * (Malawi time). Rankings refresh on the API every 15 minutes.
+ * Top drivers by the existing driver ranking score, for today, this week,
+ * this month (Malawi time) or all time. Rankings refresh on the API every 15 minutes.
  */
 export function DriverLeaderboard() {
   const navigate = useNavigate();
@@ -59,6 +61,8 @@ export function DriverLeaderboard() {
           items={[
             { value: 'today', label: 'Today' },
             { value: 'week', label: 'This week' },
+            { value: 'month', label: 'This month' },
+            { value: 'all', label: 'All time' },
           ]}
           activeValue={period}
           onChange={setPeriod}
