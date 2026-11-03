@@ -120,6 +120,11 @@ interface HotspotHeatmapProps {
   className?: string;
   defaultCenter?: [number, number];
   defaultZoom?: number;
+  /**
+   * `compact` keeps only the City and Driver Status rows, the range strip and
+   * the map (used beside the Drivers page leaderboard). Default `full`.
+   */
+  variant?: 'full' | 'compact';
 }
 
 const hotspotMetricOptions = [
@@ -165,7 +170,9 @@ export default function HotspotHeatmap({
   className = '',
   defaultCenter = [-15.786, 35.005], // Blantyre (default city)
   defaultZoom = 13,
+  variant = 'full',
 }: HotspotHeatmapProps) {
+  const isCompact = variant === 'compact';
   const navigate = useNavigate();
   const isDarkMode = useDarkMode();
   const tileConfig = getLeafletTileConfig(isDarkMode);
@@ -335,9 +342,14 @@ export default function HotspotHeatmap({
 
   return (
     <div
-      className={`-mx-5 rounded-[0px] border-t border-border bg-card px-5 text-card-foreground ${className}`}
+      className={`${
+        isCompact
+          ? 'bg-card px-5 text-card-foreground'
+          : '-mx-5 rounded-[0px] border-t border-border bg-card px-5 text-card-foreground'
+      } ${className}`}
     >
       {/* Header */}
+      {!isCompact && (
       <div className="pt-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
           <div>
@@ -400,7 +412,10 @@ export default function HotspotHeatmap({
         </div>
       </div>
 
+      )}
+
       {/* Filters */}
+      {!isCompact && (
       <div className="bg-muted/40 pb-1">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Metric Type */}
@@ -466,8 +481,10 @@ export default function HotspotHeatmap({
         </div>
       </div>
 
+      )}
+
       {/* City Toggle */}
-      <div className="pt-2 pb-3 flex items-center gap-2 flex-wrap">
+      <div className={`${isCompact ? 'pt-3' : 'pt-2'} pb-3 flex items-center gap-2 flex-wrap`}>
         <span className="mr-0 block text-xs font-medium text-foreground">
           City:
         </span>
@@ -842,6 +859,7 @@ export default function HotspotHeatmap({
       </div>
 
       {/* Legend */}
+      {!isCompact && (
       <div className="-mx-5 rounded-b-[8px] bg-muted/40 px-5 pb-4 pt-3 lg:rounded-b-[8px]">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           {/* Color scale with real 0→max labels */}
@@ -932,6 +950,7 @@ export default function HotspotHeatmap({
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

@@ -768,7 +768,7 @@ export default function DashboardPage() {
 
         <MetricCard
           link="/rides-activity"
-          label="Average Wait Time (ETA)"
+          label="Average Wait Time (Today)"
           value={
             pulse?.averageWaitTimeMinutesToday === null ||
             pulse?.averageWaitTimeMinutesToday === undefined
@@ -776,7 +776,9 @@ export default function DashboardPage() {
               : `${pulse.averageWaitTimeMinutesToday.toFixed(0)} mins`
           }
           note={
-            pulse ? `Online drivers: ${pulse.onlineDrivers}` : '—'
+            pulse?.averageWaitTimeMinutesAllTime == null
+              ? '—'
+              : `All time average: ${pulse.averageWaitTimeMinutesAllTime.toFixed(0)} mins`
           }
         />
 

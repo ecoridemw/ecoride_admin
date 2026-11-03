@@ -87,6 +87,8 @@ export const adminQueryKeys = {
   },
   drivers: {
     all: ['drivers'] as const,
+    leaderboard: (period: string) =>
+      ['drivers', 'leaderboard', period] as const,
     list: (query: unknown) => ['drivers', query] as const,
     byId: (id: string | undefined) =>
       ['driver', id] as const,

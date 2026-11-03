@@ -1180,7 +1180,10 @@ export interface AdminPulse {
   totalRidesRequestedToday: number;
   totalRidesCompletedToday: number;
   fulfillmentRateTodayPercent: number;
+  /** Today's average wait for a driver decision: acceptance, else cancellation/expiry. */
   averageWaitTimeMinutesToday: number | null;
+  /** The same wait measure over every ride (API 1.00.097-beta+). */
+  averageWaitTimeMinutesAllTime?: number | null;
   totalKilometresDrivenToday: number;
   totalKilometresDrivenAllTime: number;
   onlineHoursToday: number | null;

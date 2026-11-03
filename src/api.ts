@@ -3170,6 +3170,38 @@ export async function getLiveRides(
   };
 }
 
+export type DriverLeaderboardPeriod = 'today' | 'week';
+
+export interface DriverLeaderboardEntry {
+  rank: number;
+  driverId: string;
+  name: string;
+  profilePictureUrl?: string | null;
+  score: number;
+  overallPercentile?: number | null;
+}
+
+/** Top drivers by rank score; `calculatedAt` is null until rankings are warm. */
+export interface DriverLeaderboard {
+  period: DriverLeaderboardPeriod;
+  calculatedAt: string | null;
+  periodStartUtc: string | null;
+  cohortSize: number;
+  entries: DriverLeaderboardEntry[];
+}
+
+export async function getDriverLeaderboard(
+  period: DriverLeaderboardPeriod,
+  limit = 10,
+  signal?: AbortSignal,
+): Promise<DriverLeaderboard> {
+  const response = await api.get<DriverLeaderboard>(
+    '/admin/drivers/leaderboard',
+    { params: { period, limit }, signal },
+  );
+  return response.data;
+}
+
 /** Live driver position for an accepted or in-progress ride; speed is m/s, heading degrees from north. */
 export interface AdminRideLiveLocation {
   rideId: string;

@@ -1,5 +1,7 @@
 import { SuspendDriverDialog } from '../../components/suspend-driver-dialog';
 import { DriverActivityDrawer } from '../../components/driver-activity-drawer';
+import { DriverLeaderboard } from '../../components/driver-leaderboard';
+import HotspotHeatmap from '../../components/hotspot-heatmap';
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import { InputControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
@@ -202,6 +204,75 @@ function useDebouncedValue<T>(
     return () => clearTimeout(timer);
   }, [value, delayMs]);
   return debounced;
+}
+
+const LIVE_OVERVIEW_STORAGE_KEY = 'ecoride-admin:drivers:live-overview-open';
+
+function readLiveOverviewOpen(): boolean {
+  try {
+    return (
+      window.localStorage.getItem(LIVE_OVERVIEW_STORAGE_KEY) !==
+      'false'
+    );
+  } catch {
+    return true;
+  }
+}
+
+/** Collapsible live map (70%) and driver leaderboard (30%) under the Drivers header. */
+function DriversLiveOverview() {
+  const [open, setOpen] = useState(readLiveOverviewOpen);
+  const toggle = () => {
+    setOpen((current) => {
+      const next = !current;
+      try {
+        window.localStorage.setItem(
+          LIVE_OVERVIEW_STORAGE_KEY,
+          String(next),
+        );
+      } catch {
+        // Storage can be blocked; the toggle still works for this visit.
+      }
+      return next;
+    });
+  };
+
+  return (
+    <section
+      aria-labelledby="drivers-live-overview-title"
+      className="-mx-5 border-y border-border"
+    >
+      <div className="flex items-center justify-between gap-3 px-5 py-2">
+        <h2
+          id="drivers-live-overview-title"
+          className="text-sm font-semibold text-foreground"
+        >
+          Live map and leaderboard
+        </h2>
+        <button
+          type="button"
+          className="btn-tertiary text-xs"
+          aria-expanded={open}
+          aria-controls="drivers-live-overview-body"
+          onClick={toggle}
+        >
+          {open ? 'Hide' : 'Show'}
+        </button>
+      </div>
+      {/* Collapsed content is unmounted, which also stops the map and leaderboard polling. */}
+      {open ? (
+        <div
+          id="drivers-live-overview-body"
+          className="grid border-t border-border lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]"
+        >
+          <div className="min-w-0 border-b border-border lg:border-b-0 lg:border-r">
+            <HotspotHeatmap variant="compact" defaultZoom={12} />
+          </div>
+          <DriverLeaderboard />
+        </div>
+      ) : null}
+    </section>
+  );
 }
 
 export default function DriversPage() {
@@ -685,6 +756,8 @@ export default function DriversPage() {
           </div>
         }
       />
+
+      <DriversLiveOverview />
 
       {driverAppVersionPolicyError ? (
         <div
