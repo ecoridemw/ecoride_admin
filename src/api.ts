@@ -3170,6 +3170,32 @@ export async function getLiveRides(
   };
 }
 
+/** Live driver position for an accepted or in-progress ride; speed is m/s, heading degrees from north. */
+export interface AdminRideLiveLocation {
+  rideId: string;
+  driverId: string;
+  status: string;
+  latitude: number;
+  longitude: number;
+  heading?: number | null;
+  speed?: number | null;
+  timestamp: string;
+}
+
+/** Batch live locations for up to 100 rides; rides that are not accepted or in progress are omitted. */
+export async function getAdminRideLiveLocations(
+  rideIds: string[],
+  signal?: AbortSignal,
+): Promise<AdminRideLiveLocation[]> {
+  const params = new URLSearchParams();
+  rideIds.slice(0, 100).forEach((id) => params.append('rideId', id));
+  const response = await api.get<AdminRideLiveLocation[]>(
+    `/admin/rides/live-locations?${params.toString()}`,
+    { signal },
+  );
+  return response.data;
+}
+
 export async function getRideActivity(
   query: GetRideActivityQuery = {},
   signal?: AbortSignal,

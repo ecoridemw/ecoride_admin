@@ -55,6 +55,8 @@ export const adminQueryKeys = {
     all: ['adminRidesActivity'] as const,
     list: (query: unknown) =>
       ['adminRidesActivity', query] as const,
+    liveLocations: (rideIds: readonly string[]) =>
+      ['adminRidesActivity', 'liveLocations', rideIds] as const,
   },
   shell: {
     all: ['adminShell'] as const,

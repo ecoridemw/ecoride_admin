@@ -27,6 +27,10 @@ import { DetailItem } from '../../components/detail-item';
 import { RouteSnapshotImage } from '../../components/route-snapshot-image';
 import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dialog';
 import { InputControl } from '../../components/form-controls';
+import {
+  RIDE_LIVE_STATUSES,
+  RideLiveStatusCell,
+} from '../../components/ride-live-status-cell';
 import { Fragment, useMemo, useRef, useState } from 'react';
 import {
   useQuery,
@@ -1443,6 +1447,23 @@ export default function RidesActivityPage() {
   });
 
   const activityItems = query.data?.items ?? [];
+  // Visible accepted/in-progress rides; sorted so the shared live poll key only changes when the set changes.
+  const liveRideIdsKey = activityItems
+    .flatMap((item) =>
+      item.ride &&
+      RIDE_LIVE_STATUSES.has(
+        (item.ride.status ?? '').toLowerCase(),
+      )
+        ? [item.ride.id]
+        : [],
+    )
+    .sort()
+    .slice(0, 100)
+    .join(',');
+  const liveRideIds = useMemo(
+    () => (liveRideIdsKey ? liveRideIdsKey.split(',') : []),
+    [liveRideIdsKey],
+  );
   const metrics = query.data?.metrics;
   const totalCount =
     query.data?.totalCount ?? activityItems.length;
@@ -2240,13 +2261,16 @@ export default function RidesActivityPage() {
                           ) : null}
                         </td>
                         <td className="px-4 py-2">
-                          <span
-                            className={statusPill(
+                          <RideLiveStatusCell
+                            rideId={ride.id}
+                            status={ride.status ?? ''}
+                            label={displayedStatus}
+                            pillClassName={statusPill(
                               ride.status,
                             )}
-                          >
-                            {displayedStatus}
-                          </span>
+                            liveRideIds={liveRideIds}
+                            enabled={canCompleteRides}
+                          />
                         </td>
                         <td
                           data-sort-type="date"
