@@ -8,7 +8,6 @@
   animation: admin-page-enter 220ms
     cubic-bezier(0.22, 1, 0.36, 1);
   transform-origin: top center;
-  will-change: opacity, transform;
 }
 
 @keyframes admin-page-enter {
@@ -26,5 +25,18 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-page-transition {
     animation: none;
+  }
+}
+
+/* Route chunk fallback: invisible for the first 150 ms so fast loads never flash it. */
+.admin-route-fallback {
+  opacity: 0;
+  animation: admin-route-fallback-enter 180ms ease-out 150ms
+    forwards;
+}
+
+@keyframes admin-route-fallback-enter {
+  to {
+    opacity: 1;
   }
 }

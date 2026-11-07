@@ -381,7 +381,7 @@ export function TableSurface({
     <div
       id={id}
       data-tour="page-table"
-      className={`admin-table-surface overflow-x-auto rounded-md border border-border ${className}`}
+      className={`admin-table-surface overflow-x-auto overscroll-x-contain rounded-md border border-border ${className}`}
     >
       {children}
     </div>
@@ -716,7 +716,7 @@ export function DataPagination({
             </button>
 
             {menu.isOpen && (
-              <div className="absolute bottom-full right-0 z-30 mb-1 min-w-[70px] rounded-md border border-border bg-white p-1 shadow-lg dark:bg-slate-950">
+              <div className="admin-popover-enter absolute bottom-full right-0 z-30 mb-1 min-w-[70px] rounded-md border border-border bg-white p-1 shadow-lg dark:bg-slate-950">
                 {pageSizeOptions.map((option) => (
                   <button
                     key={option}
@@ -725,7 +725,7 @@ export function DataPagination({
                       onPageSizeChange(option);
                       menu.closeMenu();
                     }}
-                    className={`flex w-full items-center justify-center rounded px-2 py-0.5 text-center text-xs hover:bg-muted font-medium ${
+                    className={`admin-touch-target flex w-full items-center justify-center rounded px-2 py-0.5 text-center text-xs hover:bg-muted font-medium ${
                       option === pageSize
                         ? 'bg-primary/10 text-primary font-semibold'
                         : 'text-foreground'
@@ -744,7 +744,7 @@ export function DataPagination({
             type="button"
             onClick={onPrev}
             disabled={!canPrev}
-            className="rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
+            className="admin-touch-target rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
           >
             Previous
           </button>
@@ -752,7 +752,7 @@ export function DataPagination({
             type="button"
             onClick={onNext}
             disabled={!canNext}
-            className="rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
+            className="admin-touch-target rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
           >
             Next
           </button>

@@ -1,6 +1,9 @@
 import { useVehicleCatalog } from '../../hooks/use-vehicle-catalog';
 import { PayoutAccountNumber } from '../../components/payout-account-number';
-import { formatRegistrationOrigin } from '../../utils/formatters';
+import {
+  formatMK,
+  formatRegistrationOrigin,
+} from '../../utils/formatters';
 import { DriverActivityDrawer } from '../../components/driver-activity-drawer';
 import { SuspendDriverDialog } from '../../components/suspend-driver-dialog';
 import type {
@@ -47,6 +50,10 @@ import {
   percentile,
 } from '../../components/driver-activity-drawer';
 import {
+  getAdminDriverAppSettings,
+  type AdminDriverAppSettingsDevice,
+  type DriverOemConfirmation,
+  type DriverSettingState,
   downloadDriverReportPdf,
   getDriver,
   getDriverPerformance,
@@ -83,7 +90,10 @@ import {
   hasAdminTier,
   hasAnyAdminTier,
 } from '../../utils/admin-access';
-import { adminQueryKeys } from '../../utils/admin-query';
+import {
+  adminPollingTiers,
+  adminQueryKeys,
+} from '../../utils/admin-query';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import {
   getCarMakes,
@@ -303,6 +313,274 @@ function LicensePlateDisplay({
   );
 }
 
+type SettingPill = { label: string; tone: string };
+const PILL_UNKNOWN: SettingPill = { label: 'Unknown', tone: 'badge-gray' };
+const PILL_NA: SettingPill = { label: 'N/A', tone: 'badge-gray' };
+/** A preference the reporting app build did not send (null). */
+const PILL_NOT_REPORTED: SettingPill = { label: 'Not reported', tone: 'badge-gray' };
+
+function preferencePill(value: boolean | null | undefined): SettingPill {
+  if (value == null) return PILL_NOT_REPORTED;
+  return value ? { label: 'On', tone: 'badge-green' } : { label: 'Off', tone: 'badge-gray' };
+}
+
+/** `good` is the state value that is healthy for dispatch; the other definite value is a problem. */
+function statePill(
+  value: DriverSettingState | null | undefined,
+  good: 'enabled' | 'disabled' = 'enabled',
+  labels: { on: string; off: string } = { on: 'On', off: 'Off' },
+  problemTone = 'badge-red',
+): SettingPill {
+  if (value === 'notApplicable') return PILL_NA;
+  if (value !== 'enabled' && value !== 'disabled') return PILL_UNKNOWN;
+  const label = value === 'enabled' ? labels.on : labels.off;
+  return { label, tone: value === good ? 'badge-green' : problemTone };
+}
+
+function oemPill(
+  value: DriverOemConfirmation | null | undefined,
+): SettingPill {
+  if (value === 'userConfirmed')
+    return { label: 'Confirmed', tone: 'badge-green' };
+  if (value === 'notApplicable') return PILL_NA;
+  return { label: 'Not confirmed', tone: 'badge-gray' };
+}
+
+function choicePill(value: string | null | undefined, map: Record<string, SettingPill>): SettingPill {
+  return (value && map[value]) || PILL_UNKNOWN;
+}
+
+const READINESS_LABELS: Record<string, string> = {
+  LOCATION_SERVICE_DISABLED: 'Location services off',
+  LOCATION_PERMISSION_REQUIRED: 'Location permission needed',
+  LOCATION_PRECISE_REQUIRED: 'Precise location needed',
+  LOCATION_BACKGROUND_REQUIRED: 'Background location needed',
+  LOCATION_FIX_UNAVAILABLE: 'No recent GPS fix',
+  NOTIFICATIONS_REQUIRED: 'Notifications needed',
+  RIDE_OFFER_CHANNEL_REQUIRED: 'Ride-offer channel needed',
+  FULL_SCREEN_ACCESS_REQUIRED: 'Full-screen access needed',
+};
+
+function readinessPill(device: AdminDriverAppSettingsDevice): SettingPill {
+  if (!device.isFresh) return { label: 'Stale report', tone: 'badge-gray' };
+  if (device.issueCode === 'ready') return { label: 'Ready', tone: 'badge-green' };
+  const label = READINESS_LABELS[device.issueCode];
+  return label ? { label, tone: 'badge-red' } : { label: 'Settings unknown', tone: 'badge-gray' };
+}
+
+function SettingRow({ label, pill }: { label: string; pill: SettingPill }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5">
+        <span className={`badge ${pill.tone}`}>{pill.label}</span>
+      </dd>
+    </div>
+  );
+}
+
+/** Read-only device settings reported by the driver app (GET /api/admin/drivers/{id}/app-settings). */
+/** One shared poll of the driver's app settings for both device cards. */
+function useDriverAppSettings(driverId: string | undefined) {
+  return useQuery({
+    queryKey: adminQueryKeys.drivers.appSettings(driverId),
+    queryFn: ({ signal }) => getAdminDriverAppSettings(driverId!, signal),
+    enabled: Boolean(driverId),
+    refetchInterval: adminPollingTiers.standard,
+    refetchIntervalInBackground: false,
+    staleTime: adminPollingTiers.standard,
+    retry: false,
+  });
+}
+
+/** Model only: enough to tell reported devices apart (identity lives in the Intelligence card). */
+function reportedDeviceName(device: AdminDriverAppSettingsDevice): string {
+  return device.device.model || device.device.manufacturer || 'Unknown device';
+}
+
+function DriverAppSettingsCard({ driverId }: { driverId: string }) {
+  const query = useDriverAppSettings(driverId);
+  const settings = query.data?.driverId === driverId ? query.data : undefined;
+  const advisory = settings?.enforcementEnabled === false;
+
+  return (
+    <div className="card">
+      <h2 className="text-sm font-semibold text-foreground mb-2">
+        App & Device Settings
+      </h2>
+      {query.isPending ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          Loading…
+        </p>
+      ) : query.isError && !settings ? (
+        <p role="alert" className="text-xs font-semibold">
+          <button
+            type="button"
+            className="text-primary-600 underline"
+            onClick={() => void query.refetch()}
+            aria-label="Retry loading app and device settings"
+          >
+            Unavailable · Retry
+          </button>
+        </p>
+      ) : (
+        <>
+          {settings?.account.dailyGoalMwk != null ? (
+            <dl className="space-y-2 mb-3">
+              <div>
+                <dt className="text-xs text-muted-foreground">Daily Goal</dt>
+                <dd className="text-xs font-semibold text-foreground">
+                  {formatMK(settings.account.dailyGoalMwk)}
+                </dd>
+              </div>
+            </dl>
+          ) : null}
+          {!settings?.devices.length ? (
+            <p className="text-xs text-muted-foreground">
+              No settings reported by the driver app yet.
+            </p>
+          ) : (
+            settings.devices.map((device, index) => {
+              const readiness = readinessPill(device);
+              const deviceName = reportedDeviceName(device);
+              const preferences = device.preferences;
+              return (
+                <section
+                  key={device.sessionId}
+                  aria-label={`Settings reported by ${deviceName}`}
+                  className={index > 0 ? 'mt-3 border-t border-border pt-3' : ''}
+                >
+                  <div className="mb-2 flex flex-wrap items-center gap-1">
+                    <h3 className="text-xs font-semibold text-foreground">
+                      {deviceName}
+                    </h3>
+                    {device.isCurrent ? (
+                      <span className="badge badge-blue">Latest</span>
+                    ) : null}
+                    <span className={`badge ${readiness.tone}`}>
+                      {readiness.label}
+                    </span>
+                    {advisory && readiness.tone !== 'badge-green' ? (
+                      <span
+                        className="badge badge-gray"
+                        title="Device readiness is not enforced: issues are advisory and do not block dispatch."
+                      >
+                        Advisory
+                      </span>
+                    ) : null}
+                  </div>
+                  <dl className="space-y-2">
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Last Reported</dt>
+                      <dd className="text-xs font-mono text-foreground">
+                        {formatDate(device.receivedAtUtc)}
+                      </dd>
+                    </div>
+                  </dl>
+                  <dl className="mt-2 grid grid-cols-1 gap-2 xl:grid-cols-2">
+                    <SettingRow
+                      label="Location Permission"
+                      pill={choicePill(device.location?.authorization, {
+                        always: { label: 'Always', tone: 'badge-green' },
+                        whileInUse: { label: 'While in use', tone: 'badge-yellow' },
+                        denied: { label: 'Denied', tone: 'badge-red' },
+                        deniedForever: { label: 'Denied', tone: 'badge-red' },
+                      })}
+                    />
+                    <SettingRow
+                      label="Precision"
+                      pill={choicePill(device.location?.precision, {
+                        precise: { label: 'Precise', tone: 'badge-green' },
+                        reduced: { label: 'Approximate', tone: 'badge-red' },
+                      })}
+                    />
+                    <SettingRow
+                      label="Background Location"
+                      pill={statePill(device.location?.backgroundGrant, 'enabled', { on: 'Allowed', off: 'Not allowed' })}
+                    />
+                    <SettingRow
+                      label="Tracking"
+                      pill={choicePill(device.tracking?.stream, {
+                        running: { label: 'Running', tone: 'badge-green' },
+                        stopped: { label: 'Stopped', tone: 'badge-red' },
+                      })}
+                    />
+                    <SettingRow
+                      label="Notifications"
+                      pill={statePill(device.notifications?.permission)}
+                    />
+                    <SettingRow
+                      label="Ride-Offer Channel"
+                      pill={statePill(device.notifications?.channel)}
+                    />
+                    <SettingRow
+                      label="Full-Screen Intent"
+                      pill={statePill(device.notifications?.fullScreen, 'enabled', { on: 'Allowed', off: 'Not allowed' })}
+                    />
+                    <SettingRow
+                      label="Autostart"
+                      pill={oemPill(preferences?.oemAutostart ?? device.notifications?.oemBackground)}
+                    />
+                    <SettingRow
+                      label="Battery Optimisation"
+                      pill={statePill(device.diagnostics?.ignoringBatteryOptimizations, 'enabled', { on: 'Exempt', off: 'Optimised' })}
+                    />
+                    <SettingRow
+                      label="Background Restriction"
+                      pill={statePill(device.diagnostics?.backgroundRestricted, 'disabled', { on: 'Restricted', off: 'Not restricted' })}
+                    />
+                    <SettingRow
+                      label="Power Save"
+                      pill={statePill(device.diagnostics?.powerSaveMode, 'disabled', { on: 'On', off: 'Off' }, 'badge-yellow')}
+                    />
+                  </dl>
+                  {preferences ? (
+                    <dl className="mt-3 grid grid-cols-1 gap-2 border-t border-border pt-3 xl:grid-cols-2">
+                      <div className="xl:col-span-2">
+                        <dt className="text-xs font-semibold text-foreground">App Preferences</dt>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Theme</dt>
+                        <dd className="text-xs text-foreground capitalize">
+                          {preferences.themeMode ?? 'Not reported'}
+                        </dd>
+                      </div>
+                      <SettingRow
+                        label="Ride Sound Alerts"
+                        pill={preferencePill(preferences.pendingRideSoundAlerts)}
+                      />
+                      <SettingRow
+                        label="Favourite Riders & Chat"
+                        pill={preferencePill(preferences.favoriteRidersAndChat)}
+                      />
+                      <SettingRow
+                        label="Battery Saver (OEM)"
+                        pill={preferences.oemBatterySaver == null ? PILL_NOT_REPORTED : oemPill(preferences.oemBatterySaver)}
+                      />
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Manual Payouts</dt>
+                        <dd className="text-xs text-muted-foreground">
+                          {preferences.manualPayouts == null ? 'Not reported' : 'Feature not enabled'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">External Map Apps</dt>
+                        <dd className="text-xs text-muted-foreground">
+                          {preferences.externalMapClients == null ? 'Not reported' : 'Feature not enabled'}
+                        </dd>
+                      </div>
+                    </dl>
+                  ) : null}
+                </section>
+              );
+            })
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function DriverDetailPage() {
   const dialog = useAdminDialog();
   const panelTitleId = useId();
@@ -398,6 +676,55 @@ export default function DriverDetailPage() {
   });
   const currentDriverAppVersion =
     driverAppVersionPolicy?.currentVersion.trim() || null;
+
+  // Single source for device identity and version (Intelligence card). The app's own
+  // readiness report wins when it is newer than the sign-in session metadata, so the
+  // page never shows two different versions for the same device.
+  const appSettingsQuery = useDriverAppSettings(id);
+  const appSettings = appSettingsQuery.data;
+  const reportedDevice =
+    appSettings && appSettings.driverId === id
+      ? appSettings.devices.find((device) => device.isCurrent)
+      : undefined;
+  const reportedAt = reportedDevice?.receivedAtUtc
+    ? Date.parse(reportedDevice.receivedAtUtc)
+    : Number.NaN;
+  const signInSeenAt = driver?.lastSeenAt
+    ? Date.parse(driver.lastSeenAt)
+    : Number.NaN;
+  const useReportedIdentity =
+    Boolean(reportedDevice) &&
+    Number.isFinite(reportedAt) &&
+    (!Number.isFinite(signInSeenAt) || reportedAt > signInSeenAt);
+  const deviceIdentity =
+    useReportedIdentity && reportedDevice
+      ? {
+          appVersion: reportedDevice.appVersion,
+          buildNumber: reportedDevice.buildNumber,
+          platform: reportedDevice.device.platform ?? driver?.platform,
+          deviceModel:
+            reportedDevice.device.model ?? driver?.deviceModel,
+          operatingSystem:
+            [
+              reportedDevice.device.platform === 'ios'
+                ? 'iOS'
+                : reportedDevice.device.platform === 'android'
+                  ? 'Android'
+                  : reportedDevice.device.platform,
+              reportedDevice.device.osVersion,
+            ]
+              .filter(Boolean)
+              .join(' ') || driver?.operatingSystem,
+          asOf: reportedDevice.receivedAtUtc,
+        }
+      : {
+          appVersion: driver?.appVersion,
+          buildNumber: null,
+          platform: driver?.platform,
+          deviceModel: driver?.deviceModel,
+          operatingSystem: driver?.operatingSystem,
+          asOf: null,
+        };
 
   // Same approval rule as the vehicle approvals page.
   const canApproveVehicleRequests =
@@ -1890,13 +2217,22 @@ export default function DriverDetailPage() {
               App Version & Device Intelligence
             </h2>
           </div>
+          {deviceIdentity.asOf ? (
+            <p className="mb-2 text-xs text-muted-foreground">
+              Reported by the driver app as of{' '}
+              {formatDate(deviceIdentity.asOf)}
+            </p>
+          ) : null}
           <dl className="space-y-2">
             <div>
               <dt className="text-xs text-muted-foreground">
                 Installed Driver App Version
               </dt>
               <dd className="text-xs font-mono font-semibold text-foreground">
-                {formatAppVersion(driver.appVersion)}
+                {formatAppVersion(deviceIdentity.appVersion)}
+                {deviceIdentity.buildNumber
+                  ? ` (build ${deviceIdentity.buildNumber})`
+                  : ''}
               </dd>
             </div>
             <div>
@@ -1911,7 +2247,7 @@ export default function DriverDetailPage() {
                   : 'Policy unavailable'}
               </dd>
               <span className="mt-1 badge badge-blue">
-                {(driver.platform || 'Android')
+                {(deviceIdentity.platform || 'Android')
                   .toLowerCase()
                   .includes('ios')
                   ? 'iOS Platform'
@@ -1928,7 +2264,7 @@ export default function DriverDetailPage() {
                     Policy unavailable
                   </span>
                 ) : isDriverVersionOutdated(
-                    driver.appVersion,
+                    deviceIdentity.appVersion,
                     currentDriverAppVersion,
                   ) ? (
                   <span className="badge badge-red">
@@ -1946,7 +2282,7 @@ export default function DriverDetailPage() {
                 Device Hardware / Model
               </dt>
               <dd className="text-xs text-foreground font-medium">
-                {driver.deviceModel || '—'}
+                {deviceIdentity.deviceModel || '—'}
               </dd>
             </div>
             <div>
@@ -1954,25 +2290,25 @@ export default function DriverDetailPage() {
                 Operating System
               </dt>
               <dd className="text-xs text-foreground font-medium">
-                {driver.operatingSystem || '—'}
+                {deviceIdentity.operatingSystem || '—'}
               </dd>
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">
                 App Download Link (
-                {driver.platform || 'Android'})
+                {deviceIdentity.platform || 'Android'})
               </dt>
               <dd className="break-all text-xs underline">
                 <a
                   href={getAppDownloadUrlForPlatform(
-                    driver.platform,
+                    deviceIdentity.platform,
                   )}
                   target="_blank"
                   rel="noreferrer"
                   className="text-blue-600 hover:underline"
                 >
                   {getAppDownloadUrlForPlatform(
-                    driver.platform,
+                    deviceIdentity.platform,
                   )}
                 </a>
               </dd>
@@ -1989,10 +2325,80 @@ export default function DriverDetailPage() {
           </div>
         </div>
 
-        {/* Access Restrictions & Deactivation Controls */}
+        {/* App & Device Settings (driver app reports) */}
+        <DriverAppSettingsCard driverId={driver.id} />
+
+        {/* License Info */}
+
+        {/* Stats */}
+
+        {/* Timestamps */}
         <div
           className={`card ${driver.isAccessRestricted ? 'border-red-500 bg-red-50/30' : 'border-emerald-500'}`}
         >
+          <h2 className="text-sm font-semibold text-foreground mb-2">
+            Account
+          </h2>
+          <dl className="space-y-2">
+            <div>
+              <dt className="text-xs text-muted-foreground">
+                Registered (SAST)
+              </dt>
+              <dd className="text-xs font-mono font-medium text-foreground">
+                {formatDate(driver.createdAt)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">
+                Registration origin
+              </dt>
+              <dd className="text-xs break-all text-foreground">
+                {formatRegistrationOrigin(driver)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">
+                Last Updated
+              </dt>
+              <dd className="text-xs font-mono text-foreground">
+                {formatDate(driver.updatedAt)}
+              </dd>
+            </div>
+            {driver.approvalStatus === 'approved' &&
+              driver.approvedAt && (
+                <div>
+                  <dt className="text-xs text-muted-foreground">
+                    Approved At
+                  </dt>
+                  <dd className="text-xs font-mono text-foreground">
+                    {formatDate(driver.approvedAt)}
+                  </dd>
+                </div>
+              )}
+            {driver.approvalStatus === 'rejected' &&
+              driver.rejectedAt && (
+                <>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      Rejected At
+                    </dt>
+                    <dd className="text-xs font-mono text-foreground">
+                      {formatDate(driver.rejectedAt)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      Rejection Reason
+                    </dt>
+                    <dd className="text-red-600">
+                      {driver.rejectionReason}
+                    </dd>
+                  </div>
+                </>
+              )}
+          </dl>
+          {/* Access Restrictions & Deactivation Controls (moved unchanged into the Account card) */}
+          <div className="mt-3 border-t border-border pt-3">
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-sm font-semibold text-foreground">
               Access & Arbitrary Restriction Controls
@@ -2004,7 +2410,7 @@ export default function DriverDetailPage() {
                 Access Status
               </dt>
               <span
-                className={`badge ${driver.isAccessRestricted ? 'badge-green' : 'badge-red'}`}
+                className={`badge ${driver.isAccessRestricted ? 'badge-red' : 'badge-green'}`}
               >
                 {driver.isAccessRestricted
                   ? 'Access Restricted'
@@ -2156,75 +2562,7 @@ export default function DriverDetailPage() {
                 : 'Restrict Access / Block'}
             </button>
           </div>
-        </div>
-
-        {/* License Info */}
-
-        {/* Stats */}
-
-        {/* Timestamps */}
-        <div className="card">
-          <h2 className="text-sm font-semibold text-foreground mb-2">
-            Account
-          </h2>
-          <dl className="space-y-2">
-            <div>
-              <dt className="text-xs text-muted-foreground">
-                Registered (SAST)
-              </dt>
-              <dd className="text-xs font-mono font-medium text-foreground">
-                {formatDate(driver.createdAt)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">
-                Registration origin
-              </dt>
-              <dd className="text-xs break-all text-foreground">
-                {formatRegistrationOrigin(driver)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">
-                Last Updated
-              </dt>
-              <dd className="text-xs font-mono text-foreground">
-                {formatDate(driver.updatedAt)}
-              </dd>
-            </div>
-            {driver.approvalStatus === 'approved' &&
-              driver.approvedAt && (
-                <div>
-                  <dt className="text-xs text-muted-foreground">
-                    Approved At
-                  </dt>
-                  <dd className="text-xs font-mono text-foreground">
-                    {formatDate(driver.approvedAt)}
-                  </dd>
-                </div>
-              )}
-            {driver.approvalStatus === 'rejected' &&
-              driver.rejectedAt && (
-                <>
-                  <div>
-                    <dt className="text-xs text-muted-foreground">
-                      Rejected At
-                    </dt>
-                    <dd className="text-xs font-mono text-foreground">
-                      {formatDate(driver.rejectedAt)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted-foreground">
-                      Rejection Reason
-                    </dt>
-                    <dd className="text-red-600">
-                      {driver.rejectionReason}
-                    </dd>
-                  </div>
-                </>
-              )}
-          </dl>
+          </div>
         </div>
       </div>
 

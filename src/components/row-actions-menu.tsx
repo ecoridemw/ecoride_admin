@@ -225,7 +225,7 @@ export function RowActionsMenu({
                 : 'hidden',
               width: MENU_WIDTH,
             }}
-            className="z-[10000] rounded-md border border-border bg-white p-1 text-left shadow-lg dark:bg-slate-950"
+            className="admin-popover-enter z-[10000] rounded-md border border-border bg-white p-1 text-left shadow-lg dark:bg-slate-950"
             onClick={(event) => event.stopPropagation()}
             onKeyDown={(event) => {
               event.stopPropagation();
@@ -245,7 +245,7 @@ export function RowActionsMenu({
                 onClick={(event) =>
                   handleActionClick(event, action)
                 }
-                className={`block w-full rounded-sm px-3 py-2 text-left text-xs hover:bg-muted ${
+                className={`admin-touch-target block w-full rounded-sm px-3 py-2 text-left text-xs hover:bg-muted ${
                   action.tone === 'danger'
                     ? 'text-red-600 hover:text-red-700'
                     : 'text-foreground'

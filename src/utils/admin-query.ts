@@ -57,6 +57,8 @@ export const adminQueryKeys = {
       ['adminRidesActivity', query] as const,
     liveLocations: (rideIds: readonly string[]) =>
       ['adminRidesActivity', 'liveLocations', rideIds] as const,
+    speedLog: (rideId: string) =>
+      ['adminRidesActivity', 'speedLog', rideId] as const,
   },
   shell: {
     all: ['adminShell'] as const,
@@ -96,6 +98,8 @@ export const adminQueryKeys = {
       ['drivers', 'mapLocations', query] as const,
     trackingSnapshot: (id: string | undefined) =>
       ['drivers', 'trackingSnapshot', id] as const,
+    appSettings: (id: string | undefined) =>
+      ['drivers', 'appSettings', id] as const,
     pending: ['pendingDrivers'] as const,
     pendingCount: ['pendingDriversCount'] as const,
   },

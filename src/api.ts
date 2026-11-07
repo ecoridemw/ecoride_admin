@@ -2268,6 +2268,112 @@ export async function getAdminDriverMapLocations(
   }
 }
 
+/** Client-reported state; `enabled | disabled | unknown | notApplicable`. */
+export type DriverSettingState =
+  | 'enabled'
+  | 'disabled'
+  | 'unknown'
+  | 'notApplicable';
+/** OEM confirmation vocabulary used by the driver app. */
+export type DriverOemConfirmation =
+  | 'userConfirmed'
+  | 'unknown'
+  | 'notApplicable';
+
+/** One reported device (7Nov26 driver settings research §6.2). Values are reported, not verified. */
+export interface AdminDriverAppSettingsDevice {
+  sessionId: string;
+  isCurrent: boolean;
+  device: {
+    platform: string | null;
+    manufacturer: string | null;
+    model: string | null;
+    osVersion: string | null;
+    apiLevel: number | null;
+    capabilities: string[];
+    pushTokenUpdatedAt: string | null;
+  };
+  presence: {
+    requestedOnline: boolean;
+    isForeground: boolean;
+    lastHeartbeatAt: string;
+  } | null;
+  appVersion: string;
+  buildNumber: string;
+  schemaVersion: number;
+  policyVersion: number;
+  observedAtUtc: string;
+  settingsObservedAtUtc: string | null;
+  receivedAtUtc: string | null;
+  isFresh: boolean;
+  /** `ready`, `LOCATION_*`, `NOTIFICATIONS_REQUIRED`, `RIDE_OFFER_CHANNEL_REQUIRED`, `FULL_SCREEN_ACCESS_REQUIRED`, `DEVICE_SETTINGS_UNKNOWN` or `unreported`. */
+  issueCode: string;
+  eligible: boolean;
+  enforced: boolean;
+  location: {
+    service: DriverSettingState;
+    authorization: string;
+    precision: string;
+    backgroundGrant: DriverSettingState;
+    backgroundExecutionSupported: DriverSettingState;
+    backgroundExecutionActive: DriverSettingState;
+  } | null;
+  tracking: {
+    stream: string;
+    lastAcceptedGpsAgeMs: number | null;
+    lastLocationAcknowledgementAgeMs: number | null;
+    connection: string;
+  } | null;
+  notifications: {
+    permission: DriverSettingState;
+    channel: DriverSettingState;
+    highImportance: DriverSettingState;
+    sound: DriverSettingState;
+    nativeScreen: DriverSettingState;
+    fullScreen: DriverSettingState;
+    oemBackground: DriverOemConfirmation;
+  } | null;
+  diagnostics: {
+    backgroundRestricted: DriverSettingState;
+    ignoringBatteryOptimizations: DriverSettingState;
+    powerSaveMode: DriverSettingState;
+    backgroundRefresh: DriverSettingState;
+    locationBackgroundMode: DriverSettingState;
+  } | null;
+  /** Null for app versions that do not send preferences; each value is null when that build does not report it. */
+  preferences: {
+    themeMode: 'system' | 'light' | 'dark' | null;
+    pendingRideSoundAlerts: boolean | null;
+    favoriteRidersAndChat: boolean | null;
+    manualPayouts: boolean | null;
+    externalMapClients: boolean | null;
+    oemAutostart: DriverOemConfirmation | null;
+    oemBatterySaver: DriverOemConfirmation | null;
+  } | null;
+}
+
+/** `GET /api/admin/drivers/{driverId}/app-settings`; `devices` is empty when nothing was reported. */
+export interface AdminDriverAppSettings {
+  driverId: string;
+  generatedAtUtc: string;
+  lifetimeSeconds: number;
+  /** False: readiness issues are advisory and do not block dispatch. */
+  enforcementEnabled: boolean;
+  account: { dailyGoalMwk: number | null };
+  devices: AdminDriverAppSettingsDevice[];
+}
+
+export async function getAdminDriverAppSettings(
+  driverId: string,
+  signal?: AbortSignal,
+): Promise<AdminDriverAppSettings> {
+  const response = await api.get<AdminDriverAppSettings>(
+    `/admin/drivers/${encodeURIComponent(driverId)}/app-settings`,
+    { signal },
+  );
+  return response.data;
+}
+
 export async function getAdminDriverTrackingSnapshot(
   driverId: string,
 ): Promise<AdminDriverTrackingSnapshot> {
@@ -3216,6 +3322,68 @@ export interface AdminRideLiveLocation {
   heading?: number | null;
   speed?: number | null;
   timestamp: string;
+  /** In-progress rides only (7Nov26 live telemetry contract §1); metres and seconds. */
+  remainingDistanceMeters?: number | null;
+  etaSeconds?: number | null;
+  /** Snapshot time; data older than 120 seconds is stale. */
+  etaUpdatedAt?: string | null;
+  travelledDistanceMeters?: number | null;
+  /** False when tracking had gaps: the travelled distance is partial. */
+  travelledDistanceHealthy?: boolean | null;
+  /** 0–100: route remaining when fresh, else the raw counter. */
+  progressPercent?: number | null;
+  progressSource?: AdminRideProgressSource | null;
+  elapsedSeconds?: number | null;
+}
+
+/** Progress / x-position source names from the API (`RideSpeedLogPolicy`). */
+export type AdminRideProgressSource =
+  | 'route_remaining'
+  | 'telemetry_counter';
+
+/** One `bucketMeters` bucket of the speed log; distanceMeters is the bucket end. Speeds are km/h. */
+export interface AdminRideSpeedLogPoint {
+  distanceMeters: number;
+  avgSpeedKmh: number;
+  maxSpeedKmh: number;
+  minSpeedKmh: number;
+  samples: number;
+  lastSampleAt: string;
+}
+
+/** Live speed log for one ride (7Nov26 live telemetry contract §2.2). */
+export interface AdminRideSpeedLog {
+  rideId: string;
+  isLive: boolean;
+  /** Pinned per ride at its first sample; varies between rides. */
+  bucketMeters: number;
+  axisMaxMeters: number;
+  points: AdminRideSpeedLogPoint[];
+  /** Speed values are null when the log is empty. */
+  stats: {
+    maxSpeedKmh: number | null;
+    minSpeedKmh: number | null;
+    averageSpeedKmh: number | null;
+    currentSpeedKmh: number | null;
+    sampleCount: number;
+    rejectedSampleCount: number;
+  };
+  /** Null, with coverageHealthy and updatedAt, when the log is empty. */
+  distanceSource: AdminRideProgressSource | null;
+  coverageHealthy: boolean | null;
+  updatedAt: string | null;
+}
+
+/** Bucketed live speed log; an empty points list means no samples yet. */
+export async function getAdminRideSpeedLog(
+  rideId: string,
+  signal?: AbortSignal,
+): Promise<AdminRideSpeedLog> {
+  const response = await api.get<AdminRideSpeedLog>(
+    `/admin/rides/${encodeURIComponent(rideId)}/speed-log`,
+    { signal },
+  );
+  return response.data;
 }
 
 /** Batch live locations for up to 100 rides; rides that are not accepted or in progress are omitted. */

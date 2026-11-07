@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import type { WorkBook } from 'xlsx';
 import {
   defaultPhoneCountry,
   phoneDigits,
@@ -6,6 +6,25 @@ import {
   joinPhoneNumber,
   phoneCountries,
 } from './phone-countries';
+
+type XlsxModule = typeof import('xlsx');
+
+// The spreadsheet parser is ~360 KB. It loads the first time a file is read so
+// pages that only import these helpers never download it.
+let xlsxModule: XlsxModule | null = null;
+
+async function loadXlsx(): Promise<XlsxModule> {
+  if (!xlsxModule) xlsxModule = await import('xlsx');
+  return xlsxModule;
+}
+
+function xlsx(): XlsxModule {
+  if (!xlsxModule)
+    throw new Error(
+      'Read the workbook with readRiderWorkbook before inspecting its sheets.',
+    );
+  return xlsxModule;
+}
 
 /**
  * Normalizes an uploaded rider phone number to E.164.
@@ -110,7 +129,7 @@ const MAX_ROWS = 10_000;
 
 export async function readRiderWorkbook(
   file: File,
-): Promise<XLSX.WorkBook> {
+): Promise<WorkBook> {
   if (
     !/\.(csv|xlsx|xls)$/i.test(file.name) ||
     file.size > 10 * 1024 * 1024
@@ -118,7 +137,8 @@ export async function readRiderWorkbook(
     throw new Error(
       'Choose a CSV or Excel file no larger than 10 MB.',
     );
-  return XLSX.read(await file.arrayBuffer(), {
+  const parser = await loadXlsx();
+  return parser.read(await file.arrayBuffer(), {
     type: 'array',
     sheetRows: MAX_ROWS + 2,
     cellFormula: true,
@@ -126,12 +146,14 @@ export async function readRiderWorkbook(
 }
 
 export function riderSheetColumns(
-  workbook: XLSX.WorkBook,
+  workbook: WorkBook,
   sheet: string,
 ): Array<{ value: string; label: string }> {
   const worksheet = workbook.Sheets[sheet];
   if (!worksheet?.['!ref']) return [];
-  const range = XLSX.utils.decode_range(worksheet['!ref']);
+  const range = xlsx().utils.decode_range(
+    worksheet['!ref'],
+  );
   if (range.e.c - range.s.c > 100)
     throw new Error(
       'Choose a sheet with at most 101 columns.',
@@ -142,9 +164,12 @@ export function riderSheetColumns(
     column <= range.e.c;
     column++
   ) {
-    const value = XLSX.utils.format_cell(
+    const value = xlsx().utils.format_cell(
       worksheet[
-        XLSX.utils.encode_cell({ r: range.s.r, c: column })
+        xlsx().utils.encode_cell({
+          r: range.s.r,
+          c: column,
+        })
       ] ?? {},
     );
     headers.push({
@@ -176,7 +201,7 @@ export function detectRiderColumns(
 }
 
 export function parseRiderWorksheet(
-  workbook: XLSX.WorkBook,
+  workbook: WorkBook,
   sheet: string,
   mapping: RiderColumnMapping,
 ): ParsedRiderRow[] {
@@ -184,8 +209,10 @@ export function parseRiderWorksheet(
   if (!worksheet?.['!ref']) return [];
   if (!mapping.phone && !mapping.email)
     throw new Error('Select a phone or email column.');
-  const range = XLSX.utils.decode_range(worksheet['!ref']);
-  const fullRange = XLSX.utils.decode_range(
+  const range = xlsx().utils.decode_range(
+    worksheet['!ref'],
+  );
+  const fullRange = xlsx().utils.decode_range(
     worksheet['!fullref'] ?? worksheet['!ref'],
   );
   if (fullRange.e.r - range.s.r > MAX_ROWS)
@@ -202,7 +229,7 @@ export function parseRiderWorksheet(
       if (column === '') return '';
       const cell =
         worksheet[
-          XLSX.utils.encode_cell({ r, c: Number(column) })
+          xlsx().utils.encode_cell({ r, c: Number(column) })
         ];
       if (!cell) return '';
       if (cell.f)
@@ -218,7 +245,7 @@ export function parseRiderWorksheet(
         errors.push(
           'Identity digits lost precision; enter the contact as text.',
         );
-      return XLSX.utils.format_cell(cell).trim();
+      return xlsx().utils.format_cell(cell).trim();
     };
     const name = mapping.name
       ? read(mapping.name)

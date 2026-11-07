@@ -3,7 +3,7 @@ import { InputControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
 import type { SvgIconProps } from '@mui/material/SvgIcon';
 import { Link, useNavigate } from 'react-router-dom';
-import { PageHeader } from '../../components';
+import { PageHeader } from '../../components/data-page-primitives';
 import OtpCodeInput, {
   OTP_LENGTH,
   formatOtpCountdown,
@@ -15,7 +15,7 @@ import {
 } from '../../api';
 import { useAuth } from '../../context/auth-context';
 import { getPasswordStrengthUI } from '../../utils/password-strength';
-import logo from '@/assets/ecoride.svg';
+import logo from '@/assets/ecoride-logo.webp';
 import {
   EcorideEmailIcon,
   EcoridePasswordIcon,

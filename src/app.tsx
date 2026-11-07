@@ -1,4 +1,5 @@
 import { AdminDialogProvider } from './context/admin-dialog-context';
+import { lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import {
   AuthProvider,
@@ -11,50 +12,7 @@ import Layout from './components/layout';
 import LoginPage from './pages/root/login-page';
 import ForgotPasswordPage from './pages/root/forgot-password-page';
 import AdminCredentialResetPage from './pages/root/admin-credential-reset-page';
-import DashboardPage from './pages/root/dashboard-page';
-import AnalyticsPage from './pages/analytics/analytics-page';
-import CalendarPage from './pages/rides/calendar-page';
-import DriversPage from './pages/user-centre/drivers-page';
-import RidersPage from './pages/user-centre/riders-page';
-import RelationsPage from './pages/user-centre/relations-page';
-import DeactivatedDriversPage from './pages/user-centre/deactivated-drivers-page';
-import DriverDetailPage from './pages/user-centre/driver-detail-page';
-import DriverLiveTrackingPage from './pages/user-centre/driver-live-tracking-page';
-import RegisterDriverPage from './pages/user-centre/register-driver-page';
-import PendingDriversPage from './pages/user-centre/pending-drivers-page';
-import GrantAdminPage from './pages/user-centre/grant-admin-page';
-import SuperAdminPage from './pages/user-centre/super-admin-page';
-import AccountSettingsPage from './pages/settings/account-settings-page';
-import PromotionsPage from './pages/services/promotions-page';
-import RewardsPage from './pages/services/rewards-page';
-import ReferralsPage from './pages/services/referrals-page';
-import MarketingShowcasesPage from './pages/services/marketing-showcases-page';
-import FleetsPage from './pages/services/fleets-page';
-import CorporatePage from './pages/corporate/corporate-page';
-import CorporateCompanyDetailPage from './pages/corporate/corporate-company-detail-page';
-import CorporateAdminDashboardPage from './pages/corporate/corporate-admin-dashboard-page';
-import CorporateAdminRidesPage from './pages/corporate/corporate-admin-rides-page';
-import CorporateAdminDriversPage from './pages/corporate/corporate-admin-drivers-page';
-import CorporateAdminDepartmentSpendingPage from './pages/corporate/corporate-admin-department-spending-page';
-import CorporateAdminEmployeesPage from './pages/corporate/corporate-admin-employees-page';
-import CorporateAdminControlsPage from './pages/corporate/corporate-admin-controls-page';
-import CorporateAdminFinancePage from './pages/corporate/corporate-admin-finance-page';
 // import CorporateAdminWorkforcePage from './pages/corporate/corporate-admin-workforce-page';
-import FleetManagerDashboardPage from './pages/services/fleet-manager-dashboard-page';
-import FinancesPage from './pages/finances/finances-page';
-import DisbursementsPage from './pages/finances/disbursements-page';
-import SystemConfigsPage from './pages/settings/system-configs-page';
-import ExternalBalancesPage from './pages/settings/external-balances-page';
-import AdminActionsPage from './pages/settings/admin-actions-page';
-import AdminMessagesPage from './pages/services/admin-messages-page';
-import RidesActivityPage from './pages/rides/rides-activity-page';
-import AllTransactionsPage from './pages/finances/all-transactions-page';
-import CriticalityCentrePage from './pages/services/criticality-centre-page';
-import FareDisputesPage from './pages/services/fare-disputes-page';
-import FareDisputeNewPage from './pages/services/fare-dispute-new-page';
-import FareDisputeGuidePage from './pages/services/fare-dispute-guide-page';
-import FareDisputeDetailPage from './pages/services/fare-dispute-detail-page';
-import AdminWalletAuditPage from './pages/finances/admin-wallet-audit-page';
 import {
   getPrimaryAdminRole,
   hasAnyAdminTier,
@@ -66,6 +24,149 @@ import {
 } from './config/portal-scope';
 import { CorporateReportingProvider } from './context/corporate-reporting-context';
 import { AuthenticatedPageTourProvider } from './tours/page-tour-provider';
+
+// Route-level code splitting: every authenticated page loads on first visit.
+// Login, forgot-password and credential-reset stay eager for first paint.
+const DashboardPage = lazy(
+  () => import('./pages/root/dashboard-page'),
+);
+const AnalyticsPage = lazy(
+  () => import('./pages/analytics/analytics-page'),
+);
+const CalendarPage = lazy(
+  () => import('./pages/rides/calendar-page'),
+);
+const DriversPage = lazy(
+  () => import('./pages/user-centre/drivers-page'),
+);
+const RidersPage = lazy(
+  () => import('./pages/user-centre/riders-page'),
+);
+const RelationsPage = lazy(
+  () => import('./pages/user-centre/relations-page'),
+);
+const DeactivatedDriversPage = lazy(
+  () =>
+    import('./pages/user-centre/deactivated-drivers-page'),
+);
+const DriverDetailPage = lazy(
+  () => import('./pages/user-centre/driver-detail-page'),
+);
+const DriverLiveTrackingPage = lazy(
+  () =>
+    import('./pages/user-centre/driver-live-tracking-page'),
+);
+const RegisterDriverPage = lazy(
+  () => import('./pages/user-centre/register-driver-page'),
+);
+const PendingDriversPage = lazy(
+  () => import('./pages/user-centre/pending-drivers-page'),
+);
+const GrantAdminPage = lazy(
+  () => import('./pages/user-centre/grant-admin-page'),
+);
+const SuperAdminPage = lazy(
+  () => import('./pages/user-centre/super-admin-page'),
+);
+const AccountSettingsPage = lazy(
+  () => import('./pages/settings/account-settings-page'),
+);
+const PromotionsPage = lazy(
+  () => import('./pages/services/promotions-page'),
+);
+const RewardsPage = lazy(
+  () => import('./pages/services/rewards-page'),
+);
+const ReferralsPage = lazy(
+  () => import('./pages/services/referrals-page'),
+);
+const MarketingShowcasesPage = lazy(
+  () => import('./pages/services/marketing-showcases-page'),
+);
+const FleetsPage = lazy(
+  () => import('./pages/services/fleets-page'),
+);
+const CorporatePage = lazy(
+  () => import('./pages/corporate/corporate-page'),
+);
+const CorporateCompanyDetailPage = lazy(
+  () =>
+    import('./pages/corporate/corporate-company-detail-page'),
+);
+const CorporateAdminDashboardPage = lazy(
+  () =>
+    import('./pages/corporate/corporate-admin-dashboard-page'),
+);
+const CorporateAdminRidesPage = lazy(
+  () =>
+    import('./pages/corporate/corporate-admin-rides-page'),
+);
+const CorporateAdminDriversPage = lazy(
+  () =>
+    import('./pages/corporate/corporate-admin-drivers-page'),
+);
+const CorporateAdminDepartmentSpendingPage = lazy(
+  () =>
+    import('./pages/corporate/corporate-admin-department-spending-page'),
+);
+const CorporateAdminEmployeesPage = lazy(
+  () =>
+    import('./pages/corporate/corporate-admin-employees-page'),
+);
+const CorporateAdminControlsPage = lazy(
+  () =>
+    import('./pages/corporate/corporate-admin-controls-page'),
+);
+const CorporateAdminFinancePage = lazy(
+  () =>
+    import('./pages/corporate/corporate-admin-finance-page'),
+);
+const FleetManagerDashboardPage = lazy(
+  () =>
+    import('./pages/services/fleet-manager-dashboard-page'),
+);
+const FinancesPage = lazy(
+  () => import('./pages/finances/finances-page'),
+);
+const DisbursementsPage = lazy(
+  () => import('./pages/finances/disbursements-page'),
+);
+const SystemConfigsPage = lazy(
+  () => import('./pages/settings/system-configs-page'),
+);
+const ExternalBalancesPage = lazy(
+  () => import('./pages/settings/external-balances-page'),
+);
+const AdminActionsPage = lazy(
+  () => import('./pages/settings/admin-actions-page'),
+);
+const AdminMessagesPage = lazy(
+  () => import('./pages/services/admin-messages-page'),
+);
+const RidesActivityPage = lazy(
+  () => import('./pages/rides/rides-activity-page'),
+);
+const AllTransactionsPage = lazy(
+  () => import('./pages/finances/all-transactions-page'),
+);
+const CriticalityCentrePage = lazy(
+  () => import('./pages/services/criticality-centre-page'),
+);
+const FareDisputesPage = lazy(
+  () => import('./pages/services/fare-disputes-page'),
+);
+const FareDisputeNewPage = lazy(
+  () => import('./pages/services/fare-dispute-new-page'),
+);
+const FareDisputeGuidePage = lazy(
+  () => import('./pages/services/fare-dispute-guide-page'),
+);
+const FareDisputeDetailPage = lazy(
+  () => import('./pages/services/fare-dispute-detail-page'),
+);
+const AdminWalletAuditPage = lazy(
+  () => import('./pages/finances/admin-wallet-audit-page'),
+);
 
 function DeploymentConfigurationGate({
   children,
