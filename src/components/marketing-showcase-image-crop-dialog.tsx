@@ -16,8 +16,10 @@ import {
   clamp,
   exportMarketingShowcaseCrop,
   formatMarketingImageBytes,
+  MARKETING_SHOWCASE_CROP,
   maximumMarketingCropZoom,
   MINIMUM_MARKETING_CROP_ZOOM,
+  type MarketingCropOptions,
   type MarketingCropPosition,
   type MarketingImageSource,
   type ProcessedMarketingImage,
@@ -46,6 +48,9 @@ import {
 
 interface MarketingShowcaseImageCropDialogProps {
   source: MarketingImageSource;
+  /** Output shape; defaults to the 2:1 marketing showcase crop. */
+  cropOptions?: MarketingCropOptions;
+  title?: string;
   onCancel: () => void;
   onConfirm: (
     image: ProcessedMarketingImage,
@@ -63,6 +68,8 @@ interface PointerStart {
 
 export function MarketingShowcaseImageCropDialog({
   source,
+  cropOptions = MARKETING_SHOWCASE_CROP,
+  title = 'Edit marketing image',
   onCancel,
   onConfirm,
 }: MarketingShowcaseImageCropDialogProps) {
@@ -89,8 +96,20 @@ export function MarketingShowcaseImageCropDialog({
         source.width,
         source.height,
         position,
+        cropOptions.aspectRatio,
       ),
-    [position, source.height, source.width],
+    [
+      cropOptions.aspectRatio,
+      position,
+      source.height,
+      source.width,
+    ],
+  );
+  const outputWidth = Math.max(
+    cropOptions.exportMinWidth,
+    Math.floor(
+      Math.min(cropOptions.targetWidth, crop.width) / 2,
+    ) * 2,
   );
 
   const travelX = Math.abs(source.width - crop.width) / 2;
@@ -228,6 +247,7 @@ export function MarketingShowcaseImageCropDialog({
         source,
         imageRef.current,
         position,
+        cropOptions,
       );
       await onConfirm(processed);
     } catch (cropError) {
@@ -258,7 +278,7 @@ export function MarketingShowcaseImageCropDialog({
         {/* Modal Header */}
         <div className="px-8 pt-4 -mx-4 pb-3 border-b border-border">
           <PageHeader
-            title="Edit marketing image"
+            title={title}
             subtitle={
               <div className="flex items-center gap-2">
                 <p
@@ -312,7 +332,8 @@ export function MarketingShowcaseImageCropDialog({
 
         <div
           ref={viewportRef}
-          className={`relative aspect-[2/1] w-full touch-none overflow-hidden rounded-none border border-border select-none ${
+          style={{ aspectRatio: cropOptions.aspectRatio }}
+          className={`relative w-full touch-none overflow-hidden rounded-none border border-border select-none ${
             isDragging ? 'cursor-grabbing' : 'cursor-grab'
           }`}
           aria-label="Image crop area. Drag the image to reposition it, or use mouse wheel to zoom."
@@ -459,15 +480,9 @@ export function MarketingShowcaseImageCropDialog({
               Output
             </span>
             <span className="font-semibold text-foreground">
-              {Math.max(
-                1200,
-                Math.floor(Math.min(1600, crop.width) / 2) *
-                  2,
-              )}
-              ×
-              {Math.max(
-                600,
-                Math.floor(Math.min(1600, crop.width) / 2),
+              {outputWidth}×
+              {Math.round(
+                outputWidth / cropOptions.aspectRatio,
               )}{' '}
               WebP
             </span>
