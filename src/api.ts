@@ -3347,6 +3347,16 @@ export interface AdminRideSpeedLogPoint {
   lastSampleAt: string;
 }
 
+/** One phase of the speed log (contract §2.6); points sit on 0 → distanceMeters. */
+export interface AdminRideSpeedLogPhase {
+  bucketMeters: number;
+  /** Metres driven in this phase. */
+  distanceMeters: number;
+  axisMaxMeters: number;
+  points: AdminRideSpeedLogPoint[];
+  stats: AdminRideSpeedLog['stats'];
+}
+
 /** Live speed log for one ride (7Nov26 live telemetry contract §2.2). */
 export interface AdminRideSpeedLog {
   rideId: string;
@@ -3368,6 +3378,8 @@ export interface AdminRideSpeedLog {
   distanceSource: AdminRideProgressSource | null;
   coverageHealthy: boolean | null;
   updatedAt: string | null;
+  /** Acceptance → pickup (contract §2.6). The top-level fields are pickup → drop-off. */
+  approach?: AdminRideSpeedLogPhase | null;
 }
 
 /** Bucketed live speed log; an empty points list means no samples yet. */

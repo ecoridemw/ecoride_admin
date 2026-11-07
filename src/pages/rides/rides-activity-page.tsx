@@ -57,6 +57,7 @@ import PercentOutlinedIcon from '@mui/icons-material/PercentOutlined';
 import {
   CartesianGrid,
   Line,
+  Legend,
   LineChart,
   ResponsiveContainer,
   Tooltip,
@@ -73,9 +74,12 @@ import {
   type GetRideActivityQuery,
   type AdminEstimateActivity,
   type AdminLiveRide,
+  type AdminRideSpeedLog,
+  type AdminRideSpeedLogPoint,
 } from '../../api';
 import { openExternalTrackingLink } from '../../utils/external-tracking-link';
 import {
+  ClickableSelectorTab,
   DataCard,
   DataCardHeader,
   DataPagination,
@@ -390,12 +394,6 @@ function speedLogTicks(axisMaxKm: number): number[] {
 }
 
 /**
- * Live speed log (7Nov26 live telemetry contract §2.3): `bucketMeters` bucket averages against
- * route progress, with Max, Min and Average speed. Polls with the live cadence while
- * the ride is in progress. Outside the dedicated view it renders only for live rides
- * or when the API returns points.
- */
-/**
  * Visible width of the rides table's horizontal scroll surface (`TableSurface`),
  * so a chart inside an expanded row fits the viewport instead of the wider table.
  * Same ResizeObserver pattern as `driver-document-crop-dialog.tsx`.
@@ -425,16 +423,111 @@ function useTableSurfaceWidth() {
   return { attach, width: surface ? width : null };
 }
 
-function RideSpeedLog({
+/** Statuses whose speed log is still being recorded: acceptance → drop-off (contract §2.6). */
+const SPEED_LOG_LIVE_STATUSES = new Set([
+  'awaiting_rider_payment',
+  'accepted',
+  'driver_en_route',
+  'driver_arriving',
+  'driver_arrived',
+  'in_progress',
+]);
+
+type SpeedLogView = 'trip' | 'assignment';
+
+type SpeedLogDatum = {
+  km: number;
+  approachKmh?: number | null;
+  tripKmh?: number | null;
+};
+
+/**
+ * Plots one phase from `offsetMeters`, inserting a null at each tracking gap so the line
+ * breaks there (connectNulls={false}) instead of bridging it.
+ */
+function speedLogSeries(
+  points: AdminRideSpeedLogPoint[],
+  bucketMeters: number,
+  offsetMeters: number,
+  key: 'approachKmh' | 'tripKmh',
+): SpeedLogDatum[] {
+  const data: SpeedLogDatum[] = [];
+  points.forEach((point, index) => {
+    const previous = points[index - 1];
+    if (
+      previous &&
+      isSpeedLogGap(
+        previous.distanceMeters,
+        point.distanceMeters,
+        bucketMeters,
+      )
+    )
+      data.push({
+        km:
+          (offsetMeters +
+            previous.distanceMeters +
+            bucketMeters / 2) /
+          1000,
+        [key]: null,
+      });
+    data.push({
+      km: (offsetMeters + point.distanceMeters) / 1000,
+      [key]: point.avgSpeedKmh,
+    });
+  });
+  return data;
+}
+
+/** Max, Min and sample-weighted Average over the visible phases. */
+function combinedSpeedStats(
+  phases: Array<AdminRideSpeedLog['stats'] | undefined>,
+) {
+  const present = phases.filter(
+    (stats): stats is AdminRideSpeedLog['stats'] =>
+      !!stats && stats.sampleCount > 0,
+  );
+  const max = present
+    .map((stats) => stats.maxSpeedKmh)
+    .filter((value): value is number => value != null);
+  const min = present
+    .map((stats) => stats.minSpeedKmh)
+    .filter((value): value is number => value != null);
+  const samples = present.reduce(
+    (sum, stats) => sum + stats.sampleCount,
+    0,
+  );
+  const weighted = present.reduce(
+    (sum, stats) =>
+      sum + (stats.averageSpeedKmh ?? 0) * stats.sampleCount,
+    0,
+  );
+  return {
+    maxSpeedKmh: max.length ? Math.max(...max) : null,
+    minSpeedKmh: min.length ? Math.min(...min) : null,
+    averageSpeedKmh: samples
+      ? Math.round((weighted / samples) * 10) / 10
+      : null,
+  };
+}
+
+/**
+ * Speed log (7Nov26 live telemetry contract §2.3, §2.6): `bucketMeters` bucket averages against
+ * distance, acceptance → pickup in green and pickup → drop-off in red, with Max, Min and Average
+ * speed for the visible phases. Polls with the live cadence from acceptance until the ride ends.
+ * Outside the dedicated view it renders only for live rides or when the API returns points.
+ */
+export function RideSpeedLog({
   ride,
   alwaysShow = false,
 }: {
   ride: AdminLiveRide;
   alwaysShow?: boolean;
 }) {
-  const isLiveTrip =
-    ride.status.toLowerCase() === 'in_progress';
+  const isLiveTrip = SPEED_LOG_LIVE_STATUSES.has(
+    ride.status.toLowerCase(),
+  );
   const surface = useTableSurfaceWidth();
+  const [view, setView] = useState<SpeedLogView>('assignment');
   const query = useQuery({
     queryKey: adminQueryKeys.rideActivity.speedLog(ride.id),
     queryFn: ({ signal }) =>
@@ -449,54 +542,83 @@ function RideSpeedLog({
   });
   const log =
     query.data?.rideId === ride.id ? query.data : undefined;
-  const points = log?.points ?? [];
-  if (!alwaysShow && !isLiveTrip && !points.length)
+  const tripPoints = log?.points ?? [];
+  const approach = log?.approach?.points.length
+    ? log.approach
+    : undefined;
+  // Acceptance → drop-off needs an approach; otherwise only the trip exists.
+  const activeView: SpeedLogView = approach ? view : 'trip';
+  const showApproach = activeView === 'assignment' && !!approach;
+  const approachOffset = showApproach
+    ? approach.distanceMeters
+    : 0;
+  const hasPoints = tripPoints.length > 0 || showApproach;
+  if (!alwaysShow && !isLiveTrip && !hasPoints && !approach)
     return null;
 
+  const tripAxisMeters =
+    tripPoints.length || !showApproach
+      ? (log?.axisMaxMeters ??
+        ride.estimatedDistanceMeters ??
+        0)
+      : 0;
   const axisMaxKm = Math.max(
     0.25,
-    (log?.axisMaxMeters ??
-      ride.estimatedDistanceMeters ??
-      0) / 1000,
+    (approachOffset + tripAxisMeters) / 1000,
   );
-  // The API omits buckets without samples (tracking gaps); insert a null point at each gap
-  // so the line breaks there (connectNulls={false}) instead of bridging it.
   const bucketMeters = log?.bucketMeters ?? 100;
-  const data: Array<{ km: number; kmh: number | null }> =
-    [];
-  points.forEach((point, index) => {
-    const previous = points[index - 1];
-    if (
-      previous &&
-      isSpeedLogGap(
-        previous.distanceMeters,
-        point.distanceMeters,
-        bucketMeters,
-      )
-    )
-      data.push({
-        km:
-          (previous.distanceMeters + bucketMeters / 2) /
-          1000,
-        kmh: null,
-      });
-    data.push({
-      km: point.distanceMeters / 1000,
-      kmh: point.avgSpeedKmh,
-    });
-  });
+  const data: SpeedLogDatum[] = [
+    ...(showApproach
+      ? speedLogSeries(
+          approach.points,
+          approach.bucketMeters,
+          0,
+          'approachKmh',
+        )
+      : []),
+    ...speedLogSeries(
+      tripPoints,
+      bucketMeters,
+      approachOffset,
+      'tripKmh',
+    ),
+  ];
+  const stats = showApproach
+    ? combinedSpeedStats([approach.stats, log?.stats])
+    : log?.stats;
   const isLive = log?.isLive ?? isLiveTrip;
+  const pointCount =
+    tripPoints.length +
+    (showApproach ? approach.points.length : 0);
 
   return (
     <div className="space-y-2">
-      <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-        Speed Log
-        {isLive ? (
-          <span className={statusPill('accepted')}>
-            Live
-          </span>
-        ) : null}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          Speed Log
+          {isLive ? (
+            <span className={statusPill('accepted')}>
+              Live
+            </span>
+          ) : null}
+        </p>
+        <ClickableSelectorTab
+          ariaLabel="Speed log range"
+          items={[
+            {
+              value: 'trip',
+              label: 'Pickup → drop-off',
+            },
+            {
+              value: 'assignment',
+              label: 'Acceptance → drop-off',
+              disabled: !approach,
+            },
+          ]}
+          activeValue={activeView}
+          onChange={setView}
+        />
+      </div>
       {query.isPending ? (
         <p
           role="status"
@@ -518,7 +640,7 @@ function RideSpeedLog({
             Retry
           </button>
         </p>
-      ) : !points.length ? (
+      ) : !hasPoints ? (
         <p
           role="status"
           className="text-xs text-muted-foreground"
@@ -532,17 +654,15 @@ function RideSpeedLog({
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-4">
             <DetailItem
               label="Max Speed"
-              value={formatSpeed(log?.stats.maxSpeedKmh)}
+              value={formatSpeed(stats?.maxSpeedKmh)}
             />
             <DetailItem
               label="Min Speed"
-              value={formatSpeed(log?.stats.minSpeedKmh)}
+              value={formatSpeed(stats?.minSpeedKmh)}
             />
             <DetailItem
               label="Average Speed"
-              value={formatSpeed(
-                log?.stats.averageSpeedKmh,
-              )}
+              value={formatSpeed(stats?.averageSpeedKmh)}
             />
             {log?.coverageHealthy === false ? (
               <DetailItem
@@ -565,7 +685,7 @@ function RideSpeedLog({
                 : undefined
             }
             role="img"
-            aria-label={`Speed log: average speed in km/h for each ${log?.bucketMeters ?? 100} m of the route, ${points.length} points, up to ${axisMaxKm.toFixed(1)} km.`}
+            aria-label={`Speed log: average speed in km/h for each ${bucketMeters} m, ${showApproach ? 'acceptance to pickup in green, then pickup to drop-off in red' : 'pickup to drop-off'}, ${pointCount} points, up to ${axisMaxKm.toFixed(1)} km.`}
           >
             <ResponsiveContainer
               width="100%"
@@ -605,7 +725,6 @@ function RideSpeedLog({
                   }}
                 />
                 <YAxis
-                  dataKey="kmh"
                   unit=" km/h"
                   tickLine={false}
                   axisLine={false}
@@ -619,26 +738,38 @@ function RideSpeedLog({
                 <Tooltip
                   content={({ active, payload }) => {
                     const entry = payload?.[0]?.payload as
-                      | { km: number; kmh: number | null }
+                      | SpeedLogDatum
                       | undefined;
-                    if (
-                      !active ||
-                      !entry ||
-                      entry.kmh == null
-                    )
+                    const kmh =
+                      entry?.approachKmh ?? entry?.tripKmh;
+                    if (!active || !entry || kmh == null)
                       return null;
                     return (
                       <div className="rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground">
-                        {`${entry.km.toFixed(1)} km · ${entry.kmh.toFixed(1)} km/h`}
+                        {`${entry.km.toFixed(1)} km · ${kmh.toFixed(1)} km/h`}
                       </div>
                     );
                   }}
                 />
+                {showApproach ? <Legend /> : null}
+                {showApproach ? (
+                  <Line
+                    type="linear"
+                    dataKey="approachKmh"
+                    name="Acceptance → pickup"
+                    stroke="var(--chart-primary)"
+                    strokeWidth={2}
+                    dot={{ r: 3 }}
+                    activeDot={{ r: 5 }}
+                    connectNulls={false}
+                    isAnimationActive={false}
+                  />
+                ) : null}
                 <Line
                   type="linear"
-                  dataKey="kmh"
-                  name="Average speed"
-                  stroke="var(--chart-primary)"
+                  dataKey="tripKmh"
+                  name="Pickup → drop-off"
+                  stroke="hsl(var(--destructive))"
                   strokeWidth={2}
                   dot={{ r: 3 }}
                   activeDot={{ r: 5 }}
