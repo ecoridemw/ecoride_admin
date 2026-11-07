@@ -236,7 +236,8 @@ export interface AdminUsersListResponse {
   hasPreviousPage: boolean;
 }
 
-export type AdminCredentialAction = 'reset' | 'resend' | 'set';
+export type AdminCredentialAction =
+  'reset' | 'resend' | 'set';
 
 export interface AdminCredentialOtpResponse {
   challengeId: string;
@@ -2941,7 +2942,12 @@ export interface AdminTransactionListResponse {
 }
 
 export interface CriticalityCaseActor {
-  role: 'rider' | 'driver' | 'opened_by' | 'owner' | 'contributor';
+  role:
+    | 'rider'
+    | 'driver'
+    | 'opened_by'
+    | 'owner'
+    | 'contributor';
   userId: string;
   name: string;
 }

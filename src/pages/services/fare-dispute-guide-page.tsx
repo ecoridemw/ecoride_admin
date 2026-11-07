@@ -11,11 +11,15 @@ export default function FareDisputeGuidePage() {
   const [params, setParams] = useSearchParams();
   const isDarkMode = useDarkMode();
   const [enlarged, setEnlarged] = useState(false);
-  const [missing, setMissing] = useState<Record<string, boolean>>({});
+  const [missing, setMissing] = useState<
+    Record<string, boolean>
+  >({});
   const requested = params.get('step');
   const index = Math.max(
     0,
-    FARE_DISPUTE_STEPS.findIndex((step) => step.key === requested),
+    FARE_DISPUTE_STEPS.findIndex(
+      (step) => step.key === requested,
+    ),
   );
   const step = FARE_DISPUTE_STEPS[index];
   const screenshot = `/help/fare-disputes/${step.key}-${isDarkMode ? 'dark' : 'light'}.png`;
@@ -89,7 +93,8 @@ export default function FareDisputeGuidePage() {
         >
           <div>
             <p className="text-xs text-muted-foreground">
-              Step {index + 1} of {FARE_DISPUTE_STEPS.length}
+              Step {index + 1} of{' '}
+              {FARE_DISPUTE_STEPS.length}
             </p>
             <h2
               id="fare-dispute-guide-step-title"
@@ -108,7 +113,10 @@ export default function FareDisputeGuidePage() {
             {step.where}
           </p>
           {step.body.map((paragraph) => (
-            <p key={paragraph} className="text-xs text-foreground">
+            <p
+              key={paragraph}
+              className="text-xs text-foreground"
+            >
               {paragraph}
             </p>
           ))}
@@ -123,7 +131,10 @@ export default function FareDisputeGuidePage() {
             </ul>
           </div>
           {step.note ? (
-            <p role="note" className="text-xs text-amber-600">
+            <p
+              role="note"
+              className="text-xs text-amber-600"
+            >
               {step.note}
             </p>
           ) : null}
@@ -141,7 +152,9 @@ export default function FareDisputeGuidePage() {
             <button
               type="button"
               className="btn-secondary text-xs"
-              disabled={index === FARE_DISPUTE_STEPS.length - 1}
+              disabled={
+                index === FARE_DISPUTE_STEPS.length - 1
+              }
               onClick={() =>
                 select(FARE_DISPUTE_STEPS[index + 1].key)
               }

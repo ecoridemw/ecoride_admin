@@ -8,7 +8,10 @@ import {
   StandardTableHead,
   TableSurface,
 } from './data-page-primitives';
-import { percentile, statusPill } from './driver-activity-drawer';
+import {
+  percentile,
+  statusPill,
+} from './driver-activity-drawer';
 import {
   getDriverLeaderboard,
   type DriverLeaderboardPeriod,
@@ -19,7 +22,10 @@ import {
 } from '../utils/admin-query';
 import { formatDate } from '../utils/formatters';
 
-const PERIOD_LABELS: Record<DriverLeaderboardPeriod, string> = {
+const PERIOD_LABELS: Record<
+  DriverLeaderboardPeriod,
+  string
+> = {
   today: 'today',
   week: 'this week',
   month: 'this month',
@@ -79,7 +85,7 @@ export function DriverLeaderboard() {
               >
                 #
               </StandardHeadCell>
-              <StandardHeadCell 
+              <StandardHeadCell
                 className="w-[160px] text-left"
                 sortable={false}
               >
@@ -106,7 +112,10 @@ export function DriverLeaderboard() {
               </tr>
             ) : query.isError ? (
               <tr>
-                <td colSpan={3} className="px-4 py-6 text-center">
+                <td
+                  colSpan={3}
+                  className="px-4 py-6 text-center"
+                >
                   <p
                     className="text-xs text-red-600"
                     role="alert"
@@ -128,8 +137,8 @@ export function DriverLeaderboard() {
                   colSpan={3}
                   className="px-4 py-6 text-center text-xs text-muted-foreground"
                 >
-                  Rankings appear once drivers complete enough
-                  trips {PERIOD_LABELS[period]}.
+                  Rankings appear once drivers complete
+                  enough trips {PERIOD_LABELS[period]}.
                 </td>
               </tr>
             ) : (
@@ -160,8 +169,10 @@ export function DriverLeaderboard() {
                         className={`${statusPill(entry.overallPercentile)} whitespace-nowrap`}
                       >
                         {percentile({
-                          percentile: entry.overallPercentile,
-                          cohortSize: query.data?.cohortSize ?? 0,
+                          percentile:
+                            entry.overallPercentile,
+                          cohortSize:
+                            query.data?.cohortSize ?? 0,
                         })}
                       </span>
                     )}

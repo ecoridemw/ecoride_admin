@@ -18,7 +18,10 @@ import {
 } from '../utils/formatters';
 import { formatAppVersion } from '../utils/version-utils';
 import { formatContactValue } from './contact-cell';
-import { MetricCard, MetricsGridFive } from './data-page-primitives';
+import {
+  MetricCard,
+  MetricsGridFive,
+} from './data-page-primitives';
 import { RiderActivityTabs } from './rider-activity-tabs';
 import { ProfilePicturePortal } from './profile-picture-portal';
 import { WalletAuditDrawer } from './wallet-audit-drawer';
@@ -421,7 +424,10 @@ export function RiderDetailsDialog({
                   )}
                 </div>
 
-                <RiderActivityTabs key={riderId} riderId={riderId} />
+                <RiderActivityTabs
+                  key={riderId}
+                  riderId={riderId}
+                />
               </>
             ) : null}
           </div>

@@ -782,7 +782,8 @@ export default function CriticalityCentrePage() {
         </TableSurface>
       </>
 
-      {selectedId && detail.data?.category === 'fare_dispute' ? (
+      {selectedId &&
+      detail.data?.category === 'fare_dispute' ? (
         // Fare disputes have their own page.
         <Navigate
           to={`/fare-disputes/${encodeURIComponent(selectedId)}`}

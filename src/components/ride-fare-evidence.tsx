@@ -110,7 +110,9 @@ export function RideFareEvidence({
       />
       <DetailItem
         label="Original Fare"
-        value={formatMoney(ride.originalFare)}
+        value={formatMoney(
+          ride.originalFare ?? ride.actualFare,
+        )}
       />
       <DetailItem
         label="Service Fare"

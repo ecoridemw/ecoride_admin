@@ -10,7 +10,10 @@ import {
   getScopeLabel,
   getApprovalPrivilegeLabels,
 } from '../../utils/admin-user-display';
-import { InputControl, TextInputField } from '../../components/form-controls';
+import {
+  InputControl,
+  TextInputField,
+} from '../../components/form-controls';
 import { useState, useMemo } from 'react';
 import {
   useMutation,
@@ -882,7 +885,9 @@ export default function SuperAdminPage() {
           action={credentialAction.action}
           onClose={() => setCredentialAction(null)}
           onSuccess={() => {
-            queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
+            queryClient.invalidateQueries({
+              queryKey: ['adminUsers'],
+            });
             queryClient.invalidateQueries({
               queryKey: [
                 'adminUserActivity',
@@ -1012,7 +1017,8 @@ function AdminCredentialPanel({
     Array(6).fill(''),
   );
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] =
+    useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -1030,11 +1036,16 @@ function AdminCredentialPanel({
         ? 'A fresh temporary password will replace the current one and be sent in a new welcome email. Existing sessions will end.'
         : 'Enter a new password for this admin user. Existing sessions will end. The email notification will not contain the password, so share it through a secure channel.';
 
-  const errorMessage = (value: unknown, fallback: string) => {
+  const errorMessage = (
+    value: unknown,
+    fallback: string,
+  ) => {
     if (axios.isAxiosError<{ error?: string }>(value)) {
       return value.response?.data?.error ?? fallback;
     }
-    return value instanceof Error ? value.message : fallback;
+    return value instanceof Error
+      ? value.message
+      : fallback;
   };
 
   const requestCode = async () => {
@@ -1049,7 +1060,10 @@ function AdminCredentialPanel({
       setOtpDigits(Array(6).fill(''));
     } catch (value) {
       setError(
-        errorMessage(value, 'Could not send the verification code.'),
+        errorMessage(
+          value,
+          'Could not send the verification code.',
+        ),
       );
     } finally {
       setPending(false);
@@ -1061,7 +1075,9 @@ function AdminCredentialPanel({
     if (!challenge || pending) return;
     if (action === 'set') {
       if (password.length < 8 || password.length > 128) {
-        setError('Password must be between 8 and 128 characters.');
+        setError(
+          'Password must be between 8 and 128 characters.',
+        );
         return;
       }
       if (password !== confirmPassword) {
@@ -1086,7 +1102,10 @@ function AdminCredentialPanel({
       onSuccess();
     } catch (value) {
       setError(
-        errorMessage(value, 'Could not complete this credential action.'),
+        errorMessage(
+          value,
+          'Could not complete this credential action.',
+        ),
       );
     } finally {
       setPending(false);
@@ -1109,26 +1128,42 @@ function AdminCredentialPanel({
             {actionTitle}
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            {adminUser.fullName || adminUser.email} · {adminUser.email}
+            {adminUser.fullName || adminUser.email} ·{' '}
+            {adminUser.email}
           </p>
         </div>
-        <p className="text-sm text-foreground">{description}</p>
+        <p className="text-sm text-foreground">
+          {description}
+        </p>
         {error && (
-          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+          <p
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+          >
             {error}
           </p>
         )}
         {success ? (
           <>
-            <p role="status" className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+            <p
+              role="status"
+              className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800"
+            >
               {success}
             </p>
-            <button type="button" className="btn-primary self-end" onClick={onClose}>
+            <button
+              type="button"
+              className="btn-primary self-end"
+              onClick={onClose}
+            >
               Done
             </button>
           </>
         ) : (
-          <form className="space-y-4" onSubmit={(event) => void submit(event)}>
+          <form
+            className="space-y-4"
+            onSubmit={(event) => void submit(event)}
+          >
             {action === 'set' && (
               <div className="space-y-3">
                 <TextInputField
@@ -1162,7 +1197,9 @@ function AdminCredentialPanel({
             {challenge ? (
               <div className="space-y-2">
                 <p className="text-xs text-muted-foreground">
-                  Enter the verification code (PIN) sent to your super admin email: {challenge.emailHint}.
+                  Enter the verification code (PIN) sent to
+                  your super admin email:{' '}
+                  {challenge.emailHint}.
                 </p>
                 <OtpCodeInput
                   digits={otpDigits}
@@ -1187,20 +1224,32 @@ function AdminCredentialPanel({
                 onClick={() => void requestCode()}
                 disabled={pending}
               >
-                {pending ? 'Sending…' : 'Send verification code'}
+                {pending
+                  ? 'Sending…'
+                  : 'Send verification code'}
               </button>
             )}
             <div className={PANEL_BOTTOM_STYLE}>
-              <button type="button" className="btn-secondary" onClick={onClose} disabled={pending}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={onClose}
+                disabled={pending}
+              >
                 Cancel
               </button>
               {challenge && (
                 <button
                   type="submit"
                   className="btn-primary"
-                  disabled={pending || otpDigits.join('').length !== 6}
+                  disabled={
+                    pending ||
+                    otpDigits.join('').length !== 6
+                  }
                 >
-                  {pending ? 'Verifying…' : `Verify and ${actionTitle.toLowerCase()}`}
+                  {pending
+                    ? 'Verifying…'
+                    : `Verify and ${actionTitle.toLowerCase()}`}
                 </button>
               )}
             </div>

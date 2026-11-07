@@ -66,9 +66,14 @@ export function ActualDropoffDetails({
       <DetailItem
         label="Actual Drop-off Coordinates"
         value={
-          hasCoordinates
-            ? <CoordinateLink latitude={latitude} longitude={longitude} />
-            : 'Not recorded'
+          hasCoordinates ? (
+            <CoordinateLink
+              latitude={latitude}
+              longitude={longitude}
+            />
+          ) : (
+            'Not recorded'
+          )
         }
         mono
       />

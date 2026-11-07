@@ -106,16 +106,70 @@ const AUTOMATIC_TRIP_FLAG_KEYS = [
 ];
 const AUTOMATIC_TRIP_LIMITS: Record<
   string,
-  { min: number; max: number; whole: boolean; label: string; unit: string }
+  {
+    min: number;
+    max: number;
+    whole: boolean;
+    label: string;
+    unit: string;
+  }
 > = {
-  'AutomaticTrip:StopDwellSeconds': { min: 10, max: 120, whole: true, label: 'Stop duration', unit: 'seconds' },
-  'AutomaticTrip:StopSpeedKmh': { min: 1, max: 15, whole: false, label: 'Stopped speed', unit: 'km/h' },
-  'AutomaticTrip:ZoneRadiusMeters': { min: 30, max: 300, whole: true, label: 'Zone radius', unit: 'metres' },
-  'AutomaticTrip:DropoffDepartureMeters': { min: 50, max: 1000, whole: true, label: 'Drop-off departure distance', unit: 'metres' },
-  'AutomaticTrip:DepartureSpeedKmh': { min: 5, max: 60, whole: false, label: 'Pickup departure speed', unit: 'km/h' },
-  'AutomaticTrip:PickupProgressPercent': { min: 10, max: 90, whole: true, label: 'Pickup confirmation progress', unit: 'percent' },
-  'AutomaticTrip:CountdownSeconds': { min: 5, max: 45, whole: true, label: 'Countdown', unit: 'seconds' },
-  'AutomaticTrip:MaximumAccuracyMeters': { min: 5, max: 50, whole: true, label: 'Maximum GPS accuracy', unit: 'metres' },
+  'AutomaticTrip:StopDwellSeconds': {
+    min: 10,
+    max: 120,
+    whole: true,
+    label: 'Stop duration',
+    unit: 'seconds',
+  },
+  'AutomaticTrip:StopSpeedKmh': {
+    min: 1,
+    max: 15,
+    whole: false,
+    label: 'Stopped speed',
+    unit: 'km/h',
+  },
+  'AutomaticTrip:ZoneRadiusMeters': {
+    min: 30,
+    max: 300,
+    whole: true,
+    label: 'Zone radius',
+    unit: 'metres',
+  },
+  'AutomaticTrip:DropoffDepartureMeters': {
+    min: 50,
+    max: 1000,
+    whole: true,
+    label: 'Drop-off departure distance',
+    unit: 'metres',
+  },
+  'AutomaticTrip:DepartureSpeedKmh': {
+    min: 5,
+    max: 60,
+    whole: false,
+    label: 'Pickup departure speed',
+    unit: 'km/h',
+  },
+  'AutomaticTrip:PickupProgressPercent': {
+    min: 10,
+    max: 90,
+    whole: true,
+    label: 'Pickup confirmation progress',
+    unit: 'percent',
+  },
+  'AutomaticTrip:CountdownSeconds': {
+    min: 5,
+    max: 45,
+    whole: true,
+    label: 'Countdown',
+    unit: 'seconds',
+  },
+  'AutomaticTrip:MaximumAccuracyMeters': {
+    min: 5,
+    max: 50,
+    whole: true,
+    label: 'Maximum GPS accuracy',
+    unit: 'metres',
+  },
 };
 const DRIVER_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -187,7 +241,8 @@ function validateConfigValue(
   if (configKey === AUTOMATIC_TRIP_ALLOWED_DRIVERS_KEY) {
     // Blank uses the deployment list.
     const ids = value.split(/[\s,;]+/).filter(Boolean);
-    if (ids.length > 200) return 'Enter at most 200 driver IDs.';
+    if (ids.length > 200)
+      return 'Enter at most 200 driver IDs.';
     const invalid = ids.find(
       (id) =>
         !DRIVER_ID_PATTERN.test(id) ||
@@ -197,9 +252,11 @@ function validateConfigValue(
       ? `'${invalid}' is not a valid driver ID. Use comma-separated driver IDs.`
       : null;
   }
-  const automaticTripLimit = AUTOMATIC_TRIP_LIMITS[configKey];
+  const automaticTripLimit =
+    AUTOMATIC_TRIP_LIMITS[configKey];
   if (automaticTripLimit) {
-    const { min, max, whole, label, unit } = automaticTripLimit;
+    const { min, max, whole, label, unit } =
+      automaticTripLimit;
     const number = Number(value);
     if (
       !value.trim() ||
@@ -2381,7 +2438,9 @@ export default function SystemConfigsPage() {
                           'Dispatch:MaxRedispatches',
                           'Dispatch:AutomaticRedispatchEnabled',
                         ].includes(configForm.key) ||
-                        isAutomaticTripConfig(configForm.key))
+                        isAutomaticTripConfig(
+                          configForm.key,
+                        ))
                         ? selectedCatalogueEntry.description
                         : undefined
                     }

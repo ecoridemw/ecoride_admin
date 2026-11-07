@@ -293,8 +293,10 @@ function EmployeeEditor({
 
 export default function CorporateAdminEmployeesPage() {
   const [searchParams] = useSearchParams();
-  const initialSearch = searchParams.get('search')?.trim() ?? '';
-  const initialUserId = searchParams.get('userId') ?? undefined;
+  const initialSearch =
+    searchParams.get('search')?.trim() ?? '';
+  const initialUserId =
+    searchParams.get('userId') ?? undefined;
   const queryClient = useQueryClient();
   const uploadRef = useRef<HTMLInputElement>(null);
   const [helpTopic, setHelpTopic] =
@@ -308,7 +310,8 @@ export default function CorporateAdminEmployeesPage() {
     search: initialSearch || undefined,
     userId: initialUserId,
   });
-  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [searchInput, setSearchInput] =
+    useState(initialSearch);
   const [editingEmployee, setEditingEmployee] = useState<
     CorporateUser | null | undefined
   >(undefined);
@@ -472,8 +475,22 @@ export default function CorporateAdminEmployeesPage() {
       </MetricsGrid>
 
       <DataCard>
-        {filters.userId ? <Link to="/company-employees" className="mb-3 inline-block text-sm text-blue-600 underline dark:text-blue-400"
-          onClick={() => { setFilters((current) => ({ ...current, userId: undefined, page: 1 })); setSearchInput(''); }}>Show all employees</Link> : null}
+        {filters.userId ? (
+          <Link
+            to="/company-employees"
+            className="mb-3 inline-block text-sm text-blue-600 underline dark:text-blue-400"
+            onClick={() => {
+              setFilters((current) => ({
+                ...current,
+                userId: undefined,
+                page: 1,
+              }));
+              setSearchInput('');
+            }}
+          >
+            Show all employees
+          </Link>
+        ) : null}
         <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_200px_160px_160px]">
           <TextInputField
             label="Search"

@@ -105,7 +105,10 @@ export function FareDisputeDriverPayouts({
           Loading payouts…
         </p>
       ) : payouts.isError ? (
-        <p role="alert" className="mt-2 text-xs text-red-700">
+        <p
+          role="alert"
+          className="mt-2 text-xs text-red-700"
+        >
           Payouts could not be loaded.{' '}
           <button
             type="button"
@@ -202,8 +205,9 @@ export function FareDisputeDriverPayouts({
                   selected.amountMwk,
                   selected.currency,
                 )}
-                , recovered from future earnings. This cannot
-                be undone and is recorded on this case.
+                , recovered from future earnings. This
+                cannot be undone and is recorded on this
+                case.
               </p>
             </div>
             <TextAreaField
@@ -216,7 +220,10 @@ export function FareDisputeDriverPayouts({
               placeholder="e.g. Payout included a fare inflated by a ride the driver did not end"
             />
             {reverse.isError ? (
-              <p role="alert" className="text-xs text-red-700">
+              <p
+                role="alert"
+                className="text-xs text-red-700"
+              >
                 {errorMessage(reverse.error)}
               </p>
             ) : null}

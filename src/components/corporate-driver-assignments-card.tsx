@@ -250,8 +250,10 @@ export function CorporateDriverAssignmentsCard({
                   className="hover:bg-muted/40"
                 >
                   <td className="px-4 py-2">
-                    <Link to={`/drivers/${encodeURIComponent(driver.driverId)}`}
-                      className="font-semibold text-blue-600 underline dark:text-blue-400">
+                    <Link
+                      to={`/drivers/${encodeURIComponent(driver.driverId)}`}
+                      className="font-semibold text-blue-600 underline dark:text-blue-400"
+                    >
                       {driver.fullName}
                     </Link>
                     <p className="text-xs text-muted-foreground">

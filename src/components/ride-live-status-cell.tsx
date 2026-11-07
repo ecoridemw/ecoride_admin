@@ -3,7 +3,10 @@ import {
   getAdminRideLiveLocations,
   type AdminRideLiveLocation,
 } from '../api';
-import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
+import {
+  adminPollingTiers,
+  adminQueryKeys,
+} from '../utils/admin-query';
 
 /** Accepted family and in progress: the only statuses that show live speed. */
 export const RIDE_LIVE_STATUSES = new Set([
@@ -27,7 +30,10 @@ function useRideLiveLocation(
   enabled: boolean,
 ) {
   return useQuery({
-    queryKey: adminQueryKeys.rideActivity.liveLocations(liveRideIds),
+    queryKey:
+      adminQueryKeys.rideActivity.liveLocations(
+        liveRideIds,
+      ),
     queryFn: ({ signal }) =>
       getAdminRideLiveLocations([...liveRideIds], signal),
     enabled: enabled && liveRideIds.length > 0,
@@ -37,7 +43,9 @@ function useRideLiveLocation(
     retry: false,
     placeholderData: (previous) => previous,
     select: (rows: AdminRideLiveLocation[]) => {
-      const row = rows.find((item) => item.rideId === rideId);
+      const row = rows.find(
+        (item) => item.rideId === rideId,
+      );
       if (!row) return null;
       // In-progress route progress from the live telemetry contract, 0–100.
       const progress =
@@ -50,7 +58,9 @@ function useRideLiveLocation(
       return {
         kmh: row.speed == null ? null : row.speed * 3.6,
         heading:
-          row.heading == null ? null : Math.round(row.heading),
+          row.heading == null
+            ? null
+            : Math.round(row.heading),
         progress,
       };
     },
@@ -77,14 +87,18 @@ export function RideLiveStatusCell({
   liveRideIds: readonly string[];
   enabled: boolean;
 }) {
-  const isLiveStatus = RIDE_LIVE_STATUSES.has(status.toLowerCase());
+  const isLiveStatus = RIDE_LIVE_STATUSES.has(
+    status.toLowerCase(),
+  );
   const live = useRideLiveLocation(
     rideId,
     liveRideIds,
     enabled && isLiveStatus,
   );
 
-  const progress = isLiveStatus ? (live?.progress ?? null) : null;
+  const progress = isLiveStatus
+    ? (live?.progress ?? null)
+    : null;
   if (
     !isLiveStatus ||
     !live ||
@@ -105,7 +119,8 @@ export function RideLiveStatusCell({
   }
 
   const speed = `${live.kmh.toFixed(1)} km/hr`;
-  const heading = live.heading == null ? null : `${live.heading}°`;
+  const heading =
+    live.heading == null ? null : `${live.heading}°`;
   const description = `${label} · ${speed}${
     heading ? ` · heading ${heading}` : ''
   }${progress ? ` · ${progress} of route` : ''}`;

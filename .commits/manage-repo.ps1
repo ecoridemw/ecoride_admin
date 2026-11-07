@@ -379,7 +379,7 @@ function Get-RepositoryWebUrl {
 # Set back to private automatically after public deployment (if needed)
 function Set-RepoPrivate {
     param (
-        [int]$Sleep = 60
+        [int]$Sleep = 120
     )
 
     Write-Info "Deployment: waiting $Sleep seconds to allow deployment..."
@@ -451,7 +451,7 @@ function Invoke-Release {
      if (-not (Invoke-GitPush -Remote $Remote -Branch $Branch -Deploy $Deploy)) { return }
     if (-not (Invoke-GitTag -VersionNumber $VersionNumber -Remote $Remote)) { return }
     if ($Release -eq "private") {
-       if(-not (Set-RepoPrivate -Sleep 60)) { return }
+       if(-not (Set-RepoPrivate -Sleep 120)) { return }
     }
     
     Write-Host ""

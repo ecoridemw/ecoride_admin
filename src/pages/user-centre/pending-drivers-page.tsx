@@ -642,7 +642,8 @@ export default function PendingDriversPage() {
   // Documents has no Pending/Reviewed toggle; its list is always pending.
   const showAssignments =
     canAssignActors &&
-    (reviewStatus === 'pending' || activeTab === 'documents');
+    (reviewStatus === 'pending' ||
+      activeTab === 'documents');
   const { data: assignmentRows } = useQuery({
     queryKey: adminQueryKeys.approvalAssignments.list(
       activeAssignmentKind,
@@ -655,7 +656,10 @@ export default function PendingDriversPage() {
   const assignmentByItem = useMemo(
     () =>
       new Map<string, PendingApprovalAssignment>(
-        (assignmentRows ?? []).map((row) => [row.itemId, row]),
+        (assignmentRows ?? []).map((row) => [
+          row.itemId,
+          row,
+        ]),
       ),
     [assignmentRows],
   );
@@ -3485,62 +3489,64 @@ export default function PendingDriversPage() {
                       <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
                         {canReviewCorporate ? (
                           <>
-                          {renderAssignedPill(request.id)}
-                          <RowActionsMenu
-                            items={
-                              reviewStatus === 'pending'
-                                ? [
-                                    {
-                                      label: 'View Driver',
-                                      onSelect: () =>
-                                        navigate(
-                                          `/drivers/${request.driverId}`,
-                                        ),
-                                    },
-                                    {
-                                      label: 'Approve',
-                                      disabled:
-                                        reviewCorporateMutation.isPending,
-                                      onSelect: () => {
-                                        if (
-                                          confirm(
-                                            `Approve corporate driver enrolment for ${request.driverName}? This will enable corporate trips on the driver's profile.`,
-                                          )
-                                        ) {
-                                          reviewCorporateMutation.mutate(
-                                            {
-                                              id: request.id,
-                                              approved: true,
-                                            },
-                                          );
-                                        }
+                            {renderAssignedPill(request.id)}
+                            <RowActionsMenu
+                              items={
+                                reviewStatus === 'pending'
+                                  ? [
+                                      {
+                                        label:
+                                          'View Driver',
+                                        onSelect: () =>
+                                          navigate(
+                                            `/drivers/${request.driverId}`,
+                                          ),
                                       },
-                                    },
-                                    {
-                                      label: 'Reject',
-                                      tone: 'danger',
-                                      onSelect: () =>
-                                        setRejectingCorporateId(
-                                          request.id,
-                                        ),
-                                    },
-                                    ...assignmentActions(
-                                      'corporate_enrolment',
-                                      request.id,
-                                      true,
-                                    ),
-                                  ]
-                                : [
-                                    {
-                                      label: 'View Driver',
-                                      onSelect: () =>
-                                        navigate(
-                                          `/drivers/${request.driverId}`,
-                                        ),
-                                    },
-                                  ]
-                            }
-                          />
+                                      {
+                                        label: 'Approve',
+                                        disabled:
+                                          reviewCorporateMutation.isPending,
+                                        onSelect: () => {
+                                          if (
+                                            confirm(
+                                              `Approve corporate driver enrolment for ${request.driverName}? This will enable corporate trips on the driver's profile.`,
+                                            )
+                                          ) {
+                                            reviewCorporateMutation.mutate(
+                                              {
+                                                id: request.id,
+                                                approved: true,
+                                              },
+                                            );
+                                          }
+                                        },
+                                      },
+                                      {
+                                        label: 'Reject',
+                                        tone: 'danger',
+                                        onSelect: () =>
+                                          setRejectingCorporateId(
+                                            request.id,
+                                          ),
+                                      },
+                                      ...assignmentActions(
+                                        'corporate_enrolment',
+                                        request.id,
+                                        true,
+                                      ),
+                                    ]
+                                  : [
+                                      {
+                                        label:
+                                          'View Driver',
+                                        onSelect: () =>
+                                          navigate(
+                                            `/drivers/${request.driverId}`,
+                                          ),
+                                      },
+                                    ]
+                              }
+                            />
                           </>
                         ) : (
                           <span className="text-xs text-muted-foreground">
@@ -3736,64 +3742,66 @@ export default function PendingDriversPage() {
                         <div className="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
                           {canReviewCorporate ? (
                             <>
-                            {renderAssignedPill(request.id)}
-                            <RowActionsMenu
-                              items={
-                                reviewStatus === 'pending'
-                                  ? [
-                                      {
-                                        label:
-                                          'View Driver',
-                                        onSelect: () =>
-                                          navigate(
-                                            `/drivers/${request.driverId}`,
-                                          ),
-                                      },
-                                      {
-                                        label: 'Approve',
-                                        disabled:
-                                          reviewCorporateMutation.isPending,
-                                        onSelect: () => {
-                                          if (
-                                            confirm(
-                                              `Approve corporate driver enrolment for ${request.driverName}? This will enable corporate trips on the driver's profile.`,
-                                            )
-                                          ) {
-                                            reviewCorporateMutation.mutate(
-                                              {
-                                                id: request.id,
-                                                approved: true,
-                                              },
-                                            );
-                                          }
+                              {renderAssignedPill(
+                                request.id,
+                              )}
+                              <RowActionsMenu
+                                items={
+                                  reviewStatus === 'pending'
+                                    ? [
+                                        {
+                                          label:
+                                            'View Driver',
+                                          onSelect: () =>
+                                            navigate(
+                                              `/drivers/${request.driverId}`,
+                                            ),
                                         },
-                                      },
-                                      {
-                                        label: 'Reject',
-                                        tone: 'danger',
-                                        onSelect: () =>
-                                          setRejectingCorporateId(
-                                            request.id,
-                                          ),
-                                      },
-                                      ...assignmentActions(
-                                        'corporate_enrolment',
-                                        request.id,
-                                        true,
-                                      ),
-                                    ]
-                                  : [
-                                      {
-                                        label:
-                                          'View Driver',
-                                        onSelect: () =>
-                                          navigate(
-                                            `/drivers/${request.driverId}`,
-                                          ),
-                                      },
-                                    ]
-                              }
-                            />
+                                        {
+                                          label: 'Approve',
+                                          disabled:
+                                            reviewCorporateMutation.isPending,
+                                          onSelect: () => {
+                                            if (
+                                              confirm(
+                                                `Approve corporate driver enrolment for ${request.driverName}? This will enable corporate trips on the driver's profile.`,
+                                              )
+                                            ) {
+                                              reviewCorporateMutation.mutate(
+                                                {
+                                                  id: request.id,
+                                                  approved: true,
+                                                },
+                                              );
+                                            }
+                                          },
+                                        },
+                                        {
+                                          label: 'Reject',
+                                          tone: 'danger',
+                                          onSelect: () =>
+                                            setRejectingCorporateId(
+                                              request.id,
+                                            ),
+                                        },
+                                        ...assignmentActions(
+                                          'corporate_enrolment',
+                                          request.id,
+                                          true,
+                                        ),
+                                      ]
+                                    : [
+                                        {
+                                          label:
+                                            'View Driver',
+                                          onSelect: () =>
+                                            navigate(
+                                              `/drivers/${request.driverId}`,
+                                            ),
+                                        },
+                                      ]
+                                }
+                              />
                             </>
                           ) : (
                             <span className="text-xs text-muted-foreground">
@@ -4437,50 +4445,50 @@ export default function PendingDriversPage() {
                       <div className="flex shrink-0 items-center justify-end">
                         {request.status === 'pending' ? (
                           <>
-                          {renderAssignedPill(request.id)}
-                          <RowActionsMenu
-                            items={[
-                              ...(canApproveVehicleRequests
-                                ? [
-                                    {
-                                      label: 'Approve',
-                                      disabled:
-                                        approveVehicleMutation.isPending,
-                                      onSelect: () =>
-                                        handleApproveVehicle(
-                                          request,
-                                        ),
-                                    },
-                                    {
-                                      label: 'Reject',
-                                      tone: 'danger' as const,
-                                      disabled:
-                                        rejectVehicleMutation.isPending,
-                                      onSelect: () =>
-                                        openVehicleRejectModal(
-                                          request,
-                                        ),
-                                    },
-                                  ]
-                                : []),
-                              {
-                                label:
-                                  'Schedule Inspection',
-                                onSelect: () =>
-                                  setInspectionTarget({
-                                    driverId:
-                                      request.driverId,
-                                    driverName:
-                                      request.driverName,
-                                  }),
-                              },
-                              ...assignmentActions(
-                                'vehicle_request',
-                                request.id,
-                                true,
-                              ),
-                            ]}
-                          />
+                            {renderAssignedPill(request.id)}
+                            <RowActionsMenu
+                              items={[
+                                ...(canApproveVehicleRequests
+                                  ? [
+                                      {
+                                        label: 'Approve',
+                                        disabled:
+                                          approveVehicleMutation.isPending,
+                                        onSelect: () =>
+                                          handleApproveVehicle(
+                                            request,
+                                          ),
+                                      },
+                                      {
+                                        label: 'Reject',
+                                        tone: 'danger' as const,
+                                        disabled:
+                                          rejectVehicleMutation.isPending,
+                                        onSelect: () =>
+                                          openVehicleRejectModal(
+                                            request,
+                                          ),
+                                      },
+                                    ]
+                                  : []),
+                                {
+                                  label:
+                                    'Schedule Inspection',
+                                  onSelect: () =>
+                                    setInspectionTarget({
+                                      driverId:
+                                        request.driverId,
+                                      driverName:
+                                        request.driverName,
+                                    }),
+                                },
+                                ...assignmentActions(
+                                  'vehicle_request',
+                                  request.id,
+                                  true,
+                                ),
+                              ]}
+                            />
                           </>
                         ) : (
                           <RowActionsMenu
