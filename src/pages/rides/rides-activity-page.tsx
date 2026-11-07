@@ -1421,6 +1421,18 @@ function RideDetailsPanel({
             }
           />
         )}
+        {ride.approachDistanceMeters != null && (
+          <DetailItem
+            label="Driven to Pickup"
+            value={formatDistance(ride.approachDistanceMeters, 2)}
+          />
+        )}
+        {ride.riderCancellationFee != null && (
+          <DetailItem
+            label="Rider Cancellation Fee"
+            value={formatMoney(ride.riderCancellationFee)}
+          />
+        )}
       </DetailSection>
 
       <DispatchQueue ride={ride} />

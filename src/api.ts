@@ -2925,6 +2925,10 @@ export type AdminLiveRide = {
   hasApproachRoute?: boolean;
   cancelledRouteSnapshotUrl?: string | null;
   driverCancellationPenaltyApplied?: boolean;
+  /** MWK charged to the rider for cancelling after most of the approach; null when none. */
+  riderCancellationFee?: number | null;
+  /** Server-measured metres driven from acceptance to pickup or a pre-pickup ending. */
+  approachDistanceMeters?: number | null;
   waitingFeeForgivenAt?: string | null;
   waitingFeeForgivenAmount?: number | null;
 };
