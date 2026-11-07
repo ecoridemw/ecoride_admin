@@ -50,6 +50,7 @@ import {
   CorporateBillingSettings,
   DataSelector,
   MetricsGrid,
+  MetricsGridFive,
   MetricCard,
 } from '../../components';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
@@ -236,11 +237,157 @@ function validateWaitingFeeValue(
   }
 }
 
+// Mirrors the API's CancellationPenaltyPolicy. Each setting is read from the
+// ride-type key CancellationPenalty:{rideType}:{Setting} first, then the global
+// CancellationPenalty:{Setting}; both are ordinary system configurations.
+const PENALTY_PREFIX = 'CancellationPenalty:';
+const PENALTY_ENABLED_SETTING = 'Enabled';
+const PENALTY_SETTINGS = [
+  'ServiceFarePercent',
+  'BaseSource',
+  'FixedBaseAmount',
+  'ApproachThresholdPercent',
+  'FreeWindowSeconds',
+] as const;
+type PenaltySetting = (typeof PENALTY_SETTINGS)[number];
+type PenaltyValues = Record<PenaltySetting, string>;
+const PENALTY_SETTING_INFO: Record<
+  PenaltySetting,
+  { label: string; dataType: string; defaultValue: string }
+> = {
+  ServiceFarePercent: {
+    label: 'Service fare share (%)',
+    dataType: 'decimal',
+    defaultValue: '5',
+  },
+  BaseSource: {
+    label: 'Penalty base',
+    dataType: 'string',
+    defaultValue: 'pricing_rule_base_fare',
+  },
+  FixedBaseAmount: {
+    label: 'Fixed base (MWK)',
+    dataType: 'decimal',
+    defaultValue: '2500',
+  },
+  ApproachThresholdPercent: {
+    label: 'Approach threshold (%)',
+    dataType: 'decimal',
+    defaultValue: '50',
+  },
+  FreeWindowSeconds: {
+    label: 'Free cancellation window (seconds)',
+    dataType: 'int',
+    defaultValue: '180',
+  },
+};
+
+function penaltyKey(
+  setting: PenaltySetting | typeof PENALTY_ENABLED_SETTING,
+  rideType?: string,
+): string {
+  return rideType
+    ? `${PENALTY_PREFIX}${rideType}:${setting}`
+    : `${PENALTY_PREFIX}${setting}`;
+}
+
+// Mirrors the API's CancellationPenaltyPolicy.Validate bounds.
+function validatePenaltyValue(
+  setting: string,
+  value: string,
+): string | null {
+  const text = value.trim();
+  const number = text === '' ? Number.NaN : Number(text);
+  switch (setting) {
+    case 'Enabled':
+      return text === 'true' || text === 'false'
+        ? null
+        : 'Use true or false for this feature flag.';
+    case 'ServiceFarePercent':
+    case 'ApproachThresholdPercent':
+      return Number.isFinite(number) &&
+        number >= 0 &&
+        number <= 100
+        ? null
+        : 'Use a percentage from 0 to 100.';
+    case 'FixedBaseAmount':
+      return Number.isFinite(number) &&
+        number >= 0 &&
+        number <= 100000
+        ? null
+        : 'Use an MWK amount from 0 to 100,000.';
+    case 'BaseSource':
+      return text === 'pricing_rule_base_fare' ||
+        text === 'fixed'
+        ? null
+        : 'Use pricing_rule_base_fare or fixed.';
+    case 'FreeWindowSeconds':
+      return /^[0-9]+$/.test(text) &&
+        number >= 0 &&
+        number <= 1800
+        ? null
+        : 'Use whole seconds from 0 to 1,800.';
+    default:
+      return 'Unknown cancellation penalty setting.';
+  }
+}
+
+const WAITING_FEE_FIELDS = [
+  {
+    key: 'WaitingFee:FreeMinutes',
+    label: 'Free waiting (minutes)',
+    dataType: 'int',
+    defaultValue: '5',
+  },
+  {
+    key: 'WaitingFee:Tier1MaxMinutes',
+    label: 'First fee tier (minutes)',
+    dataType: 'int',
+    defaultValue: '15',
+  },
+  {
+    key: 'WaitingFee:Tier1Amount',
+    label: 'First tier fee (MWK)',
+    dataType: 'decimal',
+    defaultValue: '2500',
+  },
+  {
+    key: 'WaitingFee:Tier2Amount',
+    label: 'Second tier fee (MWK)',
+    dataType: 'decimal',
+    defaultValue: '5000',
+  },
+] as const;
+const WAITING_FEE_ENABLED_KEY = 'WaitingFee:Enabled';
+
+function formatWindowSeconds(value: string): string {
+  const seconds = Number(value);
+  if (!Number.isFinite(seconds)) return value;
+  return seconds > 0 && seconds % 60 === 0
+    ? `${seconds / 60} min`
+    : `${seconds} s`;
+}
+
+function FlagBadge({ on }: { on: boolean }) {
+  return (
+    <span
+      className={`badge text-xs ${on ? 'badge-deep-green' : 'badge-red'}`}
+    >
+      {on ? 'On' : 'Off'}
+    </span>
+  );
+}
+
 function validateConfigValue(
   configKey: string,
   dataType: string,
   value: string,
 ): string | null {
+  if (configKey.startsWith(PENALTY_PREFIX))
+    return validatePenaltyValue(
+      configKey.slice(configKey.lastIndexOf(':') + 1),
+      value,
+    );
   if (configKey === AUTOMATIC_TRIP_ALLOWED_DRIVERS_KEY) {
     // Blank uses the deployment list.
     const ids = value.split(/[\s,;]+/).filter(Boolean);
@@ -828,6 +975,24 @@ export default function SystemConfigsPage() {
   const [changelogTarget, setChangelogTarget] =
     useState<ChangelogTarget | null>(null);
 
+  const [penaltyRule, setPenaltyRule] =
+    useState<PricingRule | null>(null);
+  const [penaltyUsesRideType, setPenaltyUsesRideType] =
+    useState(false);
+  const [penaltyForm, setPenaltyForm] =
+    useState<PenaltyValues | null>(null);
+  const [penaltyErrors, setPenaltyErrors] = useState<
+    Partial<Record<PenaltySetting, string>>
+  >({});
+  const [isWaitingFeeOpen, setIsWaitingFeeOpen] =
+    useState(false);
+  const [waitingFeeForm, setWaitingFeeForm] = useState<
+    Record<string, string>
+  >({});
+  const [waitingFeeErrors, setWaitingFeeErrors] = useState<
+    Record<string, string>
+  >({});
+
   const { data: configs = [], isLoading: configsLoading } =
     useQuery({
       queryKey: adminQueryKeys.configs.system,
@@ -1280,6 +1445,215 @@ export default function SystemConfigsPage() {
       a.key.localeCompare(b.key),
     );
   }, [configs, pendingConfigChanges]);
+
+  // Staged values count, so a pricing rule shows what Confirm Changes will apply.
+  const stagedConfigValue = (
+    key: string,
+  ): string | undefined => {
+    const config = displayConfigs.find(
+      (candidate) =>
+        candidate.key === key &&
+        candidate.pendingOperation !== 'delete',
+    );
+    if (!config) return undefined;
+    return config.isActive
+      ? config.value
+      : (config.effectiveValue ?? undefined);
+  };
+
+  const penaltyFor = (rideType: string) => {
+    const enabledOverride = stagedConfigValue(
+      penaltyKey(PENALTY_ENABLED_SETTING, rideType),
+    );
+    const enabled =
+      (
+        enabledOverride ??
+        stagedConfigValue(
+          penaltyKey(PENALTY_ENABLED_SETTING),
+        ) ??
+        'false'
+      ).toLowerCase() === 'true';
+    const values = {} as PenaltyValues;
+    const defaults = {} as PenaltyValues;
+    const overridden: PenaltySetting[] = [];
+    for (const setting of PENALTY_SETTINGS) {
+      const fallback =
+        stagedConfigValue(penaltyKey(setting)) ??
+        PENALTY_SETTING_INFO[setting].defaultValue;
+      const override = stagedConfigValue(
+        penaltyKey(setting, rideType),
+      );
+      defaults[setting] = fallback;
+      values[setting] = override ?? fallback;
+      if (override !== undefined) overridden.push(setting);
+    }
+    return { enabled, values, defaults, overridden };
+  };
+
+  const stageConfigValue = (
+    key: string,
+    value: string,
+    dataType: string,
+    description: string,
+  ) => {
+    const existing = configs.find(
+      (config) => config.key === key,
+    );
+    upsertPendingConfigChange(
+      existing
+        ? {
+            operation: 'update',
+            key,
+            value,
+            description: existing.description,
+            dataType: existing.dataType,
+            isActive: true,
+            expectedUpdatedAt: existing.updatedAt,
+          }
+        : {
+            operation: 'create',
+            key,
+            value,
+            description,
+            dataType,
+            isActive: true,
+          },
+    );
+  };
+
+  const openPenaltyPanel = (rule: PricingRule) => {
+    const penalty = penaltyFor(rule.rideType);
+    setPenaltyRule(rule);
+    setPenaltyUsesRideType(penalty.overridden.length > 0);
+    setPenaltyForm(penalty.values);
+    setPenaltyErrors({});
+  };
+
+  const closePenaltyPanel = () => {
+    setPenaltyRule(null);
+    setPenaltyForm(null);
+    setPenaltyErrors({});
+  };
+
+  const handleStagePenalty = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!penaltyRule || !penaltyForm) return;
+    const rideType = penaltyRule.rideType;
+    const rideTypeLabel =
+      RIDE_TYPE_LABELS[rideType] || rideType;
+
+    if (!penaltyUsesRideType) {
+      // Default values: remove this ride type's overrides.
+      for (const setting of PENALTY_SETTINGS) {
+        const key = penaltyKey(setting, rideType);
+        const existing = configs.find(
+          (config) => config.key === key,
+        );
+        if (existing) {
+          upsertPendingConfigChange({
+            operation: 'delete',
+            key,
+            expectedUpdatedAt: existing.updatedAt,
+          });
+        } else {
+          setPendingConfigChanges((current) =>
+            current.filter((change) => change.key !== key),
+          );
+        }
+      }
+      closePenaltyPanel();
+      return;
+    }
+
+    const errors: Partial<Record<PenaltySetting, string>> =
+      {};
+    for (const setting of PENALTY_SETTINGS) {
+      const error = validatePenaltyValue(
+        setting,
+        penaltyForm[setting],
+      );
+      if (error) errors[setting] = error;
+    }
+    setPenaltyErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
+    const current = penaltyFor(rideType);
+    for (const setting of PENALTY_SETTINGS) {
+      const value = penaltyForm[setting].trim();
+      if (
+        current.overridden.includes(setting) &&
+        current.values[setting] === value
+      )
+        continue;
+      stageConfigValue(
+        penaltyKey(setting, rideType),
+        value,
+        PENALTY_SETTING_INFO[setting].dataType,
+        `${PENALTY_SETTING_INFO[setting].label} for ${rideTypeLabel}. Overrides ${penaltyKey(setting)}.`,
+      );
+    }
+    closePenaltyPanel();
+  };
+
+  const openWaitingFeePanel = () => {
+    const values: Record<string, string> = {
+      [WAITING_FEE_ENABLED_KEY]:
+        stagedConfigValue(WAITING_FEE_ENABLED_KEY) ??
+        'false',
+    };
+    for (const field of WAITING_FEE_FIELDS) {
+      values[field.key] =
+        stagedConfigValue(field.key) ?? field.defaultValue;
+    }
+    setWaitingFeeForm(values);
+    setWaitingFeeErrors({});
+    setIsWaitingFeeOpen(true);
+  };
+
+  const handleStageWaitingFee = (e: React.FormEvent) => {
+    e.preventDefault();
+    const keys = [
+      WAITING_FEE_ENABLED_KEY,
+      ...WAITING_FEE_FIELDS.map((field) => field.key),
+    ];
+    const errors: Record<string, string> = {};
+    for (const key of keys) {
+      const error = validateWaitingFeeValue(
+        key,
+        waitingFeeForm[key] ?? '',
+      );
+      if (error) errors[key] = error;
+    }
+    // Mirrors the API's cross-field check.
+    if (
+      !errors['WaitingFee:Tier2Amount'] &&
+      !errors['WaitingFee:Tier1Amount'] &&
+      Number(waitingFeeForm['WaitingFee:Tier2Amount']) <
+        Number(waitingFeeForm['WaitingFee:Tier1Amount'])
+    ) {
+      errors['WaitingFee:Tier2Amount'] =
+        'Second-tier waiting fee must be at least the first-tier fee.';
+    }
+    setWaitingFeeErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
+    for (const key of keys) {
+      const value = (waitingFeeForm[key] ?? '').trim();
+      if (stagedConfigValue(key) === value) continue;
+      const field = WAITING_FEE_FIELDS.find(
+        (candidate) => candidate.key === key,
+      );
+      stageConfigValue(
+        key,
+        value,
+        field?.dataType ?? 'bool',
+        catalogueByKey.get(key)?.description ??
+          field?.label ??
+          'Waiting fee',
+      );
+    }
+    setIsWaitingFeeOpen(false);
+  };
 
   const catalogueByKey = useMemo(
     () =>
@@ -2175,6 +2549,18 @@ export default function SystemConfigsPage() {
                             },
                           },
                           {
+                            label:
+                              'Edit Cancellation Penalty',
+                            onSelect: () =>
+                              openPenaltyPanel(
+                                rule as PricingRule,
+                              ),
+                          },
+                          {
+                            label: 'Edit Waiting Fee',
+                            onSelect: openWaitingFeePanel,
+                          },
+                          {
                             label: 'Delete',
                             tone: 'danger',
                             onSelect: () =>
@@ -2228,6 +2614,133 @@ export default function SystemConfigsPage() {
                       )}
                     />
                   </MetricsGrid>
+                  {(() => {
+                    const penalty = penaltyFor(
+                      rule.rideType,
+                    );
+                    const source = (
+                      setting: PenaltySetting,
+                    ) =>
+                      penalty.overridden.includes(setting)
+                        ? 'This ride type'
+                        : 'Default';
+                    const fixedBase =
+                      penalty.values.BaseSource === 'fixed';
+                    const waitingFeeOn =
+                      (
+                        stagedConfigValue(
+                          WAITING_FEE_ENABLED_KEY,
+                        ) ?? 'false'
+                      ).toLowerCase() === 'true';
+                    const waitingValue = (
+                      key: string,
+                      fallback: string,
+                    ) => stagedConfigValue(key) ?? fallback;
+                    return (
+                      <>
+                        <div className="-mx-5 border-t border-border px-5 pt-4">
+                          <h4 className="text-sm font-semibold text-foreground">
+                            Cancellation Penalty
+                          </h4>
+                          <p className="mt-0 text-xs text-muted-foreground">
+                            Charged to the rider&apos;s
+                            wallet when they cancel after
+                            the free window and the driver
+                            has covered more than the
+                            approach threshold. The driver
+                            receives it less commission.
+                          </p>
+                        </div>
+                        <MetricsGridFive extraClass="mb-3">
+                          <MetricCard
+                            label="Penalty"
+                            value={
+                              <FlagBadge
+                                on={penalty.enabled}
+                              />
+                            }
+                            note="General Settings switch"
+                          />
+                          <MetricCard
+                            label="Service Fare Share"
+                            value={`${penalty.values.ServiceFarePercent}%`}
+                            note={source(
+                              'ServiceFarePercent',
+                            )}
+                          />
+                          <MetricCard
+                            label="Penalty Base"
+                            value={`MWK ${Number(
+                              fixedBase
+                                ? penalty.values
+                                    .FixedBaseAmount
+                                : rule.baseFare,
+                            ).toLocaleString()}`}
+                            note={
+                              fixedBase
+                                ? `Fixed amount · ${source('FixedBaseAmount')}`
+                                : `Pricing rule base fare · ${source('BaseSource')}`
+                            }
+                          />
+                          <MetricCard
+                            label="Approach Threshold"
+                            value={`${penalty.values.ApproachThresholdPercent}%`}
+                            note={source(
+                              'ApproachThresholdPercent',
+                            )}
+                          />
+                          <MetricCard
+                            label="Free Cancellation Window"
+                            value={formatWindowSeconds(
+                              penalty.values
+                                .FreeWindowSeconds,
+                            )}
+                            note={source(
+                              'FreeWindowSeconds',
+                            )}
+                          />
+                        </MetricsGridFive>
+                        <div className="-mx-5 border-t border-border px-5 pt-4">
+                          <h4 className="text-sm font-semibold text-foreground">
+                            Waiting Fee
+                          </h4>
+                          <p className="mt-0 text-xs text-muted-foreground">
+                            Charged when the driver waits at
+                            pickup beyond the free period.
+                            Applies to all ride types;
+                            commission applies.
+                          </p>
+                        </div>
+                        <MetricsGridFive extraClass="mb-3">
+                          <MetricCard
+                            label="Waiting Fee"
+                            value={
+                              <FlagBadge
+                                on={waitingFeeOn}
+                              />
+                            }
+                            note="All ride types"
+                          />
+                          <MetricCard
+                            label="Free Waiting"
+                            value={`${waitingValue('WaitingFee:FreeMinutes', '5')} min`}
+                          />
+                          <MetricCard
+                            label="First Tier Length"
+                            value={`${waitingValue('WaitingFee:Tier1MaxMinutes', '15')} min`}
+                          />
+                          <MetricCard
+                            label="First Tier Fee"
+                            value={`MWK ${Number(waitingValue('WaitingFee:Tier1Amount', '2500')).toLocaleString()}`}
+                          />
+                          <MetricCard
+                            label="Second Tier Fee"
+                            value={`MWK ${Number(waitingValue('WaitingFee:Tier2Amount', '5000')).toLocaleString()}`}
+                          />
+                        </MetricsGridFive>
+                      </>
+                    );
+                  })()}
                   <span className="mt-3 text-xs">
                     Last updated:
                   </span>
@@ -2799,6 +3312,370 @@ export default function SystemConfigsPage() {
                   onClick={() =>
                     setIsPricingModalOpen(false)
                   }
+                  className="btn-outline mr-4"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </AdminSidePanel>
+      )}
+
+      {penaltyRule && penaltyForm && (
+        <AdminSidePanel
+          labelledBy={panelTitleId + '-4'}
+          onClose={closePenaltyPanel}
+          size="md"
+        >
+          <div
+            className="relative w-full overflow-y-auto bg-white text-left min-h-full"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <form
+              onSubmit={handleStagePenalty}
+              noValidate
+            >
+              <div className="bg-white p-4 sm:p-4">
+                <h3
+                  id={panelTitleId + '-4'}
+                  className="mb-4 text-base font-semibold text-foreground"
+                >
+                  Cancellation Penalty ·{' '}
+                  {RIDE_TYPE_LABELS[penaltyRule.rideType] ||
+                    penaltyRule.rideType}
+                </h3>
+
+                <div className="mb-4 border-t border-border px-5 -mx-5">
+                  <label className="mb-2 mt-4 block text-xs font-semibold text-foreground">
+                    Values
+                  </label>
+                  <DataSelector
+                    ariaLabel="Cancellation penalty values"
+                    value={
+                      penaltyUsesRideType
+                        ? 'ride_type'
+                        : 'default'
+                    }
+                    onChange={(value) => {
+                      const useRideType =
+                        value === 'ride_type';
+                      setPenaltyUsesRideType(useRideType);
+                      if (!useRideType)
+                        setPenaltyForm(
+                          penaltyFor(penaltyRule.rideType)
+                            .defaults,
+                        );
+                      setPenaltyErrors({});
+                    }}
+                    options={[
+                      {
+                        value: 'ride_type',
+                        label: `${RIDE_TYPE_LABELS[penaltyRule.rideType] || penaltyRule.rideType} values`,
+                      },
+                      {
+                        value: 'default',
+                        label:
+                          'Default values (all ride types)',
+                      },
+                    ]}
+                  />
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    The penalty is{' '}
+                    {penaltyFor(penaltyRule.rideType)
+                      .enabled
+                      ? 'on'
+                      : 'off'}
+                    . Switch it in General Settings
+                    (CancellationPenalty:Enabled).
+                  </p>
+                </div>
+
+                <div className="mb-4 grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                      Service Fare Share (%)
+                    </label>
+                    <InputControl
+                      aria-label="Service fare share percent"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      className="input-corporate"
+                      value={penaltyForm.ServiceFarePercent}
+                      disabled={!penaltyUsesRideType}
+                      onChange={(e) =>
+                        setPenaltyForm({
+                          ...penaltyForm,
+                          ServiceFarePercent:
+                            e.target.value,
+                        })
+                      }
+                      required
+                    />
+                    {penaltyErrors.ServiceFarePercent ? (
+                      <p
+                        role="alert"
+                        className="text-xs text-destructive"
+                      >
+                        {penaltyErrors.ServiceFarePercent}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                      Approach Threshold (%)
+                    </label>
+                    <InputControl
+                      aria-label="Approach threshold percent"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      className="input-corporate"
+                      value={
+                        penaltyForm.ApproachThresholdPercent
+                      }
+                      disabled={!penaltyUsesRideType}
+                      onChange={(e) =>
+                        setPenaltyForm({
+                          ...penaltyForm,
+                          ApproachThresholdPercent:
+                            e.target.value,
+                        })
+                      }
+                      required
+                    />
+                    {penaltyErrors.ApproachThresholdPercent ? (
+                      <p
+                        role="alert"
+                        className="text-xs text-destructive"
+                      >
+                        {
+                          penaltyErrors.ApproachThresholdPercent
+                        }
+                      </p>
+                    ) : null}
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                      Penalty Base
+                    </label>
+                    <DataSelector
+                      ariaLabel="Penalty base"
+                      value={penaltyForm.BaseSource}
+                      disabled={!penaltyUsesRideType}
+                      onChange={(value) =>
+                        setPenaltyForm({
+                          ...penaltyForm,
+                          BaseSource: value,
+                        })
+                      }
+                      options={[
+                        {
+                          value: 'pricing_rule_base_fare',
+                          label: `Pricing rule base fare (MWK ${penaltyRule.baseFare.toLocaleString()})`,
+                        },
+                        {
+                          value: 'fixed',
+                          label: 'Fixed amount',
+                        },
+                      ]}
+                    />
+                    {penaltyErrors.BaseSource ? (
+                      <p
+                        role="alert"
+                        className="text-xs text-destructive"
+                      >
+                        {penaltyErrors.BaseSource}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                      Fixed Base (MWK)
+                    </label>
+                    <InputControl
+                      aria-label="Fixed penalty base"
+                      type="number"
+                      step="1"
+                      min="0"
+                      max="100000"
+                      className="input-corporate"
+                      value={penaltyForm.FixedBaseAmount}
+                      disabled={!penaltyUsesRideType}
+                      onChange={(e) =>
+                        setPenaltyForm({
+                          ...penaltyForm,
+                          FixedBaseAmount: e.target.value,
+                        })
+                      }
+                      required
+                    />
+                    {penaltyErrors.FixedBaseAmount ? (
+                      <p
+                        role="alert"
+                        className="text-xs text-destructive"
+                      >
+                        {penaltyErrors.FixedBaseAmount}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                      Free Cancellation Window (seconds)
+                    </label>
+                    <InputControl
+                      aria-label="Free cancellation window in seconds"
+                      type="number"
+                      step="1"
+                      min="0"
+                      max="1800"
+                      className="input-corporate"
+                      value={penaltyForm.FreeWindowSeconds}
+                      disabled={!penaltyUsesRideType}
+                      onChange={(e) =>
+                        setPenaltyForm({
+                          ...penaltyForm,
+                          FreeWindowSeconds: e.target.value,
+                        })
+                      }
+                      required
+                    />
+                    {penaltyErrors.FreeWindowSeconds ? (
+                      <p
+                        role="alert"
+                        className="text-xs text-destructive"
+                      >
+                        {penaltyErrors.FreeWindowSeconds}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  The fixed base also applies when the ride
+                  type has no active pricing rule. No
+                  penalty is charged inside the free window.
+                </p>
+              </div>
+
+              <div className={PANEL_BOTTOM_STYLE}>
+                <button
+                  type="submit"
+                  className="btn-green"
+                >
+                  Stage
+                </button>
+                <button
+                  type="button"
+                  onClick={closePenaltyPanel}
+                  className="btn-outline mr-4"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </AdminSidePanel>
+      )}
+
+      {isWaitingFeeOpen && (
+        <AdminSidePanel
+          labelledBy={panelTitleId + '-5'}
+          onClose={() => setIsWaitingFeeOpen(false)}
+          size="md"
+        >
+          <div
+            className="relative w-full overflow-y-auto bg-white text-left min-h-full"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <form
+              onSubmit={handleStageWaitingFee}
+              noValidate
+            >
+              <div className="bg-white p-4 sm:p-4">
+                <h3
+                  id={panelTitleId + '-5'}
+                  className="mb-4 text-base font-semibold text-foreground"
+                >
+                  Waiting Fee
+                </h3>
+
+                <div className="mb-4 border-t border-border px-5 -mx-5">
+                  <label className="mb-2 mt-4 block text-xs font-semibold text-foreground">
+                    Waiting Fee
+                  </label>
+                  <DataSelector
+                    ariaLabel="Waiting fee"
+                    value={
+                      waitingFeeForm[
+                        WAITING_FEE_ENABLED_KEY
+                      ] ?? 'false'
+                    }
+                    onChange={(value) =>
+                      setWaitingFeeForm({
+                        ...waitingFeeForm,
+                        [WAITING_FEE_ENABLED_KEY]: value,
+                      })
+                    }
+                    options={[
+                      { value: 'true', label: 'True' },
+                      { value: 'false', label: 'False' },
+                    ]}
+                  />
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Applies to all ride types. Arrivals
+                    after the change use the new settings.
+                  </p>
+                </div>
+
+                <div className="mb-4 grid grid-cols-2 gap-4">
+                  {WAITING_FEE_FIELDS.map((field) => (
+                    <div key={field.key}>
+                      <label className="mb-2 block text-xs font-semibold text-foreground">
+                        {field.label}
+                      </label>
+                      <InputControl
+                        aria-label={field.label}
+                        type="number"
+                        step="1"
+                        min="0"
+                        className="input-corporate"
+                        value={
+                          waitingFeeForm[field.key] ?? ''
+                        }
+                        onChange={(e) =>
+                          setWaitingFeeForm({
+                            ...waitingFeeForm,
+                            [field.key]: e.target.value,
+                          })
+                        }
+                        required
+                      />
+                      {waitingFeeErrors[field.key] ? (
+                        <p
+                          role="alert"
+                          className="text-xs text-destructive"
+                        >
+                          {waitingFeeErrors[field.key]}
+                        </p>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className={PANEL_BOTTOM_STYLE}>
+                <button
+                  type="submit"
+                  className="btn-green"
+                >
+                  Stage
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsWaitingFeeOpen(false)}
                   className="btn-outline mr-4"
                 >
                   Cancel
