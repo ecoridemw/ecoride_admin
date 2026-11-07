@@ -867,10 +867,11 @@ export async function requestAdminCredentialOtp(
   id: string,
   action: AdminCredentialAction,
 ): Promise<AdminCredentialOtpResponse> {
-  const response = await api.post<AdminCredentialOtpResponse>(
-    `/admin/users/${id}/credentials/otp`,
-    { action },
-  );
+  const response =
+    await api.post<AdminCredentialOtpResponse>(
+      `/admin/users/${id}/credentials/otp`,
+      { action },
+    );
   return response.data;
 }
 
@@ -881,10 +882,11 @@ export async function manageAdminCredentials(
   otpCode: string,
   newPassword?: string,
 ): Promise<AdminCredentialActionResponse> {
-  const response = await api.post<AdminCredentialActionResponse>(
-    `/admin/users/${id}/credentials/${action}`,
-    { challengeId, otpCode, newPassword },
-  );
+  const response =
+    await api.post<AdminCredentialActionResponse>(
+      `/admin/users/${id}/credentials/${action}`,
+      { challengeId, otpCode, newPassword },
+    );
   return response.data;
 }
 
@@ -1495,7 +1497,9 @@ export async function reverseDriverDisbursement(
 ): Promise<void> {
   await api.post(
     `/admin/finances/disbursements/${encodeURIComponent(id)}/reverse`,
-    criticalityCaseId ? { reason, criticalityCaseId } : { reason },
+    criticalityCaseId
+      ? { reason, criticalityCaseId }
+      : { reason },
   );
 }
 
@@ -2270,15 +2274,10 @@ export async function getAdminDriverMapLocations(
 
 /** Client-reported state; `enabled | disabled | unknown | notApplicable`. */
 export type DriverSettingState =
-  | 'enabled'
-  | 'disabled'
-  | 'unknown'
-  | 'notApplicable';
+  'enabled' | 'disabled' | 'unknown' | 'notApplicable';
 /** OEM confirmation vocabulary used by the driver app. */
 export type DriverOemConfirmation =
-  | 'userConfirmed'
-  | 'unknown'
-  | 'notApplicable';
+  'userConfirmed' | 'unknown' | 'notApplicable';
 
 /** One reported device (7Nov26 driver settings research §6.2). Values are reported, not verified. */
 export interface AdminDriverAppSettingsDevice {
@@ -2926,6 +2925,10 @@ export type AdminLiveRide = {
   hasApproachRoute?: boolean;
   cancelledRouteSnapshotUrl?: string | null;
   driverCancellationPenaltyApplied?: boolean;
+  /** MWK charged to the rider for cancelling after most of the approach; null when none. */
+  riderCancellationFee?: number | null;
+  /** Server-measured metres driven from acceptance to pickup or a pre-pickup ending. */
+  approachDistanceMeters?: number | null;
   waitingFeeForgivenAt?: string | null;
   waitingFeeForgivenAmount?: number | null;
 };
@@ -3122,10 +3125,11 @@ export async function getRiderAccountHistory(
   pageSize: number,
   signal?: AbortSignal,
 ): Promise<RiderAccountHistoryResponse> {
-  const response = await api.get<RiderAccountHistoryResponse>(
-    `/admin/riders/${encodeURIComponent(riderId)}/account-actions`,
-    { params: { page, pageSize }, signal },
-  );
+  const response =
+    await api.get<RiderAccountHistoryResponse>(
+      `/admin/riders/${encodeURIComponent(riderId)}/account-actions`,
+      { params: { page, pageSize }, signal },
+    );
   return response.data;
 }
 
@@ -3277,10 +3281,7 @@ export async function getLiveRides(
 }
 
 export type DriverLeaderboardPeriod =
-  | 'today'
-  | 'week'
-  | 'month'
-  | 'all';
+  'today' | 'week' | 'month' | 'all';
 
 export interface DriverLeaderboardEntry {
   rank: number;
@@ -3338,8 +3339,7 @@ export interface AdminRideLiveLocation {
 
 /** Progress / x-position source names from the API (`RideSpeedLogPolicy`). */
 export type AdminRideProgressSource =
-  | 'route_remaining'
-  | 'telemetry_counter';
+  'route_remaining' | 'telemetry_counter';
 
 /** One `bucketMeters` bucket of the speed log; distanceMeters is the bucket end. Speeds are km/h. */
 export interface AdminRideSpeedLogPoint {
@@ -3349,6 +3349,16 @@ export interface AdminRideSpeedLogPoint {
   minSpeedKmh: number;
   samples: number;
   lastSampleAt: string;
+}
+
+/** One phase of the speed log (contract §2.6); points sit on 0 → distanceMeters. */
+export interface AdminRideSpeedLogPhase {
+  bucketMeters: number;
+  /** Metres driven in this phase. */
+  distanceMeters: number;
+  axisMaxMeters: number;
+  points: AdminRideSpeedLogPoint[];
+  stats: AdminRideSpeedLog['stats'];
 }
 
 /** Live speed log for one ride (7Nov26 live telemetry contract §2.2). */
@@ -3372,6 +3382,8 @@ export interface AdminRideSpeedLog {
   distanceSource: AdminRideProgressSource | null;
   coverageHealthy: boolean | null;
   updatedAt: string | null;
+  /** Acceptance → pickup (contract §2.6). The top-level fields are pickup → drop-off. */
+  approach?: AdminRideSpeedLogPhase | null;
 }
 
 /** Bucketed live speed log; an empty points list means no samples yet. */
@@ -3392,7 +3404,9 @@ export async function getAdminRideLiveLocations(
   signal?: AbortSignal,
 ): Promise<AdminRideLiveLocation[]> {
   const params = new URLSearchParams();
-  rideIds.slice(0, 100).forEach((id) => params.append('rideId', id));
+  rideIds
+    .slice(0, 100)
+    .forEach((id) => params.append('rideId', id));
   const response = await api.get<AdminRideLiveLocation[]>(
     `/admin/rides/live-locations?${params.toString()}`,
     { signal },
@@ -6171,8 +6185,7 @@ export async function deleteSystemConfiguration(
 
 /** Reference PDFs published to the private admin documentation bucket. */
 export type AdminDocumentSlug =
-  | 'system-configs'
-  | 'pricing-rules';
+  'system-configs' | 'pricing-rules';
 
 /** Short-lived presigned link; `sha256` identifies the exact PDF content. */
 export interface AdminDocumentLink {
@@ -6531,10 +6544,9 @@ export interface AssignPendingApprovalsResult {
 export async function getPendingApprovalAssignments(
   kind: ApprovalAssignmentKind,
 ): Promise<PendingApprovalAssignment[]> {
-  const response = await api.get<PendingApprovalAssignment[]>(
-    '/admin/approval-assignments',
-    { params: { kind } },
-  );
+  const response = await api.get<
+    PendingApprovalAssignment[]
+  >('/admin/approval-assignments', { params: { kind } });
   return response.data;
 }
 

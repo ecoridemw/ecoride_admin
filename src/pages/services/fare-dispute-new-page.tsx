@@ -162,7 +162,10 @@ export default function FareDisputeNewPage() {
               Checking existing disputes…
             </p>
           ) : existing.isError ? (
-            <p role="alert" className="text-xs text-destructive">
+            <p
+              role="alert"
+              className="text-xs text-destructive"
+            >
               Existing disputes could not be checked.{' '}
               <button
                 type="button"
@@ -175,8 +178,9 @@ export default function FareDisputeNewPage() {
           ) : existingCase ? (
             <div className="space-y-3">
               <p className="text-xs text-muted-foreground">
-                This ride already has a dispute. Add evidence or
-                reopen it to keep the history in one case.
+                This ride already has a dispute. Add
+                evidence or reopen it to keep the history in
+                one case.
               </p>
               <Link
                 className="btn-secondary text-xs"
@@ -198,7 +202,8 @@ export default function FareDisputeNewPage() {
                   ariaLabel="Complaint type"
                   selectedLabel={
                     complaints.find(
-                      (item) => item.value === complaintType,
+                      (item) =>
+                        item.value === complaintType,
                     )?.label ?? 'Choose complaint'
                   }
                   options={complaints}
@@ -242,8 +247,9 @@ export default function FareDisputeNewPage() {
                   role="alert"
                   className="text-xs text-destructive"
                 >
-                  The dispute could not be opened. Your entries
-                  are kept; retry or check the existing cases.
+                  The dispute could not be opened. Your
+                  entries are kept; retry or check the
+                  existing cases.
                 </p>
               )}
               <button

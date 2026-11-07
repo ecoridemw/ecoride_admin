@@ -59,7 +59,10 @@ const STEP_HELP: Record<string, string> = {
     'Refund or correct any overcharge, then record the resolution to close the case. Choose “Explained — no adjustment” when nothing is owed.',
 };
 
-const STATUS_LABELS: Record<CasePlaybookStep['status'], string> = {
+const STATUS_LABELS: Record<
+  CasePlaybookStep['status'],
+  string
+> = {
   verified: 'Verified',
   recorded: 'Recorded',
   skipped: 'Skipped',
@@ -67,7 +70,10 @@ const STATUS_LABELS: Record<CasePlaybookStep['status'], string> = {
   blocked: 'Blocked',
 };
 
-const STATUS_BADGES: Record<CasePlaybookStep['status'], string> = {
+const STATUS_BADGES: Record<
+  CasePlaybookStep['status'],
+  string
+> = {
   verified: 'badge badge-green',
   recorded: 'badge badge-green',
   skipped: 'badge badge-yellow',
@@ -78,12 +84,15 @@ const STATUS_BADGES: Record<CasePlaybookStep['status'], string> = {
 const OUTCOME_LABELS: Record<string, string> = {
   reviewed: 'Reviewed',
   contacted: 'Rider contacted',
-  not_contacted: 'Explanation prepared, rider not contacted',
+  not_contacted:
+    'Explanation prepared, rider not contacted',
   skipped: 'Skipped',
 };
 
 function isDone(step: CasePlaybookStep) {
-  return ['verified', 'recorded', 'skipped'].includes(step.status);
+  return ['verified', 'recorded', 'skipped'].includes(
+    step.status,
+  );
 }
 
 /**
@@ -620,8 +629,8 @@ export function CaseReviewControls({
         !closed && (
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">
-              Start the guided review to work through each step
-              in order.
+              Start the guided review to work through each
+              step in order.
             </p>
             <button
               className="btn-secondary"
@@ -663,7 +672,8 @@ export function CaseReviewControls({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-xs text-muted-foreground">
-                    Step {selectedStep.order} of {steps.length}
+                    Step {selectedStep.order} of{' '}
+                    {steps.length}
                   </p>
                   <h4 className="text-sm font-semibold">
                     {selectedStep.label}
@@ -713,7 +723,8 @@ export function CaseReviewControls({
                         ] ?? selectedStep.outcome}
                       </span>{' '}
                       <span className="text-muted-foreground">
-                        by {selectedStep.actorName ?? 'Admin'}
+                        by{' '}
+                        {selectedStep.actorName ?? 'Admin'}
                         {selectedStep.recordedAt
                           ? `, ${formatDate(selectedStep.recordedAt)}`
                           : ''}
@@ -733,8 +744,12 @@ export function CaseReviewControls({
                       <button
                         type="button"
                         className="btn-secondary text-xs"
-                        disabled={!owner || mutation.isPending}
-                        onClick={() => void confirmReplace()}
+                        disabled={
+                          !owner || mutation.isPending
+                        }
+                        onClick={() =>
+                          void confirmReplace()
+                        }
                       >
                         Replace this record
                       </button>
@@ -749,61 +764,71 @@ export function CaseReviewControls({
                       role="status"
                       className="text-xs text-amber-600"
                     >
-                      You are replacing the recorded step. The
-                      current record stays in the audit
+                      You are replacing the recorded step.
+                      The current record stays in the audit
                       timeline.
                     </p>
                   )}
                   <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
-                  {!skipping && contactOutcomes.length > 1 && (
-                    <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                      <legend className="sr-only">Outcome</legend>
-                      <span
-                        aria-hidden="true"
-                        className="text-xs font-semibold text-foreground"
-                      >
-                        Outcome
-                      </span>
-                      {contactOutcomes.map((value) => (
-                        <label
-                          key={value}
-                          className="flex cursor-pointer items-center gap-2 text-xs text-foreground"
-                        >
-                          <InputControl
-                            type="radio"
-                            name={`outcome-${item.id}`}
-                            checked={effectiveOutcome === value}
-                            disabled={
-                              mutation.isPending ||
-                              !!progressAttempt
-                            }
-                            onChange={() => setOutcome(value)}
-                            className="h-4 w-4 border-border text-primary focus:ring-primary/30"
-                          />
-                          <span>
-                            {OUTCOME_LABELS[value] ?? value}
+                    {!skipping &&
+                      contactOutcomes.length > 1 && (
+                        <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                          <legend className="sr-only">
+                            Outcome
+                          </legend>
+                          <span
+                            aria-hidden="true"
+                            className="text-xs font-semibold text-foreground"
+                          >
+                            Outcome
                           </span>
-                        </label>
-                      ))}
-                    </fieldset>
-                  )}
-                  {selectedStep.skippable && (
-                    <CheckboxField
-                      label="Skip this step"
-                      checked={skipping}
-                      onChange={setSkipping}
-                      disabled={
-                        mutation.isPending || !!progressAttempt
-                      }
-                    />
-                  )}
+                          {contactOutcomes.map((value) => (
+                            <label
+                              key={value}
+                              className="flex cursor-pointer items-center gap-2 text-xs text-foreground"
+                            >
+                              <InputControl
+                                type="radio"
+                                name={`outcome-${item.id}`}
+                                checked={
+                                  effectiveOutcome === value
+                                }
+                                disabled={
+                                  mutation.isPending ||
+                                  !!progressAttempt
+                                }
+                                onChange={() =>
+                                  setOutcome(value)
+                                }
+                                className="h-4 w-4 border-border text-primary focus:ring-primary/30"
+                              />
+                              <span>
+                                {OUTCOME_LABELS[value] ??
+                                  value}
+                              </span>
+                            </label>
+                          ))}
+                        </fieldset>
+                      )}
+                    {selectedStep.skippable && (
+                      <CheckboxField
+                        label="Skip this step"
+                        checked={skipping}
+                        onChange={setSkipping}
+                        disabled={
+                          mutation.isPending ||
+                          !!progressAttempt
+                        }
+                      />
+                    )}
                   </div>
                   <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                     <TextAreaField
                       label={
                         skipping
                           ? 'Reason for skipping (required)'
-                          : selectedStep.key === 'evidence_review'
+                          : selectedStep.key ===
+                              'evidence_review'
                             ? 'What you checked (required)'
                             : 'What you told the rider (required)'
                       }
@@ -812,7 +837,8 @@ export function CaseReviewControls({
                       value={note}
                       onChange={setNote}
                       disabled={
-                        mutation.isPending || !!progressAttempt
+                        mutation.isPending ||
+                        !!progressAttempt
                       }
                       maxLength={2000}
                     />
@@ -828,12 +854,16 @@ export function CaseReviewControls({
                               mutation.isPending ||
                               !!progressAttempt
                             }
-                            onToggle={evidenceMenu.toggleMenu}
+                            onToggle={
+                              evidenceMenu.toggleMenu
+                            }
                             ariaLabel="Review evidence reference"
                             selectedLabel={
                               evidenceOptions.find(
-                                (x) => x.value === evidenceId,
-                              )?.label ?? 'Choose linked evidence'
+                                (x) =>
+                                  x.value === evidenceId,
+                              )?.label ??
+                              'Choose linked evidence'
                             }
                             options={evidenceOptions}
                             onSelect={(value) => {
@@ -849,7 +879,8 @@ export function CaseReviewControls({
                         value={followUpAt}
                         onChange={setFollowUpAt}
                         disabled={
-                          mutation.isPending || !!progressAttempt
+                          mutation.isPending ||
+                          !!progressAttempt
                         }
                       />
                     </div>
@@ -858,7 +889,9 @@ export function CaseReviewControls({
                     <button
                       className="btn-primary"
                       disabled={
-                        !owner || !validNote || mutation.isPending
+                        !owner ||
+                        !validNote ||
+                        mutation.isPending
                       }
                       onClick={() => run('progress')}
                     >
@@ -868,7 +901,8 @@ export function CaseReviewControls({
                           ? 'Skip step'
                           : replacing
                             ? 'Save replacement'
-                            : selectedStep.key === 'evidence_review'
+                            : selectedStep.key ===
+                                'evidence_review'
                               ? 'Record evidence review'
                               : 'Record contact outcome'}
                     </button>
@@ -901,170 +935,208 @@ export function CaseReviewControls({
                 </div>
               )}
 
-              {selectedStep.kind === 'authorized_action' && (
+              {selectedStep.kind ===
+                'authorized_action' && (
                 <div className="space-y-3">
-      {item.category === 'fare_dispute' &&
-        item.paymentId &&
-        !closed && (
-          <div className="space-y-3 border-t border-border pt-4">
-            <h4 className="text-sm font-semibold">
-              Existing payment refund
-            </h4>
-            <p className="text-xs text-muted-foreground">
-              Established remaining fare:{' '}
-              {evidence?.appliedToFare == null
-                ? 'Unknown — review payment evidence'
-                : formatMoney(
-                    evidence.appliedToFare,
-                    item.currency,
-                  )}
-              . Customer-reported amounts do not authorize a
-              credit.
-            </p>
-            {payment.isError && (
-              <p
-                role="alert"
-                className="text-xs text-destructive"
-              >
-                Payment evidence is unavailable.{' '}
-                <button
-                  className="btn-secondary"
-                  onClick={() => void payment.refetch()}
-                >
-                  Retry payment evidence
-                </button>
-              </p>
-            )}
-            {isSuperAdmin &&
-            evidence?.paymentType === 'mobile_money' ? (
-              <>
-                <NumberInputField
-                  label="Refund amount (MWK)"
-                  value={amount}
-                  onChange={setAmount}
-                  min={0}
-                  max={evidence?.appliedToFare ?? undefined}
-                  disabled={
-                    mutation.isPending || !!refundAttempt
-                  }
-                />
-                <TextAreaField
-                  label="Refund reason (required)"
-                  value={refundNote}
-                  onChange={setRefundNote}
-                  rows={3}
-                  maxLength={2000}
-                  disabled={
-                    mutation.isPending || !!refundAttempt
-                  }
-                />
-                {!refundAttempt && (
-                  <>
-                    <SelectorMenu
-                      {...destinationMenu}
-                      disabled={mutation.isPending}
-                      onToggle={destinationMenu.toggleMenu}
-                      ariaLabel="Refund destination"
-                      selectedLabel={
-                        destination === 'wallet'
-                          ? 'Ecoride wallet'
-                          : 'Original mobile money source'
-                      }
-                      options={[
-                        {
-                          value: 'wallet',
-                          label: 'Ecoride wallet',
-                        },
-                        {
-                          value: 'original_source',
-                          label:
-                            'Original mobile money source',
-                        },
-                      ]}
-                      onSelect={(value) => {
-                        setDestination(value);
-                        destinationMenu.closeMenu();
-                      }}
-                    />
-                    <SelectorMenu
-                      {...notificationMenu}
-                      disabled={mutation.isPending}
-                      onToggle={notificationMenu.toggleMenu}
-                      ariaLabel="Refund notification"
-                      selectedLabel={method.toUpperCase()}
-                      options={[
-                        { value: 'push', label: 'PUSH' },
-                        { value: 'sms', label: 'SMS' },
-                        { value: 'email', label: 'EMAIL' },
-                      ]}
-                      onSelect={(value) => {
-                        setMethod(
-                          value as RefundNotificationMethod,
-                        );
-                        notificationMenu.closeMenu();
-                      }}
-                    />
-                  </>
-                )}
-                {refundAttempt && (
-                  <p className="text-xs text-muted-foreground">
-                    This request is fixed to{' '}
-                    {formatMoney(
-                      refundAttempt.amount,
-                      item.currency,
-                    )}{' '}
-                    to{' '}
-                    {refundAttempt.destination.replace(
-                      /_/g,
-                      ' ',
+                  {item.category === 'fare_dispute' &&
+                    item.paymentId &&
+                    !closed && (
+                      <div className="space-y-3 border-t border-border pt-4">
+                        <h4 className="text-sm font-semibold">
+                          Existing payment refund
+                        </h4>
+                        <p className="text-xs text-muted-foreground">
+                          Established remaining fare:{' '}
+                          {evidence?.appliedToFare == null
+                            ? 'Unknown — review payment evidence'
+                            : formatMoney(
+                                evidence.appliedToFare,
+                                item.currency,
+                              )}
+                          . Customer-reported amounts do not
+                          authorize a credit.
+                        </p>
+                        {payment.isError && (
+                          <p
+                            role="alert"
+                            className="text-xs text-destructive"
+                          >
+                            Payment evidence is unavailable.{' '}
+                            <button
+                              className="btn-secondary"
+                              onClick={() =>
+                                void payment.refetch()
+                              }
+                            >
+                              Retry payment evidence
+                            </button>
+                          </p>
+                        )}
+                        {isSuperAdmin &&
+                        evidence?.paymentType ===
+                          'mobile_money' ? (
+                          <>
+                            <NumberInputField
+                              label="Refund amount (MWK)"
+                              value={amount}
+                              onChange={setAmount}
+                              min={0}
+                              max={
+                                evidence?.appliedToFare ??
+                                undefined
+                              }
+                              disabled={
+                                mutation.isPending ||
+                                !!refundAttempt
+                              }
+                            />
+                            <TextAreaField
+                              label="Refund reason (required)"
+                              value={refundNote}
+                              onChange={setRefundNote}
+                              rows={3}
+                              maxLength={2000}
+                              disabled={
+                                mutation.isPending ||
+                                !!refundAttempt
+                              }
+                            />
+                            {!refundAttempt && (
+                              <>
+                                <SelectorMenu
+                                  {...destinationMenu}
+                                  disabled={
+                                    mutation.isPending
+                                  }
+                                  onToggle={
+                                    destinationMenu.toggleMenu
+                                  }
+                                  ariaLabel="Refund destination"
+                                  selectedLabel={
+                                    destination === 'wallet'
+                                      ? 'Ecoride wallet'
+                                      : 'Original mobile money source'
+                                  }
+                                  options={[
+                                    {
+                                      value: 'wallet',
+                                      label:
+                                        'Ecoride wallet',
+                                    },
+                                    {
+                                      value:
+                                        'original_source',
+                                      label:
+                                        'Original mobile money source',
+                                    },
+                                  ]}
+                                  onSelect={(value) => {
+                                    setDestination(value);
+                                    destinationMenu.closeMenu();
+                                  }}
+                                />
+                                <SelectorMenu
+                                  {...notificationMenu}
+                                  disabled={
+                                    mutation.isPending
+                                  }
+                                  onToggle={
+                                    notificationMenu.toggleMenu
+                                  }
+                                  ariaLabel="Refund notification"
+                                  selectedLabel={method.toUpperCase()}
+                                  options={[
+                                    {
+                                      value: 'push',
+                                      label: 'PUSH',
+                                    },
+                                    {
+                                      value: 'sms',
+                                      label: 'SMS',
+                                    },
+                                    {
+                                      value: 'email',
+                                      label: 'EMAIL',
+                                    },
+                                  ]}
+                                  onSelect={(value) => {
+                                    setMethod(
+                                      value as RefundNotificationMethod,
+                                    );
+                                    notificationMenu.closeMenu();
+                                  }}
+                                />
+                              </>
+                            )}
+                            {refundAttempt && (
+                              <p className="text-xs text-muted-foreground">
+                                This request is fixed to{' '}
+                                {formatMoney(
+                                  refundAttempt.amount,
+                                  item.currency,
+                                )}{' '}
+                                to{' '}
+                                {refundAttempt.destination.replace(
+                                  /_/g,
+                                  ' ',
+                                )}
+                                . Retry uses the same
+                                request identity;
+                                investigate uncertain
+                                results before starting
+                                another adjustment.
+                              </p>
+                            )}
+                            <button
+                              className="btn-secondary"
+                              disabled={
+                                mutation.isPending ||
+                                (!refundAttempt &&
+                                  !canRefund)
+                              }
+                              onClick={() => run('refund')}
+                            >
+                              {refundAttempt
+                                ? 'Retry same refund request'
+                                : 'Submit reviewed refund'}
+                            </button>
+                          </>
+                        ) : isSuperAdmin ? (
+                          <p className="text-xs text-muted-foreground">
+                            {evidence?.paymentType ===
+                            'cash'
+                              ? 'Review the cash collection and correction evidence below.'
+                              : 'Payment method evidence is unavailable. Review the payment investigation before submitting a refund.'}
+                          </p>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">
+                            Refund actions require a super
+                            administrator.
+                          </p>
+                        )}
+                      </div>
                     )}
-                    . Retry uses the same request identity;
-                    investigate uncertain results before
-                    starting another adjustment.
-                  </p>
-                )}
-                <button
-                  className="btn-secondary"
-                  disabled={
-                    mutation.isPending ||
-                    (!refundAttempt && !canRefund)
-                  }
-                  onClick={() => run('refund')}
-                >
-                  {refundAttempt
-                    ? 'Retry same refund request'
-                    : 'Submit reviewed refund'}
-                </button>
-              </>
-            ) : isSuperAdmin ? (
-              <p className="text-xs text-muted-foreground">
-                {evidence?.paymentType === 'cash'
-                  ? 'Review the cash collection and correction evidence below.'
-                  : 'Payment method evidence is unavailable. Review the payment investigation before submitting a refund.'}
-              </p>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                Refund actions require a super
-                administrator.
-              </p>
-            )}
-          </div>
-        )}
                   {!closed && missingSteps.length > 0 && (
                     <div
                       role="status"
                       className="text-xs text-amber-600"
                     >
-                      <p>Complete these steps before resolving:</p>
+                      <p>
+                        Complete these steps before
+                        resolving:
+                      </p>
                       <ul className="mt-1 flex flex-wrap gap-2">
                         {missingSteps.map((step) => (
                           <li key={step.key}>
                             <button
                               type="button"
                               className="font-semibold underline"
-                              onClick={() => selectStep(step.key)}
+                              onClick={() =>
+                                selectStep(step.key)
+                              }
                             >
-                              Step {step.order}: {step.label}
+                              Step {step.order}:{' '}
+                              {step.label}
                             </button>
                           </li>
                         ))}
@@ -1072,21 +1144,22 @@ export function CaseReviewControls({
                     </div>
                   )}
                   <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-                      <TextAreaField
-                        label={
-                          closed
-                            ? 'Reason for reopening (required)'
-                            : 'Resolution explanation (required)'
-                        }
-                        rows={5}
+                    <TextAreaField
+                      label={
+                        closed
+                          ? 'Reason for reopening (required)'
+                          : 'Resolution explanation (required)'
+                      }
+                      rows={5}
                       inputClassName="min-h-28 py-2"
-                        value={note}
-                        onChange={setNote}
-                        disabled={
-                          mutation.isPending || !!progressAttempt
-                        }
-                        maxLength={2000}
-                      />
+                      value={note}
+                      onChange={setNote}
+                      disabled={
+                        mutation.isPending ||
+                        !!progressAttempt
+                      }
+                      maxLength={2000}
+                    />
                     <div className="space-y-3">
                       {!closed ? (
                         <>
@@ -1096,11 +1169,14 @@ export function CaseReviewControls({
                           <SelectorMenu
                             {...resolutionMenu}
                             disabled={mutation.isPending}
-                            onToggle={resolutionMenu.toggleMenu}
+                            onToggle={
+                              resolutionMenu.toggleMenu
+                            }
                             ariaLabel="Case resolution"
                             selectedLabel={
                               resolutions.find(
-                                (x) => x.value === resolution,
+                                (x) =>
+                                  x.value === resolution,
                               )!.label
                             }
                             options={resolutions}

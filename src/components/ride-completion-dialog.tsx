@@ -209,7 +209,10 @@ export function RideCompletionDialog({
             />
           </div>
           {preview.isError ? (
-            <p className="text-xs text-red-700" role="alert">
+            <p
+              className="text-xs text-red-700"
+              role="alert"
+            >
               Fare details could not be loaded.{' '}
               {getErrorMessage(preview.error)}
             </p>
@@ -228,7 +231,9 @@ export function RideCompletionDialog({
                 </strong>
               </p>
               <p className="flex justify-between gap-2 text-xs text-muted-foreground">
-                <span>Live system estimate (audit only)</span>
+                <span>
+                  Live system estimate (audit only)
+                </span>
                 <span>
                   {formatMoney(
                     preview.data?.liveEstimatedFare,
@@ -256,7 +261,10 @@ export function RideCompletionDialog({
                 </span>
               </p>
               {liveDifference > 0 ? (
-                <p role="status" className="text-xs text-amber-600">
+                <p
+                  role="status"
+                  className="text-xs text-amber-600"
+                >
                   The live estimate is{' '}
                   {formatMoney(liveDifference)} above the
                   booked fare. It will not be charged.
@@ -267,8 +275,8 @@ export function RideCompletionDialog({
                   className="text-xs text-red-700"
                   role="alert"
                 >
-                  Part of this ride's over-distance charge is
-                  already paid. Resolve it through a fare
+                  Part of this ride's over-distance charge
+                  is already paid. Resolve it through a fare
                   dispute instead.
                 </p>
               ) : null}
@@ -344,7 +352,8 @@ export function RideCompletionDialog({
                 : `Applied wallet credit: ${formatMoney(ride.referralBalanceUsed ?? 0)}. It stays applied unless you select this option.`}
             </p>
             <p className="text-[11px] text-muted-foreground">
-              Cash recorded equals the fare to charge exactly.
+              Cash recorded equals the fare to charge
+              exactly.
             </p>
           </div>
         ) : null}

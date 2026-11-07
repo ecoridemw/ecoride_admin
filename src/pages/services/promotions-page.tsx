@@ -1405,8 +1405,7 @@ function NormalPromotionsPage() {
         <MetricCard
           label="Completed service fare"
           value={
-            completedImpact?.completedServiceFareMwk ==
-            null
+            completedImpact?.completedServiceFareMwk == null
               ? '—'
               : formatMoney(
                   completedImpact.completedServiceFareMwk,
@@ -1446,13 +1445,10 @@ function NormalPromotionsPage() {
             role="alert"
             className="text-xs text-destructive"
           >
-            Completed promotion impact could not be
-            loaded.{' '}
+            Completed promotion impact could not be loaded.{' '}
             <button
               className="btn-secondary"
-              onClick={() =>
-                void promoStatsQuery.refetch()
-              }
+              onClick={() => void promoStatsQuery.refetch()}
             >
               Retry completed impact
             </button>
@@ -1631,8 +1627,7 @@ function NormalPromotionsPage() {
           Open a promotion's performance report for frozen
           commission, recorded subsidy and snapshot
           coverage. Commission less recorded subsidy
-          excludes unrecorded provider and operating
-          costs.
+          excludes unrecorded provider and operating costs.
         </p>
 
         {/* Promotions Table */}

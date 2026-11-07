@@ -56,7 +56,11 @@ export const adminQueryKeys = {
     list: (query: unknown) =>
       ['adminRidesActivity', query] as const,
     liveLocations: (rideIds: readonly string[]) =>
-      ['adminRidesActivity', 'liveLocations', rideIds] as const,
+      [
+        'adminRidesActivity',
+        'liveLocations',
+        rideIds,
+      ] as const,
     speedLog: (rideId: string) =>
       ['adminRidesActivity', 'speedLog', rideId] as const,
   },

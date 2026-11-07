@@ -157,8 +157,14 @@ export default function RelationsPage() {
     kind: 'rider' | 'driver',
   ) => (
     <div className="min-w-0">
-      <Link className="truncate font-semibold text-blue-600 underline underline-offset-2 dark:text-blue-400"
-        to={kind === 'rider' ? `/riders?riderId=${encodeURIComponent(id)}` : `/drivers/${encodeURIComponent(id)}`}>
+      <Link
+        className="truncate font-semibold text-blue-600 underline underline-offset-2 dark:text-blue-400"
+        to={
+          kind === 'rider'
+            ? `/riders?riderId=${encodeURIComponent(id)}`
+            : `/drivers/${encodeURIComponent(id)}`
+        }
+      >
         {name}
       </Link>
       <ContactCell
@@ -313,7 +319,9 @@ export default function RelationsPage() {
                       <StandardHeadCell className="text-left">
                         Added / requested
                       </StandardHeadCell>
-                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                      <StandardHeadCell
+                        className={TABLE_STYLE_ROW_ACTIONS}
+                      >
                         Actions
                       </StandardHeadCell>
                     </tr>

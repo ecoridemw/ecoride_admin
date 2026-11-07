@@ -8,14 +8,17 @@ import logo from '@/assets/ecoride-logo.webp';
 
 export default function AdminCredentialResetPage() {
   const [link] = useState(() => {
-    const params = new URLSearchParams(window.location.hash.slice(1));
+    const params = new URLSearchParams(
+      window.location.hash.slice(1),
+    );
     return {
       resetId: params.get('resetId') ?? '',
       token: params.get('token') ?? '',
     };
   });
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] =
+    useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const [complete, setComplete] = useState(false);
@@ -37,7 +40,9 @@ export default function AdminCredentialResetPage() {
     event.preventDefault();
     if (!link.resetId || !link.token || pending) return;
     if (password.length < 8 || password.length > 128) {
-      setError('Password must be between 8 and 128 characters.');
+      setError(
+        'Password must be between 8 and 128 characters.',
+      );
       return;
     }
     if (password !== confirmPassword) {
@@ -71,36 +76,57 @@ export default function AdminCredentialResetPage() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-8">
       <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-lg">
-        <img src={logo} alt="Ecoride" className="mb-4 h-12 w-12" />
+        <img
+          src={logo}
+          alt="Ecoride"
+          className="mb-4 h-12 w-12"
+        />
         <h1 className="text-xl font-semibold text-foreground">
           Set your admin password
         </h1>
         {complete ? (
           <div className="mt-4 space-y-4">
-            <p role="status" className="text-sm text-foreground">
-              Your password is set. You can now sign in with it.
+            <p
+              role="status"
+              className="text-sm text-foreground"
+            >
+              Your password is set. You can now sign in with
+              it.
             </p>
             <button
               type="button"
               className="btn-primary"
-              onClick={() => navigate('/login', { replace: true })}
+              onClick={() =>
+                navigate('/login', { replace: true })
+              }
             >
               Continue to login
             </button>
           </div>
         ) : !link.resetId || !link.token ? (
           <div className="mt-4 space-y-4">
-            <p role="alert" className="text-sm text-red-700">
-              This reset link is incomplete. Ask a super admin for a new one.
+            <p
+              role="alert"
+              className="text-sm text-red-700"
+            >
+              This reset link is incomplete. Ask a super
+              admin for a new one.
             </p>
-            <Link to="/login" className="btn-secondary inline-flex">
+            <Link
+              to="/login"
+              className="btn-secondary inline-flex"
+            >
               Back to login
             </Link>
           </div>
         ) : (
-          <form className="mt-4 space-y-4" onSubmit={(event) => void submit(event)}>
+          <form
+            className="mt-4 space-y-4"
+            onSubmit={(event) => void submit(event)}
+          >
             <p className="text-sm text-muted-foreground">
-              Choose a new password to restore your admin access. This link can be used once.
+              Choose a new password to restore your admin
+              access. This link can be used once.
             </p>
             <TextInputField
               label="New password"
@@ -129,16 +155,28 @@ export default function AdminCredentialResetPage() {
               allowClear={false}
             />
             {error && (
-              <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+              <p
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+              >
                 {error}
               </p>
             )}
             <div className="flex items-center justify-between gap-2">
-              <Link to="/login" className="btn-secondary inline-flex">
+              <Link
+                to="/login"
+                className="btn-secondary inline-flex"
+              >
                 Back to login
               </Link>
-              <button type="submit" className="btn-primary" disabled={pending}>
-                {pending ? 'Setting password…' : 'Set password'}
+              <button
+                type="submit"
+                className="btn-primary"
+                disabled={pending}
+              >
+                {pending
+                  ? 'Setting password…'
+                  : 'Set password'}
               </button>
             </div>
           </form>

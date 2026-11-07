@@ -59,14 +59,20 @@ export default function FareDisputeDetailPage() {
   }
   if (detail.isLoading) {
     return (
-      <p role="status" className="text-sm text-muted-foreground">
+      <p
+        role="status"
+        className="text-sm text-muted-foreground"
+      >
         Loading dispute…
       </p>
     );
   }
   if (detail.isError || !item) {
     return (
-      <p role="alert" className="text-sm text-red-700">
+      <p
+        role="alert"
+        className="text-sm text-red-700"
+      >
         This dispute could not be loaded.{' '}
         <button
           type="button"
@@ -132,7 +138,9 @@ export default function FareDisputeDetailPage() {
         />
         <DetailItem
           label="Resolution"
-          value={item.resolutionSummary ?? 'Not yet recorded'}
+          value={
+            item.resolutionSummary ?? 'Not yet recorded'
+          }
         />
       </section>
 

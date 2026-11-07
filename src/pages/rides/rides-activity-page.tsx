@@ -42,7 +42,11 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
 import { setSelectedRiderId } from '../../utils/common-functions';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
@@ -53,6 +57,7 @@ import PercentOutlinedIcon from '@mui/icons-material/PercentOutlined';
 import {
   CartesianGrid,
   Line,
+  Legend,
   LineChart,
   ResponsiveContainer,
   Tooltip,
@@ -69,9 +74,12 @@ import {
   type GetRideActivityQuery,
   type AdminEstimateActivity,
   type AdminLiveRide,
+  type AdminRideSpeedLog,
+  type AdminRideSpeedLogPoint,
 } from '../../api';
 import { openExternalTrackingLink } from '../../utils/external-tracking-link';
 import {
+  ClickableSelectorTab,
   DataCard,
   DataCardHeader,
   DataPagination,
@@ -338,7 +346,9 @@ function LiveElapsedDuration({
   }, []);
   const pickedUpAt = Date.parse(pickupTime);
   if (!Number.isFinite(pickedUpAt)) return <>—</>;
-  const etaAt = etaUpdatedAt ? Date.parse(etaUpdatedAt) : NaN;
+  const etaAt = etaUpdatedAt
+    ? Date.parse(etaUpdatedAt)
+    : NaN;
   const showEta =
     etaSeconds != null &&
     Number.isFinite(etaSeconds) &&
@@ -346,8 +356,12 @@ function LiveElapsedDuration({
     now - etaAt <= LIVE_TELEMETRY_STALE_MS;
   return (
     <span className="inline-flex items-center gap-2">
-      {formatDuration(Math.max(0, (now - pickedUpAt) / 1000))}
-      {showEta ? ` / ETA ${formatDuration(etaSeconds)}` : ''}
+      {formatDuration(
+        Math.max(0, (now - pickedUpAt) / 1000),
+      )}
+      {showEta
+        ? ` / ETA ${formatDuration(etaSeconds)}`
+        : ''}
       {/* Same pill as the Accepted status: the theme's orange status tone. */}
       <span className={statusPill('accepted')}>Live</span>
     </span>
@@ -359,41 +373,49 @@ function LiveElapsedDuration({
  * at speed and 1 Hz sampling legitimately skip single buckets (80 km/h ≈ 22 m/s), so only a step
  * wider than max(2 × bucketMeters, 300 m) counts as a gap.
  */
-function isSpeedLogGap(previousMeters: number, nextMeters: number, bucketMeters: number): boolean {
-  return nextMeters - previousMeters > Math.max(2 * bucketMeters, 300);
+function isSpeedLogGap(
+  previousMeters: number,
+  nextMeters: number,
+  bucketMeters: number,
+): boolean {
+  return (
+    nextMeters - previousMeters >
+    Math.max(2 * bucketMeters, 300)
+  );
 }
 
-/** Ticks fixed every 0.5 km from 0 to the axis maximum, independent of `bucketMeters`. */
+/** Ticks fixed every 0.25 km from 0 to the axis maximum, independent of `bucketMeters`. */
 function speedLogTicks(axisMaxKm: number): number[] {
-  const count = Math.max(1, Math.ceil(axisMaxKm / 0.5));
-  return Array.from({ length: count + 1 }, (_, index) => index * 0.5);
+  const count = Math.max(1, Math.ceil(axisMaxKm / 0.25));
+  return Array.from(
+    { length: count + 1 },
+    (_, index) => index * 0.25,
+  );
 }
 
-/**
- * Live speed log (7Nov26 live telemetry contract §2.3): `bucketMeters` bucket averages against
- * route progress, with Max, Min and Average speed. Polls with the live cadence while
- * the ride is in progress. Outside the dedicated view it renders only for live rides
- * or when the API returns points.
- */
 /**
  * Visible width of the rides table's horizontal scroll surface (`TableSurface`),
  * so a chart inside an expanded row fits the viewport instead of the wider table.
  * Same ResizeObserver pattern as `driver-document-crop-dialog.tsx`.
  */
 function useTableSurfaceWidth() {
-  const [surface, setSurface] = useState<HTMLElement | null>(null);
+  const [surface, setSurface] =
+    useState<HTMLElement | null>(null);
   const [width, setWidth] = useState<number | null>(null);
   // Ignore the null call React makes when the ref callback changes between renders.
   const attach = (element: HTMLElement | null) => {
     if (!element) return;
-    const next = element.closest<HTMLElement>('.admin-table-surface');
+    const next = element.closest<HTMLElement>(
+      '.admin-table-surface',
+    );
     if (next !== surface) setSurface(next);
   };
   useEffect(() => {
     if (!surface) return undefined;
     const update = () => setWidth(surface.clientWidth);
     update();
-    if (typeof ResizeObserver === 'undefined') return undefined;
+    if (typeof ResizeObserver === 'undefined')
+      return undefined;
     const observer = new ResizeObserver(update);
     observer.observe(surface);
     return () => observer.disconnect();
@@ -401,15 +423,111 @@ function useTableSurfaceWidth() {
   return { attach, width: surface ? width : null };
 }
 
-function RideSpeedLog({
+/** Statuses whose speed log is still being recorded: acceptance → drop-off (contract §2.6). */
+const SPEED_LOG_LIVE_STATUSES = new Set([
+  'awaiting_rider_payment',
+  'accepted',
+  'driver_en_route',
+  'driver_arriving',
+  'driver_arrived',
+  'in_progress',
+]);
+
+type SpeedLogView = 'trip' | 'assignment';
+
+type SpeedLogDatum = {
+  km: number;
+  approachKmh?: number | null;
+  tripKmh?: number | null;
+};
+
+/**
+ * Plots one phase from `offsetMeters`, inserting a null at each tracking gap so the line
+ * breaks there (connectNulls={false}) instead of bridging it.
+ */
+function speedLogSeries(
+  points: AdminRideSpeedLogPoint[],
+  bucketMeters: number,
+  offsetMeters: number,
+  key: 'approachKmh' | 'tripKmh',
+): SpeedLogDatum[] {
+  const data: SpeedLogDatum[] = [];
+  points.forEach((point, index) => {
+    const previous = points[index - 1];
+    if (
+      previous &&
+      isSpeedLogGap(
+        previous.distanceMeters,
+        point.distanceMeters,
+        bucketMeters,
+      )
+    )
+      data.push({
+        km:
+          (offsetMeters +
+            previous.distanceMeters +
+            bucketMeters / 2) /
+          1000,
+        [key]: null,
+      });
+    data.push({
+      km: (offsetMeters + point.distanceMeters) / 1000,
+      [key]: point.avgSpeedKmh,
+    });
+  });
+  return data;
+}
+
+/** Max, Min and sample-weighted Average over the visible phases. */
+function combinedSpeedStats(
+  phases: Array<AdminRideSpeedLog['stats'] | undefined>,
+) {
+  const present = phases.filter(
+    (stats): stats is AdminRideSpeedLog['stats'] =>
+      !!stats && stats.sampleCount > 0,
+  );
+  const max = present
+    .map((stats) => stats.maxSpeedKmh)
+    .filter((value): value is number => value != null);
+  const min = present
+    .map((stats) => stats.minSpeedKmh)
+    .filter((value): value is number => value != null);
+  const samples = present.reduce(
+    (sum, stats) => sum + stats.sampleCount,
+    0,
+  );
+  const weighted = present.reduce(
+    (sum, stats) =>
+      sum + (stats.averageSpeedKmh ?? 0) * stats.sampleCount,
+    0,
+  );
+  return {
+    maxSpeedKmh: max.length ? Math.max(...max) : null,
+    minSpeedKmh: min.length ? Math.min(...min) : null,
+    averageSpeedKmh: samples
+      ? Math.round((weighted / samples) * 10) / 10
+      : null,
+  };
+}
+
+/**
+ * Speed log (7Nov26 live telemetry contract §2.3, §2.6): `bucketMeters` bucket averages against
+ * distance, acceptance → pickup in green and pickup → drop-off in red, with Max, Min and Average
+ * speed for the visible phases. Polls with the live cadence from acceptance until the ride ends.
+ * Outside the dedicated view it renders only for live rides or when the API returns points.
+ */
+export function RideSpeedLog({
   ride,
   alwaysShow = false,
 }: {
   ride: AdminLiveRide;
   alwaysShow?: boolean;
 }) {
-  const isLiveTrip = ride.status.toLowerCase() === 'in_progress';
+  const isLiveTrip = SPEED_LOG_LIVE_STATUSES.has(
+    ride.status.toLowerCase(),
+  );
   const surface = useTableSurfaceWidth();
+  const [view, setView] = useState<SpeedLogView>('assignment');
   const query = useQuery({
     queryKey: adminQueryKeys.rideActivity.speedLog(ride.id),
     queryFn: ({ signal }) =>
@@ -422,40 +540,97 @@ function RideSpeedLog({
     retry: shouldRetryAdminQuery,
     placeholderData: (previous) => previous,
   });
-  const log = query.data?.rideId === ride.id ? query.data : undefined;
-  const points = log?.points ?? [];
-  if (!alwaysShow && !isLiveTrip && !points.length) return null;
+  const log =
+    query.data?.rideId === ride.id ? query.data : undefined;
+  const tripPoints = log?.points ?? [];
+  const approach = log?.approach?.points.length
+    ? log.approach
+    : undefined;
+  // Acceptance → drop-off needs an approach; otherwise only the trip exists.
+  const activeView: SpeedLogView = approach ? view : 'trip';
+  const showApproach = activeView === 'assignment' && !!approach;
+  const approachOffset = showApproach
+    ? approach.distanceMeters
+    : 0;
+  const hasPoints = tripPoints.length > 0 || showApproach;
+  if (!alwaysShow && !isLiveTrip && !hasPoints && !approach)
+    return null;
 
+  const tripAxisMeters =
+    tripPoints.length || !showApproach
+      ? (log?.axisMaxMeters ??
+        ride.estimatedDistanceMeters ??
+        0)
+      : 0;
   const axisMaxKm = Math.max(
-    0.5,
-    (log?.axisMaxMeters ?? ride.estimatedDistanceMeters ?? 0) / 1000,
+    0.25,
+    (approachOffset + tripAxisMeters) / 1000,
   );
-  // The API omits buckets without samples (tracking gaps); insert a null point at each gap
-  // so the line breaks there (connectNulls={false}) instead of bridging it.
   const bucketMeters = log?.bucketMeters ?? 100;
-  const data: Array<{ km: number; kmh: number | null }> = [];
-  points.forEach((point, index) => {
-    const previous = points[index - 1];
-    if (previous && isSpeedLogGap(previous.distanceMeters, point.distanceMeters, bucketMeters))
-      data.push({ km: (previous.distanceMeters + bucketMeters / 2) / 1000, kmh: null });
-    data.push({ km: point.distanceMeters / 1000, kmh: point.avgSpeedKmh });
-  });
+  const data: SpeedLogDatum[] = [
+    ...(showApproach
+      ? speedLogSeries(
+          approach.points,
+          approach.bucketMeters,
+          0,
+          'approachKmh',
+        )
+      : []),
+    ...speedLogSeries(
+      tripPoints,
+      bucketMeters,
+      approachOffset,
+      'tripKmh',
+    ),
+  ];
+  const stats = showApproach
+    ? combinedSpeedStats([approach.stats, log?.stats])
+    : log?.stats;
   const isLive = log?.isLive ?? isLiveTrip;
+  const pointCount =
+    tripPoints.length +
+    (showApproach ? approach.points.length : 0);
 
   return (
     <div className="space-y-2">
-      <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-        Speed Log
-        {isLive ? (
-          <span className={statusPill('accepted')}>Live</span>
-        ) : null}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          Speed Log
+          {isLive ? (
+            <span className={statusPill('accepted')}>
+              Live
+            </span>
+          ) : null}
+        </p>
+        <ClickableSelectorTab
+          ariaLabel="Speed log range"
+          items={[
+            {
+              value: 'trip',
+              label: 'Pickup → drop-off',
+            },
+            {
+              value: 'assignment',
+              label: 'Acceptance → drop-off',
+              disabled: !approach,
+            },
+          ]}
+          activeValue={activeView}
+          onChange={setView}
+        />
+      </div>
       {query.isPending ? (
-        <p role="status" className="text-xs text-muted-foreground">
+        <p
+          role="status"
+          className="text-xs text-muted-foreground"
+        >
           Loading speed log…
         </p>
       ) : query.isError && !log ? (
-        <p role="alert" className="text-xs text-destructive">
+        <p
+          role="alert"
+          className="text-xs text-destructive"
+        >
           Could not load the speed log.{' '}
           <button
             type="button"
@@ -465,8 +640,11 @@ function RideSpeedLog({
             Retry
           </button>
         </p>
-      ) : !points.length ? (
-        <p role="status" className="text-xs text-muted-foreground">
+      ) : !hasPoints ? (
+        <p
+          role="status"
+          className="text-xs text-muted-foreground"
+        >
           {isLive
             ? 'No speed samples yet'
             : 'No speed log is available for this ride.'}
@@ -476,15 +654,15 @@ function RideSpeedLog({
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-4">
             <DetailItem
               label="Max Speed"
-              value={formatSpeed(log?.stats.maxSpeedKmh)}
+              value={formatSpeed(stats?.maxSpeedKmh)}
             />
             <DetailItem
               label="Min Speed"
-              value={formatSpeed(log?.stats.minSpeedKmh)}
+              value={formatSpeed(stats?.minSpeedKmh)}
             />
             <DetailItem
               label="Average Speed"
-              value={formatSpeed(log?.stats.averageSpeedKmh)}
+              value={formatSpeed(stats?.averageSpeedKmh)}
             />
             {log?.coverageHealthy === false ? (
               <DetailItem
@@ -495,19 +673,32 @@ function RideSpeedLog({
           </div>
           <div
             ref={surface.attach}
-            className="sticky left-4 h-72 w-full"
+            className="sticky left-4 h-72 w-full rounded-md border border-border pt-5 pr-5 max-w-[1440px]"
             style={
               surface.width
-                ? { width: Math.max(240, surface.width - 32) }
+                ? {
+                    width: Math.max(
+                      240,
+                      surface.width - 32,
+                    ),
+                  }
                 : undefined
             }
             role="img"
-            aria-label={`Speed log: average speed in km/h for each ${log?.bucketMeters ?? 100} m of the route, ${points.length} points, up to ${axisMaxKm.toFixed(1)} km.`}
+            aria-label={`Speed log: average speed in km/h for each ${bucketMeters} m, ${showApproach ? 'acceptance to pickup in green, then pickup to drop-off in red' : 'pickup to drop-off'}, ${pointCount} points, up to ${axisMaxKm.toFixed(1)} km.`}
           >
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+            >
               <LineChart
                 data={data}
-                margin={{ top: 12, right: 12, bottom: 8, left: 4 }}
+                margin={{
+                  top: 12,
+                  right: 12,
+                  bottom: 8,
+                  left: 4,
+                }}
                 accessibilityLayer
               >
                 <CartesianGrid
@@ -522,7 +713,9 @@ function RideSpeedLog({
                   ticks={speedLogTicks(axisMaxKm)}
                   interval="preserveStartEnd"
                   minTickGap={16}
-                  tickFormatter={(value: number) => value.toFixed(1)}
+                  tickFormatter={(value: number) =>
+                    value.toFixed(2)
+                  }
                   unit=" km"
                   tickLine={false}
                   axisLine={false}
@@ -532,7 +725,6 @@ function RideSpeedLog({
                   }}
                 />
                 <YAxis
-                  dataKey="kmh"
                   unit=" km/h"
                   tickLine={false}
                   axisLine={false}
@@ -546,21 +738,38 @@ function RideSpeedLog({
                 <Tooltip
                   content={({ active, payload }) => {
                     const entry = payload?.[0]?.payload as
-                      | { km: number; kmh: number | null }
+                      | SpeedLogDatum
                       | undefined;
-                    if (!active || !entry || entry.kmh == null) return null;
+                    const kmh =
+                      entry?.approachKmh ?? entry?.tripKmh;
+                    if (!active || !entry || kmh == null)
+                      return null;
                     return (
                       <div className="rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground">
-                        {`${entry.km.toFixed(1)} km · ${entry.kmh.toFixed(1)} km/h`}
+                        {`${entry.km.toFixed(1)} km · ${kmh.toFixed(1)} km/h`}
                       </div>
                     );
                   }}
                 />
+                {showApproach ? <Legend /> : null}
+                {showApproach ? (
+                  <Line
+                    type="linear"
+                    dataKey="approachKmh"
+                    name="Acceptance → pickup"
+                    stroke="var(--chart-primary)"
+                    strokeWidth={2}
+                    dot={{ r: 3 }}
+                    activeDot={{ r: 5 }}
+                    connectNulls={false}
+                    isAnimationActive={false}
+                  />
+                ) : null}
                 <Line
                   type="linear"
-                  dataKey="kmh"
-                  name="Average speed"
-                  stroke="var(--chart-primary)"
+                  dataKey="tripKmh"
+                  name="Pickup → drop-off"
+                  stroke="hsl(var(--destructive))"
                   strokeWidth={2}
                   dot={{ r: 3 }}
                   activeDot={{ r: 5 }}
@@ -754,10 +963,13 @@ function RideDetailsPanel({
         ? false
         : adminPollingTiers.realtime,
   });
-  const isLiveTrip = ride.status.toLowerCase() === 'in_progress';
+  const isLiveTrip =
+    ride.status.toLowerCase() === 'in_progress';
   // Same endpoint and cadence as the table's live status poll (contract §1 fields).
   const liveQuery = useQuery({
-    queryKey: adminQueryKeys.rideActivity.liveLocations([ride.id]),
+    queryKey: adminQueryKeys.rideActivity.liveLocations([
+      ride.id,
+    ]),
     queryFn: ({ signal }) =>
       getAdminRideLiveLocations([ride.id], signal),
     enabled: !logOnly && !speedLogOnly && isLiveTrip,
@@ -786,7 +998,10 @@ function RideDetailsPanel({
   if (speedLogOnly)
     return (
       <div className="space-y-5 bg-background/80 p-4">
-        <RideSpeedLog ride={ride} alwaysShow />
+        <RideSpeedLog
+          ride={ride}
+          alwaysShow
+        />
       </div>
     );
   if (logOnly)
@@ -937,7 +1152,12 @@ function RideDetailsPanel({
         />
         <DetailItem
           label="Pickup Coordinates"
-          value={<CoordinateLink latitude={ride.originLatitude} longitude={ride.originLongitude} />}
+          value={
+            <CoordinateLink
+              latitude={ride.originLatitude}
+              longitude={ride.originLongitude}
+            />
+          }
           mono
         />
         <DetailItem
@@ -950,7 +1170,12 @@ function RideDetailsPanel({
         />
         <DetailItem
           label="Destination Coordinates"
-          value={<CoordinateLink latitude={ride.destinationLatitude} longitude={ride.destinationLongitude} />}
+          value={
+            <CoordinateLink
+              latitude={ride.destinationLatitude}
+              longitude={ride.destinationLongitude}
+            />
+          }
           mono
         />
         <ActualDropoffDetails
@@ -969,7 +1194,10 @@ function RideDetailsPanel({
           value={
             live?.travelledDistanceMeters != null ? (
               <span className="inline-flex items-center gap-2">
-                {formatDistance(live.travelledDistanceMeters, 2)}
+                {formatDistance(
+                  live.travelledDistanceMeters,
+                  2,
+                )}
                 <span className={statusPill('accepted')}>
                   Live
                 </span>
@@ -1174,7 +1402,12 @@ function RideDetailsPanel({
         />
         <DetailItem
           label="Cancelled At Coordinates"
-          value={<CoordinateLink latitude={ride.cancelledLatitude ?? null} longitude={ride.cancelledLongitude ?? null} />}
+          value={
+            <CoordinateLink
+              latitude={ride.cancelledLatitude ?? null}
+              longitude={ride.cancelledLongitude ?? null}
+            />
+          }
           mono
         />
         {(ride.cancelledBy ?? '').toLowerCase() ===
@@ -1186,6 +1419,18 @@ function RideDetailsPanel({
                 ? 'Charged'
                 : 'Not charged'
             }
+          />
+        )}
+        {ride.approachDistanceMeters != null && (
+          <DetailItem
+            label="Driven to Pickup"
+            value={formatDistance(ride.approachDistanceMeters, 2)}
+          />
+        )}
+        {ride.riderCancellationFee != null && (
+          <DetailItem
+            label="Rider Cancellation Fee"
+            value={formatMoney(ride.riderCancellationFee)}
           />
         )}
       </DetailSection>
@@ -1282,7 +1527,12 @@ function EstimateDetailsPanel({
         />
         <DetailItem
           label="Pickup Coordinates"
-          value={<CoordinateLink latitude={estimate.originLatitude} longitude={estimate.originLongitude} />}
+          value={
+            <CoordinateLink
+              latitude={estimate.originLatitude}
+              longitude={estimate.originLongitude}
+            />
+          }
           mono
         />
         <DetailItem
@@ -1295,7 +1545,12 @@ function EstimateDetailsPanel({
         />
         <DetailItem
           label="Destination Coordinates"
-          value={<CoordinateLink latitude={estimate.destinationLatitude} longitude={estimate.destinationLongitude} />}
+          value={
+            <CoordinateLink
+              latitude={estimate.destinationLatitude}
+              longitude={estimate.destinationLongitude}
+            />
+          }
           mono
         />
         <DetailItem
@@ -1465,7 +1720,12 @@ function EstimateDetailsPanel({
           />
           <DetailItem
             label="Coordinates"
-            value={<CoordinateLink latitude={stop.latitude} longitude={stop.longitude} />}
+            value={
+              <CoordinateLink
+                latitude={stop.latitude}
+                longitude={stop.longitude}
+              />
+            }
             mono
           />
         </DetailSection>
@@ -1673,8 +1933,10 @@ export default function RidesActivityPage() {
   const [trackingError, setTrackingError] = useState('');
   const [openingTrackingId, setOpeningTrackingId] =
     useState<string | null>(null);
-  const [openingDriverTrackingId, setOpeningDriverTrackingId] =
-    useState<string | null>(null);
+  const [
+    openingDriverTrackingId,
+    setOpeningDriverTrackingId,
+  ] = useState<string | null>(null);
   const trackingRequestPending = useRef(false);
   const openTracking = async (rideId: string) => {
     if (trackingRequestPending.current) return;
@@ -2808,7 +3070,8 @@ export default function RidesActivityPage() {
                                         null,
                                       onSelect: () => {
                                         void openDriverTracking(
-                                          ride.driverId?.toString() || '',
+                                          ride.driverId?.toString() ||
+                                            '',
                                         );
                                       },
                                     },

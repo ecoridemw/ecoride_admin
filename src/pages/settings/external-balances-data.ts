@@ -23,6 +23,8 @@ export interface ExternalBalanceRow {
   note: string;
   checkedAt?: string;
 }
+export const SMS_WALLET_EMPTY_WARNING =
+  "Wallet empty: Malawi SMS are rejected (OTPs fall back to Twilio; other SMS fail). Top up Africa's Talking.";
 const number = (value: number | null | undefined) =>
   value == null ? 'Unknown' : value.toLocaleString();
 
@@ -119,6 +121,9 @@ export function buildExternalBalanceRows(
     });
   }
   const live = sms?.isLive && sms.status === 'active';
+  // Africa's Talking rejects every send (405 InsufficientBalance) at or below zero.
+  const walletEmpty =
+    live && Number.isFinite(sms.amount) && sms.amount <= 0;
   const estimate = smsUsage
     ? estimateSmsUsage(smsUsage, sms)
     : undefined;
@@ -144,11 +149,13 @@ export function buildExternalBalanceRows(
     remaining: live ? sms.balance : 'Unavailable',
     period: 'SMS sent this month · CAT',
     status: live
-      ? 'Live'
+      ? walletEmpty
+        ? 'Wallet empty'
+        : 'Live'
       : sms?.status === 'mock'
         ? 'Mock'
         : 'Unavailable',
-    note: `Provider-accepted messages. Estimates use MWK 25/message and the monthly average, including today.${coverage}${!live ? ' A live wallet balance is not available.' : ''}`,
+    note: `${walletEmpty ? SMS_WALLET_EMPTY_WARNING + ' ' : ''}Provider-accepted messages. Estimates use MWK 25/message and the monthly average, including today.${coverage}${!live ? ' A live wallet balance is not available.' : ''}`,
     checkedAt: sms?.checkedAt,
   });
   return rows;

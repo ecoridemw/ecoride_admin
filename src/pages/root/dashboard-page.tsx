@@ -4,8 +4,8 @@ import {
   useAdminPeriod,
 } from '../../components/admin-period-selector';
 // import { // dashboard sections
-  // RideReassignmentDialog,
-  // canReassignRide,
+// RideReassignmentDialog,
+// canReassignRide,
 // } from '../../components/ride-reassignment-dialog';
 // import type { AdminLiveRide } from '../../api'; // dashboard sections
 import {
@@ -222,30 +222,30 @@ function getDashboardChartAxis(series: DailyMetricPoint[]) {
 
 // // Reusable function to format ride types // dashboard sections
 // function formatRideType(
-  // value: string | null | undefined,
+// value: string | null | undefined,
 // ): string {
-  // if (!value) {
-    // return '—';
-  // }
+// if (!value) {
+// return '—';
+// }
 // // dashboard sections
-  // return value
-    // .replace(/_/g, ' ')
-    // .trim()
-    // .replace(/\b\w/g, (char) => char.toUpperCase());
+// return value
+// .replace(/_/g, ' ')
+// .trim()
+// .replace(/\b\w/g, (char) => char.toUpperCase());
 // }
 
 // function formatDistance( // dashboard sections
-  // distanceMeters: number | null | undefined,
+// distanceMeters: number | null | undefined,
 // ): string {
-  // if (
-    // distanceMeters === null ||
-    // distanceMeters === undefined ||
-    // !Number.isFinite(distanceMeters)
-  // ) {
-    // return '—';
-  // }
+// if (
+// distanceMeters === null ||
+// distanceMeters === undefined ||
+// !Number.isFinite(distanceMeters)
+// ) {
+// return '—';
+// }
 // // dashboard sections
-  // return `${(distanceMeters / 1000).toFixed(1)} km`;
+// return `${(distanceMeters / 1000).toFixed(1)} km`;
 // }
 
 export default function DashboardPage() {
@@ -287,7 +287,7 @@ export default function DashboardPage() {
     bounds: earningsBounds,
   } = useAdminPeriod({ preset: 'today', from: '', to: '' });
   // const [expandedLiveRideId, setExpandedLiveRideId] = // dashboard sections
-    // useState<string | null>(null);
+  // useState<string | null>(null);
 
   useEffect(() => {
     if (!isChartMetricMenuOpen) {
@@ -361,14 +361,14 @@ export default function DashboardPage() {
   });
 
   // const { data: liveRides } = useQuery({ // dashboard sections
-    // queryKey: adminQueryKeys.dashboard.liveRides,
-    // queryFn: () =>
-      // getLiveRides({
-        // limit: DASHBOARD_LIVE_ACTIVITY_LIMIT,
-        // pageSize: DASHBOARD_LIVE_ACTIVITY_LIMIT,
-        // liveOnly: true,
-      // }),
-    // refetchInterval: adminPollingTiers.realtime,
+  // queryKey: adminQueryKeys.dashboard.liveRides,
+  // queryFn: () =>
+  // getLiveRides({
+  // limit: DASHBOARD_LIVE_ACTIVITY_LIMIT,
+  // pageSize: DASHBOARD_LIVE_ACTIVITY_LIMIT,
+  // liveOnly: true,
+  // }),
+  // refetchInterval: adminPollingTiers.realtime,
   // });
 
   const ridesPeriodQuery = useQuery({
@@ -399,43 +399,43 @@ export default function DashboardPage() {
   });
 
   // const formatLiveRideStatus = ( // dashboard sections
-    // status: string | null | undefined,
+  // status: string | null | undefined,
   // ) => {
-    // if (!status) return '—';
-    // return status
-      // .toString()
-      // .replace(/_/g, ' ')
-      // .trim()
-      // .replace(
-        // /\b\w/g,
-        // (c: string) =>
-          // c.charAt(0).toUpperCase() + c.slice(1),
-      // );
+  // if (!status) return '—';
+  // return status
+  // .toString()
+  // .replace(/_/g, ' ')
+  // .trim()
+  // .replace(
+  // /\b\w/g,
+  // (c: string) =>
+  // c.charAt(0).toUpperCase() + c.slice(1),
+  // );
   // };
 
   // const cancelRideMutation = useMutation({ // dashboard sections
-    // mutationFn: ({
-      // rideId,
-      // reason,
-    // }: {
-      // rideId: string;
-      // reason?: string;
-    // }) => adminCancelRide(rideId, { reason }),
-    // onSuccess: async () => {
-      // await Promise.all([
-        // queryClient.invalidateQueries({
-          // queryKey: adminQueryKeys.dashboard.liveRides,
-        // }),
-        // queryClient.invalidateQueries({
-          // queryKey: adminQueryKeys.stats.all,
-        // }),
-      // ]);
-    // },
+  // mutationFn: ({
+  // rideId,
+  // reason,
+  // }: {
+  // rideId: string;
+  // reason?: string;
+  // }) => adminCancelRide(rideId, { reason }),
+  // onSuccess: async () => {
+  // await Promise.all([
+  // queryClient.invalidateQueries({
+  // queryKey: adminQueryKeys.dashboard.liveRides,
+  // }),
+  // queryClient.invalidateQueries({
+  // queryKey: adminQueryKeys.stats.all,
+  // }),
+  // ]);
+  // },
   // });
 
   // const [ // dashboard sections
-    // ridePendingReassignment,
-    // setRidePendingReassignment,
+  // ridePendingReassignment,
+  // setRidePendingReassignment,
   // ] = useState<AdminLiveRide | null>(null);
 
   const { data: pulse } = useQuery({
@@ -456,10 +456,10 @@ export default function DashboardPage() {
   // // Promo stats // dashboard sections
   // const promoStatsDays = 30;
   // const { data: promoStats } = useQuery({
-    // queryKey:
-      // adminQueryKeys.dashboard.promoStats(promoStatsDays),
-    // queryFn: () => getPromoStats(promoStatsDays),
-    // refetchInterval: adminPollingTiers.slow,
+  // queryKey:
+  // adminQueryKeys.dashboard.promoStats(promoStatsDays),
+  // queryFn: () => getPromoStats(promoStatsDays),
+  // refetchInterval: adminPollingTiers.slow,
   // });
 
   const chartQueryParams = {
@@ -517,19 +517,19 @@ export default function DashboardPage() {
 
   // const navigate = useNavigate(); // dashboard sections
   // const handleClick = (internalRoute: string) => {
-    // navigate(internalRoute);
+  // navigate(internalRoute);
   // };
 
   // const liveActivityRows = useMemo(() => { // dashboard sections
-    // return [...(liveRides?.rides ?? [])].sort(
-      // (left, right) =>
-        // new Date(right.requestedAt).getTime() -
-        // new Date(left.requestedAt).getTime(),
-    // );
+  // return [...(liveRides?.rides ?? [])].sort(
+  // (left, right) =>
+  // new Date(right.requestedAt).getTime() -
+  // new Date(left.requestedAt).getTime(),
+  // );
   // }, [liveRides?.rides]);
   // const topTwentyRows = liveActivityRows.slice(
-    // 0,
-    // DASHBOARD_LIVE_ACTIVITY_LIMIT,
+  // 0,
+  // DASHBOARD_LIVE_ACTIVITY_LIMIT,
   // );
 
   const chartMetricConfig = useMemo(() => {

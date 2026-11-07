@@ -551,9 +551,18 @@ export default function CorporateAdminDashboardPage() {
                         {formatDate(ride.requestedAt)}
                       </td>
                       <td className="px-4 py-2">
-                        {ride.riderId ? <Link className="text-sm font-medium text-blue-600 underline dark:text-blue-400"
-                          to={`/company-employees?userId=${encodeURIComponent(ride.riderId)}`}>{ride.riderName}</Link>
-                          : <p className="text-sm font-medium">{ride.riderName}</p>}
+                        {ride.riderId ? (
+                          <Link
+                            className="text-sm font-medium text-blue-600 underline dark:text-blue-400"
+                            to={`/company-employees?userId=${encodeURIComponent(ride.riderId)}`}
+                          >
+                            {ride.riderName}
+                          </Link>
+                        ) : (
+                          <p className="text-sm font-medium">
+                            {ride.riderName}
+                          </p>
+                        )}
                         <p className="text-xs text-muted-foreground">
                           {ride.riderDepartment ??
                             'Unassigned'}
@@ -568,9 +577,17 @@ export default function CorporateAdminDashboardPage() {
                         </p>
                       </td>
                       <td className="px-4 py-2 text-xs">
-                        {ride.driverId && ride.driverName ? <Link className="text-blue-600 underline dark:text-blue-400"
-                          to={`/company-drivers?driverId=${encodeURIComponent(ride.driverId)}`}>{ride.driverName}</Link>
-                          : ride.driverName ?? 'Unassigned'}
+                        {ride.driverId &&
+                        ride.driverName ? (
+                          <Link
+                            className="text-blue-600 underline dark:text-blue-400"
+                            to={`/company-drivers?driverId=${encodeURIComponent(ride.driverId)}`}
+                          >
+                            {ride.driverName}
+                          </Link>
+                        ) : (
+                          (ride.driverName ?? 'Unassigned')
+                        )}
                       </td>
                       <td className="px-4 py-2">
                         <StatusPill status={ride.status}>

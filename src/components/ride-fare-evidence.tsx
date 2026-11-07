@@ -12,7 +12,14 @@ import {
 import { DetailItem } from './detail-item';
 
 export function getPaymentTypeLabel(
-  ride: AdminLiveRide,
+  ride: Pick<
+    AdminLiveRide,
+    | 'paymentType'
+    | 'corporateUserId'
+    | 'referralBalanceUsed'
+    | 'actualFare'
+    | 'fare'
+  >,
 ): string {
   const type = ride.paymentType
     .trim()
@@ -110,7 +117,9 @@ export function RideFareEvidence({
       />
       <DetailItem
         label="Original Fare"
-        value={formatMoney(ride.originalFare)}
+        value={formatMoney(
+          ride.originalFare ?? ride.actualFare,
+        )}
       />
       <DetailItem
         label="Service Fare"

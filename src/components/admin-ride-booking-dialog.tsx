@@ -17,6 +17,10 @@ import {
 import { DataSelector } from './data-selector';
 import { DateInputField } from './date-controls';
 import { StatusPill } from './status-pill';
+import { DetailItem } from './detail-item';
+import { getPaymentTypeLabel } from './ride-fare-evidence';
+import { formatMK, formatMoney } from '../utils/formatters';
+import { getRideFare } from '../utils/ride-fare';
 import {
   createAdminBooking,
   estimateAdminBooking,
@@ -28,6 +32,7 @@ import {
   searchBookingRiders,
   type BookingLocation,
   type BookingPassenger,
+  type BookingQuotePricing,
   type BookingRequest,
   type BookingResult,
 } from '../admin-bookings-api';
@@ -127,6 +132,70 @@ function createClientUuid() {
         character === 'x' ? random : (random & 0x3) | 0x8;
       return value.toString(16);
     },
+  );
+}
+
+/**
+ * Full cost and payment composition, formatted as the rides activity page shows a ride: the fare
+ * before wallet and promotion funding, the same payment-type pill (Cash + Wallet, Wallet, …) and
+ * the wallet, promotion and remaining amounts.
+ */
+export function BookingFareSummary({
+  label,
+  paymentType,
+  corporateUserId,
+  fullFare,
+  walletApplied,
+  promoDiscount,
+  payable,
+}: {
+  label: string;
+  paymentType: string;
+  corporateUserId?: string | null;
+  fullFare: number | undefined;
+  walletApplied: number;
+  promoDiscount: number;
+  payable: number;
+}) {
+  const paymentLabel = getPaymentTypeLabel({
+    paymentType,
+    corporateUserId: corporateUserId ?? null,
+    referralBalanceUsed: walletApplied,
+    actualFare: payable,
+    fare: payable,
+  });
+  const funded = walletApplied > 0 || promoDiscount > 0;
+  return (
+    <div className="space-y-2">
+      <p className="flex flex-wrap items-center gap-2">
+        {label}: <strong>{formatMK(fullFare)}</strong>
+        <StatusPill status="pending">{paymentLabel}</StatusPill>
+      </p>
+      {funded ? (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {walletApplied > 0 ? (
+            <DetailItem
+              label="Wallet Balance Used"
+              value={formatMoney(walletApplied)}
+            />
+          ) : null}
+          {promoDiscount > 0 ? (
+            <DetailItem
+              label="Promo Discount"
+              value={formatMoney(promoDiscount)}
+            />
+          ) : null}
+          <DetailItem
+            label={
+              paymentType === 'mobile_money'
+                ? 'Mobile Money to Pay'
+                : 'Remaining to Pay'
+            }
+            value={formatMoney(payable)}
+          />
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -480,6 +549,8 @@ export function AdminRideBookingDialog({
   const [validating, setValidating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [review, setReview] = useState<BookingRequest>();
+  // The reviewed quote's pricing, kept apart from the request that is submitted.
+  const [quote, setQuote] = useState<BookingQuotePricing>();
   const [result, setResult] = useState<BookingResult>();
   // Once submitted, retain the exact payload/key across ambiguous network failures.
   const [submitted, setSubmitted] = useState(false);
@@ -581,12 +652,14 @@ export function AdminRideBookingDialog({
     setError('');
     try {
       const quote = await estimateAdminBooking(request);
-      const fare = quote.options.find(
+      const pricing = quote.options.find(
         (option) =>
           option.rideType === request.ride.rideType,
-      )?.pricing.totalFare;
+      )?.pricing;
+      const fare = pricing?.totalFare;
       if (fare === undefined || !Number.isFinite(fare))
         throw new Error('Quote unavailable');
+      setQuote(pricing);
       setReview({ ...request, maximumFare: fare });
     } catch (failure) {
       setError(operationError(failure));
@@ -699,9 +772,17 @@ export function AdminRideBookingDialog({
               role="status"
             >
               Ride booked ·{' '}
-              <StatusPill status={current.status} /> · MWK{' '}
-              {current.fare.toLocaleString()}
+              <StatusPill status={current.status} />
             </p>
+            <BookingFareSummary
+              label="Fare"
+              paymentType={current.paymentType}
+              corporateUserId={current.corporateUserId}
+              fullFare={getRideFare(current)}
+              walletApplied={current.walletApplied ?? 0}
+              promoDiscount={current.promoDiscount ?? 0}
+              payable={current.fare}
+            />
             <p className="text-xs text-muted-foreground">
               Ride reference: {current.rideId}
             </p>
@@ -782,13 +863,17 @@ export function AdminRideBookingDialog({
                   ).toLocaleString()
                 : 'Now'}
             </p>
-            <p>
-              Estimated fare:{' '}
-              <strong>
-                MWK {review.maximumFare?.toLocaleString()}
-              </strong>{' '}
-              · {review.ride.paymentType.replace(/_/g, ' ')}
-            </p>
+            <BookingFareSummary
+              label="Estimated fare"
+              paymentType={review.ride.paymentType}
+              fullFare={getRideFare({
+                originalFare: quote?.originalFare,
+                fare: quote?.totalFare ?? review.maximumFare,
+              })}
+              walletApplied={quote?.referralBalanceUsed ?? 0}
+              promoDiscount={quote?.promoDiscount ?? 0}
+              payable={quote?.totalFare ?? review.maximumFare ?? 0}
+            />
             <p>
               Payer:{' '}
               {kind === 'corporate'
@@ -1151,6 +1236,7 @@ export function AdminRideBookingDialog({
               disabled={busy}
               onClick={() => {
                 setReview(undefined);
+                setQuote(undefined);
                 setError('');
               }}
             >

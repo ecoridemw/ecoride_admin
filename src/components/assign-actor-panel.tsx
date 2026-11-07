@@ -55,7 +55,10 @@ export function AssignActorPanel({
 }: {
   kind: ApprovalAssignmentKind;
   itemIds: string[];
-  assignments: ReadonlyMap<string, PendingApprovalAssignment>;
+  assignments: ReadonlyMap<
+    string,
+    PendingApprovalAssignment
+  >;
   onClose: () => void;
   onAssigned: (
     result: AssignPendingApprovalsResult,
@@ -70,7 +73,8 @@ export function AssignActorPanel({
   const [requestId] = useState(() => createRequestId());
 
   const actorsQuery = useQuery({
-    queryKey: adminQueryKeys.approvalAssignments.actors(kind),
+    queryKey:
+      adminQueryKeys.approvalAssignments.actors(kind),
     queryFn: () => getApprovalAssignmentActors(kind),
   });
   const actors = useMemo(
@@ -105,7 +109,8 @@ export function AssignActorPanel({
       }),
     onSuccess: (result) => {
       void queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.approvalAssignments.list(kind),
+        queryKey:
+          adminQueryKeys.approvalAssignments.list(kind),
       });
       const name =
         actors.find((actor) => actor.id === assigneeId)
@@ -165,24 +170,38 @@ export function AssignActorPanel({
             }}
           />
           {actorsQuery.isError ? (
-            <p className="mt-1 text-xs text-red-600" role="alert">
+            <p
+              className="mt-1 text-xs text-red-600"
+              role="alert"
+            >
               Could not load admins. Close the panel and try
               again.
             </p>
-          ) : !actorsQuery.isLoading && actors.length === 0 ? (
-            <p className="mt-1 text-xs text-muted-foreground" role="status">
-              No active admin can approve {approvalKindNoun(kind, 2)}.
+          ) : !actorsQuery.isLoading &&
+            actors.length === 0 ? (
+            <p
+              className="mt-1 text-xs text-muted-foreground"
+              role="status"
+            >
+              No active admin can approve{' '}
+              {approvalKindNoun(kind, 2)}.
             </p>
           ) : null}
           {error ? (
-            <p className="mt-1 text-xs text-red-600" role="alert">
+            <p
+              className="mt-1 text-xs text-red-600"
+              role="alert"
+            >
               {error}
             </p>
           ) : null}
         </div>
 
         {assigneeId && reassignCount > 0 ? (
-          <p className="text-xs text-amber-700 dark:text-amber-400" role="status">
+          <p
+            className="text-xs text-amber-700 dark:text-amber-400"
+            role="status"
+          >
             {reassignCount === itemIds.length
               ? reassignCount === 1
                 ? 'This item already has an actor. Assigning replaces them.'

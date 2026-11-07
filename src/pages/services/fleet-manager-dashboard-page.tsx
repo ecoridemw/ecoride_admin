@@ -328,7 +328,16 @@ export default function FleetManagerDashboardPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-foreground">
-                      {ride.driverId ? <Link className="text-blue-600 underline dark:text-blue-400" to={`/drivers/${encodeURIComponent(ride.driverId)}`}>{ride.driverName}</Link> : ride.driverName}
+                      {ride.driverId ? (
+                        <Link
+                          className="text-blue-600 underline dark:text-blue-400"
+                          to={`/drivers/${encodeURIComponent(ride.driverId)}`}
+                        >
+                          {ride.driverName}
+                        </Link>
+                      ) : (
+                        ride.driverName
+                      )}
                     </p>
                     <p className="mt-1 text-xs font-mono text-muted-foreground">
                       {formatDate(ride.completedAt)}
@@ -387,7 +396,16 @@ export default function FleetManagerDashboardPage() {
                         className="hover:bg-gray-50"
                       >
                         <td className="px-4 py-4 whitespace-nowrap text-sm font-medium text-foreground">
-                          {ride.driverId ? <Link className="text-blue-600 underline dark:text-blue-400" to={`/drivers/${encodeURIComponent(ride.driverId)}`}>{ride.driverName}</Link> : ride.driverName}
+                          {ride.driverId ? (
+                            <Link
+                              className="text-blue-600 underline dark:text-blue-400"
+                              to={`/drivers/${encodeURIComponent(ride.driverId)}`}
+                            >
+                              {ride.driverName}
+                            </Link>
+                          ) : (
+                            ride.driverName
+                          )}
                         </td>
                         <td className="px-4 py-4 text-sm text-muted-foreground max-w-xs truncate">
                           {ride.pickupAddress}

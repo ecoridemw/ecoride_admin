@@ -503,11 +503,7 @@ function SentCampaigns() {
 }
 
 type MessageFilter =
-  | 'all'
-  | 'unread'
-  | 'system'
-  | 'api_errors'
-  | 'internal';
+  'all' | 'unread' | 'system' | 'api_errors' | 'internal';
 
 function metadataText(
   metadata: Record<string, unknown> | undefined,
@@ -532,7 +528,10 @@ function ApiErrorCaller({
   const kind = metadataText(metadata, 'userKind');
   const name = metadataText(metadata, 'userName') ?? userId;
   const driverId = metadataText(metadata, 'driverId');
-  const appVersion = metadataText(metadata, 'deviceAppVersion');
+  const appVersion = metadataText(
+    metadata,
+    'deviceAppVersion',
+  );
   const device =
     [
       [
@@ -553,7 +552,10 @@ function ApiErrorCaller({
       <dt>User</dt>
       <dd className="min-w-0 break-words">
         {kind === 'driver' && driverId ? (
-          <Link to={`/drivers/${driverId}`} className={linkClass}>
+          <Link
+            to={`/drivers/${driverId}`}
+            className={linkClass}
+          >
             {name}
           </Link>
         ) : kind === 'rider' ? (
@@ -575,7 +577,9 @@ function ApiErrorCaller({
       {appVersion ? (
         <>
           <dt>App version</dt>
-          <dd className="min-w-0 break-words">{appVersion}</dd>
+          <dd className="min-w-0 break-words">
+            {appVersion}
+          </dd>
         </>
       ) : null}
       {device ? (
@@ -1280,7 +1284,9 @@ export default function AdminMessagesPage() {
                           {message.type === 'api_error' ? (
                             <ApiErrorCaller
                               metadata={message.metadata}
-                              onOpenRider={setApiErrorRiderId}
+                              onOpenRider={
+                                setApiErrorRiderId
+                              }
                             />
                           ) : null}
                         </div>

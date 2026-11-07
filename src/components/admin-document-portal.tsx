@@ -54,7 +54,10 @@ export function AdminDocumentPortal({
     queryKey: adminQueryKeys.documents.link(slug),
     queryFn: async () => {
       const link = await getAdminDocumentLink(slug);
-      return { link, blob: await loadAdminDocumentBlob(link) };
+      return {
+        link,
+        blob: await loadAdminDocumentBlob(link),
+      };
     },
     staleTime: 0,
     gcTime: 0,
@@ -160,7 +163,9 @@ export function AdminDocumentPortal({
                 rel="noopener noreferrer"
                 className="btn-secondary inline-flex items-center gap-2"
               >
-                <OpenInNewOutlinedIcon sx={{ fontSize: 18 }} />
+                <OpenInNewOutlinedIcon
+                  sx={{ fontSize: 18 }}
+                />
                 Open in new tab
               </a>
               <a
@@ -168,7 +173,9 @@ export function AdminDocumentPortal({
                 download={`ecoride-${slug}.pdf`}
                 className="btn-secondary inline-flex items-center gap-2"
               >
-                <DownloadOutlinedIcon sx={{ fontSize: 18 }} />
+                <DownloadOutlinedIcon
+                  sx={{ fontSize: 18 }}
+                />
                 Download
               </a>
             </>

@@ -299,7 +299,10 @@ export default function DriverLiveTrackingPage() {
                 Last location
               </dt>
               <dd className="mt-1 font-medium text-foreground">
-                <CoordinateLink latitude={snapshot.location?.latitude} longitude={snapshot.location?.longitude} />
+                <CoordinateLink
+                  latitude={snapshot.location?.latitude}
+                  longitude={snapshot.location?.longitude}
+                />
               </dd>
             </div>
             <div>

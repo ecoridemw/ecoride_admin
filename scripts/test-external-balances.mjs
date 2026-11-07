@@ -157,6 +157,19 @@ assert.equal(smsRow.used, '100');
 assert.match(smsRow.remainingDetail, /69 messages/);
 assert.match(smsRow.usageDetail, /2,500/);
 assert.equal(buildExternalBalanceRows(undefined, undefined, sms)[0].used, '—');
+// Africa's Talking rejects sends at or below zero: warn on the SMS wallet row.
+for (const amount of [-29.91, 0]) {
+  const emptyRow = buildExternalBalanceRows(undefined, undefined, { ...sms, balance: `MWK ${amount}`, amount }, usage)[0];
+  assert.equal(emptyRow.status, 'Wallet empty');
+  assert.match(emptyRow.note, /^Wallet empty: Malawi SMS are rejected \(OTPs fall back to Twilio; other SMS fail\)\. Top up Africa's Talking\./);
+}
+assert.equal(buildExternalBalanceRows(undefined, undefined, sms)[0].status, 'Live');
+assert.doesNotMatch(buildExternalBalanceRows(undefined, undefined, sms)[0].note, /Wallet empty/);
+assert.doesNotMatch(
+  buildExternalBalanceRows(undefined, undefined, { ...sms, status: 'mock', amount: -5 })[0].note,
+  /Wallet empty/,
+  'only a live balance can prove the wallet is empty',
+);
 console.log('External balance and month-to-date SMS estimate regressions passed.');
 
 if (!process.env.ECORIDE_QA_URL) process.exit(0);

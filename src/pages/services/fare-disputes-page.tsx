@@ -30,7 +30,9 @@ const CLOSED = ['resolved', 'dismissed'];
 
 function actorNames(
   item: CriticalityCase,
-  role: NonNullable<CriticalityCase['actors']>[number]['role'],
+  role: NonNullable<
+    CriticalityCase['actors']
+  >[number]['role'],
 ) {
   const names = (item.actors ?? [])
     .filter((actor) => actor.role === role)
@@ -42,12 +44,19 @@ export default function FareDisputesPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [stage, setStage] = useState('open');
-  const allowed = hasAnyAdminTier(user, ['admin', 'super_admin']);
+  const allowed = hasAnyAdminTier(user, [
+    'admin',
+    'super_admin',
+  ]);
   const cases = useQuery({
     queryKey: ['criticality', 'fareDisputes'],
     queryFn: ({ signal }) =>
       getCriticalityCases(
-        { category: 'fare_dispute', page: 1, pageSize: 100 },
+        {
+          category: 'fare_dispute',
+          page: 1,
+          pageSize: 100,
+        },
         signal,
       ),
     enabled: allowed,
@@ -69,16 +78,18 @@ export default function FareDisputesPage() {
         value: 'open',
         label: 'Open',
         count: cases.data
-          ? items.filter((item) => !CLOSED.includes(item.status))
-              .length
+          ? items.filter(
+              (item) => !CLOSED.includes(item.status),
+            ).length
           : undefined,
       },
       {
         value: 'closed',
         label: 'Resolved',
         count: cases.data
-          ? items.filter((item) => CLOSED.includes(item.status))
-              .length
+          ? items.filter((item) =>
+              CLOSED.includes(item.status),
+            ).length
           : undefined,
       },
       {
@@ -139,7 +150,10 @@ export default function FareDisputesPage() {
         }
       />
       {summary.isError ? (
-        <p role="alert" className="text-xs text-red-700">
+        <p
+          role="alert"
+          className="text-xs text-red-700"
+        >
           Dispute metrics could not be loaded.
         </p>
       ) : null}
@@ -177,30 +191,46 @@ export default function FareDisputesPage() {
         />
         <MetricCard
           label="Recovered from drivers"
-          value={money(metrics?.clawedBackFromDriversAmount)}
+          value={money(
+            metrics?.clawedBackFromDriversAmount,
+          )}
           note="Payouts reversed so the driver owes them"
         />
       </MetricsGrid>
       <p className="text-xs text-muted-foreground">
-        Open a dispute from Rides Activity: choose a ride, then
-        “Open fare dispute”.
+        Open a dispute from Rides Activity: choose a ride,
+        then “Open fare dispute”.
       </p>
 
       <TableSurface id="table-fare-disputes">
         <StandardTable className="w-full min-w-[1280px] table-fixed text-xs">
           <StandardTableHead>
             <tr>
-              <StandardHeadCell className="w-24">Case</StandardHeadCell>
-              <StandardHeadCell className="w-32">Complaint</StandardHeadCell>
-              <StandardHeadCell className="w-28">Reported</StandardHeadCell>
+              <StandardHeadCell className="w-24">
+                Case
+              </StandardHeadCell>
+              <StandardHeadCell className="w-32">
+                Complaint
+              </StandardHeadCell>
+              <StandardHeadCell className="w-28">
+                Reported
+              </StandardHeadCell>
               <StandardHeadCell>Rider</StandardHeadCell>
               <StandardHeadCell>Driver</StandardHeadCell>
               <StandardHeadCell>Opened by</StandardHeadCell>
               <StandardHeadCell>Owner</StandardHeadCell>
-              <StandardHeadCell className="w-36">Contributors</StandardHeadCell>
-              <StandardHeadCell className="w-40">Status</StandardHeadCell>
-              <StandardHeadCell className="w-40">Opened</StandardHeadCell>
-              <StandardHeadCell className="w-40">Updated</StandardHeadCell>
+              <StandardHeadCell className="w-36">
+                Contributors
+              </StandardHeadCell>
+              <StandardHeadCell className="w-40">
+                Status
+              </StandardHeadCell>
+              <StandardHeadCell className="w-40">
+                Opened
+              </StandardHeadCell>
+              <StandardHeadCell className="w-40">
+                Updated
+              </StandardHeadCell>
             </tr>
           </StandardTableHead>
           <tbody>
@@ -268,7 +298,8 @@ export default function FareDisputesPage() {
                     }
                     className="px-4 py-2 font-semibold"
                   >
-                    {item.fareDispute?.reportedAmount == null
+                    {item.fareDispute?.reportedAmount ==
+                    null
                       ? '—'
                       : formatMoney(
                           item.fareDispute.reportedAmount,

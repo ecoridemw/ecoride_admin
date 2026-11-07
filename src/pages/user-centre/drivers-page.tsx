@@ -206,14 +206,16 @@ function useDebouncedValue<T>(
   return debounced;
 }
 
-const LIVE_OVERVIEW_STORAGE_KEY = 'ecoride-admin:drivers:live-overview-open';
+const LIVE_OVERVIEW_STORAGE_KEY =
+  'ecoride-admin:drivers:live-overview-open';
 const LIVE_OVERVIEW_ID = 'drivers-live-overview';
 
 function readLiveOverviewOpen(): boolean {
   try {
     return (
-      window.localStorage.getItem(LIVE_OVERVIEW_STORAGE_KEY) !==
-      'false'
+      window.localStorage.getItem(
+        LIVE_OVERVIEW_STORAGE_KEY,
+      ) !== 'false'
     );
   } catch {
     return true;

@@ -778,7 +778,9 @@ export default function Layout() {
                       <SidebarNavLink
                         to="/relations"
                         collapsed={isCollapsed}
-                        badge={shellSummary?.totalFavoriteRelations}
+                        badge={
+                          shellSummary?.totalFavoriteRelations
+                        }
                         onClick={() =>
                           setMobileMenuOpen(false)
                         }
