@@ -47,8 +47,15 @@ export type BookingResult = {
   rideId: string;
   kind: string;
   status: string;
+  /** Payable after wallet and promotion funding. */
   fare: number;
   paymentType: string;
+  /** Fare composition (additive): the full cost and how it is funded. */
+  serviceFare?: number | null;
+  originalFare?: number | null;
+  walletApplied?: number | null;
+  promoDiscount?: number | null;
+  corporateUserId?: string | null;
   invitations: {
     id: string;
     name: string;
@@ -59,11 +66,21 @@ export type BookingResult = {
     lastDeliveryAttemptAt?: string;
   }[];
 };
+/** The quote's pricing: `totalFare` is payable after wallet and promotion funding. */
+export type BookingQuotePricing = {
+  totalFare: number;
+  /** Fare before promotion and wallet funding; set when either applies. */
+  originalFare?: number | null;
+  promoDiscount?: number;
+  /** Wallet balance (referral, restricted and RideHub) applied to the quote. */
+  referralBalanceUsed?: number;
+  outstandingBalanceApplied?: number;
+};
 export type BookingEstimate = {
   expiresAt?: string;
   options: {
     rideType: string;
-    pricing: { totalFare: number };
+    pricing: BookingQuotePricing;
   }[];
 };
 export const searchBookingRiders = async (

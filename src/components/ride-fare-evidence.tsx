@@ -12,7 +12,14 @@ import {
 import { DetailItem } from './detail-item';
 
 export function getPaymentTypeLabel(
-  ride: AdminLiveRide,
+  ride: Pick<
+    AdminLiveRide,
+    | 'paymentType'
+    | 'corporateUserId'
+    | 'referralBalanceUsed'
+    | 'actualFare'
+    | 'fare'
+  >,
 ): string {
   const type = ride.paymentType
     .trim()
