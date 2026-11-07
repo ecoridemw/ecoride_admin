@@ -1332,6 +1332,8 @@ export default function RidesActivityPage() {
   const [trackingError, setTrackingError] = useState('');
   const [openingTrackingId, setOpeningTrackingId] =
     useState<string | null>(null);
+  const [openingDriverTrackingId, setOpeningDriverTrackingId] =
+    useState<string | null>(null);
   const trackingRequestPending = useRef(false);
   const openTracking = async (rideId: string) => {
     if (trackingRequestPending.current) return;
@@ -1351,6 +1353,26 @@ export default function RidesActivityPage() {
     } finally {
       trackingRequestPending.current = false;
       setOpeningTrackingId(null);
+    }
+  };
+  const openDriverTracking = async (driverId: string) => {
+    if (trackingRequestPending.current) return;
+    trackingRequestPending.current = true;
+    setOpeningDriverTrackingId(driverId);
+    setTrackingError('');
+    try {
+      await navigate(
+        `/drivers/${encodeURIComponent(driverId)}/live-tracking`,
+      );
+    } catch (error) {
+      setTrackingError(
+        error instanceof Error
+          ? error.message
+          : 'Could not open driver tracking. Please try again.',
+      );
+    } finally {
+      trackingRequestPending.current = false;
+      setOpeningDriverTrackingId(null);
     }
   };
   const statusMenu = useDropdownMenu();
@@ -2413,10 +2435,38 @@ export default function RidesActivityPage() {
                                 ? [
                                     {
                                       label:
+                                        openingDriverTrackingId ===
+                                        ride.id
+                                          ? 'Opening driver tracking…'
+                                          : 'Open driver tracking ↗',
+                                      disabled:
+                                        openingDriverTrackingId !==
+                                        null,
+                                      onSelect: () => {
+                                        void openDriverTracking(
+                                          ride.driverId?.toString() || '',
+                                        );
+                                      },
+                                    },
+                                  ]
+                                : []),
+                              ...(canCompleteRides &&
+                              ride.driverId &&
+                              [
+                                'accepted',
+                                'driver_arriving',
+                                'driver_arrived',
+                                'in_progress',
+                              ].includes(
+                                ride.status.toLowerCase(),
+                              )
+                                ? [
+                                    {
+                                      label:
                                         openingTrackingId ===
                                         ride.id
-                                          ? 'Opening live tracking…'
-                                          : 'Open live tracking ↗',
+                                          ? 'Opening live ride tracking…'
+                                          : 'Open live ride tracking ↗',
                                       disabled:
                                         openingTrackingId !==
                                         null,
