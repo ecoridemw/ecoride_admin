@@ -2,7 +2,7 @@ import { ADMIN_APP_VERSION } from '../../utils/app-release';
 import { InputControl } from '../../components/form-controls';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { PageHeader } from '../../components';
+import { PageHeader } from '../../components/data-page-primitives';
 import OtpCodeInput, {
   OTP_LENGTH,
   formatOtpCountdown,
@@ -10,9 +10,9 @@ import OtpCodeInput, {
 import { isCorporatePortal } from '../../config/portal-scope';
 import { useAuth } from '../../context/auth-context';
 import type { AdminLoginChallenge } from '../../types';
-import logo from '@/assets/ecoride.svg';
-import adminBackground from '@/assets/background.png';
-import corporateBackground from '@/assets/background-corporate.png';
+import logo from '@/assets/ecoride-logo.webp';
+import adminBackground from '@/assets/background.webp';
+import corporateBackground from '@/assets/background-corporate.webp';
 import {
   EcorideFieldOnIcon,
   EcorideFieldOffIcon,

@@ -1,4 +1,5 @@
 import {
+  Suspense,
   useState,
   useEffect,
   useRef,
@@ -36,6 +37,7 @@ import {
 } from '../utils/admin-query';
 import { formatDate } from '../utils/formatters';
 import './layout.css';
+import logo from '../assets/ecoride-logo.webp';
 import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
 // import CalendarTodayRoundedIcon from '@mui/icons-material/CalendarTodayRounded';
 // import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
@@ -406,7 +408,7 @@ export default function Layout() {
       {/* Mobile overlay */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-[1200] bg-black bg-opacity-50 backdrop-blur-sm lg:hidden"
+          className="admin-backdrop-enter fixed inset-0 z-[1200] bg-black bg-opacity-50 backdrop-blur-sm lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         />
       )}
@@ -419,7 +421,7 @@ export default function Layout() {
           w-64 ${isCollapsed ? 'lg:w-24' : 'lg:w-72'}
           bg-white text-slate-900 border-r border-border
           lg:static lg:z-auto lg:h-full
-          transform transition-all duration-200 ease-in-out
+          transform transition-[width,transform] duration-200 ease-in-out motion-reduce:transition-none
           lg:overflow-hidden
           ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
         `}
@@ -435,9 +437,10 @@ export default function Layout() {
             <div className="flex items-center ml-2 gap-2">
               <div className="h-8 w-8 flex items-center justify-center flex-shrink-0">
                 <img
-                  src="/ecoride.svg"
+                  src={logo}
                   alt="Ecoride"
                   className="h-8 w-8 object-contain"
+                  decoding="async"
                 />
               </div>
               <span className="mt-0.5 font-semibold text-foreground text-base">
@@ -1219,7 +1222,7 @@ export default function Layout() {
         {/* Top Header Bar (Unified for Desktop & Mobile - Matching Requested Screenshot Design) */}
         <header
           data-tour="app-shell-actions"
-          className="sticky top-0 z-20 flex py-5 shrink-0 items-center justify-between border-b border-border bg-card px-5 backdrop-blur-md"
+          className="sticky top-0 z-20 flex py-5 shrink-0 items-center justify-between border-b border-border bg-card px-5"
         >
           {/* Left: Navigation Toggle & Search Bar Trigger */}
           <div className="flex items-center gap-2 min-w-0">
@@ -1346,7 +1349,16 @@ export default function Layout() {
                   : () => setMobileMenuOpen(true)
               }
               className="btn-clear overflow-hidden hover:ring-2 hover:ring-primary/40 transition"
-              title="Account settings"
+              title={
+                isDesktop
+                  ? 'Account settings'
+                  : 'Open navigation menu'
+              }
+              aria-label={
+                isDesktop
+                  ? 'Account settings'
+                  : 'Open navigation menu'
+              }
             >
               {user?.profilePictureUrl ? (
                 <img
@@ -1372,7 +1384,7 @@ export default function Layout() {
             }
           >
             <div
-              className="absolute right-4 top-20 w-[min(92vw,24rem)]"
+              className="admin-popover-enter absolute right-4 top-20 w-[min(92vw,24rem)]"
               onClick={(event) => event.stopPropagation()}
             >
               <NotificationCenterPanel
@@ -1395,12 +1407,14 @@ export default function Layout() {
           className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain p-4 lg:p-5"
         >
           <div className="min-w-0 max-w-full">
-            <div
-              key={pageTransitionKey}
-              className="admin-page-transition"
-            >
-              <Outlet />
-            </div>
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <div
+                key={pageTransitionKey}
+                className="admin-page-transition"
+              >
+                <Outlet />
+              </div>
+            </Suspense>
           </div>
         </main>
 
@@ -1410,6 +1424,23 @@ export default function Layout() {
           onClose={() => setIsSearchModalOpen(false)}
         />
       </div>
+    </div>
+  );
+}
+
+/** Shown while a route chunk downloads; fades in after a beat so fast loads never flash it. */
+function RouteLoadingFallback() {
+  return (
+    <div
+      className="admin-route-fallback flex min-h-[40vh] items-center justify-center"
+      role="status"
+      aria-live="polite"
+    >
+      <span
+        className="spinner h-8 w-8 border-2 text-muted-foreground"
+        aria-hidden="true"
+      />
+      <span className="sr-only">Loading page</span>
     </div>
   );
 }

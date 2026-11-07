@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { TextInputField } from '../../components/form-controls';
 import { redeemAdminCredentialReset } from '../../api';
 import { useAuth } from '../../context/auth-context';
-import logo from '@/assets/ecoride.svg';
+import logo from '@/assets/ecoride-logo.webp';
 
 export default function AdminCredentialResetPage() {
   const [link] = useState(() => {

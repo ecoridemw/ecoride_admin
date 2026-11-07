@@ -38,12 +38,20 @@ function useRideLiveLocation(
     placeholderData: (previous) => previous,
     select: (rows: AdminRideLiveLocation[]) => {
       const row = rows.find((item) => item.rideId === rideId);
-      if (!row || row.speed == null) return null;
+      if (!row) return null;
+      // In-progress route progress from the live telemetry contract, 0–100.
+      const progress =
+        row.progressPercent != null &&
+        Number.isFinite(row.progressPercent)
+          ? `${Math.round(Math.min(100, Math.max(0, row.progressPercent)))}%`
+          : null;
+      if (row.speed == null && !progress) return null;
       // Same formatting as the driver live-tracking page: m/s to km/hr, whole degrees.
       return {
-        kmh: row.speed * 3.6,
+        kmh: row.speed == null ? null : row.speed * 3.6,
         heading:
           row.heading == null ? null : Math.round(row.heading),
+        progress,
       };
     },
   }).data;
@@ -52,6 +60,7 @@ function useRideLiveLocation(
 /**
  * Status cell for the rides table. Accepted and in-progress rides moving
  * faster than 5 km/hr show live speed and heading in the status's own pill.
+ * In-progress rides also show route progress ("In Progress · 62%") when the API reports it.
  */
 export function RideLiveStatusCell({
   rideId,
@@ -75,19 +84,31 @@ export function RideLiveStatusCell({
     enabled && isLiveStatus,
   );
 
+  const progress = isLiveStatus ? (live?.progress ?? null) : null;
   if (
     !isLiveStatus ||
     !live ||
+    live.kmh == null ||
     !(live.kmh > RIDE_LIVE_SPEED_THRESHOLD_KMH)
   ) {
-    return <span className={pillClassName}>{label}</span>;
+    return progress ? (
+      <span
+        className={`${pillClassName} whitespace-nowrap`}
+        title={`${label} · ${progress} of route`}
+        aria-label={`${label} · ${progress} of route`}
+      >
+        {label} · {progress}
+      </span>
+    ) : (
+      <span className={pillClassName}>{label}</span>
+    );
   }
 
   const speed = `${live.kmh.toFixed(1)} km/hr`;
   const heading = live.heading == null ? null : `${live.heading}°`;
   const description = `${label} · ${speed}${
     heading ? ` · heading ${heading}` : ''
-  }`;
+  }${progress ? ` · ${progress} of route` : ''}`;
   return (
     <span
       className={`${pillClassName} whitespace-nowrap font-mono`}
@@ -96,6 +117,7 @@ export function RideLiveStatusCell({
     >
       {speed}
       {heading ? ` · ${heading}` : ''}
+      {progress ? ` · ${progress}` : ''}
     </span>
   );
 }
