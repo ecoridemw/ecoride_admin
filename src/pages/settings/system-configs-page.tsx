@@ -100,6 +100,8 @@ const pricingRideTypeOptions = Object.entries(
 // Mirrors the API's AutomaticTripConfiguration keys and bounds.
 const AUTOMATIC_TRIP_ALLOWED_DRIVERS_KEY =
   'DriverAutomaticTripTransitions:AllowedDriverIds';
+const AUTOMATIC_TRIP_ROLLOUT_MODE_KEY =
+  'DriverAutomaticTripTransitions:RolloutMode';
 const AUTOMATIC_TRIP_FLAG_KEYS = [
   'Features:DriverAutomaticTripTransitionsEnabled',
   'Features:DriverAutomaticTripTransitionsObserveOnly',
@@ -177,6 +179,7 @@ const DRIVER_ID_PATTERN =
 function isAutomaticTripConfig(key: string): boolean {
   return (
     key === AUTOMATIC_TRIP_ALLOWED_DRIVERS_KEY ||
+    key === AUTOMATIC_TRIP_ROLLOUT_MODE_KEY ||
     AUTOMATIC_TRIP_FLAG_KEYS.includes(key) ||
     key in AUTOMATIC_TRIP_LIMITS
   );
@@ -331,6 +334,12 @@ function validateConfigValue(
     !["Africa's Talking", 'Twilio'].includes(value)
   ) {
     return "Choose Africa's Talking or Twilio for Malawi phone verification.";
+  }
+  if (
+    configKey === AUTOMATIC_TRIP_ROLLOUT_MODE_KEY &&
+    !['Pilot', 'AllDrivers'].includes(value)
+  ) {
+    return 'Use Pilot or AllDrivers for the rollout mode.';
   }
   if (configKey === 'NotifyPrimaryAdminOperations') {
     if (!value.trim()) return null;
@@ -499,6 +508,20 @@ function ConfigValueInput({
             label: "Africa's Talking",
           },
           { value: 'Twilio', label: 'Twilio' },
+        ]}
+      />
+    );
+  }
+  if (configKey === AUTOMATIC_TRIP_ROLLOUT_MODE_KEY) {
+    return (
+      <DataSelector
+        helpText={helpText}
+        ariaLabel="Automatic trips: rollout mode"
+        value={value}
+        onChange={onChange}
+        options={[
+          { value: 'Pilot', label: 'Pilot' },
+          { value: 'AllDrivers', label: 'AllDrivers' },
         ]}
       />
     );
