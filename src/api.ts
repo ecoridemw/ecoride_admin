@@ -5911,6 +5911,8 @@ export interface AdminMessageCampaign {
   riderContextRoute?: string | null;
   riderExternalUrl?: string | null;
   driverContextRoute?: string | null;
+  riderActionType?: AdminMessageRiderActionType | null;
+  riderWidget?: AdminMessageWidget | null;
   status: string;
   recipientCount: number;
   deliveryCount: number;
@@ -5963,6 +5965,61 @@ export interface CreateAdminMessageCampaignRequest {
   riderExternalUrl?: string;
   /** Driver app page the push opens; omitted opens the app home. */
   driverContextRoute?: string;
+  riderActionType?: AdminMessageRiderActionType;
+  /** Rider widget dialog content; sent only with riderActionType 'widget'. */
+  riderWidget?: AdminMessageWidget;
+}
+
+export type AdminMessageRiderActionType = 'route' | 'url' | 'widget';
+
+export type AdminMessageWidgetTextStyle =
+  | 'heading'
+  | 'body'
+  | 'emphasis';
+
+export interface AdminMessageWidgetListItem {
+  text: string;
+  detail?: string | null;
+}
+
+/** One rider widget block (schema v1). Images are uploads only. */
+export type AdminMessageWidgetBlock =
+  | {
+      type: 'image';
+      url: string;
+      alt: string;
+      aspect: 1.5;
+    }
+  | {
+      type: 'text';
+      style: AdminMessageWidgetTextStyle;
+      text: string;
+    }
+  | {
+      type: 'list';
+      variant: 'rows';
+      items: AdminMessageWidgetListItem[];
+    };
+
+/** The widget's single button: dismiss, or open an allow-listed rider page. */
+export interface AdminMessageWidgetAction {
+  kind: 'dismiss' | 'route';
+  label: string;
+  route?: string | null;
+}
+
+export interface AdminMessageWidget {
+  schemaVersion: 1;
+  primaryAction: AdminMessageWidgetAction;
+  blocks: AdminMessageWidgetBlock[];
+}
+
+export interface AdminMessageWidgetImage {
+  url: string;
+  objectKey: string;
+  width: number;
+  height: number;
+  sha256: string;
 }
 
 /** An app page a custom message push can open, from GET /admin/messages/routes. */
@@ -5979,6 +6036,8 @@ export interface AdminMessageAppRoute {
 export interface AdminMessageRouteCatalog {
   rider: AdminMessageAppRoute[];
   driver: AdminMessageAppRoute[];
+  /** Features:RiderWidgetMessagesEnabled; absent on older APIs. */
+  riderWidgetEnabled?: boolean;
 }
 
 function toObjectRecord(
@@ -6674,6 +6733,32 @@ export async function getAdminMessageRoutes(): Promise<AdminMessageRouteCatalog>
     '/admin/messages/routes',
   );
   return res.data;
+}
+
+/** Uploads a cropped, compressed rider widget image; the API re-encodes it as WebP in R2. */
+export async function uploadAdminMessageWidgetImage(
+  image: File,
+): Promise<AdminMessageWidgetImage> {
+  const form = new FormData();
+  form.append('image', image);
+  try {
+    return (
+      await api.post<AdminMessageWidgetImage>(
+        '/admin/messages/widget-images',
+        form,
+        {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        },
+      )
+    ).data;
+  } catch (error) {
+    throw toApiError(
+      error,
+      'Unable to upload this image.',
+    );
+  }
 }
 
 export async function getAdminMessageCampaigns(

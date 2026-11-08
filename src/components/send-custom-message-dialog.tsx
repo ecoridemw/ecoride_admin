@@ -2,6 +2,18 @@ import { AdminSidePanel } from './admin-side-panel';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
 import { FieldHelpButton } from './field-help-button';
 import {
+  AdminMessageWidgetEditor,
+  createWidgetDraft,
+  validateWidgetDraft,
+  widgetDraftToRequest,
+  type WidgetDraft,
+} from './admin-message-widget-editor';
+import {
+  RiderWidgetDialogPreview,
+  widgetButtonText,
+} from './rider-widget-dialog-preview';
+import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -18,6 +30,7 @@ import {
   getAdminMessageRoutes,
   type AdminMessageAppRoute,
   type AdminMessageRecipient,
+  type AdminMessageRiderActionType,
   type CreateAdminMessageCampaignRequest,
 } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
@@ -104,23 +117,32 @@ function AppRoutePicker({
   value,
   onChange,
   disabled,
+  label = APP_LABELS[audience],
+  includeDefault = true,
 }: {
   audience: Audience;
   routes: AdminMessageAppRoute[];
   value: string;
   onChange: (path: string) => void;
   disabled: boolean;
+  label?: string;
+  /** False when a page must be chosen (the widget route button). */
+  includeDefault?: boolean;
 }) {
   const menu = useDropdownMenu();
   const selected = routes.find(
     (route) => route.path === value,
   );
   const options: SelectorMenuOption[] = [
-    {
-      value: '',
-      label: DEFAULT_ROUTE_LABEL,
-      description: 'Opens the home page, as before',
-    },
+    ...(includeDefault
+      ? [
+          {
+            value: '',
+            label: DEFAULT_ROUTE_LABEL,
+            description: 'Opens the home page, as before',
+          },
+        ]
+      : []),
     ...routes.map((route) => ({
       value: route.path,
       label: route.label,
@@ -131,12 +153,16 @@ function AppRoutePicker({
   return (
     <div>
       <span className="mb-1 block text-xs font-medium text-foreground">
-        {APP_LABELS[audience]}
+        {label}
       </span>
       <SelectorMenu
         menuRef={menu.menuRef}
         isOpen={menu.isOpen}
-        selectedLabel={routeLabel(routes, value)}
+        selectedLabel={
+          !includeDefault && !value
+            ? 'Choose a page'
+            : routeLabel(routes, value)
+        }
         selectedValue={value}
         options={options}
         onToggle={menu.toggleMenu}
@@ -146,7 +172,7 @@ function AppRoutePicker({
         }}
         showDescriptions
         disabled={disabled}
-        ariaLabel={`${APP_LABELS[audience]} page`}
+        ariaLabel={`${label} page`}
         searchPlaceholder="Search pages or routes"
         menuClassName="max-h-72 !overflow-y-auto"
       />
@@ -197,9 +223,17 @@ export function SendCustomMessageDialog({
   const [contextRoutes, setContextRoutes] = useState<
     Record<Audience, string>
   >({ driver: '', rider: '' });
-  const [riderActionType, setRiderActionType] = useState<
-    'route' | 'url'
-  >('route');
+  const [riderActionType, setRiderActionType] =
+    useState<AdminMessageRiderActionType>('route');
+  const [widgetDraft, setWidgetDraft] = useState<WidgetDraft>(
+    createWidgetDraft,
+  );
+  const [widgetUploading, setWidgetUploading] =
+    useState(false);
+  const handleWidgetUploading = useCallback(
+    (uploading: boolean) => setWidgetUploading(uploading),
+    [],
+  );
   const [riderExternalUrl, setRiderExternalUrl] =
     useState('');
   const [title, setTitle] = useState('');
@@ -292,16 +326,48 @@ export function SendCustomMessageDialog({
       ),
     [selectedRecipients],
   );
+  const riderWidgetEnabled =
+    routesQuery.data?.riderWidgetEnabled === true;
+  // A widget tab chosen before the flag was turned off falls back to a route.
+  const riderAction: AdminMessageRiderActionType =
+    riderActionType === 'widget' && !riderWidgetEnabled
+      ? 'route'
+      : riderActionType;
+  const widgetActive =
+    pushSelected &&
+    routeAudiences.includes('rider') &&
+    riderAction === 'widget';
+  const widgetValidation = useMemo(
+    () => validateWidgetDraft(widgetDraft),
+    [widgetDraft],
+  );
+  const widgetRequest = useMemo(
+    () => widgetDraftToRequest(widgetDraft),
+    [widgetDraft],
+  );
+  const widgetBlocked =
+    widgetActive &&
+    (!widgetValidation.valid || widgetUploading);
+  // Widget buttons cannot open the store action or active-ride pages (the dialog never shows mid-ride).
+  const widgetButtonRoutes = useMemo(
+    () =>
+      (routesQuery.data?.rider ?? []).filter(
+        (route) =>
+          route.path !== '/update-app' &&
+          !route.requiresActiveRide,
+      ),
+    [routesQuery.data],
+  );
   const effectiveRoute = (app: Audience) =>
     pushSelected && routeAudiences.includes(app)
-      ? app === 'rider' && riderActionType === 'url'
+      ? app === 'rider' && riderAction !== 'route'
         ? ''
         : contextRoutes[app]
       : '';
   const effectiveRiderUrl =
     pushSelected &&
     routeAudiences.includes('rider') &&
-    riderActionType === 'url'
+    riderAction === 'url'
       ? riderExternalUrl.trim()
       : undefined;
   const riderUrlError = (() => {
@@ -358,6 +424,12 @@ export function SendCustomMessageDialog({
           riderExternalUrl: effectiveRiderUrl,
           driverContextRoute:
             effectiveRoute('driver') || undefined,
+          riderActionType: widgetActive
+            ? ('widget' as const)
+            : undefined,
+          riderWidget: widgetActive
+            ? widgetRequest
+            : undefined,
         };
         sendPlan.current = Array.from(
           {
@@ -386,6 +458,18 @@ export function SendCustomMessageDialog({
                   recipient.audience === 'rider',
               )
                 ? request.riderExternalUrl
+                : undefined,
+              riderActionType: recipients.some(
+                (recipient) =>
+                  recipient.audience === 'rider',
+              )
+                ? request.riderActionType
+                : undefined,
+              riderWidget: recipients.some(
+                (recipient) =>
+                  recipient.audience === 'rider',
+              )
+                ? request.riderWidget
                 : undefined,
               driverContextRoute: recipients.some(
                 (recipient) =>
@@ -535,7 +619,8 @@ export function SendCustomMessageDialog({
     selectedRecipients.length > 0 &&
     selectedChannels.length > 0 &&
     title.trim() &&
-    body.trim();
+    body.trim() &&
+    !widgetBlocked;
   const canSend =
     canReview &&
     (inactiveCount === 0 || acknowledgeInactive);
@@ -839,13 +924,28 @@ export function SendCustomMessageDialog({
                                   value: 'url',
                                   label: 'HTTPS URL',
                                 },
+                                ...(riderWidgetEnabled
+                                  ? [
+                                      {
+                                        value: 'widget' as const,
+                                        label: 'Widget',
+                                      },
+                                    ]
+                                  : []),
                               ]}
-                              activeValue={riderActionType}
+                              activeValue={riderAction}
                               onChange={setRiderActionType}
                             />
                           ) : null}
                           {app === 'rider' &&
-                          riderActionType === 'url' ? (
+                          riderAction === 'widget' ? (
+                            <p className="text-[11px] text-muted-foreground">
+                              Opens a dialog in the rider app
+                              for 12 hours after sending. Build
+                              it below.
+                            </p>
+                          ) : app === 'rider' &&
+                            riderAction === 'url' ? (
                             <label className="block text-xs font-medium text-foreground">
                               Rider HTTPS URL
                               <InputControl
@@ -987,6 +1087,62 @@ export function SendCustomMessageDialog({
                 </div>
               </div>
             </fieldset>
+            {widgetActive ? (
+              <section
+                aria-labelledby="rider-widget-heading"
+                className="grid min-w-0 gap-5 border-t border-border pt-4 lg:grid-cols-[1fr_380px]"
+              >
+                <div className="min-w-0 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <p
+                      id="rider-widget-heading"
+                      className="text-sm font-semibold text-foreground"
+                    >
+                      Rider widget
+                    </p>
+                    <FieldHelpButton
+                      title="Rider widget"
+                      description="Riders on a current app see this dialog when the notification arrives, when they tap it, or the next time they open the app, for 12 hours. It waits until any active ride and its post-ride screens are finished. The title above is the dialog title."
+                    />
+                  </div>
+                  <AdminMessageWidgetEditor
+                    draft={widgetDraft}
+                    onChange={setWidgetDraft}
+                    validation={widgetValidation}
+                    onUploadingChange={handleWidgetUploading}
+                    routePicker={
+                      <AppRoutePicker
+                        audience="rider"
+                        label="Page the button opens"
+                        includeDefault={false}
+                        routes={widgetButtonRoutes}
+                        value={widgetDraft.route}
+                        onChange={(route) =>
+                          setWidgetDraft((current) => ({
+                            ...current,
+                            route,
+                          }))
+                        }
+                        disabled={
+                          routesQuery.isLoading ||
+                          routesQuery.isError
+                        }
+                      />
+                    }
+                  />
+                </div>
+                <div className="min-w-0 lg:sticky lg:top-0 lg:self-start">
+                  <p className="mb-2 text-sm font-semibold text-foreground">
+                    Live preview
+                  </p>
+                  <RiderWidgetDialogPreview
+                    title={title}
+                    body={body}
+                    widget={widgetRequest}
+                  />
+                </div>
+              </section>
+            ) : null}
           </>
         ) : (
           <div className="space-y-4">
@@ -1081,12 +1237,14 @@ export function SendCustomMessageDialog({
                     className="text-muted-foreground"
                   >
                     {APP_LABELS[app]}:{' '}
-                    {app === 'rider' && effectiveRiderUrl
-                      ? effectiveRiderUrl
-                      : routeLabel(
-                          routesQuery.data?.[app],
-                          effectiveRoute(app),
-                        )}
+                    {app === 'rider' && widgetActive
+                      ? `Widget dialog (${widgetRequest.blocks.length} block${widgetRequest.blocks.length === 1 ? '' : 's'}) · button “${widgetButtonText(widgetRequest.primaryAction)}”${widgetRequest.primaryAction.kind === 'route' ? ` opens ${routeLabel(routesQuery.data?.rider, widgetRequest.primaryAction.route ?? '')}` : ''} · expires 12 hours after sending`
+                      : app === 'rider' && effectiveRiderUrl
+                        ? effectiveRiderUrl
+                        : routeLabel(
+                            routesQuery.data?.[app],
+                            effectiveRoute(app),
+                          )}
                   </p>
                 ))}
               </div>
@@ -1119,6 +1277,7 @@ export function SendCustomMessageDialog({
               disabled={
                 !canSend ||
                 Boolean(riderUrlError) ||
+                widgetBlocked ||
                 sendMutation.isPending
               }
               onClick={() => sendMutation.mutate()}
