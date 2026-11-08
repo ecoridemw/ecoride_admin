@@ -33,9 +33,10 @@ const row=(key,value,dataType,i)=>({id:'config-'+i,key,value,dataType,descriptio
 const configs=[
  [P+'Enabled','false','bool'],[P+'FixedBaseAmount','3000','decimal'],[P+'FreeWindowSeconds','180','int'],
  [P+'ecoride_fast:Enabled','true','bool'],[P+'ecoride_fast:ServiceFarePercent','10','decimal'],
+ [P+'ecoride_corporate:BaseSource',' Fixed','string'],
 ].map(([k,v,t],i)=>row(k,v,t,i));
 const rule=(id,rideType,baseFare,isActive)=>({id,rideType,baseFare,perKmRate:300,perMinuteRate:20,minimumFare:2000,surgeMultiplier:1,luxuryMarkupPercent:0,isActive,effectiveFrom:'2026-01-01T00:00:00Z',effectiveUntil:null,createdAt:'2026-01-01T00:00:00Z',updatedAt:'2026-01-01T00:00:00Z'});
-const pricing=[rule('fast-active','ecoride_fast',2500,true),rule('fast-old','ecoride_fast',4000,false),rule('luxury-old','ecoride_luxury',5000,false)];
+const pricing=[rule('fast-active','ecoride_fast',2500,true),rule('fast-old','ecoride_fast',4000,false),rule('luxury-old','ecoride_luxury',5000,false),rule('corporate-old','ecoride_corporate',6000,false)];
 const timeline=[{id:'penalty',eventType:'rider_cancellation_penalty_applied',occurredAt:'2026-11-07T10:00:00Z',actorType:'system',description:'Rider charged MWK 2,625 cancellation penalty.'}];
 api.defaults.adapter=async config=>{window.requests.push({url:config.url,method:config.method,data:config.data?JSON.parse(config.data):undefined});let data=[];
  if(config.url==='/admin/system-configurations/catalogue')data=catalogue;
@@ -73,6 +74,8 @@ try {
  assert.deepEqual(await metric(fast,'Penalty Base'),{value:'MWK 2,500',note:'Active pricing rule base fare · Default'});
  assert.deepEqual(await metric(fast,'Free Cancellation Window'),{value:'3 min',note:'Default'});
  assert.deepEqual(await metric('Ecoride Luxury:Inactive','Penalty Base'),{value:'MWK 3,000',note:'Fixed amount (no active rule) · Default'});
+ // A stored ' Fixed' reads as fixed, as the API trims and lower-cases it.
+ assert.deepEqual(await metric('ecoride_corporate:Inactive','Penalty Base'),{value:'MWK 3,000',note:'Fixed amount · Default'});
  // One penalty section per ride type: the active Fast rule has it, the old Fast rule does not.
  assert.equal(await metric('Ecoride Fast:Inactive','Penalty Base'),null);
  assert.equal(await page.$eval('[data-card="Ecoride Fast:Inactive"]',el=>el.innerText.includes('Cancellation Penalty')),false);
@@ -84,7 +87,12 @@ try {
  await openPanel(fast);
  assert.equal(await page.$eval('[role="dialog"] [aria-label="Cancellation penalty values"]',el=>el.textContent.trim()),'Ecoride Fast values');
  assert(await page.$eval('[role="dialog"]',el=>el.innerText.includes('Active pricing rule base fare (MWK 2,500)')));
- await setInput('Free cancellation window in seconds','1801');await click('Stage','[role="dialog"]');
+ await setInput('Free cancellation window in seconds','1801');
+ // 1e1 is a number to the browser, but the API's decimal parser rejects it.
+ await setInput('Approach threshold percent','1e1');
+ assert.equal(await page.$eval('[role="dialog"] input[aria-label="Approach threshold percent"]',el=>el.value),'1e1');await click('Stage','[role="dialog"]');
+ assert.equal(await page.$eval('[role="dialog"] input[aria-label="Approach threshold percent"]',el=>el.parentElement.querySelector('[role="alert"]')?.textContent.trim()),'Use a percentage from 0 to 100.');
+ await setInput('Approach threshold percent','50');
  assert.equal(await page.$eval('[role="dialog"] input[aria-label="Free cancellation window in seconds"]',el=>el.parentElement.querySelector('[role="alert"]')?.textContent.trim()),'Use whole seconds from 0 to 1,800.');
  assert.equal(await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Confirm Changes').disabled),true);
 
@@ -127,5 +135,5 @@ try {
 
  assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.method!=='get').length),0);
  assert.deepEqual(errors,[]);
- console.log('PASS: penalty card sources and base, one penalty section per ride type, 0-1,800 window blocked in panel and General Settings, ride-type staging keys, Default values deletes, audit label and pill tone; nothing published.');
+ console.log('PASS: penalty card sources and base (BaseSource normalised), one penalty section per ride type, 0-1,800 window and 1e1 blocked in panel, window in General Settings, ride-type staging keys, Default values deletes, audit label and pill tone; nothing published.');
 } finally {if(browser)await browser.close();await server.close();await rm(temporary,{recursive:true,force:true});}

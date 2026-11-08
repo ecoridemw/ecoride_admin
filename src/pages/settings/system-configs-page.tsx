@@ -303,7 +303,11 @@ function validatePenaltyValue(
   value: string,
 ): string | null {
   const text = value.trim();
-  const number = text === '' ? Number.NaN : Number(text);
+  // Plain digits only, as decimal.TryParse(NumberStyles.Number) needs;
+  // Number() would also accept 1e2 and 0x10.
+  const number = /^[+-]?(\d+\.?\d*|\.\d+)$/.test(text)
+    ? Number(text)
+    : Number.NaN;
   switch (setting) {
     case 'Enabled':
       return text === 'true' || text === 'false'
@@ -1489,6 +1493,12 @@ export default function SystemConfigsPage() {
     defaults.Enabled = String(
       defaults.Enabled.trim().toLowerCase() === 'true',
     );
+    // The API trims and lower-cases the source; anything but fixed is the rule base fare.
+    for (const form of [values, defaults])
+      form.BaseSource =
+        form.BaseSource.trim().toLowerCase() === 'fixed'
+          ? 'fixed'
+          : 'pricing_rule_base_fare';
     return { enabled, values, defaults, overridden };
   };
 
