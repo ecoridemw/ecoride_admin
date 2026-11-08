@@ -73,6 +73,8 @@ try {
  assert.deepEqual(await metric(fast,'Service Fare Share'),{value:'10%',note:'This ride type'});
  assert.deepEqual(await metric(fast,'Penalty Base'),{value:'MWK 2,500',note:'Active pricing rule base fare · Default'});
  assert.deepEqual(await metric(fast,'Free Cancellation Window'),{value:'3 min',note:'Default'});
+ // Unset waiting fee keys show the panel's field defaults.
+ assert.deepEqual(await Promise.all(['Free Waiting','First Tier Length','First Tier Fee','Second Tier Fee'].map(l=>metric(fast,l).then(m=>m.value))),['5 min','15 min','MWK 2,500','MWK 5,000']);
  assert.deepEqual(await metric('Ecoride Luxury:Inactive','Penalty Base'),{value:'MWK 3,000',note:'Fixed amount (no active rule) · Default'});
  // A stored ' Fixed' reads as fixed, as the API trims and lower-cases it.
  assert.deepEqual(await metric('ecoride_corporate:Inactive','Penalty Base'),{value:'MWK 3,000',note:'Fixed amount · Default'});
@@ -137,5 +139,5 @@ try {
 
  assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.method!=='get').length),0);
  assert.deepEqual(errors,[]);
- console.log('PASS: penalty card sources and base (BaseSource normalised), one penalty section per ride type, 0-1,800 window and 1e1 blocked in panel, window in General Settings, ride-type staging keys, Default values deletes, field error links, audit label and pill tone; nothing published.');
+ console.log('PASS: penalty card sources and base (BaseSource normalised), one penalty section per ride type, 0-1,800 window and 1e1 blocked in panel, window in General Settings, ride-type staging keys, Default values deletes, field error links, waiting fee defaults, audit label and pill tone; nothing published.');
 } finally {if(browser)await browser.close();await server.close();await rm(temporary,{recursive:true,force:true});}

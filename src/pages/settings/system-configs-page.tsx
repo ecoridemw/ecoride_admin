@@ -2698,10 +2698,11 @@ export default function SystemConfigsPage() {
                           WAITING_FEE_ENABLED_KEY,
                         ) ?? 'false'
                       ).toLowerCase() === 'true';
-                    const waitingValue = (
-                      key: string,
-                      fallback: string,
-                    ) => stagedConfigValue(key) ?? fallback;
+                    const waitingValue = (index: number) =>
+                      stagedConfigValue(
+                        WAITING_FEE_FIELDS[index].key,
+                      ) ??
+                      WAITING_FEE_FIELDS[index].defaultValue;
                     return (
                       <>
                         <div className="-mx-5 border-t border-border px-5 pt-4">
@@ -2792,19 +2793,19 @@ export default function SystemConfigsPage() {
                           />
                           <MetricCard
                             label="Free Waiting"
-                            value={`${waitingValue('WaitingFee:FreeMinutes', '5')} min`}
+                            value={`${waitingValue(0)} min`}
                           />
                           <MetricCard
                             label="First Tier Length"
-                            value={`${waitingValue('WaitingFee:Tier1MaxMinutes', '15')} min`}
+                            value={`${waitingValue(1)} min`}
                           />
                           <MetricCard
                             label="First Tier Fee"
-                            value={`MWK ${Number(waitingValue('WaitingFee:Tier1Amount', '2500')).toLocaleString()}`}
+                            value={`MWK ${Number(waitingValue(2)).toLocaleString()}`}
                           />
                           <MetricCard
                             label="Second Tier Fee"
-                            value={`MWK ${Number(waitingValue('WaitingFee:Tier2Amount', '5000')).toLocaleString()}`}
+                            value={`MWK ${Number(waitingValue(3)).toLocaleString()}`}
                           />
                         </MetricsGridFive>
                       </>
