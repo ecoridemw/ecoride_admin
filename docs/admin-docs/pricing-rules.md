@@ -197,7 +197,7 @@ To run a surge, add a rule with a higher surge multiplier, for example `1.30`, a
 
 ## 7. Cancellation penalty and waiting fee
 
-Each pricing rule shows a **Cancellation Penalty** and a **Waiting Fee** section. Both read and write ordinary system configurations, so the General Settings tab shows the same values. Use **Edit Cancellation Penalty** or **Edit Waiting Fee** from the rule's actions menu, then press **Confirm changes**. The API validates the bounds below and writes an audit entry for each key.
+One card per ride type shows a **Cancellation Penalty** and a **Waiting Fee** section: the active rule in effect now, or the ride type's first saved rule when none is active. Staged new rules do not show them. Both read and write ordinary system configurations, so the General Settings tab shows the same values. Use **Edit Cancellation Penalty** or **Edit Waiting Fee** from that card's actions menu, then press **Confirm changes**. The API validates the bounds below and writes an audit entry for each key.
 
 ### 7.1 Cancellation penalty
 
@@ -225,7 +225,7 @@ The free cancellation window is also the rider's free-cancellation grace reporte
 
 ### 7.2 Waiting fee
 
-The waiting fee applies to all ride types, so every rule shows the same values. Editing it from any rule changes the `WaitingFee:*` keys: on or off, free waiting (1–30 minutes), first tier length (1–120 minutes), and the first and second tier fees (MWK 0–100,000; the second must not be below the first). Arrivals after the change use the new settings.
+The waiting fee applies to all ride types, so each ride type's card shows the same values. Editing it from any of them changes the `WaitingFee:*` keys: on or off, free waiting (1–30 minutes), first tier length (1–120 minutes), and the first and second tier fees (MWK 0–100,000; the second must not be below the first). Arrivals after the change use the new settings.
 
 ## 8. Known gaps
 

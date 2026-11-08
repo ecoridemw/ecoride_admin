@@ -1859,6 +1859,19 @@ export default function SystemConfigsPage() {
     return active;
   };
 
+  // The penalty is per ride type: show it on the active rule's card, or on the
+  // ride type's first saved rule when none is active. Never on a staged create.
+  const penaltyCardIdFor = (rideType: string) =>
+    (
+      activePricingRuleFor(rideType) ??
+      displayPricingRules.find(
+        (candidate) =>
+          candidate.rideType === rideType &&
+          candidate.pendingOperation !== 'create' &&
+          candidate.pendingOperation !== 'delete',
+      )
+    )?.id;
+
   const pendingTotal =
     pendingConfigChanges.length +
     pendingPricingChanges.length;
@@ -2577,18 +2590,25 @@ export default function SystemConfigsPage() {
                               setIsPricingModalOpen(true);
                             },
                           },
-                          {
-                            label:
-                              'Edit Cancellation Penalty',
-                            onSelect: () =>
-                              openPenaltyPanel(
-                                rule as PricingRule,
-                              ),
-                          },
-                          {
-                            label: 'Edit Waiting Fee',
-                            onSelect: openWaitingFeePanel,
-                          },
+                          ...(penaltyCardIdFor(
+                            rule.rideType,
+                          ) === rule.id
+                            ? [
+                                {
+                                  label:
+                                    'Edit Cancellation Penalty',
+                                  onSelect: () =>
+                                    openPenaltyPanel(
+                                      rule as PricingRule,
+                                    ),
+                                },
+                                {
+                                  label: 'Edit Waiting Fee',
+                                  onSelect:
+                                    openWaitingFeePanel,
+                                },
+                              ]
+                            : []),
                           {
                             label: 'Delete',
                             tone: 'danger',
@@ -2643,7 +2663,8 @@ export default function SystemConfigsPage() {
                       )}
                     />
                   </MetricsGrid>
-                  {(() => {
+                  {penaltyCardIdFor(rule.rideType) ===
+                    rule.id && (() => {
                     const penalty = penaltyFor(
                       rule.rideType,
                     );

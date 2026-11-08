@@ -73,6 +73,12 @@ try {
  assert.deepEqual(await metric(fast,'Penalty Base'),{value:'MWK 2,500',note:'Active pricing rule base fare · Default'});
  assert.deepEqual(await metric(fast,'Free Cancellation Window'),{value:'3 min',note:'Default'});
  assert.deepEqual(await metric('Ecoride Luxury:Inactive','Penalty Base'),{value:'MWK 3,000',note:'Fixed amount (no active rule) · Default'});
+ // One penalty section per ride type: the active Fast rule has it, the old Fast rule does not.
+ assert.equal(await metric('Ecoride Fast:Inactive','Penalty Base'),null);
+ assert.equal(await page.$eval('[data-card="Ecoride Fast:Inactive"]',el=>el.innerText.includes('Cancellation Penalty')),false);
+ await page.click('[data-card="Ecoride Fast:Inactive"] [aria-label="More actions"]');await page.waitForSelector('[role="menu"]');
+ assert.deepEqual(await page.$$eval('[role="menuitem"]',items=>items.map(i=>i.textContent.trim())),['Changelog','Edit','Delete']);
+ await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('[role="menu"]'));
 
  // Panel: a window over 1,800 seconds is blocked beside the field; nothing is staged.
  await openPanel(fast);
@@ -119,5 +125,5 @@ try {
 
  assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.method!=='get').length),0);
  assert.deepEqual(errors,[]);
- console.log('PASS: penalty card sources and base, 0-1,800 window blocked in panel and General Settings, ride-type staging keys, Default values deletes, audit label and pill tone; nothing published.');
+ console.log('PASS: penalty card sources and base, one penalty section per ride type, 0-1,800 window blocked in panel and General Settings, ride-type staging keys, Default values deletes, audit label and pill tone; nothing published.');
 } finally {if(browser)await browser.close();await server.close();await rm(temporary,{recursive:true,force:true});}
