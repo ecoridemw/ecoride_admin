@@ -83,6 +83,10 @@ const entityTypeOptions = [
     value: 'AdminMessageCampaign',
     label: 'Message campaigns',
   },
+  {
+    value: 'AdminMessageWidgetImage',
+    label: 'Message widget images',
+  },
   { value: 'RiderImportReview', label: 'Rider imports' },
   {
     value: 'MarketingShowcaseCard',

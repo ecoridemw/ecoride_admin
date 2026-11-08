@@ -319,11 +319,14 @@ function SentCampaigns() {
                                 </p>
                                 {campaign.riderExternalUrl ||
                                 campaign.riderContextRoute ||
+                                campaign.riderWidget ||
                                 campaign.driverContextRoute ? (
                                   <p className="mt-2 text-[11px] text-muted-foreground">
                                     Push opens:{' '}
                                     {[
-                                      campaign.riderExternalUrl
+                                      campaign.riderWidget
+                                        ? `rider widget (${campaign.riderWidget.blocks.length} block${campaign.riderWidget.blocks.length === 1 ? '' : 's'}${campaign.riderWidget.primaryAction?.kind === 'route' ? `, button opens ${campaign.riderWidget.primaryAction.route}` : ''})`
+                                        : campaign.riderExternalUrl
                                         ? `rider URL ${campaign.riderExternalUrl}`
                                         : campaign.riderContextRoute ===
                                             '/update-app'
