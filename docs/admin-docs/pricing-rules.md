@@ -214,7 +214,7 @@ Driver-fault reasons and corporate rides are never charged. The driver receives 
 |---|---|---|
 | Penalty | Off | On or off |
 | Service fare share | 5 % | 0–100 % |
-| Penalty base | Pricing rule base fare | Pricing rule base fare, or fixed amount |
+| Penalty base | Pricing rule base fare | Base fare of the ride type's active rule in effect now (0 charges the service fare share only), or fixed amount |
 | Fixed base | MWK 2,500 | MWK 0–100,000; also used when the ride type has no active rule |
 | Approach threshold | 50 % | 0–100 % |
 | Free cancellation window | 180 seconds (3 minutes) | 0–1,800 seconds |

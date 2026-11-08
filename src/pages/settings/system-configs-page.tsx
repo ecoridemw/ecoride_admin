@@ -1832,6 +1832,33 @@ export default function SystemConfigsPage() {
     return Array.from(byId.values());
   }, [pricingRules, pendingPricingChanges]);
 
+  // Mirrors the API's penalty base: the active rule in effect now for the ride
+  // type, latest effective-from first. Staged updates and deletes count; a
+  // staged create counts only after Confirm Changes.
+  const activePricingRuleFor = (rideType: string) => {
+    const now = Date.now();
+    let active: (typeof displayPricingRules)[number] | undefined;
+    for (const rule of displayPricingRules) {
+      if (
+        rule.rideType !== rideType ||
+        !rule.isActive ||
+        rule.pendingOperation === 'create' ||
+        rule.pendingOperation === 'delete'
+      )
+        continue;
+      const from = Date.parse(rule.effectiveFrom);
+      if (!(from <= now)) continue;
+      if (
+        rule.effectiveUntil &&
+        !(Date.parse(rule.effectiveUntil) > now)
+      )
+        continue;
+      if (!active || from > Date.parse(active.effectiveFrom))
+        active = rule;
+    }
+    return active;
+  };
+
   const pendingTotal =
     pendingConfigChanges.length +
     pendingPricingChanges.length;
@@ -2626,7 +2653,10 @@ export default function SystemConfigsPage() {
                       penalty.overridden.includes(setting)
                         ? 'This ride type'
                         : 'Default';
-                    const fixedBase =
+                    const activeRule = activePricingRuleFor(
+                      rule.rideType,
+                    );
+                    const fixedSource =
                       penalty.values.BaseSource === 'fixed';
                     const waitingFeeOn =
                       (
@@ -2673,15 +2703,18 @@ export default function SystemConfigsPage() {
                           <MetricCard
                             label="Penalty Base"
                             value={`MWK ${Number(
-                              fixedBase
+                              // No active rule: the API uses the fixed base.
+                              fixedSource || !activeRule
                                 ? penalty.values
                                     .FixedBaseAmount
-                                : rule.baseFare,
+                                : activeRule.baseFare,
                             ).toLocaleString()}`}
                             note={
-                              fixedBase
+                              fixedSource
                                 ? `Fixed amount · ${source('FixedBaseAmount')}`
-                                : `Pricing rule base fare · ${source('BaseSource')}`
+                                : !activeRule
+                                  ? `Fixed amount (no active rule) · ${source('FixedBaseAmount')}`
+                                  : `Active pricing rule base fare · ${source('BaseSource')}`
                             }
                           />
                           <MetricCard
@@ -3502,7 +3535,15 @@ export default function SystemConfigsPage() {
                       options={[
                         {
                           value: 'pricing_rule_base_fare',
-                          label: `Pricing rule base fare (MWK ${penaltyRule.baseFare.toLocaleString()})`,
+                          label: (() => {
+                            const activeRule =
+                              activePricingRuleFor(
+                                penaltyRule.rideType,
+                              );
+                            return activeRule
+                              ? `Active pricing rule base fare (MWK ${activeRule.baseFare.toLocaleString()})`
+                              : 'Active pricing rule base fare (none: fixed base applies)';
+                          })(),
                         },
                         {
                           value: 'fixed',
