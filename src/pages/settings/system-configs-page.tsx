@@ -193,6 +193,8 @@ function requiresSuperAdminConfig(
   return (
     category === 'Disbursements' ||
     key.startsWith('SpecialRewards:') ||
+    // Owner decision: penalty money settings, enforced by the API too.
+    key.startsWith('CancellationPenalty:') ||
     key.startsWith('DriverAutoRating:') ||
     // Automatic trips move fare cutoffs.
     isAutomaticTripConfig(key) ||
@@ -2607,14 +2609,18 @@ export default function SystemConfigsPage() {
                             rule.rideType,
                           ) === rule.id
                             ? [
-                                {
-                                  label:
-                                    'Edit Cancellation Penalty',
-                                  onSelect: () =>
-                                    openPenaltyPanel(
-                                      rule as PricingRule,
-                                    ),
-                                },
+                                ...(isSuperAdmin
+                                  ? [
+                                      {
+                                        label:
+                                          'Edit Cancellation Penalty',
+                                        onSelect: () =>
+                                          openPenaltyPanel(
+                                            rule as PricingRule,
+                                          ),
+                                      },
+                                    ]
+                                  : []),
                                 {
                                   label: 'Edit Waiting Fee',
                                   onSelect:
@@ -2716,6 +2722,9 @@ export default function SystemConfigsPage() {
                             has covered more than the
                             approach threshold. The driver
                             receives it less commission.
+                            {isSuperAdmin
+                              ? null
+                              : ' Super admin only: read-only for your account.'}
                           </p>
                         </div>
                         <MetricsGridFive extraClass="mb-3">

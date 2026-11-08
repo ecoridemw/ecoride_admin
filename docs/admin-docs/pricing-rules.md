@@ -201,6 +201,8 @@ One card per ride type shows a **Cancellation Penalty** and a **Waiting Fee** se
 
 ### 7.1 Cancellation penalty
 
+Only a super administrator can change the penalty settings; other administrators see them read-only, and the API rejects their changes. The waiting fee is not restricted.
+
 The rider's wallet is charged `base + service fare share × service fare` only when all of these hold:
 
 1. The penalty is on for the ride type (`CancellationPenalty:{rideType}:Enabled`, else `CancellationPenalty:Enabled`; off by default).

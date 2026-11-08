@@ -45,7 +45,7 @@ api.defaults.adapter=async config=>{window.requests.push({url:config.url,method:
  else if(config.url==='/admin/rides/ride-1/history')data={timeline,ratings:[]};
  else if(config.method==='post')data={appliedConfigChanges:0,appliedPricingRuleChanges:0,auditEntriesWritten:0,conflictCount:0,conflicts:[],appliedSummaries:[],emailNotificationRequested:false,emailNotificationSent:false,adminHubNotificationSent:false,emailRecipients:[]};
  return {data,status:200,statusText:'OK',headers:{},config};};
-const user={id:'admin',role:'admin',accountContext:'admin',adminRole:'super_admin'};
+const user={id:'admin',role:'admin',accountContext:'admin',adminRole:location.search.includes('operations')?'admin':'super_admin'};
 const audit=location.search.includes('audit');
 createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client:new QueryClient({defaultOptions:{queries:{retry:false}}})},h(AuthContext.Provider,{value:{user}},h(MemoryRouter,null,audit?h('div',null,h(RideAuditTimeline,{rideId:'ride-1',onAdminSelected:()=>{}}),h(StatusPill,{status:'ride_cancellation_penalty'},'Ride cancellation penalty')):h(Settings)))));
 </script></body></html>`;
@@ -61,7 +61,7 @@ try {
  // Marks the pricing cards so each can be scoped: data-card="ecoride_fast:Active", ...
  const markCards=()=>page.evaluate(()=>{for(const card of document.querySelectorAll('.admin-panel')){const title=card.querySelector('h3')?.textContent.trim();const state=card.querySelector('h3 + span')?.textContent.trim();if(title)card.dataset.card=title+':'+state;}});
  const metric=(card,label)=>page.evaluate((c,l)=>{const el=[...document.querySelectorAll('[data-card="'+c+'"] span.text-xs')].find(s=>s.textContent.trim()===l)?.parentElement;return el?{value:el.firstElementChild.textContent.trim(),note:el.querySelector('div')?.textContent.trim()??''}:null;},card,label);
- const openPricing=async()=>{await page.goto(base+'__penalty_check');await page.waitForFunction(()=>[...document.querySelectorAll('[role="tab"]')].some(t=>t.textContent.trim().startsWith('Pricing Rules')));await page.evaluate(()=>[...document.querySelectorAll('[role="tab"]')].find(t=>t.textContent.trim().startsWith('Pricing Rules')).click());await page.waitForFunction(()=>document.body.innerText.includes('Cancellation Penalty'));await markCards();};
+ const openPricing=async(query='')=>{await page.goto(base+'__penalty_check'+query);await page.waitForFunction(()=>[...document.querySelectorAll('[role="tab"]')].some(t=>t.textContent.trim().startsWith('Pricing Rules')));await page.evaluate(()=>[...document.querySelectorAll('[role="tab"]')].find(t=>t.textContent.trim().startsWith('Pricing Rules')).click());await page.waitForFunction(()=>document.body.innerText.includes('Cancellation Penalty'));await markCards();};
  const openPanel=async card=>{await page.click('[data-card="'+card+'"] [aria-label="More actions"]');await click('Edit Cancellation Penalty');await page.waitForSelector('[role="dialog"] input[aria-label="Free cancellation window in seconds"]');};
  const setInput=(label,value)=>page.$eval('[role="dialog"] input[aria-label="'+label+'"]',(input,v)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,v);input.dispatchEvent(new Event('input',{bubbles:true}));},value);
  const confirmBody=async()=>{await click('Confirm Changes');await page.waitForFunction(()=>window.requests.some(r=>r.method==='post'));return page.evaluate(()=>window.requests.find(r=>r.method==='post').data);};
@@ -132,6 +132,20 @@ try {
  await setInput('Configuration value','1801');await click('Stage','[role="dialog"]');
  await page.waitForFunction(()=>document.querySelector('[role="dialog"]')?.innerText.includes('Use whole seconds from 0 to 1,800.'));
 
+ // Owner decision: other admin tiers see the penalty read-only; the waiting fee stays editable.
+ await openPricing('?operations');
+ assert(await page.$eval('[data-card="Ecoride Fast:Active"]',el=>el.innerText.includes('Super admin only: read-only for your account.')));
+ assert.deepEqual(await metric(fast,'Penalty'),{value:'On',note:'This ride type'});
+ await page.click('[data-card="Ecoride Fast:Active"] [aria-label="More actions"]');await page.waitForSelector('[role="menu"]');
+ assert.deepEqual(await page.$$eval('[role="menuitem"]',items=>items.map(i=>i.textContent.trim())),['Changelog','Edit','Edit Waiting Fee','Delete']);
+ await page.keyboard.press('Escape');
+ await page.goto(base+'__penalty_check?operations');
+ await page.waitForFunction(()=>document.querySelector('tbody [title="CancellationPenalty:FreeWindowSeconds"]'));
+ await page.evaluate(()=>document.querySelector('tbody [title="CancellationPenalty:FreeWindowSeconds"]').closest('tr').querySelector('[aria-label="More actions"]').click());
+ await page.waitForSelector('[role="menu"]');
+ assert.deepEqual(await page.$$eval('[role="menuitem"]',items=>items.map(i=>i.textContent.trim())),['Changelog']);
+ assert(!(await page.evaluate(()=>document.body.innerText.includes('Super admin only:'))));
+
  // Ride audit timeline and wallet pill recognise the rider penalty.
  await page.goto(base+'__penalty_check?audit');
  await page.waitForFunction(()=>document.body.innerText.includes('Rider cancellation penalty'));
@@ -139,5 +153,5 @@ try {
 
  assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.method!=='get').length),0);
  assert.deepEqual(errors,[]);
- console.log('PASS: penalty card sources and base (BaseSource normalised), one penalty section per ride type, 0-1,800 window and 1e1 blocked in panel, window in General Settings, ride-type staging keys, Default values deletes, field error links, waiting fee defaults, audit label and pill tone; nothing published.');
+ console.log('PASS: penalty card sources and base (BaseSource normalised), one penalty section per ride type, 0-1,800 window and 1e1 blocked in panel, window in General Settings, ride-type staging keys, Default values deletes, field error links, waiting fee defaults, audit label and pill tone, read-only penalty for non-super-admins; nothing published.');
 } finally {if(browser)await browser.close();await server.close();await rm(temporary,{recursive:true,force:true});}
