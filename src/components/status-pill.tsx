@@ -45,6 +45,7 @@ const statusToneMap: Record<string, StatusPillTone> = {
   disabled: 'danger',
   expiring_soon: 'warning',
   ride_fare_debt: 'warning',
+  ride_cancellation_penalty: 'warning',
   pending: 'warning',
   pending_approval: 'warning',
   paused: 'warning',

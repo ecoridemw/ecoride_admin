@@ -177,7 +177,7 @@ Each key has a short explanation and a facts line:
 
 ### 1.3 Who can change what
 
-Administrators can edit most keys. The following groups need a super administrator: `SpecialRewards:*`, `Disbursements:*`, `DriverAutoRating:*`, every automatic trip key, and `Safety:DistressPhoneNumber`. The API enforces this on save, whatever the page shows.
+Administrators can edit most keys. The following groups need a super administrator: `SpecialRewards:*`, `Disbursements:*`, `DriverAutoRating:*`, `CancellationPenalty:*`, every automatic trip key, and `Safety:DistressPhoneNumber`. The API enforces this on save, whatever the page shows.
 
 ## 2. How a value takes effect
 

@@ -43,6 +43,8 @@ const stageLabels: Record<string, string> = {
   early_end_penalty_applied: 'Automatic early-end penalty',
   driver_cancellation_penalty_applied:
     'Driver cancellation penalty',
+  rider_cancellation_penalty_applied:
+    'Rider cancellation penalty',
   waiting_fee_applied: 'Waiting fee charged',
   waiting_fee_forgiven: 'Waiting fee forgiven',
 };
