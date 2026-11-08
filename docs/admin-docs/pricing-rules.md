@@ -203,7 +203,7 @@ Each pricing rule shows a **Cancellation Penalty** and a **Waiting Fee** section
 
 The rider's wallet is charged `base + service fare share × service fare` only when all of these hold:
 
-1. The penalty is on (`CancellationPenalty:Enabled`, General Settings; off by default).
+1. The penalty is on for the ride type (`CancellationPenalty:{rideType}:Enabled`, else `CancellationPenalty:Enabled`; off by default).
 2. The rider cancels while the driver is on the way to the pickup.
 3. The free cancellation window has passed since the driver accepted.
 4. A driver position no more than 2 minutes old shows the driver has covered more than the approach threshold of the distance to the pickup. An arrival counts as 100 %.
@@ -212,13 +212,14 @@ Driver-fault reasons and corporate rides are never charged. The driver receives 
 
 | Setting | Default | Bounds |
 |---|---|---|
+| Penalty | Off | On or off |
 | Service fare share | 5 % | 0–100 % |
 | Penalty base | Pricing rule base fare | Pricing rule base fare, or fixed amount |
 | Fixed base | MWK 2,500 | MWK 0–100,000; also used when the ride type has no active rule |
 | Approach threshold | 50 % | 0–100 % |
 | Free cancellation window | 180 seconds (3 minutes) | 0–1,800 seconds |
 
-**Values** chooses between this ride type's own values (`CancellationPenalty:{rideType}:{Setting}`) and the default values for all ride types (`CancellationPenalty:{Setting}`). Choosing default values removes the ride type's own values. Each metric shows *This ride type* or *Default*.
+**Values** chooses between this ride type's own values (`CancellationPenalty:{rideType}:{Setting}`) and the default values for all ride types (`CancellationPenalty:{Setting}`). Choosing default values removes the ride type's own values, including its on/off switch. Each metric shows *This ride type* or *Default*.
 
 The free cancellation window is also the rider's free-cancellation grace reported by the API. The rider app still shows its own 3-minute hint, so keep the default unless the rider app is updated.
 

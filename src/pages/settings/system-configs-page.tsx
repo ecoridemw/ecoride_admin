@@ -241,8 +241,9 @@ function validateWaitingFeeValue(
 // ride-type key CancellationPenalty:{rideType}:{Setting} first, then the global
 // CancellationPenalty:{Setting}; both are ordinary system configurations.
 const PENALTY_PREFIX = 'CancellationPenalty:';
-const PENALTY_ENABLED_SETTING = 'Enabled';
+const PENALTY_ENABLED_SETTING = 'Enabled' as const;
 const PENALTY_SETTINGS = [
+  PENALTY_ENABLED_SETTING,
   'ServiceFarePercent',
   'BaseSource',
   'FixedBaseAmount',
@@ -255,6 +256,11 @@ const PENALTY_SETTING_INFO: Record<
   PenaltySetting,
   { label: string; dataType: string; defaultValue: string }
 > = {
+  Enabled: {
+    label: 'Rider cancellation penalty',
+    dataType: 'bool',
+    defaultValue: 'false',
+  },
   ServiceFarePercent: {
     label: 'Service fare share (%)',
     dataType: 'decimal',
@@ -283,7 +289,7 @@ const PENALTY_SETTING_INFO: Record<
 };
 
 function penaltyKey(
-  setting: PenaltySetting | typeof PENALTY_ENABLED_SETTING,
+  setting: PenaltySetting,
   rideType?: string,
 ): string {
   return rideType
@@ -1462,17 +1468,6 @@ export default function SystemConfigsPage() {
   };
 
   const penaltyFor = (rideType: string) => {
-    const enabledOverride = stagedConfigValue(
-      penaltyKey(PENALTY_ENABLED_SETTING, rideType),
-    );
-    const enabled =
-      (
-        enabledOverride ??
-        stagedConfigValue(
-          penaltyKey(PENALTY_ENABLED_SETTING),
-        ) ??
-        'false'
-      ).toLowerCase() === 'true';
     const values = {} as PenaltyValues;
     const defaults = {} as PenaltyValues;
     const overridden: PenaltySetting[] = [];
@@ -1487,6 +1482,13 @@ export default function SystemConfigsPage() {
       values[setting] = override ?? fallback;
       if (override !== undefined) overridden.push(setting);
     }
+    // The API reads the flag case-insensitively; the selector uses true/false.
+    const enabled =
+      values.Enabled.trim().toLowerCase() === 'true';
+    values.Enabled = String(enabled);
+    defaults.Enabled = String(
+      defaults.Enabled.trim().toLowerCase() === 'true',
+    );
     return { enabled, values, defaults, overridden };
   };
 
@@ -2659,7 +2661,7 @@ export default function SystemConfigsPage() {
                                 on={penalty.enabled}
                               />
                             }
-                            note="General Settings switch"
+                            note={source('Enabled')}
                           />
                           <MetricCard
                             label="Service Fare Share"
@@ -3381,17 +3383,42 @@ export default function SystemConfigsPage() {
                     ]}
                   />
                   <p className="mt-2 text-xs text-muted-foreground">
-                    The penalty is{' '}
-                    {penaltyFor(penaltyRule.rideType)
-                      .enabled
-                      ? 'on'
-                      : 'off'}
-                    . Switch it in General Settings
-                    (CancellationPenalty:Enabled).
+                    Default values remove this ride
+                    type&apos;s overrides, including the
+                    on/off switch, so the General Settings
+                    values apply.
                   </p>
                 </div>
 
                 <div className="mb-4 grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                      Penalty
+                    </label>
+                    <DataSelector
+                      ariaLabel="Rider cancellation penalty"
+                      value={penaltyForm.Enabled}
+                      disabled={!penaltyUsesRideType}
+                      onChange={(value) =>
+                        setPenaltyForm({
+                          ...penaltyForm,
+                          Enabled: value,
+                        })
+                      }
+                      options={[
+                        { value: 'true', label: 'True' },
+                        { value: 'false', label: 'False' },
+                      ]}
+                    />
+                    {penaltyErrors.Enabled ? (
+                      <p
+                        role="alert"
+                        className="text-xs text-destructive"
+                      >
+                        {penaltyErrors.Enabled}
+                      </p>
+                    ) : null}
+                  </div>
                   <div>
                     <label className="mb-2 block text-xs font-semibold text-foreground">
                       Service Fare Share (%)
