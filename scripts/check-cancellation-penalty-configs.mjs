@@ -94,6 +94,8 @@ try {
  assert.equal(await page.$eval('[role="dialog"] input[aria-label="Approach threshold percent"]',el=>el.parentElement.querySelector('[role="alert"]')?.textContent.trim()),'Use a percentage from 0 to 100.');
  await setInput('Approach threshold percent','50');
  assert.equal(await page.$eval('[role="dialog"] input[aria-label="Free cancellation window in seconds"]',el=>el.parentElement.querySelector('[role="alert"]')?.textContent.trim()),'Use whole seconds from 0 to 1,800.');
+ // The error is tied to its input, and the label points at the input.
+ assert.deepEqual(await page.$eval('[role="dialog"] input[aria-label="Free cancellation window in seconds"]',el=>[el.getAttribute('aria-invalid'),document.getElementById(el.getAttribute('aria-describedby'))?.textContent.trim(),document.querySelector('label[for="'+CSS.escape(el.id)+'"]')?.textContent.trim()]),['true','Use whole seconds from 0 to 1,800.','Free Cancellation Window (seconds)']);
  assert.equal(await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Confirm Changes').disabled),true);
 
  // Ride-type staging posts only this ride type's keys.
@@ -135,5 +137,5 @@ try {
 
  assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.method!=='get').length),0);
  assert.deepEqual(errors,[]);
- console.log('PASS: penalty card sources and base (BaseSource normalised), one penalty section per ride type, 0-1,800 window and 1e1 blocked in panel, window in General Settings, ride-type staging keys, Default values deletes, audit label and pill tone; nothing published.');
+ console.log('PASS: penalty card sources and base (BaseSource normalised), one penalty section per ride type, 0-1,800 window and 1e1 blocked in panel, window in General Settings, ride-type staging keys, Default values deletes, field error links, audit label and pill tone; nothing published.');
 } finally {if(browser)await browser.close();await server.close();await rm(temporary,{recursive:true,force:true});}

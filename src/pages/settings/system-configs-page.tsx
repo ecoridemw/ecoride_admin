@@ -3487,11 +3487,23 @@ export default function SystemConfigsPage() {
                     ) : null}
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                    <label
+                      htmlFor={`${panelTitleId}-ServiceFarePercent`}
+                      className="mb-2 block text-xs font-semibold text-foreground"
+                    >
                       Service Fare Share (%)
                     </label>
                     <InputControl
+                      id={`${panelTitleId}-ServiceFarePercent`}
                       aria-label="Service fare share percent"
+                      aria-invalid={Boolean(
+                        penaltyErrors.ServiceFarePercent,
+                      )}
+                      aria-describedby={
+                        penaltyErrors.ServiceFarePercent
+                          ? `${panelTitleId}-ServiceFarePercent-error`
+                          : undefined
+                      }
                       type="number"
                       step="0.01"
                       min="0"
@@ -3510,6 +3522,7 @@ export default function SystemConfigsPage() {
                     />
                     {penaltyErrors.ServiceFarePercent ? (
                       <p
+                        id={`${panelTitleId}-ServiceFarePercent-error`}
                         role="alert"
                         className="text-xs text-destructive"
                       >
@@ -3518,11 +3531,23 @@ export default function SystemConfigsPage() {
                     ) : null}
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                    <label
+                      htmlFor={`${panelTitleId}-ApproachThresholdPercent`}
+                      className="mb-2 block text-xs font-semibold text-foreground"
+                    >
                       Approach Threshold (%)
                     </label>
                     <InputControl
+                      id={`${panelTitleId}-ApproachThresholdPercent`}
                       aria-label="Approach threshold percent"
+                      aria-invalid={Boolean(
+                        penaltyErrors.ApproachThresholdPercent,
+                      )}
+                      aria-describedby={
+                        penaltyErrors.ApproachThresholdPercent
+                          ? `${panelTitleId}-ApproachThresholdPercent-error`
+                          : undefined
+                      }
                       type="number"
                       step="0.01"
                       min="0"
@@ -3543,6 +3568,7 @@ export default function SystemConfigsPage() {
                     />
                     {penaltyErrors.ApproachThresholdPercent ? (
                       <p
+                        id={`${panelTitleId}-ApproachThresholdPercent-error`}
                         role="alert"
                         className="text-xs text-destructive"
                       >
@@ -3595,11 +3621,23 @@ export default function SystemConfigsPage() {
                     ) : null}
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                    <label
+                      htmlFor={`${panelTitleId}-FixedBaseAmount`}
+                      className="mb-2 block text-xs font-semibold text-foreground"
+                    >
                       Fixed Base (MWK)
                     </label>
                     <InputControl
+                      id={`${panelTitleId}-FixedBaseAmount`}
                       aria-label="Fixed penalty base"
+                      aria-invalid={Boolean(
+                        penaltyErrors.FixedBaseAmount,
+                      )}
+                      aria-describedby={
+                        penaltyErrors.FixedBaseAmount
+                          ? `${panelTitleId}-FixedBaseAmount-error`
+                          : undefined
+                      }
                       type="number"
                       step="1"
                       min="0"
@@ -3617,6 +3655,7 @@ export default function SystemConfigsPage() {
                     />
                     {penaltyErrors.FixedBaseAmount ? (
                       <p
+                        id={`${panelTitleId}-FixedBaseAmount-error`}
                         role="alert"
                         className="text-xs text-destructive"
                       >
@@ -3625,11 +3664,23 @@ export default function SystemConfigsPage() {
                     ) : null}
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                    <label
+                      htmlFor={`${panelTitleId}-FreeWindowSeconds`}
+                      className="mb-2 block text-xs font-semibold text-foreground"
+                    >
                       Free Cancellation Window (seconds)
                     </label>
                     <InputControl
+                      id={`${panelTitleId}-FreeWindowSeconds`}
                       aria-label="Free cancellation window in seconds"
+                      aria-invalid={Boolean(
+                        penaltyErrors.FreeWindowSeconds,
+                      )}
+                      aria-describedby={
+                        penaltyErrors.FreeWindowSeconds
+                          ? `${panelTitleId}-FreeWindowSeconds-error`
+                          : undefined
+                      }
                       type="number"
                       step="1"
                       min="0"
@@ -3647,6 +3698,7 @@ export default function SystemConfigsPage() {
                     />
                     {penaltyErrors.FreeWindowSeconds ? (
                       <p
+                        id={`${panelTitleId}-FreeWindowSeconds-error`}
                         role="alert"
                         className="text-xs text-destructive"
                       >
@@ -3735,11 +3787,23 @@ export default function SystemConfigsPage() {
                 <div className="mb-4 grid grid-cols-2 gap-4">
                   {WAITING_FEE_FIELDS.map((field) => (
                     <div key={field.key}>
-                      <label className="mb-2 block text-xs font-semibold text-foreground">
+                      <label
+                        htmlFor={`${panelTitleId}-${field.key}`}
+                        className="mb-2 block text-xs font-semibold text-foreground"
+                      >
                         {field.label}
                       </label>
                       <InputControl
+                        id={`${panelTitleId}-${field.key}`}
                         aria-label={field.label}
+                        aria-invalid={Boolean(
+                          waitingFeeErrors[field.key],
+                        )}
+                        aria-describedby={
+                          waitingFeeErrors[field.key]
+                            ? `${panelTitleId}-${field.key}-error`
+                            : undefined
+                        }
                         type="number"
                         step="1"
                         min="0"
@@ -3757,6 +3821,7 @@ export default function SystemConfigsPage() {
                       />
                       {waitingFeeErrors[field.key] ? (
                         <p
+                          id={`${panelTitleId}-${field.key}-error`}
                           role="alert"
                           className="text-xs text-destructive"
                         >
