@@ -219,7 +219,7 @@ Driver-fault reasons and corporate rides are never charged. The driver receives 
 | Approach threshold | 50 % | 0–100 % |
 | Free cancellation window | 180 seconds (3 minutes) | 0–1,800 seconds |
 
-**Values** chooses between this ride type's own values (`CancellationPenalty:{rideType}:{Setting}`) and the default values for all ride types (`CancellationPenalty:{Setting}`). Choosing default values removes the ride type's own values, including its on/off switch. Each metric shows *This ride type* or *Default*.
+**Values** chooses between this ride type's own values (`CancellationPenalty:{rideType}:{Setting}`) and the default values for all ride types (`CancellationPenalty:{Setting}`). Only values that differ from the default are saved for the ride type; the rest keep following the default. Choosing default values removes the ride type's own values, including its on/off switch. Each metric shows *This ride type* or *Default*.
 
 The free cancellation window is also the rider's free-cancellation grace reported by the API. The rider app still shows its own 3-minute hint, so keep the default unless the rider app is updated.
 

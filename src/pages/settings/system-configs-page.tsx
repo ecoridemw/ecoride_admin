@@ -1582,9 +1582,12 @@ export default function SystemConfigsPage() {
     const current = penaltyFor(rideType);
     for (const setting of PENALTY_SETTINGS) {
       const value = penaltyForm[setting].trim();
+      // Stage only changes: an unchanged override stays, and a setting equal
+      // to the global value keeps following it.
       if (
-        current.overridden.includes(setting) &&
-        current.values[setting] === value
+        current.overridden.includes(setting)
+          ? current.values[setting] === value
+          : current.defaults[setting] === value
       )
         continue;
       stageConfigValue(

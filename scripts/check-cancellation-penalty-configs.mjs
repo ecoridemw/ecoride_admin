@@ -92,8 +92,10 @@ try {
  await setInput('Free cancellation window in seconds','1800');await click('Stage','[role="dialog"]');
  await page.waitForFunction(()=>!document.querySelector('[role="dialog"]'));
  assert.deepEqual(await metric(fast,'Free Cancellation Window'),{value:'30 min',note:'This ride type'});
+ assert.deepEqual(await metric(fast,'Approach Threshold'),{value:'50%',note:'Default'});
  let body=await confirmBody();
- assert(body.configChanges.length>0);
+ // Only the changed setting is staged; the others keep following the global values.
+ assert.equal(body.configChanges.length,1,JSON.stringify(body.configChanges));
  assert(body.configChanges.every(c=>c.key.startsWith('CancellationPenalty:ecoride_fast:')),JSON.stringify(body.configChanges));
  assert.deepEqual(body.configChanges.find(c=>c.key==='CancellationPenalty:ecoride_fast:FreeWindowSeconds'),{operation:'create',key:'CancellationPenalty:ecoride_fast:FreeWindowSeconds',value:'1800',description:'Free cancellation window (seconds) for Ecoride Fast. Overrides CancellationPenalty:FreeWindowSeconds.',dataType:'int',isActive:true});
  assert.deepEqual(body.pricingRuleChanges,[]);
