@@ -3611,8 +3611,8 @@ export default function SystemConfigsPage() {
                                 penaltyRule.rideType,
                               );
                             return activeRule
-                              ? `Active pricing rule base fare (MWK ${activeRule.baseFare.toLocaleString()})`
-                              : 'Active pricing rule base fare (none: fixed base applies)';
+                              ? `Active rule base fare (MWK ${activeRule.baseFare.toLocaleString()})`
+                              : 'Active rule base fare (none: fixed)';
                           })(),
                         },
                         {

@@ -88,7 +88,7 @@ try {
  // Panel: a window over 1,800 seconds is blocked beside the field; nothing is staged.
  await openPanel(fast);
  assert.equal(await page.$eval('[role="dialog"] [aria-label="Cancellation penalty values"]',el=>el.textContent.trim()),'Ecoride Fast values');
- assert(await page.$eval('[role="dialog"]',el=>el.innerText.includes('Active pricing rule base fare (MWK 2,500)')));
+ assert(await page.$eval('[role="dialog"]',el=>el.innerText.includes('Active rule base fare (MWK 2,500)')));
  await setInput('Free cancellation window in seconds','1801');
  // 1e1 is a number to the browser, but the API's decimal parser rejects it.
  await setInput('Approach threshold percent','1e1');
