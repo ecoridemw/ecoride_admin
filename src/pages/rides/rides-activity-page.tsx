@@ -29,6 +29,7 @@ import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dial
 import { InputControl } from '../../components/form-controls';
 import {
   RIDE_LIVE_STATUSES,
+  RideLiveDistanceDelta,
   RideLiveStatusCell,
 } from '../../components/ride-live-status-cell';
 import {
@@ -106,7 +107,6 @@ import {
   formatDistance,
   formatYesNo,
   formatSpeed,
-  formatDistanceNoUnit,
 } from '../../utils/formatters';
 import {
   adminPollingTiers,
@@ -2836,9 +2836,6 @@ export default function RidesActivityPage() {
                       : formatDuration(
                           ride.estimatedDurationSeconds,
                         );
-                  const distanceDiff =
-                    (ride.actualDistanceMeters ?? 0) -
-                    (ride.estimatedDistanceMeters ?? 0);
 
                   return (
                     <Fragment key={activityId}>
@@ -2964,24 +2961,18 @@ export default function RidesActivityPage() {
                                   2,
                                 )}
 
-                            {distanceDiff !== 0 && (
-                              <span
-                                className={
-                                  distanceDiff > 0
-                                    ? 'text-green-600'
-                                    : 'text-red-600'
-                                }
-                              >
-                                {' '}
-                                {distanceDiff > 0
-                                  ? '+'
-                                  : '-'}
-                                {formatDistanceNoUnit(
-                                  Math.abs(distanceDiff),
-                                  2,
-                                )}
-                              </span>
-                            )}
+                            <RideLiveDistanceDelta
+                              rideId={ride.id}
+                              status={ride.status ?? ''}
+                              estimatedDistanceMeters={
+                                ride.estimatedDistanceMeters
+                              }
+                              actualDistanceMeters={
+                                ride.actualDistanceMeters
+                              }
+                              liveRideIds={liveRideIds}
+                              enabled={canCompleteRides}
+                            />
                           </p>
                           <p className="text-xs">
                             {ride.etaMinutes == null
