@@ -59,7 +59,10 @@ import type {
   MarketingShowcaseCard,
   SaveMarketingShowcaseRequest,
 } from '../../types';
-import { formatDate } from '../../utils/formatters';
+import {
+  formatDate,
+  showcasePlacementLabel,
+} from '../../utils/formatters';
 import {
   formatMarketingImageBytes,
   prepareMarketingImageSource,
@@ -1169,12 +1172,11 @@ export default function MarketingShowcasesPage() {
                     measurementPlacementMenu.toggleMenu
                   }
                   selectedLabel={
-                    measurementPlacement === 'web_home'
-                      ? 'Web Rider'
-                      : measurementPlacement ===
-                          'mobile_home'
-                        ? 'Mobile Rider'
-                        : 'All Rider placements'
+                    measurementPlacement
+                      ? showcasePlacementLabel(
+                          measurementPlacement,
+                        )
+                      : 'All Rider placements'
                   }
                   selectedValue={measurementPlacement}
                   options={[
@@ -1189,6 +1191,10 @@ export default function MarketingShowcasesPage() {
                     {
                       value: 'web_home',
                       label: 'Web Rider',
+                    },
+                    {
+                      value: 'mobile_ride',
+                      label: 'Mobile ride tracking',
                     },
                   ]}
                   onSelect={(value) => {

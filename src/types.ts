@@ -3459,8 +3459,10 @@ export interface ShowcaseMeasurementScope {
   toUtc?: string;
   sponsorId?: string;
   audienceId?: string;
-  placement?: 'mobile_home' | 'web_home';
+  placement?: ShowcasePlacement;
 }
+export type ShowcasePlacement =
+  'mobile_home' | 'web_home' | 'mobile_ride';
 export interface ShowcaseMetrics {
   impressions: number;
   uniqueViewers: number;
