@@ -260,3 +260,17 @@ export function formatRegistrationOrigin(driver: {
       : '';
   return `${place} · ${ip}${source}`;
 }
+
+/** Admin label for a rider showcase telemetry placement. */
+export function showcasePlacementLabel(
+  placement: string,
+): string {
+  switch (placement) {
+    case 'web_home':
+      return 'Web Rider';
+    case 'mobile_ride':
+      return 'Mobile ride tracking';
+    default:
+      return 'Mobile Rider';
+  }
+}

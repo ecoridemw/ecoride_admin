@@ -9,7 +9,10 @@ import {
   TableSurface,
 } from './index';
 import { DetailItem } from './detail-item';
-import { formatDate } from '../utils/formatters';
+import {
+  formatDate,
+  showcasePlacementLabel,
+} from '../utils/formatters';
 import type { ShowcaseMeasurementScope } from '../types';
 
 function DetailSection({
@@ -236,9 +239,9 @@ export function MarketingShowcaseImpressionsPanel({
                         ) || 'No company membership'}
                       </td>
                       <td className="p-3 text-xs">
-                        {item.placement === 'web_home'
-                          ? 'Web Rider'
-                          : 'Mobile Rider'}
+                        {showcasePlacementLabel(
+                          item.placement,
+                        )}
                       </td>
                       <td className="p-3 text-xs">
                         {(
