@@ -995,29 +995,9 @@ function RideDetailsPanel({
       onClose={() => setAdminId(undefined)}
     />
   );
-  if (speedLogOnly)
-    return (
-      <div className="space-y-5 bg-background/80 p-4">
-        <RideSpeedLog
-          ride={ride}
-          alwaysShow
-        />
-      </div>
-    );
-  if (logOnly)
-    return (
-      <div className="space-y-5 bg-background/80 p-4">
-        <DispatchQueue ride={ride} />
-        <RideAuditTimeline
-          rideId={ride.id}
-          onAdminSelected={setAdminId}
-        />
-        {modal}
-      </div>
-    );
-  const driver = resolvedDriver(ride);
-  const completionOutcome = getCompletionOutcome(ride);
 
+  // Every hook stays above the view early returns: switching the same expanded row between
+  // details, ride log and speed log must not change the hook order (React unmounts the page).
   const estimatedAverageSpeedKmh = useMemo(() => {
     const distanceKm =
       (ride.estimatedDistanceMeters ?? 0) / 1000;
@@ -1041,6 +1021,29 @@ function RideDetailsPanel({
     ride.actualDistanceMeters,
     ride.actualDurationSeconds,
   ]);
+
+  if (speedLogOnly)
+    return (
+      <div className="space-y-5 bg-background/80 p-4">
+        <RideSpeedLog
+          ride={ride}
+          alwaysShow
+        />
+      </div>
+    );
+  if (logOnly)
+    return (
+      <div className="space-y-5 bg-background/80 p-4">
+        <DispatchQueue ride={ride} />
+        <RideAuditTimeline
+          rideId={ride.id}
+          onAdminSelected={setAdminId}
+        />
+        {modal}
+      </div>
+    );
+  const driver = resolvedDriver(ride);
+  const completionOutcome = getCompletionOutcome(ride);
 
   return (
     <div className="space-y-4 bg-background/80 p-4">
