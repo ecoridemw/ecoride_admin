@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   getAdminRideLiveLocations,
@@ -7,6 +8,7 @@ import {
   adminPollingTiers,
   adminQueryKeys,
 } from '../utils/admin-query';
+import { formatDistanceNoUnit } from '../utils/formatters';
 
 /** Accepted family and in progress: the only statuses that show live speed. */
 export const RIDE_LIVE_STATUSES = new Set([
@@ -21,27 +23,37 @@ export const RIDE_LIVE_STATUSES = new Set([
 export const RIDE_LIVE_SPEED_THRESHOLD_KMH = 5;
 
 /**
- * One shared poll per visible page of live rides. Every cell subscribes with
- * `select`, so a poll only re-renders the cells whose speed or heading changed.
+ * One shared poll per visible page of live rides. Every cell subscribes to the
+ * same key with its own `select`, so a poll only re-renders cells whose value changed.
  */
-function useRideLiveLocation(
-  rideId: string,
+function liveLocationsQuery(
   liveRideIds: readonly string[],
   enabled: boolean,
 ) {
-  return useQuery({
+  return {
     queryKey:
       adminQueryKeys.rideActivity.liveLocations(
         liveRideIds,
       ),
-    queryFn: ({ signal }) =>
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
       getAdminRideLiveLocations([...liveRideIds], signal),
     enabled: enabled && liveRideIds.length > 0,
     refetchInterval: adminPollingTiers.realtime,
     refetchIntervalInBackground: false,
     staleTime: adminPollingTiers.realtime,
     retry: false,
-    placeholderData: (previous) => previous,
+    placeholderData: <T,>(previous: T | undefined) =>
+      previous,
+  };
+}
+
+function useRideLiveLocation(
+  rideId: string,
+  liveRideIds: readonly string[],
+  enabled: boolean,
+) {
+  return useQuery({
+    ...liveLocationsQuery(liveRideIds, enabled),
     select: (rows: AdminRideLiveLocation[]) => {
       const row = rows.find(
         (item) => item.rideId === rideId,
@@ -126,13 +138,116 @@ export function RideLiveStatusCell({
   }${progress ? ` · ${progress} of route` : ''}`;
   return (
     <span
-      className={`${pillClassName} whitespace-nowrap font-mono`}
+      className={`${pillClassName} whitespace-nowrap tabular-nums`}
       title={description}
       aria-label={description}
     >
       {speed}
       {heading ? ` · ${heading}` : ''}
       {progress ? ` · ${progress}` : ''}
+    </span>
+  );
+}
+
+/** Animates a number to each new target over [durationMs]; instant on mount and under reduced motion. */
+function useAnimatedNumber(
+  target: number,
+  durationMs = 1000,
+) {
+  const [value, setValue] = useState(target);
+  const current = useRef(target);
+  useEffect(() => {
+    const from = current.current;
+    if (from === target) return;
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      ).matches;
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = reduceMotion
+        ? 1
+        : Math.min(1, (now - start) / durationMs);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const next =
+        t >= 1 ? target : from + (target - from) * eased;
+      current.current = next;
+      setValue(next);
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, durationMs]);
+  return value;
+}
+
+/**
+ * Distance difference next to the trip distance in the rides table. Completed
+ * rides compare the actual distance with the estimate. In-progress rides
+ * compare the live travelled distance from the shared poll, and count to each
+ * new value: red while short of the estimate, green once past it.
+ */
+export function RideLiveDistanceDelta({
+  rideId,
+  status,
+  estimatedDistanceMeters,
+  actualDistanceMeters,
+  liveRideIds,
+  enabled,
+}: {
+  rideId: string;
+  status: string;
+  estimatedDistanceMeters?: number | null;
+  actualDistanceMeters?: number | null;
+  liveRideIds: readonly string[];
+  enabled: boolean;
+}) {
+  const inProgress = status.toLowerCase() === 'in_progress';
+  const live = useQuery({
+    ...liveLocationsQuery(
+      liveRideIds,
+      enabled && inProgress,
+    ),
+    select: (rows: AdminRideLiveLocation[]) => {
+      const row = rows.find(
+        (item) => item.rideId === rideId,
+      );
+      const travelled = row?.travelledDistanceMeters;
+      if (travelled == null || !Number.isFinite(travelled))
+        return null;
+      return {
+        travelled,
+        healthy: row?.travelledDistanceHealthy !== false,
+      };
+    },
+  }).data;
+
+  const estimate = estimatedDistanceMeters ?? 0;
+  const isLive = inProgress && live != null;
+  const target = isLive
+    ? live.travelled - estimate
+    : (actualDistanceMeters ?? 0) - estimate;
+  const diff = useAnimatedNumber(target);
+  if (diff === 0) return null;
+
+  const sign = diff > 0 ? '+' : '-';
+  const amount = formatDistanceNoUnit(Math.abs(diff), 2);
+  const description = isLive
+    ? `${sign}${amount} km vs estimate, live${
+        live.healthy ? '' : ', partial tracking'
+      }`
+    : undefined;
+  return (
+    <span
+      className={`${diff > 0 ? 'text-green-600' : 'text-red-600'} tabular-nums`}
+      title={description}
+      aria-label={description}
+    >
+      {' '}
+      {sign}
+      {amount}
     </span>
   );
 }
