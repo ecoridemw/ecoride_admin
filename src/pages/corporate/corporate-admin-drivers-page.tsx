@@ -117,7 +117,7 @@ export default function CorporateAdminDriversPage() {
                     key={driver.driverId}
                     className="hover:bg-muted/40"
                   >
-                    <td className="px-4 py-2 font-semibold">
+                    <td className="px-4 py-2 font-medium">
                       <Link
                         className="text-blue-600 underline dark:text-blue-400"
                         to={`/company-drivers?driverId=${encodeURIComponent(driver.driverId)}`}

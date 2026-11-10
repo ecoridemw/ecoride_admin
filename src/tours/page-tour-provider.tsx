@@ -73,13 +73,13 @@ function EcorideTourCard({
             <p
               aria-live="polite"
               aria-atomic="true"
-              className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+              className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground"
             >
               Page guide · {currentStepIndex + 1} of {totalSteps}
             </p>
             <h2
               id={`tour-step-title-${currentStep.id}`}
-              className="mt-1 text-base font-semibold text-foreground"
+              className="mt-1 text-base font-medium text-foreground"
             >
               {title}
             </h2>

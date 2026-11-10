@@ -560,7 +560,7 @@ export default function RidersPage() {
                             ) : (
                               <button
                                 type="button"
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground"
                                 onClick={() => setSelectedRiderId(riderId)}
                                 aria-label={`View ${rider.fullName}`}
                               >
@@ -599,7 +599,7 @@ export default function RidersPage() {
                           />
                         </td>
                         {/* Rating */}
-                        <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
+                        <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                             ★{' '}
                             {rider.rating == null
@@ -614,10 +614,10 @@ export default function RidersPage() {
                         {/* <td className="px-4 py-2 text-right text-xs text-foreground">
                           {rider.totalRides.toLocaleString()}
                         </td> */}
-                        <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
+                        <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
                           {formatMoney(rider.totalAmountSpent)}
                         </td>
-                        <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
+                        <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
                           {rider.totalWalletBalance == null
                             ? '—'
                             : formatMoney(rider.totalWalletBalance)}

@@ -42,7 +42,7 @@ export function MarketingShowcaseDeleteDialog({
           <div>
             <h2
               id="delete-showcase-title"
-              className="text-base font-semibold text-foreground"
+              className="text-base font-medium text-foreground"
             >
               Permanently delete showcase?
             </h2>
@@ -57,10 +57,10 @@ export function MarketingShowcaseDeleteDialog({
         </div>
 
         <div className="rounded-lg border border-border bg-muted/40 p-3">
-          <p className="text-xs font-semibold text-muted-foreground">
+          <p className="text-xs font-medium text-muted-foreground">
             Showcase
           </p>
-          <p className="mt-1 text-sm font-semibold text-foreground">
+          <p className="mt-1 text-sm font-medium text-foreground">
             {card.badgeText?.trim() || card.heroText}
           </p>
           <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">

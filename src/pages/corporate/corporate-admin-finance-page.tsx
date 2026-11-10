@@ -123,7 +123,7 @@ export default function CorporateAdminFinancePage() {
       <DataCard>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">
+            <h2 className="text-sm font-medium text-foreground">
               Invoices and digital logbooks
             </h2>
             <p className="mt-0 text-xs text-foreground">
@@ -178,7 +178,7 @@ export default function CorporateAdminFinancePage() {
                     className="hover:bg-muted/40"
                   >
                     <td className="px-4 py-2">
-                      <p className="font-semibold">{invoice.invoiceNumber}</p>
+                      <p className="font-medium">{invoice.invoiceNumber}</p>
                       <p className="text-xs text-muted-foreground">
                         {invoice.rideCount} completed rides
                       </p>
@@ -200,10 +200,10 @@ export default function CorporateAdminFinancePage() {
                     <td className="px-4 py-2 text-right">
                       {formatMoney(invoice.vatAmount, 'MWK')}
                     </td>
-                    <td className="px-4 py-2 text-right font-semibold">
+                    <td className="px-4 py-2 text-right font-medium">
                       {formatMoney(invoice.total, 'MWK')}
                     </td>
-                    <td className="px-4 py-2 text-right font-semibold">
+                    <td className="px-4 py-2 text-right font-medium">
                       {formatMoney(invoice.balanceDue, 'MWK')}
                     </td>
                     <td className="px-4 py-2">
@@ -250,7 +250,7 @@ export default function CorporateAdminFinancePage() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.8fr)]">
         <DataCard>
           <div>
-            <h2 className="text-sm font-semibold text-foreground">
+            <h2 className="text-sm font-medium text-foreground">
               Payment ledger
             </h2>
             <p className="mt-0 text-xs text-foreground">
@@ -308,7 +308,7 @@ export default function CorporateAdminFinancePage() {
                             {payment.maskedAccountNumber}
                           </span>
                         </td>
-                        <td className="px-4 py-2 text-right font-semibold">
+                        <td className="px-4 py-2 text-right font-medium">
                           {formatMoney(payment.amount, 'MWK')}
                         </td>
                         <td className="px-4 py-2">
@@ -335,7 +335,7 @@ export default function CorporateAdminFinancePage() {
 
         <DataCard>
           <div>
-            <h2 className="text-sm font-semibold text-foreground">
+            <h2 className="text-sm font-medium text-foreground">
               Payment instructions
             </h2>
             <p className="mt-0 text-xs text-foreground">
@@ -350,7 +350,7 @@ export default function CorporateAdminFinancePage() {
               >
                 <div className="flex justify-between gap-2">
                   <dt className="text-muted-foreground">Bank</dt>
-                  <dd className="font-semibold text-right">
+                  <dd className="font-medium text-right">
                     {account.bankName}
                   </dd>
                 </div>
@@ -375,7 +375,7 @@ export default function CorporateAdminFinancePage() {
       </div>
 
       {/* <DataCard>
-        <div><h2 className="text-sm font-semibold text-foreground">Sustainability estimate</h2><p className="mt-0 text-xs text-foreground">Reporting follows the same shared date period.</p></div>
+        <div><h2 className="text-sm font-medium text-foreground">Sustainability estimate</h2><p className="mt-0 text-xs text-foreground">Reporting follows the same shared date period.</p></div>
         <MetricsGrid><MetricCard label="Completed rides" value={(sustainability.data?.completedRides ?? 0).toLocaleString()} /><MetricCard label="Distance" value={`${(sustainability.data?.distanceKm ?? 0).toFixed(1)} km`} /><MetricCard label="Estimated emissions" value={`${(sustainability.data?.estimatedKgCo2 ?? 0).toFixed(1)} kg CO₂`} /><MetricCard label="Estimated avoided" value={`${(sustainability.data?.estimatedAvoidedKgCo2 ?? 0).toFixed(1)} kg CO₂`} /></MetricsGrid>
         <p className="text-xs text-muted-foreground">{sustainability.data?.methodology}</p>
       </DataCard> */}
@@ -383,7 +383,7 @@ export default function CorporateAdminFinancePage() {
       <DataCard>
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">
+            <h2 className="text-sm font-medium text-foreground">
               Anomaly review
             </h2>
             <p className="mt-0 text-xs text-foreground">

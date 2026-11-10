@@ -153,7 +153,7 @@ function EmployeeEditor({
           <div>
             <h2
               id={panelTitleId + '-1'}
-              className="text-base font-semibold"
+              className="text-base font-medium"
             >
               {employee ? 'Edit employee' : 'Add employee'}
             </h2>
@@ -553,14 +553,14 @@ export default function CorporateAdminEmployeesPage() {
                     className="hover:bg-muted/40 transition-colors"
                   >
                     <td className="px-4 py-2">
-                      <p className="text-xs font-semibold">
+                      <p className="text-xs font-medium">
                         {employee.firstName} {employee.lastName}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {employee.employeeId ?? 'No employee ID'}
                       </p>
                     </td>
-                    <td className="px-4 py-2 text-xs font-semibold">
+                    <td className="px-4 py-2 text-xs font-medium">
                       {employee.department ?? 'Unassigned'}
                     </td>
                     <td className="px-4 py-2">
@@ -632,7 +632,7 @@ export default function CorporateAdminEmployeesPage() {
 
       <DataCard className="border-t border-border -mx-5 px-5 pt-5">
         <div>
-          <h2 className="text-sm font-semibold">Roster import history</h2>
+          <h2 className="text-sm font-medium">Roster import history</h2>
           <p className="mt-0 text-xs text-foreground">
             Most recent CSV and XLSX employee roster uploads.
           </p>

@@ -90,7 +90,7 @@ export function AnalyticsGraphView({
         <div className="min-w-0">
           <h3
             id={id}
-            className="break-words text-sm font-semibold"
+            className="break-words text-sm font-medium"
           >
             {graph.title || 'Untitled graph'}
           </h3>

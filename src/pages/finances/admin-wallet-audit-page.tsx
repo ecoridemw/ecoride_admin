@@ -300,7 +300,7 @@ export default function AdminWalletAuditPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedWallet(wallet)}
-                        className="font-mono text-xs font-semibold text-primary hover:underline text-left block"
+                        className="font-mono text-xs font-medium text-primary hover:underline text-left block"
                       >
                         {wallet.walletHandle}
                       </button>
@@ -450,7 +450,7 @@ export default function AdminWalletAuditPage() {
                           tabIndex={0}
                           aria-label={`Audit wallet ${wallet.walletHandle}`}
                         >
-                          <td className="px-4 py-2 font-mono text-xs font-semibold text-primary whitespace-nowrap">
+                          <td className="px-4 py-2 font-mono text-xs font-medium text-primary whitespace-nowrap">
                             {wallet.walletHandle}
                           </td>
                           <td className="px-4 py-2 text-xs font-medium text-foreground max-w-[160px] truncate">
@@ -479,7 +479,7 @@ export default function AdminWalletAuditPage() {
                           <td className="px-4 py-2 text-right text-xs font-medium text-amber-700 dark:text-amber-400 whitespace-nowrap">
                             {formatMoney(wallet.reservedBalance)}
                           </td>
-                          <td className="px-4 py-2 text-right text-xs font-semibold text-foreground whitespace-nowrap">
+                          <td className="px-4 py-2 text-right text-xs font-medium text-foreground whitespace-nowrap">
                             {formatMoney(wallet.availableBalance)}
                           </td>
                           <td className="px-4 py-2 whitespace-nowrap">

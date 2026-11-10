@@ -299,11 +299,11 @@ export function SendDriverUpdateSmsDialog({
           <div className="flex items-center justify-between">
             <h3
               id={panelTitleId + '-1'}
-              className="text-base font-semibold text-foreground"
+              className="text-base font-medium text-foreground"
             >
               Send Driver App Update SMS
             </h3>
-            <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">
+            <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">
               {detectedPlatform}
             </span>
           </div>
@@ -326,7 +326,7 @@ export function SendDriverUpdateSmsDialog({
               <div className="text-[10px] uppercase text-muted-foreground">
                 Driver
               </div>
-              <div className="font-semibold text-foreground truncate">
+              <div className="font-medium text-foreground truncate">
                 {targetDriverName}
               </div>
             </div>
@@ -334,7 +334,7 @@ export function SendDriverUpdateSmsDialog({
               <div className="text-[10px] uppercase text-muted-foreground">
                 Current Installed
               </div>
-              <div className="font-semibold text-amber-600">
+              <div className="font-medium text-amber-600">
                 {isBulk ? 'Per driver' : formatAppVersion(currentAppVersion)}
               </div>
             </div>
@@ -342,7 +342,7 @@ export function SendDriverUpdateSmsDialog({
               <div className="text-[10px] uppercase text-muted-foreground">
                 Target Version
               </div>
-              <div className="font-semibold text-emerald-600">
+              <div className="font-medium text-emerald-600">
                 {formatAppVersion(targetVersion)}
               </div>
             </div>
@@ -352,7 +352,7 @@ export function SendDriverUpdateSmsDialog({
           <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-900">
             {isBulk ? (
               <>
-                <div className="font-semibold">
+                <div className="font-medium">
                   Per-driver platform links enabled
                 </div>
                 <p className="mt-1 text-[11px] text-blue-800">
@@ -360,7 +360,7 @@ export function SendDriverUpdateSmsDialog({
                   receive the Apple App Store link.
                 </p>
                 {unrecognizedPlatformCount > 0 ? (
-                  <p className="mt-1 text-[11px] font-semibold text-amber-700">
+                  <p className="mt-1 text-[11px] font-medium text-amber-700">
                     {unrecognizedPlatformCount} selected driver
                     {unrecognizedPlatformCount === 1 ? '' : 's'} with an unknown
                     platform will be skipped.
@@ -369,7 +369,7 @@ export function SendDriverUpdateSmsDialog({
               </>
             ) : (
               <>
-                <div className="font-semibold">
+                <div className="font-medium">
                   Detected Platform: {detectedPlatform}
                 </div>
                 <div className="mt-1 font-mono text-[11px] text-blue-800 truncate">
@@ -508,7 +508,7 @@ export function SendDriverUpdateSmsDialog({
             <div>
               <h3
                 id="phone-selection-title"
-                className="text-base font-semibold text-foreground"
+                className="text-base font-medium text-foreground"
               >
                 Driver phone numbers
               </h3>
@@ -525,7 +525,7 @@ export function SendDriverUpdateSmsDialog({
             </button>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-3 text-xs">
-            <span className="font-semibold text-foreground">
+            <span className="font-medium text-foreground">
               {selectedDrivers.length} selected
             </span>
             <div className="flex gap-2">
@@ -579,7 +579,7 @@ export function SendDriverUpdateSmsDialog({
                     }}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-semibold text-foreground">
+                    <span className="block truncate text-xs font-medium text-foreground">
                       {driver.fullName}
                     </span>
                     <span className="block truncate font-mono text-xs text-muted-foreground">

@@ -1936,7 +1936,7 @@ export default function PendingDriversPage() {
                           state={{
                             driverIds: filteredDrivers.map((item) => item.id),
                           }}
-                          className="block text-xs font-semibold text-foreground hover:text-primary-600"
+                          className="block text-xs font-medium text-foreground hover:text-primary-600"
                         >
                           {driver.fullName}
                         </Link>
@@ -1952,7 +1952,7 @@ export default function PendingDriversPage() {
                         ) : (
                           <div className="mt-1 flex flex-wrap items-center gap-2">
                             <span
-                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
                                 driver.approvalStatus === 'approved'
                                   ? 'badge-green'
                                   : 'badge-red'
@@ -2089,7 +2089,7 @@ export default function PendingDriversPage() {
                           Please provide a reason for rejecting this
                           registration. This will be sent to the driver.
                         </p>
-                        <label className="block text-xs font-semibold text-foreground mb-1">
+                        <label className="block text-xs font-medium text-foreground mb-1">
                           Correction required
                         </label>
                         <DataSelector
@@ -2185,13 +2185,13 @@ export default function PendingDriversPage() {
                             <div className="flex flex-wrap items-center gap-2">
                               <Link
                                 to={`/drivers/${driver.id}`}
-                                className="text-sm font-semibold text-foreground hover:text-primary-600"
+                                className="text-sm font-medium text-foreground hover:text-primary-600"
                               >
                                 {driver.fullName}
                               </Link>
                               {driver.approvalStatus !== 'pending_approval' && (
                                 <span
-                                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+                                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
                                     driver.approvalStatus === 'approved'
                                       ? 'badge-green'
                                       : 'badge-red'
@@ -2337,7 +2337,7 @@ export default function PendingDriversPage() {
                           Please provide a reason for rejecting this
                           registration. This will be sent to the driver.
                         </p>
-                        <label className="block text-xs font-semibold text-foreground mb-1">
+                        <label className="block text-xs font-medium text-foreground mb-1">
                           Correction required
                         </label>
                         <DataSelector
@@ -2537,7 +2537,7 @@ export default function PendingDriversPage() {
                           />
                           <div className="mb-0">
                             <span
-                              className={`inline-block px-2 py-0.5 rounded text-xs font-semibold text-white ${
+                              className={`inline-block px-2 py-0.5 rounded text-xs font-medium text-white ${
                                 effectiveDocumentType === 'cof'
                                   ? 'bg-blue-500'
                                   : 'bg-green-500'
@@ -2600,7 +2600,7 @@ export default function PendingDriversPage() {
                         <div className="space-y-2 text-xs">
                           <Link
                             to={`/drivers/${doc.driverId}`}
-                            className="text-sm font-semibold text-foreground hover:text-primary-600"
+                            className="text-sm font-medium text-foreground hover:text-primary-600"
                           >
                             {doc.driverName}
                           </Link>
@@ -2901,7 +2901,7 @@ export default function PendingDriversPage() {
                       <div className="mt-3">
                         <Link
                           to={`/drivers/${request.driverId}`}
-                          className="text-xs font-semibold text-foreground hover:text-primary-600"
+                          className="text-xs font-medium text-foreground hover:text-primary-600"
                         >
                           {request.driverName}
                         </Link>
@@ -3143,7 +3143,7 @@ export default function PendingDriversPage() {
                           <div className="mt-2">
                             <Link
                               to={`/drivers/${request.driverId}`}
-                              className="text-sm font-semibold text-foreground hover:text-primary-600"
+                              className="text-sm font-medium text-foreground hover:text-primary-600"
                             >
                               {request.driverName}
                             </Link>
@@ -3551,7 +3551,7 @@ export default function PendingDriversPage() {
                               onClick={() =>
                                 setContextDriverId(request.driverId)
                               }
-                              className="text-left text-sm font-semibold text-foreground underline decoration-transparent transition hover:text-red-500"
+                              className="text-left text-sm font-medium text-foreground underline decoration-transparent transition hover:text-red-500"
                             >
                               {request.driverName || 'Unknown Driver'}
                             </button>
@@ -3608,7 +3608,7 @@ export default function PendingDriversPage() {
                                 request.vehicleCode ||
                                 request.licensePlate) && (
                                 <div className="bg-gray-50 dark:bg-slate-800 rounded-lg p-3">
-                                  <p className="text-xs font-semibold text-foreground mb-1">
+                                  <p className="text-xs font-medium text-foreground mb-1">
                                     Vehicle Details
                                   </p>
                                   <div className="grid grid-cols-2 gap-1 text-xs text-foreground">
@@ -3705,7 +3705,7 @@ export default function PendingDriversPage() {
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                   {/* COF */}
                                   <div className="bg-gray-50 dark:bg-slate-800 rounded-lg p-3">
-                                    <p className="text-xs font-semibold text-foreground mb-1">
+                                    <p className="text-xs font-medium text-foreground mb-1">
                                       Certificate of Fitness
                                     </p>
                                     {request.cofNumber ||
@@ -3751,12 +3751,12 @@ export default function PendingDriversPage() {
 
                                   {/* Insurance */}
                                   <div className="bg-gray-50 dark:bg-slate-800 rounded-lg p-3">
-                                    <p className="text-xs font-semibold text-foreground mb-1">
+                                    <p className="text-xs font-medium text-foreground mb-1">
                                       Insurance Badge{' '}
                                       {request.insuranceProvider && (
                                         <span>
                                           Provider:{' '}
-                                          <span className="font-semibold">
+                                          <span className="font-medium">
                                             {request.insuranceProvider}
                                           </span>
                                         </span>
@@ -3920,7 +3920,7 @@ export default function PendingDriversPage() {
           <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full">
             <h3
               id={panelTitleId + '-1'}
-              className="mb-2 text-base font-semibold text-foreground"
+              className="mb-2 text-base font-medium text-foreground"
             >
               Reject {selectedDriverIds.size} Driver
               {selectedDriverIds.size !== 1 ? 's' : ''}
@@ -3928,7 +3928,7 @@ export default function PendingDriversPage() {
             <p className="mb-3 text-xs text-muted-foreground">
               This rejection reason will be sent to all selected drivers.
             </p>
-            <label className="block text-xs font-semibold text-foreground mb-1">
+            <label className="block text-xs font-medium text-foreground mb-1">
               Correction required for all selected drivers
             </label>
             <DataSelector
@@ -3997,7 +3997,7 @@ export default function PendingDriversPage() {
           <div className="w-full border border-border bg-card p-6 min-h-full">
             <h3
               id={panelTitleId + '-2'}
-              className="mb-2 text-base font-semibold text-foreground"
+              className="mb-2 text-base font-medium text-foreground"
             >
               Reject {selectedDocumentIds.size} Document
               {selectedDocumentIds.size !== 1 ? 's' : ''}
@@ -4055,7 +4055,7 @@ export default function PendingDriversPage() {
           <div className="w-full border border-border bg-card p-6 min-h-full">
             <h3
               id={panelTitleId + '-3'}
-              className="mb-2 text-base font-semibold text-foreground"
+              className="mb-2 text-base font-medium text-foreground"
             >
               Reject {selectedCorporateIds.size} Request
               {selectedCorporateIds.size !== 1 ? 's' : ''}
@@ -4114,7 +4114,7 @@ export default function PendingDriversPage() {
           <div className="w-full border border-border bg-card p-6 min-h-full">
             <h3
               id={panelTitleId + '-4'}
-              className="mb-2 text-base font-semibold text-foreground"
+              className="mb-2 text-base font-medium text-foreground"
             >
               Reject Selected Vehicle Requests
             </h3>
@@ -4171,7 +4171,7 @@ export default function PendingDriversPage() {
           <div className="w-full border border-border bg-card p-6 min-h-full">
             <h3
               id={panelTitleId + '-5'}
-              className="mb-2 text-base font-semibold text-foreground"
+              className="mb-2 text-base font-medium text-foreground"
             >
               Reject Vehicle Request
             </h3>
@@ -4294,7 +4294,7 @@ export default function PendingDriversPage() {
                 </MetricsGrid>
 
                 <div className="rounded-lg">
-                  <h4 className="mb-2 text-xs font-semibold text-foreground">
+                  <h4 className="mb-2 text-xs font-medium text-foreground">
                     Owned/Driven Cars
                   </h4>
                   {contextDriver.vehicles.length === 0 ? (
@@ -4336,7 +4336,7 @@ export default function PendingDriversPage() {
                 </div>
 
                 <div className="rounded-lg">
-                  <h4 className="mb-2 text-xs font-semibold text-foreground">
+                  <h4 className="mb-2 text-xs font-medium text-foreground">
                     Vehicle Request History
                   </h4>
                   {driverContextVehicleRequests.length === 0 ? (

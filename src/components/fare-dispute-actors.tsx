@@ -47,7 +47,7 @@ export function FareDisputeActors({
             {ROLE_LABELS[role]}
             {compact ? ':' : ''}
           </dt>
-          <dd className="font-semibold text-foreground">
+          <dd className="font-medium text-foreground">
             {names.length > 0 ? names.join(', ') : '—'}
           </dd>
         </div>

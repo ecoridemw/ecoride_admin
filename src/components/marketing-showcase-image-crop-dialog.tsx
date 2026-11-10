@@ -275,7 +275,7 @@ export function MarketingShowcaseImageCropDialog({
           <div>
             <h3
               id="marketing-crop-title"
-              className="text-base font-semibold text-foreground"
+              className="text-base font-medium text-foreground"
             >
               Crop marketing image
             </h3>
@@ -348,7 +348,7 @@ export function MarketingShowcaseImageCropDialog({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3 mx-4">
-          <label className="block text-xs font-semibold text-foreground">
+          <label className="block text-xs font-medium text-foreground">
             <span className="mb-1 flex items-center justify-between">
               <span>Zoom</span>
               <span className="font-mono text-muted-foreground">
@@ -371,7 +371,7 @@ export function MarketingShowcaseImageCropDialog({
               }
             />
           </label>
-          <label className="block text-xs font-semibold text-foreground">
+          <label className="block text-xs font-medium text-foreground">
             <span className="mb-1 flex items-center justify-between">
               <span>Horizontal position</span>
               <span className="font-mono text-muted-foreground">
@@ -394,7 +394,7 @@ export function MarketingShowcaseImageCropDialog({
               }
             />
           </label>
-          <label className="block text-xs font-semibold text-foreground">
+          <label className="block text-xs font-medium text-foreground">
             <span className="mb-1 flex items-center justify-between">
               <span>Vertical position</span>
               <span className="font-mono text-muted-foreground">
@@ -422,19 +422,19 @@ export function MarketingShowcaseImageCropDialog({
         <div className="grid gap-2 rounded-md border border-border bg-muted/25 p-4 text-xs sm:grid-cols-3 mx-4 mt-1">
           <div>
             <span className="block text-muted-foreground">Source</span>
-            <span className="font-semibold text-foreground">
+            <span className="font-medium text-foreground">
               {source.width}×{source.height} px
             </span>
           </div>
           <div>
             <span className="block text-muted-foreground">Source size</span>
-            <span className="font-semibold text-foreground">
+            <span className="font-medium text-foreground">
               {formatMarketingImageBytes(source.file.size)}
             </span>
           </div>
           <div>
             <span className="block text-muted-foreground">Output</span>
-            <span className="font-semibold text-foreground">
+            <span className="font-medium text-foreground">
               {outputWidth}×{Math.round(outputWidth / cropOptions.aspectRatio)}{' '}
               WebP
             </span>

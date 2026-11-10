@@ -54,7 +54,7 @@ export function RideCancellationDialog({
             <div>
               <h2
                 id="cancel-ride-title"
-                className="text-base font-semibold"
+                className="text-base font-medium"
               >
                 Cancel ride?
               </h2>
@@ -68,19 +68,19 @@ export function RideCancellationDialog({
           </div>
           <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
             <p>
-              <span className="font-semibold">Ride:</span>{' '}
+              <span className="font-medium">Ride:</span>{' '}
               <span className="font-mono">{ride.id}</span>
             </p>
             <p>
-              <span className="font-semibold">Rider:</span>{' '}
+              <span className="font-medium">Rider:</span>{' '}
               {ride.riderName || '—'}
             </p>
             <p>
-              <span className="font-semibold">Driver:</span>{' '}
+              <span className="font-medium">Driver:</span>{' '}
               {ride.driverName || 'Unassigned'}
             </p>
             <p>
-              <span className="font-semibold">Status:</span>{' '}
+              <span className="font-medium">Status:</span>{' '}
               {ride.status.replace(/_/g, ' ')}
             </p>
           </div>

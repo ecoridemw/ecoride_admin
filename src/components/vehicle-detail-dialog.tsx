@@ -57,7 +57,7 @@ import { StatusPill } from './status-pill';
 
 export type VehicleDialogView =
   'overview' | 'rides' | 'audit' | 'edit' | 'cof' | 'insurance';
-const labelClassName = 'block text-xs font-semibold text-foreground mb-1';
+const labelClassName = 'block text-xs font-medium text-foreground mb-1';
 
 // A driver's replacement awaiting review: either an in-place compliance upload
 // (vehicle document in pending_review) or a pending vehicle update request.
@@ -251,7 +251,7 @@ export function VehicleDetailDialog({
           <div className="min-w-0">
             <h2
               id="vehicle-dialog-title"
-              className="break-words text-sm font-semibold text-foreground"
+              className="break-words text-sm font-medium text-foreground"
             >
               {vehicle.licensePlate} · {vehicle.make} {vehicle.model}
             </h2>
@@ -526,7 +526,7 @@ export function VehicleDetailDialog({
                                 ? '—'
                                 : `${(ride.actualDistanceMeters / 1000).toFixed(1)} km`}
                             </td>
-                            <td className="px-4 py-2 text-right font-semibold">
+                            <td className="px-4 py-2 text-right font-medium">
                               {formatMK(ride.totalFare)}
                             </td>
                           </tr>
@@ -585,7 +585,7 @@ export function VehicleDetailDialog({
                               data-sort-value={entry.createdAt ?? ''}
                               className="px-4 py-2"
                             >
-                              <span className="block font-semibold">
+                              <span className="block font-medium">
                                 {formatStatus(entry.action)}
                               </span>
                               <span className="block font-mono text-muted-foreground">
@@ -748,7 +748,7 @@ function VehicleEditForm({
         disabled={busy}
         className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2"
       >
-        <legend className="px-1 text-xs font-semibold text-foreground">
+        <legend className="px-1 text-xs font-medium text-foreground">
           Vehicle information
         </legend>
         {!catalogue.data && (
@@ -942,7 +942,7 @@ function VehicleDocumentForm({
       className="space-y-4"
       onSubmit={submit}
     >
-      <h3 className="text-sm font-semibold">
+      <h3 className="text-sm font-medium">
         Update {documentType === 'cof' ? 'Certificate of Fitness' : 'insurance'}
       </h3>
       <p className="text-xs text-muted-foreground">
@@ -983,7 +983,7 @@ function VehicleDocumentForm({
               className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-xs font-semibold text-foreground">
+                <h4 className="text-xs font-medium text-foreground">
                   Update from pending vehicle approvals
                 </h4>
                 <StatusPill status="pending" />

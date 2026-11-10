@@ -179,7 +179,7 @@ export default function CorporateAdminDashboardPage() {
         <DataCard className="">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 className="text-sm font-semibold text-foreground">
+              <h2 className="text-sm font-medium text-foreground">
                 Spend and ride activity
               </h2>
               <p className="mt-0 text-xs text-foreground">
@@ -187,7 +187,7 @@ export default function CorporateAdminDashboardPage() {
               </p>
             </div>
             <div className="text-right text-xs text-muted-foreground">
-              <p className="font-semibold text-foreground">
+              <p className="font-medium text-foreground">
                 {overview.totalDistanceKm.toFixed(1)} km
               </p>
               <p>Total completed distance</p>
@@ -276,7 +276,7 @@ export default function CorporateAdminDashboardPage() {
         </DataCard>
 
         <DataCard>
-          <h2 className="text-sm font-semibold text-foreground">
+          <h2 className="text-sm font-medium text-foreground">
             Credit control
           </h2>
           <dl className="mt-4 space-y-2 text-xs">
@@ -288,7 +288,7 @@ export default function CorporateAdminDashboardPage() {
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-muted-foreground">Outstanding balance</dt>
-              <dd className="font-semibold">
+              <dd className="font-medium">
                 {formatMK(overview.currentBalance)}
               </dd>
             </div>
@@ -304,7 +304,7 @@ export default function CorporateAdminDashboardPage() {
               <>
                 <div className="flex items-center justify-between">
                   <dt className="text-muted-foreground">Available credit</dt>
-                  <dd className="font-semibold">
+                  <dd className="font-medium">
                     {formatMK(overview.remainingCredit ?? 0)}
                   </dd>
                 </div>
@@ -348,7 +348,7 @@ export default function CorporateAdminDashboardPage() {
         <DataCard>
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold text-foreground">
+              <h2 className="text-sm font-medium text-foreground">
                 Department spend
               </h2>
               <p className="mt-0 text-xs text-foreground">
@@ -413,7 +413,7 @@ export default function CorporateAdminDashboardPage() {
               sx={{ fontSize: 17 }}
               className="text-amber-600"
             />
-            <h2 className="text-sm font-semibold text-foreground">
+            <h2 className="text-sm font-medium text-foreground">
               Attention needed
             </h2>
           </div>
@@ -430,7 +430,7 @@ export default function CorporateAdminDashboardPage() {
                   onClick={() => navigate(item.route)}
                   className="w-full rounded-md border border-border p-3 text-left hover:bg-muted"
                 >
-                  <p className="text-xs font-semibold text-foreground">
+                  <p className="text-xs font-medium text-foreground">
                     {item.title}
                   </p>
                   <p className="mt-0 text-xs text-foreground">{item.detail}</p>
@@ -444,7 +444,7 @@ export default function CorporateAdminDashboardPage() {
       <DataCard>
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">
+            <h2 className="text-sm font-medium text-foreground">
               Recent activity
             </h2>
             <p className="mt-0 text-xs text-foreground">

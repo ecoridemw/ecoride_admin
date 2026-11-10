@@ -176,7 +176,7 @@ export function CampaignAuditLog({
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-1">
-        <h4 className="text-sm font-semibold text-foreground">
+        <h4 className="text-sm font-medium text-foreground">
           {reward ? 'Allocation audit log' : 'Promotion audit log'}
         </h4>
         <FieldHelpButton

@@ -242,11 +242,11 @@ body,
 }
 
 .ecoride-header {
-  @apply text-lg sm:text-lg md:text-xl font-semibold text-foreground;
+  @apply text-lg sm:text-lg md:text-xl font-medium text-foreground;
 }
 
 .ecoride-data-value {
-  @apply text-base md:text-xl lg:text-xl font-semibold text-foreground;
+  @apply text-base md:text-xl lg:text-xl font-medium text-foreground;
 }
 
 .ecoride-data-label {
@@ -729,7 +729,7 @@ textarea {
 }
 
 .otp-code-digit {
-  @apply aspect-square w-full min-h-0 min-w-0 border border-border bg-card p-0 text-center text-lg font-semibold text-foreground outline-none sm:text-xl;
+  @apply aspect-square w-full min-h-0 min-w-0 border border-border bg-card p-0 text-center text-lg font-medium text-foreground outline-none sm:text-xl;
   border-radius: 50%;
 }
 
@@ -915,7 +915,7 @@ input[type='datetime-local'] {
 }
 
 .btn-login {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] text-white px-3 h-9 font-semibold leading-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] text-white px-3 h-9 font-medium leading-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   background-color: var(--teal-card-bg);
   border-color: var(--teal-card-bg-hover);
   border-radius: var(--admin-radius);

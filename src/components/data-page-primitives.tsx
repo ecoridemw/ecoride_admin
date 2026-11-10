@@ -194,7 +194,7 @@ export function PageHeader({
     >
       <div className={`min-w-0 ${isCentered ? 'w-full' : ''} ${textAlignment}`}>
         <h1
-          className={`text-base font-semibold tracking-tight ${titleProps?.className || ''}`}
+          className={`text-base font-medium tracking-tight ${titleProps?.className || ''}`}
         >
           {title}
         </h1>
@@ -275,7 +275,7 @@ export function MetricCard({
       {/* <div className="mb-1 flex items-center gap-2 text-muted-foreground">
         {icon ? <span className="text-primary">{icon}</span> : null}
       </div> */}
-      <span className="text-xl font-semibold text-foreground">{value}</span>
+      <span className="text-xl font-medium text-foreground">{value}</span>
       <span className="text-xs">{label}</span>
       {note ? (
         <div className="mt-0.5 text-xs text-muted-foreground">{note}</div>
@@ -670,7 +670,7 @@ export function DataPagination({
                     }}
                     className={`admin-touch-target flex w-full items-center justify-center rounded px-2 py-0.5 text-center text-xs hover:bg-muted font-medium ${
                       option === pageSize
-                        ? 'bg-primary/10 text-primary font-semibold'
+                        ? 'bg-primary/10 text-primary font-medium'
                         : 'text-foreground'
                     }`}
                   >

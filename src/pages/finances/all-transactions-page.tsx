@@ -523,7 +523,7 @@ export default function AllTransactionsPage() {
                         </div>
                       </td>
                       <td className="px-4 py-2">
-                        <div className="font-semibold text-foreground">
+                        <div className="font-medium text-foreground">
                           {item.userName || item.userEmail || 'Unknown'}
                         </div>
                         <div className="text-xs text-muted-foreground">
@@ -541,7 +541,7 @@ export default function AllTransactionsPage() {
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-2 font-semibold text-foreground">
+                      <td className="px-4 py-2 font-medium text-foreground">
                         {formatMoney(item.amount, item.currency)}
                         {item.feeAmount != null ? (
                           <div className="text-xs font-normal text-muted-foreground">
@@ -567,7 +567,7 @@ export default function AllTransactionsPage() {
                         {item.fulfilmentStatus.split('_').join(' ')}
                       </td>
                       <td className="px-4 py-2 text-xs">
-                        <div className="font-semibold text-foreground">
+                        <div className="font-medium text-foreground">
                           {toTitleCase(
                             item.providerCode || item.paymentMethod || '—',
                           )}
@@ -688,7 +688,7 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
   return (
     <div className="space-y-5 bg-background/80 p-4">
       <div className="space-y-3">
-        <p className="text-xs font-semibold text-foreground">Driver Payouts</p>
+        <p className="text-xs font-medium text-foreground">Driver Payouts</p>
         {query.isLoading && (
           <p className="text-xs text-muted-foreground">
             Loading driver payouts…
@@ -769,7 +769,7 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
                         </div>
                       </td>
                       {/* Amount */}
-                      <td className="px-4 py-2 font-semibold text-foreground">
+                      <td className="px-4 py-2 font-medium text-foreground">
                         {formatMoney(item.amount, item.currency)}
                       </td>
                       {/* Status */}

@@ -106,7 +106,7 @@ export default function CorporateAdminDepartmentSpendingPage() {
       <DataCard>
         <div className="flex items-start justify-between">
           <div>
-            <h2 className="text-sm font-semibold">Spending comparison</h2>
+            <h2 className="text-sm font-medium">Spending comparison</h2>
             <p className="mt-0 text-xs text-foreground">
               Top departments by completed-ride spend.
             </p>
@@ -164,7 +164,7 @@ export default function CorporateAdminDepartmentSpendingPage() {
       <DataCard>
         <div className="flex items-start justify-between">
           <div>
-            <h2 className="text-sm font-semibold">Department detail</h2>
+            <h2 className="text-sm font-medium">Department detail</h2>
             <p className="mt-0 text-xs text-foreground">
               Select a department to inspect its people or rides.
             </p>
@@ -224,7 +224,7 @@ export default function CorporateAdminDepartmentSpendingPage() {
                     <td className="px-4 py-2.5 text-right">
                       {formatMK(department.averageFare)}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-semibold">
+                    <td className="px-4 py-2.5 text-right font-medium">
                       {formatMK(department.totalSpend)}
                     </td>
                     <td className="px-4 py-2.5 text-right">

@@ -883,7 +883,7 @@ export default function CorporatePage() {
                       current === 'asc' ? 'desc' : 'asc',
                     )
                   }
-                  className="mb-1 text-xs underline text-green-600 font-semibold"
+                  className="mb-1 text-xs underline text-green-600 font-medium"
                 >
                   {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
                 </button>
@@ -1154,7 +1154,7 @@ export default function CorporatePage() {
               <div className="flex items-center gap-2">
                 <h3
                   id={panelTitleId + '-1'}
-                  className="text-base font-semibold text-foreground"
+                  className="text-base font-medium text-foreground"
                 >
                   {modalMode === 'create' ? 'Add New Company' : 'Edit Company'}
                 </h3>
@@ -1198,7 +1198,7 @@ export default function CorporatePage() {
                     <div>
                       <h4
                         id="company-contacts-heading"
-                        className="text-sm font-semibold text-foreground"
+                        className="text-sm font-medium text-foreground"
                       >
                         Company contact people
                       </h4>
@@ -1245,7 +1245,7 @@ export default function CorporatePage() {
                               <span className="badge badge-green">
                                 Person {index + 1}
                               </span>
-                              <p className="truncate text-xs font-semibold text-foreground">
+                              <p className="truncate text-xs font-medium text-foreground">
                                 {contact.firstName} {contact.lastName}
                               </p>
                             </div>
@@ -1275,7 +1275,7 @@ export default function CorporatePage() {
                           className="rounded-lg border border-border bg-card p-4"
                           disabled={createMutation.isPending}
                         >
-                          <legend className="px-1 text-xs font-semibold text-foreground">
+                          <legend className="px-1 text-xs font-medium text-foreground">
                             Contact person {index + 1}
                           </legend>
                           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1466,7 +1466,7 @@ export default function CorporatePage() {
             <div>
               <h2
                 id="company-admin-onboarding-title"
-                className="text-base font-semibold text-foreground"
+                className="text-base font-medium text-foreground"
               >
                 Add administrators for {selectedCompany.companyName}
               </h2>
@@ -1499,7 +1499,7 @@ export default function CorporatePage() {
                       className="rounded-lg border border-border p-4"
                       disabled={locked || isGrantingAdmins}
                     >
-                      <legend className="px-1 text-xs font-semibold text-foreground">
+                      <legend className="px-1 text-xs font-medium text-foreground">
                         Administrator {index + 1}
                       </legend>
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -1675,7 +1675,7 @@ function CompanyDetailModal({
             <div>
               <h3
                 id={panelTitleId + '-3'}
-                className="text-xl font-semibold text-foreground"
+                className="text-xl font-medium text-foreground"
               >
                 {company.companyName}
               </h3>
@@ -1712,25 +1712,25 @@ function CompanyDetailModal({
           {/* Company stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
             <div>
-              <p className="text-base font-semibold text-accent-600">
+              <p className="text-base font-medium text-accent-600">
                 {company.totalEmployees}
               </p>
               <p className="text-xs text-muted-foreground">Total Employees</p>
             </div>
             <div>
-              <p className="text-base font-semibold text-green-600">
+              <p className="text-base font-medium text-green-600">
                 {company.activeEmployees}
               </p>
               <p className="text-xs text-muted-foreground">Active Employees</p>
             </div>
             <div>
-              <p className="text-base font-semibold text-accent-600">
+              <p className="text-base font-medium text-accent-600">
                 {company.totalRides}
               </p>
               <p className="text-xs text-muted-foreground">Total Rides</p>
             </div>
             <div>
-              <p className="text-base font-semibold text-accent-600">
+              <p className="text-base font-medium text-accent-600">
                 {formatCurrency(company.totalSpend)}
               </p>
               <p className="text-xs text-muted-foreground">Total Spend</p>
@@ -1979,7 +1979,7 @@ function CsvUploadModal({
             <div>
               <h3
                 id={panelTitleId + '-4'}
-                className="text-xl font-semibold text-foreground"
+                className="text-xl font-medium text-foreground"
               >
                 Upload Employee XLSX
               </h3>

@@ -492,7 +492,7 @@ export function CaseReviewControls({
       aria-label="Guided case review"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">Guided review</h3>
+        <h3 className="text-sm font-medium">Guided review</h3>
         <p className="text-xs text-muted-foreground">
           {playbook.data?.templateVersion}
           {active ? ` · Revision ${playbook.data?.revision}` : ' · Not started'}
@@ -605,7 +605,7 @@ export function CaseReviewControls({
                   <p className="text-xs text-muted-foreground">
                     Step {selectedStep.order} of {steps.length}
                   </p>
-                  <h4 className="text-sm font-semibold">
+                  <h4 className="text-sm font-medium">
                     {selectedStep.label}
                   </h4>
                 </div>
@@ -647,7 +647,7 @@ export function CaseReviewControls({
                 !replacing && (
                   <div className="space-y-2 text-xs">
                     <p>
-                      <span className="font-semibold">
+                      <span className="font-medium">
                         {OUTCOME_LABELS[selectedStep.outcome ?? ''] ??
                           selectedStep.outcome}
                       </span>{' '}
@@ -698,7 +698,7 @@ export function CaseReviewControls({
                         <legend className="sr-only">Outcome</legend>
                         <span
                           aria-hidden="true"
-                          className="text-xs font-semibold text-foreground"
+                          className="text-xs font-medium text-foreground"
                         >
                           Outcome
                         </span>
@@ -829,7 +829,7 @@ export function CaseReviewControls({
                     item.paymentId &&
                     !closed && (
                       <div className="space-y-3 border-t border-border pt-4">
-                        <h4 className="text-sm font-semibold">
+                        <h4 className="text-sm font-medium">
                           Existing payment refund
                         </h4>
                         <p className="text-xs text-muted-foreground">
@@ -982,7 +982,7 @@ export function CaseReviewControls({
                           <li key={step.key}>
                             <button
                               type="button"
-                              className="font-semibold underline"
+                              className="font-medium underline"
                               onClick={() => selectStep(step.key)}
                             >
                               Step {step.order}: {step.label}

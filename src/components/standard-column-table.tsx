@@ -132,7 +132,7 @@ export function StandardColumnPicker({
           <div className="flex min-h-full flex-col p-6">
             <h2
               id={titleId}
-              className="text-lg font-semibold text-foreground"
+              className="text-lg font-medium text-foreground"
             >
               Visible columns
             </h2>

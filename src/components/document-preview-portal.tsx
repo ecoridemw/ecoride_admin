@@ -82,7 +82,7 @@ export function DocumentPreviewPortal({
           <div className="min-w-0">
             <h2
               id="document-preview-title"
-              className="text-base font-semibold text-foreground"
+              className="text-base font-medium text-foreground"
             >
               {title}
             </h2>

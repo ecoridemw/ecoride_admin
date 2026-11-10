@@ -49,7 +49,7 @@ export function RideCancellationRatingDialog({
           <div>
             <h2
               id="charge-cancellation-rating-title"
-              className="text-base font-semibold"
+              className="text-base font-medium"
             >
               Charge cancellation rating?
             </h2>
@@ -61,19 +61,19 @@ export function RideCancellationRatingDialog({
           </div>
           <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
             <p>
-              <span className="font-semibold">Ride:</span>{' '}
+              <span className="font-medium">Ride:</span>{' '}
               <span className="font-mono">{ride.id}</span>
             </p>
             <p>
-              <span className="font-semibold">Driver:</span>{' '}
+              <span className="font-medium">Driver:</span>{' '}
               {ride.driverName || ride.lastAssignedDriverName || '—'}
             </p>
             <p>
-              <span className="font-semibold">Reason:</span>{' '}
+              <span className="font-medium">Reason:</span>{' '}
               {(ride.cancellationReasonCode ?? '—').replace(/_/g, ' ')}
             </p>
             <p className="sm:col-span-2">
-              <span className="font-semibold">Driver&apos;s explanation:</span>{' '}
+              <span className="font-medium">Driver&apos;s explanation:</span>{' '}
               {ride.cancellationReason || '—'}
             </p>
           </div>

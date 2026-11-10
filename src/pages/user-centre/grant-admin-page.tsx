@@ -397,7 +397,7 @@ export default function GrantAdminPage() {
                 <button
                   type="button"
                   onClick={() => setIsUnlockedManually(!isUnlockedManually)}
-                  className="btn-secondary text-xs px-2 py-0.5 flex items-center gap-1.5 font-semibold text-amber-900 border-amber-300 bg-amber-100 hover:bg-amber-200"
+                  className="btn-secondary text-xs px-2 py-0.5 flex items-center gap-1.5 font-medium text-amber-900 border-amber-300 bg-amber-100 hover:bg-amber-200"
                 >
                   {isUnlockedManually
                     ? '🔒 Relock Consumer Identity Fields'
@@ -731,7 +731,7 @@ export default function GrantAdminPage() {
             <div>
               <h2
                 id="grant-admin-otp-title"
-                className="text-base font-semibold text-foreground"
+                className="text-base font-medium text-foreground"
               >
                 Verify this corporate admin grant
               </h2>

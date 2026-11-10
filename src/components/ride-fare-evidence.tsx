@@ -51,7 +51,7 @@ export function DetailSection({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm font-semibold text-foreground">{title}</p>
+      <p className="text-sm font-medium text-foreground">{title}</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {children}
       </div>

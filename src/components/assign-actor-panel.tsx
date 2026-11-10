@@ -115,7 +115,7 @@ export function AssignActorPanel({
       <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full">
         <h3
           id={titleId}
-          className="mb-2 text-base font-semibold text-foreground"
+          className="mb-2 text-base font-medium text-foreground"
         >
           Assign actor
         </h3>
@@ -126,7 +126,7 @@ export function AssignActorPanel({
         </p>
 
         <div>
-          <label className="block text-xs font-semibold text-foreground mb-1">
+          <label className="block text-xs font-medium text-foreground mb-1">
             Actor
           </label>
           <DataSelector

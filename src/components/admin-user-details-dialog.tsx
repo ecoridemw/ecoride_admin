@@ -82,7 +82,7 @@ export function AdminUserDetailsDialog({
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="flex flex-row items-start gap-1">
-            {/* <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {/* <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Admin Details
             </p> */}
             {user?.profilePictureUrl ? (
@@ -106,7 +106,7 @@ export function AdminUserDetailsDialog({
             ) : (
               <button
                 type="button"
-                className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
+                className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground"
                 onClick={() => setSelectedAdminId(user?.id)}
                 aria-label={`View ${user?.fullName}`}
               >

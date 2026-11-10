@@ -63,7 +63,7 @@ export default function DriverLiveTrackingPage() {
   if (!driverId) {
     return (
       <section className="rounded-xl border border-border bg-card p-6 text-card-foreground">
-        <h1 className="text-lg font-semibold text-foreground">
+        <h1 className="text-lg font-medium text-foreground">
           Invalid driver tracking link
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -102,7 +102,7 @@ export default function DriverLiveTrackingPage() {
     return (
       <section className="grid h-[calc(100dvh-7rem)] min-h-[560px] place-items-center bg-background">
         <div className="max-w-md rounded-xl border border-destructive/20 bg-card p-6 text-center">
-          <h1 className="text-lg font-semibold text-foreground">
+          <h1 className="text-lg font-medium text-foreground">
             Driver tracking unavailable
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -161,7 +161,7 @@ export default function DriverLiveTrackingPage() {
             </Link>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <h1 className="truncate text-lg font-semibold text-foreground">
+            <h1 className="truncate text-lg font-medium text-foreground">
               {snapshot.driver.displayName}
             </h1>
             <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
@@ -247,10 +247,10 @@ export default function DriverLiveTrackingPage() {
         >
           {/* <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold text-muted-foreground">
+              <p className="text-xs font-medium text-muted-foreground">
                 Current state
               </p>
-              <p className="text-sm font-semibold text-foreground">
+              <p className="text-sm font-medium text-foreground">
                 {formatStatus(
                   snapshot.driver.operationalState,
                 )}
@@ -319,7 +319,7 @@ export default function DriverLiveTrackingPage() {
             <div className="mt-4 border-t border-border pt-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     Active ride
                   </p>
                   <p className="mt-1 font-medium text-foreground">

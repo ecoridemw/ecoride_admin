@@ -361,7 +361,7 @@ function CampaignForm({
       <header className="flex items-center justify-between border-b border-border p-4">
         <h2
           id="special-reward-create-title"
-          className="text-base font-semibold"
+          className="text-base font-medium"
         >
           {reallocationCampaign
             ? 'Reallocate unused rewards'
@@ -908,7 +908,7 @@ function AdditionalRewardRiders({
         <div className="flex items-center justify-between mb-4">
           <h3
             id="additional-reward-riders-title"
-            className="text-base font-semibold text-foreground"
+            className="text-base font-medium text-foreground"
           >
             Add more riders
           </h3>
@@ -1178,7 +1178,7 @@ function CampaignEditor({
         <div className="flex items-center justify-between mb-4 -mx-4 px-4 pb-4 border-b border-border">
           <h3
             id="special-reward-edit-title"
-            className="text-base font-semibold text-foreground"
+            className="text-base font-medium text-foreground"
           >
             Edit reward
           </h3>

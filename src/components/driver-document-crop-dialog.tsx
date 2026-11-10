@@ -254,7 +254,7 @@ export function DriverDocumentCropDialog({
           <div>
             <h3
               id="driver-doc-crop-title"
-              className="text-base font-semibold text-foreground"
+              className="text-base font-medium text-foreground"
             >
               {preset.title}
             </h3>
@@ -378,7 +378,7 @@ export function DriverDocumentCropDialog({
           </div>
           <span className="text-xs font-medium text-muted-foreground">
             Aspect Ratio:{' '}
-            <span className="text-foreground font-semibold">
+            <span className="text-foreground font-medium">
               {preset.aspectRatio === 1 ? '1:1 (Square)' : '16:10'}
             </span>
           </span>
@@ -386,7 +386,7 @@ export function DriverDocumentCropDialog({
 
         {/* Sliders for Zoom, Horizontal & Vertical positioning */}
         <div className="grid gap-2 sm:grid-cols-3">
-          <label className="block text-xs font-semibold text-foreground">
+          <label className="block text-xs font-medium text-foreground">
             <span className="mb-1 flex items-center justify-between">
               <span>Zoom</span>
               <span className="font-mono text-muted-foreground">
@@ -409,7 +409,7 @@ export function DriverDocumentCropDialog({
               }
             />
           </label>
-          <label className="block text-xs font-semibold text-foreground">
+          <label className="block text-xs font-medium text-foreground">
             <span className="mb-1 flex items-center justify-between">
               <span>Horizontal Pan</span>
               <span className="font-mono text-muted-foreground">
@@ -431,7 +431,7 @@ export function DriverDocumentCropDialog({
               }
             />
           </label>
-          <label className="block text-xs font-semibold text-foreground">
+          <label className="block text-xs font-medium text-foreground">
             <span className="mb-1 flex items-center justify-between">
               <span>Vertical Pan</span>
               <span className="font-mono text-muted-foreground">
@@ -459,19 +459,19 @@ export function DriverDocumentCropDialog({
         <div className="grid gap-2 rounded-xl border border-border bg-muted/30 p-3 text-xs sm:grid-cols-3">
           <div>
             <span className="block text-muted-foreground">Original Photo</span>
-            <span className="font-semibold text-foreground">
+            <span className="font-medium text-foreground">
               {source.width}×{source.height} px
             </span>
           </div>
           <div>
             <span className="block text-muted-foreground">Source Size</span>
-            <span className="font-semibold text-foreground">
+            <span className="font-medium text-foreground">
               {formatDocumentBytes(source.file.size)}
             </span>
           </div>
           <div>
             <span className="block text-muted-foreground">Target Frame</span>
-            <span className="font-semibold text-foreground">
+            <span className="font-medium text-foreground">
               {preset.targetWidth}×{preset.targetHeight} px (JPEG)
             </span>
           </div>

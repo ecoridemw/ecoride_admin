@@ -60,7 +60,7 @@ export function ActionSnackbar({
         sx={{ fontSize: 24 }}
       />
       <div className="min-w-0 break-words">
-        <p className="text-sm font-semibold">{title}</p>
+        <p className="text-sm font-medium">{title}</p>
         <p
           className={`mt-1 text-xs ${tone === 'info' ? 'text-muted-foreground' : ''}`}
         >

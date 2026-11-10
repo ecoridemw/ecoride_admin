@@ -28,7 +28,7 @@ const EcorideIcon = () => (
   />
 );
 
-const INPUT_LABEL_CLASS = 'block text-xs font-semibold text-foreground mb-1.5';
+const INPUT_LABEL_CLASS = 'block text-xs font-medium text-foreground mb-1.5';
 
 // const EmailIcon = (props: any) => (
 //   <EcorideEmailIcon sx={{ color: 'gray', fontSize: 16 }} {...props} />
@@ -271,7 +271,7 @@ export default function LoginPage() {
         <div className="relative z-10 flex items-center gap-2">
           <EcorideIcon />
           <div>
-            <span className="block font-poppins text-4xl font-semibold tracking-tight">
+            <span className="block font-poppins text-4xl font-medium tracking-tight">
               ecoride
             </span>
             <span className="text-sm text-slate-200">{portalName} portal</span>
@@ -280,7 +280,7 @@ export default function LoginPage() {
 
         <div className="relative z-10 mt-16">
           <div className="mb-6 h-1 w-8 rounded-full bg-[var(--brand)]" />
-          <h2 className="max-w-md text-2xl font-semibold leading-snug tracking-tight xl:text-3xl">
+          <h2 className="max-w-md text-2xl font-medium leading-snug tracking-tight xl:text-3xl">
             {isCorporatePortal
               ? 'Your team has places to be.'
               : 'Keep the day moving.'}
@@ -308,7 +308,7 @@ export default function LoginPage() {
               className="w-12 h-12 object-contain"
             />
             <div className="text-start">
-              <span className="text-2xl font-semibold text-foreground block font-poppins">
+              <span className="text-2xl font-medium text-foreground block font-poppins">
                 Ecoride
               </span>
               <span className="text-muted-foreground text-sm block">
@@ -422,14 +422,14 @@ export default function LoginPage() {
                   <div className="rounded-[12px] border border-slate-200 bg-slate-50 p-4">
                     <div className="flex items-center justify-center gap-2">
                       <div>
-                        {/* <p className="text-sm font-semibold text-slate-700">
+                        {/* <p className="text-sm font-medium text-slate-700">
                           OTP Entry
                         </p> */}
                         {/* <p className="text-xs text-slate-500 mt-1">Purpose: login</p> */}
                       </div>
                       {/* <div className="text-right"> */}
-                      {/* <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500"></p> */}
-                      {/* <p className="text-sm font-semibold text-slate-900">Timeout in 5 minutes</p> */}
+                      {/* <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500"></p> */}
+                      {/* <p className="text-sm font-medium text-slate-900">Timeout in 5 minutes</p> */}
                       {/* </div> */}
                     </div>
 

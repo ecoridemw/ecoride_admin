@@ -42,9 +42,9 @@ function PreviewBlock({ block }: { block: AdminMessageWidgetBlock }) {
   if (block.type === 'text') {
     const className =
       block.style === 'heading'
-        ? 'text-[14px] font-semibold text-[#141414] dark:text-white'
+        ? 'text-[14px] font-medium text-[#141414] dark:text-white'
         : block.style === 'emphasis'
-          ? 'text-[13px] font-semibold text-[#141414] dark:text-white'
+          ? 'text-[13px] font-medium text-[#141414] dark:text-white'
           : 'text-[13px] font-medium text-[#757575] dark:text-white/[0.32]';
     return (
       <p
@@ -90,10 +90,10 @@ export function RiderWidgetDialogPreview({
   return (
     <div className={`space-y-3 font-plusjakartasans ${className}`}>
       <div>
-        <p className="mb-1 text-xs font-semibold text-foreground">
+        <p className="mb-1 text-xs font-medium text-foreground">
           Push notification
         </p>
-        <p className="truncate text-xs font-semibold text-foreground">
+        <p className="truncate text-xs font-medium text-foreground">
           {personalizeWidgetText(title) || 'Title'}
         </p>
         <p className="line-clamp-2 text-xs text-muted-foreground">
@@ -104,7 +104,7 @@ export function RiderWidgetDialogPreview({
         </p>
       </div>
       <div>
-        <p className="mb-1 text-xs font-semibold text-foreground">
+        <p className="mb-1 text-xs font-medium text-foreground">
           Rider app dialog
         </p>
         <div className="flex justify-center bg-[#7A7A7A] px-4 py-6 dark:bg-black/60">
@@ -113,7 +113,7 @@ export function RiderWidgetDialogPreview({
             aria-label="Rider widget preview"
             className="max-h-[560px] w-full max-w-[400px] overflow-y-auto rounded-[20px] bg-[#FBFBFB] p-4 shadow-lg dark:bg-[#141414]"
           >
-            <p className="text-[14px] font-semibold text-[#141414] dark:text-white">
+            <p className="text-[14px] font-medium text-[#141414] dark:text-white">
               {personalizeWidgetText(title) || 'Title'}
             </p>
             <div className="mt-2 flex flex-col gap-3">
@@ -125,7 +125,7 @@ export function RiderWidgetDialogPreview({
               ))}
             </div>
             <div className="mt-3 flex justify-end">
-              <span className="inline-flex min-h-10 items-center rounded-full bg-[#25A794] px-6 text-[13px] font-semibold text-white">
+              <span className="inline-flex min-h-10 items-center rounded-full bg-[#25A794] px-6 text-[13px] font-medium text-white">
                 {widgetButtonText(widget.primaryAction)}
               </span>
             </div>

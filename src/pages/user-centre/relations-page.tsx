@@ -134,7 +134,7 @@ export default function RelationsPage() {
   ) => (
     <div className="min-w-0">
       <Link
-        className="truncate font-semibold text-blue-600 underline underline-offset-2 dark:text-blue-400"
+        className="truncate font-medium text-blue-600 underline underline-offset-2 dark:text-blue-400"
         to={
           kind === 'rider'
             ? `/riders?riderId=${encodeURIComponent(id)}`
@@ -351,7 +351,7 @@ export default function RelationsPage() {
           <div className="space-y-4 p-6">
             <h2
               id="relation-confirm-title"
-              className="text-base font-semibold text-foreground"
+              className="text-base font-medium text-foreground"
             >
               {actionLabel(selected)}?
             </h2>

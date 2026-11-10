@@ -502,7 +502,7 @@ export function RideSpeedLog({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        <p className="flex items-center gap-2 text-sm font-medium text-foreground">
           Speed Log
           {isLive ? <span className={statusPill('accepted')}>Live</span> : null}
         </p>
@@ -716,7 +716,7 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
   return (
     <div className="space-y-2">
       <div>
-        <p className="text-sm font-semibold text-foreground">Dispatch Queue</p>
+        <p className="text-sm font-medium text-foreground">Dispatch Queue</p>
         <p className="mt-1 text-xs text-muted-foreground">
           Drivers who received this ride request, in offer order.
         </p>
@@ -1522,7 +1522,7 @@ function EstimateDetailsPanel({
 
       <div className="space-y-2">
         <div>
-          <p className="text-xs font-semibold text-foreground">
+          <p className="text-xs font-medium text-foreground">
             Nearby Drivers At Estimate Time
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -1976,7 +1976,7 @@ export default function RidesActivityPage() {
               ? '—'
               : `${metrics.conversionRatePercent.toFixed(1)}%`
           }
-          note={`${metrics?.requestedRideCount ?? 0} requests / ${metrics?.estimatedIntentCount ?? 0} estimate observations. Unlinked activity counts. Period and scope totals.`}
+          note={`${metrics?.requestedRideCount ?? 0} requests / ${metrics?.estimatedIntentCount ?? 0} estimates`}
         />
       ) : null}
     </>
@@ -2292,19 +2292,19 @@ export default function RidesActivityPage() {
                 <tr>
                   <StandardHeadCell
                     sortKey="rider"
-                    className="w-[148px]"
+                    className="w-[136px]"
                   >
-                    Rider
+                    Rider Name
                   </StandardHeadCell>
                   <StandardHeadCell
                     sortKey="driver"
-                    className="w-[148px]"
+                    className="w-[136px]"
                   >
-                    Driver
+                    Driver Name
                   </StandardHeadCell>
                   <StandardHeadCell
                     sortKey="status"
-                    className="w-[124px]"
+                    className="w-[148px]"
                   >
                     Status
                   </StandardHeadCell>
@@ -2419,7 +2419,7 @@ export default function RidesActivityPage() {
                           <td className="px-4 py-2 text-muted-foreground">
                             Ecoride Fast
                           </td>
-                          <td className="px-4 py-2 font-semibold text-foreground">
+                          <td className="px-4 py-2 font-medium text-foreground">
                             {formatMoney(estimate.ecorideFastFare)}
                           </td>
                           <td className="px-4 py-2 text-foreground">
@@ -2585,7 +2585,7 @@ export default function RidesActivityPage() {
                           {formatRideType(ride.rideType)}
                         </td>
                         <td className="px-4 py-2 text-foreground">
-                          <p className="text-xs mb-1 font-semibold">
+                          <p className="text-xs mb-1 font-medium">
                             {formatMK(getRideFare(ride))}
                           </p>
                           <p className={statusPill(ride.paymentStatus)}>
@@ -2593,7 +2593,7 @@ export default function RidesActivityPage() {
                           </p>
                         </td>
                         <td className="px-4 py-2 text-foreground">
-                          <p className="text-xs font-semibold">
+                          <p className="text-xs font-medium">
                             {ride.actualDistanceMeters == null
                               ? formatDistance(ride.estimatedDistanceMeters, 2)
                               : formatDistance(ride.actualDistanceMeters, 2)}

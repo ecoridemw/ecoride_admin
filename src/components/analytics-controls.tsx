@@ -34,7 +34,7 @@ export function AnalyticsSelect({
   const menu = useDropdownMenu();
   return (
     <div className="min-w-0">
-      <span className="mb-1 block text-xs font-semibold text-foreground">
+      <span className="mb-1 block text-xs font-medium text-foreground">
         {label}
       </span>
       <SelectorMenu
@@ -126,7 +126,7 @@ export function AnalyticsGroupingControls({
       disabled={disabled}
       className="space-y-3"
     >
-      <legend className="mb-2 text-sm font-semibold text-foreground">
+      <legend className="mb-2 text-sm font-medium text-foreground">
         Groupings
       </legend>
       {value.map((group, index) => (
@@ -263,7 +263,7 @@ export function AnalyticsColumnControls({
     }));
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-semibold">Fields and measures</h3>
+      <h3 className="text-sm font-medium">Fields and measures</h3>
       {value.map((column, index) => {
         const field = fields.find((f) => f.key === column.field);
         const calculated = recordFormulas.find((f) => f.key === column.field);

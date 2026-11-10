@@ -135,7 +135,7 @@ export function RideReassignmentDialog({
       >
         <h2
           id="reassign-ride-title"
-          className="text-base font-semibold"
+          className="text-base font-medium"
         >
           {redispatch ? 'Re-Dispatch Ride' : 'Reassign ride'}
         </h2>
@@ -149,19 +149,19 @@ export function RideReassignmentDialog({
         </p>
         <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
           <p>
-            <span className="font-semibold">Ride:</span>{' '}
+            <span className="font-medium">Ride:</span>{' '}
             <span className="font-mono">{ride.id}</span>
           </p>
           <p>
-            <span className="font-semibold">Current driver:</span>{' '}
+            <span className="font-medium">Current driver:</span>{' '}
             {ride.driverName || 'Unassigned'}
           </p>
           <p>
-            <span className="font-semibold">Rider:</span>{' '}
+            <span className="font-medium">Rider:</span>{' '}
             {ride.riderName || '—'}
           </p>
           <p>
-            <span className="font-semibold">Status:</span>{' '}
+            <span className="font-medium">Status:</span>{' '}
             {ride.status.replace(/_/g, ' ')}
           </p>
         </div>
@@ -264,7 +264,7 @@ export function RideReassignmentDialog({
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
               Enter the 6-digit code sent to{' '}
-              <span className="font-semibold text-foreground">
+              <span className="font-medium text-foreground">
                 {challenge.emailHint}
               </span>
               .

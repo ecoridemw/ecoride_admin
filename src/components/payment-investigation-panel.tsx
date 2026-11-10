@@ -115,7 +115,7 @@ export function PaymentInvestigationPanel({
           <div className="min-w-0">
             <h2
               id={titleId}
-              className="text-lg font-semibold text-foreground"
+              className="text-lg font-medium text-foreground"
             >
               Payment investigation
             </h2>
@@ -180,7 +180,7 @@ export function PaymentInvestigationPanel({
                     className="space-y-3"
                     aria-label="Selected payment attempt"
                   >
-                    <h3 className="text-sm font-semibold text-foreground">
+                    <h3 className="text-sm font-medium text-foreground">
                       Selected payment attempt
                     </h3>
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -229,7 +229,7 @@ export function PaymentInvestigationPanel({
                     className="space-y-3 border-t border-border pt-4"
                     aria-label="Settlement evidence"
                   >
-                    <h3 className="text-sm font-semibold text-foreground">
+                    <h3 className="text-sm font-medium text-foreground">
                       Settlement evidence
                     </h3>
                     {evidenceQuery.isPending ? (
@@ -527,7 +527,7 @@ export function PaymentInvestigationPanel({
                     className="space-y-3 border-t border-border pt-4"
                     aria-label="Current ride payment recovery"
                   >
-                    <h3 className="text-sm font-semibold text-foreground">
+                    <h3 className="text-sm font-medium text-foreground">
                       Current ride payment recovery
                     </h3>
                     {!recovery ? (

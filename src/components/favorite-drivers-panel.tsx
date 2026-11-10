@@ -92,7 +92,7 @@ export function FavoriteDriversContent({
                   {values.map(([label, value]) => (
                     <div key={label}>
                       <dt className="text-muted-foreground">{label}</dt>
-                      <dd className="font-semibold text-foreground">{value}</dd>
+                      <dd className="font-medium text-foreground">{value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -131,7 +131,7 @@ export function FavoriteDriversPanel({
       <header className="flex items-center justify-between gap-2 px-4 py-4 mb-4 border-b border-border">
         <h3
           id="rider-favorite-drivers-title"
-          className="text-base font-semibold text-foreground"
+          className="text-base font-medium text-foreground"
         >
           Favorite Drivers
         </h3>

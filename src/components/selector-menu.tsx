@@ -302,7 +302,7 @@ export function SelectorMenu({
                   />
                 ) : null}
                 <div className="flex flex-col min-w-0 flex-1 text-left">
-                  <span className="text-xs font-semibold text-foreground truncate">
+                  <span className="text-xs font-medium text-foreground truncate">
                     {option.label}
                   </span>
                   {showDescriptions && option.description ? (

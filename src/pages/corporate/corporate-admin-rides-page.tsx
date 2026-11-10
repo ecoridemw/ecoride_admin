@@ -85,7 +85,7 @@ function DetailSection({
 }) {
   return (
     <div className="space-y-3">
-      <p className="text-xs font-semibold text-foreground">{title}</p>
+      <p className="text-xs font-medium text-foreground">{title}</p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {children}
       </div>

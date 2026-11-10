@@ -160,7 +160,7 @@ export default function ExternalBalancesPage() {
       </MetricsGrid>
       <DataCard>
         <DataCardHeader>
-          <h2 className="text-sm font-semibold">Quotas & balances</h2>
+          <h2 className="text-sm font-medium">Quotas & balances</h2>
           <p className="text-xs text-muted-foreground">
             Resources with unknown usage are hidden. Google usage covers the
             last 24 hours; each quota shows its own period and scope. Remaining
@@ -180,7 +180,7 @@ export default function ExternalBalancesPage() {
                   <p className="text-xs text-muted-foreground">
                     {row.provider}
                   </p>
-                  <h3 className="text-sm font-semibold">{row.resource}</h3>
+                  <h3 className="text-sm font-medium">{row.resource}</h3>
                 </div>
                 {badge(row)}
               </div>

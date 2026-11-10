@@ -116,7 +116,7 @@ export function DriverOwingForgivenessDialog({
         <div>
           <h2
             id="driver-owing-forgiveness-title"
-            className="text-base font-semibold text-foreground"
+            className="text-base font-medium text-foreground"
           >
             Forgive Driver Owing Balance
           </h2>
@@ -147,7 +147,7 @@ export function DriverOwingForgivenessDialog({
           ))}
         </div>
         <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          <div className="font-semibold">
+          <div className="font-medium">
             {drivers.length} driver
             {drivers.length === 1 ? '' : 's'} selected
           </div>
@@ -159,7 +159,7 @@ export function DriverOwingForgivenessDialog({
         {!operation ? (
           <div>
             <label
-              className="mb-2 block text-sm font-semibold text-foreground"
+              className="mb-2 block text-sm font-medium text-foreground"
               htmlFor="driver-owing-reason"
             >
               Reason for forgiveness
@@ -180,7 +180,7 @@ export function DriverOwingForgivenessDialog({
           </div>
         ) : (
           <div className="rounded-md border border-border bg-muted/30 p-3 text-xs">
-            <div className="font-semibold text-foreground">Review reason</div>
+            <div className="font-medium text-foreground">Review reason</div>
             <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
               {operation.reason}
             </p>
@@ -191,7 +191,7 @@ export function DriverOwingForgivenessDialog({
           <div className="space-y-3 rounded-md border border-blue-200 bg-blue-50 p-3">
             <p className="text-xs text-blue-900">
               Enter the {OTP_LENGTH}-digit code sent to{' '}
-              <span className="font-semibold">{otp.destinationMasked}</span>.
+              <span className="font-medium">{otp.destinationMasked}</span>.
             </p>
             <OtpCodeInput
               digits={digits}

@@ -114,7 +114,7 @@ export function RideDeletionDialog({
           <div>
             <h2
               id="delete-ride-title"
-              className="text-base font-semibold text-foreground"
+              className="text-base font-medium text-foreground"
             >
               Permanently delete ride?
             </h2>
@@ -130,15 +130,15 @@ export function RideDeletionDialog({
         <div className="-mx-4 px-4 border-t border-border pt-4">
           <div className="rounded-lg border border-border bg-muted/40 p-4 text-xs space-y-3">
             <p>
-              <span className="font-semibold">Ride:</span>{' '}
+              <span className="font-medium">Ride:</span>{' '}
               <span className="font-mono">{ride.id}</span>
             </p>
             <p className="mt-1">
-              <span className="font-semibold">Rider:</span>{' '}
+              <span className="font-medium">Rider:</span>{' '}
               {ride.riderName || '—'}
             </p>
             <p className="mt-1">
-              <span className="font-semibold">Driver:</span>{' '}
+              <span className="font-medium">Driver:</span>{' '}
               {ride.driverName || 'Unassigned'}
             </p>
           </div>
@@ -148,7 +148,7 @@ export function RideDeletionDialog({
           <div className="my-4 space-y-3">
             <p className="text-xs text-muted-foreground">
               Enter the 6-digit code sent to{' '}
-              <span className="font-semibold text-foreground">{emailHint}</span>
+              <span className="font-medium text-foreground">{emailHint}</span>
               .
             </p>
             <OtpCodeInput

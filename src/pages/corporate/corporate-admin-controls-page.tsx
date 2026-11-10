@@ -266,7 +266,7 @@ export default function CorporateAdminControlsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div>
-              <h2 className="font-semibold">Travel policy</h2>
+              <h2 className="font-medium">Travel policy</h2>
               <p className="mt-0 text-xs text-foreground">
                 Rules enforced by the API during fare calculation and dispatch.
               </p>
@@ -397,7 +397,7 @@ export default function CorporateAdminControlsPage() {
         </fieldset>
 
         {/* <p className="mt-4 text-xs text-foreground">
-          Ride type is fixed to <span className="font-semibold">Ecoride Corporate</span>. Zone rules match
+          Ride type is fixed to <span className="font-medium">Ecoride Corporate</span>. Zone rules match
           locality labels supplied by the rider app.
         </p> */}
 
@@ -479,7 +479,7 @@ export default function CorporateAdminControlsPage() {
         <DataCard id="table-corporate-cost-centres">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-semibold">Cost centres &amp; projects</h2>
+              <h2 className="font-medium">Cost centres &amp; projects</h2>
               {/* <CorporateHelpButton onClick={() => setHelpTopic("cost_centres")} /> */}
             </div>
 
@@ -580,7 +580,7 @@ export default function CorporateAdminControlsPage() {
         >
           <div>
             <div className="flex items-center justify-between gap-4">
-              <h2 className="font-semibold">Budget controls</h2>
+              <h2 className="font-medium">Budget controls</h2>
               {/* <CorporateHelpButton onClick={() => setHelpTopic("budget_controls")} /> */}
             </div>
 
@@ -736,7 +736,7 @@ export default function CorporateAdminControlsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div>
-              <h2 className="font-semibold">Pending approvals</h2>
+              <h2 className="font-medium">Pending approvals</h2>
               <p className="text-xs text-muted-foreground">
                 Human decisions for fare thresholds and travel policy
                 exceptions.
@@ -744,7 +744,7 @@ export default function CorporateAdminControlsPage() {
             </div>
             <CorporateHelpButton onClick={() => setHelpTopic('approvals')} />
           </div>
-          <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">
+          <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
             {approvalsQuery.data?.length ?? 0}
           </span>
         </div>

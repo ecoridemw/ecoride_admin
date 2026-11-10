@@ -67,7 +67,7 @@ export function FareDisputeDriverPayouts({
       <div className="flex items-center justify-between gap-2">
         <h2
           id="fare-dispute-payouts-title"
-          className="text-sm font-semibold text-foreground"
+          className="text-sm font-medium text-foreground"
         >
           Driver payouts
         </h2>
@@ -116,7 +116,7 @@ export function FareDisputeDriverPayouts({
               className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs"
             >
               <div>
-                <p className="font-semibold text-foreground">
+                <p className="font-medium text-foreground">
                   {formatMoney(payout.amountMwk, payout.currency)}
                 </p>
                 <p className="text-muted-foreground">
@@ -175,7 +175,7 @@ export function FareDisputeDriverPayouts({
             <div>
               <h3
                 id="fare-dispute-reverse-title"
-                className="text-base font-semibold text-foreground"
+                className="text-base font-medium text-foreground"
               >
                 Reverse payout
               </h3>

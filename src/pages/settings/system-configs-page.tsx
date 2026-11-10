@@ -1859,7 +1859,7 @@ export default function SystemConfigsPage() {
                   resetConfigForm();
                   setIsConfigModalOpen(true);
                 }}
-                className="btn-blue inline-flex h-9 items-center justify-center gap-2 px-4 text-xs font-semibold whitespace-nowrap"
+                className="btn-blue inline-flex h-9 items-center justify-center gap-2 px-4 text-xs font-medium whitespace-nowrap"
               >
                 <EcorideAddIcon sx={{ fontSize: 18 }} />
                 Add Configuration
@@ -1867,7 +1867,7 @@ export default function SystemConfigsPage() {
             </div>
             {/* Confirmations */}
             <div className="flex justify-end items-center gap-2 shrink-0">
-              <span className="px-2 py-0.5 text-xs font-semibold text-foreground">
+              <span className="px-2 py-0.5 text-xs font-medium text-foreground">
                 Pending Changes: {pendingTotal}
               </span>
               <button
@@ -1910,7 +1910,7 @@ export default function SystemConfigsPage() {
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/70 dark:bg-amber-950/20">
               <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
                 <div>
-                  <h2 className="text-sm font-semibold text-amber-950 dark:text-amber-100">Driver disbursement safety controls</h2>
+                  <h2 className="text-sm font-medium text-amber-950 dark:text-amber-100">Driver disbursement safety controls</h2>
                   <p className="mt-1 max-w-3xl text-xs text-amber-800 dark:text-amber-200/80">
                     These database-backed master switches override deployment environment defaults while active.
                     Keep automated payouts disabled and dry-run enabled until provider reconciliation has passed.
@@ -1940,10 +1940,10 @@ export default function SystemConfigsPage() {
                           setIsConfigModalOpen(true);
                         }}
                       >
-                        <span className="block text-xs font-semibold text-muted-foreground dark:text-gray-300">
+                        <span className="block text-xs font-medium text-muted-foreground dark:text-gray-300">
                           {formatConfigName(config.label || catalogueEntry?.label || config.key)}
                         </span>
-                        <span className={`mt-1 block text-xs font-semibold ${enabled ? 'text-green-700' : 'text-red-700'}`}>
+                        <span className={`mt-1 block text-xs font-medium ${enabled ? 'text-green-700' : 'text-red-700'}`}>
                           {config.isActive ? config.value.toUpperCase() : 'INACTIVE · ENV FALLBACK'}
                         </span>
                       </button>
@@ -1986,14 +1986,14 @@ export default function SystemConfigsPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p
-                          className="truncate text-sm font-semibold text-foreground"
+                          className="truncate text-sm font-medium text-foreground"
                           title={config.key}
                         >
                           {formatConfigName(
                             config.label || catalogueEntry?.label || config.key,
                           )}
                         </p>
-                        <p className="mt-1 break-words text-2xl md:text-xs lg:text-xs xl-text-xs sm:text-xs font-semibold text-muted-foreground">
+                        <p className="mt-1 break-words text-2xl md:text-xs lg:text-xs xl-text-xs sm:text-xs font-medium text-muted-foreground">
                           <ConfigValue value={config.value} />
                         </p>
                         {!config.isActive && config.effectiveValue ? (
@@ -2117,7 +2117,7 @@ export default function SystemConfigsPage() {
                           >
                             <td className="px-4 py-2 text-xs text-foreground">
                               <div
-                                className="font-semibold text-xs"
+                                className="font-medium text-xs"
                                 title={config.key}
                               >
                                 {formatConfigName(
@@ -2127,7 +2127,7 @@ export default function SystemConfigsPage() {
                                 )}
                               </div>
                             </td>
-                            <td className="px-4 py-2 text-xs font-semibold text-foreground">
+                            <td className="px-4 py-2 text-xs font-medium text-foreground">
                               <div>
                                 <ConfigValue value={config.value} />
                               </div>
@@ -2169,7 +2169,7 @@ export default function SystemConfigsPage() {
                             >
                               {formatDate(config.updatedAt || config.createdAt)}
                             </td>
-                            <td className="sticky-actions-cell whitespace-nowrap px-4 py-2 text-right text-xs font-semibold">
+                            <td className="sticky-actions-cell whitespace-nowrap px-4 py-2 text-right text-xs font-medium">
                               <RowActionsMenu
                                 items={[
                                   {
@@ -2235,14 +2235,14 @@ export default function SystemConfigsPage() {
                 resetPricingForm();
                 setIsPricingModalOpen(true);
               }}
-              className="btn-blue inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
+              className="btn-blue inline-flex items-center gap-2 px-4 py-2 text-xs font-medium"
             >
               <EcorideAddIcon sx={{ fontSize: 18 }} />
               Add Pricing Rule
             </button>
 
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 text-xs font-semibold text-foreground">
+              <span className="px-2 py-0.5 text-xs font-medium text-foreground">
                 Pending Changes: {pendingTotal}
               </span>
               <button
@@ -2280,7 +2280,7 @@ export default function SystemConfigsPage() {
                 >
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-base font-semibold text-foreground">
+                      <h3 className="text-base font-medium text-foreground">
                         {RIDE_TYPE_LABELS[rule.rideType] || rule.rideType}
                       </h3>
                       <span
@@ -2422,7 +2422,7 @@ export default function SystemConfigsPage() {
                       return (
                         <>
                           <div className="-mx-5 border-t border-border px-5 pt-4">
-                            <h4 className="text-sm font-semibold text-foreground">
+                            <h4 className="text-sm font-medium text-foreground">
                               Cancellation Penalty
                             </h4>
                             <p className="mt-0 text-xs text-muted-foreground">
@@ -2476,7 +2476,7 @@ export default function SystemConfigsPage() {
                             />
                           </MetricsGridFive>
                           <div className="-mx-5 border-t border-border px-5 pt-4">
-                            <h4 className="text-sm font-semibold text-foreground">
+                            <h4 className="text-sm font-medium text-foreground">
                               Waiting Fee
                             </h4>
                             <p className="mt-0 text-xs text-muted-foreground">
@@ -2527,7 +2527,7 @@ export default function SystemConfigsPage() {
         <div className="space-y-3">
           <div className="-mx-5 flex items-start justify-between gap-4 border-t border-border px-5 pt-5">
             <div>
-              <h2 className="text-sm font-semibold text-foreground">
+              <h2 className="text-sm font-medium text-foreground">
                 Mobile Money Providers
               </h2>
               <p className="mt-0 text-xs text-muted-foreground">
@@ -2591,7 +2591,7 @@ export default function SystemConfigsPage() {
                       key={provider.code}
                       className="hover:bg-muted/40"
                     >
-                      <td className="px-4 py-3 font-semibold text-xs text-foreground">
+                      <td className="px-4 py-3 font-medium text-xs text-foreground">
                         {provider.name}
                       </td>
                       <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
@@ -2648,7 +2648,7 @@ export default function SystemConfigsPage() {
               <div className="bg-white p-4 sm:p-5">
                 <h3
                   id={panelTitleId + '-1'}
-                  className="mb-4 text-base font-semibold text-foreground"
+                  className="mb-4 text-base font-medium text-foreground"
                 >
                   {editingConfig ? 'Edit Configuration' : 'Add Configuration'}
                 </h3>
@@ -2658,7 +2658,7 @@ export default function SystemConfigsPage() {
                   </div>
                 ) : null}
                 <div className="mb-4 border-t border-border px-5 -mx-5">
-                  <label className="mb-2 pt-4 block text-xs font-semibold text-foreground">
+                  <label className="mb-2 pt-4 block text-xs font-medium text-foreground">
                     Key
                   </label>
                   {editingConfig ? (
@@ -2712,7 +2712,7 @@ export default function SystemConfigsPage() {
                   )}
                 </div>
                 <div className="mb-4">
-                  <label className="mb-2 block text-xs font-semibold text-foreground">
+                  <label className="mb-2 block text-xs font-medium text-foreground">
                     Value
                   </label>
                   <ConfigValueInput
@@ -2745,7 +2745,7 @@ export default function SystemConfigsPage() {
                   />
                 </div>
                 <div className="mb-4">
-                  <label className="mb-2 block text-xs font-semibold text-foreground">
+                  <label className="mb-2 block text-xs font-medium text-foreground">
                     Description
                   </label>
                   <InputControl
@@ -2763,7 +2763,7 @@ export default function SystemConfigsPage() {
                   />
                 </div>
                 <div className="mb-4">
-                  <label className="mb-2 block text-xs font-semibold text-foreground">
+                  <label className="mb-2 block text-xs font-medium text-foreground">
                     Data Type
                   </label>
                   {configForm.key === imageUploadSizeKey ? (
@@ -2804,7 +2804,7 @@ export default function SystemConfigsPage() {
                       })
                     }
                   />
-                  <label className="text-xs font-semibold text-foreground">
+                  <label className="text-xs font-medium text-foreground">
                     Active
                   </label>
                 </div>
@@ -2843,13 +2843,13 @@ export default function SystemConfigsPage() {
               <div className="bg-white p-4 sm:p-4">
                 <h3
                   id={panelTitleId + '-2'}
-                  className="mb-4 text-base font-semibold text-foreground"
+                  className="mb-4 text-base font-medium text-foreground"
                 >
                   {editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}
                 </h3>
 
                 <div className="mb-4 border-t border-border px-5 -mx-5">
-                  <label className="mb-2 mt-4 block text-xs font-semibold text-foreground">
+                  <label className="mb-2 mt-4 block text-xs font-medium text-foreground">
                     Ride Type
                   </label>
                   <SelectorMenu
@@ -2873,7 +2873,7 @@ export default function SystemConfigsPage() {
 
                 <div className="mb-4 grid grid-cols-2 gap-4">
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                    <label className="mb-2 block text-xs font-medium text-foreground">
                       Base Fare (MWK)
                     </label>
                     <InputControl
@@ -2891,7 +2891,7 @@ export default function SystemConfigsPage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                    <label className="mb-2 block text-xs font-medium text-foreground">
                       Per KM Rate (MWK)
                     </label>
                     <InputControl
@@ -2910,7 +2910,7 @@ export default function SystemConfigsPage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                    <label className="mb-2 block text-xs font-medium text-foreground">
                       Per Minute Rate (MWK)
                     </label>
                     <InputControl
@@ -2929,7 +2929,7 @@ export default function SystemConfigsPage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                    <label className="mb-2 block text-xs font-medium text-foreground">
                       Minimum Fare (MWK)
                     </label>
                     <InputControl
@@ -2948,7 +2948,7 @@ export default function SystemConfigsPage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                    <label className="mb-2 block text-xs font-medium text-foreground">
                       Surge Multiplier
                     </label>
                     <InputControl
@@ -2967,7 +2967,7 @@ export default function SystemConfigsPage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                    <label className="mb-2 block text-xs font-medium text-foreground">
                       Luxury Markup %
                     </label>
                     <InputControl
@@ -2998,7 +2998,7 @@ export default function SystemConfigsPage() {
                       })
                     }
                     helperText="Leave blank for immediate effect"
-                    labelClassName="mb-2 text-xs font-semibold text-foreground"
+                    labelClassName="mb-2 text-xs font-medium text-foreground"
                     inputClassName="input-corporate"
                   />
                   <DateInputField
@@ -3011,7 +3011,7 @@ export default function SystemConfigsPage() {
                       })
                     }
                     helperText="Leave blank for no end date"
-                    labelClassName="mb-2 text-xs font-semibold text-foreground"
+                    labelClassName="mb-2 text-xs font-medium text-foreground"
                     inputClassName="input-corporate"
                   />
                 </div>
@@ -3029,7 +3029,7 @@ export default function SystemConfigsPage() {
                       })
                     }
                   />
-                  <label className="text-xs font-semibold text-foreground">
+                  <label className="text-xs font-medium text-foreground">
                     Active
                   </label>
                 </div>
@@ -3072,7 +3072,7 @@ export default function SystemConfigsPage() {
               <div className="bg-white p-4 sm:p-4">
                 <h3
                   id={panelTitleId + '-4'}
-                  className="mb-4 text-base font-semibold text-foreground"
+                  className="mb-4 text-base font-medium text-foreground"
                 >
                   Cancellation Penalty ·{' '}
                   {RIDE_TYPE_LABELS[penaltyRule.rideType] ||
@@ -3080,7 +3080,7 @@ export default function SystemConfigsPage() {
                 </h3>
 
                 <div className="mb-4 border-t border-border px-5 -mx-5">
-                  <label className="mb-2 mt-4 block text-xs font-semibold text-foreground">
+                  <label className="mb-2 mt-4 block text-xs font-medium text-foreground">
                     Values
                   </label>
                   <DataSelector
@@ -3115,7 +3115,7 @@ export default function SystemConfigsPage() {
 
                 <div className="mb-4 grid grid-cols-2 gap-4">
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                    <label className="mb-2 block text-xs font-medium text-foreground">
                       Penalty
                     </label>
                     <DataSelector
@@ -3145,7 +3145,7 @@ export default function SystemConfigsPage() {
                   <div>
                     <label
                       htmlFor={`${panelTitleId}-ServiceFarePercent`}
-                      className="mb-2 block text-xs font-semibold text-foreground"
+                      className="mb-2 block text-xs font-medium text-foreground"
                     >
                       Service Fare Share (%)
                     </label>
@@ -3186,7 +3186,7 @@ export default function SystemConfigsPage() {
                   <div>
                     <label
                       htmlFor={`${panelTitleId}-ApproachThresholdPercent`}
-                      className="mb-2 block text-xs font-semibold text-foreground"
+                      className="mb-2 block text-xs font-medium text-foreground"
                     >
                       Approach Threshold (%)
                     </label>
@@ -3227,7 +3227,7 @@ export default function SystemConfigsPage() {
                     ) : null}
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                    <label className="mb-2 block text-xs font-medium text-foreground">
                       Penalty Base
                     </label>
                     <DataSelector
@@ -3270,7 +3270,7 @@ export default function SystemConfigsPage() {
                   <div>
                     <label
                       htmlFor={`${panelTitleId}-FixedBaseAmount`}
-                      className="mb-2 block text-xs font-semibold text-foreground"
+                      className="mb-2 block text-xs font-medium text-foreground"
                     >
                       Fixed Base (MWK)
                     </label>
@@ -3311,7 +3311,7 @@ export default function SystemConfigsPage() {
                   <div>
                     <label
                       htmlFor={`${panelTitleId}-FreeWindowSeconds`}
-                      className="mb-2 block text-xs font-semibold text-foreground"
+                      className="mb-2 block text-xs font-medium text-foreground"
                     >
                       Free Cancellation Window (seconds)
                     </label>
@@ -3393,13 +3393,13 @@ export default function SystemConfigsPage() {
               <div className="bg-white p-4 sm:p-4">
                 <h3
                   id={panelTitleId + '-5'}
-                  className="mb-4 text-base font-semibold text-foreground"
+                  className="mb-4 text-base font-medium text-foreground"
                 >
                   Waiting Fee
                 </h3>
 
                 <div className="mb-4 border-t border-border px-5 -mx-5">
-                  <label className="mb-2 mt-4 block text-xs font-semibold text-foreground">
+                  <label className="mb-2 mt-4 block text-xs font-medium text-foreground">
                     Waiting Fee
                   </label>
                   <DataSelector
@@ -3427,7 +3427,7 @@ export default function SystemConfigsPage() {
                     <div key={field.key}>
                       <label
                         htmlFor={`${panelTitleId}-${field.key}`}
-                        className="mb-2 block text-xs font-semibold text-foreground"
+                        className="mb-2 block text-xs font-medium text-foreground"
                       >
                         {field.label}
                       </label>
@@ -3500,7 +3500,7 @@ export default function SystemConfigsPage() {
             <div className="flex items-center justify-between border-b border-border px-5 py-3">
               <h3
                 id={panelTitleId + '-3'}
-                className="text-sm font-semibold text-foreground"
+                className="text-sm font-medium text-foreground"
               >
                 Changelog: {changelogTarget.title}
               </h3>
@@ -3535,7 +3535,7 @@ export default function SystemConfigsPage() {
                           {formatDate(entry.createdAt)}
                         </span>
                       </div>
-                      <p className="mt-2 text-xs font-semibold text-foreground">
+                      <p className="mt-2 text-xs font-medium text-foreground">
                         {entry.description || formatChangelogLine(entry)}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
@@ -3598,7 +3598,7 @@ function DriverAppVersionPolicySection() {
   return (
     <div className="space-y-4">
       {saveSuccess && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 font-semibold">
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 font-medium">
           ✓ Driver App Version Policy updated successfully.
         </div>
       )}
@@ -3607,12 +3607,12 @@ function DriverAppVersionPolicySection() {
       <div className="space-y-2">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-border pt-5 gap-2 -mx-5 px-5">
           <div>
-            <h3 className="text-xsm font-semibold text-foreground">
+            <h3 className="text-xsm font-medium text-foreground">
               Driver App Version Control & Enforcement
             </h3>
             <p className="text-xs text-muted-foreground">
               Define standard release version reference (
-              <span className="font-mono font-semibold text-primary">
+              <span className="font-mono font-medium text-primary">
                 {currentRef}
               </span>
               ), platform minimum required versions, and SMS download links.
@@ -3632,7 +3632,7 @@ function DriverAppVersionPolicySection() {
         >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block font-semibold text-foreground mb-1">
+              <label className="block font-medium text-foreground mb-1">
                 Standard Current Driver Version
               </label>
               <InputControl
@@ -3644,7 +3644,7 @@ function DriverAppVersionPolicySection() {
                     currentVersion: e.target.value,
                   })
                 }
-                className="input w-full font-mono font-semibold"
+                className="input w-full font-mono font-medium"
                 placeholder="1.0.26.78"
                 required
               />
@@ -3654,7 +3654,7 @@ function DriverAppVersionPolicySection() {
             </div>
 
             <div>
-              <label className="block font-semibold text-foreground mb-1">
+              <label className="block font-medium text-foreground mb-1">
                 Min Required Android Version
               </label>
               <InputControl
@@ -3675,7 +3675,7 @@ function DriverAppVersionPolicySection() {
             </div>
 
             <div>
-              <label className="block font-semibold text-foreground mb-1">
+              <label className="block font-medium text-foreground mb-1">
                 Min Required iOS Version
               </label>
               <InputControl
@@ -3698,7 +3698,7 @@ function DriverAppVersionPolicySection() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-foreground mb-1">
+              <label className="block font-medium text-foreground mb-1">
                 Android Driver App Download URL
               </label>
               <InputControl
@@ -3719,7 +3719,7 @@ function DriverAppVersionPolicySection() {
             </div>
 
             <div>
-              <label className="block font-semibold text-foreground mb-1">
+              <label className="block font-medium text-foreground mb-1">
                 iOS Driver App Download URL
               </label>
               <InputControl
@@ -3741,7 +3741,7 @@ function DriverAppVersionPolicySection() {
           </div>
 
           <div>
-            <label className="block font-semibold text-foreground mb-1">
+            <label className="block font-medium text-foreground mb-1">
               Mandatory Version Update Message
             </label>
             <TextAreaControl
@@ -3775,7 +3775,7 @@ function DriverAppVersionPolicySection() {
               htmlFor="enforceMin"
               className="cursor-pointer"
             >
-              <span className="font-semibold block text-foreground">
+              <span className="font-medium block text-foreground">
                 Strict Version Gate Enforcement
               </span>
               <span className="text-muted-foreground text-[11px]">

@@ -742,7 +742,7 @@ export default function FinancesPage() {
             className="border-r border-border -mt-5 pt-5 pr-5 -mb-4"
           >
             <div className="flex flex-col gap-2">
-              <h2 className="text-sm font-semibold text-foreground">
+              <h2 className="text-sm font-medium text-foreground">
                 Revenue vs. Disbursements · selected period
               </h2>
               <div className="rounded-2xl bg-muted-fg-bg-color py-2 text-xs text-foreground">
@@ -854,13 +854,13 @@ export default function FinancesPage() {
 
                       return (
                         <div className="rounded-2xl border border-border bg-white px-4 py-2 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
-                          <div className="text-xs font-semibold text-foreground">
+                          <div className="text-xs font-medium text-foreground">
                             {label}
                           </div>
                           <div className="mt-2 space-y-1 text-xs text-muted-foreground">
                             <div className="flex items-center justify-between gap-4">
                               <span className="text-[#2c9c8e]">Revenue</span>
-                              <span className="font-semibold text-foreground">
+                              <span className="font-medium text-foreground">
                                 {formatMoney(revenueValue)}
                               </span>
                             </div>
@@ -868,7 +868,7 @@ export default function FinancesPage() {
                               <span className="text-[#ef4444]">
                                 Disbursements
                               </span>
-                              <span className="font-semibold text-foreground">
+                              <span className="font-medium text-foreground">
                                 {formatMoney(disbursementValue)}
                               </span>
                             </div>
@@ -900,7 +900,7 @@ export default function FinancesPage() {
           <DataCard>
             <div className="flex flex-col gap-2 pl-5">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <h2 className="text-sm font-semibold text-foreground">
+                <h2 className="text-sm font-medium text-foreground">
                   Earnings Composition
                 </h2>
               </div>
@@ -922,7 +922,7 @@ export default function FinancesPage() {
 
                 {chartMode === 'revenueTypes' ? (
                   <div className="max-w-[280px]">
-                    {/* <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Revenue View</span> */}
+                    {/* <span className="mb-1 block text-[11px] font-medium uppercase tracking-[0.22em] text-muted-foreground">Revenue View</span> */}
                     <SelectorMenu
                       menuRef={revenueViewMenu.menuRef}
                       isOpen={revenueViewMenu.isOpen}
@@ -1003,7 +1003,7 @@ export default function FinancesPage() {
                         // For the discounts breakdown in count view, we want to show ride counts instead of revenue values in the tooltip
                         return (
                           <div className="z-[2000] rounded-2xl border border-border bg-white px-4 py-2 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
-                            <div className="text-xs font-semibold text-foreground">
+                            <div className="text-xs font-medium text-foreground">
                               {entry.label}
                             </div>
                             <div className="mt-2 text-xs text-muted-foreground">
@@ -1014,7 +1014,7 @@ export default function FinancesPage() {
                                     ? 'Rides'
                                     : 'Value'}
                                 </span>
-                                <span className="font-semibold text-foreground">
+                                <span className="font-medium text-foreground">
                                   {chartMode === 'discountsBreakdown' &&
                                   discountView === 'count'
                                     ? `${entry.value.toLocaleString()} rides`
@@ -1023,7 +1023,7 @@ export default function FinancesPage() {
                               </div>
                               <div className="mt-1 flex items-center justify-between gap-4">
                                 <span>Share</span>
-                                <span className="font-semibold text-foreground">
+                                <span className="font-medium text-foreground">
                                   {formatSlicePercentage(
                                     entry.value,
                                     pieTotalValue,
@@ -1071,7 +1071,7 @@ export default function FinancesPage() {
                   <div className="text-xs text-muted-foreground">
                     {pieCenterLabel}
                   </div>
-                  <div className="mt-0 text-2xl font-semibold text-foreground">
+                  <div className="mt-0 text-2xl font-medium text-foreground">
                     {pieCenterValue}
                   </div>
                 </div>
@@ -1095,7 +1095,7 @@ export default function FinancesPage() {
                         <div className="text-xs text-muted-foreground">
                           {slice.label}
                         </div>
-                        <div className="text-xl font-semibold text-foreground">
+                        <div className="text-xl font-medium text-foreground">
                           {formatSlicePercentage(slice.value, pieTotalValue)}
                         </div>
                       </div>
@@ -1119,7 +1119,7 @@ export default function FinancesPage() {
             <div>
               <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
                 <div>
-                  <h2 className="text-sm font-semibold text-foreground">
+                  <h2 className="text-sm font-medium text-foreground">
                     Recent Financial Transactions
                   </h2>
                   <p className="text-xs text-muted-foreground">
@@ -1239,7 +1239,7 @@ export default function FinancesPage() {
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold text-foreground">
+                          <p className="text-xs font-medium text-foreground">
                             {item.subject}
                           </p>
                           <p className="mt-1 text-xs font-mono text-muted-foreground">
@@ -1247,7 +1247,7 @@ export default function FinancesPage() {
                           </p>
                         </div>
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${getStatusClasses(item.status)}`}
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${getStatusClasses(item.status)}`}
                         >
                           {item.status}
                         </span>
@@ -1267,7 +1267,7 @@ export default function FinancesPage() {
                         <div>
                           <p className="admin-mobile-stat-label">Amount</p>
                           <p
-                            className={`admin-mobile-stat-value font-semibold ${getLedgerAmountClasses(item)}`}
+                            className={`admin-mobile-stat-value font-medium ${getLedgerAmountClasses(item)}`}
                           >
                             {formatLedgerAmount(item)}
                           </p>
@@ -1367,7 +1367,7 @@ export default function FinancesPage() {
                                 <div>{formatDate(item.createdAt)}</div>
                               </td>
                               <td className="px-4 py-2 align-top">
-                                <div className="text-xs font-semibold text-foreground">
+                                <div className="text-xs font-medium text-foreground">
                                   {item.subject}
                                 </div>
                                 {item.detail ? (
@@ -1387,7 +1387,7 @@ export default function FinancesPage() {
                                 </div>
                               </td>
                               <td
-                                className={`px-4 py-2 align-top text-xs font-semibold ${getLedgerAmountClasses(item)}`}
+                                className={`px-4 py-2 align-top text-xs font-medium ${getLedgerAmountClasses(item)}`}
                               >
                                 {formatLedgerAmount(item)}
                               </td>
@@ -1476,18 +1476,18 @@ export default function FinancesPage() {
               <div>
                 <h2
                   id={panelTitleId + '-1'}
-                  className="text-base font-semibold text-foreground"
+                  className="text-base font-medium text-foreground"
                 >
                   {toTitleCase(driverLedgerTarget.subject)}
                 </h2>
                 <div className="mt-1 flex items-center gap-2">
                   <span
-                    className={`inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-full ${getStatusClasses(driverLedgerTarget.status)}`}
+                    className={`inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full ${getStatusClasses(driverLedgerTarget.status)}`}
                   >
                     {driverLedgerTarget.status}
                   </span>
                   <span
-                    className={`text-xs font-semibold ${getLedgerAmountClasses(driverLedgerTarget)}`}
+                    className={`text-xs font-medium ${getLedgerAmountClasses(driverLedgerTarget)}`}
                   >
                     {formatLedgerAmount(driverLedgerTarget)}{' '}
                     {driverLedgerTarget.currency}
@@ -1567,7 +1567,7 @@ export default function FinancesPage() {
                   </MetricsGrid>
 
                   <div className="pt-0">
-                    <h3 className="mb-2 text-sm font-semibold">
+                    <h3 className="mb-2 text-sm font-medium">
                       Payout History
                     </h3>
                     <div className="space-y-2">
@@ -1582,7 +1582,7 @@ export default function FinancesPage() {
                             className="flex items-center justify-between rounded-xl border border-gray-100 p-3"
                           >
                             <div>
-                              <div className="text-xs font-semibold capitalize">
+                              <div className="text-xs font-medium capitalize">
                                 {payout.source.replace(/_/g, ' ')} ·{' '}
                                 {payout.methodType.replace(/_/g, ' ')}
                               </div>
@@ -1593,11 +1593,11 @@ export default function FinancesPage() {
                               </div>
                             </div>
                             <div className="text-right">
-                              <div className="text-xs font-semibold">
+                              <div className="text-xs font-medium">
                                 {formatMoney(payout.amountMwk, payout.currency)}
                               </div>
                               <span
-                                className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${getStatusClasses(payout.status)}`}
+                                className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${getStatusClasses(payout.status)}`}
                               >
                                 {payout.status}
                               </span>
@@ -1610,7 +1610,7 @@ export default function FinancesPage() {
 
                   {/* Ride Transactions Table */}
                   <div className="pt-0">
-                    <h3 className="mb-2 text-sm font-semibold">
+                    <h3 className="mb-2 text-sm font-medium">
                       Ride Transactions
                     </h3>
                     {driverDetailQuery.data.rides.length === 0 ? (
@@ -1703,7 +1703,7 @@ export default function FinancesPage() {
                                       )}
                                       <div>
                                         <div
-                                          className={`text-xs font-semibold capitalize ${textClassName}`}
+                                          className={`text-xs font-medium capitalize ${textClassName}`}
                                         >
                                           {ride.rideType.replace(/_/g, ' ')}
                                         </div>
@@ -1714,7 +1714,7 @@ export default function FinancesPage() {
                                             'Rider unavailable'}
                                         </div>
                                         <div
-                                          className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${isCorporateRide ? 'bg-white/15 text-white' : 'bg-gray-100 text-muted-foreground'}`}
+                                          className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium ${isCorporateRide ? 'bg-white/15 text-white' : 'bg-gray-100 text-muted-foreground'}`}
                                         >
                                           {isCorporateRide
                                             ? 'Corporate ride'
@@ -1786,7 +1786,7 @@ export default function FinancesPage() {
                                     {formatMoney(ride.cashCollected)}
                                   </td>
                                   <td
-                                    className={`px-4 py-2 text-right text-xs font-semibold ${balanceClassName}`}
+                                    className={`px-4 py-2 text-right text-xs font-medium ${balanceClassName}`}
                                   >
                                     {rideBalance > 0 ? '+' : ''}
                                     {formatMoney(rideBalance)}
@@ -1799,38 +1799,38 @@ export default function FinancesPage() {
                             <tr>
                               <td
                                 colSpan={3}
-                                className="px-4 py-2 text-xs font-semibold text-muted-foreground"
+                                className="px-4 py-2 text-xs font-medium text-muted-foreground"
                               >
                                 Total
                               </td>
-                              <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
+                              <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
                                 {formatMoney(
                                   driverDetailQuery.data.grossFareTotal,
                                 )}
                               </td>
-                              <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
+                              <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
                                 {formatMoney(
                                   driverDetailQuery.data.actualFareTotal,
                                 )}
                               </td>
-                              <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
+                              <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
                                 {formatMoney(
                                   driverDetailQuery.data.netEntitledTotal,
                                 )}
                               </td>
-                              <td className="px-4 py-2 text-right text-xs font-semibold text-blue-600">
+                              <td className="px-4 py-2 text-right text-xs font-medium text-blue-600">
                                 {formatMoney(
                                   driverDetailQuery.data
                                     .estCorporateEarningsTotal,
                                 )}
                               </td>
-                              <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
+                              <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
                                 {formatMoney(
                                   driverDetailQuery.data.cashCollectedTotal,
                                 )}
                               </td>
                               <td
-                                className={`px-4 py-2 text-right text-xs font-semibold ${driverDetailQuery.data.netBalance > 0 ? 'text-orange-600' : 'text-red-600'}`}
+                                className={`px-4 py-2 text-right text-xs font-medium ${driverDetailQuery.data.netBalance > 0 ? 'text-orange-600' : 'text-red-600'}`}
                               >
                                 {driverDetailQuery.data.netBalance > 0
                                   ? '+'

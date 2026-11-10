@@ -124,7 +124,7 @@ export function CorporateBillingSettings() {
       ) : null}
       <DataCard>
         <div className="border-t border-border -mx-5 px-5 pt-4">
-          <h2 className="text-sm font-semibold">
+          <h2 className="text-sm font-medium">
             Per-company travel and invoice policy
           </h2>
           <p className="mt-0 text-xs text-muted-foreground">
@@ -258,7 +258,7 @@ export function CorporateBillingSettings() {
 
       <DataCard>
         <div className="border-t border-border -mx-5 px-5 pt-4">
-          <h2 className="text-sm font-semibold">Ecoride bank accounts</h2>
+          <h2 className="text-sm font-medium">Ecoride bank accounts</h2>
           <p className="mt-0 text-xs text-muted-foreground">
             Active accounts appear on corporate invoices and payment
             instructions. Full numbers are visible only to administrators.
@@ -278,7 +278,7 @@ export function CorporateBillingSettings() {
             <tbody className="divide-y divide-border">
               {banks.data?.map((account) => (
                 <tr key={account.id}>
-                  <td className="px-4 py-2 font-semibold">
+                  <td className="px-4 py-2 font-medium">
                     {account.bankName}
                     {account.isDefault ? (
                       <p className="text-xs text-primary">Default</p>

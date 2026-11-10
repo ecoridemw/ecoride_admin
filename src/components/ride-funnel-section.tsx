@@ -73,7 +73,7 @@ export function RideFunnelSection({
           aria-label="Quote viewing cohort"
         >
           <div>
-            <h2 className="text-sm font-semibold">
+            <h2 className="text-sm font-medium">
               Displayed quote to booking
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -117,7 +117,7 @@ export function RideFunnelSection({
             viewing period and schedule filter the quote cohort.
           </p>
           <details className="space-y-2 text-xs text-muted-foreground">
-            <summary className="cursor-pointer font-semibold text-foreground">
+            <summary className="cursor-pointer font-medium text-foreground">
               Quote attribution coverage and definitions
             </summary>
             <p>
@@ -152,7 +152,7 @@ export function RideFunnelSection({
         </p>
       )}
       <div>
-        <h2 className="text-sm font-semibold">Request-to-outcome funnel</h2>
+        <h2 className="text-sm font-medium">Request-to-outcome funnel</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Distinct rides requested in the selected Malawi business period ·
           Current outcomes as of {formatDate(data.generatedAt)}.
@@ -266,7 +266,7 @@ export function RideFunnelSection({
           </button>
         ))}
       </div>
-      <h3 className="text-sm font-semibold">
+      <h3 className="text-sm font-medium">
         Settlement evidence — separate from service progression
       </h3>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -322,7 +322,7 @@ export function RideFunnelSection({
           {warning}
         </p>
       ))}
-      <h3 className="text-sm font-semibold">
+      <h3 className="text-sm font-medium">
         Ride records · {stage.replace(/_/g, ' ')}
       </h3>
     </section>

@@ -61,7 +61,7 @@ export function CreationDrafts<T>({
     ) : null;
   return (
     <DataCard>
-      <h3 className="px-4 py-3 text-sm font-semibold">
+      <h3 className="px-4 py-3 text-sm font-medium">
         {kind === 'analytics'
           ? 'Shared analytics drafts'
           : 'Saved creation drafts'}

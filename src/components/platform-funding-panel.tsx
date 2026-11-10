@@ -105,7 +105,7 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
         <div>
           <h2
             id="platform-funding-title"
-            className="text-base font-semibold"
+            className="text-base font-medium"
           >
             Deposit Into Wallet
           </h2>
@@ -200,7 +200,7 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
             {tab === 'bank' &&
               (options.data.bankDepositEnabled && options.data.bankDetails ? (
                 <section className="space-y-3">
-                  <h3 className="font-semibold">
+                  <h3 className="font-medium">
                     Ecoride’s static PayChangu account
                   </h3>
                   <dl className="space-y-2 rounded-md border border-border p-4 text-xs">
@@ -287,7 +287,7 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
                 </p>
               ) : review ? (
                 <section className="space-y-4">
-                  <h3 className="font-semibold">Confirm platform deposit</h3>
+                  <h3 className="font-medium">Confirm platform deposit</h3>
                   <p>
                     Request {formatMoney(review.amount)} from{' '}
                     {review.phoneNumber} using{' '}
@@ -402,7 +402,7 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
                           verify.reset();
                         }}
                       >
-                        <span className="font-semibold">
+                        <span className="font-medium">
                           {formatMoney(item.amount)} ·{' '}
                           {item.status.replace(/_/g, ' ')}
                         </span>
@@ -425,7 +425,7 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
                   </p>
                 ) : (
                   <>
-                    <h3 className="font-semibold">
+                    <h3 className="font-medium">
                       {formatMoney(payment.data.amount)} ·{' '}
                       {payment.data.status.replace(/_/g, ' ')}
                     </h3>

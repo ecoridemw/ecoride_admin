@@ -198,7 +198,7 @@ export default function CorporateAdminWorkforcePage() {
         <div className="grid gap-4 xl:grid-cols-[380px_minmax(0,1fr)]">
           <DataCard>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold">Book for a visitor</h2>
+              <h2 className="text-sm font-medium">Book for a visitor</h2>
               <CorporateHelpButton
                 onClick={() => setHelpTopic('guest_trips')}
                 label="Help"
@@ -280,7 +280,7 @@ export default function CorporateAdminWorkforcePage() {
           </DataCard>
 
           <DataCard>
-            <h2 className="text-sm font-semibold">
+            <h2 className="text-sm font-medium">
               Visitor trips &amp; vouchers
             </h2>
             <div className="mt-3 divide-y divide-border">
@@ -318,7 +318,7 @@ export default function CorporateAdminWorkforcePage() {
         <div className="grid gap-4 xl:grid-cols-[380px_minmax(0,1fr)]">
           <DataCard>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold">Publish shift manifest</h2>
+              <h2 className="text-sm font-medium">Publish shift manifest</h2>
               <CorporateHelpButton
                 onClick={() => setHelpTopic('shift_manifests')}
                 label="Help"
@@ -397,7 +397,7 @@ export default function CorporateAdminWorkforcePage() {
           </DataCard>
 
           <DataCard>
-            <h2 className="text-sm font-semibold">
+            <h2 className="text-sm font-medium">
               Shift schedules &amp; routes
             </h2>
             <div className="mt-3 divide-y divide-border">
@@ -429,7 +429,7 @@ export default function CorporateAdminWorkforcePage() {
           <DataCard>
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-semibold">Live company rides</h2>
+                <h2 className="text-sm font-medium">Live company rides</h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   Real-time locations visible to authorized company safety
                   dispatchers.
@@ -484,7 +484,7 @@ export default function CorporateAdminWorkforcePage() {
           </DataCard>
 
           <DataCard>
-            <h2 className="text-sm font-semibold">
+            <h2 className="text-sm font-medium">
               Incident workflow &amp; audit history
             </h2>
             <div className="mt-3 divide-y divide-border">

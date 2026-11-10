@@ -43,7 +43,7 @@ export function DriverLeaderboard() {
       <div className="flex flex-col items-start justify-between gap-2">
         <h2
           id="driver-leaderboard-title"
-          className="text-sm font-semibold text-foreground"
+          className="text-sm font-medium text-foreground"
         >
           Driver Leaderboard
         </h2>
@@ -137,7 +137,7 @@ export function DriverLeaderboard() {
                   }}
                   className="cursor-pointer hover:bg-muted/40 focus:bg-muted/40 focus:outline-none"
                 >
-                  <td className="px-4 py-2 font-mono text-xs font-semibold text-foreground">
+                  <td className="px-4 py-2 font-mono text-xs font-medium text-foreground">
                     {entry.rank}
                   </td>
                   <td className="truncate px-4 py-2 text-xs font-medium text-foreground">

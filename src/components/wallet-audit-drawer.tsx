@@ -157,7 +157,7 @@ export function WalletAuditDrawer({
             <div className="flex flex-wrap items-center gap-2">
               <h2
                 id="wallet-audit-title"
-                className="text-lg font-semibold text-foreground"
+                className="text-lg font-medium text-foreground"
               >
                 {audit?.walletHandle ?? wallet.walletHandle} Wallet Audit
               </h2>
@@ -307,7 +307,7 @@ export function WalletAuditDrawer({
                     />
                   )}
                   <div>
-                    <p className="text-sm font-semibold text-foreground">
+                    <p className="text-sm font-medium text-foreground">
                       {audit.isReconciled
                         ? 'Ledger reconciled'
                         : 'Ledger variance requires review'}
@@ -479,7 +479,7 @@ export function WalletAuditDrawer({
                               ) : null}
                             </td>
                             <td
-                              className={`px-4 py-2 text-right text-xs font-semibold ${
+                              className={`px-4 py-2 text-right text-xs font-medium ${
                                 transaction.amount >= 0
                                   ? 'text-green-600'
                                   : 'text-red-600'
@@ -490,7 +490,7 @@ export function WalletAuditDrawer({
                                 transaction.currency,
                               )}
                             </td>
-                            <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
+                            <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
                               {formatMoney(
                                 transaction.balanceAfter,
                                 transaction.currency,

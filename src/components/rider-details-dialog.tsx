@@ -142,7 +142,7 @@ export function RiderDetailsDialog({
               ) : (
                 <button
                   type="button"
-                  className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
+                  className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground"
                   onClick={() => handleSelectRider(riderQuery.data?.id ?? null)}
                   aria-label={`View ${riderQuery.data?.fullName}`}
                 >

@@ -104,7 +104,7 @@ function DialogPanel({
       >
         <h2
           id={titleId}
-          className="text-base font-semibold text-foreground"
+          className="text-base font-medium text-foreground"
         >
           {request.title ??
             (request.kind === 'alert' ? 'Operation update' : 'Confirm action')}
@@ -116,7 +116,7 @@ function DialogPanel({
           <div className="mt-5">
             <label
               htmlFor={inputId}
-              className="mb-1 block text-xs font-semibold text-foreground"
+              className="mb-1 block text-xs font-medium text-foreground"
             >
               Value
             </label>

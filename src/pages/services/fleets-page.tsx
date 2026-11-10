@@ -337,7 +337,7 @@ export default function FleetsPage() {
                       current === 'asc' ? 'desc' : 'asc',
                     )
                   }
-                  className="text-green-600 text-xs mb-1 underline font-semibold"
+                  className="text-green-600 text-xs mb-1 underline font-medium"
                 >
                   {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
                 </button>
@@ -368,7 +368,7 @@ export default function FleetsPage() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="truncate text-xs font-semibold text-foreground">
+                    <h3 className="truncate text-xs font-medium text-foreground">
                       {fleet.fleetName}
                     </h3>
                     <p className="text-xs text-muted-foreground">
@@ -585,7 +585,7 @@ export default function FleetsPage() {
           >
             <h3
               id={panelTitleId + '-1'}
-              className="text-base font-semibold text-foreground"
+              className="text-base font-medium text-foreground"
             >
               {modalMode === 'create' ? 'Create New Fleet' : 'Edit Fleet'}
             </h3>
@@ -595,7 +595,7 @@ export default function FleetsPage() {
               className="space-y-4"
             >
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label className="block text-xs font-medium text-foreground mb-1">
                   Fleet Name *
                 </label>
                 <InputControl
@@ -783,7 +783,7 @@ function FleetDetailModal({
             <div>
               <h3
                 id={panelTitleId + '-1'}
-                className="text-xl font-semibold text-foreground"
+                className="text-xl font-medium text-foreground"
               >
                 {fleet.fleetName}
               </h3>
@@ -805,25 +805,25 @@ function FleetDetailModal({
           {/* Fleet info */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-2">
             <div>
-              <p className="text-2xl font-semibold text-accent-600">
+              <p className="text-2xl font-medium text-accent-600">
                 {fleet.totalVehicles}
               </p>
               <p className="text-xs text-muted-foreground">Total Vehicles</p>
             </div>
             <div>
-              <p className="text-2xl font-semibold text-green-600">
+              <p className="text-2xl font-medium text-green-600">
                 {fleet.activeVehicles ?? 0}
               </p>
               <p className="text-xs text-muted-foreground">Active Vehicles</p>
             </div>
             <div>
-              <p className="text-2xl font-semibold text-accent-600">
+              <p className="text-2xl font-medium text-accent-600">
                 {fleet.totalDrivers}
               </p>
               <p className="text-xs text-muted-foreground">Total Drivers</p>
             </div>
             <div>
-              <p className="text-2xl font-semibold text-green-600">
+              <p className="text-2xl font-medium text-green-600">
                 {fleet.activeDrivers ?? 0}
               </p>
               <p className="text-xs text-muted-foreground">Active Drivers</p>
@@ -853,7 +853,7 @@ function FleetDetailModal({
               )}
 
               {!vehiclesLoading && vehicles?.length === 0 && (
-                <p className="text-center font-semibold text-muted-foreground py-8">
+                <p className="text-center font-medium text-muted-foreground py-8">
                   No vehicles in this fleet
                 </p>
               )}
@@ -906,7 +906,7 @@ function FleetDetailModal({
               )}
 
               {!driversLoading && drivers?.length === 0 && (
-                <p className="text-center font-semibold text-muted-foreground py-8">
+                <p className="text-center font-medium text-muted-foreground py-8">
                   No drivers in this fleet
                 </p>
               )}

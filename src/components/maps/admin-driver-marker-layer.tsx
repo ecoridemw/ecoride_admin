@@ -65,7 +65,7 @@ function AdminDriverMarkerLayer({
           opacity={1}
         >
           <div className="min-w-[170px] text-xs">
-            <p className="font-semibold text-foreground">
+            <p className="font-medium text-foreground">
               {driver.displayName}
             </p>
             <p className="text-muted-foreground">

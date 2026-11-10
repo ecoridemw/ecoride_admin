@@ -174,7 +174,7 @@ export function RestrictDriverAccessDialog({
           <div className="flex items-center justify-between">
             <h3
               id={panelTitleId + '-1'}
-              className="text-base font-semibold text-foreground"
+              className="text-base font-medium text-foreground"
             >
               {mode === 'restrict'
                 ? 'Restrict Driver Access'
@@ -197,7 +197,7 @@ export function RestrictDriverAccessDialog({
             <button
               type="button"
               onClick={() => setMode('lift')}
-              className={`flex-1 py-2.5 text-center text-xs font-semibold ${
+              className={`flex-1 py-2.5 text-center text-xs font-medium ${
                 mode === 'lift'
                   ? 'border-b-2 border-primary text-primary bg-white dark:bg-slate-950'
                   : 'text-muted-foreground'
@@ -208,7 +208,7 @@ export function RestrictDriverAccessDialog({
             <button
               type="button"
               onClick={() => setMode('restrict')}
-              className={`flex-1 py-2.5 text-center text-xs font-semibold ${
+              className={`flex-1 py-2.5 text-center text-xs font-medium ${
                 mode === 'restrict'
                   ? 'border-b-2 border-primary text-primary bg-white dark:bg-slate-950'
                   : 'text-muted-foreground'
@@ -229,7 +229,7 @@ export function RestrictDriverAccessDialog({
           {mode === 'lift' ? (
             <div className="space-y-4">
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                <span className="font-semibold">Current Restriction:</span>{' '}
+                <span className="font-medium">Current Restriction:</span>{' '}
                 {existingReason || 'Arbitrary Administrative Hold'}
               </div>
               <div>
@@ -407,7 +407,7 @@ export function RestrictDriverAccessDialog({
                     className="rounded text-blue-600"
                   />
                   <div>
-                    <span className="font-semibold block">
+                    <span className="font-medium block">
                       Send Enforcement SMS Notification
                     </span>
                     <span className="text-blue-700">

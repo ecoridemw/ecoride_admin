@@ -72,7 +72,7 @@ export default function AdminCredentialResetPage() {
           alt="Ecoride"
           className="mb-4 h-12 w-12"
         />
-        <h1 className="text-xl font-semibold text-foreground">
+        <h1 className="text-xl font-medium text-foreground">
           Set your admin password
         </h1>
         {complete ? (
@@ -117,7 +117,7 @@ export default function AdminCredentialResetPage() {
             </p>
             <TextInputField
               label="New password"
-              labelClassName="block text-xs font-semibold text-foreground mb-1"
+              labelClassName="block text-xs font-medium text-foreground mb-1"
               type="password"
               autoComplete="new-password"
               value={password}
@@ -130,7 +130,7 @@ export default function AdminCredentialResetPage() {
             />
             <TextInputField
               label="Confirm new password"
-              labelClassName="block text-xs font-semibold text-foreground mb-1"
+              labelClassName="block text-xs font-medium text-foreground mb-1"
               type="password"
               autoComplete="new-password"
               value={confirmPassword}

@@ -30,7 +30,7 @@ import { MetricCard, MetricsGrid, PageHeader } from './data-page-primitives';
 import { SelectorMenu, type SelectorMenuOption } from './selector-menu';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { toTitleCase } from '@/utils/input-formatters';
-import { PANEL_BOTTOM_STYLE, ERROR_CARD } from './shared-classes-2';
+import { PANEL_BOTTOM_STYLE, ERROR_CARD, CARDS_1, CARD_TITLE_1 } from './shared-classes-2';
 
 type Audience = 'driver' | 'rider';
 type Channel = 'push' | 'sms' | 'email';
@@ -553,7 +553,7 @@ export function SendCustomMessageDialog({
           />
           {/* <h3
             id="custom-message-title"
-            className="text-base font-semibold text-foreground"
+            className="text-base font-medium text-foreground"
           >
             {confirming
               ? 'Confirm Custom Message'
@@ -587,7 +587,7 @@ export function SendCustomMessageDialog({
                       setPage(1);
                     }}
                   />
-                  <span className="text-xs font-semibold text-foreground">
+                  <span className="text-xs font-medium text-foreground">
                     {selected.size} selected
                   </span>
                 </div>
@@ -676,7 +676,7 @@ export function SendCustomMessageDialog({
                           />
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-2">
-                              <span className="truncate text-xs font-semibold text-foreground">
+                              <span className="truncate text-xs font-medium text-foreground">
                                 {recipient.fullName}
                               </span>
                               {!recipient.isActive ? (
@@ -899,11 +899,11 @@ export function SendCustomMessageDialog({
                   </span>
                 </label>
 
-                <div className="admin-panel-muted space-y-1 p-3 text-xs">
-                  <p className="font-semibold text-foreground">
+                <div className={CARDS_1}>
+                  <h3 className={CARD_TITLE_1}>
                     Delivery preview
-                  </p>
-                  <p className="text-muted-foreground">
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
                     {selectedRecipients.length} recipient
                     {selectedRecipients.length === 1 ? '' : 's'} ·{' '}
                     {selectedChannels.length} channel
@@ -911,7 +911,7 @@ export function SendCustomMessageDialog({
                     {selectedRecipients.length * selectedChannels.length}{' '}
                     delivery attempts
                   </p>
-                  <p className="text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {Math.ceil(selectedRecipients.length / CAMPAIGN_BATCH_SIZE)}{' '}
                     batches of up to {CAMPAIGN_BATCH_SIZE} recipients
                   </p>
@@ -940,7 +940,7 @@ export function SendCustomMessageDialog({
                   <div className="flex items-center gap-2">
                     <p
                       id="rider-widget-heading"
-                      className="text-sm font-semibold text-foreground"
+                      className="text-sm font-medium text-foreground"
                     >
                       Rider widget
                     </p>
@@ -973,7 +973,7 @@ export function SendCustomMessageDialog({
                   />
                 </div>
                 <div className="min-w-0 lg:sticky lg:top-0 lg:self-start">
-                  <p className="mb-2 text-sm font-semibold text-foreground">
+                  <p className="mb-2 text-sm font-medium text-foreground">
                     Live preview
                   </p>
                   <RiderWidgetDialogPreview
@@ -1024,7 +1024,7 @@ export function SendCustomMessageDialog({
                 <p className="text-[10px] uppercase text-muted-foreground">
                   Recipients
                 </p>
-                <p className="font-semibold text-foreground">
+                <p className="font-medium text-foreground">
                   {selectedRecipients.length}
                 </p>
               </div>
@@ -1032,7 +1032,7 @@ export function SendCustomMessageDialog({
                 <p className="text-[10px] uppercase text-muted-foreground">
                   Channels
                 </p>
-                <p className="font-semibold uppercase text-foreground">
+                <p className="font-medium uppercase text-foreground">
                   {selectedChannels.join(', ')}
                 </p>
               </div>
@@ -1040,7 +1040,7 @@ export function SendCustomMessageDialog({
                 <p className="text-[10px] uppercase text-muted-foreground">
                   Attempts
                 </p>
-                <p className="font-semibold text-foreground">
+                <p className="font-medium text-foreground">
                   {selectedRecipients.length *
                     selectedChannels.length}
                 </p>
@@ -1049,20 +1049,20 @@ export function SendCustomMessageDialog({
                 <p className="text-[10px] uppercase text-muted-foreground">
                   Inactive
                 </p>
-                <p className="font-semibold text-foreground">
+                <p className="font-medium text-foreground">
                   {inactiveCount}
                 </p>
               </div>
             </div> */}
             <div className="rounded-md border border-border bg-muted p-4">
-              <p className="text-sm font-semibold text-foreground">{title}</p>
+              <p className="text-sm font-medium text-foreground">{title}</p>
               <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">
                 {body}
               </p>
             </div>
             {pushSelected && routeAudiences.length > 0 ? (
               <div className="admin-panel-muted space-y-1 p-3 text-xs">
-                <p className="font-semibold text-foreground">Push opens</p>
+                <p className="font-medium text-foreground">Push opens</p>
                 {routeAudiences.map((app) => (
                   <p
                     key={app}

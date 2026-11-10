@@ -246,7 +246,7 @@ export default function FareDisputesPage() {
                   }}
                   className="cursor-pointer border-t border-border hover:bg-muted/40 focus:bg-muted/40 focus:outline-none"
                 >
-                  <td className="px-4 py-2 font-semibold">
+                  <td className="px-4 py-2 font-medium">
                     CR-{item.caseNumber}
                   </td>
                   <td className="px-4 py-2">
@@ -255,7 +255,7 @@ export default function FareDisputesPage() {
                   <td
                     data-sort-type="number"
                     data-sort-value={item.fareDispute?.reportedAmount ?? 0}
-                    className="px-4 py-2 font-semibold"
+                    className="px-4 py-2 font-medium"
                   >
                     {item.fareDispute?.reportedAmount == null
                       ? '—'

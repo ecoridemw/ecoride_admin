@@ -200,7 +200,7 @@ export function TextInputField({
           <button
             type="button"
             onClick={onUnlock}
-            className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1"
+            className="text-[11px] font-medium text-primary hover:underline flex items-center gap-1"
             title="Unlock field to edit"
           >
             <EcorideLockOpenIcon sx={{ fontSize: 16 }} />
@@ -298,7 +298,7 @@ export function NumberInputField({
           <button
             type="button"
             onClick={onUnlock}
-            className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1"
+            className="text-[11px] font-medium text-primary hover:underline flex items-center gap-1"
             title="Unlock field to edit"
           >
             <EcorideLockOpenIcon sx={{ fontSize: 13 }} />

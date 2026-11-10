@@ -72,7 +72,7 @@ type ActionDialog =
 
 const PAGE_SIZE = 25;
 
-const HEADING_CLASS = 'mb-1 text-sm font-semibold text-foreground';
+const HEADING_CLASS = 'mb-1 text-sm font-medium text-foreground';
 
 const operationQueryKeys = {
   payouts: (status: string, method: string, source: string, page: number) =>
@@ -635,7 +635,7 @@ export function DriverDisbursementOperations({
   const driverNameLink = (
     driverId: string | null | undefined,
     label: string | null | undefined,
-    className = `text-sm font-semibold ${LINK_STYLE_1}`,
+    className = `text-sm font-medium ${LINK_STYLE_1}`,
   ) => {
     const display = label?.trim() || 'Driver';
     if (!driverId) {
@@ -831,7 +831,7 @@ export function DriverDisbursementOperations({
       {/* <Pag>
           <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
             <div>
-              <h2 className="text-base font-semibold text-foreground">Settlement operations</h2>
+              <h2 className="text-base font-medium text-foreground">Settlement operations</h2>
               <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
                 Provider initiation only reserves funds. A verified provider success or independently approved manual bank record posts the ledger debit.
               </p>
@@ -890,7 +890,7 @@ export function DriverDisbursementOperations({
                     )}
               </span>
               <span
-                className={`rounded-full px-2 py-1 text-xs font-semibold ${payChanguHealthClasses(payChanguBalance?.healthStatus ?? 'unavailable')}`}
+                className={`rounded-full px-2 py-1 text-xs font-medium ${payChanguHealthClasses(payChanguBalance?.healthStatus ?? 'unavailable')}`}
               >
                 {payChanguBalanceQuery.isLoading
                   ? 'Checking'
@@ -924,7 +924,7 @@ export function DriverDisbursementOperations({
           <DataCardHeader>
             <div className="flex flex-col gap-2 xl:flex-row xl:items-start xl:justify-between">
               <div>
-                <h2 className="text-base font-semibold text-foreground">
+                <h2 className="text-base font-medium text-foreground">
                   Disbursement feed
                 </h2>
                 <p className="text-xs text-muted-foreground">
@@ -1014,14 +1014,14 @@ export function DriverDisbursementOperations({
                         {driverNameLink(
                           item.driverId,
                           item.userName,
-                          'block truncate text-sm font-semibold text-foreground',
+                          'block truncate text-sm font-medium text-foreground',
                         )}
                         <p className="mt-0.5 text-xs capitalize text-muted-foreground">
                           {formatStatus(item.methodType)}
                         </p>
                       </div>
                       <span
-                        className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(item.status)}`}
+                        className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(item.status)}`}
                       >
                         {formatStatus(item.status)}
                       </span>
@@ -1029,7 +1029,7 @@ export function DriverDisbursementOperations({
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <div>
                         <div className="admin-mobile-stat-label">Amount</div>
-                        <div className="admin-mobile-stat-value font-semibold">
+                        <div className="admin-mobile-stat-value font-medium">
                           {formatMoney(item.amount, item.currency)}
                         </div>
                       </div>
@@ -1140,7 +1140,7 @@ export function DriverDisbursementOperations({
                             <td className="truncate px-4 py-2 text-xs text-muted-foreground">
                               {item.reference ?? '—'}
                             </td>
-                            <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
+                            <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
                               {formatMoney(item.amount, item.currency)}
                             </td>
                             <td
@@ -1184,7 +1184,7 @@ export function DriverDisbursementOperations({
           <DataCardHeader>
             <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
               <div>
-                <h2 className="text-base font-semibold text-foreground">
+                <h2 className="text-base font-medium text-foreground">
                   Driver financial positions
                 </h2>
                 <p className="text-xs text-muted-foreground">
@@ -1299,14 +1299,14 @@ export function DriverDisbursementOperations({
                         {driverNameLink(
                           driver.driverId,
                           driver.driverName,
-                          'block truncate text-sm font-semibold text-foreground',
+                          'block truncate text-sm font-medium text-foreground',
                         )}
                         <p className="truncate text-xs text-muted-foreground">
                           {driver.email ?? driver.phone ?? 'No contact detail'}
                         </p>
                       </div>
                       <span
-                        className={`rounded-full px-2 py-1 text-xs font-semibold ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}
+                        className={`rounded-full px-2 py-1 text-xs font-medium ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}
                       >
                         {driver.position}
                       </span>
@@ -1316,7 +1316,7 @@ export function DriverDisbursementOperations({
                         <div className="admin-mobile-stat-label">
                           Net position
                         </div>
-                        <div className="admin-mobile-stat-value font-semibold">
+                        <div className="admin-mobile-stat-value font-medium">
                           {formatMoney(Math.abs(driver.currentNetBalance))}
                         </div>
                       </div>
@@ -1324,7 +1324,7 @@ export function DriverDisbursementOperations({
                         <div className="admin-mobile-stat-label">
                           Mature available
                         </div>
-                        <div className="admin-mobile-stat-value font-semibold">
+                        <div className="admin-mobile-stat-value font-medium">
                           {formatMoney(
                             Math.max(0, driver.matureAvailableBalance),
                           )}
@@ -1449,16 +1449,16 @@ export function DriverDisbursementOperations({
                             </td>
                             <td className="px-4 py-2">
                               <span
-                                className={`rounded-full px-2 py-1 text-xs font-semibold ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}
+                                className={`rounded-full px-2 py-1 text-xs font-medium ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}
                               >
                                 {driver.position[0].toUpperCase() +
                                   driver.position.slice(1).toLowerCase()}
                               </span>
                             </td>
-                            <td className="px-4 py-2 text-right text-xs font-semibold">
+                            <td className="px-4 py-2 text-right text-xs font-medium">
                               {formatMoney(Math.abs(driver.currentNetBalance))}
                             </td>
-                            <td className="px-4 py-2 text-right text-xs font-semibold">
+                            <td className="px-4 py-2 text-right text-xs font-medium">
                               {formatMoney(
                                 Math.max(0, driver.matureAvailableBalance),
                               )}
@@ -1483,7 +1483,7 @@ export function DriverDisbursementOperations({
                             </td>
                             <td className="px-4 py-2 text-xs">
                               {driver.eligibleForDisbursement ? (
-                                <span className="font-semibold text-emerald-700">
+                                <span className="font-medium text-emerald-700">
                                   Eligible
                                 </span>
                               ) : (
@@ -1569,7 +1569,7 @@ export function DriverDisbursementOperations({
         <DataCard>
           <DataCardHeader>
             <div>
-              <h2 className="text-base font-semibold text-foreground">
+              <h2 className="text-base font-medium text-foreground">
                 Payout batches
               </h2>
               <p className="text-xs text-muted-foreground">
@@ -1601,7 +1601,7 @@ export function DriverDisbursementOperations({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="text-sm font-semibold text-foreground">
+                      <p className="text-sm font-medium text-foreground">
                         {batch.cadence} payout
                       </p>
                       <p className="text-xs font-mono text-muted-foreground">
@@ -1609,7 +1609,7 @@ export function DriverDisbursementOperations({
                       </p>
                     </div>
                     <span
-                      className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(batch.status)}`}
+                      className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(batch.status)}`}
                     >
                       {formatStatus(batch.status)}
                     </span>
@@ -1689,18 +1689,18 @@ export function DriverDisbursementOperations({
                           </td>
                           <td className="px-4 py-2">
                             <span
-                              className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(batch.status)}`}
+                              className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(batch.status)}`}
                             >
                               {formatStatus(batch.status)}
                             </span>
                           </td>
-                          <td className="px-4 py-2 text-right text-xs font-semibold">
+                          <td className="px-4 py-2 text-right text-xs font-medium">
                             {batch.eligibleDriverCount}
                           </td>
-                          <td className="px-4 py-2 text-right text-xs font-semibold text-emerald-700">
+                          <td className="px-4 py-2 text-right text-xs font-medium text-emerald-700">
                             {formatMoney(batch.totalSucceededMwk)}
                           </td>
-                          <td className="px-4 py-2 text-right text-xs font-semibold text-red-700">
+                          <td className="px-4 py-2 text-right text-xs font-medium text-red-700">
                             {formatMoney(batch.totalFailedMwk)}
                           </td>
                           <td className="sticky-actions-cell px-4 py-2 text-right">
@@ -1731,7 +1731,7 @@ export function DriverDisbursementOperations({
             <DataCardHeader>
               <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
                 <div>
-                  <h2 className="text-base font-semibold text-foreground">
+                  <h2 className="text-base font-medium text-foreground">
                     Manual bank disbursement CSV
                   </h2>
                   <p className="text-xs text-muted-foreground">
@@ -1772,7 +1772,7 @@ export function DriverDisbursementOperations({
             </DataCardHeader>
             <div className="grid gap-2 md:grid-cols-3">
               <div className="admin-panel-muted p-3">
-                <div className="text-xs font-semibold text-foreground">
+                <div className="text-xs font-medium text-foreground">
                   1. Validate
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
@@ -1780,7 +1780,7 @@ export function DriverDisbursementOperations({
                 </div>
               </div>
               <div className="admin-panel-muted p-3">
-                <div className="text-xs font-semibold text-foreground">
+                <div className="text-xs font-medium text-foreground">
                   2. Submit
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
@@ -1788,7 +1788,7 @@ export function DriverDisbursementOperations({
                 </div>
               </div>
               <div className="admin-panel-muted p-3">
-                <div className="text-xs font-semibold text-foreground">
+                <div className="text-xs font-medium text-foreground">
                   3. Approve
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
@@ -1804,11 +1804,11 @@ export function DriverDisbursementOperations({
                 <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-semibold text-foreground">
+                      <h3 className="text-sm font-medium text-foreground">
                         {selectedImport.fileName}
                       </h3>
                       <span
-                        className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(selectedImport.status)}`}
+                        className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(selectedImport.status)}`}
                       >
                         {formatStatus(selectedImport.status)}
                       </span>
@@ -1915,7 +1915,7 @@ export function DriverDisbursementOperations({
                         </td>
                         <td className="px-4 py-2 text-xs">
                           {row.isValid ? (
-                            <span className="font-semibold text-emerald-700">
+                            <span className="font-medium text-emerald-700">
                               Valid
                             </span>
                           ) : (
@@ -1924,7 +1924,7 @@ export function DriverDisbursementOperations({
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-2 text-right text-sm font-semibold">
+                        <td className="px-4 py-2 text-right text-sm font-medium">
                           {formatMoney(row.amountMwk)}
                         </td>
                       </tr>
@@ -1938,7 +1938,7 @@ export function DriverDisbursementOperations({
           <DataCard>
             <DataCardHeader>
               <div>
-                <h2 className="text-base font-semibold text-foreground">
+                <h2 className="text-base font-medium text-foreground">
                   Import history
                 </h2>
                 <p className="text-xs text-muted-foreground">
@@ -1966,7 +1966,7 @@ export function DriverDisbursementOperations({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">
+                        <p className="truncate text-sm font-medium">
                           {item.fileName}
                         </p>
                         <p className="text-xs font-mono text-muted-foreground">
@@ -1974,7 +1974,7 @@ export function DriverDisbursementOperations({
                         </p>
                       </div>
                       <span
-                        className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(item.status)}`}
+                        className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(item.status)}`}
                       >
                         {formatStatus(item.status)}
                       </span>
@@ -2031,7 +2031,7 @@ export function DriverDisbursementOperations({
                               data-sort-value={item.fileName}
                               className="px-4 py-2"
                             >
-                              <div className="text-sm font-semibold">
+                              <div className="text-sm font-medium">
                                 {item.fileName}
                               </div>
                               <div className="text-xs font-mono text-muted-foreground">
@@ -2040,7 +2040,7 @@ export function DriverDisbursementOperations({
                             </td>
                             <td className="px-4 py-2">
                               <span
-                                className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(item.status)}`}
+                                className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(item.status)}`}
                               >
                                 {formatStatus(item.status)}
                               </span>
@@ -2048,7 +2048,7 @@ export function DriverDisbursementOperations({
                             <td className="px-4 py-2 text-right text-sm">
                               {item.totalRows}
                             </td>
-                            <td className="px-4 py-2 text-right text-sm font-semibold">
+                            <td className="px-4 py-2 text-right text-sm font-medium">
                               {formatMoney(item.totalAmountMwk)}
                             </td>
                             <td className="px-4 py-2 text-xs text-muted-foreground">
@@ -2089,12 +2089,12 @@ export function DriverDisbursementOperations({
           >
             <div className="flex items-start justify-between gap-2 border-b border-border p-5">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   Payout run preview
                 </p>
                 <h3
                   id={panelTitleId + '-1'}
-                  className="mt-1 text-lg font-semibold text-foreground"
+                  className="mt-1 text-lg font-medium text-foreground"
                 >
                   {runPreview.eligibleDriverCount} eligible drivers ·{' '}
                   {formatMoney(runPreview.proposedTotalMwk)}
@@ -2150,7 +2150,7 @@ export function DriverDisbursementOperations({
                           {driverNameLink(
                             candidate.id,
                             candidate.name,
-                            'text-sm font-semibold',
+                            'text-sm font-medium',
                           )}
                         </td>
                         <td className="px-4 py-2 text-right text-sm">
@@ -2159,7 +2159,7 @@ export function DriverDisbursementOperations({
                         <td className="px-4 py-2 text-right text-sm">
                           {formatMoney(candidate.pendingReservedAmount)}
                         </td>
-                        <td className="px-4 py-2 text-right text-sm font-semibold">
+                        <td className="px-4 py-2 text-right text-sm font-medium">
                           {formatMoney(candidate.proposedAmountMwk)}
                         </td>
                       </tr>
@@ -2222,7 +2222,7 @@ export function DriverDisbursementOperations({
                   {driverNameLink(
                     selectedDisbursement.driverId,
                     selectedDisbursement.driverName,
-                    'text-lg font-semibold',
+                    'text-lg font-medium',
                   )}
                 </h3>
                 <p className="text-sm text-muted-foreground">
@@ -2288,7 +2288,7 @@ export function DriverDisbursementOperations({
             {selectedDisbursement.failureCode ||
             selectedDisbursement.failureMessage ? (
               <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                <div className="font-semibold">
+                <div className="font-medium">
                   {selectedDisbursement.failureCode
                     ? formatStatus(selectedDisbursement.failureCode)
                     : 'Provider update'}
@@ -2373,11 +2373,11 @@ export function DriverDisbursementOperations({
                   className={`bg-card shadow-0 space-y-0 pb-0.5 border-l-4 ${borderClasses(attempt.status)} pl-3`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold">
+                    <span className="text-sm font-medium">
                       Attempt {attempt.attemptNumber}
                     </span>
                     <span
-                      className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(attempt.status)}`}
+                      className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(attempt.status)}`}
                     >
                       {formatStatus(attempt.status)}
                     </span>
@@ -2421,12 +2421,12 @@ export function DriverDisbursementOperations({
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   Payout batch
                 </p>
                 <h3
                   id={panelTitleId + '-3'}
-                  className="mt-1 text-lg font-semibold"
+                  className="mt-1 text-lg font-medium"
                 >
                   {selectedBatch.scheduleKey}
                 </h3>
@@ -2455,7 +2455,7 @@ export function DriverDisbursementOperations({
                       {driverNameLink(
                         item.driverId,
                         item.driverName,
-                        'text-sm font-semibold',
+                        'text-sm font-medium',
                       )}
                     </div>
                     <div className="text-xs capitalize text-muted-foreground">
@@ -2464,11 +2464,11 @@ export function DriverDisbursementOperations({
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-sm font-semibold">
+                    <div className="text-sm font-medium">
                       {formatMoney(item.amountMwk)}
                     </div>
                     <span
-                      className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(item.status)}`}
+                      className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(item.status)}`}
                     >
                       {formatStatus(item.status)}
                     </span>
@@ -2493,7 +2493,7 @@ export function DriverDisbursementOperations({
             <div className="border-b border-border p-5">
               <h3
                 id={panelTitleId + '-4'}
-                className="text-base font-semibold text-foreground"
+                className="text-base font-medium text-foreground"
               >
                 {actionDialog.kind === 'execute'
                   ? 'Execute payout run'
@@ -2514,7 +2514,7 @@ export function DriverDisbursementOperations({
             <div className="space-y-4 p-5">
               {actionDialog.kind === 'resolve' ? (
                 <div>
-                  <label className="mb-2 block text-xs font-semibold text-gray-700">
+                  <label className="mb-2 block text-xs font-medium text-gray-700">
                     Resolution
                   </label>
                   <SelectorMenu
@@ -2538,7 +2538,7 @@ export function DriverDisbursementOperations({
               {actionDialog.kind !== 'execute' ? (
                 <>
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-gray-700">
+                    <label className="mb-2 block text-xs font-medium text-gray-700">
                       Evidence and reason
                     </label>
                     <TextAreaControl
@@ -2550,7 +2550,7 @@ export function DriverDisbursementOperations({
                   </div>
                   {actionDialog.kind === 'resolve' ? (
                     <div>
-                      <label className="mb-2 block text-xs font-semibold text-gray-700">
+                      <label className="mb-2 block text-xs font-medium text-gray-700">
                         Provider reference (optional)
                       </label>
                       <InputControl

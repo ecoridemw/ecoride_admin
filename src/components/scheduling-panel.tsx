@@ -456,7 +456,7 @@ export function SchedulingPanel({
         <div className="flex items-center justify-between border-b border-border pl-4 pr-2 py-2 dark:border-gray-700">
           <h2
             id={panelTitleId}
-            className="text-lg font-semibold text-foreground dark:text-gray-100"
+            className="text-lg font-medium text-foreground dark:text-gray-100"
           >
             {isEditMode
               ? 'Edit Verification Appointment'
@@ -518,7 +518,7 @@ export function SchedulingPanel({
               <div className="mb-4 flex items-center justify-between gap-2">
                 {/* Drivers header */}
                 <div>
-                  <p className="text-base mb-1 font-semibold text-gray-700 dark:text-gray-300">
+                  <p className="text-base mb-1 font-medium text-gray-700 dark:text-gray-300">
                     Drivers
                   </p>
                   <p className="text-xs text-muted-foreground dark:text-muted-foreground max-w-[220px] lg:max-w-[280px]">
@@ -527,7 +527,7 @@ export function SchedulingPanel({
                       : 'Choose which drivers should be invited from the calendar.'}
                   </p>
                 </div>
-                <span className="rounded-full text-sm bg-slate-100 px-3 py-2 text-[11px] font-semibold text-slate-700 dark:bg-white/5 dark:text-white/70">
+                <span className="rounded-full text-sm bg-slate-100 px-3 py-2 text-[11px] font-medium text-slate-700 dark:bg-white/5 dark:text-white/70">
                   {selectedDriverIds.length} selected
                 </span>
               </div>
@@ -741,7 +741,7 @@ export function SchedulingPanel({
               {!GOOGLE_MAPS_API_KEY ? (
                 <div className="flex h-full items-center justify-center bg-gray-50 px-4 text-center text-xs text-muted-foreground dark:bg-gray-800 dark:text-muted-foreground">
                   Add{' '}
-                  <span className="mx-1 font-semibold">
+                  <span className="mx-1 font-medium">
                     VITE_GOOGLE_MAPS_API_KEY
                   </span>{' '}
                   to enable Google Maps in the scheduler.

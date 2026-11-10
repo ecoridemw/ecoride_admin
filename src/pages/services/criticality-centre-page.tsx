@@ -633,17 +633,17 @@ export default function CriticalityCentrePage() {
                     >
                       {formatDate(item.updatedAt)}
                     </td>
-                    <td className="px-4 py-2 font-semibold">
+                    <td className="px-4 py-2 font-medium">
                       CR-{item.caseNumber}
                     </td>
-                    <td className="px-4 py-3 uppercase font-semibold text-red-600">
+                    <td className="px-4 py-3 uppercase font-medium text-red-600">
                       {item.severity}
                     </td>
                     <td className="px-4 py-2 capitalize">
                       {item.category.split('_').join(' ')}
                     </td>
                     <td className="px-4 py-2">
-                      <div className="font-semibold text-foreground">
+                      <div className="font-medium text-foreground">
                         {item.userName || item.userEmail}
                       </div>
                       <div className="text-xs text-muted-foreground">
@@ -651,7 +651,7 @@ export default function CriticalityCentrePage() {
                         {item.phoneVerified ? 'verified' : 'unverified'}
                       </div>
                     </td>
-                    <td className="px-4 py-2 font-semibold text-foreground">
+                    <td className="px-4 py-2 font-medium text-foreground">
                       {item.amountAtRisk == null
                         ? '—'
                         : formatMoney(item.amountAtRisk, item.currency)}
@@ -691,7 +691,7 @@ export default function CriticalityCentrePage() {
               <div>
                 <h2
                   id="criticality-case-title"
-                  className="text-lg font-semibold"
+                  className="text-lg font-medium"
                 >
                   CR-{detail.data.caseNumber}
                 </h2>
@@ -797,7 +797,7 @@ export default function CriticalityCentrePage() {
 
             {isRegistrationRefund ? (
               <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs">
-                <p className="font-semibold text-foreground">
+                <p className="font-medium text-foreground">
                   Driver registration fee rejection
                 </p>
                 <p className="mt-1 text-muted-foreground">
@@ -815,7 +815,7 @@ export default function CriticalityCentrePage() {
 
             {isSafetyPing ? (
               <div className="mt-4 rounded border border-border p-3 text-xs">
-                <p className="font-semibold text-foreground">
+                <p className="font-medium text-foreground">
                   Driver contact & ping location
                 </p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -1089,7 +1089,7 @@ export default function CriticalityCentrePage() {
                 />
               </>
             )}
-            <h3 className="mt-6 font-semibold">Audit timeline</h3>
+            <h3 className="mt-6 font-medium">Audit timeline</h3>
             <div className="mt-2 space-y-2">
               <div
                 key="date-recorded"

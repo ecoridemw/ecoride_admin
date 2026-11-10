@@ -643,7 +643,7 @@ export default function VehicleApprovalsPage() {
                       <button
                         type="button"
                         onClick={() => setContextDriverId(request.driverId)}
-                        className="text-left mt-1 text-sm font-semibold text-foreground underline decoration-transparent transition hover:text-accent-700 hover:decoration-accent-400"
+                        className="text-left mt-1 text-sm font-medium text-foreground underline decoration-transparent transition hover:text-accent-700 hover:decoration-accent-400"
                       >
                         {request.driverName || 'Unknown Driver'}
                       </button>
@@ -712,7 +712,7 @@ export default function VehicleApprovalsPage() {
                         request.vehicleCode ||
                         request.licensePlate) && (
                         <div className="bg-gray-50 rounded-lg p-4">
-                          <p className="text-sm font-semibold text-gray-700 mb-1">
+                          <p className="text-sm font-medium text-gray-700 mb-1">
                             Vehicle Details
                           </p>
                           <div className="grid grid-cols-2 gap-1 text-xs">
@@ -808,11 +808,11 @@ export default function VehicleApprovalsPage() {
                         request.insuranceNumber ||
                         request.insuranceDocumentExpiryDate) && (
                         <div>
-                          {/* <h4 className="text-xs font-semibold text-foreground mb-2">Compliance Documents</h4> */}
+                          {/* <h4 className="text-xs font-medium text-foreground mb-2">Compliance Documents</h4> */}
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {/* COF */}
                             <div className="bg-gray-50 rounded-lg px-4 pt-3 pb-4">
-                              <p className="text-sm font-semibold text-gray-700 mb-1">
+                              <p className="text-sm font-medium text-gray-700 mb-1">
                                 Certificate of Fitness
                               </p>
                               {request.cofNumber || request.cofExpiryDate ? (
@@ -855,12 +855,12 @@ export default function VehicleApprovalsPage() {
 
                             {/* Insurance */}
                             <div className="bg-gray-50 rounded-lg p-3">
-                              <p className="text-sm font-semibold text-gray-700 mb-1">
+                              <p className="text-sm font-medium text-gray-700 mb-1">
                                 Insurance Badge{' '}
                                 {request.insuranceProvider && (
                                   <span>
                                     Provider:{' '}
-                                    <span className="font-semibold text-gray-700">
+                                    <span className="font-medium text-gray-700">
                                       {request.insuranceProvider}
                                     </span>
                                   </span>
@@ -996,7 +996,7 @@ export default function VehicleApprovalsPage() {
           >
             <h3
               id={panelTitleId + '-1'}
-              className="text-base font-semibold text-foreground mb-2"
+              className="text-base font-medium text-foreground mb-2"
             >
               Reject Selected Requests
             </h3>
@@ -1057,7 +1057,7 @@ export default function VehicleApprovalsPage() {
           >
             <h3
               id={panelTitleId + '-2'}
-              className="text-base font-semibold text-foreground mb-2"
+              className="text-base font-medium text-foreground mb-2"
             >
               Reject Request
             </h3>
@@ -1126,12 +1126,12 @@ export default function VehicleApprovalsPage() {
           >
             <div className="mb-4 flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Driver Context
                 </p>
                 <h3
                   id={panelTitleId + '-3'}
-                  className="text-xl font-semibold text-foreground"
+                  className="text-xl font-medium text-foreground"
                 >
                   {contextDriver?.fullName || 'Loading driver...'}
                 </h3>
@@ -1171,7 +1171,7 @@ export default function VehicleApprovalsPage() {
                     <p className="text-xs text-muted-foreground">
                       Driver Status
                     </p>
-                    <p className="text-sm font-semibold text-foreground">
+                    <p className="text-sm font-medium text-foreground">
                       {contextDriver.status}
                     </p>
                   </div>
@@ -1179,7 +1179,7 @@ export default function VehicleApprovalsPage() {
                     <p className="text-xs text-muted-foreground">
                       Total Rides (Driver)
                     </p>
-                    <p className="text-sm font-semibold text-foreground">
+                    <p className="text-sm font-medium text-foreground">
                       {contextDriver.totalTrips.toLocaleString()}
                     </p>
                   </div>
@@ -1187,7 +1187,7 @@ export default function VehicleApprovalsPage() {
                     <p className="text-xs text-muted-foreground">
                       Cars Owned/Driven
                     </p>
-                    <p className="text-sm font-semibold text-foreground">
+                    <p className="text-sm font-medium text-foreground">
                       {contextDriver.vehicles.length}
                     </p>
                   </div>
@@ -1195,7 +1195,7 @@ export default function VehicleApprovalsPage() {
 
                 {/* Owned/Driven Cars */}
                 <div className="rounded-lg">
-                  <h4 className="mb-2 text-sm font-semibold text-foreground">
+                  <h4 className="mb-2 text-sm font-medium text-foreground">
                     Owned/Driven Cars
                   </h4>
                   {contextDriver.vehicles.length === 0 ? (
@@ -1238,7 +1238,7 @@ export default function VehicleApprovalsPage() {
 
                 {/* Vehicle request history */}
                 <div className="rounded-lg">
-                  <h4 className="mb-2 text-sm font-semibold text-foreground">
+                  <h4 className="mb-2 text-sm font-medium text-foreground">
                     Vehicle Request History
                   </h4>
                   {driverContextVehicleRequests.length === 0 ? (

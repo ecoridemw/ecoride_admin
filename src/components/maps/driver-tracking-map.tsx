@@ -223,7 +223,7 @@ function DriverTrackingMap({
               offset={[0, -14]}
               opacity={1}
             >
-              <p className="font-semibold text-foreground">Pickup</p>
+              <p className="font-medium text-foreground">Pickup</p>
               <p className="text-xs text-muted-foreground">
                 {snapshot.activeRide.pickupLabel}
               </p>
@@ -244,7 +244,7 @@ function DriverTrackingMap({
               offset={[0, -14]}
               opacity={1}
             >
-              <p className="font-semibold text-foreground">Destination</p>
+              <p className="font-medium text-foreground">Destination</p>
               <p className="text-xs text-muted-foreground">
                 {snapshot.activeRide.destinationLabel}
               </p>
@@ -268,7 +268,7 @@ function DriverTrackingMap({
             offset={[0, -22]}
             opacity={1}
           >
-            <p className="font-semibold text-foreground">
+            <p className="font-medium text-foreground">
               {snapshot.driver.displayName}
             </p>
             <p className="text-xs text-muted-foreground">

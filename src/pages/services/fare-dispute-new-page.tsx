@@ -175,7 +175,7 @@ export default function FareDisputeNewPage() {
           ) : (
             <>
               <div>
-                <p className="mb-1 block text-xs font-semibold text-foreground">
+                <p className="mb-1 block text-xs font-medium text-foreground">
                   Complaint type
                 </p>
                 <SelectorMenu

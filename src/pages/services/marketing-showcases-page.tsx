@@ -320,7 +320,7 @@ export function RiderAppWidgetCardPreview({
       >
         <div className="flex items-start justify-between gap-2 pr-7">
           {card.badgeText ? (
-            <span className="inline-block max-w-[85%] truncate rounded-full border border-current/25 bg-current/15 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase backdrop-blur-xs">
+            <span className="inline-block max-w-[85%] truncate rounded-full border border-current/25 bg-current/15 px-2.5 py-0.5 text-[10px] font-medium tracking-wide uppercase backdrop-blur-xs">
               {card.badgeText}
             </span>
           ) : (
@@ -330,11 +330,11 @@ export function RiderAppWidgetCardPreview({
 
         <div className="mt-auto space-y-0.5">
           {card.eyebrowText && (
-            <p className="text-[9px] font-semibold uppercase tracking-wider opacity-90">
+            <p className="text-[9px] font-medium uppercase tracking-wider opacity-90">
               {card.eyebrowText}
             </p>
           )}
-          <h4 className="line-clamp-2 text-xs sm:text-sm font-semibold leading-snug">
+          <h4 className="line-clamp-2 text-xs sm:text-sm font-medium leading-snug">
             {personalized(card.heroText)}
           </h4>
           {card.supportingText && (
@@ -345,7 +345,7 @@ export function RiderAppWidgetCardPreview({
         </div>
 
         {card.action && (
-          <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-black/30 backdrop-blur-sm text-xs font-semibold text-white shadow-sm border border-white/10">
+          <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-black/30 backdrop-blur-sm text-xs font-medium text-white shadow-sm border border-white/10">
             →
           </span>
         )}
@@ -1128,7 +1128,7 @@ export default function MarketingShowcasesPage() {
                           {sponsor && (
                             <p className="text-[11px] text-muted-foreground pt-0.5">
                               Sponsored by{' '}
-                              <span className="font-semibold text-foreground">
+                              <span className="font-medium text-foreground">
                                 {sponsor.companyName}
                               </span>
                             </p>
@@ -1264,7 +1264,7 @@ export default function MarketingShowcasesPage() {
                                 {sponsor && (
                                   <p className="text-[11px] text-muted-foreground pl-0.5">
                                     Sponsored by{' '}
-                                    <span className="font-semibold text-foreground">
+                                    <span className="font-medium text-foreground">
                                       {sponsor.companyName}
                                     </span>
                                   </p>
@@ -1426,7 +1426,7 @@ export default function MarketingShowcasesPage() {
       {archivedMeasurements.length > 0 ? (
         <DataCard>
           <DataCardHeader>
-            <p className="text-xs font-semibold text-foreground">
+            <p className="text-xs font-medium text-foreground">
               Archived showcase measurements
             </p>
             <p className="text-xs text-muted-foreground">
@@ -1550,7 +1550,7 @@ export default function MarketingShowcasesPage() {
                 <div className="flex items-center gap-2">
                   <h2
                     id="showcase-title"
-                    className="text-lg font-semibold text-foreground"
+                    className="text-lg font-medium text-foreground"
                   >
                     {editing === 'new'
                       ? 'New Marketing Showcase'
@@ -2150,7 +2150,7 @@ export default function MarketingShowcasesPage() {
                       <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <span className="min-w-0">
-                            <span className="block truncate text-xs font-semibold text-foreground">
+                            <span className="block truncate text-xs font-medium text-foreground">
                               {image.name}
                             </span>
                             <span className="mt-0.5 block text-[11px] text-muted-foreground">
@@ -2256,7 +2256,7 @@ export default function MarketingShowcasesPage() {
                       </button>
                       <button
                         disabled={save.isPending}
-                        className="btn-green flex items-center gap-2 text-sm font-semibold disabled:opacity-40"
+                        className="btn-green flex items-center gap-2 text-sm font-medium disabled:opacity-40"
                       >
                         {save.isPending
                           ? 'Saving showcase...'
@@ -2297,7 +2297,7 @@ export default function MarketingShowcasesPage() {
                       <strong
                         className={
                           !imagePresent && contrast < 4.5
-                            ? 'text-destructive font-semibold'
+                            ? 'text-destructive font-medium'
                             : 'text-foreground'
                         }
                       >

@@ -156,7 +156,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
             placeholder="Search pages and tables... (e.g. Finances Summary Table)"
             variant="pill"
             shortcutBadge={
-              <kbd className="hidden sm:inline-flex items-center gap-1 rounded border border-border bg-muted-fg-bg-color px-2 py-0.5 text-xs font-mono font-semibold text-muted-foreground shadow-sm">
+              <kbd className="hidden sm:inline-flex items-center gap-1 rounded border border-border bg-muted-fg-bg-color px-2 py-0.5 text-xs font-mono font-medium text-muted-foreground shadow-sm">
                 ESC
               </kbd>
             }
@@ -170,7 +170,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
         >
           {filteredResults.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted-foreground space-y-1">
-              <p className="font-semibold text-foreground">
+              <p className="font-medium text-foreground">
                 No pages or tables found
               </p>
               <p className="text-xs">No entries matching &quot;{query}&quot;</p>
@@ -209,11 +209,11 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm truncate">
+                        <span className="font-medium text-sm truncate">
                           {item.title}
                         </span>
                         <span
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${
                             item.category === 'table'
                               ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300'
                               : 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300'
@@ -258,7 +258,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
               Close
             </span>
           </div>
-          <span className="font-semibold text-[11px]">
+          <span className="font-medium text-[11px]">
             Ecoride Command Search
           </span>
         </div>

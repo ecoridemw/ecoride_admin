@@ -93,14 +93,14 @@ export default function FareDisputeGuidePage() {
             </p>
             <h2
               id="fare-dispute-guide-step-title"
-              className="text-sm font-semibold text-foreground"
+              className="text-sm font-medium text-foreground"
             >
               {step.title}
             </h2>
             <p className="mt-1 text-xs text-foreground">{step.summary}</p>
           </div>
           <p className="text-xs text-muted-foreground">
-            <span className="font-semibold text-foreground">Where: </span>
+            <span className="font-medium text-foreground">Where: </span>
             {step.where}
           </p>
           {step.body.map((paragraph) => (
@@ -112,7 +112,7 @@ export default function FareDisputeGuidePage() {
             </p>
           ))}
           <div>
-            <h3 className="text-xs font-semibold text-foreground">
+            <h3 className="text-xs font-medium text-foreground">
               What to check
             </h3>
             <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-foreground">
@@ -160,7 +160,7 @@ export default function FareDisputeGuidePage() {
             <div className="flex items-center justify-between gap-2">
               <h2
                 id="fare-dispute-guide-enlarged-title"
-                className="text-sm font-semibold text-foreground"
+                className="text-sm font-medium text-foreground"
               >
                 Step {index + 1}: {step.title}
               </h2>

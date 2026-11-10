@@ -1087,10 +1087,10 @@ export default function DriversPage() {
                           ) : (
                             <Link
                               to={`/drivers/${driver.id}`}
-                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground"
                               aria-label={`View ${driver.fullName}`}
                             >
-                              <span className="text-xs font-semibold text-muted-foreground hover:underline">
+                              <span className="text-xs font-medium text-muted-foreground hover:underline">
                                 {driver.fullName
                                   .split(' ')
                                   .map((part) => part[0])
@@ -1172,7 +1172,7 @@ export default function DriversPage() {
                         </div>
                       </td>
                       {/* Total earnings */}
-                      <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
+                      <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
                         {driver.totalEarnings != null
                           ? formatMK(driver.totalEarnings)
                           : '—'}
@@ -1418,7 +1418,7 @@ export default function DriversPage() {
         />
       ) : null}
       {toastMsg && (
-        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-semibold text-emerald-200 shadow-xl backdrop-blur-md">
+        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-medium text-emerald-200 shadow-xl backdrop-blur-md">
           <span>✓ {toastMsg}</span>
           <button
             type="button"
@@ -1430,7 +1430,7 @@ export default function DriversPage() {
         </div>
       )}
       {statusActionError && (
-        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-red-300 bg-red-950/90 px-4 py-3 text-xs font-semibold text-red-200 shadow-xl backdrop-blur-md">
+        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-red-300 bg-red-950/90 px-4 py-3 text-xs font-medium text-red-200 shadow-xl backdrop-blur-md">
           <span>{statusActionError}</span>
           <button
             type="button"
@@ -1452,7 +1452,7 @@ export default function DriversPage() {
 //         {/* {icon} */}
 //         <span className="text-xs font-medium uppercase tracking-wider">{label}</span>
 //       </div>
-//       <p className="text-lg font-semibold text-foreground">{value}</p>
+//       <p className="text-lg font-medium text-foreground">{value}</p>
 //       <p className="mt-1 text-xs text-muted-foreground">{note}</p>
 //     </div>
 //   );
@@ -1501,7 +1501,7 @@ function DriverPlatformValue({
       <div className="inline-flex items-center gap-1.5 text-xs font-mono">
         {appVersion ? (
           <span
-            className={`font-semibold ${isOutdated ? 'text-red-600' : 'text-emerald-700'}`}
+            className={`font-medium ${isOutdated ? 'text-red-600' : 'text-emerald-700'}`}
           >
             v{appVersion.replace(/^v/i, '')}
           </span>
@@ -1516,11 +1516,11 @@ function DriverPlatformValue({
       </div>
       {appVersion && referenceVersion ? (
         isOutdated ? (
-          <span className="text-[10px] font-semibold text-red-600">
+          <span className="text-[10px] font-medium text-red-600">
             Outdated (&lt; v{referenceVersion})
           </span>
         ) : (
-          <span className="text-[10px] font-semibold text-emerald-600">
+          <span className="text-[10px] font-medium text-emerald-600">
             Current
           </span>
         )

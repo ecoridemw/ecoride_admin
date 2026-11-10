@@ -237,7 +237,7 @@ export default function ForgotPasswordPage() {
           <div className="flex items-center gap-4 mb-6">
             <EcorideIcon />
             <div>
-              <span className="text-3xl font-semibold text-white">Ecoride</span>
+              <span className="text-3xl font-medium text-white">Ecoride</span>
               <span className="text-white/80 text-xl ml-2">Admin</span>
             </div>
           </div>
@@ -253,7 +253,7 @@ export default function ForgotPasswordPage() {
               <EmailIcon sx={{ color: 'white', fontSize: 24 }} />
             </div>
             <div>
-              <h3 className="text-white font-semibold text-lg">
+              <h3 className="text-white font-medium text-lg">
                 Email-based recovery
               </h3>
               <p className="text-red-100 mt-1">
@@ -267,7 +267,7 @@ export default function ForgotPasswordPage() {
               <PinIcon sx={{ color: 'white', fontSize: 24 }} />
             </div>
             <div>
-              <h3 className="text-white font-semibold text-lg">
+              <h3 className="text-white font-medium text-lg">
                 OTP protected
               </h3>
               <p className="text-red-100 mt-1">
@@ -295,7 +295,7 @@ export default function ForgotPasswordPage() {
               className="w-12 h-12 object-contain mb-1"
             />
             <div className="text-center">
-              <span className="text-2xl font-semibold text-white block">
+              <span className="text-2xl font-medium text-white block">
                 Ecoride
               </span>
               <span className="text-white/80 text-xl block">Admin</span>
@@ -353,10 +353,10 @@ export default function ForgotPasswordPage() {
                       {/* <p className="text-xs text-slate-500 mt-1">Purpose: password reset</p> */}
                     </div>
                     <div className="text-right">
-                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                      <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500">
                         Timeout
                       </p>
-                      <p className="text-sm font-semibold text-slate-900">
+                      <p className="text-sm font-medium text-slate-900">
                         5 minutes
                       </p>
                     </div>

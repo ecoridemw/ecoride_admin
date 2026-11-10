@@ -43,7 +43,7 @@ export function RatingForgivenessDialog({
         >
           <h2
             id="forgive-rating-title"
-            className="text-base font-semibold"
+            className="text-base font-medium"
           >
             Forgive rider rating?
           </h2>

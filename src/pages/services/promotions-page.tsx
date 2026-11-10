@@ -1237,7 +1237,7 @@ function NormalPromotionsPage() {
 
       {/* <DataCard>
         <DataCardHeader>
-          <h2 className="text-sm font-semibold">
+          <h2 className="text-sm font-medium">
             Completed promotion impact
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -2049,7 +2049,7 @@ function NormalPromotionsPage() {
                   <div>
                     <label
                       htmlFor="promotion-lifetime-uses"
-                      className="block text-xs font-semibold text-foreground mb-1"
+                      className="block text-xs font-medium text-foreground mb-1"
                     >
                       Maximum uses per rider overall
                     </label>
@@ -2133,7 +2133,7 @@ function NormalPromotionsPage() {
                     <div>
                       <label
                         htmlFor="promotion-recurrence-uses"
-                        className="block text-xs font-semibold text-foreground mb-1"
+                        className="block text-xs font-medium text-foreground mb-1"
                       >
                         Uses per rider each recurrence
                       </label>

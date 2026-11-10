@@ -1060,7 +1060,7 @@ export default function RegisterDriverPage() {
         {/* Personal Information */}
         <div className={`space-y-4 ${CARD_CLASS}`}>
           <div>
-            <h2 className="text-base font-semibold text-foreground">
+            <h2 className="text-base font-medium text-foreground">
               Personal Information
             </h2>
             <p className="text-xs text-muted-foreground">
@@ -1100,13 +1100,13 @@ export default function RegisterDriverPage() {
                       />
                     </div>
                   ) : (
-                    <div className="w-14 h-14 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-semibold text-xs shrink-0">
+                    <div className="w-14 h-14 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-medium text-xs shrink-0">
                       IMG
                     </div>
                   )}
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="text-xs font-semibold text-foreground truncate max-w-[160px] sm:max-w-[220px]">
+                      <p className="text-xs font-medium text-foreground truncate max-w-[160px] sm:max-w-[220px]">
                         {profilePictureFile.name}
                       </p>
                       <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800">
@@ -1460,7 +1460,7 @@ export default function RegisterDriverPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {/* License Information */}
           <div className={`space-y-4 ${CARD_CLASS} border-r border-borde`}>
-            <h2 className="text-base font-semibold text-foreground mb-3">
+            <h2 className="text-base font-medium text-foreground mb-3">
               License Information
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -1520,13 +1520,13 @@ export default function RegisterDriverPage() {
                           />
                         </div>
                       ) : (
-                        <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-semibold text-xs shrink-0">
+                        <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-medium text-xs shrink-0">
                           PDF
                         </div>
                       )}
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <p className="text-xs font-semibold text-foreground truncate max-w-[200px] sm:max-w-[280px]">
+                          <p className="text-xs font-medium text-foreground truncate max-w-[200px] sm:max-w-[280px]">
                             {licenseFile.name}
                           </p>
                           <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800">
@@ -1654,7 +1654,7 @@ export default function RegisterDriverPage() {
           {/* Registration Fee */}
           <div className={`space-y-4 ${CARD_CLASS} pl-12`}>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-semibold text-foreground">
+              <h2 className="text-base font-medium text-foreground">
                 Registration Fee
               </h2>
               <label className="flex items-center gap-2 cursor-pointer">
@@ -1743,7 +1743,7 @@ export default function RegisterDriverPage() {
         {/* Vehicle Information */}
         <div className={`space-y-4 ${CARD_CLASS}`}>
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-semibold text-foreground">
+            <h2 className="text-base font-medium text-foreground">
               Vehicle Information
             </h2>
             <label className="flex items-center gap-2 cursor-pointer">
@@ -1988,7 +1988,7 @@ export default function RegisterDriverPage() {
           <div className={`space-y-4 ${CARD_CLASS}`}>
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h2 className="text-base font-semibold text-foreground">
+                <h2 className="text-base font-medium text-foreground">
                   Compliance Documents
                 </h2>
                 <p className="text-xs text-muted-foreground">
@@ -2096,13 +2096,13 @@ export default function RegisterDriverPage() {
                                 />
                               </div>
                             ) : (
-                              <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-semibold text-xs shrink-0">
+                              <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-medium text-xs shrink-0">
                                 PDF
                               </div>
                             )}
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
-                                <p className="text-xs font-semibold text-foreground truncate max-w-[200px] sm:max-w-[280px]">
+                                <p className="text-xs font-medium text-foreground truncate max-w-[200px] sm:max-w-[280px]">
                                   {cofFile.name}
                                 </p>
                                 <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800">
@@ -2337,13 +2337,13 @@ export default function RegisterDriverPage() {
                                 />
                               </div>
                             ) : (
-                              <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-semibold text-xs shrink-0">
+                              <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-medium text-xs shrink-0">
                                 PDF
                               </div>
                             )}
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
-                                <p className="text-xs font-semibold text-foreground truncate max-w-[160px] sm:max-w-[220px]">
+                                <p className="text-xs font-medium text-foreground truncate max-w-[160px] sm:max-w-[220px]">
                                   {insuranceFile.name}
                                 </p>
                                 <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800">
@@ -2492,7 +2492,7 @@ export default function RegisterDriverPage() {
         {/* Welcome Notification Channels */}
         <div className={`space-y-4 ${CARD_CLASS}`}>
           <div>
-            <h2 className="text-base font-semibold text-foreground">
+            <h2 className="text-base font-medium text-foreground">
               Send Notification to Driver via
             </h2>
             <p className="text-xs text-muted-foreground">

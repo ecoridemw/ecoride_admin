@@ -105,7 +105,7 @@ export function CorporateAccountHealthSection({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-foreground">
+          <h2 className="text-sm font-medium text-foreground">
             Account health
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -192,7 +192,7 @@ export function CorporateAccountHealthSection({
             </p>
           </div>
           <details>
-            <summary className="cursor-pointer text-xs font-semibold text-foreground">
+            <summary className="cursor-pointer text-xs font-medium text-foreground">
               Employee usage details · up to 20 records
             </summary>
             <TableSurface>
@@ -256,7 +256,7 @@ export function CorporateAccountHealthSection({
             </TableSurface>
           </details>
           <div className="border-t border-border pt-4">
-            <h3 className="mb-3 text-sm font-semibold">
+            <h3 className="mb-3 text-sm font-medium">
               Payment attention · current balances
             </h3>
             <MetricsGrid extraClass="">
@@ -298,7 +298,7 @@ export function CorporateAccountHealthSection({
             </p>
           </div>
           <div className="space-y-3 border-t border-border pt-4">
-            <h3 className="text-sm font-semibold">
+            <h3 className="text-sm font-medium">
               Tracked open cases · {health.trackedOpenCaseCount}
             </h3>
             <p className="text-xs text-muted-foreground">
@@ -363,7 +363,7 @@ export function CorporateAccountHealthSection({
             </TableSurface>
           </div>
           <details className="border-t border-border pt-3">
-            <summary className="cursor-pointer text-xs font-semibold">
+            <summary className="cursor-pointer text-xs font-medium">
               Existing employee-linked report and evidence notes
             </summary>
             <div className="mt-3 space-y-2 text-xs text-muted-foreground">
@@ -437,7 +437,7 @@ export function CorporateAccountHealthSection({
       )}
       <div className="space-y-3 border-t border-border pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold">
+          <h3 className="text-sm font-medium">
             Company follow-ups visible to you
           </h3>
           <button

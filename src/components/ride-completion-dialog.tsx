@@ -124,7 +124,7 @@ export function RideCompletionDialog({
           <div>
             <h2
               id="complete-ride-title"
-              className="text-base font-semibold"
+              className="text-base font-medium"
             >
               Complete ride
             </h2>
@@ -138,19 +138,19 @@ export function RideCompletionDialog({
 
         <div className="grid gap-2 border-y border-border py-4 text-xs sm:grid-cols-2">
           <p>
-            <span className="font-semibold">Ride:</span>{' '}
+            <span className="font-medium">Ride:</span>{' '}
             <span className="font-mono">{ride.id}</span>
           </p>
           <p>
-            <span className="font-semibold">Driver:</span>{' '}
+            <span className="font-medium">Driver:</span>{' '}
             {ride.driverName || 'Unassigned'}
           </p>
           <p>
-            <span className="font-semibold">Status:</span>{' '}
+            <span className="font-medium">Status:</span>{' '}
             {ride.status.replace(/_/g, ' ')}
           </p>
           <p>
-            <span className="font-semibold">Payment:</span>{' '}
+            <span className="font-medium">Payment:</span>{' '}
             {ride.paymentType.replace(/_/g, ' ')}
           </p>
         </div>
@@ -163,7 +163,7 @@ export function RideCompletionDialog({
           <div className="flex items-center justify-between gap-2">
             <h3
               id="completion-fare-title"
-              className="text-xs font-semibold"
+              className="text-xs font-medium"
             >
               Fare
             </h3>
@@ -243,7 +243,7 @@ export function RideCompletionDialog({
 
         {canRecordAsCash ? (
           <fieldset className="space-y-2">
-            <legend className="mb-1 block text-xs font-semibold text-foreground">
+            <legend className="mb-1 block text-xs font-medium text-foreground">
               Payment method
             </legend>
             {[

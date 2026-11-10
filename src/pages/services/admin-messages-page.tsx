@@ -215,7 +215,7 @@ function SentCampaigns() {
                         {formatDateTime(campaign.createdAt)}
                       </td>
                       <td className="px-4 py-2">
-                        <p className="truncate font-semibold text-foreground">
+                        <p className="truncate font-medium text-foreground">
                           {campaign.title}
                         </p>
                         <p className="truncate text-[11px] text-muted-foreground">
@@ -259,7 +259,7 @@ function SentCampaigns() {
                         >
                           <div className="space-y-3">
                             <div className="rounded-md border border-border bg-background p-3">
-                              <p className="text-xs font-semibold text-foreground">
+                              <p className="text-xs font-medium text-foreground">
                                 {campaign.title}
                               </p>
                               <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">
@@ -1064,7 +1064,7 @@ export default function AdminMessagesPage() {
                               {!message.isReadByMe ? (
                                 <span className="h-2.5 w-2.5 rounded-full bg-teal-600" />
                               ) : null}
-                              <p className="truncate text-sm font-semibold text-foreground">
+                              <p className="truncate text-sm font-medium text-foreground">
                                 {message.title}
                               </p>
                             </div>

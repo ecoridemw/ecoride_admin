@@ -224,7 +224,7 @@ export function RiderImportPreview({
       disabled={disabled || busy}
       className="space-y-3 rounded-lg border border-border p-4 bg-muted/20"
     >
-      <h3 className="text-sm font-semibold">Upload rider list (CSV / XLSX)</h3>
+      <h3 className="text-sm font-medium">Upload rider list (CSV / XLSX)</h3>
       <p className="text-xs text-muted-foreground">
         Phone is matched first. When phone is blank, email is used. Preparing an
         account does not verify it or issue credit.

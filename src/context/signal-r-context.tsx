@@ -656,7 +656,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold text-foreground">
+                <p className="text-sm font-medium text-foreground">
                   {toast.title}
                 </p>
                 <p className="text-sm text-muted-foreground">{toast.message}</p>

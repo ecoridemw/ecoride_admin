@@ -147,7 +147,7 @@ export function CorporateDriverAssignmentsCard({
   return (
     <DataCard>
       <div>
-        <h2 className="text-sm font-semibold">Corporate driver assignments</h2>
+        <h2 className="text-sm font-medium">Corporate driver assignments</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Active company drivers receive eligible company requests first. If
           none are available, dispatch can use another enrolled corporate
@@ -196,7 +196,7 @@ export function CorporateDriverAssignmentsCard({
                   <td className="px-4 py-2">
                     <Link
                       to={`/drivers/${encodeURIComponent(driver.driverId)}`}
-                      className="font-semibold text-blue-600 underline dark:text-blue-400"
+                      className="font-medium text-blue-600 underline dark:text-blue-400"
                     >
                       {driver.fullName}
                     </Link>
@@ -277,7 +277,7 @@ export function CorporateDriverAssignmentsCard({
 
       <div className="space-y-3 rounded-lg border border-border p-4">
         <div>
-          <h3 className="text-sm font-semibold">
+          <h3 className="text-sm font-medium">
             Set the active company-first pool
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -303,7 +303,7 @@ export function CorporateDriverAssignmentsCard({
               className="justify-between rounded p-2 hover:bg-muted"
               label={
                 <span>
-                  <span className="font-semibold">{driver.fullName}</span>
+                  <span className="font-medium">{driver.fullName}</span>
                   <span className="ml-2 text-muted-foreground">
                     {driver.rating.toFixed(1)} · {driver.complianceStatus}
                   </span>
@@ -347,7 +347,7 @@ export function CorporateDriverAssignmentsCard({
             <div>
               <h3
                 id={panelTitleId + '-1'}
-                className="text-lg font-semibold"
+                className="text-lg font-medium"
               >
                 {assignmentDraft.driver.fullName}
               </h3>
@@ -440,7 +440,7 @@ export function CorporateDriverAssignmentsCard({
             <div>
               <h3
                 id={panelTitleId + '-2'}
-                className="text-lg font-semibold"
+                className="text-lg font-medium"
               >
                 Corporate access · {accessDraft.driver.fullName}
               </h3>

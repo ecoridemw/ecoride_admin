@@ -361,7 +361,7 @@ export function AnalyticsReportEditor({
           {tab === 'filters' && (
             <>
               <section className="space-y-3">
-                <h3 className="text-sm font-semibold">
+                <h3 className="text-sm font-medium">
                   Activity and entity filters
                 </h3>
                 <p className="text-xs text-muted-foreground">
@@ -375,7 +375,7 @@ export function AnalyticsReportEditor({
                 />
               </section>
               <section className="space-y-3 border-t border-border pt-4">
-                <h3 className="text-sm font-semibold">Result filters</h3>
+                <h3 className="text-sm font-medium">Result filters</h3>
                 <p className="text-xs text-muted-foreground">
                   Match finished rows after aggregation and calculations, such
                   as drivers with earnings above an amount.

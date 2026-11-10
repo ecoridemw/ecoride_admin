@@ -57,7 +57,7 @@ export function SuspendDriverDialog({
           <div>
             <h2
               id={titleId}
-              className="text-lg font-semibold"
+              className="text-lg font-medium"
             >
               Temporarily Suspend Driver
             </h2>
@@ -98,7 +98,7 @@ export function SuspendDriverDialog({
           <div>
             <label
               htmlFor={reasonId}
-              className="mb-1 block text-xs font-semibold text-foreground"
+              className="mb-1 block text-xs font-medium text-foreground"
             >
               Reason
             </label>

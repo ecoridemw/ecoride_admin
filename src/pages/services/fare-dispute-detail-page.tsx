@@ -132,7 +132,7 @@ export default function FareDisputeDetailPage() {
       >
         <h2
           id="fare-dispute-actors-title"
-          className="mb-2 text-sm font-semibold text-foreground"
+          className="mb-2 text-sm font-medium text-foreground"
         >
           People on this dispute
         </h2>
@@ -180,7 +180,7 @@ export default function FareDisputeDetailPage() {
       >
         <h2
           id="fare-dispute-audit-title"
-          className="text-sm font-semibold text-foreground"
+          className="text-sm font-medium text-foreground"
         >
           Audit timeline
         </h2>

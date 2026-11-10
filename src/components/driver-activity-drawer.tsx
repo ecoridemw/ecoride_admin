@@ -125,7 +125,7 @@ export function DriverActivityDrawer({
                 className="h-16 w-16 rounded-full object-cover"
               />
             ) : (
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
                 {driverName
                   .split(' ')
                   .filter(Boolean)
@@ -137,7 +137,7 @@ export function DriverActivityDrawer({
             <div>
               <h2
                 id={titleId}
-                className="text-lg font-semibold text-foreground"
+                className="text-lg font-medium text-foreground"
               >
                 {driverName}
               </h2>
@@ -261,7 +261,7 @@ export function DriverActivityDrawer({
             )}
           </div>
           <div className="px-5 pb-6">
-            <h3 className="mb-3 text-xs font-semibold tracking-wider text-muted-foreground">
+            <h3 className="mb-3 text-xs font-medium tracking-wider text-muted-foreground">
               {titles[metric]}{' '}
               {activity.data
                 ? `(${activity.data.totalCount.toLocaleString()})`
@@ -329,7 +329,7 @@ export function DriverActivityDrawer({
                                 )}
                                 <div className="min-w-0">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-sm font-semibold">
+                                    <span className="text-sm font-medium">
                                       {formatStatus(ride.rideType)}
                                     </span>
                                     <StatusPill status={ride.status} />
@@ -436,7 +436,7 @@ export function DriverActivityDrawer({
                                 to {ride.destinationLabel}
                               </div>
                             </td>
-                            <td className="px-4 py-4 text-right text-xs font-semibold text-foreground">
+                            <td className="px-4 py-4 text-right text-xs font-medium text-foreground">
                               {ride.fare == null ? '—' : formatMoney(ride.fare)}
                             </td>
                           </tr>

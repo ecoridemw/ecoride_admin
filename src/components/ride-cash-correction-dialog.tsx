@@ -135,27 +135,27 @@ export function RideCashCorrectionDialog({
         <div className="-mx-4 px-4 border-t border-border pt-4">
           <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
             <p>
-              <span className="font-semibold">Ride:</span>{' '}
+              <span className="font-medium">Ride:</span>{' '}
               <span className="font-mono">{ride.id}</span>
             </p>
             <p>
-              <span className="font-semibold">Driver:</span>{' '}
+              <span className="font-medium">Driver:</span>{' '}
               {ride.driverName || 'Unassigned'}
             </p>
             <p>
-              <span className="font-semibold">Wallet used:</span>{' '}
+              <span className="font-medium">Wallet used:</span>{' '}
               {formatMoney(walletUsed)}
             </p>
             <p>
-              <span className="font-semibold">Cash collected:</span>{' '}
+              <span className="font-medium">Cash collected:</span>{' '}
               {formatMoney(ride.actualCashCollected)}
             </p>
             <p>
-              <span className="font-semibold">Change recorded:</span>{' '}
+              <span className="font-medium">Change recorded:</span>{' '}
               {formatMoney(ride.changeGiven)}
             </p>
             <p>
-              <span className="font-semibold">Recorded as kept:</span>{' '}
+              <span className="font-medium">Recorded as kept:</span>{' '}
               {formatMoney(recordedRetained)}
             </p>
           </div>

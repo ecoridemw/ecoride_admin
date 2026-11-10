@@ -164,7 +164,7 @@ function DetailSection({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-xs font-semibold text-foreground">{title}</p>
+      <p className="text-xs font-medium text-foreground">{title}</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {children}
       </div>
@@ -181,7 +181,7 @@ function JsonSection({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-xs font-semibold text-foreground">{title}</p>
+      <p className="text-xs font-medium text-foreground">{title}</p>
       {children}
     </div>
   );

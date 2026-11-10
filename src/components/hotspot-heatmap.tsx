@@ -425,7 +425,7 @@ export default function HotspotHeatmap({
         <div className="pt-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
             <div>
-              <h2 className="text-xl sm:text-base md:text-lg font-semibold text-foreground">
+              <h2 className="text-xl sm:text-base md:text-lg font-medium text-foreground">
                 Hotspot Heatmap
               </h2>
               <p className="text-xs text-muted-foreground">
@@ -662,7 +662,7 @@ export default function HotspotHeatmap({
         >
           <span>
             City:{' '}
-            <span className="font-semibold">
+            <span className="font-medium">
               {cityConfigs.find((city) => city.key === selectedCity)?.label ??
                 selectedCity}
             </span>
@@ -672,7 +672,7 @@ export default function HotspotHeatmap({
             .map((option) => (
               <span key={option.value}>
                 {option.label}:{' '}
-                <span className="font-semibold">
+                <span className="font-medium">
                   {driverLocationsQuery.data
                     ? driverLocationsQuery.data.drivers.filter(
                         (driver) => driver.status === option.value,
@@ -689,42 +689,42 @@ export default function HotspotHeatmap({
         <div className="-mx-5 px-5 py-2 bg-teal-600/80 text-white text-xs flex flex-wrap gap-x-4 gap-y-1">
           <span>
             Range:{' '}
-            <span className="font-semibold">{data.debug.dateRangeUtc}</span>
+            <span className="font-medium">{data.debug.dateRangeUtc}</span>
           </span>
           <span>
             H3-
-            <span className="font-semibold">{data.debug.resolution}</span>
+            <span className="font-medium">{data.debug.resolution}</span>
           </span>
           <span>
             Metric:{' '}
-            <span className="font-semibold">
+            <span className="font-medium">
               {getMetricLabel(data.debug.metric)}
             </span>
           </span>
           {data.city && (
             <span>
-              City: <span className="font-semibold">{data.city}</span>
+              City: <span className="font-medium">{data.city}</span>
             </span>
           )}
           <span>
-            <span className="font-semibold">{data.totalHexagons}</span> cells
+            <span className="font-medium">{data.totalHexagons}</span> cells
           </span>
           {data.debug.totalRides > 0 && (
             <span>
               Rides:{' '}
-              <span className="font-semibold">{data.debug.totalRides}</span>
+              <span className="font-medium">{data.debug.totalRides}</span>
             </span>
           )}
           {data.debug.totalIntents > 0 && (
             <span>
               Intents:{' '}
-              <span className="font-semibold">{data.debug.totalIntents}</span>
+              <span className="font-medium">{data.debug.totalIntents}</span>
             </span>
           )}
           {data.debug.boundaryFailures > 0 && (
-            <span className="font-semibold text-foreground">
+            <span className="font-medium text-foreground">
               ⚠{' '}
-              <span className="font-semibold">
+              <span className="font-medium">
                 {data.debug.boundaryFailures}
               </span>{' '}
               missing boundaries
@@ -857,7 +857,7 @@ export default function HotspotHeatmap({
                 >
                   <Popup>
                     <div className="p-2 min-w-[160px]">
-                      <p className="font-semibold text-foreground mb-2">
+                      <p className="font-medium text-foreground mb-2">
                         {getMetricLabel(metricType ?? 'weighted_demand')}
                       </p>
                       <div className="space-y-1 text-xs">

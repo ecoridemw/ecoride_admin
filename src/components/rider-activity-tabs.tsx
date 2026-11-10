@@ -187,7 +187,7 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
                                 />
                               ) : null}
                               <div>
-                                <span className="font-semibold">
+                                <span className="font-medium">
                                   {ride
                                     ? formatStatus(ride.rideType)
                                     : 'Estimated ride'}

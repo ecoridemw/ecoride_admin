@@ -363,7 +363,7 @@ function CalendarTaskDrawerForm({
           <div>
             <h2
               id={panelTitleId}
-              className="text-lg font-semibold text-foreground dark:text-gray-100"
+              className="text-lg font-medium text-foreground dark:text-gray-100"
             >
               {titleLabel}
             </h2>
@@ -609,7 +609,7 @@ function CalendarTaskDrawerForm({
                     calendar feed.
                   </p>
                 </div>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-white/5 dark:text-white/70">
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-white/5 dark:text-white/70">
                   {watcherAdminIds.length} selected
                 </span>
               </div>

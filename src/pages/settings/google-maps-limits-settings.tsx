@@ -181,7 +181,7 @@ export function GoogleMapsLimitsSettings() {
         <DataCardHeader>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-2">
-              <h3 className="text-sm font-semibold text-foreground">
+              <h3 className="text-sm font-medium text-foreground">
                 Google Cloud connection
               </h3>
               <MonitoringStatus status={snapshot.dataStatus ?? 'unavailable'} />
@@ -229,7 +229,7 @@ export function GoogleMapsLimitsSettings() {
                 key={`${issue.scope}-${issue.code}-${index}`}
                 className="text-xs text-muted-foreground"
               >
-                <span className="font-semibold text-foreground">
+                <span className="font-medium text-foreground">
                   {issue.scope}:{' '}
                 </span>
                 {issue.message}
@@ -263,7 +263,7 @@ export function GoogleMapsLimitsSettings() {
 
       <DataCard>
         <DataCardHeader>
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="text-sm font-medium text-foreground">
             Maps usage · last 24 hours
           </h3>
           <p className="text-xs text-muted-foreground">
@@ -294,7 +294,7 @@ export function GoogleMapsLimitsSettings() {
                     {usage.map((item) => (
                       <tr key={item.serviceName}>
                         <td className="px-4 py-3 text-xs">
-                          <div className="font-semibold text-foreground">
+                          <div className="font-medium text-foreground">
                             {item.serviceTitle}
                           </div>
                           <div className="break-words text-muted-foreground">
@@ -331,7 +331,7 @@ export function GoogleMapsLimitsSettings() {
                     className="admin-panel space-y-3 p-4"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold">
+                      <span className="text-xs font-medium">
                         {item.serviceTitle}
                       </span>
                       <MonitoringStatus status={item.usageStatus} />
@@ -362,7 +362,7 @@ export function GoogleMapsLimitsSettings() {
 
       <DataCard>
         <DataCardHeader>
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="text-sm font-medium text-foreground">
             Effective quota limits · {limits.length} buckets
           </h3>
           <p className="text-xs text-muted-foreground">
@@ -426,7 +426,7 @@ export function GoogleMapsLimitsSettings() {
                     {limits.map((item) => (
                       <tr key={limitKey(item)}>
                         <td className="px-4 py-3 text-xs">
-                          <div className="font-semibold">
+                          <div className="font-medium">
                             {item.serviceTitle}
                           </div>
                           <div className="break-words text-muted-foreground">
@@ -477,7 +477,7 @@ export function GoogleMapsLimitsSettings() {
                     className="admin-panel space-y-3 p-4"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold">
+                      <span className="text-xs font-medium">
                         {item.serviceTitle}
                       </span>
                       <StatusPill status={item.status}>
@@ -515,7 +515,7 @@ export function GoogleMapsLimitsSettings() {
 
       <DataCard>
         <DataCardHeader>
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="text-sm font-medium text-foreground">
             Read access setup
           </h3>
         </DataCardHeader>

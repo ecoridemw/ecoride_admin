@@ -258,7 +258,7 @@ export function WalletDeallocationPanel({
           <div>
             <h2
               id="wallet-deallocation-title"
-              className="text-lg font-semibold"
+              className="text-lg font-medium"
             >
               {revocation || operation?.allocationId
                 ? 'Revoke reward awards'
@@ -590,7 +590,7 @@ export function WalletDeallocationPanel({
                       className="space-y-2 rounded-md border border-border bg-muted/30 p-4 text-sm"
                       aria-label="Immutable deallocation review"
                     >
-                      <h3 className="font-semibold">
+                      <h3 className="font-medium">
                         {operation.status === 'completed'
                           ? operation.allocationId
                             ? 'Awards revoked'

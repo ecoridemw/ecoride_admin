@@ -10,6 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckboxField, TextInputField } from './form-controls';
 import { DataSelector } from './data-selector';
 import { DateInputField } from './date-controls';
+import { PageHeader } from './data-page-primitives';
 import { StatusPill } from './status-pill';
 import { DetailItem } from './detail-item';
 import { getPaymentTypeLabel } from './ride-fare-evidence';
@@ -30,6 +31,12 @@ import {
   type BookingRequest,
   type BookingResult,
 } from '../admin-bookings-api';
+import { 
+  PANEL_BOTTOM_STYLE,
+  CARDS_2,
+  CARDS_1,
+  CARD_TITLE_1
+} from './shared-classes-2';
 
 function useDebounced(value: string) {
   const [debounced, setDebounced] = useState(value);
@@ -206,11 +213,13 @@ function PassengerField({
     (rider) => !corporateOnly || rider.isCorporate,
   );
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
-      <h3 className="text-sm font-semibold">{label}</h3>
+    <div className={CARDS_1}>
+      <h3 className={CARD_TITLE_1}>
+        {label}
+      </h3>
       <div
         {...results.boundaryProps}
-        className="space-y-3"
+        className="space-y-2"
       >
         <TextInputField
           label="Search riders by name or phone"
@@ -636,7 +645,7 @@ export function AdminRideBookingDialog({
     <AdminSidePanel
       labelledBy="book-ride-title"
       onClose={onClose}
-      size="md"
+      size="xl"
       closeDisabled={busy}
     >
       <div
@@ -663,12 +672,20 @@ export function AdminRideBookingDialog({
           }
         }}
         tabIndex={-1}
-        className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full"
+        className="w-full space-y-4 overflow-y-auto border border-border bg-card p-4 text-card-foreground min-h-full"
       >
-        <div>
-          <h2
+        <div className="pb-2 border-b border-border px-4 -mx-4">
+          <PageHeader
+            title={current || bookingId
+              ? 'Booking details'
+              : review
+                ? 'Review booking'
+                : 'Book a ride'}
+            subtitle="One ride with a lead rider. Drivers receive an offer and confirm availability."
+          />
+          {/* <h2
             id="book-ride-title"
-            className="text-base font-semibold"
+            className="text-base font-medium"
           >
             {current || bookingId
               ? 'Booking details'
@@ -679,7 +696,7 @@ export function AdminRideBookingDialog({
           <p className="mt-1 text-sm text-muted-foreground">
             One ride with a lead rider. Drivers receive an offer and confirm
             availability.
-          </p>
+          </p> */}
         </div>
         {current ? (
           <>
@@ -793,290 +810,304 @@ export function AdminRideBookingDialog({
         ) : (
           <fieldset
             disabled={busy}
-            className="space-y-4"
+            className="grid grid-cols-3 gap-4 divide-x divide-border"
           >
-            <DataSelector
-              label="Booking type"
-              value={kind}
-              disabled={corporateOnly}
-              options={['individual', 'group', 'corporate'].map((value) => ({
-                value,
-                label: value[0].toUpperCase() + value.slice(1),
-              }))}
-              onChange={(value) => {
-                setKind(value as BookingRequest['kind']);
-                if (value === 'individual') setPassengers([]);
-                setDriver('');
-              }}
-            />
-            <PassengerField
-              showValidation={validating}
-              label="Lead rider"
-              value={lead}
-              onChange={(value) => {
-                setLead(value);
-                setDriver('');
-              }}
-            />
-            {kind === 'corporate' && (
-              <PassengerField
-                label="Company payer (select the employee sponsoring this ride)"
-                value={payer}
-                corporateOnly
+            <div className="space-y-4 py-4 -my-4">
+              <DataSelector
+                label="Booking type"
+                value={kind}
+                disabled={corporateOnly}
+                options={['individual', 'group', 'corporate'].map((value) => ({
+                  value,
+                  label: value[0].toUpperCase() + value.slice(1),
+                }))}
                 onChange={(value) => {
-                  setPayer(value);
+                  setKind(value as BookingRequest['kind']);
+                  if (value === 'individual') setPassengers([]);
                   setDriver('');
                 }}
               />
-            )}
-            {passengers.map((passenger, i) => (
-              <div
-                key={passenger.key}
-                className="space-y-2"
-              >
+              <PassengerField
+                showValidation={validating}
+                label="Rider details"
+                value={lead}
+                onChange={(value) => {
+                  setLead(value);
+                  setDriver('');
+                }}
+              />
+              {kind === 'corporate' && (
                 <PassengerField
-                  showValidation={validating}
-                  label={`Passenger ${i + 2}`}
-                  value={passenger.value}
-                  onChange={(value) =>
-                    setPassengers((items) =>
-                      items.map((item) =>
-                        item.key === passenger.key ? { ...item, value } : item,
-                      ),
-                    )
-                  }
+                  label="Company payer (select the employee sponsoring this ride)"
+                  value={payer}
+                  corporateOnly
+                  onChange={(value) => {
+                    setPayer(value);
+                    setDriver('');
+                  }}
                 />
+              )}
+              {passengers.map((passenger, i) => (
+                <div
+                  key={passenger.key}
+                  className="space-y-2"
+                >
+                  <PassengerField
+                    showValidation={validating}
+                    label={`Passenger ${i + 2}`}
+                    value={passenger.value}
+                    onChange={(value) =>
+                      setPassengers((items) =>
+                        items.map((item) =>
+                          item.key === passenger.key ? { ...item, value } : item,
+                        ),
+                      )
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => {
+                      setPassengers((items) =>
+                        items.filter((item) => item.key !== passenger.key),
+                      );
+                      setDriver('');
+                    }}
+                  >
+                    Remove passenger {i + 2}
+                  </button>
+                </div>
+              ))}
+              {kind !== 'individual' && passengers.length < 9 && (
                 <button
                   type="button"
                   className="btn-secondary"
                   onClick={() => {
-                    setPassengers((items) =>
-                      items.filter((item) => item.key !== passenger.key),
-                    );
+                    setPassengers((items) => [
+                      ...items,
+                      {
+                        key: createClientUuid(),
+                        value: {},
+                      },
+                    ]);
                     setDriver('');
                   }}
                 >
-                  Remove passenger {i + 2}
+                  Add passenger
                 </button>
-              </div>
-            ))}
-            {kind !== 'individual' && passengers.length < 9 && (
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => {
-                  setPassengers((items) => [
-                    ...items,
-                    {
-                      key: createClientUuid(),
-                      value: {},
-                    },
-                  ]);
-                  setDriver('');
-                }}
-              >
-                Add passenger
-              </button>
-            )}
-            <LocationField
-              showValidation={validating}
-              label="Pickup"
-              value={origin}
-              onChange={setOrigin}
-            />
-            {stops.map((stop, i) => (
-              <div
-                key={stop.key}
-                className="space-y-2"
-              >
-                <LocationField
-                  showValidation={validating}
-                  label={`Stop ${i + 1}`}
-                  value={stop.value}
-                  onChange={(value) =>
-                    setStops((items) =>
-                      items.map((item) =>
-                        item.key === stop.key ? { ...item, value } : item,
-                      ),
-                    )
-                  }
-                />
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() =>
-                    setStops((items) =>
-                      items.filter((item) => item.key !== stop.key),
-                    )
-                  }
-                >
-                  Remove stop {i + 1}
-                </button>
-              </div>
-            ))}
-            {stops.length < 3 && (
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() =>
-                  setStops((items) => [...items, { key: createClientUuid() }])
-                }
-              >
-                Add stop
-              </button>
-            )}
-            <LocationField
-              showValidation={validating}
-              label="Destination"
-              value={destination}
-              onChange={setDestination}
-            />
-            <DateInputField
-              type="datetime-local"
-              label="Scheduled pickup (optional)"
-              value={schedule}
-              onChange={setSchedule}
-              helperText={`Leave blank for now. Times use ${Intl.DateTimeFormat().resolvedOptions().timeZone}.`}
-            />
-            {validating &&
-              schedule &&
-              (Number.isNaN(Date.parse(schedule)) ||
-                Date.parse(schedule) <= Date.now()) && (
-                <p
-                  className="text-xs text-red-700"
-                  role="alert"
-                >
-                  Choose a future pickup time.
-                </p>
-              )}
-            {kind !== 'corporate' && (
-              <DataSelector
-                label="Ride type"
-                value={rideType}
-                onChange={(value) => {
-                  setRideType(value);
-                  setDriver('');
-                }}
-                options={[
-                  { value: 'ecoride_fast', label: 'Fast' },
-                  {
-                    value: 'ecoride_luxury',
-                    label: 'Luxury',
-                  },
-                ]}
-              />
-            )}
-            <div
-              {...driverResults.boundaryProps}
-              className="space-y-4"
-            >
-              <TextInputField
-                label="Search available drivers (optional)"
-                value={driverSearch}
-                onChange={(text) => {
-                  setDriverSearch(text);
-                  driverResults.setIsOpen(text.trim().length > 0);
-                }}
-                onFocus={() =>
-                  driverResults.setIsOpen(driverSearch.trim().length > 0)
-                }
-              />
-              <DataSelector
-                label="Driver preference"
-                value={driver}
-                onChange={setDriver}
-                isOpen={
-                  driverResults.isOpen &&
-                  driverTerm === driverSearch &&
-                  !drivers.isFetching
-                }
-                onOpenChange={driverResults.setIsOpen}
-                outsideRef={driverResults.areaRef}
-                disabled={drivers.isFetching || driverTerm !== driverSearch}
-                placeholder={
-                  drivers.isFetching ? 'Searching drivers…' : undefined
-                }
-                options={[
-                  {
-                    value: '',
-                    label: 'Find a driver automatically',
-                  },
-                  ...(!drivers.isError && driverTerm === driverSearch
-                    ? (drivers.data ?? [])
-                    : []
-                  ).map((item) => ({
-                    value: item.driverId,
-                    label: `${item.name} · ${item.vehicle} · ${item.capacity} seats`,
-                  })),
-                ]}
-              />
-              {!drivers.isFetching &&
-                !drivers.isError &&
-                driverTerm === driverSearch &&
-                drivers.data?.length === 0 && (
-                  <p className="text-xs text-muted-foreground">
-                    No matching available drivers. Automatic matching remains
-                    available.
-                  </p>
-                )}
-              {drivers.isError && (
-                <p className="text-xs text-muted-foreground">
-                  Driver search is temporarily unavailable. Automatic matching
-                  remains available.
-                </p>
               )}
             </div>
-            <DataSelector
-              label="Payment method"
-              value={kind === 'corporate' ? 'corporate' : payment}
-              disabled={kind === 'corporate'}
-              onChange={setPayment}
-              options={
-                kind === 'corporate'
-                  ? [
-                      {
-                        value: 'corporate',
-                        label: 'Company account',
-                      },
-                    ]
-                  : [
-                      { value: 'cash', label: 'Cash' },
-                      {
-                        value: 'mobile_money',
-                        label: 'Mobile money',
-                      },
-                    ]
-              }
-            />
-            {kind !== 'corporate' && payment === 'mobile_money' && (
-              <p className="text-xs text-muted-foreground">
-                The lead rider selects their mobile money provider and completes
-                payment in the app.
-              </p>
-            )}
-            {kind !== 'corporate' && lead.userId && (
-              <CheckboxField
-                label="Apply the lead rider’s available RideHub balance"
-                checked={applyWallet}
-                onChange={setApplyWallet}
+            <div className={CARDS_2}>
+              <div className={CARDS_1}>
+                <h3 className={CARD_TITLE_1}>
+                  Location
+                </h3>
+                <LocationField
+                  showValidation={validating}
+                  label="Pickup"
+                  value={origin}
+                  onChange={setOrigin}
+                />
+                {stops.map((stop, i) => (
+                  <div
+                    key={stop.key}
+                    className="space-y-2"
+                  >
+                    <LocationField
+                      showValidation={validating}
+                      label={`Stop ${i + 1}`}
+                      value={stop.value}
+                      onChange={(value) =>
+                        setStops((items) =>
+                          items.map((item) =>
+                            item.key === stop.key ? { ...item, value } : item,
+                          ),
+                        )
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() =>
+                        setStops((items) =>
+                          items.filter((item) => item.key !== stop.key),
+                        )
+                      }
+                    >
+                      Remove stop {i + 1}
+                    </button>
+                  </div>
+                ))}
+                {stops.length < 3 && (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() =>
+                      setStops((items) => [...items, { key: createClientUuid() }])
+                    }
+                  >
+                    Add stop
+                  </button>
+                )}
+                <LocationField
+                  showValidation={validating}
+                  label="Destination"
+                  value={destination}
+                  onChange={setDestination}
+                />
+              </div>
+              <DateInputField
+                type="datetime-local"
+                label="Scheduled pickup (optional)"
+                value={schedule}
+                onChange={setSchedule}
+                helperText={`Leave blank for now. Times use ${Intl.DateTimeFormat().resolvedOptions().timeZone}.`}
               />
-            )}
-            {kind === 'corporate' && (
-              <>
-                <TextInputField
-                  label="Ride purpose"
-                  value={purpose}
-                  onChange={setPurpose}
-                  maxLength={500}
+              {validating &&
+                schedule &&
+                (Number.isNaN(Date.parse(schedule)) ||
+                  Date.parse(schedule) <= Date.now()) && (
+                  <p
+                    className="text-xs text-red-700"
+                    role="alert"
+                  >
+                    Choose a future pickup time.
+                  </p>
+                )}
+            </div>
+            <div className={CARDS_2}>
+              {kind !== 'corporate' && (
+                <DataSelector
+                  label="Ride type"
+                  value={rideType}
+                  onChange={(value) => {
+                    setRideType(value);
+                    setDriver('');
+                  }}
+                  options={[
+                    { value: 'ecoride_fast', label: 'Fast' },
+                    {
+                      value: 'ecoride_luxury',
+                      label: 'Luxury',
+                    },
+                  ]}
                 />
+              )}
+              <DataSelector
+                label="Payment method"
+                value={kind === 'corporate' ? 'corporate' : payment}
+                disabled={kind === 'corporate'}
+                onChange={setPayment}
+                options={
+                  kind === 'corporate'
+                    ? [
+                        {
+                          value: 'corporate',
+                          label: 'Company account',
+                        },
+                      ]
+                    : [
+                        { value: 'cash', label: 'Cash' },
+                        {
+                          value: 'mobile_money',
+                          label: 'Mobile money',
+                        },
+                      ]
+                }
+              />
+              <div
+                {...driverResults.boundaryProps}
+                className={CARDS_1}
+              >
+                <h3 className={CARD_TITLE_1}>
+                  Driver selection
+                </h3>
                 <TextInputField
-                  label="Cost centre (if required by company policy)"
-                  value={costCentre}
-                  onChange={setCostCentre}
-                  maxLength={100}
+                  label="Search available drivers (optional)"
+                  value={driverSearch}
+                  onChange={(text) => {
+                    setDriverSearch(text);
+                    driverResults.setIsOpen(text.trim().length > 0);
+                  }}
+                  onFocus={() =>
+                    driverResults.setIsOpen(driverSearch.trim().length > 0)
+                  }
                 />
-              </>
-            )}
+                <DataSelector
+                  label="Driver preference"
+                  value={driver}
+                  onChange={setDriver}
+                  isOpen={
+                    driverResults.isOpen &&
+                    driverTerm === driverSearch &&
+                    !drivers.isFetching
+                  }
+                  onOpenChange={driverResults.setIsOpen}
+                  outsideRef={driverResults.areaRef}
+                  disabled={drivers.isFetching || driverTerm !== driverSearch}
+                  placeholder={
+                    drivers.isFetching ? 'Searching drivers…' : undefined
+                  }
+                  options={[
+                    {
+                      value: '',
+                      label: 'Find a driver automatically',
+                    },
+                    ...(!drivers.isError && driverTerm === driverSearch
+                      ? (drivers.data ?? [])
+                      : []
+                    ).map((item) => ({
+                      value: item.driverId,
+                      label: `${item.name} · ${item.vehicle} · ${item.capacity} seats`,
+                    })),
+                  ]}
+                />
+                {!drivers.isFetching &&
+                  !drivers.isError &&
+                  driverTerm === driverSearch &&
+                  drivers.data?.length === 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      No matching available drivers. Automatic matching remains
+                      available.
+                    </p>
+                  )}
+                {drivers.isError && (
+                  <p className="text-xs text-muted-foreground">
+                    Driver search is temporarily unavailable. Automatic matching
+                    remains available.
+                  </p>
+                )}
+              </div>
+              {kind !== 'corporate' && payment === 'mobile_money' && (
+                <p className="text-xs text-muted-foreground">
+                  The lead rider selects their mobile money provider and completes
+                  payment in the app.
+                </p>
+              )}
+              {kind !== 'corporate' && lead.userId && (
+                <CheckboxField
+                  label="Apply the lead rider’s available RideHub balance"
+                  checked={applyWallet}
+                  onChange={setApplyWallet}
+                />
+              )}
+              {kind === 'corporate' && (
+                <>
+                  <TextInputField
+                    label="Ride purpose"
+                    value={purpose}
+                    onChange={setPurpose}
+                    maxLength={500}
+                  />
+                  <TextInputField
+                    label="Cost centre (if required by company policy)"
+                    value={costCentre}
+                    onChange={setCostCentre}
+                    maxLength={100}
+                  />
+                </>
+              )}
+            </div>
           </fieldset>
         )}
         {error && (
@@ -1087,7 +1118,7 @@ export function AdminRideBookingDialog({
             {error}
           </p>
         )}
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className={PANEL_BOTTOM_STYLE}>
           <button
             type="button"
             className="btn-secondary"

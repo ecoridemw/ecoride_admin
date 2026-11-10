@@ -544,7 +544,7 @@ export function WalletAllocationPanel({
                 disabled={busy}
                 className="space-y-2"
               >
-                <legend className="mb-0 text-sm font-semibold">
+                <legend className="mb-0 text-sm font-medium">
                   Recipients
                 </legend>
                 <ClickableSelectorTab
@@ -826,7 +826,7 @@ export function WalletAllocationPanel({
                 disabled={busy}
                 className="space-y-2"
               >
-                <legend className="mb-0 text-sm font-semibold">
+                <legend className="mb-0 text-sm font-medium">
                   Amount and purpose
                 </legend>
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -973,7 +973,7 @@ export function WalletAllocationPanel({
                       <div className="flex items-center gap-2">
                         <span className="text-4xl">🎉</span>
                         <div>
-                          <h3 className="text-xl font-semibold text-foreground">
+                          <h3 className="text-xl font-medium text-foreground">
                             {batch.reason}
                           </h3>
                           <p className="text-xs text-muted-foreground">

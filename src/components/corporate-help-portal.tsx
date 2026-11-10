@@ -352,7 +352,7 @@ export function CorporateHelpPortal({
             <div>
               <h2
                 id={panelTitleId + '-1'}
-                className="text-base font-semibold text-foreground"
+                className="text-base font-medium text-foreground"
               >
                 {topicData.title}
               </h2>
@@ -375,7 +375,7 @@ export function CorporateHelpPortal({
         <div className="space-y-6 overflow-y-auto p-6 text-sm text-foreground">
           {/* Overview */}
           <div className="text-xs leading-relaxed text-foreground">
-            <h3 className="text-xs font-semibold text-foreground">
+            <h3 className="text-xs font-medium text-foreground">
               Purpose of this Feature
             </h3>
             <p className="mt-2 text-xs text-muted-foreground leading-snug">
@@ -385,7 +385,7 @@ export function CorporateHelpPortal({
 
           {/* Key Points */}
           <div className="space-y-2">
-            <h3 className="text-xs font-semibold text-foreground">
+            <h3 className="text-xs font-medium text-foreground">
               Core Capabilities &amp; Governance Rules
             </h3>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -394,7 +394,7 @@ export function CorporateHelpPortal({
                   key={point.label}
                   className="rounded-xl border border-border bg-background p-4 shadow-2xs"
                 >
-                  <p className="text-xs font-semibold text-foreground">
+                  <p className="text-xs font-medium text-foreground">
                     {point.label}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground leading-snug">
@@ -407,7 +407,7 @@ export function CorporateHelpPortal({
 
           {/* Best Practices */}
           <div className="space-y-2">
-            <h3 className="text-xs font-semibold text-foreground">
+            <h3 className="text-xs font-medium text-foreground">
               Recommended Administrative Practices
             </h3>
             <ul className="space-y-2">
@@ -416,7 +416,7 @@ export function CorporateHelpPortal({
                   key={index}
                   className="flex items-start gap-2.5 text-xs text-muted-foreground"
                 >
-                  <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-muted font-mono text-[10px] font-semibold text-foreground">
+                  <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-muted font-mono text-[10px] font-medium text-foreground">
                     {index + 1}
                   </span>
                   <span className="pt-0.5">{practice}</span>
@@ -428,7 +428,7 @@ export function CorporateHelpPortal({
 
         {/* Footer */}
         <div className="flex items-center justify-between border-t border-border bg-muted/30 p-6">
-          <span className="text-xs font-semibold text-foreground">
+          <span className="text-xs font-medium text-foreground">
             Ecoride Corporate Governance &amp; Administration System
           </span>
           <button

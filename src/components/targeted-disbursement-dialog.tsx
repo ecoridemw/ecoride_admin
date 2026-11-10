@@ -232,7 +232,7 @@ export function TargetedDisbursementDialog({
           <div className="border-b border-border p-5">
             <h3
               id={panelTitleId + '-1'}
-              className="text-base font-semibold text-foreground"
+              className="text-base font-medium text-foreground"
             >
               Trigger selected driver disbursement
               {drivers.length === 1 ? '' : 's'}
@@ -250,7 +250,7 @@ export function TargetedDisbursementDialog({
                 <div className="text-xs uppercase tracking-wider text-muted-foreground">
                   Selected drivers
                 </div>
-                <div className="mt-1 text-xl font-semibold text-foreground">
+                <div className="mt-1 text-xl font-medium text-foreground">
                   {drivers.length}
                 </div>
               </div>
@@ -258,7 +258,7 @@ export function TargetedDisbursementDialog({
                 <div className="text-xs uppercase tracking-wider text-muted-foreground">
                   Current mature total
                 </div>
-                <div className="mt-1 text-xl font-semibold text-foreground">
+                <div className="mt-1 text-xl font-medium text-foreground">
                   {formatMoney(total)}
                 </div>
               </div>
@@ -273,7 +273,7 @@ export function TargetedDisbursementDialog({
                   <div className="min-w-0">
                     <Link
                       to={`/drivers/${driver.driverId}`}
-                      className="block truncate text-sm font-semibold text-foreground hover:text-blue-700 hover:underline"
+                      className="block truncate text-sm font-medium text-foreground hover:text-blue-700 hover:underline"
                       onClick={(event) => event.stopPropagation()}
                     >
                       {driver.driverName}
@@ -291,7 +291,7 @@ export function TargetedDisbursementDialog({
                       </div>
                     ) : null}
                   </div>
-                  <div className="shrink-0 text-right text-sm font-semibold text-foreground">
+                  <div className="shrink-0 text-right text-sm font-medium text-foreground">
                     {formatMoney(driver.matureAvailableBalance)}
                   </div>
                 </div>
@@ -300,13 +300,13 @@ export function TargetedDisbursementDialog({
 
             {warnings.length > 0 ? (
               <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
-                <span className="font-semibold">
+                <span className="font-medium">
                   Payout eligibility and holds:
                 </span>
                 <ul className="mt-1 space-y-2">
                   {warnings.map((warning, index) => (
                     <li key={`${warning.driverId}-${index}`}>
-                      <span className="font-semibold">
+                      <span className="font-medium">
                         {warning.driverName}:
                       </span>{' '}
                       {warning.message}
@@ -319,7 +319,7 @@ export function TargetedDisbursementDialog({
             {otpSent ? (
               <div className="space-y-3 rounded-md border border-blue-200 bg-blue-50 p-4 dark:border-blue-900/50 dark:bg-blue-950/30">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-blue-950 dark:text-blue-200">
+                  <p className="text-xs font-medium text-blue-950 dark:text-blue-200">
                     Enter the {OTP_LENGTH}-digit code sent to{' '}
                     <span className="font-bold">{maskedEmail}</span>.
                   </p>

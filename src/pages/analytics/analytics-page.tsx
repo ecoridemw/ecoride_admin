@@ -922,7 +922,7 @@ export default function AnalyticsPage() {
               )}
               {!execution && definition.graphs.length > 0 && (
                 <div className="space-y-2">
-                  <h3 className="text-sm font-semibold">Configured graphs</h3>
+                  <h3 className="text-sm font-medium">Configured graphs</h3>
                   {definition.graphs.map((graph) => (
                     <div
                       key={graph.key}

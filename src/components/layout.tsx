@@ -371,7 +371,7 @@ export default function Layout() {
                   decoding="async"
                 />
               </div>
-              <span className="mt-0.5 font-semibold text-foreground text-base">
+              <span className="mt-0.5 font-medium text-foreground text-base">
                 {portalName}
               </span>
             </div>
@@ -576,7 +576,7 @@ export default function Layout() {
                   onClick={() =>
                     setCriticalActionsExpanded(!criticalActionsExpanded)
                   }
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Critical Actions</span>
                   {criticalActionsExpanded ? (
@@ -622,7 +622,7 @@ export default function Layout() {
               <div className="space-y-0">
                 <button
                   onClick={() => setUserCentreExpanded(!userCentreExpanded)}
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                 >
                   <span>User Centre</span>
                   {userCentreExpanded ? (
@@ -680,7 +680,7 @@ export default function Layout() {
               <div className="space-y-0">
                 <button
                   onClick={() => setFinancesExpanded(!financesExpanded)}
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Finances</span>
                   {financesExpanded ? (
@@ -738,7 +738,7 @@ export default function Layout() {
                   onClick={() =>
                     setRidesActivityExpanded(!ridesActivityExpanded)
                   }
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Rides Activity ({totalRidesAllStatuses})</span>
                   {ridesActivityExpanded ? (
@@ -784,7 +784,7 @@ export default function Layout() {
               <div className="space-y-0">
                 <button
                   onClick={() => setServicesExpanded(!servicesExpanded)}
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Services</span>
                   {servicesExpanded ? (
@@ -860,7 +860,7 @@ export default function Layout() {
                     onClick={() =>
                       setControlCentreExpanded(!controlCentreExpanded)
                     }
-                    className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
+                    className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                   >
                     <span>Control Centre</span>
                     {controlCentreExpanded ? (
@@ -965,7 +965,7 @@ export default function Layout() {
             </div>
             {!isCollapsed && (
               <div className="text-left min-w-0">
-                <div className="text-xs font-semibold text-foreground truncate">
+                <div className="text-xs font-medium text-foreground truncate">
                   {user?.firstName} {user?.lastName}
                 </div>
                 <div
@@ -1027,7 +1027,7 @@ export default function Layout() {
                 placeholder="Search pages &amp; tables..."
                 variant="pill"
                 shortcutBadge={
-                  <kbd className="hidden sm:inline-flex items-center gap-1 rounded border border-border bg-muted-foreground/20 px-1.5 py-0.5 text-[11px] font-mono font-semibold text-muted-foreground shadow-sm">
+                  <kbd className="hidden sm:inline-flex items-center gap-1 rounded border border-border bg-muted-foreground/20 px-1.5 py-0.5 text-[11px] font-mono font-medium text-muted-foreground shadow-sm">
                     ⌘K
                   </kbd>
                 }
@@ -1043,7 +1043,7 @@ export default function Layout() {
                 type="button"
                 onClick={refreshPageData}
                 disabled={isRefreshing}
-                className="btn-secondary flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground transition shadow-sm disabled:opacity-70"
+                className="btn-secondary flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground transition shadow-sm disabled:opacity-70"
                 title="Refresh page level data"
               >
                 <RefreshIcon
@@ -1061,7 +1061,7 @@ export default function Layout() {
               type="button"
               onClick={replayCurrentTour}
               disabled={!canReplay}
-              className="btn-secondary inline-flex items-center gap-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-secondary inline-flex items-center gap-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
               aria-label="Replay this page guide"
               title="Replay this page guide"
             >
@@ -1078,7 +1078,7 @@ export default function Layout() {
             >
               <EcorideNotificationsActiveIcon sx={{ fontSize: 16 }} />
               {unifiedUnreadCount > 0 ? (
-                <span className="absolute -top-1.5 -right-1.5 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-teal-600 px-1 text-[10px] font-semibold leading-none text-white shadow-sm ring-2 ring-card pointer-events-none">
+                <span className="absolute -top-1.5 -right-1.5 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-teal-600 px-1 text-[10px] font-medium leading-none text-white shadow-sm ring-2 ring-card pointer-events-none">
                   {unifiedUnreadCount > 99 ? '99+' : unifiedUnreadCount}
                 </span>
               ) : null}
@@ -1105,7 +1105,7 @@ export default function Layout() {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span className="text-xs font-semibold text-foreground">
+                <span className="text-xs font-medium text-foreground">
                   {user?.firstName?.[0]}
                   {user?.lastName?.[0]}
                 </span>
@@ -1331,7 +1331,7 @@ function SidebarNavLink({
         ${collapsed ? 'justify-center px-2' : ''}
         ${
           computedIsActive
-            ? 'bg-teal-600/25 text-teal-600 font-semibold border-teal-600'
+            ? 'bg-teal-600/25 text-teal-600 font-medium border-teal-600'
             : 'text-foreground hover:bg-muted hover:text-teal-600 border-transparent'
         }
       `}

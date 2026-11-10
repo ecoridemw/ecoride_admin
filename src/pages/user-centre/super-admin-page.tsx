@@ -794,12 +794,12 @@ export default function SuperAdminPage() {
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Edit Approval Privileges
               </p>
               <h3
                 id={panelTitleId + '-1'}
-                className="text-lg font-semibold text-foreground"
+                className="text-lg font-medium text-foreground"
               >
                 {editingAdminUser.fullName || editingAdminUser.email}
               </h3>
@@ -977,7 +977,7 @@ function AdminCredentialPanel({
         <div>
           <h2
             id={titleId}
-            className="text-lg font-semibold text-foreground"
+            className="text-lg font-medium text-foreground"
           >
             {actionTitle}
           </h2>
@@ -1019,7 +1019,7 @@ function AdminCredentialPanel({
               <div className="space-y-3">
                 <TextInputField
                   label="New password"
-                  labelClassName="block text-xs font-semibold text-foreground mb-1"
+                  labelClassName="block text-xs font-medium text-foreground mb-1"
                   type="password"
                   autoComplete="new-password"
                   value={password}
@@ -1032,7 +1032,7 @@ function AdminCredentialPanel({
                 />
                 <TextInputField
                   label="Confirm new password"
-                  labelClassName="block text-xs font-semibold text-foreground mb-1"
+                  labelClassName="block text-xs font-medium text-foreground mb-1"
                   type="password"
                   autoComplete="new-password"
                   value={confirmPassword}
