@@ -1,7 +1,4 @@
-import {
-  HubConnectionState,
-  type HubConnection,
-} from '@microsoft/signalr';
+import { HubConnectionState, type HubConnection } from '@microsoft/signalr';
 
 type RecoveryConnection = Pick<
   HubConnection,
@@ -12,9 +9,7 @@ type RecoveryConnection = Pick<
 export function createAdminRealtimeRecovery(
   connection: RecoveryConnection,
   onState: (state: HubConnectionState) => void,
-  delays: readonly number[] = [
-    0, 2_000, 5_000, 10_000, 30_000,
-  ],
+  delays: readonly number[] = [0, 2_000, 5_000, 10_000, 30_000],
   onJoined?: () => void,
 ) {
   let disposed = false;
@@ -60,27 +55,20 @@ export function createAdminRealtimeRecovery(
       await connection.stop();
       if (disposed) return;
       const statusCode =
-        typeof error === 'object' &&
-        error !== null &&
-        'statusCode' in error
+        typeof error === 'object' && error !== null && 'statusCode' in error
           ? error.statusCode
           : undefined;
-      const message =
-        error instanceof Error ? error.message : '';
+      const message = error instanceof Error ? error.message : '';
       if (
         statusCode === 401 ||
         statusCode === 403 ||
-        /Unauthorized|Forbidden|session expired/i.test(
-          message,
-        )
+        /Unauthorized|Forbidden|session expired/i.test(message)
       ) {
         onState(HubConnectionState.Disconnected);
         return;
       }
       onState(HubConnectionState.Reconnecting);
-      const delay =
-        delays[Math.min(failures++, delays.length - 1)] ??
-        30_000;
+      const delay = delays[Math.min(failures++, delays.length - 1)] ?? 30_000;
       timer = setTimeout(() => {
         void recover();
       }, delay);

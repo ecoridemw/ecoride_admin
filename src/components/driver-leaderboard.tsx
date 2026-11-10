@@ -8,24 +8,12 @@ import {
   StandardTableHead,
   TableSurface,
 } from './data-page-primitives';
-import {
-  percentile,
-  statusPill,
-} from './driver-activity-drawer';
-import {
-  getDriverLeaderboard,
-  type DriverLeaderboardPeriod,
-} from '../api';
-import {
-  adminPollingTiers,
-  adminQueryKeys,
-} from '../utils/admin-query';
+import { percentile, statusPill } from './driver-activity-drawer';
+import { getDriverLeaderboard, type DriverLeaderboardPeriod } from '../api';
+import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import { formatDate } from '../utils/formatters';
 
-const PERIOD_LABELS: Record<
-  DriverLeaderboardPeriod,
-  string
-> = {
+const PERIOD_LABELS: Record<DriverLeaderboardPeriod, string> = {
   today: 'today',
   week: 'this week',
   month: 'this month',
@@ -38,17 +26,14 @@ const PERIOD_LABELS: Record<
  */
 export function DriverLeaderboard() {
   const navigate = useNavigate();
-  const [period, setPeriod] =
-    useState<DriverLeaderboardPeriod>('week');
+  const [period, setPeriod] = useState<DriverLeaderboardPeriod>('week');
   const query = useQuery({
     queryKey: adminQueryKeys.drivers.leaderboard(period),
-    queryFn: ({ signal }) =>
-      getDriverLeaderboard(period, 10, signal),
+    queryFn: ({ signal }) => getDriverLeaderboard(period, 10, signal),
     refetchInterval: adminPollingTiers.standard,
   });
   const entries = query.data?.entries ?? [];
-  const openDriver = (driverId: string) =>
-    navigate(`/drivers/${driverId}`);
+  const openDriver = (driverId: string) => navigate(`/drivers/${driverId}`);
 
   return (
     <section
@@ -137,8 +122,8 @@ export function DriverLeaderboard() {
                   colSpan={3}
                   className="px-4 py-6 text-center text-xs text-muted-foreground"
                 >
-                  Rankings appear once drivers complete
-                  enough trips {PERIOD_LABELS[period]}.
+                  Rankings appear once drivers complete enough trips{' '}
+                  {PERIOD_LABELS[period]}.
                 </td>
               </tr>
             ) : (
@@ -148,8 +133,7 @@ export function DriverLeaderboard() {
                   tabIndex={0}
                   onClick={() => openDriver(entry.driverId)}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter')
-                      openDriver(entry.driverId);
+                    if (event.key === 'Enter') openDriver(entry.driverId);
                   }}
                   className="cursor-pointer hover:bg-muted/40 focus:bg-muted/40 focus:outline-none"
                 >
@@ -161,18 +145,14 @@ export function DriverLeaderboard() {
                   </td>
                   <td className="px-4 py-2 text-right">
                     {entry.overallPercentile == null ? (
-                      <span className="text-xs text-muted-foreground">
-                        —
-                      </span>
+                      <span className="text-xs text-muted-foreground">—</span>
                     ) : (
                       <span
                         className={`${statusPill(entry.overallPercentile)} whitespace-nowrap`}
                       >
                         {percentile({
-                          percentile:
-                            entry.overallPercentile,
-                          cohortSize:
-                            query.data?.cohortSize ?? 0,
+                          percentile: entry.overallPercentile,
+                          cohortSize: query.data?.cohortSize ?? 0,
                         })}
                       </span>
                     )}

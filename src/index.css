@@ -68,8 +68,7 @@
   --admin-radius-lg: 8px;
   --admin-radius-tight: 6px;
   --admin-panel-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --admin-panel-shadow-strong: 0 6px 24px -16px
-    rgba(15, 23, 42, 0.2);
+  --admin-panel-shadow-strong: 0 6px 24px -16px rgba(15, 23, 42, 0.2);
 }
 
 html[data-portal-scope='corporate'] {
@@ -93,8 +92,7 @@ html.dark {
   --muted: 223 47% 11%;
   --muted-foreground: 215 20.2% 65.1%;
   --muted-foreground-border: 215.4 16.3% 46.9%;
-  --border: var(--muted-foreground-border) /
-    var(--opacity-control); /* 80% opacity */
+  --border: var(--muted-foreground-border) / var(--opacity-control); /* 80% opacity */
   --muted-fg-bg-color: var(--muted-foreground) / 0.2;
   --brand-hover: #f75a5a;
   --corporate-brand-hover: #5ca9f7;
@@ -114,8 +112,7 @@ html.dark {
   --status-brand-bg: rgba(13, 148, 136, 0.24);
   --status-brand-fg: #99f6e4;
   --admin-panel-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --admin-panel-shadow-strong: 0 6px 24px -16px
-    rgba(15, 23, 42, 0.2);
+  --admin-panel-shadow-strong: 0 6px 24px -16px rgba(15, 23, 42, 0.2);
 }
 
 /* ============================================
@@ -188,8 +185,7 @@ html.dark select:-webkit-autofill,
 html.dark select:-webkit-autofill:hover,
 html.dark select:-webkit-autofill:focus,
 html.dark select:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px var(--admin-dark-surface)
-    inset !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--admin-dark-surface) inset !important;
   box-shadow: 0 0 0 1000px var(--admin-dark-surface) inset !important;
   -webkit-text-fill-color: #f9fafb !important;
   font-family:
@@ -331,10 +327,7 @@ html.dark [class*='border-gray-'] {
   border-color: var(--admin-dark-border) !important;
 }
 
-html.dark
-  [class*='divide-gray-']
-  > :not([hidden])
-  ~ :not([hidden]) {
+html.dark [class*='divide-gray-'] > :not([hidden]) ~ :not([hidden]) {
   border-color: var(--admin-dark-border) !important;
 }
 
@@ -393,22 +386,14 @@ html.dark
     .hover\:bg-gray-100:hover,
     .hover\:bg-gray-200:hover
   ) {
-  background-color: var(
-    --admin-dark-hover-surface
-  ) !important;
+  background-color: var(--admin-dark-hover-surface) !important;
 }
 
-html.dark
-  :is(
-    .ecoride-header,
-    .ecoride-data-value,
-    .admin-mobile-stat-value
-  ) {
+html.dark :is(.ecoride-header, .ecoride-data-value, .admin-mobile-stat-value) {
   color: var(--admin-dark-text-primary) !important;
 }
 
-html.dark
-  :is(.ecoride-data-label, .admin-mobile-stat-label) {
+html.dark :is(.ecoride-data-label, .admin-mobile-stat-label) {
   color: var(--admin-dark-text-secondary) !important;
 }
 
@@ -622,12 +607,7 @@ html.dark
   height: 44px;
   box-shadow:
     0 0 0 4px hsl(var(--card) / 0.9),
-    0 0 0 7px
-      color-mix(
-        in srgb,
-        var(--driver-marker-color) 34%,
-        transparent
-      ),
+    0 0 0 7px color-mix(in srgb, var(--driver-marker-color) 34%, transparent),
     0 8px 20px hsl(var(--foreground) / 0.32);
 }
 
@@ -722,9 +702,7 @@ html.dark .leaflet-popup-tip {
   box-shadow: var(--admin-panel-shadow);
 }
 
-button:not(.leaflet-control-zoom-in):not(
-    .leaflet-control-zoom-out
-  ) {
+button:not(.leaflet-control-zoom-in):not(.leaflet-control-zoom-out) {
   border-radius: var(--admin-radius);
   transition:
     background-color 180ms ease,
@@ -734,9 +712,7 @@ button:not(.leaflet-control-zoom-in):not(
     transform 180ms ease;
 }
 
-input:not([type='checkbox']):not([type='radio']):not(
-    .otp-code-digit
-  ),
+input:not([type='checkbox']):not([type='radio']):not(.otp-code-digit),
 select,
 textarea {
   border-radius: var(--admin-radius);
@@ -847,8 +823,7 @@ input[type='datetime-local'] {
   border-radius: var(--admin-radius);
 }
 
-.inline-flex.items-center.border.border-gray-200.bg-white.p-1
-  > button,
+.inline-flex.items-center.border.border-gray-200.bg-white.p-1 > button,
 .inline-flex.border.border-gray-200.bg-white.p-1 > button {
   border-radius: calc(var(--admin-radius) - 8px);
 }
@@ -1595,8 +1570,7 @@ html.dark .sticky-actions-cell {
 
 .selector-menu,
 .admin-popover-enter {
-  animation: admin-popover-enter 120ms
-    cubic-bezier(0.16, 1, 0.3, 1);
+  animation: admin-popover-enter 120ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .admin-backdrop-enter {
@@ -1678,8 +1652,8 @@ html.dark .date-input {
 .date-input::-webkit-calendar-picker-indicator {
   cursor: pointer;
   opacity: 0.7;
-  filter: invert(24%) sepia(91%) saturate(3350%)
-    hue-rotate(350deg) brightness(96%) contrast(94%);
+  filter: invert(24%) sepia(91%) saturate(3350%) hue-rotate(350deg)
+    brightness(96%) contrast(94%);
 }
 
 html.dark .date-input::-webkit-calendar-picker-indicator {

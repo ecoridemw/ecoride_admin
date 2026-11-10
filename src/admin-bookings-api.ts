@@ -88,13 +88,10 @@ export const searchBookingRiders = async (
   signal?: AbortSignal,
 ) =>
   (
-    await api.get<BookingRider[]>(
-      '/admin/ride-bookings/riders',
-      {
-        params: { search },
-        signal,
-      },
-    )
+    await api.get<BookingRider[]>('/admin/ride-bookings/riders', {
+      params: { search },
+      signal,
+    })
   ).data;
 export const searchBookingDrivers = async (
   search: string,
@@ -121,24 +118,11 @@ export const searchBookingDrivers = async (
       signal,
     })
   ).data;
-export const estimateAdminBooking = async (
-  request: BookingRequest,
-) =>
-  (
-    await api.post<BookingEstimate>(
-      '/admin/ride-bookings/estimate',
-      request,
-    )
-  ).data;
-export const createAdminBooking = async (
-  request: BookingRequest,
-) =>
-  (
-    await api.post<BookingResult>(
-      '/admin/ride-bookings',
-      request,
-    )
-  ).data;
+export const estimateAdminBooking = async (request: BookingRequest) =>
+  (await api.post<BookingEstimate>('/admin/ride-bookings/estimate', request))
+    .data;
+export const createAdminBooking = async (request: BookingRequest) =>
+  (await api.post<BookingResult>('/admin/ride-bookings', request)).data;
 export const getAdminBooking = async (id: string) =>
   (
     await api.get<BookingResult>(
@@ -169,9 +153,7 @@ export const searchBookingPlaces = async (
       signal,
     })
   ).data.predictions;
-export const getBookingPlace = async (
-  id: string,
-): Promise<BookingLocation> => {
+export const getBookingPlace = async (id: string): Promise<BookingLocation> => {
   const { data } = await api.get<{
     latitude: number;
     longitude: number;

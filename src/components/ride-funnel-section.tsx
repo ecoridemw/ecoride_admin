@@ -14,13 +14,11 @@ const settlementLabels: Record<string, string> = {
   fare_applied: 'External payment applied to fare',
   awaiting_payment: 'Awaiting payment',
   refund_pending: 'Refund pending or uncertain',
-  returned_or_credited:
-    'Returned to source or credited to wallet',
+  returned_or_credited: 'Returned to source or credited to wallet',
   cash_recorded: 'Cash collection recorded',
   wallet_settled: 'Wallet contribution settled',
   zero_payable: 'Completed with zero payable',
-  corporate_billing:
-    'Corporate billing — review invoice settlement',
+  corporate_billing: 'Corporate billing — review invoice settlement',
   unknown: 'Settlement evidence unknown',
 };
 export function RideFunnelSection({
@@ -79,9 +77,8 @@ export function RideFunnelSection({
               Displayed quote to booking
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Distinct validated quotes viewed in the
-              selected period. Linked outcomes can occur
-              later, as of {formatDate(data.generatedAt)}. A
+              Distinct validated quotes viewed in the selected period. Linked
+              outcomes can occur later, as of {formatDate(data.generatedAt)}. A
               reused quote counts once as booked.
             </p>
           </div>
@@ -114,63 +111,51 @@ export function RideFunnelSection({
             />
           </MetricsGrid>
           <p className="text-xs text-muted-foreground">
-            Payment method, corporate/normal scope and
-            search filter linked requests only. Abandoned
-            quotes cannot be assigned an eventual payment
-            method or company. City uses displayed address
-            text; rider, viewing period and schedule filter
-            the quote cohort.
+            Payment method, corporate/normal scope and search filter linked
+            requests only. Abandoned quotes cannot be assigned an eventual
+            payment method or company. City uses displayed address text; rider,
+            viewing period and schedule filter the quote cohort.
           </p>
           <details className="space-y-2 text-xs text-muted-foreground">
             <summary className="cursor-pointer font-semibold text-foreground">
               Quote attribution coverage and definitions
             </summary>
             <p>
-              {data.quotes.requestsWithoutObservedQuote}{' '}
-              requests in the separate request-time cohort
-              have no measured organic quote.{' '}
-              {data.quotes.unknownSourceQuotes} valid quote
-              observations have an unknown source and are
-              excluded;{' '}
-              {data.quotes.missingClientVersionQuotes}{' '}
-              organic observations lack release metadata.
+              {data.quotes.requestsWithoutObservedQuote} requests in the
+              separate request-time cohort have no measured organic quote.{' '}
+              {data.quotes.unknownSourceQuotes} valid quote observations have an
+              unknown source and are excluded;{' '}
+              {data.quotes.missingClientVersionQuotes} organic observations lack
+              release metadata.
             </p>
             <p>
-              {data.quotes.deletedLinkedRequests} linked
-              requests were deleted; their booking evidence
-              is retained and subsequent outcomes are
-              unknown.{' '}
-              {data.quotes.legacyDestinationIntents}{' '}
-              destination browsing records and{' '}
-              {data.quotes.excludedSeededIntents} seeded
-              records are excluded from quote conversion.
-              These legacy counts support period/rider
-              filters only.
+              {data.quotes.deletedLinkedRequests} linked requests were deleted;
+              their booking evidence is retained and subsequent outcomes are
+              unknown. {data.quotes.legacyDestinationIntents} destination
+              browsing records and {data.quotes.excludedSeededIntents} seeded
+              records are excluded from quote conversion. These legacy counts
+              support period/rider filters only.
             </p>
             {data.quotes.notes.map((note) => (
               <p key={note}>{note}</p>
             ))}
           </details>
           <p className="text-xs text-muted-foreground">
-            The activity table below follows the separate
-            request-time cohort and its stage buttons.
+            The activity table below follows the separate request-time cohort
+            and its stage buttons.
           </p>
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">
-          Displayed-quote attribution is unavailable from
-          this API. Request-time reporting remains
-          available.
+          Displayed-quote attribution is unavailable from this API. Request-time
+          reporting remains available.
         </p>
       )}
       <div>
-        <h2 className="text-sm font-semibold">
-          Request-to-outcome funnel
-        </h2>
+        <h2 className="text-sm font-semibold">Request-to-outcome funnel</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Distinct rides requested in the selected Malawi
-          business period · Current outcomes as of{' '}
-          {formatDate(data.generatedAt)}.
+          Distinct rides requested in the selected Malawi business period ·
+          Current outcomes as of {formatDate(data.generatedAt)}.
         </p>
       </div>
       <MetricsGrid>
@@ -202,18 +187,10 @@ export function RideFunnelSection({
         >
           <StandardTableHead>
             <tr>
-              <StandardHeadCell>
-                Stage attained
-              </StandardHeadCell>
-              <StandardHeadCell>
-                Distinct rides
-              </StandardHeadCell>
-              <StandardHeadCell>
-                Rate from preceding stage
-              </StandardHeadCell>
-              <StandardHeadCell>
-                Timestamp coverage
-              </StandardHeadCell>
+              <StandardHeadCell>Stage attained</StandardHeadCell>
+              <StandardHeadCell>Distinct rides</StandardHeadCell>
+              <StandardHeadCell>Rate from preceding stage</StandardHeadCell>
+              <StandardHeadCell>Timestamp coverage</StandardHeadCell>
             </tr>
           </StandardTableHead>
           <tbody>
@@ -290,19 +267,16 @@ export function RideFunnelSection({
         ))}
       </div>
       <h3 className="text-sm font-semibold">
-        Settlement evidence — separate from service
-        progression
+        Settlement evidence — separate from service progression
       </h3>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {Object.entries(data.settlement).map(
-          ([key, count]) => (
-            <MetricCard
-              key={key}
-              value={count.toLocaleString()}
-              label={settlementLabels[key] ?? key}
-            />
-          ),
-        )}
+        {Object.entries(data.settlement).map(([key, count]) => (
+          <MetricCard
+            key={key}
+            value={count.toLocaleString()}
+            label={settlementLabels[key] ?? key}
+          />
+        ))}
       </div>
       <TableSurface>
         <StandardTable
@@ -311,16 +285,10 @@ export function RideFunnelSection({
         >
           <StandardTableHead>
             <tr>
-              <StandardHeadCell>
-                Recorded duration
-              </StandardHeadCell>
-              <StandardHeadCell>
-                Valid samples
-              </StandardHeadCell>
+              <StandardHeadCell>Recorded duration</StandardHeadCell>
+              <StandardHeadCell>Valid samples</StandardHeadCell>
               <StandardHeadCell>Median</StandardHeadCell>
-              <StandardHeadCell>
-                90th percentile
-              </StandardHeadCell>
+              <StandardHeadCell>90th percentile</StandardHeadCell>
             </tr>
           </StandardTableHead>
           <tbody>
@@ -329,12 +297,8 @@ export function RideFunnelSection({
                 key={item.key}
                 className="border-t border-border"
               >
-                <td className="px-4 py-3 text-xs">
-                  {item.label}
-                </td>
-                <td className="px-4 py-3 text-xs">
-                  {item.samples}
-                </td>
+                <td className="px-4 py-3 text-xs">{item.label}</td>
+                <td className="px-4 py-3 text-xs">{item.samples}</td>
                 <td className="px-4 py-3 text-xs">
                   {duration(item.medianSeconds)}
                 </td>
@@ -347,9 +311,8 @@ export function RideFunnelSection({
         </StandardTable>
       </TableSurface>
       <p className="text-xs text-muted-foreground">
-        Duration summaries require at least five real,
-        nonnegative timestamp pairs. Rides without the
-        required timestamps are excluded.
+        Duration summaries require at least five real, nonnegative timestamp
+        pairs. Rides without the required timestamps are excluded.
       </p>
       {data.warnings.map((warning) => (
         <p

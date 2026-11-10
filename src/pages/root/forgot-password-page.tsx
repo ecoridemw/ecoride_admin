@@ -67,13 +67,9 @@ const PinIcon = (props: SvgIconProps) => (
 const EyeIcon = ({ open }: { open: boolean }) => (
   <>
     {open ? (
-      <EcorideFieldOnIcon
-        sx={{ color: 'gray', fontSize: 20 }}
-      />
+      <EcorideFieldOnIcon sx={{ color: 'gray', fontSize: 20 }} />
     ) : (
-      <EcorideFieldOffIcon
-        sx={{ color: 'gray', fontSize: 20 }}
-      />
+      <EcorideFieldOffIcon sx={{ color: 'gray', fontSize: 20 }} />
     )}
   </>
 );
@@ -84,26 +80,16 @@ export default function ForgotPasswordPage() {
     Array(OTP_LENGTH).fill(''),
   );
   const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] =
-    useState('');
-  const [showNewPassword, setShowNewPassword] =
-    useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] =
-    useState(false);
-  const [otpRequestedAt, setOtpRequestedAt] = useState<
-    number | null
-  >(null);
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [otpRequestedAt, setOtpRequestedAt] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
-  const [isRequestingOtp, setIsRequestingOtp] =
-    useState(false);
-  const [isSubmittingReset, setIsSubmittingReset] =
-    useState(false);
-  const [isResetComplete, setIsResetComplete] =
-    useState(false);
-  const [currentTime, setCurrentTime] = useState(() =>
-    Date.now(),
-  );
+  const [isRequestingOtp, setIsRequestingOtp] = useState(false);
+  const [isSubmittingReset, setIsSubmittingReset] = useState(false);
+  const [isResetComplete, setIsResetComplete] = useState(false);
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
@@ -135,9 +121,7 @@ export default function ForgotPasswordPage() {
     ? Math.max(
         0,
         Math.ceil(
-          (otpRequestedAt +
-            OTP_RESEND_COOLDOWN_SECONDS * 1000 -
-            currentTime) /
+          (otpRequestedAt + OTP_RESEND_COOLDOWN_SECONDS * 1000 - currentTime) /
             1000,
         ),
       )
@@ -146,10 +130,7 @@ export default function ForgotPasswordPage() {
     ? Math.max(
         0,
         Math.ceil(
-          (otpRequestedAt +
-            OTP_EXPIRY_SECONDS * 1000 -
-            currentTime) /
-            1000,
+          (otpRequestedAt + OTP_EXPIRY_SECONDS * 1000 - currentTime) / 1000,
         ),
       )
     : 0;
@@ -173,25 +154,19 @@ export default function ForgotPasswordPage() {
       setOtpDigits(Array(OTP_LENGTH).fill(''));
       setNewPassword('');
       setConfirmPassword('');
-      setInfoMessage(
-        `We sent a 6-digit reset code to ${email.trim()}`,
-      );
+      setInfoMessage(`We sent a 6-digit reset code to ${email.trim()}`);
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError(
-          'Unable to send the password reset OTP right now',
-        );
+        setError('Unable to send the password reset OTP right now');
       }
     } finally {
       setIsRequestingOtp(false);
     }
   };
 
-  const handleResetPassword = async (
-    event: React.FormEvent,
-  ) => {
+  const handleResetPassword = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
 
@@ -201,9 +176,7 @@ export default function ForgotPasswordPage() {
     }
 
     if (challengeExpiresInSeconds <= 0) {
-      setError(
-        'This OTP has expired. Request a new one to continue',
-      );
+      setError('This OTP has expired. Request a new one to continue');
       return;
     }
 
@@ -264,51 +237,42 @@ export default function ForgotPasswordPage() {
           <div className="flex items-center gap-4 mb-6">
             <EcorideIcon />
             <div>
-              <span className="text-3xl font-semibold text-white">
-                Ecoride
-              </span>
-              <span className="text-white/80 text-xl ml-2">
-                Admin
-              </span>
+              <span className="text-3xl font-semibold text-white">Ecoride</span>
+              <span className="text-white/80 text-xl ml-2">Admin</span>
             </div>
           </div>
           <p className="max-w-sm text-red-50/90 text-lg leading-relaxed">
-            Reset admin access by changing your password
-            using the OTP sent to your email
+            Reset admin access by changing your password using the OTP sent to
+            your email
           </p>
         </div>
 
         <div className="relative z-10 space-y-5">
           <div className="flex items-start gap-4 rounded-[20px] border border-white/12 bg-white/10 p-4 backdrop-blur-md">
             <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
-              <EmailIcon
-                sx={{ color: 'white', fontSize: 24 }}
-              />
+              <EmailIcon sx={{ color: 'white', fontSize: 24 }} />
             </div>
             <div>
               <h3 className="text-white font-semibold text-lg">
                 Email-based recovery
               </h3>
               <p className="text-red-100 mt-1">
-                Admins reset access from the email tied to
-                their admin account
+                Admins reset access from the email tied to their admin account
               </p>
             </div>
           </div>
 
           <div className="flex items-start gap-4 rounded-[20px] border border-white/12 bg-white/10 p-4 backdrop-blur-md">
             <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
-              <PinIcon
-                sx={{ color: 'white', fontSize: 24 }}
-              />
+              <PinIcon sx={{ color: 'white', fontSize: 24 }} />
             </div>
             <div>
               <h3 className="text-white font-semibold text-lg">
                 OTP protected
               </h3>
               <p className="text-red-100 mt-1">
-                A password reset only completes after the
-                6-digit OTP is verified
+                A password reset only completes after the 6-digit OTP is
+                verified
               </p>
             </div>
           </div>
@@ -316,8 +280,8 @@ export default function ForgotPasswordPage() {
 
         <div className="relative z-10">
           <p className="text-red-100 text-sm">
-            © 2026 Ecoride - Admin Portal v
-            {ADMIN_APP_VERSION}. All rights reserved.
+            © 2026 Ecoride - Admin Portal v{ADMIN_APP_VERSION}. All rights
+            reserved.
           </p>
         </div>
       </div>
@@ -334,9 +298,7 @@ export default function ForgotPasswordPage() {
               <span className="text-2xl font-semibold text-white block">
                 Ecoride
               </span>
-              <span className="text-white/80 text-xl block">
-                Admin
-              </span>
+              <span className="text-white/80 text-xl block">Admin</span>
             </div>
           </div>
 
@@ -354,26 +316,21 @@ export default function ForgotPasswordPage() {
 
             {error && (
               <div className="mb-4 p-4 bg-red-50 border border-red-100 rounded-xl">
-                <p className="text-red-700 text-sm">
-                  {error}
-                </p>
+                <p className="text-red-700 text-sm">{error}</p>
               </div>
             )}
 
             {infoMessage && (
               <div className="mb-4 p-4 bg-green-50 border border-green-100 rounded-xl">
-                <p className="text-green-700 text-sm">
-                  {infoMessage}
-                </p>
+                <p className="text-green-700 text-sm">{infoMessage}</p>
               </div>
             )}
 
             {isResetComplete ? (
               <div className="space-y-2">
                 <div className="rounded-[24px] border border-green-100 bg-green-50 p-6 text-sm text-green-800">
-                  Your password reset is complete. Return to
-                  the sign-in screen and continue with your
-                  new password.
+                  Your password reset is complete. Return to the sign-in screen
+                  and continue with your new password.
                 </div>
                 <Link
                   to="/login"
@@ -423,10 +380,7 @@ export default function ForgotPasswordPage() {
                     <button
                       type="button"
                       onClick={requestOtp}
-                      disabled={
-                        isRequestingOtp ||
-                        resendAvailableInSeconds > 0
-                      }
+                      disabled={isRequestingOtp || resendAvailableInSeconds > 0}
                       className="btn-blue inline-flex items-center rounded-full disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {isRequestingOtp
@@ -444,15 +398,9 @@ export default function ForgotPasswordPage() {
                   </label>
                   <div className="relative">
                     <InputControl
-                      type={
-                        showNewPassword
-                          ? 'text'
-                          : 'password'
-                      }
+                      type={showNewPassword ? 'text' : 'password'}
                       value={newPassword}
-                      onChange={(event) =>
-                        setNewPassword(event.target.value)
-                      }
+                      onChange={(event) => setNewPassword(event.target.value)}
                       className="input-login"
                       style={{ paddingLeft: '2.6rem' }}
                       autoComplete="new-password"
@@ -463,14 +411,10 @@ export default function ForgotPasswordPage() {
                     <button
                       type="button"
                       onClick={() =>
-                        setShowNewPassword(
-                          (previous) => !previous,
-                        )
+                        setShowNewPassword((previous) => !previous)
                       }
                       aria-label={
-                        showNewPassword
-                          ? 'Hide password'
-                          : 'Show password'
+                        showNewPassword ? 'Hide password' : 'Show password'
                       }
                       className="absolute inset-y-0 right-0 pr-4 flex items-center hover:opacity-70 transition"
                     >
@@ -501,16 +445,10 @@ export default function ForgotPasswordPage() {
                   </label>
                   <div className="relative">
                     <InputControl
-                      type={
-                        showConfirmPassword
-                          ? 'text'
-                          : 'password'
-                      }
+                      type={showConfirmPassword ? 'text' : 'password'}
                       value={confirmPassword}
                       onChange={(event) =>
-                        setConfirmPassword(
-                          event.target.value,
-                        )
+                        setConfirmPassword(event.target.value)
                       }
                       className="input-login"
                       style={{ paddingLeft: '2.6rem' }}
@@ -522,9 +460,7 @@ export default function ForgotPasswordPage() {
                     <button
                       type="button"
                       onClick={() =>
-                        setShowConfirmPassword(
-                          (previous) => !previous,
-                        )
+                        setShowConfirmPassword((previous) => !previous)
                       }
                       aria-label={
                         showConfirmPassword
@@ -567,9 +503,7 @@ export default function ForgotPasswordPage() {
                     <InputControl
                       type="email"
                       value={email}
-                      onChange={(event) =>
-                        setEmail(event.target.value)
-                      }
+                      onChange={(event) => setEmail(event.target.value)}
                       className="input-login"
                       style={{ paddingLeft: '2.6rem' }}
                       autoComplete="email"
@@ -586,21 +520,15 @@ export default function ForgotPasswordPage() {
                   disabled={isRequestingOtp}
                   className="btn-login w-full inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <PinIcon
-                    sx={{ color: 'white', fontSize: 20 }}
-                  />
-                  {isRequestingOtp
-                    ? 'Sending OTP...'
-                    : 'Send reset OTP'}
+                  <PinIcon sx={{ color: 'white', fontSize: 20 }} />
+                  {isRequestingOtp ? 'Sending OTP...' : 'Send reset OTP'}
                 </button>
 
                 <Link
                   to="/login"
                   className="w-full inline-flex gap-2 items-center justify-center rounded-[32px] border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
                 >
-                  <BackIcon
-                    sx={{ color: 'gray', fontSize: 20 }}
-                  />
+                  <BackIcon sx={{ color: 'gray', fontSize: 20 }} />
                   Back to sign in
                 </Link>
               </div>

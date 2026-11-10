@@ -5,32 +5,19 @@ import { useSearchParams } from 'react-router-dom';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import AndroidIcon from '@mui/icons-material/Android';
 import AppleIcon from '@mui/icons-material/Apple';
-import {
-  getAdminWalletAudit,
-  getRideActivity,
-  getRider,
-} from '../api';
+import { getAdminWalletAudit, getRideActivity, getRider } from '../api';
 import type { RiderDetails } from '../types';
 import { adminQueryKeys } from '../utils/admin-query';
-import {
-  formatDate,
-  formatMoney,
-} from '../utils/formatters';
+import { formatDate, formatMoney } from '../utils/formatters';
 import { formatAppVersion } from '../utils/version-utils';
 import { formatContactValue } from './contact-cell';
-import {
-  MetricCard,
-  MetricsGridFive,
-} from './data-page-primitives';
+import { MetricCard, MetricsGridFive } from './data-page-primitives';
 import { RiderActivityTabs } from './rider-activity-tabs';
 import { ProfilePicturePortal } from './profile-picture-portal';
 import { WalletAuditDrawer } from './wallet-audit-drawer';
 import { useAuth } from '../context/auth-context';
 import { hasAnyAdminTier } from '../utils/admin-access';
-import {
-  LINK_STYLE_1,
-  TITLE_STYLE_1,
-} from './shared-classes-2';
+import { LINK_STYLE_1, TITLE_STYLE_1 } from './shared-classes-2';
 import { setSelectedRiderId } from '@/utils/common-functions';
 
 function getInitials(name: string | undefined) {
@@ -51,10 +38,7 @@ export function RiderDetailsDialog({
   onClose: () => void;
 }) {
   const { user } = useAuth();
-  const canAuditWallets = hasAnyAdminTier(user, [
-    'admin',
-    'super_admin',
-  ]);
+  const canAuditWallets = hasAnyAdminTier(user, ['admin', 'super_admin']);
   const [searchParams, setSearchParams] = useSearchParams();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -76,15 +60,9 @@ export function RiderDetailsDialog({
     staleTime: 30_000,
   });
   const conversionQuery = useQuery({
-    queryKey: [
-      ...adminQueryKeys.riders.byId(riderId),
-      'conversion',
-    ],
+    queryKey: [...adminQueryKeys.riders.byId(riderId), 'conversion'],
     queryFn: ({ signal }) =>
-      getRideActivity(
-        { riderId, page: 1, pageSize: 1, scope: 'all' },
-        signal,
-      ),
+      getRideActivity({ riderId, page: 1, pageSize: 1, scope: 'all' }, signal),
     staleTime: 30_000,
   });
   const [profilePicture, setProfilePicture] = useState<{
@@ -92,8 +70,7 @@ export function RiderDetailsDialog({
     name: string | undefined;
   } | null>(null);
 
-  const isWalletAuditOpen =
-    searchParams.get('walletAudit') === 'true';
+  const isWalletAuditOpen = searchParams.get('walletAudit') === 'true';
 
   const setWalletAuditOpen = (open: boolean) => {
     const nextParams = new URLSearchParams(searchParams);
@@ -150,8 +127,7 @@ export function RiderDetailsDialog({
                   className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full"
                   onClick={() =>
                     setProfilePicture({
-                      url: riderQuery.data
-                        ?.profilePictureUrl,
+                      url: riderQuery.data?.profilePictureUrl,
                       name: riderQuery.data?.fullName,
                     })
                   }
@@ -167,11 +143,7 @@ export function RiderDetailsDialog({
                 <button
                   type="button"
                   className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
-                  onClick={() =>
-                    handleSelectRider(
-                      riderQuery.data?.id ?? null,
-                    )
-                  }
+                  onClick={() => handleSelectRider(riderQuery.data?.id ?? null)}
                   aria-label={`View ${riderQuery.data?.fullName}`}
                 >
                   {getInitials(riderQuery.data?.fullName)}
@@ -182,35 +154,24 @@ export function RiderDetailsDialog({
                   id="rider-details-title"
                   className={TITLE_STYLE_1}
                 >
-                  {riderQuery.data?.fullName ??
-                    'Loading rider...'}
+                  {riderQuery.data?.fullName ?? 'Loading rider...'}
                 </h2>
                 <div className="mt-0 flex flex-col items-start gap-1 text-xs text-muted-foreground">
                   {/* user id */}
                   <div className="flex flex-row items-start gap-1">
-                    {riderQuery.data?.id && (
-                      <span>{riderQuery.data?.id}</span>
-                    )}
+                    {riderQuery.data?.id && <span>{riderQuery.data?.id}</span>}
                   </div>
                   {/* user email and phone number */}
                   <div className="flex flex-row items-start gap-1">
                     {riderQuery.data?.email && (
                       <span>
-                        {formatContactValue(
-                          riderQuery.data?.email,
-                          '-',
-                        )}
+                        {formatContactValue(riderQuery.data?.email, '-')}
                       </span>
                     )}
-                    {riderQuery.data?.phone && (
-                      <span>·</span>
-                    )}
+                    {riderQuery.data?.phone && <span>·</span>}
                     {riderQuery.data?.phone && (
                       <span>
-                        {formatContactValue(
-                          riderQuery.data?.phone,
-                          '-',
-                        )}
+                        {formatContactValue(riderQuery.data?.phone, '-')}
                       </span>
                     )}
                   </div>
@@ -224,9 +185,7 @@ export function RiderDetailsDialog({
                             : 'badge badge-red'
                         }
                       >
-                        {riderQuery.data.isActive
-                          ? 'Active'
-                          : 'Inactive'}
+                        {riderQuery.data.isActive ? 'Active' : 'Inactive'}
                       </span>
                       {riderQuery.data.appVersion ||
                       riderQuery.data.platform ? (
@@ -257,10 +216,7 @@ export function RiderDetailsDialog({
                           })()}
                           <span>
                             {riderQuery.data.appVersion
-                              ? formatAppVersion(
-                                  riderQuery.data
-                                    .appVersion,
-                                )
+                              ? formatAppVersion(riderQuery.data.appVersion)
                               : 'App —'}
                           </span>
                         </span>
@@ -300,17 +256,13 @@ export function RiderDetailsDialog({
                     <span>
                       Joined:{' '}
                       <span className="font-mono text-foreground">
-                        {formatDate(
-                          riderQuery.data.createdAt,
-                        )}
+                        {formatDate(riderQuery.data.createdAt)}
                       </span>
                     </span>
                     <span>
                       Last ride:{' '}
                       <span className="font-mono text-foreground">
-                        {formatDate(
-                          riderQuery.data.lastRideAt,
-                        )}
+                        {formatDate(riderQuery.data.lastRideAt)}
                       </span>
                     </span>
                   </div>
@@ -322,9 +274,7 @@ export function RiderDetailsDialog({
                     />
                     <MetricCard
                       label="Total Spent"
-                      value={formatMoney(
-                        riderQuery.data.totalAmountSpent,
-                      )}
+                      value={formatMoney(riderQuery.data.totalAmountSpent)}
                       note="All time"
                     />
                     <MetricCard
@@ -335,9 +285,7 @@ export function RiderDetailsDialog({
                           : walletQuery.isError
                             ? '—'
                             : formatMoney(
-                                walletQuery.data
-                                  ?.totalDisplayedBalance ??
-                                  0,
+                                walletQuery.data?.totalDisplayedBalance ?? 0,
                               )
                       }
                       note={
@@ -358,9 +306,7 @@ export function RiderDetailsDialog({
                               reserved
                             </span> */}
                             {canAuditWallets ? (
-                              <span
-                                className={`block ${LINK_STYLE_1}`}
-                              >
+                              <span className={`block ${LINK_STYLE_1}`}>
                                 View wallet audit →
                               </span>
                             ) : null}
@@ -391,8 +337,7 @@ export function RiderDetailsDialog({
                           ? '…'
                           : conversionQuery.isError ||
                               conversionQuery.data.metrics
-                                .conversionRatePercent ==
-                                null
+                                .conversionRatePercent == null
                             ? '—'
                             : `${conversionQuery.data.metrics.conversionRatePercent.toFixed(1)}%`
                       }
@@ -414,9 +359,7 @@ export function RiderDetailsDialog({
                       <button
                         type="button"
                         className="btn-secondary"
-                        onClick={() =>
-                          void conversionQuery.refetch()
-                        }
+                        onClick={() => void conversionQuery.refetch()}
                       >
                         Retry
                       </button>

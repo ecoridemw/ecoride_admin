@@ -14,17 +14,13 @@ type AdminAccessUser = Pick<
   'role' | 'accountContext' | 'adminRole' | 'adminRoles'
 >;
 
-function normalizeAdminTier(
-  value: unknown,
-): AdminTier | null {
+function normalizeAdminTier(value: unknown): AdminTier | null {
   if (typeof value !== 'string') {
     return null;
   }
 
   const normalized = value.trim().toLowerCase();
-  return (ADMIN_TIERS as readonly string[]).includes(
-    normalized,
-  )
+  return (ADMIN_TIERS as readonly string[]).includes(normalized)
     ? (normalized as AdminTier)
     : null;
 }
@@ -60,10 +56,7 @@ export function getAdminRoles(
 export function getPrimaryAdminRole(
   user?: Partial<AdminAccessUser> | null,
 ): AdminTier | undefined {
-  return (
-    normalizeAdminTier(user?.adminRole) ??
-    getAdminRoles(user)[0]
-  );
+  return normalizeAdminTier(user?.adminRole) ?? getAdminRoles(user)[0];
 }
 
 export function hasAdminTier(
@@ -88,11 +81,8 @@ export function isAdminPortalUser(
     return false;
   }
 
-  const accountContext = user.accountContext
-    ?.trim()
-    .toLowerCase();
-  const isAdminContext =
-    accountContext === 'admin' || user.role === 'admin';
+  const accountContext = user.accountContext?.trim().toLowerCase();
+  const isAdminContext = accountContext === 'admin' || user.role === 'admin';
 
   return isAdminContext && getAdminRoles(user).length > 0;
 }

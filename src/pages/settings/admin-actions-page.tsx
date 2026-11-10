@@ -28,10 +28,7 @@ import {
   type GetAdminActionsQuery,
 } from '../../api';
 import { formatDate } from '../../utils/formatters';
-import {
-  adminPollingTiers,
-  adminQueryKeys,
-} from '../../utils/admin-query';
+import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { EcorideSearchIcon } from '@/icons-barrel';
 
 // Entity types written by admin actions (audit_logs.entity_type and ride events).
@@ -110,23 +107,14 @@ function formatLabel(value: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function isRecord(
-  value: unknown,
-): value is Record<string, unknown> {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    !Array.isArray(value)
-  );
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function formatJsonValue(value: unknown): string {
   if (value === null || value === undefined) return '—';
   if (typeof value === 'string') return value || '—';
-  if (
-    typeof value === 'number' ||
-    typeof value === 'boolean'
-  )
+  if (typeof value === 'number' || typeof value === 'boolean')
     return String(value);
   return JSON.stringify(value);
 }
@@ -144,11 +132,7 @@ function JsonDetails({
     value === undefined ||
     (isRecord(value) && Object.keys(value).length === 0)
   ) {
-    return (
-      <p className="text-xs text-muted-foreground">
-        {emptyText}
-      </p>
-    );
+    return <p className="text-xs text-muted-foreground">{emptyText}</p>;
   }
   if (!isRecord(value)) {
     return (
@@ -164,9 +148,7 @@ function JsonDetails({
           key={key}
           label={formatLabel(key)}
           value={formatJsonValue(entry)}
-          mono={
-            !isRecord(entry) && typeof entry !== 'string'
-          }
+          mono={!isRecord(entry) && typeof entry !== 'string'}
         />
       ))}
     </div>
@@ -182,9 +164,7 @@ function DetailSection({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-xs font-semibold text-foreground">
-        {title}
-      </p>
+      <p className="text-xs font-semibold text-foreground">{title}</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {children}
       </div>
@@ -201,9 +181,7 @@ function JsonSection({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-xs font-semibold text-foreground">
-        {title}
-      </p>
+      <p className="text-xs font-semibold text-foreground">{title}</p>
       {children}
     </div>
   );
@@ -213,11 +191,7 @@ function isSafeLink(url: string | null): url is string {
   return url !== null && /^https?:\/\//i.test(url);
 }
 
-function ActionDetailsPanel({
-  action,
-}: {
-  action: AdminActionLogEntry;
-}) {
+function ActionDetailsPanel({ action }: { action: AdminActionLogEntry }) {
   return (
     <div className="space-y-5 bg-background/80 p-4">
       <DetailSection title="Action">
@@ -307,9 +281,7 @@ function ActionDetailsPanel({
 
       <JsonSection title="Attachments">
         {action.attachments.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            No attachments.
-          </p>
+          <p className="text-xs text-muted-foreground">No attachments.</p>
         ) : (
           <ul className="space-y-1 text-xs">
             {action.attachments.map((attachment, index) => (
@@ -324,9 +296,7 @@ function ActionDetailsPanel({
                     {attachment.name}
                   </a>
                 ) : (
-                  <span className="text-foreground">
-                    {attachment.name}
-                  </span>
+                  <span className="text-foreground">{attachment.name}</span>
                 )}
                 {attachment.contentType ? (
                   <span className="pl-2 text-muted-foreground">
@@ -356,9 +326,7 @@ export default function AdminActionsPage() {
     from: '',
     to: '',
   });
-  const [expandedActionId, setExpandedActionId] = useState<
-    string | null
-  >(null);
+  const [expandedActionId, setExpandedActionId] = useState<string | null>(null);
   const [adminId, setAdminId] = useState<string>();
   const entityMenu = useDropdownMenu();
   const { fromUtc, toUtc } = bounds;
@@ -376,13 +344,11 @@ export default function AdminActionsPage() {
     fromUtc,
     toUtc,
     sort: sort.key as GetAdminActionsQuery['sort'],
-    direction:
-      sort.direction === 'ascending' ? 'asc' : 'desc',
+    direction: sort.direction === 'ascending' ? 'asc' : 'desc',
   };
   const query = useQuery({
     queryKey: adminQueryKeys.adminActions.list(filters),
-    queryFn: ({ signal }) =>
-      getAdminActions(filters, signal),
+    queryFn: ({ signal }) => getAdminActions(filters, signal),
     enabled: !bounds.error,
     refetchInterval: adminPollingTiers.standard,
   });
@@ -403,9 +369,8 @@ export default function AdminActionsPage() {
           className="rounded-md border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground"
           role="status"
         >
-          You can see all administrator ride actions and
-          your own account-level actions. Super
-          administrators can see every action.
+          You can see all administrator ride actions and your own account-level
+          actions. Super administrators can see every action.
         </p>
       ) : null}
 
@@ -418,9 +383,8 @@ export default function AdminActionsPage() {
               ariaLabel="Filter by entity"
               selectedValue={entityType}
               selectedLabel={
-                entityTypeOptions.find(
-                  (option) => option.value === entityType,
-                )?.label ?? 'All entities'
+                entityTypeOptions.find((option) => option.value === entityType)
+                  ?.label ?? 'All entities'
               }
               options={entityTypeOptions}
               menuClassName="max-h-72 overflow-y-auto"
@@ -527,9 +491,7 @@ export default function AdminActionsPage() {
                   >
                     Actor
                   </StandardHeadCell>
-                  <StandardHeadCell sortable={false}>
-                    Comment
-                  </StandardHeadCell>
+                  <StandardHeadCell sortable={false}>Comment</StandardHeadCell>
                   <StandardHeadCell
                     sortable={false}
                     className={TABLE_STYLE_ROW_ACTIONS}
@@ -541,8 +503,7 @@ export default function AdminActionsPage() {
               <tbody className="divide-y divide-border">
                 {actions.map((action) => {
                   const rowId = `${action.source}:${action.id}`;
-                  const isExpanded =
-                    expandedActionId === rowId;
+                  const isExpanded = expandedActionId === rowId;
                   const toggle = () =>
                     setExpandedActionId((current) =>
                       current === rowId ? null : rowId,
@@ -574,14 +535,10 @@ export default function AdminActionsPage() {
                               className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                               onClick={(event) => {
                                 event.stopPropagation();
-                                setAdminId(
-                                  action.actorId ??
-                                    undefined,
-                                );
+                                setAdminId(action.actorId ?? undefined);
                               }}
                             >
-                              {action.actorName ||
-                                'Unknown admin'}
+                              {action.actorName || 'Unknown admin'}
                             </button>
                           ) : (
                             'System'
@@ -612,9 +569,7 @@ export default function AdminActionsPage() {
                             className="p-0 text-xs text-muted-foreground"
                             colSpan={TABLE_COLUMN_COUNT}
                           >
-                            <ActionDetailsPanel
-                              action={action}
-                            />
+                            <ActionDetailsPanel action={action} />
                           </td>
                         </tr>
                       ) : null}
@@ -636,9 +591,7 @@ export default function AdminActionsPage() {
             setExpandedActionId(null);
           }}
           onNext={() => {
-            setPage((current) =>
-              Math.min(totalPages, current + 1),
-            );
+            setPage((current) => Math.min(totalPages, current + 1));
             setExpandedActionId(null);
           }}
           pageSize={pageSize}

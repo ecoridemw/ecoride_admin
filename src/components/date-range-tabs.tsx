@@ -1,8 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  DayPicker,
-  type DateRange,
-} from 'react-day-picker';
+import { DayPicker, type DateRange } from 'react-day-picker';
 import 'react-day-picker/dist/style.css';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 
@@ -17,10 +14,7 @@ function toDate(value: string | undefined) {
 
 function toIsoDate(value: Date) {
   const year = value.getFullYear();
-  const month = String(value.getMonth() + 1).padStart(
-    2,
-    '0',
-  );
+  const month = String(value.getMonth() + 1).padStart(2, '0');
   const day = String(value.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
@@ -40,10 +34,7 @@ export function DateRangeTabs<Value extends string>({
   from?: string;
   to?: string;
   onTabChange: (value: Value) => void;
-  onRangeChange: (range: {
-    from: string;
-    to: string;
-  }) => void;
+  onRangeChange: (range: { from: string; to: string }) => void;
   customValue: Value;
   label?: string;
 }) {
@@ -52,14 +43,11 @@ export function DateRangeTabs<Value extends string>({
     () => ({ from: toDate(from), to: toDate(to) }),
     [from, to],
   );
-  const [draftRange, setDraftRange] = useState<
-    DateRange | undefined
-  >(selectedRange);
-
-  useEffect(
-    () => setDraftRange(selectedRange),
-    [selectedRange],
+  const [draftRange, setDraftRange] = useState<DateRange | undefined>(
+    selectedRange,
   );
+
+  useEffect(() => setDraftRange(selectedRange), [selectedRange]);
 
   const selectTab = (value: Value) => {
     onTabChange(value);
@@ -110,9 +98,7 @@ export function DateRangeTabs<Value extends string>({
           aria-haspopup="dialog"
         >
           <span className="truncate">
-            {from && to
-              ? `${from} – ${to}`
-              : 'Choose a date range'}
+            {from && to ? `${from} – ${to}` : 'Choose a date range'}
           </span>
         </button>
 

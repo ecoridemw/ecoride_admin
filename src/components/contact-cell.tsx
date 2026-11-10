@@ -1,9 +1,6 @@
 type ContactValue = string | null | undefined;
 
-function normalizeContact(
-  value: ContactValue,
-  fallback: string,
-) {
+function normalizeContact(value: ContactValue, fallback: string) {
   if (!value) return fallback;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : fallback;
@@ -35,9 +32,7 @@ export function ContactCell({
   return (
     <div className={className}>
       {showEmail ? (
-        <p className={primaryClassName}>
-          {normalizeContact(email, fallback)}
-        </p>
+        <p className={primaryClassName}>{normalizeContact(email, fallback)}</p>
       ) : null}
       {showPhone ? (
         <p className={secondaryClassName}>
@@ -48,9 +43,6 @@ export function ContactCell({
   );
 }
 
-export function formatContactValue(
-  value?: ContactValue,
-  fallbackText = '-',
-) {
+export function formatContactValue(value?: ContactValue, fallbackText = '-') {
   return normalizeContact(value, fallbackText);
 }

@@ -1,26 +1,16 @@
 import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-  getRideActivity,
-  getRiderAccountHistory,
-} from '../api';
+import { getRideActivity, getRiderAccountHistory } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
-import {
-  formatDate,
-  formatMoney,
-  formatStatus,
-} from '../utils/formatters';
+import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { InputControl } from './form-controls';
 import { ScrollableTabNav } from './scrollable-tab-nav';
 import { SelectorMenu } from './selector-menu';
 import { RideRatingDetails } from './ride-audit-timeline';
 import { RouteSnapshotImage } from './route-snapshot-image';
-import {
-  StandardHeadCell,
-  StandardTable,
-} from './data-page-primitives';
+import { StandardHeadCell, StandardTable } from './data-page-primitives';
 
 const statusOptions = [
   { value: 'all', label: 'All statuses' },
@@ -37,22 +27,14 @@ const statusOptions = [
 
 type Intent = 'all' | 'estimate' | 'ride';
 
-export function RiderActivityTabs({
-  riderId,
-}: {
-  riderId: string;
-}) {
-  const [tab, setTab] = useState<'rides' | 'account'>(
-    'rides',
-  );
+export function RiderActivityTabs({ riderId }: { riderId: string }) {
+  const [tab, setTab] = useState<'rides' | 'account'>('rides');
   const [intent, setIntent] = useState<Intent>('all');
   const [status, setStatus] = useState('all');
   const [search, setSearch] = useState('');
   const [ridePage, setRidePage] = useState(1);
   const [accountPage, setAccountPage] = useState(1);
-  const [expandedRideId, setExpandedRideId] = useState<
-    string | null
-  >(null);
+  const [expandedRideId, setExpandedRideId] = useState<string | null>(null);
   const intentMenu = useDropdownMenu();
   const statusMenu = useDropdownMenu();
   const rideQuery = useQuery({
@@ -83,12 +65,7 @@ export function RiderActivityTabs({
   const accountQuery = useQuery({
     queryKey: ['riderAccountActions', riderId, accountPage],
     queryFn: ({ signal }) =>
-      getRiderAccountHistory(
-        riderId,
-        accountPage,
-        20,
-        signal,
-      ),
+      getRiderAccountHistory(riderId, accountPage, 20, signal),
     enabled: tab === 'account',
   });
 
@@ -140,9 +117,8 @@ export function RiderActivityTabs({
               selectedValue={status}
               disabled={intent === 'estimate'}
               selectedLabel={
-                statusOptions.find(
-                  (option) => option.value === status,
-                )?.label ?? 'All statuses'
+                statusOptions.find((option) => option.value === status)
+                  ?.label ?? 'All statuses'
               }
               options={statusOptions}
               onToggle={statusMenu.toggleMenu}
@@ -185,15 +161,9 @@ export function RiderActivityTabs({
               <StandardTable className="standard-data-table min-w-[720px] text-sm">
                 <thead className="table-head-standard">
                   <tr>
-                    <StandardHeadCell>
-                      Activity
-                    </StandardHeadCell>
-                    <StandardHeadCell>
-                      When
-                    </StandardHeadCell>
-                    <StandardHeadCell>
-                      Route
-                    </StandardHeadCell>
+                    <StandardHeadCell>Activity</StandardHeadCell>
+                    <StandardHeadCell>When</StandardHeadCell>
+                    <StandardHeadCell>Route</StandardHeadCell>
                     <StandardHeadCell className="text-right">
                       Fare
                     </StandardHeadCell>
@@ -203,37 +173,28 @@ export function RiderActivityTabs({
                   {rideQuery.data.items.map((item) => {
                     const ride = item.ride;
                     const estimate = item.estimate;
-                    const id =
-                      ride?.id ?? estimate?.id ?? '';
+                    const id = ride?.id ?? estimate?.id ?? '';
                     const expanded = expandedRideId === id;
                     return (
-                      <Fragment
-                        key={`${item.activityType}:${id}`}
-                      >
+                      <Fragment key={`${item.activityType}:${id}`}>
                         <tr className="align-top">
                           <td className="px-4 py-3">
                             <div className="flex items-start gap-2">
                               {ride?.routeSnapshotUrl ? (
                                 <RouteSnapshotImage
-                                  src={
-                                    ride.routeSnapshotUrl
-                                  }
+                                  src={ride.routeSnapshotUrl}
                                   className="h-20 w-20 rounded-md object-cover"
                                 />
                               ) : null}
                               <div>
                                 <span className="font-semibold">
                                   {ride
-                                    ? formatStatus(
-                                        ride.rideType,
-                                      )
+                                    ? formatStatus(ride.rideType)
                                     : 'Estimated ride'}
                                 </span>
                                 <span className="badge badge-gray ml-2">
                                   {ride
-                                    ? formatStatus(
-                                        ride.status,
-                                      )
+                                    ? formatStatus(ride.status)
                                     : 'Estimated'}
                                 </span>
                                 {ride?.driverName ? (
@@ -258,11 +219,7 @@ export function RiderActivityTabs({
                                     className="btn-secondary mt-2 text-xs"
                                     aria-expanded={expanded}
                                     onClick={() =>
-                                      setExpandedRideId(
-                                        expanded
-                                          ? null
-                                          : id,
-                                      )
+                                      setExpandedRideId(expanded ? null : id)
                                     }
                                   >
                                     {expanded
@@ -277,9 +234,7 @@ export function RiderActivityTabs({
                             {formatDate(item.occurredAt)}
                           </td>
                           <td className="px-4 py-3 text-xs">
-                            {ride?.pickupLabel ??
-                              estimate?.pickupLabel ??
-                              '—'}
+                            {ride?.pickupLabel ?? estimate?.pickupLabel ?? '—'}
                             <br />
                             to{' '}
                             {ride?.destinationLabel ??
@@ -288,12 +243,9 @@ export function RiderActivityTabs({
                           </td>
                           <td className="px-4 py-3 text-right text-xs">
                             {ride?.fare != null ||
-                            estimate?.ecorideFastFare !=
-                              null
+                            estimate?.ecorideFastFare != null
                               ? formatMoney(
-                                  ride?.fare ??
-                                    estimate?.ecorideFastFare ??
-                                    0,
+                                  ride?.fare ?? estimate?.ecorideFastFare ?? 0,
                                 )
                               : '—'}
                           </td>
@@ -301,9 +253,7 @@ export function RiderActivityTabs({
                         {ride && expanded ? (
                           <tr>
                             <td colSpan={4}>
-                              <RideRatingDetails
-                                rideId={ride.id}
-                              />
+                              <RideRatingDetails rideId={ride.id} />
                             </td>
                           </tr>
                         ) : null}
@@ -316,33 +266,24 @@ export function RiderActivityTabs({
           )}
           {rideQuery.data ? (
             <div className="mt-3 flex items-center justify-between text-xs">
-              <span>
-                {rideQuery.data.totalCount} activities
-              </span>
+              <span>{rideQuery.data.totalCount} activities</span>
               <div className="flex gap-2">
                 <button
                   type="button"
                   className="btn-secondary"
                   disabled={ridePage <= 1}
-                  onClick={() =>
-                    setRidePage((page) => page - 1)
-                  }
+                  onClick={() => setRidePage((page) => page - 1)}
                 >
                   Previous
                 </button>
                 <span className="self-center">
-                  {ridePage} /{' '}
-                  {Math.max(1, rideQuery.data.totalPages)}
+                  {ridePage} / {Math.max(1, rideQuery.data.totalPages)}
                 </span>
                 <button
                   type="button"
                   className="btn-secondary"
-                  disabled={
-                    ridePage >= rideQuery.data.totalPages
-                  }
-                  onClick={() =>
-                    setRidePage((page) => page + 1)
-                  }
+                  disabled={ridePage >= rideQuery.data.totalPages}
+                  onClick={() => setRidePage((page) => page + 1)}
                 >
                   Next
                 </button>
@@ -369,23 +310,15 @@ export function RiderActivityTabs({
               </button>
             </p>
           ) : accountQuery.data.items.length === 0 ? (
-            <p>
-              No recorded account actions for this rider.
-            </p>
+            <p>No recorded account actions for this rider.</p>
           ) : (
             <div className="admin-table-surface overflow-x-auto rounded-md border border-border">
               <StandardTable className="standard-data-table min-w-full text-sm">
                 <thead className="table-head-standard">
                   <tr>
-                    <StandardHeadCell>
-                      When
-                    </StandardHeadCell>
-                    <StandardHeadCell>
-                      Action
-                    </StandardHeadCell>
-                    <StandardHeadCell>
-                      Details
-                    </StandardHeadCell>
+                    <StandardHeadCell>When</StandardHeadCell>
+                    <StandardHeadCell>Action</StandardHeadCell>
+                    <StandardHeadCell>Details</StandardHeadCell>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -394,9 +327,7 @@ export function RiderActivityTabs({
                       <td className="px-4 py-3 font-mono text-xs">
                         {formatDate(item.occurredAt)}
                       </td>
-                      <td className="px-4 py-3">
-                        {formatStatus(item.action)}
-                      </td>
+                      <td className="px-4 py-3">{formatStatus(item.action)}</td>
                       <td className="px-4 py-3 text-xs">
                         {item.detail || '—'}
                       </td>
@@ -408,34 +339,24 @@ export function RiderActivityTabs({
           )}
           {accountQuery.data ? (
             <div className="mt-3 flex items-center justify-between text-xs">
-              <span>
-                {accountQuery.data.totalCount} actions
-              </span>
+              <span>{accountQuery.data.totalCount} actions</span>
               <div className="flex gap-2">
                 <button
                   type="button"
                   className="btn-secondary"
                   disabled={accountPage <= 1}
-                  onClick={() =>
-                    setAccountPage((page) => page - 1)
-                  }
+                  onClick={() => setAccountPage((page) => page - 1)}
                 >
                   Previous
                 </button>
                 <span className="self-center">
-                  {accountPage} /{' '}
-                  {accountQuery.data.totalPages}
+                  {accountPage} / {accountQuery.data.totalPages}
                 </span>
                 <button
                   type="button"
                   className="btn-secondary"
-                  disabled={
-                    accountPage >=
-                    accountQuery.data.totalPages
-                  }
-                  onClick={() =>
-                    setAccountPage((page) => page + 1)
-                  }
+                  disabled={accountPage >= accountQuery.data.totalPages}
+                  onClick={() => setAccountPage((page) => page + 1)}
                 >
                   Next
                 </button>

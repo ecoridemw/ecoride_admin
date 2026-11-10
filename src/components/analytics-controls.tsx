@@ -12,14 +12,8 @@ import type {
 import { analyticsKey } from '../utils/analytics';
 import { dateInBusinessTimezone } from '../utils/corporate-reporting';
 import { DataSelector } from './data-selector';
-import {
-  TextAreaField,
-  TextInputField,
-} from './form-controls';
-import {
-  SelectorMenu,
-  type SelectorMenuOption,
-} from './selector-menu';
+import { TextAreaField, TextInputField } from './form-controls';
+import { SelectorMenu, type SelectorMenuOption } from './selector-menu';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 
 export function AnalyticsSelect({
@@ -51,14 +45,11 @@ export function AnalyticsSelect({
         ariaLabel={label}
         selectedValue={value}
         selectedLabel={
-          options.find((o) => o.value === value)?.label ??
-          'Choose…'
+          options.find((o) => o.value === value)?.label ?? 'Choose…'
         }
         options={options}
         searchPlaceholder={
-          searchable
-            ? `Search ${label.toLowerCase()}…`
-            : undefined
+          searchable ? `Search ${label.toLowerCase()}…` : undefined
         }
         wrapperClassName="w-full"
         onSelect={(next) => {
@@ -94,9 +85,7 @@ export function AnalyticsNormalizationControl({
           value: `column:${output.key}`,
           label: `Per ${output.label}`,
         })),
-        ...(
-          ['hour', 'day', 'week', 'month', 'year'] as const
-        ).map((unit) => ({
+        ...(['hour', 'day', 'week', 'month', 'year'] as const).map((unit) => ({
           value: `time:${unit}`,
           label: `Per ${unit} in the selected period`,
         })),
@@ -108,9 +97,7 @@ export function AnalyticsNormalizationControl({
             : next.startsWith('column:')
               ? { denominator: next.slice(7) }
               : {
-                  timeUnit: next.slice(
-                    5,
-                  ) as AnalyticsTimeUnit,
+                  timeUnit: next.slice(5) as AnalyticsTimeUnit,
                 },
         )
       }
@@ -132,8 +119,7 @@ export function AnalyticsGroupingControls({
   allowIdentity?: boolean;
 }) {
   const choices = fields.filter(
-    (field) =>
-      field.groupable && (allowIdentity || !field.identity),
+    (field) => field.groupable && (allowIdentity || !field.identity),
   );
   return (
     <fieldset
@@ -164,9 +150,8 @@ export function AnalyticsGroupingControls({
                         ...current,
                         field,
                         bucket:
-                          choices.find(
-                            (f) => f.key === field,
-                          )?.dataType === 'date'
+                          choices.find((f) => f.key === field)?.dataType ===
+                          'date'
                             ? 'day'
                             : null,
                       }
@@ -175,19 +160,12 @@ export function AnalyticsGroupingControls({
               )
             }
           />
-          {choices.find(
-            (field) => field.key === group.field,
-          )?.dataType === 'date' ? (
+          {choices.find((field) => field.key === group.field)?.dataType ===
+          'date' ? (
             <AnalyticsSelect
               label="Time bucket"
               value={group.bucket ?? 'day'}
-              options={[
-                'hour',
-                'day',
-                'week',
-                'month',
-                'year',
-              ].map((unit) => ({
+              options={['hour', 'day', 'week', 'month', 'year'].map((unit) => ({
                 value: unit,
                 label: unit,
               }))}
@@ -197,8 +175,7 @@ export function AnalyticsGroupingControls({
                     current.key === group.key
                       ? {
                           ...current,
-                          bucket:
-                            bucket as AnalyticsTimeUnit,
+                          bucket: bucket as AnalyticsTimeUnit,
                         }
                       : current,
                   ),
@@ -213,11 +190,7 @@ export function AnalyticsGroupingControls({
             className="btn-secondary"
             aria-label={`Remove grouping ${index + 1}`}
             onClick={() =>
-              onChange(
-                value.filter(
-                  (current) => current.key !== group.key,
-                ),
-              )
+              onChange(value.filter((current) => current.key !== group.key))
             }
           >
             Remove
@@ -230,16 +203,14 @@ export function AnalyticsGroupingControls({
         disabled={!choices.length || value.length >= 8}
         onClick={() => {
           const field =
-            choices.find((f) => f.key === 'activity_at') ??
-            choices[0];
+            choices.find((f) => f.key === 'activity_at') ?? choices[0];
           if (field)
             onChange([
               ...value,
               {
                 key: analyticsKey('group'),
                 field: field.key,
-                bucket:
-                  field.dataType === 'date' ? 'day' : null,
+                bucket: field.dataType === 'date' ? 'day' : null,
               },
             ]);
         }}
@@ -279,14 +250,9 @@ export function AnalyticsColumnControls({
   const outputs = value
     .filter(
       (column) =>
-        fields.find((f) => f.key === column.field)
-          ?.dataType === 'number' ||
-        ['count', 'distinct_count'].includes(
-          column.aggregation,
-        ) ||
-        recordFormulas.some(
-          (formula) => formula.key === column.field,
-        ),
+        fields.find((f) => f.key === column.field)?.dataType === 'number' ||
+        ['count', 'distinct_count'].includes(column.aggregation) ||
+        recordFormulas.some((formula) => formula.key === column.field),
     )
     .map((column) => ({
       key: column.key,
@@ -297,35 +263,19 @@ export function AnalyticsColumnControls({
     }));
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-semibold">
-        Fields and measures
-      </h3>
+      <h3 className="text-sm font-semibold">Fields and measures</h3>
       {value.map((column, index) => {
-        const field = fields.find(
-          (f) => f.key === column.field,
-        );
-        const calculated = recordFormulas.find(
-          (f) => f.key === column.field,
-        );
+        const field = fields.find((f) => f.key === column.field);
+        const calculated = recordFormulas.find((f) => f.key === column.field);
         const aggregations = (
-          field?.aggregations ?? [
-            'none',
-            'sum',
-            'avg',
-            'min',
-            'max',
-            'count',
-          ]
+          field?.aggregations ?? ['none', 'sum', 'avg', 'min', 'max', 'count']
         ).filter(
-          (aggregation) =>
-            grain !== 'summary' || aggregation !== 'none',
+          (aggregation) => grain !== 'summary' || aggregation !== 'none',
         );
         const patch = (changes: Partial<AnalyticsColumn>) =>
           onChange(
             value.map((current) =>
-              current.key === column.key
-                ? { ...current, ...changes }
-                : current,
+              current.key === column.key ? { ...current, ...changes } : current,
             ),
           );
         return (
@@ -340,14 +290,10 @@ export function AnalyticsColumnControls({
                 options={options}
                 searchable
                 onChange={(key) => {
-                  const next = fields.find(
-                    (f) => f.key === key,
-                  );
+                  const next = fields.find((f) => f.key === key);
                   const aggregation =
                     grain === 'summary'
-                      ? next?.aggregations.includes(
-                          'sum',
-                        ) || !next
+                      ? next?.aggregations.includes('sum') || !next
                         ? 'sum'
                         : 'distinct_count'
                       : 'none';
@@ -361,42 +307,29 @@ export function AnalyticsColumnControls({
               <AnalyticsSelect
                 label={`Aggregation ${index + 1}`}
                 value={column.aggregation}
-                options={aggregations.map(
-                  (aggregation) => ({
-                    value: aggregation,
-                    label:
-                      aggregation === 'none'
-                        ? 'Detail value'
-                        : aggregation.replace(/_/g, ' '),
-                  }),
-                )}
-                onChange={(aggregation) =>
-                  patch({ aggregation })
-                }
+                options={aggregations.map((aggregation) => ({
+                  value: aggregation,
+                  label:
+                    aggregation === 'none'
+                      ? 'Detail value'
+                      : aggregation.replace(/_/g, ' '),
+                }))}
+                onChange={(aggregation) => patch({ aggregation })}
               />
             </div>
             <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
               <TextInputField
                 label={`Column label ${index + 1}`}
                 value={column.label ?? ''}
-                placeholder={
-                  field?.label ||
-                  calculated?.label ||
-                  column.field
-                }
+                placeholder={field?.label || calculated?.label || column.field}
                 onChange={(label) => patch({ label })}
                 maxLength={120}
               />
-              {field?.dataType === 'number' ||
-              calculated ? (
+              {field?.dataType === 'number' || calculated ? (
                 <AnalyticsNormalizationControl
                   value={column.normalize}
-                  outputs={outputs.filter(
-                    (o) => o.key !== column.key,
-                  )}
-                  onChange={(normalize) =>
-                    patch({ normalize })
-                  }
+                  outputs={outputs.filter((o) => o.key !== column.key)}
+                  onChange={(normalize) => patch({ normalize })}
                 />
               ) : (
                 <div />
@@ -417,10 +350,7 @@ export function AnalyticsColumnControls({
                 aria-label={`Remove field ${index + 1}`}
                 onClick={() =>
                   onChange(
-                    value.filter(
-                      (current) =>
-                        current.key !== column.key,
-                    ),
+                    value.filter((current) => current.key !== column.key),
                   )
                 }
               >
@@ -486,11 +416,7 @@ export function AnalyticsFormulaControls({
             value={formula.label}
             onChange={(label) =>
               onChange(
-                value.map((f) =>
-                  f.key === formula.key
-                    ? { ...f, label }
-                    : f,
-                ),
+                value.map((f) => (f.key === formula.key ? { ...f, label } : f)),
               )
             }
             maxLength={120}
@@ -501,13 +427,11 @@ export function AnalyticsFormulaControls({
             options={[
               {
                 value: 'record',
-                label:
-                  'Record — calculate before aggregation',
+                label: 'Record — calculate before aggregation',
               },
               {
                 value: 'group',
-                label:
-                  'Output — calculate after aggregation',
+                label: 'Output — calculate after aggregation',
               },
             ]}
             onChange={(level) =>
@@ -516,10 +440,7 @@ export function AnalyticsFormulaControls({
                   f.key === formula.key
                     ? {
                         ...f,
-                        level:
-                          level === 'record'
-                            ? 'record'
-                            : 'group',
+                        level: level === 'record' ? 'record' : 'group',
                         normalize: null,
                       }
                     : f,
@@ -534,9 +455,7 @@ export function AnalyticsFormulaControls({
             onChange={(expression) =>
               onChange(
                 value.map((f) =>
-                  f.key === formula.key
-                    ? { ...f, expression }
-                    : f,
+                  f.key === formula.key ? { ...f, expression } : f,
                 ),
               )
             }
@@ -564,9 +483,7 @@ export function AnalyticsFormulaControls({
                       key: field.key,
                       label: field.label,
                     }))
-                : outputs.filter(
-                    (output) => output.key !== formula.key,
-                  )
+                : outputs.filter((output) => output.key !== formula.key)
               ).map((field) => (
                 <li key={field.key}>
                   <button
@@ -595,15 +512,11 @@ export function AnalyticsFormulaControls({
           {formula.level === 'group' && (
             <AnalyticsNormalizationControl
               value={formula.normalize}
-              outputs={outputs.filter(
-                (output) => output.key !== formula.key,
-              )}
+              outputs={outputs.filter((output) => output.key !== formula.key)}
               onChange={(normalize) =>
                 onChange(
                   value.map((f) =>
-                    f.key === formula.key
-                      ? { ...f, normalize }
-                      : f,
+                    f.key === formula.key ? { ...f, normalize } : f,
                   ),
                 )
               }
@@ -612,11 +525,7 @@ export function AnalyticsFormulaControls({
           <button
             type="button"
             className="btn-secondary"
-            onClick={() =>
-              onChange(
-                value.filter((f) => f.key !== formula.key),
-              )
-            }
+            onClick={() => onChange(value.filter((f) => f.key !== formula.key))}
           >
             Remove formula
           </button>
@@ -713,20 +622,11 @@ export function AnalyticsFilterControls({
             fields={fields}
             depth={depth + 1}
             onChange={(next) => {
-              const conditions = (
-                value.conditions ?? []
-              ).flatMap((current, i) =>
-                i === index
-                  ? next
-                    ? [next]
-                    : []
-                  : [current],
+              const conditions = (value.conditions ?? []).flatMap(
+                (current, i) =>
+                  i === index ? (next ? [next] : []) : [current],
               );
-              onChange(
-                conditions.length
-                  ? { ...value, conditions }
-                  : null,
-              );
+              onChange(conditions.length ? { ...value, conditions } : null);
             }}
           />
         ))}
@@ -737,10 +637,7 @@ export function AnalyticsFilterControls({
             onClick={() =>
               onChange({
                 ...value,
-                conditions: [
-                  ...(value.conditions ?? []),
-                  condition(),
-                ],
+                conditions: [...(value.conditions ?? []), condition()],
               })
             }
           >
@@ -775,9 +672,7 @@ export function AnalyticsFilterControls({
         </div>
       </fieldset>
     );
-  const field = fields.find(
-    (item) => item.key === value.field,
-  );
+  const field = fields.find((item) => item.key === value.field);
   const type = field?.dataType ?? 'string';
   const options = [
     'eq',
@@ -802,9 +697,7 @@ export function AnalyticsFilterControls({
     type === 'number' &&
     value.operator !== 'is_null' &&
     value.operator !== 'not_null' &&
-    !(
-      value.operator === 'in' || value.operator === 'not_in'
-    ) &&
+    !(value.operator === 'in' || value.operator === 'not_in') &&
     !!value.value &&
     !/^[+-]?[0-9]+(?:\.[0-9]+)?$/.test(value.value);
   return (
@@ -819,13 +712,10 @@ export function AnalyticsFilterControls({
           }))}
           searchable
           onChange={(key) => {
-            const next = fields.find(
-              (item) => item.key === key,
-            );
+            const next = fields.find((item) => item.key === key);
             onChange({
               field: key,
-              operator:
-                next?.dataType === 'date' ? 'gte' : 'eq',
+              operator: next?.dataType === 'date' ? 'gte' : 'eq',
               value: '',
             });
           }}
@@ -840,17 +730,12 @@ export function AnalyticsFilterControls({
           onChange={(operator) => patch({ operator })}
         />
       </div>
-      {!['is_null', 'not_null'].includes(
-        value.operator ?? '',
-      ) &&
-        (value.operator === 'in' ||
-        value.operator === 'not_in' ? (
+      {!['is_null', 'not_null'].includes(value.operator ?? '') &&
+        (value.operator === 'in' || value.operator === 'not_in' ? (
           <TextAreaField
             label="Values — one per line"
             value={(value.values ?? []).join('\n')}
-            onChange={(text) =>
-              patch({ values: text.split('\n') })
-            }
+            onChange={(text) => patch({ values: text.split('\n') })}
             rows={3}
           />
         ) : type === 'boolean' ? (
@@ -865,26 +750,14 @@ export function AnalyticsFilterControls({
           />
         ) : (
           <TextInputField
-            label={
-              type === 'date'
-                ? 'Value (Malawi time)'
-                : 'Value'
-            }
-            type={
-              type === 'date' ? 'datetime-local' : 'text'
-            }
-            value={
-              type === 'date'
-                ? localDate
-                : (value.value ?? '')
-            }
+            label={type === 'date' ? 'Value (Malawi time)' : 'Value'}
+            type={type === 'date' ? 'datetime-local' : 'text'}
+            value={type === 'date' ? localDate : (value.value ?? '')}
             onChange={(next) =>
               patch({
                 value:
                   type === 'date' && next
-                    ? new Date(
-                        `${next}+02:00`,
-                      ).toISOString()
+                    ? new Date(`${next}+02:00`).toISOString()
                     : next,
               })
             }

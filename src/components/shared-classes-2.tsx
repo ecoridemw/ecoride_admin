@@ -1,11 +1,7 @@
-export const SUBTITLE_STYLE_3 =
-  'text-sm font-semibold text-foreground';
-export const SUBTITLE_STYLE_2 =
-  'text-base font-semibold text-foreground';
-export const SUBTITLE_STYLE_4_SUPER =
-  'text-xl font-semibold text-foreground';
-export const TITLE_STYLE_1 =
-  'text-lg font-semibold text-foreground';
+export const SUBTITLE_STYLE_3 = 'text-sm font-semibold text-foreground';
+export const SUBTITLE_STYLE_2 = 'text-base font-semibold text-foreground';
+export const SUBTITLE_STYLE_4_SUPER = 'text-xl font-semibold text-foreground';
+export const TITLE_STYLE_1 = 'text-lg font-semibold text-foreground';
 export const PANEL_BOTTOM_STYLE =
   'flex justify-end gap-2 bg-muted border-y border-border py-4 px-4 -mx-4';
 export const GRID_STYLE_PROMOS =
@@ -26,12 +22,7 @@ export type BorderPosition = 'l' | 'r' | 'b' | 't';
 export type BorderPositions =
   | [BorderPosition, BorderPosition]
   | [BorderPosition, BorderPosition, BorderPosition]
-  | [
-      BorderPosition,
-      BorderPosition,
-      BorderPosition,
-      BorderPosition,
-    ];
+  | [BorderPosition, BorderPosition, BorderPosition, BorderPosition];
 
 const BORDER_CLASS_MAP: Record<BorderPosition, string> = {
   l: 'border-l',

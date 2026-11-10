@@ -1,9 +1,7 @@
 import type { InputHTMLAttributes } from 'react';
 import { InputControl } from './form-controls';
 
-function joinClasses(
-  ...classes: Array<string | false | null | undefined>
-) {
+function joinClasses(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
 }
 
@@ -40,10 +38,7 @@ export function DateInputField({
   return (
     <label
       htmlFor={id}
-      className={joinClasses(
-        'block min-w-0',
-        containerClassName,
-      )}
+      className={joinClasses('block min-w-0', containerClassName)}
     >
       <span
         className={joinClasses(
@@ -66,9 +61,7 @@ export function DateInputField({
         )}
       />
       {helperText ? (
-        <span className="mt-1 block text-xs text-foreground">
-          {helperText}
-        </span>
+        <span className="mt-1 block text-xs text-foreground">{helperText}</span>
       ) : null}
     </label>
   );
@@ -128,9 +121,7 @@ export function SplitDateTimeField({
           id={dateId}
           type="date"
           value={dateValue}
-          onChange={(event) =>
-            onDateChange(event.target.value)
-          }
+          onChange={(event) => onDateChange(event.target.value)}
           className={joinClasses(
             'input-corporate !text-xs min-w-0 max-w-full',
             dateInputClassName,
@@ -141,9 +132,7 @@ export function SplitDateTimeField({
           id={timeId}
           type="time"
           value={timeValue}
-          onChange={(event) =>
-            onTimeChange(event.target.value)
-          }
+          onChange={(event) => onTimeChange(event.target.value)}
           className={joinClasses(
             'input-corporate !text-xs min-w-0 max-w-full',
             timeInputClassName,
@@ -151,9 +140,7 @@ export function SplitDateTimeField({
         />
       </div>
       {helperText ? (
-        <p className="mt-1 text-xs text-muted-foreground">
-          *{helperText}
-        </p>
+        <p className="mt-1 text-xs text-muted-foreground">*{helperText}</p>
       ) : null}
     </div>
   );

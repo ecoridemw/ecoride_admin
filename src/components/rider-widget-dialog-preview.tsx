@@ -1,7 +1,4 @@
-import type {
-  AdminMessageWidget,
-  AdminMessageWidgetBlock,
-} from '../api';
+import type { AdminMessageWidget, AdminMessageWidgetBlock } from '../api';
 
 /** Rider app sample first name, as in the marketing showcase preview. */
 const PREVIEW_FIRST_NAME = 'Paul';
@@ -11,9 +8,7 @@ export function personalizeWidgetText(value: string) {
 }
 
 /** The rider app renders route buttons as the label followed by a right arrow. */
-export function widgetButtonText(
-  action: AdminMessageWidget['primaryAction'],
-) {
+export function widgetButtonText(action: AdminMessageWidget['primaryAction']) {
   const label = personalizeWidgetText(action.label);
   return action.kind === 'route' ? `${label} →` : label;
 }
@@ -26,11 +21,7 @@ export function widgetButtonText(
  * roles: surface #FBFBFB / #141414, onPrimary #141414 / white, onSecondary #757575 / white 32%.
  * The rounded surface is the approved device-preview deviation (as RiderAppWidgetCardPreview).
  */
-function PreviewBlock({
-  block,
-}: {
-  block: AdminMessageWidgetBlock;
-}) {
+function PreviewBlock({ block }: { block: AdminMessageWidgetBlock }) {
   if (block.type === 'image') {
     return block.url ? (
       <img
@@ -97,9 +88,7 @@ export function RiderWidgetDialogPreview({
   className?: string;
 }) {
   return (
-    <div
-      className={`space-y-3 font-plusjakartasans ${className}`}
-    >
+    <div className={`space-y-3 font-plusjakartasans ${className}`}>
       <div>
         <p className="mb-1 text-xs font-semibold text-foreground">
           Push notification
@@ -129,7 +118,10 @@ export function RiderWidgetDialogPreview({
             </p>
             <div className="mt-2 flex flex-col gap-3">
               {widget.blocks.map((block, index) => (
-                <PreviewBlock key={index} block={block} />
+                <PreviewBlock
+                  key={index}
+                  block={block}
+                />
               ))}
             </div>
             <div className="mt-3 flex justify-end">

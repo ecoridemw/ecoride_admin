@@ -9,9 +9,7 @@ export function useQueryErrorNotice(
   notify: (message: ActionSnackbarMessage | null) => void,
 ) {
   const lastMessage = useRef<string>();
-  const description = error
-    ? formatError(error)
-    : undefined;
+  const description = error ? formatError(error) : undefined;
   useEffect(() => {
     if (!description) {
       lastMessage.current = undefined;

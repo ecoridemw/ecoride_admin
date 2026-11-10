@@ -1,9 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { EcorideInfoIcon } from '@/icons-barrel';
 import { ActionSnackbar } from './action-snackbar';
 
@@ -25,8 +20,7 @@ export function FieldHelpButton({
   useEffect(() => {
     if (notice === null) return;
     window.addEventListener(helpOpenedEvent, dismiss);
-    return () =>
-      window.removeEventListener(helpOpenedEvent, dismiss);
+    return () => window.removeEventListener(helpOpenedEvent, dismiss);
   }, [notice, dismiss]);
 
   return (

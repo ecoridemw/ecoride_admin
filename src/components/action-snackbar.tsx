@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTheme } from '@mui/material/styles';
-import {
-  EcorideErrorIcon,
-  EcorideInfoIcon,
-} from '@/icons-barrel';
+import { EcorideErrorIcon, EcorideInfoIcon } from '@/icons-barrel';
 
 export interface ActionSnackbarMessage {
   tone: 'error' | 'info';
@@ -24,9 +21,7 @@ export function ActionSnackbar({
   duration?: number;
 }) {
   const theme = useTheme();
-  const [host, setHost] = useState<HTMLDivElement | null>(
-    null,
-  );
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
     // Append after modal effects so the live region is not hidden with page content.
     const element = document.createElement('div');
@@ -41,8 +36,7 @@ export function ActionSnackbar({
   }, [duration, onDismiss]);
 
   if (!host) return null;
-  const Icon =
-    tone === 'error' ? EcorideErrorIcon : EcorideInfoIcon;
+  const Icon = tone === 'error' ? EcorideErrorIcon : EcorideInfoIcon;
   return createPortal(
     <div
       data-action-snackbar={tone}
@@ -55,8 +49,7 @@ export function ActionSnackbar({
           : 'border-border bg-white text-foreground'
       }`}
       style={{
-        bottom:
-          'calc(1rem + env(safe-area-inset-bottom, 0px))',
+        bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))',
         borderRadius: 12,
         zIndex: theme.zIndex.snackbar,
       }}

@@ -1,7 +1,4 @@
-import {
-  getSmsUsageActivity,
-  type AfricasTalkingBalance,
-} from '../../api';
+import { getSmsUsageActivity, type AfricasTalkingBalance } from '../../api';
 
 const CAT_OFFSET = 2 * 60 * 60 * 1000;
 export const SMS_ESTIMATED_UNIT_COST = 25;
@@ -10,11 +7,7 @@ export function smsMonthWindow(now = new Date()) {
   const local = new Date(now.getTime() + CAT_OFFSET);
   return {
     fromUtc: new Date(
-      Date.UTC(
-        local.getUTCFullYear(),
-        local.getUTCMonth(),
-        1,
-      ) - CAT_OFFSET,
+      Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1) - CAT_OFFSET,
     ).toISOString(),
     toUtc: now.toISOString(),
     // Calendar days elapsed this month, including today, in Africa/Blantyre.
@@ -49,9 +42,7 @@ export async function loadMonthlySmsUsage(
     trackingStartedAtUtc = page.trackingStartedAtUtc;
     cursor = page.nextCursor ?? undefined;
     if (cursor && cursors.has(cursor))
-      throw new Error(
-        'SMS activity pagination did not advance.',
-      );
+      throw new Error('SMS activity pagination did not advance.');
     if (cursor) cursors.add(cursor);
   } while (cursor);
   return {
@@ -71,10 +62,7 @@ export function estimateSmsUsage(
     balance.status === 'active' &&
     balance.currency?.toUpperCase() === 'MWK' &&
     Number.isFinite(balance.amount)
-      ? Math.floor(
-          Math.max(0, balance.amount) /
-            SMS_ESTIMATED_UNIT_COST,
-        )
+      ? Math.floor(Math.max(0, balance.amount) / SMS_ESTIMATED_UNIT_COST)
       : null;
   return {
     estimatedCost: usage.count * SMS_ESTIMATED_UNIT_COST,
@@ -86,7 +74,6 @@ export function estimateSmsUsage(
         : remainingMessages / averagePerDay,
     partialMonth:
       !usage.trackingStartedAtUtc ||
-      Date.parse(usage.trackingStartedAtUtc) >
-        Date.parse(usage.fromUtc),
+      Date.parse(usage.trackingStartedAtUtc) > Date.parse(usage.fromUtc),
   };
 }

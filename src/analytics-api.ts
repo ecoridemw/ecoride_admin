@@ -27,12 +27,9 @@ export async function getPromotionPerformancePreset(
     })
   ).data;
 }
-export type AnalyticsGrain =
-  'entity' | 'related' | 'summary';
-export type AnalyticsDataType =
-  'string' | 'number' | 'date' | 'boolean';
-export type AnalyticsTimeUnit =
-  'hour' | 'day' | 'week' | 'month' | 'year';
+export type AnalyticsGrain = 'entity' | 'related' | 'summary';
+export type AnalyticsDataType = 'string' | 'number' | 'date' | 'boolean';
+export type AnalyticsTimeUnit = 'hour' | 'day' | 'week' | 'month' | 'year';
 export type AnalyticsPeriod = {
   preset: 'today' | 'week' | 'month' | 'all' | 'custom';
   from?: string | null;
@@ -87,8 +84,7 @@ export type AnalyticsDefinition = {
   grain: AnalyticsGrain;
   relatedSource?: string | null;
   period: AnalyticsPeriod;
-  rideDateBasis:
-    'outcome' | 'request' | 'completion' | 'cancellation';
+  rideDateBasis: 'outcome' | 'request' | 'completion' | 'cancellation';
   includeZeroActivity: boolean;
   columns: AnalyticsColumn[];
   groupings: AnalyticsGrouping[];
@@ -144,10 +140,7 @@ export type AnalyticsResultColumn = {
   identity: boolean;
   nullReason?: string | null;
 };
-export type AnalyticsRow = Record<
-  string,
-  string | number | boolean | null
->;
+export type AnalyticsRow = Record<string, string | number | boolean | null>;
 export type AnalyticsEffectivePeriod = {
   from?: string | null;
   to?: string | null;
@@ -169,8 +162,7 @@ export type AnalyticsExport = {
   revision: number;
   title: string;
   format: 'csv' | 'xlsx';
-  status:
-    'queued' | 'running' | 'ready' | 'failed' | 'expired';
+  status: 'queued' | 'running' | 'ready' | 'failed' | 'expired';
   rowsWritten: number;
   totalRows?: number | null;
   createdAt: string;
@@ -196,10 +188,7 @@ export async function getAnalyticsCatalogue(
   signal?: AbortSignal,
 ): Promise<AnalyticsCatalogue> {
   return (
-    await api.get<AnalyticsCatalogue>(
-      '/admin/analytics/catalogue',
-      { signal },
-    )
+    await api.get<AnalyticsCatalogue>('/admin/analytics/catalogue', { signal })
   ).data;
 }
 export async function queryAnalytics(
@@ -238,12 +227,8 @@ export async function queueAnalyticsExport(request: {
   format: 'csv' | 'xlsx';
   graphKey?: string;
 }): Promise<AnalyticsExport> {
-  return (
-    await api.post<AnalyticsExport>(
-      '/admin/analytics/exports',
-      request,
-    )
-  ).data;
+  return (await api.post<AnalyticsExport>('/admin/analytics/exports', request))
+    .data;
 }
 export async function getAnalyticsExports(
   page: number,
@@ -251,15 +236,13 @@ export async function getAnalyticsExports(
   signal?: AbortSignal,
 ): Promise<AnalyticsExportsPage> {
   return (
-    await api.get<AnalyticsExportsPage>(
-      '/admin/analytics/exports',
-      { params: { page, pageSize }, signal },
-    )
+    await api.get<AnalyticsExportsPage>('/admin/analytics/exports', {
+      params: { page, pageSize },
+      signal,
+    })
   ).data;
 }
-export async function downloadAnalyticsExport(
-  id: string,
-): Promise<void> {
+export async function downloadAnalyticsExport(id: string): Promise<void> {
   const response = await api.get<Blob>(
     `/admin/analytics/exports/${encodeURIComponent(id)}/download`,
     { responseType: 'blob' },
@@ -277,8 +260,7 @@ export async function downloadAnalyticsExport(
 export function analyticsError(error: unknown): string {
   if (axios.isAxiosError<{ error?: unknown }>(error)) {
     const value = error.response?.data?.error;
-    if (typeof value === 'string' && value.length <= 1000)
-      return value;
+    if (typeof value === 'string' && value.length <= 1000) return value;
     if (error.response?.status === 410)
       return 'This export has expired. Generate it again to create a new file.';
     if (error.response?.status === 403)

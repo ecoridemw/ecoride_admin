@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getAdminCorporateTravelPolicy,
   getCompanies,
@@ -11,10 +7,7 @@ import {
   saveAdminCorporateTravelPolicy,
   saveEcorideBankAccount,
 } from '../api';
-import type {
-  CorporatePolicy,
-  EcorideBankAccount,
-} from '../types';
+import type { CorporatePolicy, EcorideBankAccount } from '../types';
 import {
   DataCard,
   StandardHeadCell,
@@ -47,10 +40,7 @@ const defaultPolicy: CorporatePolicy = {
   isActive: true,
 };
 
-const emptyBank = (): Omit<
-  EcorideBankAccount,
-  'id' | 'updatedAt'
-> & {
+const emptyBank = (): Omit<EcorideBankAccount, 'id' | 'updatedAt'> & {
   id?: string;
 } => ({
   bankName: '',
@@ -83,8 +73,7 @@ export function CorporateBillingSettings() {
   });
 
   useEffect(() => {
-    if (!companyId && companies.data?.[0])
-      setCompanyId(companies.data[0].id);
+    if (!companyId && companies.data?.[0]) setCompanyId(companies.data[0].id);
   }, [companies.data, companyId]);
   useEffect(() => {
     setPolicy(
@@ -92,21 +81,18 @@ export function CorporateBillingSettings() {
         ? {
             ...policyQuery.data,
             enablePerRideDetails:
-              policyQuery.data.enablePerRideDetails ??
-              false,
+              policyQuery.data.enablePerRideDetails ?? false,
           }
         : defaultPolicy,
     );
   }, [policyQuery.data, companyId]);
 
   const policyMutation = useMutation({
-    mutationFn: () =>
-      saveAdminCorporateTravelPolicy(companyId, policy),
+    mutationFn: () => saveAdminCorporateTravelPolicy(companyId, policy),
     onSuccess: (saved) => {
       setPolicy({
         ...saved,
-        enablePerRideDetails:
-          saved.enablePerRideDetails ?? false,
+        enablePerRideDetails: saved.enablePerRideDetails ?? false,
       });
       void queryClient.invalidateQueries({
         queryKey: ['adminCorporatePolicy', companyId],
@@ -142,28 +128,23 @@ export function CorporateBillingSettings() {
             Per-company travel and invoice policy
           </h2>
           <p className="mt-0 text-xs text-muted-foreground">
-            The company rates override standard pricing.
-            Leave rates blank to use default Ecoride Luxury
-            rates.
+            The company rates override standard pricing. Leave rates blank to
+            use default Ecoride Luxury rates.
           </p>
         </div>
         <DataSelector
           label="Corporate company"
           value={companyId}
           onChange={setCompanyId}
-          options={(companies.data ?? []).map(
-            (company) => ({
-              value: company.id,
-              label: `${company.companyName} · ${company.companyCode}`,
-            }),
-          )}
+          options={(companies.data ?? []).map((company) => ({
+            value: company.id,
+            label: `${company.companyName} · ${company.companyCode}`,
+          }))}
         />
         <div className="grid gap-4 sm:grid-cols-2">
           <NumberInputField
             label="Base fare (MWK)"
-            value={
-              policy.baseFare ?? policy.billingBaseFare
-            }
+            value={policy.baseFare ?? policy.billingBaseFare}
             onChange={(value) =>
               setPolicy((current) => ({
                 ...current,
@@ -250,9 +231,7 @@ export function CorporateBillingSettings() {
           <button
             type="button"
             className="btn-primary"
-            disabled={
-              !companyId || policyMutation.isPending
-            }
+            disabled={!companyId || policyMutation.isPending}
             onClick={() => policyMutation.mutate()}
           >
             Save company policy
@@ -260,9 +239,7 @@ export function CorporateBillingSettings() {
           <button
             type="button"
             className="btn-outline text-xs"
-            disabled={
-              !companyId || policyMutation.isPending
-            }
+            disabled={!companyId || policyMutation.isPending}
             onClick={() =>
               setPolicy((current) => ({
                 ...current,
@@ -281,13 +258,10 @@ export function CorporateBillingSettings() {
 
       <DataCard>
         <div className="border-t border-border -mx-5 px-5 pt-4">
-          <h2 className="text-sm font-semibold">
-            Ecoride bank accounts
-          </h2>
+          <h2 className="text-sm font-semibold">Ecoride bank accounts</h2>
           <p className="mt-0 text-xs text-muted-foreground">
-            Active accounts appear on corporate invoices and
-            payment instructions. Full numbers are visible
-            only to administrators.
+            Active accounts appear on corporate invoices and payment
+            instructions. Full numbers are visible only to administrators.
           </p>
         </div>
         <TableSurface>
@@ -307,29 +281,19 @@ export function CorporateBillingSettings() {
                   <td className="px-4 py-2 font-semibold">
                     {account.bankName}
                     {account.isDefault ? (
-                      <p className="text-xs text-primary">
-                        Default
-                      </p>
+                      <p className="text-xs text-primary">Default</p>
                     ) : null}
                   </td>
-                  <td className="px-4 py-2 text-xs">
-                    {account.branchName}
-                  </td>
+                  <td className="px-4 py-2 text-xs">{account.branchName}</td>
                   <td className="px-4 py-2">
-                    <p className="text-xs">
-                      {account.accountName}
-                    </p>
+                    <p className="text-xs">{account.accountName}</p>
                     <p className="font-mono text-xs text-muted-foreground">
                       {account.accountNumber}
                     </p>
                   </td>
                   <td className="px-4 py-2">
                     <StatusPill
-                      status={
-                        account.isActive
-                          ? 'active'
-                          : 'inactive'
-                      }
+                      status={account.isActive ? 'active' : 'inactive'}
                     />
                   </td>
                   <td className="px-4 py-2">
@@ -342,13 +306,11 @@ export function CorporateBillingSettings() {
                           bankName: account.bankName,
                           branchName: account.branchName,
                           accountName: account.accountName,
-                          accountNumber:
-                            account.accountNumber,
+                          accountNumber: account.accountNumber,
                           currency: account.currency,
                           isActive: account.isActive,
                           isDefault: account.isDefault,
-                          displayOrder:
-                            account.displayOrder,
+                          displayOrder: account.displayOrder,
                         })
                       }
                     >
@@ -446,9 +408,7 @@ export function CorporateBillingSettings() {
             }
             onClick={() => bankMutation.mutate()}
           >
-            {bankForm.id
-              ? 'Update bank account'
-              : 'Add bank account'}
+            {bankForm.id ? 'Update bank account' : 'Add bank account'}
           </button>
           {bankForm.id ? (
             <button

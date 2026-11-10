@@ -5,14 +5,11 @@ function readIsDarkMode() {
     return false;
   }
 
-  return document.documentElement.classList.contains(
-    'dark',
-  );
+  return document.documentElement.classList.contains('dark');
 }
 
 export function useDarkMode() {
-  const [isDarkMode, setIsDarkMode] =
-    useState(readIsDarkMode);
+  const [isDarkMode, setIsDarkMode] = useState(readIsDarkMode);
 
   useEffect(() => {
     if (typeof document === 'undefined') {

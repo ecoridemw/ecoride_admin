@@ -1,9 +1,6 @@
 import { isVehicleCatalogAssets } from './utils/vehicle-catalog-validation';
 import type { CorporateAccountHealthResponse } from './types';
-import type {
-  VehicleCatalogAssets,
-  VehicleCatalogRefresh,
-} from './types';
+import type { VehicleCatalogAssets, VehicleCatalogRefresh } from './types';
 import type {
   AdminRideRating,
   DriverPerformanceMetric,
@@ -35,9 +32,7 @@ import type {
   AllocationPage,
   WalletAllocationHistoryItem,
 } from './types';
-import axios, {
-  type InternalAxiosRequestConfig,
-} from 'axios';
+import axios, { type InternalAxiosRequestConfig } from 'axios';
 import type {
   AdminPasswordResetRequest,
   AdminLoginChallenge,
@@ -158,10 +153,7 @@ import type {
   AdminDriverTrackingSnapshot,
 } from './types';
 import { portalScope } from './config/portal-scope';
-import {
-  getAdminRoles,
-  isAdminPortalUser,
-} from './utils/admin-access';
+import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
 import { createRequestId } from './utils/request-id';
 import { storagePrefix } from './config/portal-scope';
 import {
@@ -178,18 +170,11 @@ type RetryableRequestConfig = InternalAxiosRequestConfig & {
   _retry?: boolean;
 };
 
-function toApiError(
-  error: unknown,
-  fallbackMessage: string,
-): Error {
+function toApiError(error: unknown, fallbackMessage: string): Error {
   if (axios.isAxiosError(error)) {
     const apiMessage =
-      error.response?.data?.error ??
-      error.response?.data?.message;
-    if (
-      typeof apiMessage === 'string' &&
-      apiMessage.trim()
-    ) {
+      error.response?.data?.error ?? error.response?.data?.message;
+    if (typeof apiMessage === 'string' && apiMessage.trim()) {
       return new Error(apiMessage);
     }
   }
@@ -205,9 +190,7 @@ function stripTrailingSlash(url: string) {
   return url.endsWith('/') ? url.slice(0, -1) : url;
 }
 
-function resolveApiAssetUrl(
-  value: string | null | undefined,
-): string | null {
+function resolveApiAssetUrl(value: string | null | undefined): string | null {
   if (!value || !value.trim()) return null;
 
   const trimmed = value.trim();
@@ -216,9 +199,7 @@ function resolveApiAssetUrl(
   }
 
   try {
-    const base = API_BASE.endsWith('/')
-      ? API_BASE
-      : `${API_BASE}/`;
+    const base = API_BASE.endsWith('/') ? API_BASE : `${API_BASE}/`;
     return new URL(trimmed, base).toString();
   } catch {
     return trimmed;
@@ -229,9 +210,7 @@ function resolveApiBase() {
   const configured = import.meta.env.VITE_API_URL;
   // Keep local development same-origin so Vite's /api proxy handles CORS.
   if (!configured)
-    return import.meta.env.DEV
-      ? '/api'
-      : 'https://api.ecoridemw.com/api';
+    return import.meta.env.DEV ? '/api' : 'https://api.ecoridemw.com/api';
 
   const base = stripTrailingSlash(configured);
   // If a full origin is provided without /api, add it.
@@ -245,9 +224,7 @@ const API_BASE = resolveApiBase();
 
 let refreshPromise: Promise<AuthResponse> | null = null;
 
-function parseStoredAdminUser(
-  raw: string | null,
-): User | null {
+function parseStoredAdminUser(raw: string | null): User | null {
   if (!raw) return null;
 
   try {
@@ -260,48 +237,29 @@ function parseStoredAdminUser(
 
 function detectBrowserName(userAgent: string) {
   if (/edg\//i.test(userAgent)) return 'Edge';
-  if (
-    /chrome|crios/i.test(userAgent) &&
-    !/edg\//i.test(userAgent)
-  )
+  if (/chrome|crios/i.test(userAgent) && !/edg\//i.test(userAgent))
     return 'Chrome';
   if (/firefox|fxios/i.test(userAgent)) return 'Firefox';
-  if (
-    /safari/i.test(userAgent) &&
-    !/chrome|crios|edg\//i.test(userAgent)
-  )
+  if (/safari/i.test(userAgent) && !/chrome|crios|edg\//i.test(userAgent))
     return 'Safari';
   return 'Browser';
 }
 
-function detectOperatingSystem(
-  userAgent: string,
-  platform: string,
-) {
+function detectOperatingSystem(userAgent: string, platform: string) {
   const macMatch = /Mac OS X ([\d_]+)/i.exec(userAgent);
-  if (macMatch)
-    return `macOS ${macMatch[1].replace(/_/g, '.')}`;
+  if (macMatch) return `macOS ${macMatch[1].replace(/_/g, '.')}`;
 
-  const iosMatch =
-    /(?:iPhone|CPU (?:iPhone )?OS) ([\d_]+)/i.exec(
-      userAgent,
-    );
-  if (iosMatch)
-    return `iOS ${iosMatch[1].replace(/_/g, '.')}`;
+  const iosMatch = /(?:iPhone|CPU (?:iPhone )?OS) ([\d_]+)/i.exec(userAgent);
+  if (iosMatch) return `iOS ${iosMatch[1].replace(/_/g, '.')}`;
 
   const androidMatch = /Android ([\d.]+)/i.exec(userAgent);
   if (androidMatch) return `Android ${androidMatch[1]}`;
 
-  if (/Windows NT 10\.0/i.test(userAgent))
-    return 'Windows 10/11';
-  if (/Windows NT 6\.3/i.test(userAgent))
-    return 'Windows 8.1';
-  if (/Windows NT 6\.2/i.test(userAgent))
-    return 'Windows 8';
-  if (/Windows NT 6\.1/i.test(userAgent))
-    return 'Windows 7';
-  if (/Linux/i.test(platform) || /Linux/i.test(userAgent))
-    return 'Linux';
+  if (/Windows NT 10\.0/i.test(userAgent)) return 'Windows 10/11';
+  if (/Windows NT 6\.3/i.test(userAgent)) return 'Windows 8.1';
+  if (/Windows NT 6\.2/i.test(userAgent)) return 'Windows 8';
+  if (/Windows NT 6\.1/i.test(userAgent)) return 'Windows 7';
+  if (/Linux/i.test(platform) || /Linux/i.test(userAgent)) return 'Linux';
 
   return platform || undefined;
 }
@@ -322,14 +280,8 @@ function getWebDeviceInfo() {
   };
 }
 
-function setAuthorizationHeader(
-  config: { headers?: unknown },
-  token: string,
-) {
-  const headers = (config.headers ??= {} as Record<
-    string,
-    string
-  >) as {
+function setAuthorizationHeader(config: { headers?: unknown }, token: string) {
+  const headers = (config.headers ??= {} as Record<string, string>) as {
     Authorization?: string;
     set?: (name: string, value: string) => void;
   };
@@ -354,9 +306,7 @@ function shouldAttemptRefresh(url?: string) {
 
 function assertAdminUser(user: User) {
   if (!isAdminPortalUser(user)) {
-    throw new Error(
-      'Access denied. Admin privileges required.',
-    );
+    throw new Error('Access denied. Admin privileges required.');
   }
 
   if (!user.adminRole) {
@@ -379,8 +329,7 @@ function notifyAdminSessionExpired() {
   // Revoked sessions must be cleared without navigating away from that recovery form.
   if (
     window.location.pathname !== '/login' &&
-    window.location.pathname.replace(/\/+$/, '') !==
-      '/login/reset-credentials'
+    window.location.pathname.replace(/\/+$/, '') !== '/login/reset-credentials'
   ) {
     window.location.href = '/login';
   }
@@ -391,9 +340,7 @@ export function getStoredAdminToken() {
 }
 
 export function getStoredAdminRefreshToken() {
-  return localStorage.getItem(
-    ADMIN_REFRESH_TOKEN_STORAGE_KEY,
-  );
+  return localStorage.getItem(ADMIN_REFRESH_TOKEN_STORAGE_KEY);
 }
 
 export function getStoredAdminExpiresAt() {
@@ -401,9 +348,7 @@ export function getStoredAdminExpiresAt() {
 }
 
 export function getStoredAdminUser() {
-  return parseStoredAdminUser(
-    localStorage.getItem(ADMIN_USER_STORAGE_KEY),
-  );
+  return parseStoredAdminUser(localStorage.getItem(ADMIN_USER_STORAGE_KEY));
 }
 
 export function persistAdminUser(user: User) {
@@ -413,26 +358,12 @@ export function persistAdminUser(user: User) {
   );
 }
 
-export function persistAdminSession(
-  response: AuthResponse,
-) {
+export function persistAdminSession(response: AuthResponse) {
   const user = assertAdminUser(response.user);
-  localStorage.setItem(
-    ADMIN_TOKEN_STORAGE_KEY,
-    response.accessToken,
-  );
-  localStorage.setItem(
-    ADMIN_REFRESH_TOKEN_STORAGE_KEY,
-    response.refreshToken,
-  );
-  localStorage.setItem(
-    ADMIN_EXPIRES_AT_STORAGE_KEY,
-    response.expiresAt,
-  );
-  localStorage.setItem(
-    ADMIN_USER_STORAGE_KEY,
-    JSON.stringify(user),
-  );
+  localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, response.accessToken);
+  localStorage.setItem(ADMIN_REFRESH_TOKEN_STORAGE_KEY, response.refreshToken);
+  localStorage.setItem(ADMIN_EXPIRES_AT_STORAGE_KEY, response.expiresAt);
+  localStorage.setItem(ADMIN_USER_STORAGE_KEY, JSON.stringify(user));
 }
 
 export function clearAdminSessionStorage() {
@@ -458,9 +389,7 @@ export async function refreshAdminSession(
     );
 
     if (getStoredAdminRefreshToken() !== refreshToken) {
-      throw new Error(
-        'The session changed while refreshing.',
-      );
+      throw new Error('The session changed while refreshing.');
     }
     assertAdminUser(response.data.user);
     persistAdminSession(response.data);
@@ -469,8 +398,7 @@ export async function refreshAdminSession(
     if (
       getStoredAdminRefreshToken() === refreshToken &&
       axios.isAxiosError(error) &&
-      (error.response?.status === 401 ||
-        error.response?.status === 403)
+      (error.response?.status === 401 || error.response?.status === 403)
     ) {
       clearAdminSessionStorage();
     }
@@ -488,21 +416,15 @@ export async function getValidAdminAccessToken(
   const token = getStoredAdminToken();
   const refreshToken = getStoredAdminRefreshToken();
   if (!token || !refreshToken)
-    throw new Error(
-      'Your session expired. Please sign in again.',
-    );
-  const expiresAt = Date.parse(
-    getStoredAdminExpiresAt() ?? '',
-  );
+    throw new Error('Your session expired. Please sign in again.');
+  const expiresAt = Date.parse(getStoredAdminExpiresAt() ?? '');
   if (
     !forceRefresh &&
     Number.isFinite(expiresAt) &&
     expiresAt > Date.now() + 60_000
   )
     return token;
-  refreshPromise ??= refreshAdminSession(
-    refreshToken,
-  ).finally(() => {
+  refreshPromise ??= refreshAdminSession(refreshToken).finally(() => {
     refreshPromise = null;
   });
   try {
@@ -510,9 +432,7 @@ export async function getValidAdminAccessToken(
   } catch (error) {
     if (!getStoredAdminToken()) {
       notifyAdminSessionExpired();
-      throw new Error(
-        'Your session expired. Please sign in again.',
-      );
+      throw new Error('Your session expired. Please sign in again.');
     }
     throw error;
   }
@@ -526,9 +446,7 @@ const api = axios.create({
   },
 });
 
-function tryGetFilenameFromContentDisposition(
-  value: unknown,
-): string | null {
+function tryGetFilenameFromContentDisposition(value: unknown): string | null {
   if (!value || typeof value !== 'string') return null;
 
   // Examples:
@@ -545,10 +463,7 @@ function tryGetFilenameFromContentDisposition(
   return candidate;
 }
 
-function triggerBrowserDownload(
-  blob: Blob,
-  filename: string,
-) {
+function triggerBrowserDownload(blob: Blob, filename: string) {
   const url = window.URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -576,8 +491,7 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    const originalRequest = error.config as
-      RetryableRequestConfig | undefined;
+    const originalRequest = error.config as RetryableRequestConfig | undefined;
     const hasStoredToken = !!getStoredAdminToken();
     const hasRefreshToken = !!getStoredAdminRefreshToken();
 
@@ -591,16 +505,11 @@ api.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        const accessToken =
-          await getValidAdminAccessToken(true);
-        setAuthorizationHeader(
-          originalRequest,
-          accessToken,
-        );
+        const accessToken = await getValidAdminAccessToken(true);
+        setAuthorizationHeader(originalRequest, accessToken);
         return api(originalRequest);
       } catch (refreshError) {
-        if (!getStoredAdminToken())
-          notifyAdminSessionExpired();
+        if (!getStoredAdminToken()) notifyAdminSessionExpired();
         return Promise.reject(refreshError);
       }
     }
@@ -622,25 +531,19 @@ export async function login(
   password: string,
 ): Promise<AuthResponse> {
   try {
-    const response = await api.post<AuthResponse>(
-      '/auth/login',
-      {
-        email,
-        password,
-        appSource: 'admin',
-        portalScope,
-        deviceInfo: getWebDeviceInfo(),
-      },
-    );
+    const response = await api.post<AuthResponse>('/auth/login', {
+      email,
+      password,
+      appSource: 'admin',
+      portalScope,
+      deviceInfo: getWebDeviceInfo(),
+    });
 
     assertAdminUser(response.data.user);
 
     return response.data;
   } catch (error) {
-    throw toApiError(
-      error,
-      'Login failed. Please check your credentials.',
-    );
+    throw toApiError(error, 'Login failed. Please check your credentials.');
   }
 }
 
@@ -662,10 +565,7 @@ export async function verifyAdminLoginOtp(
 
     return response.data;
   } catch (error) {
-    throw toApiError(
-      error,
-      'OTP verification failed. Please try again.',
-    );
+    throw toApiError(error, 'OTP verification failed. Please try again.');
   }
 }
 
@@ -681,10 +581,7 @@ export async function resendAdminLoginOtp(
     );
     return response.data;
   } catch (error) {
-    throw toApiError(
-      error,
-      'Unable to resend the OTP right now.',
-    );
+    throw toApiError(error, 'Unable to resend the OTP right now.');
   }
 }
 
@@ -698,10 +595,7 @@ export async function requestAdminPasswordResetOtp(
       appSource: 'admin',
     });
   } catch (error) {
-    throw toApiError(
-      error,
-      'Unable to send a password reset OTP right now.',
-    );
+    throw toApiError(error, 'Unable to send a password reset OTP right now.');
   }
 }
 
@@ -716,10 +610,7 @@ export async function resetAdminPassword(
       appSource: 'admin',
     });
   } catch (error) {
-    throw toApiError(
-      error,
-      'Unable to reset the password right now.',
-    );
+    throw toApiError(error, 'Unable to reset the password right now.');
   }
 }
 
@@ -732,9 +623,7 @@ export async function getAdminMe(): Promise<User> {
   return response.data;
 }
 
-export async function updateAdminMe(
-  data: UpdateAdminMeRequest,
-): Promise<User> {
+export async function updateAdminMe(data: UpdateAdminMeRequest): Promise<User> {
   const response = await api.put<User>('/admin/me', data);
   return response.data;
 }
@@ -745,16 +634,15 @@ export async function uploadAdminMyProfilePicture(
   const formData = new FormData();
   formData.append('file', file);
 
-  const response =
-    await api.post<AdminProfilePictureUploadResponse>(
-      '/admin/me/profile-picture',
-      formData,
-      {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
+  const response = await api.post<AdminProfilePictureUploadResponse>(
+    '/admin/me/profile-picture',
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
       },
-    );
+    },
+  );
 
   return response.data;
 }
@@ -766,16 +654,15 @@ export async function uploadAdminProfilePicture(
   const formData = new FormData();
   formData.append('file', file);
 
-  const response =
-    await api.post<AdminProfilePictureUploadResponse>(
-      `/admin/admins/${encodeURIComponent(userId)}/profile-picture`,
-      formData,
-      {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
+  const response = await api.post<AdminProfilePictureUploadResponse>(
+    `/admin/admins/${encodeURIComponent(userId)}/profile-picture`,
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
       },
-    );
+    },
+  );
 
   return response.data;
 }
@@ -783,11 +670,10 @@ export async function uploadAdminProfilePicture(
 export async function editAdminContactDetails(
   data: EditAdminContactDetailsRequest,
 ): Promise<EditAdminContactDetailsResponse> {
-  const response =
-    await api.post<EditAdminContactDetailsResponse>(
-      '/auth/edit-details',
-      data,
-    );
+  const response = await api.post<EditAdminContactDetailsResponse>(
+    '/auth/edit-details',
+    data,
+  );
   return response.data;
 }
 
@@ -810,22 +696,20 @@ export async function grantAdminAccess(
 export async function requestGrantAdminOtp(
   data: GrantAdminAccessRequest,
 ): Promise<GrantAdminAccessOtpResponse> {
-  const response =
-    await api.post<GrantAdminAccessOtpResponse>(
-      '/admin/grant-access/otp',
-      data,
-    );
+  const response = await api.post<GrantAdminAccessOtpResponse>(
+    '/admin/grant-access/otp',
+    data,
+  );
   return response.data;
 }
 
 export async function previewGrantAdminAccess(
   data: GrantAdminAccessRequest,
 ): Promise<GrantAdminAccessPreviewResponse> {
-  const response =
-    await api.post<GrantAdminAccessPreviewResponse>(
-      '/admin/grant-access/preview',
-      data,
-    );
+  const response = await api.post<GrantAdminAccessPreviewResponse>(
+    '/admin/grant-access/preview',
+    data,
+  );
   return response.data;
 }
 
@@ -833,20 +717,14 @@ export async function getAdminUsers(
   query: ListAdminUsersQuery = {},
 ): Promise<AdminUsersListResponse> {
   const params = new URLSearchParams();
-  if (query.page)
-    params.append('page', query.page.toString());
-  if (query.pageSize)
-    params.append('pageSize', query.pageSize.toString());
+  if (query.page) params.append('page', query.page.toString());
+  if (query.pageSize) params.append('pageSize', query.pageSize.toString());
   if (query.search) params.append('search', query.search);
-  if (query.adminRole)
-    params.append('adminRole', query.adminRole);
+  if (query.adminRole) params.append('adminRole', query.adminRole);
   if (query.sortBy) params.append('sortBy', query.sortBy);
-  if (query.sortOrder)
-    params.append('sortOrder', query.sortOrder);
+  if (query.sortOrder) params.append('sortOrder', query.sortOrder);
 
-  const suffix = params.toString()
-    ? `?${params.toString()}`
-    : '';
+  const suffix = params.toString() ? `?${params.toString()}` : '';
   const response = await api.get<AdminUsersListResponse>(
     `/admin/users${suffix}`,
   );
@@ -857,9 +735,10 @@ export async function updateAdminUser(
   id: string,
   data: UpdateAdminUserRequest,
 ): Promise<AdminUsersListResponse['users'][number]> {
-  const response = await api.patch<
-    AdminUsersListResponse['users'][number]
-  >(`/admin/users/${id}`, data);
+  const response = await api.patch<AdminUsersListResponse['users'][number]>(
+    `/admin/users/${id}`,
+    data,
+  );
   return response.data;
 }
 
@@ -867,11 +746,10 @@ export async function requestAdminCredentialOtp(
   id: string,
   action: AdminCredentialAction,
 ): Promise<AdminCredentialOtpResponse> {
-  const response =
-    await api.post<AdminCredentialOtpResponse>(
-      `/admin/users/${id}/credentials/otp`,
-      { action },
-    );
+  const response = await api.post<AdminCredentialOtpResponse>(
+    `/admin/users/${id}/credentials/otp`,
+    { action },
+  );
   return response.data;
 }
 
@@ -882,11 +760,10 @@ export async function manageAdminCredentials(
   otpCode: string,
   newPassword?: string,
 ): Promise<AdminCredentialActionResponse> {
-  const response =
-    await api.post<AdminCredentialActionResponse>(
-      `/admin/users/${id}/credentials/${action}`,
-      { challengeId, otpCode, newPassword },
-    );
+  const response = await api.post<AdminCredentialActionResponse>(
+    `/admin/users/${id}/credentials/${action}`,
+    { challengeId, otpCode, newPassword },
+  );
   return response.data;
 }
 
@@ -903,15 +780,12 @@ export async function redeemAdminCredentialReset(
 }
 
 export async function getStats(): Promise<AdminStats> {
-  const response =
-    await api.get<AdminStats>('/admin/stats');
+  const response = await api.get<AdminStats>('/admin/stats');
   return response.data;
 }
 
 export async function getAdminShellSummary(): Promise<AdminShellSummary> {
-  const response = await api.get<AdminShellSummary>(
-    '/admin/shell-summary',
-  );
+  const response = await api.get<AdminShellSummary>('/admin/shell-summary');
   return response.data;
 }
 
@@ -960,22 +834,16 @@ export async function getCharts(
       } = 14,
   signal?: AbortSignal,
 ): Promise<AdminChartsResponse> {
-  const params =
-    typeof query === 'number' ? { days: query } : query;
-  const response = await api.get<AdminChartsResponse>(
-    '/admin/stats/charts',
-    {
-      params,
-      signal,
-    },
-  );
+  const params = typeof query === 'number' ? { days: query } : query;
+  const response = await api.get<AdminChartsResponse>('/admin/stats/charts', {
+    params,
+    signal,
+  });
   if (
     typeof query !== 'number' &&
     response.data.timezone !== 'Africa/Blantyre'
   ) {
-    throw new Error(
-      'Dashboard period reporting is temporarily unavailable.',
-    );
+    throw new Error('Dashboard period reporting is temporarily unavailable.');
   }
   if (
     typeof query !== 'number' &&
@@ -983,28 +851,20 @@ export async function getCharts(
     (!Array.isArray(response.data.ridesPerHour) ||
       !Array.isArray(response.data.earningsPerHour) ||
       !Array.isArray(response.data.userSignupsPerHour) ||
-      !Array.isArray(
-        response.data.driverRegistrationsPerHour,
-      ) ||
+      !Array.isArray(response.data.driverRegistrationsPerHour) ||
       !Array.isArray(response.data.driverApprovalsPerHour))
   ) {
-    throw new Error(
-      'Dashboard hourly reporting is temporarily unavailable.',
-    );
+    throw new Error('Dashboard hourly reporting is temporarily unavailable.');
   }
   return response.data;
 }
 
 export async function getPulse(): Promise<AdminPulse> {
-  const response = await api.get<AdminPulse>(
-    '/admin/stats/pulse',
-  );
+  const response = await api.get<AdminPulse>('/admin/stats/pulse');
   return response.data;
 }
 
-export async function getGrowthFinance(
-  days = 30,
-): Promise<AdminGrowthFinance> {
+export async function getGrowthFinance(days = 30): Promise<AdminGrowthFinance> {
   const response = await api.get<AdminGrowthFinance>(
     `/admin/stats/growth?days=${days}`,
   );
@@ -1021,14 +881,11 @@ export async function getFinanceOverview(params?: {
   unboundedFrom?: boolean;
 }): Promise<FinanceOverviewResponse> {
   const query = new URLSearchParams();
-  if (params?.unboundedFrom)
-    query.set('unboundedFrom', 'true');
+  if (params?.unboundedFrom) query.set('unboundedFrom', 'true');
   if (params?.fromUtc) query.set('fromUtc', params.fromUtc);
   if (params?.toUtc) query.set('toUtc', params.toUtc);
 
-  const suffix = query.toString()
-    ? `?${query.toString()}`
-    : '';
+  const suffix = query.toString() ? `?${query.toString()}` : '';
   const response = await api.get<FinanceOverviewResponse>(
     `/admin/finances/overview${suffix}`,
   );
@@ -1043,9 +900,7 @@ export async function getFinanceSummary(params?: {
   if (params?.fromUtc) query.set('fromUtc', params.fromUtc);
   if (params?.toUtc) query.set('toUtc', params.toUtc);
 
-  const suffix = query.toString()
-    ? `?${query.toString()}`
-    : '';
+  const suffix = query.toString() ? `?${query.toString()}` : '';
   const response = await api.get<FinanceSummaryResponse>(
     `/admin/finances/summary${suffix}`,
   );
@@ -1063,9 +918,7 @@ export async function setPaymentProviderActive(
   return response.data;
 }
 
-export async function getPaymentProviders(): Promise<
-  PaymentProviderAdmin[]
-> {
+export async function getPaymentProviders(): Promise<PaymentProviderAdmin[]> {
   const response = await api.get<PaymentProviderAdmin[]>(
     '/admin/finances/payment-providers',
   );
@@ -1085,25 +938,21 @@ export async function getAdminFinanceLedger(params: {
   sortOrder?: string;
 }): Promise<AdminFinanceLedgerResponse> {
   const query = new URLSearchParams();
-  if (params.unboundedFrom)
-    query.set('unboundedFrom', 'true');
+  if (params.unboundedFrom) query.set('unboundedFrom', 'true');
   query.set('category', params.category);
   if (params.filter) query.set('filter', params.filter);
   if (params.fromUtc) query.set('fromUtc', params.fromUtc);
   if (params.toUtc) query.set('toUtc', params.toUtc);
   if (params.page) query.set('page', String(params.page));
-  if (params.pageSize)
-    query.set('pageSize', String(params.pageSize));
+  if (params.pageSize) query.set('pageSize', String(params.pageSize));
 
   if (params.search) query.set('search', params.search);
   if (params.sortBy) query.set('sortBy', params.sortBy);
-  if (params.sortOrder)
-    query.set('sortOrder', params.sortOrder);
+  if (params.sortOrder) query.set('sortOrder', params.sortOrder);
 
-  const response =
-    await api.get<AdminFinanceLedgerResponse>(
-      `/admin/finances/ledger?${query.toString()}`,
-    );
+  const response = await api.get<AdminFinanceLedgerResponse>(
+    `/admin/finances/ledger?${query.toString()}`,
+  );
   return response.data;
 }
 
@@ -1124,11 +973,10 @@ export async function getAdminTransactions(
   },
   signal?: AbortSignal,
 ): Promise<AdminTransactionListResponse> {
-  const response =
-    await api.get<AdminTransactionListResponse>(
-      '/admin/finances/transactions',
-      { params, signal },
-    );
+  const response = await api.get<AdminTransactionListResponse>(
+    '/admin/finances/transactions',
+    { params, signal },
+  );
   return response.data;
 }
 
@@ -1169,17 +1017,14 @@ export async function getCriticalityCases(
   },
   signal?: AbortSignal,
 ): Promise<CriticalityCaseListResponse> {
-  const response =
-    await api.get<CriticalityCaseListResponse>(
-      '/admin/criticality/cases',
-      { params, signal },
-    );
+  const response = await api.get<CriticalityCaseListResponse>(
+    '/admin/criticality/cases',
+    { params, signal },
+  );
   return response.data;
 }
 
-export async function getCriticalityCase(
-  id: string,
-): Promise<CriticalityCase> {
+export async function getCriticalityCase(id: string): Promise<CriticalityCase> {
   const response = await api.get<CriticalityCase>(
     `/admin/criticality/cases/${encodeURIComponent(id)}`,
   );
@@ -1259,11 +1104,7 @@ export async function refundCriticalityCaseToSource(
 }
 
 export type CasePlaybookStepStatus =
-  | 'verified'
-  | 'recorded'
-  | 'skipped'
-  | 'pending'
-  | 'blocked';
+  'verified' | 'recorded' | 'skipped' | 'pending' | 'blocked';
 
 export interface CasePlaybookStep {
   key: string;
@@ -1303,9 +1144,7 @@ export async function getCasePlaybook(
     )
   ).data;
 }
-export async function startCasePlaybook(
-  id: string,
-): Promise<CasePlaybook> {
+export async function startCasePlaybook(id: string): Promise<CasePlaybook> {
   return (
     await api.post<CasePlaybook>(
       `/admin/criticality/cases/${encodeURIComponent(id)}/playbook/start`,
@@ -1355,21 +1194,17 @@ export async function getDriverLedgerDetail(params: {
   unboundedFrom?: boolean;
 }): Promise<DriverLedgerDetailResponse> {
   const query = new URLSearchParams();
-  if (params.unboundedFrom)
-    query.set('unboundedFrom', 'true');
+  if (params.unboundedFrom) query.set('unboundedFrom', 'true');
   if (params.fromUtc) query.set('fromUtc', params.fromUtc);
   if (params.toUtc) query.set('toUtc', params.toUtc);
-  const response =
-    await api.get<DriverLedgerDetailResponse>(
-      `/admin/finances/drivers/${encodeURIComponent(params.driverId)}/ledger-detail?${query.toString()}`,
-    );
+  const response = await api.get<DriverLedgerDetailResponse>(
+    `/admin/finances/drivers/${encodeURIComponent(params.driverId)}/ledger-detail?${query.toString()}`,
+  );
   return {
     ...response.data,
     rides: response.data.rides.map((ride) => ({
       ...ride,
-      routeSnapshotUrl:
-        resolveApiAssetUrl(ride.routeSnapshotUrl) ??
-        undefined,
+      routeSnapshotUrl: resolveApiAssetUrl(ride.routeSnapshotUrl) ?? undefined,
     })),
   };
 }
@@ -1391,14 +1226,13 @@ export async function getDriverDisbursements(
   },
   signal?: AbortSignal,
 ): Promise<AdminDriverDisbursementsResponse> {
-  const response =
-    await api.get<AdminDriverDisbursementsResponse>(
-      '/admin/finances/disbursements',
-      {
-        params,
-        signal,
-      },
-    );
+  const response = await api.get<AdminDriverDisbursementsResponse>(
+    '/admin/finances/disbursements',
+    {
+      params,
+      signal,
+    },
+  );
   return response.data;
 }
 
@@ -1414,10 +1248,9 @@ export async function getDriverDisbursementBatches(): Promise<
 export async function getDriverDisbursementBatch(
   id: string,
 ): Promise<DriverDisbursementBatchDetail> {
-  const response =
-    await api.get<DriverDisbursementBatchDetail>(
-      `/admin/finances/disbursement-batches/${encodeURIComponent(id)}`,
-    );
+  const response = await api.get<DriverDisbursementBatchDetail>(
+    `/admin/finances/disbursement-batches/${encodeURIComponent(id)}`,
+  );
   return response.data;
 }
 
@@ -1448,9 +1281,7 @@ export async function revealPayoutAccount(
   }>(`/admin/finances/${path}`);
   const number = response.data.unmaskedAccountNumber;
   if (typeof number !== 'string' || !number.trim()) {
-    throw new Error(
-      'The payout account number is unavailable.',
-    );
+    throw new Error('The payout account number is unavailable.');
   }
   return number;
 }
@@ -1497,9 +1328,7 @@ export async function reverseDriverDisbursement(
 ): Promise<void> {
   await api.post(
     `/admin/finances/disbursements/${encodeURIComponent(id)}/reverse`,
-    criticalityCaseId
-      ? { reason, criticalityCaseId }
-      : { reason },
+    criticalityCaseId ? { reason, criticalityCaseId } : { reason },
   );
 }
 
@@ -1561,9 +1390,7 @@ export async function executeDriverDisbursementRun(): Promise<{
   status: string;
   eligibleDriverCount: number;
 }> {
-  const response = await api.post(
-    '/admin/finances/disbursement-runs/execute',
-  );
+  const response = await api.post('/admin/finances/disbursement-runs/execute');
   return response.data;
 }
 
@@ -1573,11 +1400,10 @@ export async function getDriverFinancialPositions(params?: {
   page?: number;
   pageSize?: number;
 }): Promise<DriverFinancialPositionCandidatesResponse> {
-  const response =
-    await api.get<DriverFinancialPositionCandidatesResponse>(
-      '/admin/finances/drivers/financial-positions',
-      { params },
-    );
+  const response = await api.get<DriverFinancialPositionCandidatesResponse>(
+    '/admin/finances/drivers/financial-positions',
+    { params },
+  );
   return response.data;
 }
 
@@ -1592,9 +1418,7 @@ export async function previewDriverOwingForgiveness(
   ).data;
 }
 
-export async function requestDriverOwingForgivenessOtp(
-  operationId: string,
-) {
+export async function requestDriverOwingForgivenessOtp(operationId: string) {
   return (
     await api.post<WalletAllocationOtp>(
       `/admin/finances/driver-owing-forgiveness/${encodeURIComponent(operationId)}/otp`,
@@ -1616,10 +1440,9 @@ export async function confirmDriverOwingForgiveness(
 }
 
 export async function getPayChanguAccountBalanceHealth(): Promise<PayChanguAccountBalanceHealth> {
-  const response =
-    await api.get<PayChanguAccountBalanceHealth>(
-      '/admin/finances/paychangu-account-balance',
-    );
+  const response = await api.get<PayChanguAccountBalanceHealth>(
+    '/admin/finances/paychangu-account-balance',
+  );
   return response.data;
 }
 
@@ -1628,14 +1451,13 @@ export async function executeTargetedDriverDisbursementRun(
   requestId = createRequestId(),
 ): Promise<TargetedDisbursementRunResponse> {
   try {
-    const response =
-      await api.post<TargetedDisbursementRunResponse>(
-        '/admin/finances/disbursement-runs/targeted',
-        {
-          requestId,
-          driverIds,
-        },
-      );
+    const response = await api.post<TargetedDisbursementRunResponse>(
+      '/admin/finances/disbursement-runs/targeted',
+      {
+        requestId,
+        driverIds,
+      },
+    );
     return response.data;
   } catch (error) {
     throw toApiError(
@@ -1649,14 +1471,11 @@ export async function requestDisbursementOtp(
   email: string,
 ): Promise<{ message: string }> {
   try {
-    const response = await api.post<{ message: string }>(
-      '/auth/request-otp',
-      {
-        email,
-        purpose: 'mfa',
-        appSource: 'admin',
-      },
-    );
+    const response = await api.post<{ message: string }>('/auth/request-otp', {
+      email,
+      purpose: 'mfa',
+      appSource: 'admin',
+    });
     return response.data;
   } catch (error) {
     throw toApiError(
@@ -1671,20 +1490,14 @@ export async function verifyDisbursementOtp(
   code: string,
 ): Promise<{ verified: boolean }> {
   try {
-    const response = await api.post<{ verified: boolean }>(
-      '/auth/verify-otp',
-      {
-        email,
-        code,
-        appSource: 'admin',
-      },
-    );
+    const response = await api.post<{ verified: boolean }>('/auth/verify-otp', {
+      email,
+      code,
+      appSource: 'admin',
+    });
     return response.data;
   } catch (error) {
-    throw toApiError(
-      error,
-      'Unable to verify OTP code right now.',
-    );
+    throw toApiError(error, 'Unable to verify OTP code right now.');
   }
 }
 
@@ -1698,8 +1511,7 @@ export async function downloadManualDisbursementTemplate(): Promise<void> {
   const href = URL.createObjectURL(response.data as Blob);
   const anchor = document.createElement('a');
   anchor.href = href;
-  anchor.download =
-    'ecoride-manual-driver-disbursements-v1.csv';
+  anchor.download = 'ecoride-manual-driver-disbursements-v1.csv';
   anchor.click();
   URL.revokeObjectURL(href);
 }
@@ -1720,9 +1532,9 @@ export async function previewManualDisbursementImport(
 export async function getManualDisbursementImports(): Promise<
   ManualDisbursementImportListItem[]
 > {
-  const response = await api.get<
-    ManualDisbursementImportListItem[]
-  >('/admin/finances/manual-disbursements/imports');
+  const response = await api.get<ManualDisbursementImportListItem[]>(
+    '/admin/finances/manual-disbursements/imports',
+  );
   return response.data;
 }
 
@@ -1765,30 +1577,21 @@ export async function rejectManualDisbursementImport(
 }
 
 export async function getMalawiBanks(): Promise<BankDto[]> {
-  const response = await api.get<BankDto[]>(
-    `/payments/banks/malawi`,
-  );
+  const response = await api.get<BankDto[]>(`/payments/banks/malawi`);
   return response.data;
 }
 
 export async function getVehicleCatalogAssets(): Promise<VehicleCatalogAssets> {
   let data: unknown;
   try {
-    data = (
-      await api.get<unknown>('/vehicle-catalog/assets')
-    ).data;
+    data = (await api.get<unknown>('/vehicle-catalog/assets')).data;
   } catch (error: unknown) {
-    if (
-      !axios.isAxiosError(error) ||
-      error.response?.status !== 404
-    )
+    if (!axios.isAxiosError(error) || error.response?.status !== 404)
       throw error;
     data = await loadLegacyVehicleCatalogAssets();
   }
   if (!isVehicleCatalogAssets(data))
-    throw new Error(
-      'Car assets are unavailable. Please retry.',
-    );
+    throw new Error('Car assets are unavailable. Please retry.');
   return data;
 }
 
@@ -1818,41 +1621,31 @@ async function loadLegacyVehicleCatalogAssets(): Promise<unknown> {
             : make.id === 'mercedes-benz'
               ? ['Mercedes Benz']
               : [];
-        const models = await getVehicleCatalogModels(
-          make.id,
-        );
+        const models = await getVehicleCatalogModels(make.id);
         result.push({
           ...make,
           aliases,
           models: models.map((model) => {
             let displayName = model.model;
-            for (const prefix of [
-              make.name,
-              ...aliases,
-            ].sort((a, b) => b.length - a.length)) {
+            for (const prefix of [make.name, ...aliases].sort(
+              (a, b) => b.length - a.length,
+            )) {
               if (
-                displayName
-                  .toLowerCase()
-                  .startsWith(`${prefix.toLowerCase()} `)
+                displayName.toLowerCase().startsWith(`${prefix.toLowerCase()} `)
               ) {
-                displayName = displayName
-                  .slice(prefix.length + 1)
-                  .trim();
+                displayName = displayName.slice(prefix.length + 1).trim();
                 break;
               }
             }
-            const bodyStyle = [
-              'wagon',
-              'convertible',
-            ].includes(model.vehicleType)
+            const bodyStyle = ['wagon', 'convertible'].includes(
+              model.vehicleType,
+            )
               ? model.vehicleType
               : undefined;
             return {
               name: model.model,
               displayName,
-              vehicleType: bodyStyle
-                ? 'other'
-                : model.vehicleType,
+              vehicleType: bodyStyle ? 'other' : model.vehicleType,
               capacity: model.capacity,
               ...(bodyStyle ? { bodyStyle } : {}),
             };
@@ -1864,17 +1657,10 @@ async function loadLegacyVehicleCatalogAssets(): Promise<unknown> {
       }
     }
   };
-  await Promise.all(
-    Array.from(
-      { length: Math.min(4, makes.length) },
-      worker,
-    ),
-  );
+  await Promise.all(Array.from({ length: Math.min(4, makes.length) }, worker));
   const snapshot = {
     schemaVersion: 1,
-    makes: result.sort((a, b) =>
-      a.name.localeCompare(b.name),
-    ),
+    makes: result.sort((a, b) => a.name.localeCompare(b.name)),
   };
   const digest = await crypto.subtle.digest(
     'SHA-256',
@@ -1902,9 +1688,7 @@ export async function refreshVehicleCatalogAssets(): Promise<VehicleCatalogRefre
   }
 }
 
-export async function getVehicleCatalogMakes(): Promise<
-  VehicleCatalogMake[]
-> {
+export async function getVehicleCatalogMakes(): Promise<VehicleCatalogMake[]> {
   const response = await api.get<VehicleCatalogMake[]>(
     '/admin/vehicle-catalog/makes',
   );
@@ -1920,9 +1704,7 @@ export async function getVehicleCatalogModels(
   return response.data;
 }
 
-export async function downloadGrowthFinancePdf(
-  days = 30,
-): Promise<void> {
+export async function downloadGrowthFinancePdf(days = 30): Promise<void> {
   const response = await api.get(
     `/admin/reports/growth-finance/pdf?days=${days}`,
     {
@@ -1957,12 +1739,7 @@ export interface HotspotVisualizationRequest {
   maxValue?: number;
   resolution?: number;
   /** Filter and normalise intensity relative to this city's bounding box */
-  city?:
-    | 'blantyre'
-    | 'lilongwe'
-    | 'zomba'
-    | 'mzuzu'
-    | 'mangochi';
+  city?: 'blantyre' | 'lilongwe' | 'zomba' | 'mzuzu' | 'mangochi';
 }
 
 export interface HotspotHexagon {
@@ -2018,33 +1795,20 @@ export async function getHotspotVisualization(
   params: HotspotVisualizationRequest = {},
 ): Promise<HotspotVisualizationResponse> {
   const queryParams = new URLSearchParams();
-  if (params.startDate)
-    queryParams.append('startDate', params.startDate);
-  if (params.endDate)
-    queryParams.append('endDate', params.endDate);
-  if (params.metric)
-    queryParams.append('metric', params.metric);
+  if (params.startDate) queryParams.append('startDate', params.startDate);
+  if (params.endDate) queryParams.append('endDate', params.endDate);
+  if (params.metric) queryParams.append('metric', params.metric);
   if (params.minValue !== undefined)
-    queryParams.append(
-      'minValue',
-      params.minValue.toString(),
-    );
+    queryParams.append('minValue', params.minValue.toString());
   if (params.maxValue !== undefined)
-    queryParams.append(
-      'maxValue',
-      params.maxValue.toString(),
-    );
+    queryParams.append('maxValue', params.maxValue.toString());
   if (params.resolution !== undefined)
-    queryParams.append(
-      'resolution',
-      params.resolution.toString(),
-    );
+    queryParams.append('resolution', params.resolution.toString());
   if (params.city) queryParams.append('city', params.city);
 
-  const response =
-    await api.get<HotspotVisualizationResponse>(
-      `/admin/hotspots/visualization?${queryParams.toString()}`,
-    );
+  const response = await api.get<HotspotVisualizationResponse>(
+    `/admin/hotspots/visualization?${queryParams.toString()}`,
+  );
   return response.data;
 }
 
@@ -2077,10 +1841,7 @@ export async function buildHotspotsForRange(params: {
   queryParams.append('fromDate', params.fromDate);
   queryParams.append('toDate', params.toDate);
   if (params.resolution !== undefined) {
-    queryParams.append(
-      'resolution',
-      params.resolution.toString(),
-    );
+    queryParams.append('resolution', params.resolution.toString());
   }
 
   const response = await api.post<BuildHotspotsResponse>(
@@ -2116,17 +1877,14 @@ export interface BackfillEstimateIntentsResult {
 export async function backfillEstimateIntents(
   params: BackfillEstimateIntentsRequest,
 ): Promise<BackfillEstimateIntentsResult> {
-  const response =
-    await api.post<BackfillEstimateIntentsResult>(
-      '/admin/hotspots/estimate-intents/backfill',
-      params,
-    );
+  const response = await api.post<BackfillEstimateIntentsResult>(
+    '/admin/hotspots/estimate-intents/backfill',
+    params,
+  );
   return response.data;
 }
 
-export async function downloadGrowthFinanceXlsx(
-  days = 30,
-): Promise<void> {
+export async function downloadGrowthFinanceXlsx(days = 30): Promise<void> {
   const response = await api.get(
     `/admin/reports/growth-finance/xlsx?days=${days}`,
     {
@@ -2146,35 +1904,23 @@ export async function getDrivers(
   query: ListDriversQuery = {},
 ): Promise<DriversListResponse> {
   const params = new URLSearchParams();
-  if (query.page)
-    params.append('page', query.page.toString());
-  if (query.pageSize)
-    params.append('pageSize', query.pageSize.toString());
+  if (query.page) params.append('page', query.page.toString());
+  if (query.pageSize) params.append('pageSize', query.pageSize.toString());
   if (query.search) params.append('search', query.search);
   if (query.status) params.append('status', query.status);
   if (query.isCorporateDriver !== undefined)
-    params.append(
-      'isCorporateDriver',
-      query.isCorporateDriver.toString(),
-    );
+    params.append('isCorporateDriver', query.isCorporateDriver.toString());
   if (query.approvalStatus)
     params.append('approvalStatus', query.approvalStatus);
   if (query.isActive !== undefined)
     params.append('isActive', query.isActive.toString());
   if (query.isRestricted !== undefined)
-    params.append(
-      'isRestricted',
-      query.isRestricted.toString(),
-    );
-  if (query.versionStatus)
-    params.append('versionStatus', query.versionStatus);
-  if (query.platform)
-    params.append('platform', query.platform);
-  if (query.minVersion)
-    params.append('minVersion', query.minVersion);
+    params.append('isRestricted', query.isRestricted.toString());
+  if (query.versionStatus) params.append('versionStatus', query.versionStatus);
+  if (query.platform) params.append('platform', query.platform);
+  if (query.minVersion) params.append('minVersion', query.minVersion);
   if (query.sortBy) params.append('sortBy', query.sortBy);
-  if (query.sortOrder)
-    params.append('sortOrder', query.sortOrder);
+  if (query.sortOrder) params.append('sortOrder', query.sortOrder);
 
   const response = await api.get<DriversListResponse>(
     `/admin/drivers?${params.toString()}`,
@@ -2182,12 +1928,8 @@ export async function getDrivers(
   return response.data;
 }
 
-export async function getDriver(
-  id: string,
-): Promise<Driver> {
-  const response = await api.get<Driver>(
-    `/admin/drivers/${id}`,
-  );
+export async function getDriver(id: string): Promise<Driver> {
+  const response = await api.get<Driver>(`/admin/drivers/${id}`);
   return response.data;
 }
 
@@ -2196,13 +1938,10 @@ export async function suspendDriver(
   days: number,
   reason: string,
 ): Promise<void> {
-  await api.post(
-    `/admin/drivers/${encodeURIComponent(id)}/suspend`,
-    {
-      days,
-      reason,
-    },
-  );
+  await api.post(`/admin/drivers/${encodeURIComponent(id)}/suspend`, {
+    days,
+    reason,
+  });
 }
 
 export async function getDriverPerformanceRides(
@@ -2223,9 +1962,7 @@ export async function getDriverPerformanceRides(
     ...response.data,
     rides: response.data.rides.map((ride) => ({
       ...ride,
-      routeSnapshotUrl:
-        resolveApiAssetUrl(ride.routeSnapshotUrl) ??
-        undefined,
+      routeSnapshotUrl: resolveApiAssetUrl(ride.routeSnapshotUrl) ?? undefined,
     })),
   };
 }
@@ -2252,23 +1989,15 @@ export async function getAdminDriverMapLocations(
     const params = new URLSearchParams({
       city: query.city,
     });
-    query.status?.forEach((status) =>
-      params.append('status', status),
-    );
-    if (query.limit !== undefined)
-      params.set('limit', query.limit.toString());
+    query.status?.forEach((status) => params.append('status', status));
+    if (query.limit !== undefined) params.set('limit', query.limit.toString());
 
     const response = await api.get<unknown>(
       `/admin/drivers/map-locations?${params.toString()}`,
     );
-    return parseAdminDriverMapLocationsResponse(
-      response.data,
-    );
+    return parseAdminDriverMapLocationsResponse(response.data);
   } catch (error) {
-    throw toApiError(
-      error,
-      'Unable to load live driver locations.',
-    );
+    throw toApiError(error, 'Unable to load live driver locations.');
   }
 }
 
@@ -2382,10 +2111,7 @@ export async function getAdminDriverTrackingSnapshot(
     );
     return parseAdminDriverTrackingSnapshot(response.data);
   } catch (error) {
-    throw toApiError(
-      error,
-      'Unable to load driver tracking.',
-    );
+    throw toApiError(error, 'Unable to load driver tracking.');
   }
 }
 
@@ -2393,24 +2119,18 @@ export async function getRiders(
   query: ListRidersQuery = {},
 ): Promise<RidersListResponse> {
   const params = new URLSearchParams();
-  if (query.page)
-    params.append('page', query.page.toString());
-  if (query.pageSize)
-    params.append('pageSize', query.pageSize.toString());
+  if (query.page) params.append('page', query.page.toString());
+  if (query.pageSize) params.append('pageSize', query.pageSize.toString());
   if (query.search) params.append('search', query.search);
   if (query.isActive !== undefined)
     params.append('isActive', query.isActive.toString());
   if (query.sortBy) params.append('sortBy', query.sortBy);
-  if (query.sortOrder)
-    params.append('sortOrder', query.sortOrder);
+  if (query.sortOrder) params.append('sortOrder', query.sortOrder);
 
   if (query.fromUtc) params.set('fromUtc', query.fromUtc);
   if (query.toUtc) params.set('toUtc', query.toUtc);
   if (query.acquisitionWindowDays !== undefined)
-    params.set(
-      'acquisitionWindowDays',
-      String(query.acquisitionWindowDays),
-    );
+    params.set('acquisitionWindowDays', String(query.acquisitionWindowDays));
 
   const response = await api.get<RidersListResponse>(
     `/admin/riders?${params.toString()}`,
@@ -2432,19 +2152,13 @@ export async function getRiders(
   };
 }
 
-export async function getRider(
-  id: string,
-): Promise<RiderDetails> {
-  const response = await api.get<RiderDetails>(
-    `/admin/riders/${id}`,
-  );
+export async function getRider(id: string): Promise<RiderDetails> {
+  const response = await api.get<RiderDetails>(`/admin/riders/${id}`);
   return {
     ...response.data,
     rides: response.data.rides.map((ride) => ({
       ...ride,
-      routeSnapshotUrl:
-        resolveApiAssetUrl(ride.routeSnapshotUrl) ??
-        undefined,
+      routeSnapshotUrl: resolveApiAssetUrl(ride.routeSnapshotUrl) ?? undefined,
     })),
   };
 }
@@ -2453,12 +2167,9 @@ export async function downloadDriverReportPdf(
   driverId: string,
   fallbackName?: string,
 ): Promise<void> {
-  const response = await api.get(
-    `/admin/drivers/${driverId}/report`,
-    {
-      responseType: 'blob',
-    },
-  );
+  const response = await api.get(`/admin/drivers/${driverId}/report`, {
+    responseType: 'blob',
+  });
 
   const safeName = (fallbackName || 'driver')
     .trim()
@@ -2475,10 +2186,7 @@ export async function downloadDriverReportPdf(
 export async function registerDriver(
   data: RegisterDriverRequest,
 ): Promise<Driver> {
-  const response = await api.post<Driver>(
-    '/admin/drivers',
-    data,
-  );
+  const response = await api.post<Driver>('/admin/drivers', data);
   return response.data;
 }
 
@@ -2528,29 +2236,16 @@ export async function uploadVehicleComplianceDocument(
   formData.append('file', request.file);
 
   if (request.documentType === 'cof') {
-    if (request.cofNumber)
-      formData.append('cofNumber', request.cofNumber);
+    if (request.cofNumber) formData.append('cofNumber', request.cofNumber);
     if (request.cofExpiryDate)
-      formData.append(
-        'cofExpiryDate',
-        request.cofExpiryDate,
-      );
+      formData.append('cofExpiryDate', request.cofExpiryDate);
   } else {
     if (request.insuranceNumber)
-      formData.append(
-        'insuranceNumber',
-        request.insuranceNumber,
-      );
+      formData.append('insuranceNumber', request.insuranceNumber);
     if (request.insuranceProvider)
-      formData.append(
-        'insuranceProvider',
-        request.insuranceProvider,
-      );
+      formData.append('insuranceProvider', request.insuranceProvider);
     if (request.insuranceExpiryDate)
-      formData.append(
-        'insuranceExpiryDate',
-        request.insuranceExpiryDate,
-      );
+      formData.append('insuranceExpiryDate', request.insuranceExpiryDate);
   }
 
   const response = await api.post<VehicleDocument>(
@@ -2570,36 +2265,23 @@ export async function updateDriver(
   id: string,
   data: UpdateDriverRequest,
 ): Promise<Driver> {
-  const response = await api.put<Driver>(
-    `/admin/drivers/${id}`,
-    data,
-  );
+  const response = await api.put<Driver>(`/admin/drivers/${id}`, data);
   return response.data;
 }
 
-export async function sendDriverOffline(
-  id: string,
-): Promise<void> {
-  await api.post(
-    `/admin/drivers/${encodeURIComponent(id)}/send-offline`,
-  );
+export async function sendDriverOffline(id: string): Promise<void> {
+  await api.post(`/admin/drivers/${encodeURIComponent(id)}/send-offline`);
 }
 
-export async function deactivateDriver(
-  id: string,
-): Promise<void> {
+export async function deactivateDriver(id: string): Promise<void> {
   await api.delete(`/admin/drivers/${id}`);
 }
 
-export async function activateDriver(
-  id: string,
-): Promise<void> {
+export async function activateDriver(id: string): Promise<void> {
   await api.post(`/admin/drivers/${id}/activate`);
 }
 
-export async function releaseStaleOnTripDriver(
-  id: string,
-): Promise<{
+export async function releaseStaleOnTripDriver(id: string): Promise<{
   driverId: string;
   previousStatus: string;
   newStatus: string;
@@ -2637,11 +2319,10 @@ export async function liftDriverRestriction(
 export async function sendDriverAppUpdateSms(
   payload: SendDriverUpdateSmsRequest,
 ): Promise<SendDriverUpdateSmsResponse> {
-  const response =
-    await api.post<SendDriverUpdateSmsResponse>(
-      '/admin/drivers/send-update-sms',
-      payload,
-    );
+  const response = await api.post<SendDriverUpdateSmsResponse>(
+    '/admin/drivers/send-update-sms',
+    payload,
+  );
   return response.data;
 }
 
@@ -2656,31 +2337,21 @@ export async function getPendingDrivers(): Promise<PendingDriversResponse> {
   return response.data;
 }
 
-export async function approveDriver(
-  id: string,
-): Promise<Driver> {
-  const response = await api.post<Driver>(
-    `/admin/drivers/${id}/approval`,
-    {
-      approved: true,
-    } satisfies DriverApprovalRequest,
-  );
+export async function approveDriver(id: string): Promise<Driver> {
+  const response = await api.post<Driver>(`/admin/drivers/${id}/approval`, {
+    approved: true,
+  } satisfies DriverApprovalRequest);
   return response.data;
 }
 
-export async function reverseDriverRejection(
-  id: string,
-): Promise<Driver> {
+export async function reverseDriverRejection(id: string): Promise<Driver> {
   try {
     const response = await api.post<Driver>(
       `/admin/drivers/${encodeURIComponent(id)}/rejection/reverse`,
     );
     return response.data;
   } catch (error: unknown) {
-    throw toApiError(
-      error,
-      'Unable to reverse this rejection.',
-    );
+    throw toApiError(error, 'Unable to reverse this rejection.');
   }
 }
 
@@ -2688,16 +2359,12 @@ export async function forceApproveDriver(
   id: string,
 ): Promise<ForceDriverApprovalResponse> {
   try {
-    const response =
-      await api.post<ForceDriverApprovalResponse>(
-        `/admin/drivers/${encodeURIComponent(id)}/force-approval`,
-      );
+    const response = await api.post<ForceDriverApprovalResponse>(
+      `/admin/drivers/${encodeURIComponent(id)}/force-approval`,
+    );
     return response.data;
   } catch (error: unknown) {
-    throw toApiError(
-      error,
-      'Unable to force approve this driver.',
-    );
+    throw toApiError(error, 'Unable to force approve this driver.');
   }
 }
 
@@ -2707,15 +2374,12 @@ export async function rejectDriver(
   correctionCode: import('./types').DriverRegistrationCorrectionCode,
   notes?: string,
 ): Promise<Driver> {
-  const response = await api.post<Driver>(
-    `/admin/drivers/${id}/approval`,
-    {
-      approved: false,
-      rejectionReason,
-      correctionCode,
-      notes,
-    } satisfies DriverApprovalRequest,
-  );
+  const response = await api.post<Driver>(`/admin/drivers/${id}/approval`, {
+    approved: false,
+    rejectionReason,
+    correctionCode,
+    notes,
+  } satisfies DriverApprovalRequest);
   return response.data;
 }
 
@@ -2731,16 +2395,12 @@ export async function getCorporateDriverRequests(
   if (params.status) query.set('status', params.status);
   if (params.search) query.set('search', params.search);
   if (params.page) query.set('page', String(params.page));
-  if (params.pageSize)
-    query.set('pageSize', String(params.pageSize));
+  if (params.pageSize) query.set('pageSize', String(params.pageSize));
 
-  const suffix = query.toString()
-    ? `?${query.toString()}`
-    : '';
-  const response =
-    await api.get<CorporateDriverRequestsListResponse>(
-      `/admin/corporate-driver-requests${suffix}`,
-    );
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+  const response = await api.get<CorporateDriverRequestsListResponse>(
+    `/admin/corporate-driver-requests${suffix}`,
+  );
   return response.data;
 }
 
@@ -2774,22 +2434,15 @@ export async function updateVehicle(
   vehicleId: string,
   data: VehicleRequest,
 ): Promise<Vehicle> {
-  const response = await api.put<Vehicle>(
-    `/admin/vehicles/${vehicleId}`,
-    data,
-  );
+  const response = await api.put<Vehicle>(`/admin/vehicles/${vehicleId}`, data);
   return response.data;
 }
 
-export async function deactivateVehicle(
-  vehicleId: string,
-): Promise<void> {
+export async function deactivateVehicle(vehicleId: string): Promise<void> {
   await api.delete(`/admin/vehicles/${vehicleId}`);
 }
 
-export async function activateVehicle(
-  vehicleId: string,
-): Promise<Vehicle> {
+export async function activateVehicle(vehicleId: string): Promise<Vehicle> {
   const response = await api.post<Vehicle>(
     `/admin/vehicles/${encodeURIComponent(vehicleId)}/activate`,
   );
@@ -2853,8 +2506,7 @@ export type AdminLiveRide = {
   lastAssignedDriverName: string | null;
   dispatchOffers: AdminRideDispatchOffer[];
   status: LiveRideStatus | string;
-  completionOutcome:
-    'completed' | 'ended_early' | string | null;
+  completionOutcome: 'completed' | 'ended_early' | string | null;
   rideType: string;
   driverSelectionMode: string;
   pickupLabel: string;
@@ -3082,12 +2734,7 @@ export type GetRideActivityQuery = {
   funnelStage?: string;
   schedule?: 'all' | 'instant' | 'scheduled';
   paymentMethod?:
-    | 'all'
-    | 'cash'
-    | 'cash_wallet'
-    | 'wallet'
-    | 'mobile_money'
-    | 'corporate';
+    'all' | 'cash' | 'cash_wallet' | 'wallet' | 'mobile_money' | 'corporate';
   city?: string;
   cityAddress?: 'pickup' | 'destination' | 'either';
   riderId?: string;
@@ -3125,11 +2772,10 @@ export async function getRiderAccountHistory(
   pageSize: number,
   signal?: AbortSignal,
 ): Promise<RiderAccountHistoryResponse> {
-  const response =
-    await api.get<RiderAccountHistoryResponse>(
-      `/admin/riders/${encodeURIComponent(riderId)}/account-actions`,
-      { params: { page, pageSize }, signal },
-    );
+  const response = await api.get<RiderAccountHistoryResponse>(
+    `/admin/riders/${encodeURIComponent(riderId)}/account-actions`,
+    { params: { page, pageSize }, signal },
+  );
   return response.data;
 }
 
@@ -3199,10 +2845,10 @@ export async function getRideFunnel(
   signal?: AbortSignal,
 ): Promise<RideFunnelResponse> {
   return (
-    await api.get<RideFunnelResponse>(
-      '/admin/rides/funnel',
-      { params: filter, signal },
-    )
+    await api.get<RideFunnelResponse>('/admin/rides/funnel', {
+      params: filter,
+      signal,
+    })
   ).data;
 }
 
@@ -3225,10 +2871,9 @@ export async function getAdminRideMapPositions(
   query.set('limit', String(params.limit ?? 100));
   query.set('liveOnly', String(params.liveOnly ?? true));
 
-  const response =
-    await api.get<AdminRideMapPositionsResponse>(
-      `/admin/rides/map-positions?${query.toString()}`,
-    );
+  const response = await api.get<AdminRideMapPositionsResponse>(
+    `/admin/rides/map-positions?${query.toString()}`,
+  );
   return response.data;
 }
 
@@ -3273,15 +2918,12 @@ export async function getLiveRides(
     ...response.data,
     rides: response.data.rides.map((ride) => ({
       ...ride,
-      routeSnapshotUrl: resolveApiAssetUrl(
-        ride.routeSnapshotUrl,
-      ),
+      routeSnapshotUrl: resolveApiAssetUrl(ride.routeSnapshotUrl),
     })),
   };
 }
 
-export type DriverLeaderboardPeriod =
-  'today' | 'week' | 'month' | 'all';
+export type DriverLeaderboardPeriod = 'today' | 'week' | 'month' | 'all';
 
 export interface DriverLeaderboardEntry {
   rank: number;
@@ -3338,8 +2980,7 @@ export interface AdminRideLiveLocation {
 }
 
 /** Progress / x-position source names from the API (`RideSpeedLogPolicy`). */
-export type AdminRideProgressSource =
-  'route_remaining' | 'telemetry_counter';
+export type AdminRideProgressSource = 'route_remaining' | 'telemetry_counter';
 
 /** One `bucketMeters` bucket of the speed log; distanceMeters is the bucket end. Speeds are km/h. */
 export interface AdminRideSpeedLogPoint {
@@ -3404,9 +3045,7 @@ export async function getAdminRideLiveLocations(
   signal?: AbortSignal,
 ): Promise<AdminRideLiveLocation[]> {
   const params = new URLSearchParams();
-  rideIds
-    .slice(0, 100)
-    .forEach((id) => params.append('rideId', id));
+  rideIds.slice(0, 100).forEach((id) => params.append('rideId', id));
   const response = await api.get<AdminRideLiveLocation[]>(
     `/admin/rides/live-locations?${params.toString()}`,
     { signal },
@@ -3436,19 +3075,14 @@ export async function getRideActivity(
   if (query.activityType && query.activityType !== 'all')
     params.set('activityType', query.activityType);
   if (query.toExclusive) params.set('toExclusive', 'true');
-  if (query.funnelStage)
-    params.set('funnelStage', query.funnelStage);
-  if (query.schedule)
-    params.set('schedule', query.schedule);
+  if (query.funnelStage) params.set('funnelStage', query.funnelStage);
+  if (query.schedule) params.set('schedule', query.schedule);
   if (query.riderId) params.set('riderId', query.riderId);
   if (query.paymentMethod && query.paymentMethod !== 'all')
     params.set('paymentMethod', query.paymentMethod);
   if (query.city?.trim()) {
     params.set('city', query.city.trim());
-    params.set(
-      'cityAddress',
-      query.cityAddress ?? 'pickup',
-    );
+    params.set('cityAddress', query.cityAddress ?? 'pickup');
   }
   if (status && status.trim().length > 0) {
     params.set('status', status.trim());
@@ -3481,9 +3115,7 @@ export async function getRideActivity(
             ...item,
             ride: {
               ...item.ride,
-              routeSnapshotUrl: resolveApiAssetUrl(
-                item.ride.routeSnapshotUrl,
-              ),
+              routeSnapshotUrl: resolveApiAssetUrl(item.ride.routeSnapshotUrl),
               cancelledRouteSnapshotUrl: resolveApiAssetUrl(
                 item.ride.cancelledRouteSnapshotUrl,
               ),
@@ -3655,9 +3287,7 @@ export async function createAdminRideTrackingLink(
   const response = await api.post<{
     trackingUrl: string;
     expiresAt: string;
-  }>(
-    `/admin/rides/${encodeURIComponent(rideId)}/tracking-link`,
-  );
+  }>(`/admin/rides/${encodeURIComponent(rideId)}/tracking-link`);
   return response.data;
 }
 
@@ -3688,12 +3318,13 @@ export async function getRideReassignmentDrivers(
   search: string,
   signal?: AbortSignal,
 ): Promise<AdminRideReassignmentDriver[]> {
-  const response = await api.get<
-    AdminRideReassignmentDriver[]
-  >(`/admin/rides/${rideId}/reassignment-drivers`, {
-    params: { search },
-    signal,
-  });
+  const response = await api.get<AdminRideReassignmentDriver[]>(
+    `/admin/rides/${rideId}/reassignment-drivers`,
+    {
+      params: { search },
+      signal,
+    },
+  );
   return response.data;
 }
 export async function requestRideReassignmentOtp(
@@ -3792,11 +3423,10 @@ export async function adminCompleteRide(
   rideId: string,
   request: AdminCompleteRideRequest,
 ): Promise<AdminCompleteRideResponse> {
-  const response =
-    await api.post<AdminCompleteRideResponse>(
-      `/admin/rides/${rideId}/complete`,
-      request,
-    );
+  const response = await api.post<AdminCompleteRideResponse>(
+    `/admin/rides/${rideId}/complete`,
+    request,
+  );
   return response.data;
 }
 
@@ -3823,11 +3453,10 @@ export async function adminCorrectCashOvercharge(
   rideId: string,
   request: AdminCorrectCashOverchargeRequest,
 ): Promise<AdminCorrectCashOverchargeResponse> {
-  const response =
-    await api.post<AdminCorrectCashOverchargeResponse>(
-      `/admin/rides/${rideId}/correct-cash-overcharge`,
-      request,
-    );
+  const response = await api.post<AdminCorrectCashOverchargeResponse>(
+    `/admin/rides/${rideId}/correct-cash-overcharge`,
+    request,
+  );
   return response.data;
 }
 
@@ -3845,11 +3474,10 @@ export type AdminRideDeletionResponse = {
 export async function requestAdminRideDeletionOtp(
   rideId: string,
 ): Promise<AdminRideDeletionOtpResponse> {
-  const response =
-    await api.post<AdminRideDeletionOtpResponse>(
-      `/admin/rides/${rideId}/delete-otp`,
-      {},
-    );
+  const response = await api.post<AdminRideDeletionOtpResponse>(
+    `/admin/rides/${rideId}/delete-otp`,
+    {},
+  );
   return response.data;
 }
 
@@ -3857,13 +3485,12 @@ export async function deleteAdminRide(
   rideId: string,
   otpCode: string,
 ): Promise<AdminRideDeletionResponse> {
-  const response =
-    await api.delete<AdminRideDeletionResponse>(
-      `/admin/rides/${rideId}`,
-      {
-        data: { otpCode },
-      },
-    );
+  const response = await api.delete<AdminRideDeletionResponse>(
+    `/admin/rides/${rideId}`,
+    {
+      data: { otpCode },
+    },
+  );
   return response.data;
 }
 
@@ -3892,22 +3519,15 @@ export async function getPromotions(
   return response.data;
 }
 
-export async function getPromotion(
-  id: string,
-): Promise<Promotion> {
-  const response = await api.get<Promotion>(
-    `/promotions/admin/${id}`,
-  );
+export async function getPromotion(id: string): Promise<Promotion> {
+  const response = await api.get<Promotion>(`/promotions/admin/${id}`);
   return response.data;
 }
 
 export async function createPromotion(
   data: CreatePromotionRequest,
 ): Promise<Promotion> {
-  const response = await api.post<Promotion>(
-    '/promotions/admin/create',
-    data,
-  );
+  const response = await api.post<Promotion>('/promotions/admin/create', data);
   return response.data;
 }
 
@@ -3915,16 +3535,11 @@ export async function updatePromotion(
   id: string,
   data: UpdatePromotionRequest,
 ): Promise<Promotion> {
-  const response = await api.put<Promotion>(
-    `/promotions/admin/${id}`,
-    data,
-  );
+  const response = await api.put<Promotion>(`/promotions/admin/${id}`, data);
   return response.data;
 }
 
-export async function stopPromotion(
-  id: string,
-): Promise<Promotion> {
+export async function stopPromotion(id: string): Promise<Promotion> {
   return (
     await api.post<Promotion>(
       `/promotions/admin/${encodeURIComponent(id)}/stop`,
@@ -3932,9 +3547,7 @@ export async function stopPromotion(
   ).data;
 }
 
-export async function deletePromotion(
-  id: string,
-): Promise<void> {
+export async function deletePromotion(id: string): Promise<void> {
   await api.delete(`/promotions/admin/${id}`);
 }
 
@@ -3987,14 +3600,9 @@ export async function createMarketingShowcase(
       )
     ).data;
   } catch (error) {
-    if (
-      axios.isAxiosError(error) &&
-      error.response?.status === 400
-    )
+    if (axios.isAxiosError(error) && error.response?.status === 400)
       throw toApiError(error, 'Unable to save showcase.');
-    throw new Error(
-      'Unable to save showcase. Refresh the page and try again.',
-    );
+    throw new Error('Unable to save showcase. Refresh the page and try again.');
   }
 }
 export async function updateMarketingShowcase(
@@ -4009,34 +3617,20 @@ export async function updateMarketingShowcase(
       )
     ).data;
   } catch (error) {
-    if (
-      axios.isAxiosError(error) &&
-      error.response?.status === 400
-    )
+    if (axios.isAxiosError(error) && error.response?.status === 400)
       throw toApiError(error, 'Unable to save showcase.');
-    if (
-      axios.isAxiosError(error) &&
-      error.response?.status === 404
-    )
+    if (axios.isAxiosError(error) && error.response?.status === 404)
       throw new Error(
         'This showcase no longer exists. Refresh the page and try again.',
       );
-    throw new Error(
-      'Unable to save showcase. Refresh the page and try again.',
-    );
+    throw new Error('Unable to save showcase. Refresh the page and try again.');
   }
 }
-export async function deactivateMarketingShowcase(
-  id: string,
-): Promise<void> {
+export async function deactivateMarketingShowcase(id: string): Promise<void> {
   await api.delete(`/marketing-showcase-cards/admin/${id}`);
 }
-export async function deleteMarketingShowcase(
-  id: string,
-): Promise<void> {
-  await api.delete(
-    `/marketing-showcase-cards/admin/${id}/permanent`,
-  );
+export async function deleteMarketingShowcase(id: string): Promise<void> {
+  await api.delete(`/marketing-showcase-cards/admin/${id}/permanent`);
 }
 export async function uploadMarketingShowcaseImage(
   id: string,
@@ -4056,12 +3650,8 @@ export async function uploadMarketingShowcaseImage(
     )
   ).data;
 }
-export async function removeMarketingShowcaseImage(
-  id: string,
-): Promise<void> {
-  await api.delete(
-    `/marketing-showcase-cards/admin/${id}/image`,
-  );
+export async function removeMarketingShowcaseImage(id: string): Promise<void> {
+  await api.delete(`/marketing-showcase-cards/admin/${id}/image`);
 }
 export async function getMarketingColorOptions(): Promise<
   MarketingColorOption[]
@@ -4105,9 +3695,7 @@ export async function getFleet(id: string): Promise<Fleet> {
   return response.data;
 }
 
-export async function createFleet(
-  data: CreateFleetRequest,
-): Promise<Fleet> {
+export async function createFleet(data: CreateFleetRequest): Promise<Fleet> {
   const response = await api.post<Fleet>('/fleets', data);
   return response.data;
 }
@@ -4116,34 +3704,23 @@ export async function updateFleet(
   id: string,
   data: UpdateFleetRequest,
 ): Promise<Fleet> {
-  const response = await api.put<Fleet>(
-    `/fleets/${id}`,
-    data,
-  );
+  const response = await api.put<Fleet>(`/fleets/${id}`, data);
   return response.data;
 }
 
-export async function deleteFleet(
-  id: string,
-): Promise<void> {
+export async function deleteFleet(id: string): Promise<void> {
   await api.delete(`/fleets/${id}`);
 }
 
 export async function getFleetVehicles(
   fleetId: string,
 ): Promise<FleetVehicle[]> {
-  const response = await api.get<FleetVehicle[]>(
-    `/fleets/${fleetId}/vehicles`,
-  );
+  const response = await api.get<FleetVehicle[]>(`/fleets/${fleetId}/vehicles`);
   return response.data;
 }
 
-export async function getFleetDrivers(
-  fleetId: string,
-): Promise<Driver[]> {
-  const response = await api.get<Driver[]>(
-    `/fleets/${fleetId}/drivers`,
-  );
+export async function getFleetDrivers(fleetId: string): Promise<Driver[]> {
+  const response = await api.get<Driver[]>(`/fleets/${fleetId}/drivers`);
   return response.data;
 }
 
@@ -4213,10 +3790,8 @@ function mapVehicleRequestToUi(
     id: request.id,
     driverId: request.driverId,
     driverName: request.driverName,
-    requestType:
-      request.requestType as DriverVehicleRequest['requestType'],
-    status:
-      request.status as DriverVehicleRequest['status'],
+    requestType: request.requestType as DriverVehicleRequest['requestType'],
+    status: request.status as DriverVehicleRequest['status'],
     vehicleId: request.vehicleId ?? undefined,
     fleetId: request.fleetId ?? undefined,
     vehicleCode: request.vehicleCode ?? undefined,
@@ -4235,14 +3810,11 @@ function mapVehicleRequestToUi(
     cofPictureUrl: request.cofPictureUrl ?? undefined,
     cofPictureHash: request.cofPictureHash ?? undefined,
     insuranceNumber: request.insuranceNumber ?? undefined,
-    insuranceProvider:
-      request.insuranceProvider ?? undefined,
+    insuranceProvider: request.insuranceProvider ?? undefined,
     insuranceDocumentExpiryDate:
       request.insuranceDocumentExpiryDate ?? undefined,
-    insurancePictureUrl:
-      request.insurancePictureUrl ?? undefined,
-    insurancePictureHash:
-      request.insurancePictureHash ?? undefined,
+    insurancePictureUrl: request.insurancePictureUrl ?? undefined,
+    insurancePictureHash: request.insurancePictureHash ?? undefined,
     createdAt: request.createdAt,
     reviewedAt: request.reviewedAt ?? undefined,
     reviewedByName: request.reviewerName ?? undefined,
@@ -4252,19 +3824,18 @@ function mapVehicleRequestToUi(
 export async function getVehicleRequests(
   status?: 'pending' | 'approved' | 'rejected',
 ): Promise<DriverVehicleRequest[]> {
-  const response =
-    await api.get<VehicleRequestsListResponse>(
-      '/vehicle-requests',
-      {
-        params: {
-          status,
-          page: 1,
-          pageSize: 200,
-          sortBy: 'created_at',
-          sortOrder: 'desc',
-        },
+  const response = await api.get<VehicleRequestsListResponse>(
+    '/vehicle-requests',
+    {
+      params: {
+        status,
+        page: 1,
+        pageSize: 200,
+        sortBy: 'created_at',
+        sortOrder: 'desc',
       },
-    );
+    },
+  );
 
   return response.data.requests.map(mapVehicleRequestToUi);
 }
@@ -4304,11 +3875,10 @@ export interface BatchVehicleRequestApprovalResponse {
 export async function batchReviewVehicleRequests(
   payload: BatchVehicleRequestApprovalRequest,
 ): Promise<BatchVehicleRequestApprovalResponse> {
-  const response =
-    await api.post<BatchVehicleRequestApprovalResponse>(
-      '/vehicle-requests/batch-review',
-      payload,
-    );
+  const response = await api.post<BatchVehicleRequestApprovalResponse>(
+    '/vehicle-requests/batch-review',
+    payload,
+  );
   return response.data;
 }
 
@@ -4393,8 +3963,7 @@ function mapBackendCorporateUser(
     employeeId: user.employeeId ?? undefined,
     phone: user.phone ?? undefined,
     email: user.email ?? undefined,
-    linkingMethod:
-      user.linkingMethod === 'email' ? 'email' : 'phone',
+    linkingMethod: user.linkingMethod === 'email' ? 'email' : 'phone',
     firstName: user.firstName,
     lastName: user.lastName,
     department: user.department ?? undefined,
@@ -4427,39 +3996,35 @@ type BackendCsvImportHistoryResponse = {
 };
 
 export async function getCorporateStats(): Promise<CorporateDashboardStats> {
-  const response =
-    await api.get<BackendCorporateDashboardStats>(
-      '/corporate/dashboard',
-    );
+  const response = await api.get<BackendCorporateDashboardStats>(
+    '/corporate/dashboard',
+  );
   return {
     totalCompanies: response.data.totalCompanies,
     totalCorporateUsers: response.data.totalEmployees,
     linkedUsers: response.data.totalMatchedRiders,
     totalCorporateRides: response.data.totalRides,
     totalCorporateSpend: response.data.totalSpend,
-    companiesByRides: response.data.topCompanies.map(
-      (company) => ({
-        companyName: company.companyName,
-        rides: company.totalRides,
-        spend: company.totalSpend,
-      }),
-    ),
+    companiesByRides: response.data.topCompanies.map((company) => ({
+      companyName: company.companyName,
+      rides: company.totalRides,
+      spend: company.totalSpend,
+    })),
   };
 }
 
 export async function getCompanies(): Promise<Company[]> {
-  const response =
-    await api.get<BackendCompaniesListResponse>(
-      '/corporate/companies',
-      {
-        params: {
-          page: 1,
-          pageSize: 200,
-          sortBy: 'company_name',
-          sortOrder: 'asc',
-        },
+  const response = await api.get<BackendCompaniesListResponse>(
+    '/corporate/companies',
+    {
+      params: {
+        page: 1,
+        pageSize: 200,
+        sortBy: 'company_name',
+        sortOrder: 'asc',
       },
-    );
+    },
+  );
 
   return response.data.companies.map((company) => ({
     id: company.id,
@@ -4481,22 +4046,15 @@ export async function getCompanies(): Promise<Company[]> {
   }));
 }
 
-export async function getCompany(
-  id: string,
-): Promise<Company> {
-  const response = await api.get<Company>(
-    `/corporate/companies/${id}`,
-  );
+export async function getCompany(id: string): Promise<Company> {
+  const response = await api.get<Company>(`/corporate/companies/${id}`);
   return response.data;
 }
 
 export async function createCompany(
   data: CreateCompanyRequest,
 ): Promise<Company> {
-  const response = await api.post<Company>(
-    '/corporate/companies',
-    data,
-  );
+  const response = await api.post<Company>('/corporate/companies', data);
   return response.data;
 }
 
@@ -4504,16 +4062,11 @@ export async function updateCompany(
   id: string,
   data: UpdateCompanyRequest,
 ): Promise<Company> {
-  const response = await api.put<Company>(
-    `/corporate/companies/${id}`,
-    data,
-  );
+  const response = await api.put<Company>(`/corporate/companies/${id}`, data);
   return response.data;
 }
 
-export async function deleteCompany(
-  id: string,
-): Promise<void> {
+export async function deleteCompany(id: string): Promise<void> {
   await api.delete(`/corporate/companies/${id}`);
 }
 
@@ -4539,31 +4092,26 @@ export async function uploadCompanyHubDecoration(
   ).data;
 }
 
-export async function deleteCompanyHubDecoration(
-  id: string,
-): Promise<Company> {
+export async function deleteCompanyHubDecoration(id: string): Promise<Company> {
   return (
-    await api.delete<Company>(
-      `/corporate/companies/${id}/decoration-image`,
-    )
+    await api.delete<Company>(`/corporate/companies/${id}/decoration-image`)
   ).data;
 }
 
 export async function getCompanyUsers(
   companyId: string,
 ): Promise<CorporateUser[]> {
-  const response =
-    await api.get<BackendCorporateUsersListResponse>(
-      `/corporate/companies/${companyId}/users`,
-      {
-        params: {
-          page: 1,
-          pageSize: 500,
-          sortBy: 'last_name',
-          sortOrder: 'asc',
-        },
+  const response = await api.get<BackendCorporateUsersListResponse>(
+    `/corporate/companies/${companyId}/users`,
+    {
+      params: {
+        page: 1,
+        pageSize: 500,
+        sortBy: 'last_name',
+        sortOrder: 'asc',
       },
-    );
+    },
+  );
 
   return response.data.users.map((user) => ({
     id: user.id,
@@ -4573,8 +4121,7 @@ export async function getCompanyUsers(
     employeeId: user.employeeId ?? undefined,
     phone: user.phone ?? undefined,
     email: user.email ?? undefined,
-    linkingMethod:
-      user.linkingMethod === 'email' ? 'email' : 'phone',
+    linkingMethod: user.linkingMethod === 'email' ? 'email' : 'phone',
     firstName: user.firstName,
     lastName: user.lastName,
     department: user.department ?? undefined,
@@ -4608,11 +4155,9 @@ export async function uploadCorporateCsv(
     companyId: response.data.companyId,
     filename: response.data.fileName,
     totalRows: response.data.totalRows,
-    successfulRows:
-      response.data.rowsCreated + response.data.rowsUpdated,
+    successfulRows: response.data.rowsCreated + response.data.rowsUpdated,
     failedRows: response.data.rowsFailed,
-    status: response.data
-      .status as CsvImportResult['status'],
+    status: response.data.status as CsvImportResult['status'],
     createdAt: response.data.createdAt,
     completedAt: response.data.completedAt ?? undefined,
   };
@@ -4639,11 +4184,9 @@ export async function uploadCorporateXlsx(
     companyId: response.data.companyId,
     filename: response.data.fileName,
     totalRows: response.data.totalRows,
-    successfulRows:
-      response.data.rowsCreated + response.data.rowsUpdated,
+    successfulRows: response.data.rowsCreated + response.data.rowsUpdated,
     failedRows: response.data.rowsFailed,
-    status: response.data
-      .status as CsvImportResult['status'],
+    status: response.data.status as CsvImportResult['status'],
     createdAt: response.data.createdAt,
     completedAt: response.data.completedAt ?? undefined,
   };
@@ -4652,10 +4195,9 @@ export async function uploadCorporateXlsx(
 export async function getCsvImportHistory(
   companyId: string,
 ): Promise<CsvImportResult[]> {
-  const response =
-    await api.get<BackendCsvImportHistoryResponse>(
-      `/corporate/companies/${companyId}/imports`,
-    );
+  const response = await api.get<BackendCsvImportHistoryResponse>(
+    `/corporate/companies/${companyId}/imports`,
+  );
   return response.data.imports.map((imp) => ({
     id: imp.importId,
     companyId: imp.companyId,
@@ -4675,19 +4217,13 @@ export async function downloadCsvTemplate(): Promise<void> {
   const blob = new Blob([csvHeader], {
     type: 'text/csv;charset=utf-8',
   });
-  triggerBrowserDownload(
-    blob,
-    'corporate-users-template.csv',
-  );
+  triggerBrowserDownload(blob, 'corporate-users-template.csv');
 }
 
 export async function downloadCorporateXlsxTemplate(): Promise<void> {
-  const response = await api.get(
-    `/corporate/companies/import-template-xlsx`,
-    {
-      responseType: 'blob',
-    },
-  );
+  const response = await api.get(`/corporate/companies/import-template-xlsx`, {
+    responseType: 'blob',
+  });
   const filename =
     tryGetFilenameFromContentDisposition(
       response.headers?.['content-disposition'],
@@ -4702,9 +4238,7 @@ export async function downloadCorporateXlsxTemplate(): Promise<void> {
 /**
  * Get list of available insurance companies for dropdown
  */
-export async function getInsuranceCompanies(): Promise<
-  InsuranceCompany[]
-> {
+export async function getInsuranceCompanies(): Promise<InsuranceCompany[]> {
   const response = await api.get<InsuranceCompany[]>(
     '/compliance/insurance-companies',
   );
@@ -4752,9 +4286,7 @@ export async function addOrUpdateDocument(
 /**
  * Get all pending compliance documents across the system
  */
-export async function getPendingDocuments(): Promise<
-  VehicleDocument[]
-> {
+export async function getPendingDocuments(): Promise<VehicleDocument[]> {
   const response = await api.get<VehicleDocument[]>(
     '/compliance/documents/pending',
   );
@@ -4773,8 +4305,7 @@ export async function getPendingDocuments(): Promise<
       document.insuranceExpiryDateFormatted,
     );
 
-    let normalizedType: VehicleDocument['documentType'] =
-      document.documentType;
+    let normalizedType: VehicleDocument['documentType'] = document.documentType;
     if (hasCofEvidence && !hasInsuranceEvidence) {
       normalizedType = 'cof';
     } else if (hasInsuranceEvidence && !hasCofEvidence) {
@@ -4805,9 +4336,7 @@ export async function approveDocument(
 /**
  * Delete a compliance document
  */
-export async function deleteDocument(
-  documentId: string,
-): Promise<void> {
+export async function deleteDocument(documentId: string): Promise<void> {
   await api.delete(`/compliance/documents/${documentId}`);
 }
 
@@ -4826,9 +4355,7 @@ export async function getDriverComplianceSummary(
 /**
  * Check if a driver can go online (has valid compliance documents)
  */
-export async function canDriverGoOnline(
-  driverId: string,
-): Promise<boolean> {
+export async function canDriverGoOnline(driverId: string): Promise<boolean> {
   const response = await api.get<{ canGoOnline: boolean }>(
     `/compliance/drivers/${driverId}/can-go-online`,
   );
@@ -4886,40 +4413,35 @@ import type {
  * Get dashboard statistics for corporate admin (own company only)
  */
 export async function getCorporateAdminDashboard(): Promise<CorporateAdminDashboardStats> {
-  const response =
-    await api.get<CorporateAdminDashboardStats>(
-      '/corporate/admin/dashboard',
-    );
+  const response = await api.get<CorporateAdminDashboardStats>(
+    '/corporate/admin/dashboard',
+  );
   return response.data;
 }
 
 export async function getCorporateAdminOverview(
   query: CorporateReportingQuery = {},
 ): Promise<CorporateAdminOverviewResponse> {
-  const response =
-    await api.get<CorporateAdminOverviewResponse>(
-      '/corporate/admin/overview',
-      {
-        params: {
-          from: query.from,
-          to: query.to,
-          timezone: query.timezone ?? 'Africa/Blantyre',
-        },
+  const response = await api.get<CorporateAdminOverviewResponse>(
+    '/corporate/admin/overview',
+    {
+      params: {
+        from: query.from,
+        to: query.to,
+        timezone: query.timezone ?? 'Africa/Blantyre',
       },
-    );
+    },
+  );
   return response.data;
 }
 
 export async function downloadCorporateAdminOverviewExport(
   query: CorporateReportingQuery = {},
 ): Promise<void> {
-  const response = await api.get(
-    '/corporate/admin/overview/export',
-    {
-      params: query,
-      responseType: 'blob',
-    },
-  );
+  const response = await api.get('/corporate/admin/overview/export', {
+    params: query,
+    responseType: 'blob',
+  });
   triggerBrowserDownload(
     response.data as Blob,
     'corporate-operations-report.csv',
@@ -4932,30 +4454,27 @@ export async function downloadCorporateAdminOverviewExport(
 export async function getCorporateAdminRides(
   query: CorporateRideHistoryQuery = {},
 ): Promise<CorporateRideHistoryResponse> {
-  const response =
-    await api.get<CorporateRideHistoryResponse>(
-      '/corporate/admin/rides',
-      {
-        params: {
-          page: query.page ?? 1,
-          pageSize: query.pageSize ?? 20,
-          from: query.from,
-          to: query.to,
-          search: query.search,
-          status: query.status,
-          department: query.department,
-          sortBy: query.sortBy ?? 'requested_at',
-          sortOrder: query.sortOrder ?? 'desc',
-        },
+  const response = await api.get<CorporateRideHistoryResponse>(
+    '/corporate/admin/rides',
+    {
+      params: {
+        page: query.page ?? 1,
+        pageSize: query.pageSize ?? 20,
+        from: query.from,
+        to: query.to,
+        search: query.search,
+        status: query.status,
+        department: query.department,
+        sortBy: query.sortBy ?? 'requested_at',
+        sortOrder: query.sortOrder ?? 'desc',
       },
-    );
+    },
+  );
   return {
     ...response.data,
     rides: response.data.rides.map((ride) => ({
       ...ride,
-      routeSnapshotUrl:
-        resolveApiAssetUrl(ride.routeSnapshotUrl) ??
-        undefined,
+      routeSnapshotUrl: resolveApiAssetUrl(ride.routeSnapshotUrl) ?? undefined,
     })),
   };
 }
@@ -4963,17 +4482,11 @@ export async function getCorporateAdminRides(
 export async function downloadCorporateAdminRidesExport(
   query: CorporateRideHistoryQuery = {},
 ): Promise<void> {
-  const response = await api.get(
-    '/corporate/admin/rides/export',
-    {
-      params: query,
-      responseType: 'blob',
-    },
-  );
-  triggerBrowserDownload(
-    response.data as Blob,
-    'corporate-rides.csv',
-  );
+  const response = await api.get('/corporate/admin/rides/export', {
+    params: query,
+    responseType: 'blob',
+  });
+  triggerBrowserDownload(response.data as Blob, 'corporate-rides.csv');
 }
 
 /**
@@ -4992,9 +4505,7 @@ export async function getCorporateAdminDrivers(
   return response.data;
 }
 
-export async function getCorporateGuests(): Promise<
-  CorporateGuestTrip[]
-> {
+export async function getCorporateGuests(): Promise<CorporateGuestTrip[]> {
   return (await api.get('/corporate/admin/guests')).data;
 }
 export async function createCorporateGuest(input: {
@@ -5007,12 +4518,9 @@ export async function createCorporateGuest(input: {
   spendCap: number;
   expiresAt: string;
 }): Promise<{ id: string; link: string }> {
-  return (await api.post('/corporate/admin/guests', input))
-    .data;
+  return (await api.post('/corporate/admin/guests', input)).data;
 }
-export async function getCorporateManifests(): Promise<
-  CorporateManifest[]
-> {
+export async function getCorporateManifests(): Promise<CorporateManifest[]> {
   return (await api.get('/corporate/admin/manifests')).data;
 }
 export async function saveCorporateManifest(input: {
@@ -5026,23 +4534,17 @@ export async function saveCorporateManifest(input: {
   status: string;
   stops: CorporateManifest['stops'];
 }): Promise<{ id: string; status: string }> {
-  return (
-    await api.post('/corporate/admin/manifests', input)
-  ).data;
+  return (await api.post('/corporate/admin/manifests', input)).data;
 }
 export async function getCorporateDutyOfCare(): Promise<CorporateDutyOfCare> {
-  return (await api.get('/corporate/admin/duty-of-care'))
-    .data;
+  return (await api.get('/corporate/admin/duty-of-care')).data;
 }
 export async function createCorporateIncident(input: {
   rideId: string;
   incidentType: string;
   summary: string;
 }): Promise<void> {
-  await api.post(
-    '/corporate/admin/duty-of-care/incidents',
-    input,
-  );
+  await api.post('/corporate/admin/duty-of-care/incidents', input);
 }
 
 /**
@@ -5061,22 +4563,21 @@ export async function getCorporateAdminEmployees(
     sortOrder?: string;
   } = {},
 ): Promise<CorporateUsersListResponse> {
-  const response =
-    await api.get<BackendCorporateUsersListResponse>(
-      '/corporate/admin/employees',
-      {
-        params: {
-          page: query.page ?? 1,
-          pageSize: query.pageSize ?? 20,
-          search: query.search,
-          department: query.department,
-          isActive: query.isActive,
-          isMatched: query.isMatched,
-          sortBy: query.sortBy ?? 'last_name',
-          sortOrder: query.sortOrder ?? 'asc',
-        },
+  const response = await api.get<BackendCorporateUsersListResponse>(
+    '/corporate/admin/employees',
+    {
+      params: {
+        page: query.page ?? 1,
+        pageSize: query.pageSize ?? 20,
+        search: query.search,
+        department: query.department,
+        isActive: query.isActive,
+        isMatched: query.isMatched,
+        sortBy: query.sortBy ?? 'last_name',
+        sortOrder: query.sortOrder ?? 'asc',
       },
-    );
+    },
+  );
   return {
     users: response.data.users.map(mapBackendCorporateUser),
     total: response.data.total,
@@ -5117,17 +4618,11 @@ export async function downloadCorporateAdminEmployeesExport(
     isMatched?: boolean;
   } = {},
 ): Promise<void> {
-  const response = await api.get(
-    '/corporate/admin/employees/export',
-    {
-      params: query,
-      responseType: 'blob',
-    },
-  );
-  triggerBrowserDownload(
-    response.data as Blob,
-    'corporate-employees.csv',
-  );
+  const response = await api.get('/corporate/admin/employees/export', {
+    params: query,
+    responseType: 'blob',
+  });
+  triggerBrowserDownload(response.data as Blob, 'corporate-employees.csv');
 }
 
 /**
@@ -5136,30 +4631,21 @@ export async function downloadCorporateAdminEmployeesExport(
 export async function getCorporateAdminDepartmentSpending(
   query: CorporateReportingQuery = {},
 ): Promise<DepartmentSpendingResponse> {
-  const response =
-    await api.get<DepartmentSpendingResponse>(
-      '/corporate/admin/department-spending',
-      { params: query },
-    );
+  const response = await api.get<DepartmentSpendingResponse>(
+    '/corporate/admin/department-spending',
+    { params: query },
+  );
   return response.data;
 }
 
 export async function getCorporatePolicy(): Promise<CorporatePolicy> {
-  return (
-    await api.get<CorporatePolicy>(
-      '/corporate/admin/policy',
-    )
-  ).data;
+  return (await api.get<CorporatePolicy>('/corporate/admin/policy')).data;
 }
 
-function normalizeCorporatePolicyTime(
-  value?: string,
-): string | undefined {
+function normalizeCorporatePolicyTime(value?: string): string | undefined {
   const normalized = value?.trim();
   if (!normalized) return undefined;
-  return /^\d{2}:\d{2}$/.test(normalized)
-    ? `${normalized}:00`
-    : normalized;
+  return /^\d{2}:\d{2}$/.test(normalized) ? `${normalized}:00` : normalized;
 }
 
 export async function saveCorporatePolicy(
@@ -5170,12 +4656,8 @@ export async function saveCorporatePolicy(
     pickupZones: policy.pickupZones,
     destinationZones: policy.destinationZones,
     allowedDays: policy.allowedDays,
-    earliestPickupTime: normalizeCorporatePolicyTime(
-      policy.earliestPickupTime,
-    ),
-    latestPickupTime: normalizeCorporatePolicyTime(
-      policy.latestPickupTime,
-    ),
+    earliestPickupTime: normalizeCorporatePolicyTime(policy.earliestPickupTime),
+    latestPickupTime: normalizeCorporatePolicyTime(policy.latestPickupTime),
     maximumFare: policy.maximumFare,
     maximumDistanceKm: policy.maximumDistanceKm,
     maximumSurgeMultiplier: policy.maximumSurgeMultiplier,
@@ -5195,28 +4677,18 @@ export async function saveCorporatePolicy(
   };
 
   try {
-    return (
-      await api.put<CorporatePolicy>(
-        '/corporate/admin/policy',
-        payload,
-      )
-    ).data;
+    return (await api.put<CorporatePolicy>('/corporate/admin/policy', payload))
+      .data;
   } catch (error) {
-    throw toApiError(
-      error,
-      'The travel policy could not be saved.',
-    );
+    throw toApiError(error, 'The travel policy could not be saved.');
   }
 }
 
 export async function getCorporateCostCentres(): Promise<
   CorporateCostCentre[]
 > {
-  return (
-    await api.get<CorporateCostCentre[]>(
-      '/corporate/admin/cost-centres',
-    )
-  ).data;
+  return (await api.get<CorporateCostCentre[]>('/corporate/admin/cost-centres'))
+    .data;
 }
 
 export async function saveCorporateCostCentre(
@@ -5224,52 +4696,32 @@ export async function saveCorporateCostCentre(
     Pick<CorporateCostCentre, 'code' | 'name'>,
 ): Promise<CorporateCostCentre> {
   return (
-    await api.post<CorporateCostCentre>(
-      '/corporate/admin/cost-centres',
-      input,
-    )
+    await api.post<CorporateCostCentre>('/corporate/admin/cost-centres', input)
   ).data;
 }
 
-export async function getCorporateBudgets(): Promise<
-  CorporateBudget[]
-> {
-  return (
-    await api.get<CorporateBudget[]>(
-      '/corporate/admin/budgets',
-    )
-  ).data;
+export async function getCorporateBudgets(): Promise<CorporateBudget[]> {
+  return (await api.get<CorporateBudget[]>('/corporate/admin/budgets')).data;
 }
 
 export async function saveCorporateBudget(
   input: Partial<CorporateBudget> &
     Pick<
       CorporateBudget,
-      | 'scopeType'
-      | 'limitAmount'
-      | 'controlMode'
-      | 'periodStart'
-      | 'periodEnd'
+      'scopeType' | 'limitAmount' | 'controlMode' | 'periodStart' | 'periodEnd'
     >,
 ): Promise<CorporateBudget> {
-  return (
-    await api.post<CorporateBudget>(
-      '/corporate/admin/budgets',
-      input,
-    )
-  ).data;
+  return (await api.post<CorporateBudget>('/corporate/admin/budgets', input))
+    .data;
 }
 
 export async function getCorporateApprovals(
   status = 'pending',
 ): Promise<CorporateApproval[]> {
   return (
-    await api.get<CorporateApproval[]>(
-      '/corporate/admin/approvals',
-      {
-        params: { status },
-      },
-    )
+    await api.get<CorporateApproval[]>('/corporate/admin/approvals', {
+      params: { status },
+    })
   ).data;
 }
 
@@ -5279,13 +4731,10 @@ export async function decideCorporateApproval(
   reason?: string,
 ): Promise<CorporateApproval> {
   return (
-    await api.patch<CorporateApproval>(
-      `/corporate/admin/approvals/${id}`,
-      {
-        decision,
-        reason,
-      },
-    )
+    await api.patch<CorporateApproval>(`/corporate/admin/approvals/${id}`, {
+      decision,
+      reason,
+    })
   ).data;
 }
 
@@ -5294,12 +4743,9 @@ export async function getCorporateBilling(
   to?: string,
 ): Promise<CorporateBillingSummary> {
   return (
-    await api.get<CorporateBillingSummary>(
-      '/corporate/admin/finance',
-      {
-        params: { from, to },
-      },
-    )
+    await api.get<CorporateBillingSummary>('/corporate/admin/finance', {
+      params: { from, to },
+    })
   ).data;
 }
 
@@ -5321,10 +4767,7 @@ export async function downloadCorporateInvoice(
     `/corporate/admin/finance/invoices/${invoiceId}/pdf`,
     { responseType: 'blob' },
   );
-  triggerBrowserDownload(
-    response.data as Blob,
-    `${invoiceNumber}-invoice.pdf`,
-  );
+  triggerBrowserDownload(response.data as Blob, `${invoiceNumber}-invoice.pdf`);
 }
 
 export async function downloadCorporateDigitalLogbook(
@@ -5425,10 +4868,7 @@ export async function downloadAdminCorporateInvoice(
       responseType: 'blob',
     },
   );
-  triggerBrowserDownload(
-    response.data as Blob,
-    `${invoiceNumber}-invoice.pdf`,
-  );
+  triggerBrowserDownload(response.data as Blob, `${invoiceNumber}-invoice.pdf`);
 }
 
 export async function downloadAdminCorporateDigitalLogbook(
@@ -5614,17 +5054,11 @@ export async function downloadCorporateAccountingExport(
   from?: string,
   to?: string,
 ): Promise<void> {
-  const response = await api.get(
-    '/corporate/admin/accounting/export',
-    {
-      params: { from, to },
-      responseType: 'blob',
-    },
-  );
-  triggerBrowserDownload(
-    response.data as Blob,
-    'corporate-accounting.csv',
-  );
+  const response = await api.get('/corporate/admin/accounting/export', {
+    params: { from, to },
+    responseType: 'blob',
+  });
+  triggerBrowserDownload(response.data as Blob, 'corporate-accounting.csv');
 }
 
 export async function getCorporateSustainability(
@@ -5632,12 +5066,9 @@ export async function getCorporateSustainability(
   to?: string,
 ): Promise<CorporateSustainability> {
   return (
-    await api.get<CorporateSustainability>(
-      '/corporate/admin/sustainability',
-      {
-        params: { from, to },
-      },
-    )
+    await api.get<CorporateSustainability>('/corporate/admin/sustainability', {
+      params: { from, to },
+    })
   ).data;
 }
 
@@ -5645,12 +5076,9 @@ export async function getCorporateAnomalies(
   status = 'open',
 ): Promise<CorporateAnomaly[]> {
   return (
-    await api.get<CorporateAnomaly[]>(
-      '/corporate/admin/anomalies',
-      {
-        params: { status },
-      },
-    )
+    await api.get<CorporateAnomaly[]>('/corporate/admin/anomalies', {
+      params: { status },
+    })
   ).data;
 }
 
@@ -5660,13 +5088,10 @@ export async function reviewCorporateAnomaly(
   notes?: string,
 ): Promise<CorporateAnomaly> {
   return (
-    await api.patch<CorporateAnomaly>(
-      `/corporate/admin/anomalies/${id}`,
-      {
-        status,
-        notes,
-      },
-    )
+    await api.patch<CorporateAnomaly>(`/corporate/admin/anomalies/${id}`, {
+      status,
+      notes,
+    })
   ).data;
 }
 
@@ -5686,10 +5111,9 @@ import type {
  * Get fleet manager dashboard stats
  */
 export async function getFleetManagerDashboard(): Promise<FleetManagerDashboardStats> {
-  const response =
-    await api.get<FleetManagerDashboardStats>(
-      '/fleets/manager/dashboard',
-    );
+  const response = await api.get<FleetManagerDashboardStats>(
+    '/fleets/manager/dashboard',
+  );
   return response.data;
 }
 
@@ -5723,10 +5147,7 @@ export async function deactivateFleetDriver(
   driverId: string,
   request: DeactivateFleetDriverRequest,
 ): Promise<void> {
-  await api.post(
-    `/fleets/manager/drivers/${driverId}/deactivate`,
-    request,
-  );
+  await api.post(`/fleets/manager/drivers/${driverId}/deactivate`, request);
 }
 
 /**
@@ -5845,8 +5266,7 @@ export interface ConfirmSystemChangesResponse {
 export interface AdminMessageItem {
   messageId: string;
   type: string;
-  severity:
-    'info' | 'success' | 'warning' | 'error' | string;
+  severity: 'info' | 'success' | 'warning' | 'error' | string;
   title: string;
   message: string;
   route?: string;
@@ -5972,10 +5392,7 @@ export interface CreateAdminMessageCampaignRequest {
 
 export type AdminMessageRiderActionType = 'route' | 'url' | 'widget';
 
-export type AdminMessageWidgetTextStyle =
-  | 'heading'
-  | 'body'
-  | 'emphasis';
+export type AdminMessageWidgetTextStyle = 'heading' | 'body' | 'emphasis';
 
 export interface AdminMessageWidgetListItem {
   text: string;
@@ -6040,62 +5457,36 @@ export interface AdminMessageRouteCatalog {
   riderWidgetEnabled?: boolean;
 }
 
-function toObjectRecord(
-  value: unknown,
-): Record<string, unknown> | null {
-  return value &&
-    typeof value === 'object' &&
-    !Array.isArray(value)
+function toObjectRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
 }
 
-function toStringValue(
-  value: unknown,
-  fallback = '',
-): string {
+function toStringValue(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
 }
 
-function toNullableStringValue(
-  value: unknown,
-): string | null {
-  return typeof value === 'string' &&
-    value.trim().length > 0
-    ? value
-    : null;
+function toNullableStringValue(value: unknown): string | null {
+  return typeof value === 'string' && value.trim().length > 0 ? value : null;
 }
 
-function toNumberValue(
-  value: unknown,
-  fallback = 0,
-): number {
-  return typeof value === 'number' && Number.isFinite(value)
-    ? value
-    : fallback;
+function toNumberValue(value: unknown, fallback = 0): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
-function toBooleanValue(
-  value: unknown,
-  fallback = false,
-): boolean {
+function toBooleanValue(value: unknown, fallback = false): boolean {
   return typeof value === 'boolean' ? value : fallback;
 }
 
-function normalizeAdminMessageItem(
-  value: unknown,
-): AdminMessageItem | null {
+function normalizeAdminMessageItem(value: unknown): AdminMessageItem | null {
   const record = toObjectRecord(value);
   if (!record) {
     return null;
   }
 
-  const metadata =
-    toObjectRecord(record.metadata ?? record.Metadata) ??
-    {};
-  const messageId = toStringValue(
-    record.messageId ?? record.MessageId,
-  );
+  const metadata = toObjectRecord(record.metadata ?? record.Metadata) ?? {};
+  const messageId = toStringValue(record.messageId ?? record.MessageId);
 
   if (!messageId) {
     return null;
@@ -6103,24 +5494,12 @@ function normalizeAdminMessageItem(
 
   return {
     messageId,
-    type: toStringValue(
-      record.type ?? record.Type,
-      'admin_activity',
-    ),
-    severity: toStringValue(
-      record.severity ?? record.Severity,
-      'info',
-    ),
+    type: toStringValue(record.type ?? record.Type, 'admin_activity'),
+    severity: toStringValue(record.severity ?? record.Severity, 'info'),
     title: toStringValue(record.title ?? record.Title),
-    message: toStringValue(
-      record.message ?? record.Message,
-    ),
-    route:
-      toNullableStringValue(record.route ?? record.Route) ??
-      undefined,
-    createdAt: toStringValue(
-      record.createdAt ?? record.CreatedAt,
-    ),
+    message: toStringValue(record.message ?? record.Message),
+    route: toNullableStringValue(record.route ?? record.Route) ?? undefined,
+    createdAt: toStringValue(record.createdAt ?? record.CreatedAt),
     postedByUserId: toNullableStringValue(
       record.postedByUserId ?? record.PostedByUserId,
     ),
@@ -6133,44 +5512,29 @@ function normalizeAdminMessageItem(
     recipientCount: toNumberValue(
       record.recipientCount ?? record.RecipientCount,
     ),
-    readCount: toNumberValue(
-      record.readCount ?? record.ReadCount,
-    ),
+    readCount: toNumberValue(record.readCount ?? record.ReadCount),
     readByOtherAdminsCount: toNumberValue(
-      record.readByOtherAdminsCount ??
-        record.ReadByOtherAdminsCount,
+      record.readByOtherAdminsCount ?? record.ReadByOtherAdminsCount,
     ),
-    isReadByMe: toBooleanValue(
-      record.isReadByMe ?? record.IsReadByMe,
-    ),
+    isReadByMe: toBooleanValue(record.isReadByMe ?? record.IsReadByMe),
     metadata,
   };
 }
 
-function normalizeAdminMessagesResponse(
-  value: unknown,
-): AdminMessagesResponse {
+function normalizeAdminMessagesResponse(value: unknown): AdminMessagesResponse {
   const record = toObjectRecord(value) ?? {};
   const rawItems = record.items ?? record.Items;
   const items = Array.isArray(rawItems)
     ? rawItems
         .map((item) => normalizeAdminMessageItem(item))
-        .filter(
-          (item): item is AdminMessageItem => item !== null,
-        )
+        .filter((item): item is AdminMessageItem => item !== null)
     : [];
 
   return {
     items,
-    returned: toNumberValue(
-      record.returned ?? record.Returned,
-      items.length,
-    ),
+    returned: toNumberValue(record.returned ?? record.Returned, items.length),
     offset: toNumberValue(record.offset ?? record.Offset),
-    limit: toNumberValue(
-      record.limit ?? record.Limit,
-      items.length,
-    ),
+    limit: toNumberValue(record.limit ?? record.Limit, items.length),
   };
 }
 
@@ -6183,9 +5547,7 @@ export async function getSystemConfigurations(): Promise<
   return res.data;
 }
 
-export async function getConfigCatalogue(): Promise<
-  ConfigCatalogueEntry[]
-> {
+export async function getConfigCatalogue(): Promise<ConfigCatalogueEntry[]> {
   const res = await api.get<ConfigCatalogueEntry[]>(
     '/admin/system-configurations/catalogue',
   );
@@ -6234,17 +5596,12 @@ export async function updateSystemConfiguration(
   return res.data;
 }
 
-export async function deleteSystemConfiguration(
-  key: string,
-): Promise<void> {
-  await api.delete(
-    `/admin/system-configurations/${encodeURIComponent(key)}`,
-  );
+export async function deleteSystemConfiguration(key: string): Promise<void> {
+  await api.delete(`/admin/system-configurations/${encodeURIComponent(key)}`);
 }
 
 /** Reference PDFs published to the private admin documentation bucket. */
-export type AdminDocumentSlug =
-  'system-configs' | 'pricing-rules';
+export type AdminDocumentSlug = 'system-configs' | 'pricing-rules';
 
 /** Short-lived presigned link; `sha256` identifies the exact PDF content. */
 export interface AdminDocumentLink {
@@ -6267,30 +5624,18 @@ export async function getAdminDocumentLink(
 }
 
 const driverAppConfigurationKeys = {
-  currentVersion: [
-    'CurrentDriverAppVersion',
-    'current_driver_app_version',
-  ],
+  currentVersion: ['CurrentDriverAppVersion', 'current_driver_app_version'],
   minimumAndroid: [
     'MinimumDriverAppVersionAndroid',
     'min_driver_app_version_android',
   ],
-  minimumIos: [
-    'MinimumDriverAppVersionIos',
-    'min_driver_app_version_ios',
-  ],
+  minimumIos: ['MinimumDriverAppVersionIos', 'min_driver_app_version_ios'],
   latestAndroid: [
     'LatestDriverAppVersionAndroid',
     'latest_driver_app_version_android',
   ],
-  latestIos: [
-    'LatestDriverAppVersionIos',
-    'latest_driver_app_version_ios',
-  ],
-  enforceMinimum: [
-    'EnforceMinimumDriverVersion',
-    'enforce_min_driver_version',
-  ],
+  latestIos: ['LatestDriverAppVersionIos', 'latest_driver_app_version_ios'],
+  enforceMinimum: ['EnforceMinimumDriverVersion', 'enforce_min_driver_version'],
   updateMessage: [
     'DriverVersionUpdateMessage',
     'driver_version_update_message',
@@ -6299,10 +5644,7 @@ const driverAppConfigurationKeys = {
     'DriverAppAndroidDownloadUrl',
     'driver_app_android_download_url',
   ],
-  iosDownloadUrl: [
-    'DriverAppIosDownloadUrl',
-    'driver_app_ios_download_url',
-  ],
+  iosDownloadUrl: ['DriverAppIosDownloadUrl', 'driver_app_ios_download_url'],
 } as const;
 
 function getDriverAppConfigurationValue(
@@ -6310,8 +5652,7 @@ function getDriverAppConfigurationValue(
   keys: readonly [canonical: string, legacy: string],
 ): string | undefined {
   return (
-    configs.find((config) => config.key === keys[0])
-      ?.value ??
+    configs.find((config) => config.key === keys[0])?.value ??
     configs.find((config) => config.key === keys[1])?.value
   );
 }
@@ -6354,9 +5695,7 @@ export async function getDriverAppVersionPolicy(): Promise<DriverAppVersionPolic
       driverAppConfigurationKeys.currentVersion,
     );
     if (!current?.trim()) {
-      throw new Error(
-        'CurrentDriverAppVersion is not configured.',
-      );
+      throw new Error('CurrentDriverAppVersion is not configured.');
     }
     const minAndroid =
       getDriverAppConfigurationValue(
@@ -6387,8 +5726,7 @@ export async function getDriverAppVersionPolicy(): Promise<DriverAppVersionPolic
       getDriverAppConfigurationValue(
         configs,
         driverAppConfigurationKeys.updateMessage,
-      ) ||
-      'Please update your Ecoride Driver App to continue accepting rides.';
+      ) || 'Please update your Ecoride Driver App to continue accepting rides.';
     const androidUrl =
       getDriverAppConfigurationValue(
         configs,
@@ -6399,8 +5737,7 @@ export async function getDriverAppVersionPolicy(): Promise<DriverAppVersionPolic
       getDriverAppConfigurationValue(
         configs,
         driverAppConfigurationKeys.iosDownloadUrl,
-      ) ||
-      'https://apps.apple.com/za/app/ecoride-driver/id6765518718';
+      ) || 'https://apps.apple.com/za/app/ecoride-driver/id6765518718';
 
     return {
       currentVersion: current,
@@ -6492,14 +5829,13 @@ export async function getGoogleMapsPlatformLimits(
   refresh = false,
   signal?: AbortSignal,
 ): Promise<GoogleMapsPlatformLimitsResponse> {
-  const res =
-    await api.get<GoogleMapsPlatformLimitsResponse>(
-      '/admin/system-configurations/google-maps-limits',
-      {
-        params: { refresh },
-        signal,
-      },
-    );
+  const res = await api.get<GoogleMapsPlatformLimitsResponse>(
+    '/admin/system-configurations/google-maps-limits',
+    {
+      params: { refresh },
+      signal,
+    },
+  );
   return res.data;
 }
 
@@ -6528,12 +5864,9 @@ export async function getAdminMessages(
   limit = 100,
   offset = 0,
 ): Promise<AdminMessagesResponse> {
-  const res = await api.get<AdminMessagesResponse>(
-    '/admin/messages',
-    {
-      params: { limit, offset },
-    },
-  );
+  const res = await api.get<AdminMessagesResponse>('/admin/messages', {
+    params: { limit, offset },
+  });
   return normalizeAdminMessagesResponse(res.data);
 }
 
@@ -6547,21 +5880,14 @@ export async function sendPendingApprovalsReminder(
   requestId = createRequestId(),
 ): Promise<PendingApprovalsReminderResponse> {
   try {
-    const response =
-      await api.post<PendingApprovalsReminderResponse>(
-        '/admin/operations/pending-approvals-reminder',
-        { requestId },
-      );
+    const response = await api.post<PendingApprovalsReminderResponse>(
+      '/admin/operations/pending-approvals-reminder',
+      { requestId },
+    );
     return response.data;
   } catch (error) {
-    if (
-      axios.isAxiosError(error) &&
-      error.response?.status === 409
-    ) {
-      throw toApiError(
-        error,
-        'Operations email is not configured.',
-      );
+    if (axios.isAxiosError(error) && error.response?.status === 409) {
+      throw toApiError(error, 'Operations email is not configured.');
     }
     throw new Error(
       'Could not queue the operations reminder. Please try again.',
@@ -6603,9 +5929,10 @@ export interface AssignPendingApprovalsResult {
 export async function getPendingApprovalAssignments(
   kind: ApprovalAssignmentKind,
 ): Promise<PendingApprovalAssignment[]> {
-  const response = await api.get<
-    PendingApprovalAssignment[]
-  >('/admin/approval-assignments', { params: { kind } });
+  const response = await api.get<PendingApprovalAssignment[]>(
+    '/admin/approval-assignments',
+    { params: { kind } },
+  );
   return response.data;
 }
 
@@ -6632,11 +5959,10 @@ export async function assignPendingApprovals({
   requestId?: string;
 }): Promise<AssignPendingApprovalsResult> {
   try {
-    const response =
-      await api.post<AssignPendingApprovalsResult>(
-        '/admin/approval-assignments',
-        { requestId, kind, itemIds, assigneeUserId },
-      );
+    const response = await api.post<AssignPendingApprovalsResult>(
+      '/admin/approval-assignments',
+      { requestId, kind, itemIds, assigneeUserId },
+    );
     return response.data;
   } catch (error) {
     throw toApiError(
@@ -6647,9 +5973,7 @@ export async function assignPendingApprovals({
 }
 
 export async function getAdminUnreadMessageCount(): Promise<AdminCountResponse> {
-  const res = await api.get<AdminCountResponse>(
-    '/admin/messages/unread-count',
-  );
+  const res = await api.get<AdminCountResponse>('/admin/messages/unread-count');
   return res.data;
 }
 
@@ -6659,8 +5983,7 @@ export interface AfricasTalkingBalance {
   amount: number;
   isConfigured: boolean;
   isLive: boolean;
-  status:
-    'active' | 'not_configured' | 'mock' | 'error' | string;
+  status: 'active' | 'not_configured' | 'mock' | 'error' | string;
   checkedAt: string;
 }
 
@@ -6729,9 +6052,7 @@ export async function getAdminMessageRecipients(params: {
 }
 
 export async function getAdminMessageRoutes(): Promise<AdminMessageRouteCatalog> {
-  const res = await api.get<AdminMessageRouteCatalog>(
-    '/admin/messages/routes',
-  );
+  const res = await api.get<AdminMessageRouteCatalog>('/admin/messages/routes');
   return res.data;
 }
 
@@ -6754,10 +6075,7 @@ export async function uploadAdminMessageWidgetImage(
       )
     ).data;
   } catch (error) {
-    throw toApiError(
-      error,
-      'Unable to upload this image.',
-    );
+    throw toApiError(error, 'Unable to upload this image.');
   }
 }
 
@@ -6767,13 +6085,12 @@ export async function getAdminMessageCampaigns(
   sortBy = 'created_at',
   sortOrder = 'desc',
 ): Promise<AdminMessageCampaignListResponse> {
-  const res =
-    await api.get<AdminMessageCampaignListResponse>(
-      '/admin/messages/campaigns',
-      {
-        params: { page, pageSize, sortBy, sortOrder },
-      },
-    );
+  const res = await api.get<AdminMessageCampaignListResponse>(
+    '/admin/messages/campaigns',
+    {
+      params: { page, pageSize, sortBy, sortOrder },
+    },
+  );
   return res.data;
 }
 
@@ -6796,10 +6113,7 @@ export async function createAdminMessageCampaign(
     );
     return res.data;
   } catch (error) {
-    throw toApiError(
-      error,
-      'Unable to queue this message campaign.',
-    );
+    throw toApiError(error, 'Unable to queue this message campaign.');
   }
 }
 
@@ -6836,21 +6150,13 @@ export interface CreateUpdatePricingRuleDto {
   effectiveUntil?: string | null;
 }
 
-export async function getPricingRules(): Promise<
-  PricingRule[]
-> {
-  const res = await api.get<PricingRule[]>(
-    '/admin/pricing-rules',
-  );
+export async function getPricingRules(): Promise<PricingRule[]> {
+  const res = await api.get<PricingRule[]>('/admin/pricing-rules');
   return res.data;
 }
 
-export async function getPricingRule(
-  id: string,
-): Promise<PricingRule> {
-  const res = await api.get<PricingRule>(
-    `/admin/pricing-rules/${id}`,
-  );
+export async function getPricingRule(id: string): Promise<PricingRule> {
+  const res = await api.get<PricingRule>(`/admin/pricing-rules/${id}`);
   return res.data;
 }
 
@@ -6866,10 +6172,7 @@ export async function getPricingRuleChangelog(
 export async function createPricingRule(
   dto: CreateUpdatePricingRuleDto,
 ): Promise<PricingRule> {
-  const res = await api.post<PricingRule>(
-    '/admin/pricing-rules',
-    dto,
-  );
+  const res = await api.post<PricingRule>('/admin/pricing-rules', dto);
   return res.data;
 }
 
@@ -6877,16 +6180,11 @@ export async function updatePricingRule(
   id: string,
   dto: CreateUpdatePricingRuleDto,
 ): Promise<PricingRule> {
-  const res = await api.put<PricingRule>(
-    `/admin/pricing-rules/${id}`,
-    dto,
-  );
+  const res = await api.put<PricingRule>(`/admin/pricing-rules/${id}`, dto);
   return res.data;
 }
 
-export async function deletePricingRule(
-  id: string,
-): Promise<void> {
+export async function deletePricingRule(id: string): Promise<void> {
   await api.delete(`/admin/pricing-rules/${id}`);
 }
 
@@ -7171,13 +6469,11 @@ export async function createVerificationMeeting(
     {
       ...request,
       meetingTime:
-        normalizeVerificationMeetingTime(
-          request.meetingTime,
-        ) ?? request.meetingTime,
+        normalizeVerificationMeetingTime(request.meetingTime) ??
+        request.meetingTime,
       meetingEndTime:
-        normalizeVerificationMeetingTime(
-          request.meetingEndTime,
-        ) ?? request.meetingEndTime,
+        normalizeVerificationMeetingTime(request.meetingEndTime) ??
+        request.meetingEndTime,
     },
   );
   return res.data;
@@ -7201,11 +6497,10 @@ export async function getVerificationMeetings(
     pageSize?: number;
   } = {},
 ): Promise<VerificationMeetingsListResponse> {
-  const res =
-    await api.get<VerificationMeetingsListResponse>(
-      '/admin/verification-meetings',
-      { params },
-    );
+  const res = await api.get<VerificationMeetingsListResponse>(
+    '/admin/verification-meetings',
+    { params },
+  );
   return res.data;
 }
 
@@ -7217,12 +6512,8 @@ export async function updateVerificationMeeting(
     `/admin/verification-meetings/${meetingId}`,
     {
       ...request,
-      meetingTime: normalizeVerificationMeetingTime(
-        request.meetingTime,
-      ),
-      meetingEndTime: normalizeVerificationMeetingTime(
-        request.meetingEndTime,
-      ),
+      meetingTime: normalizeVerificationMeetingTime(request.meetingTime),
+      meetingEndTime: normalizeVerificationMeetingTime(request.meetingEndTime),
     },
   );
   return res.data;
@@ -7231,9 +6522,7 @@ export async function updateVerificationMeeting(
 export async function deleteVerificationMeeting(
   meetingId: string,
 ): Promise<void> {
-  await api.delete(
-    `/admin/verification-meetings/${meetingId}`,
-  );
+  await api.delete(`/admin/verification-meetings/${meetingId}`);
 }
 
 export async function inviteDriversToMeeting(
@@ -7252,33 +6541,27 @@ export async function removeDriversFromMeeting(
   request: RemoveDriversFromMeetingRequest,
 ): Promise<VerificationMeetingResponse> {
   try {
-    const res =
-      await api.delete<VerificationMeetingResponse>(
-        `/admin/verification-meetings/${meetingId}/invite`,
-        {
-          data: request,
-        },
-      );
+    const res = await api.delete<VerificationMeetingResponse>(
+      `/admin/verification-meetings/${meetingId}/invite`,
+      {
+        data: request,
+      },
+    );
     return res.data;
   } catch (error) {
     if (axios.isAxiosError(error)) {
       const status = error.response?.status;
       if (status === 404 || status === 405) {
         try {
-          const fallback =
-            await api.post<VerificationMeetingResponse>(
-              `/admin/verification-meetings/${meetingId}/invite/remove`,
-              request,
-            );
+          const fallback = await api.post<VerificationMeetingResponse>(
+            `/admin/verification-meetings/${meetingId}/invite/remove`,
+            request,
+          );
           return fallback.data;
         } catch (fallbackError) {
           if (axios.isAxiosError(fallbackError)) {
-            const fallbackStatus =
-              fallbackError.response?.status;
-            if (
-              fallbackStatus === 404 ||
-              fallbackStatus === 405
-            ) {
+            const fallbackStatus = fallbackError.response?.status;
+            if (fallbackStatus === 404 || fallbackStatus === 405) {
               throw new Error(
                 'Removing invitees is not supported by the current backend API.',
               );
@@ -7294,10 +6577,9 @@ export async function removeDriversFromMeeting(
 }
 
 export async function getPendingDriversForMeeting(): Promise<PendingDriversForMeetingResponse> {
-  const res =
-    await api.get<PendingDriversForMeetingResponse>(
-      '/admin/verification-meetings/pending-drivers',
-    );
+  const res = await api.get<PendingDriversForMeetingResponse>(
+    '/admin/verification-meetings/pending-drivers',
+  );
   return res.data;
 }
 
@@ -7364,18 +6646,15 @@ export async function getCompanyCalendarTasks(
   signal?: AbortSignal,
 ): Promise<AdminCompanyCalendarTasksResponse> {
   return (
-    await api.get<AdminCompanyCalendarTasksResponse>(
-      '/admin/calendar/tasks',
-      {
-        params: {
-          companyId,
-          activeOnly: true,
-          page: 1,
-          pageSize: 20,
-        },
-        signal,
+    await api.get<AdminCompanyCalendarTasksResponse>('/admin/calendar/tasks', {
+      params: {
+        companyId,
+        activeOnly: true,
+        page: 1,
+        pageSize: 20,
       },
-    )
+      signal,
+    })
   ).data;
 }
 
@@ -7403,24 +6682,18 @@ export async function searchAdminWallets(
   },
   signal?: AbortSignal,
 ): Promise<AdminWalletSearchResponse> {
-  const queryVal =
-    params.query ?? params.search ?? params.q;
+  const queryVal = params.query ?? params.search ?? params.q;
   const cleanParams: Record<string, unknown> = {};
   if (queryVal !== undefined && queryVal !== '') {
     cleanParams.query = queryVal;
     cleanParams.search = queryVal;
     cleanParams.q = queryVal;
   }
-  if (params.page !== undefined)
-    cleanParams.page = params.page;
-  if (params.pageSize !== undefined)
-    cleanParams.pageSize = params.pageSize;
-  if (params.sortBy !== undefined)
-    cleanParams.sortBy = params.sortBy;
-  if (params.fromUtc !== undefined)
-    cleanParams.fromUtc = params.fromUtc;
-  if (params.toUtc !== undefined)
-    cleanParams.toUtc = params.toUtc;
+  if (params.page !== undefined) cleanParams.page = params.page;
+  if (params.pageSize !== undefined) cleanParams.pageSize = params.pageSize;
+  if (params.sortBy !== undefined) cleanParams.sortBy = params.sortBy;
+  if (params.fromUtc !== undefined) cleanParams.fromUtc = params.fromUtc;
+  if (params.toUtc !== undefined) cleanParams.toUtc = params.toUtc;
 
   const response = await api.get<AdminWalletSearchResponse>(
     '/admin/wallets/search',
@@ -7500,12 +6773,9 @@ export async function getAdminUserActivity(
   page = 1,
 ): Promise<AdminUserActivity> {
   return (
-    await api.get<AdminUserActivity>(
-      `/admin/users/${id}/activity`,
-      {
-        params: { page, pageSize: 10 },
-      },
-    )
+    await api.get<AdminUserActivity>(`/admin/users/${id}/activity`, {
+      params: { page, pageSize: 10 },
+    })
   ).data;
 }
 export type AdminActionAttachment = {
@@ -7569,19 +6839,14 @@ export async function getAdminActions(
   const params = new URLSearchParams();
   params.set('page', String(query.page ?? 1));
   params.set('pageSize', String(query.pageSize ?? 25));
-  if (query.search?.trim())
-    params.set('search', query.search.trim());
-  if (query.entityType)
-    params.set('entityType', query.entityType);
-  if (query.entityId)
-    params.set('entityId', query.entityId);
-  if (query.includeRelated)
-    params.set('includeRelated', 'true');
+  if (query.search?.trim()) params.set('search', query.search.trim());
+  if (query.entityType) params.set('entityType', query.entityType);
+  if (query.entityId) params.set('entityId', query.entityId);
+  if (query.includeRelated) params.set('includeRelated', 'true');
   if (query.fromUtc) params.set('from', query.fromUtc);
   if (query.toUtc) params.set('to', query.toUtc);
   if (query.sort) params.set('sort', query.sort);
-  if (query.direction)
-    params.set('direction', query.direction);
+  if (query.direction) params.set('direction', query.direction);
   return (
     await api.get<AdminActionLogResponse>(
       `/admin/actions?${params.toString()}`,
@@ -7653,23 +6918,18 @@ export async function previewWalletAllocation(
     )
   ).data;
 }
-export async function listWalletAllocations(
-  page = 1,
-  signal?: AbortSignal,
-) {
+export async function listWalletAllocations(page = 1, signal?: AbortSignal) {
   return (
-    await api.get<
-      AllocationPage<WalletAllocationHistoryItem>
-    >(walletAllocationsPath, {
-      params: { page, pageSize: 20 },
-      signal,
-    })
+    await api.get<AllocationPage<WalletAllocationHistoryItem>>(
+      walletAllocationsPath,
+      {
+        params: { page, pageSize: 20 },
+        signal,
+      },
+    )
   ).data;
 }
-export async function getWalletAllocation(
-  id: string,
-  signal?: AbortSignal,
-) {
+export async function getWalletAllocation(id: string, signal?: AbortSignal) {
   return (
     await api.get<WalletAllocation>(
       `${walletAllocationsPath}/${encodeURIComponent(id)}`,
@@ -7696,13 +6956,10 @@ export async function getSpecialRewardRecipients(
         isDeallocated?: boolean;
         recipient: WalletAllocationRecipient;
       }>
-    >(
-      `/admin/promotions/special/${encodeURIComponent(id)}/recipients`,
-      {
-        params: { page, pageSize: 20, ...filters },
-        signal,
-      },
-    )
+    >(`/admin/promotions/special/${encodeURIComponent(id)}/recipients`, {
+      params: { page, pageSize: 20, ...filters },
+      signal,
+    })
   ).data;
 }
 
@@ -7712,17 +6969,13 @@ export async function getWalletAllocationRecipients(
   signal?: AbortSignal,
 ) {
   return (
-    await api.get<
-      AllocationPage<WalletAllocationRecipient>
-    >(
+    await api.get<AllocationPage<WalletAllocationRecipient>>(
       `${walletAllocationsPath}/${encodeURIComponent(id)}/recipients`,
       { params: { page, pageSize: 20 }, signal },
     )
   ).data;
 }
-export async function requestWalletAllocationOtp(
-  id: string,
-) {
+export async function requestWalletAllocationOtp(id: string) {
   return (
     await api.post<WalletAllocationOtp>(
       `${walletAllocationsPath}/${encodeURIComponent(id)}/otp`,
@@ -7774,21 +7027,14 @@ export async function resumeWalletAllocation(id: string) {
   ).data;
 }
 
-export async function getPlatformFundingOptions(
-  signal?: AbortSignal,
-) {
+export async function getPlatformFundingOptions(signal?: AbortSignal) {
   return (
-    await api.get<PlatformFundingOptions>(
-      '/admin/platform-funding/options',
-      {
-        signal,
-      },
-    )
+    await api.get<PlatformFundingOptions>('/admin/platform-funding/options', {
+      signal,
+    })
   ).data;
 }
-export async function initiatePlatformFunding(
-  request: PlatformFundingRequest,
-) {
+export async function initiatePlatformFunding(request: PlatformFundingRequest) {
   return (
     await api.post<PlatformFundingPayment>(
       '/admin/platform-funding/mobile-money',
@@ -7796,10 +7042,7 @@ export async function initiatePlatformFunding(
     )
   ).data;
 }
-export async function getPlatformFunding(
-  id: string,
-  signal?: AbortSignal,
-) {
+export async function getPlatformFunding(id: string, signal?: AbortSignal) {
   return (
     await api.get<PlatformFundingPayment>(
       `/admin/platform-funding/${encodeURIComponent(id)}`,
@@ -7814,39 +7057,24 @@ export async function verifyPlatformFunding(id: string) {
     )
   ).data;
 }
-export async function listPlatformFunding(
-  signal?: AbortSignal,
-) {
+export async function listPlatformFunding(signal?: AbortSignal) {
   return (
-    await api.get<PlatformFundingPayment[]>(
-      '/admin/platform-funding',
-      {
-        signal,
-      },
-    )
+    await api.get<PlatformFundingPayment[]>('/admin/platform-funding', {
+      signal,
+    })
   ).data;
 }
 
-export async function getSpecialRewards(
-  signal?: AbortSignal,
-) {
+export async function getSpecialRewards(signal?: AbortSignal) {
   return (
-    await api.get<SpecialRewardCampaign[]>(
-      '/admin/promotions/special',
-      {
-        signal,
-      },
-    )
+    await api.get<SpecialRewardCampaign[]>('/admin/promotions/special', {
+      signal,
+    })
   ).data;
 }
-export async function createSpecialReward(
-  request: SpecialRewardRequest,
-) {
+export async function createSpecialReward(request: SpecialRewardRequest) {
   return (
-    await api.post<SpecialRewardCampaign>(
-      '/admin/promotions/special',
-      request,
-    )
+    await api.post<SpecialRewardCampaign>('/admin/promotions/special', request)
   ).data;
 }
 export async function getRewardReallocationSources(
@@ -7890,10 +7118,7 @@ export async function addSpecialRewardRiders(
     await api.post<{
       campaign: SpecialRewardCampaign;
       allocation: WalletAllocation;
-    }>(
-      `/admin/promotions/special/${encodeURIComponent(id)}/riders`,
-      request,
-    )
+    }>(`/admin/promotions/special/${encodeURIComponent(id)}/riders`, request)
   ).data;
 }
 export async function requestSpecialRewardOtp(id: string) {

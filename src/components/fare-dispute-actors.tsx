@@ -1,9 +1,6 @@
 import type { CriticalityCaseActor } from '../types';
 
-const ROLE_LABELS: Record<
-  CriticalityCaseActor['role'],
-  string
-> = {
+const ROLE_LABELS: Record<CriticalityCaseActor['role'], string> = {
   rider: 'Rider',
   driver: 'Driver',
   opened_by: 'Opened by',

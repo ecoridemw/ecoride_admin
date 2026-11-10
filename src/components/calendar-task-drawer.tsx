@@ -2,11 +2,7 @@ import { useId, useRef } from 'react';
 import axios from 'axios';
 import { AdminSidePanel } from './admin-side-panel';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import {
   createAdminCalendarTask,
@@ -20,10 +16,7 @@ import { useAuth } from '../context/auth-context';
 import { useAdminDialog } from '../context/admin-dialog-context';
 import type { AdminUserSummary } from '../types';
 import { adminQueryKeys } from '../utils/admin-query';
-import {
-  InputControl,
-  TextAreaControl,
-} from './form-controls';
+import { InputControl, TextAreaControl } from './form-controls';
 import { DataSelector } from './data-selector';
 import { DateInputField } from './date-controls';
 
@@ -39,8 +32,7 @@ interface CalendarTaskDrawerProps {
   onSaved?: (task: AdminCalendarTaskResponse) => void;
 }
 
-type TaskStatus =
-  'scheduled' | 'in_progress' | 'completed' | 'cancelled';
+type TaskStatus = 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
 
 const taskStatusOptions: Array<{
   value: TaskStatus;
@@ -69,20 +61,12 @@ const taskStatusOptions: Array<{
   },
 ];
 
-function isAssignableCalendarAdmin(
-  admin: AdminUserSummary,
-) {
-  const roles = admin.adminRoles?.length
-    ? admin.adminRoles
-    : [admin.adminRole];
-  return (
-    roles.includes('admin') || roles.includes('super_admin')
-  );
+function isAssignableCalendarAdmin(admin: AdminUserSummary) {
+  const roles = admin.adminRoles?.length ? admin.adminRoles : [admin.adminRole];
+  return roles.includes('admin') || roles.includes('super_admin');
 }
 
-function formatDateTimeLocal(
-  value: string | Date | null | undefined,
-) {
+function formatDateTimeLocal(value: string | Date | null | undefined) {
   if (!value) {
     return '';
   }
@@ -92,11 +76,7 @@ function formatDateTimeLocal(
 
 function buildDefaultWindow(initialDate?: Date | null) {
   const seed = initialDate ? dayjs(initialDate) : dayjs();
-  const start = seed
-    .hour(9)
-    .minute(0)
-    .second(0)
-    .millisecond(0);
+  const start = seed.hour(9).minute(0).second(0).millisecond(0);
   const end = start.add(1, 'hour');
 
   return {
@@ -105,9 +85,7 @@ function buildDefaultWindow(initialDate?: Date | null) {
   };
 }
 
-export function CalendarTaskDrawer(
-  props: CalendarTaskDrawerProps,
-) {
+export function CalendarTaskDrawer(props: CalendarTaskDrawerProps) {
   const { user } = useAuth();
   return (
     <CalendarTaskDrawerForm
@@ -132,17 +110,11 @@ function CalendarTaskDrawerForm({
   const dialog = useAdminDialog();
   const submitting = useRef(false);
   const hydrated = useRef(false);
-  const [baseline, setBaseline] = useState<string | null>(
-    null,
-  );
+  const [baseline, setBaseline] = useState<string | null>(null);
   const [revision, setRevision] = useState<number>();
-  const [companyId, setCompanyId] = useState(
-    initialCompanyId ?? '',
-  );
+  const [companyId, setCompanyId] = useState(initialCompanyId ?? '');
   const [conflict, setConflict] = useState(false);
-  const [validation, setValidation] = useState<
-    Record<string, string>
-  >({});
+  const [validation, setValidation] = useState<Record<string, string>>({});
   const defaultWindow = useMemo(
     () => buildDefaultWindow(initialDate),
     [initialDate],
@@ -150,20 +122,12 @@ function CalendarTaskDrawerForm({
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [startAt, setStartAt] = useState(
-    defaultWindow.startAt,
-  );
+  const [startAt, setStartAt] = useState(defaultWindow.startAt);
   const [endAt, setEndAt] = useState(defaultWindow.endAt);
-  const [status, setStatus] =
-    useState<TaskStatus>('scheduled');
-  const [ownerAdminId, setOwnerAdminId] =
-    useState<string>('');
-  const [watcherAdminIds, setWatcherAdminIds] = useState<
-    string[]
-  >([]);
-  const [errorMessage, setErrorMessage] = useState<
-    string | null
-  >(null);
+  const [status, setStatus] = useState<TaskStatus>('scheduled');
+  const [ownerAdminId, setOwnerAdminId] = useState<string>('');
+  const [watcherAdminIds, setWatcherAdminIds] = useState<string[]>([]);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const assignableAdminsQuery = useQuery({
     queryKey: adminQueryKeys.calendar.assignableAdmins,
@@ -177,12 +141,8 @@ function CalendarTaskDrawerForm({
   });
 
   const taskQuery = useQuery({
-    queryKey: [
-      ...adminQueryKeys.calendar.task(taskId ?? ''),
-      user?.id,
-    ],
-    queryFn: ({ signal }) =>
-      getAdminCalendarTask(taskId!, signal),
+    queryKey: [...adminQueryKeys.calendar.task(taskId ?? ''), user?.id],
+    queryFn: ({ signal }) => getAdminCalendarTask(taskId!, signal),
     enabled: mode === 'edit' && Boolean(taskId),
   });
 
@@ -211,9 +171,7 @@ function CalendarTaskDrawerForm({
       currentUserRoles.includes('super_admin');
 
     const owner =
-      user?.id && currentUserIsAssignable
-        ? user.id
-        : assignableAdmins[0]?.id;
+      user?.id && currentUserIsAssignable ? user.id : assignableAdmins[0]?.id;
     if (!owner) return;
     hydrated.current = true;
     setOwnerAdminId(owner);
@@ -239,8 +197,7 @@ function CalendarTaskDrawerForm({
   ]);
 
   const scopeMatches =
-    !initialCompanyId ||
-    taskQuery.data?.companyId === initialCompanyId;
+    !initialCompanyId || taskQuery.data?.companyId === initialCompanyId;
   const hydrate = (task: AdminCalendarTaskResponse) => {
     hydrated.current = true;
     setTitle(task.title);
@@ -249,9 +206,7 @@ function CalendarTaskDrawerForm({
     setEndAt(formatDateTimeLocal(task.endAt));
     setStatus(task.status as TaskStatus);
     setOwnerAdminId(task.ownerAdminId);
-    setWatcherAdminIds(
-      task.watchers.map((watcher) => watcher.adminUserId),
-    );
+    setWatcherAdminIds(task.watchers.map((watcher) => watcher.adminUserId));
     setCompanyId(task.companyId ?? '');
     setRevision(task.revision);
     setBaseline(
@@ -262,9 +217,7 @@ function CalendarTaskDrawerForm({
         formatDateTimeLocal(task.endAt),
         task.status,
         task.ownerAdminId,
-        task.watchers
-          .map((watcher) => watcher.adminUserId)
-          .sort(),
+        task.watchers.map((watcher) => watcher.adminUserId).sort(),
         task.companyId ?? '',
       ]),
     );
@@ -299,8 +252,7 @@ function CalendarTaskDrawerForm({
 
   const mutation = useMutation({
     mutationFn: async () => {
-      if (!canEdit || conflict)
-        throw new Error('Task unavailable');
+      if (!canEdit || conflict) throw new Error('Task unavailable');
 
       if (mode === 'edit' && taskId) {
         return updateAdminCalendarTask(taskId, {
@@ -309,9 +261,7 @@ function CalendarTaskDrawerForm({
           expectedRevision: revision,
           title: title.trim(),
           description: description.trim(),
-          startAt: dayjs(startAt).format(
-            'YYYY-MM-DDTHH:mm:ss',
-          ),
+          startAt: dayjs(startAt).format('YYYY-MM-DDTHH:mm:ss'),
           endAt: dayjs(endAt).format('YYYY-MM-DDTHH:mm:ss'),
           ownerAdminId,
           watcherAdminIds,
@@ -323,9 +273,7 @@ function CalendarTaskDrawerForm({
         companyId: companyId || undefined,
         title: title.trim(),
         description: description.trim() || undefined,
-        startAt: dayjs(startAt).format(
-          'YYYY-MM-DDTHH:mm:ss',
-        ),
+        startAt: dayjs(startAt).format('YYYY-MM-DDTHH:mm:ss'),
         endAt: dayjs(endAt).format('YYYY-MM-DDTHH:mm:ss'),
         ownerAdminId,
         watcherAdminIds,
@@ -344,9 +292,7 @@ function CalendarTaskDrawerForm({
       onSaved?.(task);
     },
     onError: (error: Error) => {
-      const stale =
-        axios.isAxiosError(error) &&
-        error.response?.status === 409;
+      const stale = axios.isAxiosError(error) && error.response?.status === 409;
       setConflict(stale);
       setErrorMessage(
         stale
@@ -363,9 +309,7 @@ function CalendarTaskDrawerForm({
     if (submitting.current || mutation.isPending) return;
     if (
       dirty &&
-      (await dialog.confirm(
-        'Discard these unsaved task changes?',
-      )) !== true
+      (await dialog.confirm('Discard these unsaved task changes?')) !== true
     )
       return;
     onClose();
@@ -382,8 +326,7 @@ function CalendarTaskDrawerForm({
     if (
       result.isSuccess &&
       result.data &&
-      (!initialCompanyId ||
-        result.data.companyId === initialCompanyId)
+      (!initialCompanyId || result.data.companyId === initialCompanyId)
     ) {
       hydrate(result.data);
       setErrorMessage(null);
@@ -394,27 +337,19 @@ function CalendarTaskDrawerForm({
   };
 
   const availableWatchers = useMemo(
-    () =>
-      assignableAdmins.filter(
-        (admin) => admin.id !== ownerAdminId,
-      ),
+    () => assignableAdmins.filter((admin) => admin.id !== ownerAdminId),
     [assignableAdmins, ownerAdminId],
   );
 
   const toggleWatcher = (adminId: string) => {
     setWatcherAdminIds((current) =>
       current.includes(adminId)
-        ? current.filter(
-            (watcherId) => watcherId !== adminId,
-          )
+        ? current.filter((watcherId) => watcherId !== adminId)
         : [...current, adminId],
     );
   };
 
-  const titleLabel =
-    mode === 'edit'
-      ? 'Edit admin task'
-      : 'Create admin task';
+  const titleLabel = mode === 'edit' ? 'Edit admin task' : 'Create admin task';
 
   return (
     <>
@@ -433,8 +368,8 @@ function CalendarTaskDrawerForm({
               {titleLabel}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground dark:text-muted-foreground">
-              Plan internal work on the shared operations
-              calendar without leaving the page.
+              Plan internal work on the shared operations calendar without
+              leaving the page.
             </p>
           </div>
           <button
@@ -463,21 +398,12 @@ function CalendarTaskDrawerForm({
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (submitting.current || !canEdit || conflict)
-              return;
+            if (submitting.current || !canEdit || conflict) return;
             const errors: Record<string, string> = {};
-            if (!title.trim())
-              errors.title = 'Task title is required.';
-            if (!ownerAdminId)
-              errors.owner =
-                'Select an owner for this task.';
-            if (
-              !startAt ||
-              !endAt ||
-              !dayjs(endAt).isAfter(dayjs(startAt))
-            )
-              errors.end =
-                'End time must be after start time.';
+            if (!title.trim()) errors.title = 'Task title is required.';
+            if (!ownerAdminId) errors.owner = 'Select an owner for this task.';
+            if (!startAt || !endAt || !dayjs(endAt).isAfter(dayjs(startAt)))
+              errors.end = 'End time must be after start time.';
             setValidation(errors);
             if (Object.keys(errors).length) return;
             setErrorMessage(null);
@@ -492,11 +418,10 @@ function CalendarTaskDrawerForm({
             </div>
           ) : null}
           {mode === 'edit' &&
-          (taskQuery.isError ||
-            (taskQuery.isSuccess && !scopeMatches)) ? (
+          (taskQuery.isError || (taskQuery.isSuccess && !scopeMatches)) ? (
             <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300">
-              This task is unavailable in the current
-              company or your access has changed.
+              This task is unavailable in the current company or your access has
+              changed.
             </div>
           ) : null}
           {mode === 'edit' &&
@@ -504,12 +429,11 @@ function CalendarTaskDrawerForm({
           scopeMatches &&
           !taskQuery.data.canEdit ? (
             <p className="text-xs text-muted-foreground">
-              You can view this task. Only its creator,
-              owner or a super admin can edit it.
+              You can view this task. Only its creator, owner or a super admin
+              can edit it.
             </p>
           ) : null}
-          {mode === 'edit' &&
-          (conflict || taskQuery.isError) ? (
+          {mode === 'edit' && (conflict || taskQuery.isError) ? (
             <button
               type="button"
               className="btn-secondary self-start"
@@ -527,9 +451,7 @@ function CalendarTaskDrawerForm({
           ) : null}
 
           <fieldset
-            disabled={
-              !canEdit || mutation.isPending || conflict
-            }
+            disabled={!canEdit || mutation.isPending || conflict}
             className="contents"
           >
             <div>
@@ -537,8 +459,7 @@ function CalendarTaskDrawerForm({
                 className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300"
                 htmlFor="calendar-task-title"
               >
-                Title{' '}
-                <span className="text-red-500">*</span>
+                Title <span className="text-red-500">*</span>
               </label>
               <InputControl
                 id="calendar-task-title"
@@ -546,9 +467,7 @@ function CalendarTaskDrawerForm({
                 required
                 maxLength={160}
                 value={title}
-                onChange={(event) =>
-                  setTitle(event.target.value)
-                }
+                onChange={(event) => setTitle(event.target.value)}
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
                 placeholder="e.g. Review onboarding backlog"
               />
@@ -570,9 +489,7 @@ function CalendarTaskDrawerForm({
                 id="calendar-task-description"
                 rows={4}
                 value={description}
-                onChange={(event) =>
-                  setDescription(event.target.value)
-                }
+                onChange={(event) => setDescription(event.target.value)}
                 className="w-full resize-none rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
                 placeholder="Add context, dependencies, or expected outcomes."
               />
@@ -591,12 +508,10 @@ function CalendarTaskDrawerForm({
               }
               options={[
                 { value: '', label: 'No company' },
-                ...(companiesQuery.data ?? []).map(
-                  (company) => ({
-                    value: company.id,
-                    label: company.companyName,
-                  }),
-                ),
+                ...(companiesQuery.data ?? []).map((company) => ({
+                  value: company.id,
+                  label: company.companyName,
+                })),
                 ...(companyId &&
                 !companiesQuery.data?.some(
                   (company) => company.id === companyId,
@@ -650,27 +565,19 @@ function CalendarTaskDrawerForm({
               <div>
                 <DataSelector
                   label="Owner *"
-                  disabled={
-                    !canEdit ||
-                    mutation.isPending ||
-                    conflict
-                  }
+                  disabled={!canEdit || mutation.isPending || conflict}
                   placeholder="Select an owner"
                   value={ownerAdminId}
                   onChange={(value) => {
                     setOwnerAdminId(value);
                     setWatcherAdminIds((current) =>
-                      current.filter(
-                        (watcherId) => watcherId !== value,
-                      ),
+                      current.filter((watcherId) => watcherId !== value),
                     );
                   }}
-                  options={assignableAdmins.map(
-                    (admin) => ({
-                      value: admin.id,
-                      label: `${admin.fullName} · ${admin.adminRole}`,
-                    }),
-                  )}
+                  options={assignableAdmins.map((admin) => ({
+                    value: admin.id,
+                    label: `${admin.fullName} · ${admin.adminRole}`,
+                  }))}
                 />
                 {validation.owner ? (
                   <p className="text-xs text-red-800 dark:text-red-300">
@@ -681,19 +588,13 @@ function CalendarTaskDrawerForm({
 
               <DataSelector
                 label="Status *"
-                disabled={
-                  !canEdit || mutation.isPending || conflict
-                }
+                disabled={!canEdit || mutation.isPending || conflict}
                 value={status}
-                onChange={(value) =>
-                  setStatus(value as TaskStatus)
-                }
-                options={taskStatusOptions.map(
-                  ({ value, label }) => ({
-                    value,
-                    label,
-                  }),
-                )}
+                onChange={(value) => setStatus(value as TaskStatus)}
+                options={taskStatusOptions.map(({ value, label }) => ({
+                  value,
+                  label,
+                }))}
               />
             </div>
 
@@ -704,8 +605,8 @@ function CalendarTaskDrawerForm({
                     Watchers
                   </p>
                   <p className="text-xs text-muted-foreground dark:text-muted-foreground">
-                    Optional collaborators who should see
-                    this task in their calendar feed.
+                    Optional collaborators who should see this task in their
+                    calendar feed.
                   </p>
                 </div>
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-white/5 dark:text-white/70">
@@ -716,13 +617,11 @@ function CalendarTaskDrawerForm({
               <div className="max-h-56 space-y-2 overflow-y-auto rounded-lg border border-border bg-slate-50/70 p-3 dark:border-gray-700 dark:bg-gray-800/60">
                 {availableWatchers.length === 0 ? (
                   <p className="text-xs text-muted-foreground dark:text-muted-foreground">
-                    No additional admin or super admin users
-                    available.
+                    No additional admin or super admin users available.
                   </p>
                 ) : (
                   availableWatchers.map((admin) => {
-                    const checked =
-                      watcherAdminIds.includes(admin.id);
+                    const checked = watcherAdminIds.includes(admin.id);
                     return (
                       <label
                         key={admin.id}
@@ -731,9 +630,7 @@ function CalendarTaskDrawerForm({
                         <InputControl
                           type="checkbox"
                           checked={checked}
-                          onChange={() =>
-                            toggleWatcher(admin.id)
-                          }
+                          onChange={() => toggleWatcher(admin.id)}
                           className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                         />
                         <span className="min-w-0">
@@ -741,8 +638,7 @@ function CalendarTaskDrawerForm({
                             {admin.fullName}
                           </span>
                           <span className="block text-xs text-muted-foreground dark:text-muted-foreground">
-                            {admin.email} ·{' '}
-                            {admin.adminRole}
+                            {admin.email} · {admin.adminRole}
                           </span>
                         </span>
                       </label>

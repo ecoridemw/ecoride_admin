@@ -8,22 +8,17 @@ function isDesktopViewport(): boolean {
 }
 
 export function useSidebar() {
-  const [isDesktop, setIsDesktop] = useState(
-    isDesktopViewport,
-  );
-  const [isMobileOpen, setIsMobileOpen] = useState<boolean>(
-    () => {
-      if (typeof window === 'undefined') return false;
-      try {
-        const raw =
-          window.localStorage.getItem(STORAGE_KEY);
-        if (raw === null) return false;
-        return raw === '1';
-      } catch {
-        return false;
-      }
-    },
-  );
+  const [isDesktop, setIsDesktop] = useState(isDesktopViewport);
+  const [isMobileOpen, setIsMobileOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw === null) return false;
+      return raw === '1';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -33,17 +28,13 @@ export function useSidebar() {
 
     onChange();
     media.addEventListener('change', onChange);
-    return () =>
-      media.removeEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
   }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        isMobileOpen ? '1' : '0',
-      );
+      window.localStorage.setItem(STORAGE_KEY, isMobileOpen ? '1' : '0');
     } catch {
       // ignore
     }

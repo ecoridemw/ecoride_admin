@@ -1,9 +1,5 @@
 import { useState } from 'react';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getFareDisputeDriverPayouts,
   reverseDriverDisbursement,
@@ -12,11 +8,7 @@ import {
 import { AdminSidePanel } from './admin-side-panel';
 import { FieldHelpButton } from './field-help-button';
 import { TextAreaField } from './form-controls';
-import {
-  formatDate,
-  formatMoney,
-  formatStatus,
-} from '../utils/formatters';
+import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 
 function errorMessage(error: unknown): string {
   const value = error as {
@@ -41,23 +33,19 @@ export function FareDisputeDriverPayouts({
   isSuperAdmin: boolean;
 }) {
   const client = useQueryClient();
-  const [selected, setSelected] =
-    useState<FareDisputeDriverPayout | null>(null);
+  const [selected, setSelected] = useState<FareDisputeDriverPayout | null>(
+    null,
+  );
   const [reason, setReason] = useState('');
   const [notice, setNotice] = useState('');
   const payouts = useQuery({
     queryKey: ['criticality', 'driverPayouts', caseId],
-    queryFn: ({ signal }) =>
-      getFareDisputeDriverPayouts(caseId, signal),
+    queryFn: ({ signal }) => getFareDisputeDriverPayouts(caseId, signal),
     enabled: hasDriver,
   });
   const reverse = useMutation({
     mutationFn: (payout: FareDisputeDriverPayout) =>
-      reverseDriverDisbursement(
-        payout.id,
-        reason.trim(),
-        caseId,
-      ),
+      reverseDriverDisbursement(payout.id, reason.trim(), caseId),
     onSuccess: async (_, payout) => {
       setNotice(
         `Payout reversed. The driver now owes ${formatMoney(payout.amountMwk, payout.currency)}.`,
@@ -101,9 +89,7 @@ export function FareDisputeDriverPayouts({
           This case has no assigned driver.
         </p>
       ) : payouts.isLoading ? (
-        <p className="mt-2 text-xs text-muted-foreground">
-          Loading payouts…
-        </p>
+        <p className="mt-2 text-xs text-muted-foreground">Loading payouts…</p>
       ) : payouts.isError ? (
         <p
           role="alert"
@@ -131,10 +117,7 @@ export function FareDisputeDriverPayouts({
             >
               <div>
                 <p className="font-semibold text-foreground">
-                  {formatMoney(
-                    payout.amountMwk,
-                    payout.currency,
-                  )}
+                  {formatMoney(payout.amountMwk, payout.currency)}
                 </p>
                 <p className="text-muted-foreground">
                   {formatDate(payout.succeededAt)} ·{' '}
@@ -145,9 +128,7 @@ export function FareDisputeDriverPayouts({
                 </p>
               </div>
               {payout.reversed ? (
-                <span className="badge badge-red">
-                  Reversed
-                </span>
+                <span className="badge badge-red">Reversed</span>
               ) : isSuperAdmin ? (
                 <button
                   type="button"
@@ -188,8 +169,7 @@ export function FareDisputeDriverPayouts({
             className="space-y-4 p-5"
             onSubmit={(event) => {
               event.preventDefault();
-              if (reason.trim() && !reverse.isPending)
-                reverse.mutate(selected);
+              if (reason.trim() && !reverse.isPending) reverse.mutate(selected);
             }}
           >
             <div>
@@ -201,13 +181,9 @@ export function FareDisputeDriverPayouts({
               </h3>
               <p className="mt-1 text-xs text-muted-foreground">
                 The driver will owe{' '}
-                {formatMoney(
-                  selected.amountMwk,
-                  selected.currency,
-                )}
-                , recovered from future earnings. This
-                cannot be undone and is recorded on this
-                case.
+                {formatMoney(selected.amountMwk, selected.currency)}, recovered
+                from future earnings. This cannot be undone and is recorded on
+                this case.
               </p>
             </div>
             <TextAreaField
@@ -239,13 +215,9 @@ export function FareDisputeDriverPayouts({
               <button
                 type="submit"
                 className="btn-red"
-                disabled={
-                  !reason.trim() || reverse.isPending
-                }
+                disabled={!reason.trim() || reverse.isPending}
               >
-                {reverse.isPending
-                  ? 'Reversing…'
-                  : 'Reverse payout'}
+                {reverse.isPending ? 'Reversing…' : 'Reverse payout'}
               </button>
             </div>
           </form>

@@ -19,9 +19,7 @@ export function LongPressTableRow({
   onLongPress: () => void;
 }) {
   const timerRef = useRef<number | null>(null);
-  const originRef = useRef<{ x: number; y: number } | null>(
-    null,
-  );
+  const originRef = useRef<{ x: number; y: number } | null>(null);
   const didLongPressRef = useRef(false);
 
   const clearTimer = () => {
@@ -31,12 +29,9 @@ export function LongPressTableRow({
     }
   };
 
-  const handlePointerDown = (
-    event: PointerEvent<HTMLTableRowElement>,
-  ) => {
+  const handlePointerDown = (event: PointerEvent<HTMLTableRowElement>) => {
     onPointerDown?.(event);
-    if (event.defaultPrevented || event.button !== 0)
-      return;
+    if (event.defaultPrevented || event.button !== 0) return;
 
     didLongPressRef.current = false;
     originRef.current = {
@@ -49,9 +44,7 @@ export function LongPressTableRow({
     }, LONG_PRESS_DELAY_MS);
   };
 
-  const handlePointerMove = (
-    event: PointerEvent<HTMLTableRowElement>,
-  ) => {
+  const handlePointerMove = (event: PointerEvent<HTMLTableRowElement>) => {
     onPointerMove?.(event);
     const origin = originRef.current;
     if (
@@ -63,9 +56,7 @@ export function LongPressTableRow({
     }
   };
 
-  const finishPress = (
-    event: PointerEvent<HTMLTableRowElement>,
-  ) => {
+  const finishPress = (event: PointerEvent<HTMLTableRowElement>) => {
     clearTimer();
     originRef.current = null;
     onPointerUp?.(event);

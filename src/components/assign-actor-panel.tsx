@@ -1,9 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AdminSidePanel } from './admin-side-panel';
 import { DataSelector } from './data-selector';
 import {
@@ -20,18 +16,9 @@ const KIND_NOUNS: Record<
   ApprovalAssignmentKind,
   [singular: string, plural: string]
 > = {
-  driver_registration: [
-    'driver registration',
-    'driver registrations',
-  ],
-  compliance_document: [
-    'compliance document',
-    'compliance documents',
-  ],
-  corporate_enrolment: [
-    'corporate enrolment',
-    'corporate enrolments',
-  ],
+  driver_registration: ['driver registration', 'driver registrations'],
+  compliance_document: ['compliance document', 'compliance documents'],
+  corporate_enrolment: ['corporate enrolment', 'corporate enrolments'],
   vehicle_request: ['vehicle request', 'vehicle requests'],
 };
 
@@ -55,10 +42,7 @@ export function AssignActorPanel({
 }: {
   kind: ApprovalAssignmentKind;
   itemIds: string[];
-  assignments: ReadonlyMap<
-    string,
-    PendingApprovalAssignment
-  >;
+  assignments: ReadonlyMap<string, PendingApprovalAssignment>;
   onClose: () => void;
   onAssigned: (
     result: AssignPendingApprovalsResult,
@@ -73,14 +57,10 @@ export function AssignActorPanel({
   const [requestId] = useState(() => createRequestId());
 
   const actorsQuery = useQuery({
-    queryKey:
-      adminQueryKeys.approvalAssignments.actors(kind),
+    queryKey: adminQueryKeys.approvalAssignments.actors(kind),
     queryFn: () => getApprovalAssignmentActors(kind),
   });
-  const actors = useMemo(
-    () => actorsQuery.data ?? [],
-    [actorsQuery.data],
-  );
+  const actors = useMemo(() => actorsQuery.data ?? [], [actorsQuery.data]);
   const options = useMemo(
     () =>
       actors.map((actor) => ({
@@ -109,12 +89,11 @@ export function AssignActorPanel({
       }),
     onSuccess: (result) => {
       void queryClient.invalidateQueries({
-        queryKey:
-          adminQueryKeys.approvalAssignments.list(kind),
+        queryKey: adminQueryKeys.approvalAssignments.list(kind),
       });
       const name =
-        actors.find((actor) => actor.id === assigneeId)
-          ?.fullName ?? 'the selected actor';
+        actors.find((actor) => actor.id === assigneeId)?.fullName ??
+        'the selected actor';
       onAssigned(result, name);
     },
     onError: (mutationError: Error) => {
@@ -141,9 +120,8 @@ export function AssignActorPanel({
           Assign actor
         </h3>
         <p className="text-xs text-muted-foreground">
-          {itemIds.length} {noun} selected. The actor you
-          choose is emailed the list and becomes the
-          follow-up contact. Any admin can still approve or
+          {itemIds.length} {noun} selected. The actor you choose is emailed the
+          list and becomes the follow-up contact. Any admin can still approve or
           reject these items.
         </p>
 
@@ -160,9 +138,7 @@ export function AssignActorPanel({
                 ? 'Loading admins…'
                 : 'Choose an admin or super admin'
             }
-            disabled={
-              actorsQuery.isLoading || mutation.isPending
-            }
+            disabled={actorsQuery.isLoading || mutation.isPending}
             options={options}
             onChange={(value) => {
               setAssigneeId(value);
@@ -174,17 +150,14 @@ export function AssignActorPanel({
               className="mt-1 text-xs text-red-600"
               role="alert"
             >
-              Could not load admins. Close the panel and try
-              again.
+              Could not load admins. Close the panel and try again.
             </p>
-          ) : !actorsQuery.isLoading &&
-            actors.length === 0 ? (
+          ) : !actorsQuery.isLoading && actors.length === 0 ? (
             <p
               className="mt-1 text-xs text-muted-foreground"
               role="status"
             >
-              No active admin can approve{' '}
-              {approvalKindNoun(kind, 2)}.
+              No active admin can approve {approvalKindNoun(kind, 2)}.
             </p>
           ) : null}
           {error ? (

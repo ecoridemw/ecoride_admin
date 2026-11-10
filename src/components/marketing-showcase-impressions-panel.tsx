@@ -9,10 +9,7 @@ import {
   TableSurface,
 } from './index';
 import { DetailItem } from './detail-item';
-import {
-  formatDate,
-  showcasePlacementLabel,
-} from '../utils/formatters';
+import { formatDate, showcasePlacementLabel } from '../utils/formatters';
 import type { ShowcaseMeasurementScope } from '../types';
 
 function DetailSection({
@@ -24,9 +21,7 @@ function DetailSection({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-xs font-semibold text-foreground">
-        {title}
-      </p>
+      <p className="text-xs font-semibold text-foreground">{title}</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {children}
       </div>
@@ -44,13 +39,7 @@ export function MarketingShowcaseImpressionsPanel({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const query = useQuery({
-    queryKey: [
-      'marketingShowcaseImpressions',
-      cardId,
-      scope,
-      page,
-      pageSize,
-    ],
+    queryKey: ['marketingShowcaseImpressions', cardId, scope, page, pageSize],
     queryFn: ({ signal }) =>
       getMarketingShowcaseImpressions(
         cardId,
@@ -61,38 +50,25 @@ export function MarketingShowcaseImpressionsPanel({
   });
   const data = query.data;
   const metrics = data?.metrics;
-  const totalPages = Math.max(
-    1,
-    Math.ceil((data?.totalCount ?? 0) / pageSize),
-  );
+  const totalPages = Math.max(1, Math.ceil((data?.totalCount ?? 0) / pageSize));
   return (
     <div className="space-y-5 bg-background/80 p-4">
       <DetailSection title="Received measurements">
         <DetailItem
           label="Impressions"
-          value={
-            metrics?.impressions.toLocaleString() ?? '—'
-          }
+          value={metrics?.impressions.toLocaleString() ?? '—'}
         />
         <DetailItem
           label="Unique viewers"
-          value={
-            metrics?.uniqueViewers.toLocaleString() ?? '—'
-          }
+          value={metrics?.uniqueViewers.toLocaleString() ?? '—'}
         />
         <DetailItem
           label="Interactions"
-          value={
-            metrics?.interactions.toLocaleString() ?? '—'
-          }
+          value={metrics?.interactions.toLocaleString() ?? '—'}
         />
         <DetailItem
           label="CTR"
-          value={
-            metrics
-              ? `${metrics.ctrPercent.toFixed(2)}%`
-              : '—'
-          }
+          value={metrics ? `${metrics.ctrPercent.toFixed(2)}%` : '—'}
         />
         <DetailItem
           label="Visible time"
@@ -104,15 +80,11 @@ export function MarketingShowcaseImpressionsPanel({
         />
         <DetailItem
           label="Actions opened"
-          value={
-            metrics?.actionsOpened.toLocaleString() ?? '—'
-          }
+          value={metrics?.actionsOpened.toLocaleString() ?? '—'}
         />
         <DetailItem
           label="Actions failed"
-          value={
-            metrics?.actionsFailed.toLocaleString() ?? '—'
-          }
+          value={metrics?.actionsFailed.toLocaleString() ?? '—'}
         />
         <DetailItem
           label="Last received"
@@ -120,17 +92,13 @@ export function MarketingShowcaseImpressionsPanel({
         />
       </DetailSection>
       <p className="text-xs text-muted-foreground">
-        An impression requires at least 50% visibility for
-        one continuous second, once per creative and
-        placement in a foreground session. CTR counts
-        qualified impressions with an interaction. Older
-        Rider releases and past displays are unmeasured;
-        background uploads can arrive later.
+        An impression requires at least 50% visibility for one continuous
+        second, once per creative and placement in a foreground session. CTR
+        counts qualified impressions with an interaction. Older Rider releases
+        and past displays are unmeasured; background uploads can arrive later.
       </p>
       {query.isPending ? (
-        <p className="text-xs text-muted-foreground">
-          Loading impressions...
-        </p>
+        <p className="text-xs text-muted-foreground">Loading impressions...</p>
       ) : null}
       {query.isError ? (
         <div className="space-y-2">
@@ -138,8 +106,7 @@ export function MarketingShowcaseImpressionsPanel({
             role="alert"
             className="text-xs text-red-700 dark:text-red-400"
           >
-            Impressions could not be loaded. Please try
-            again.
+            Impressions could not be loaded. Please try again.
           </p>
           <button
             className="btn-secondary"
@@ -160,20 +127,14 @@ export function MarketingShowcaseImpressionsPanel({
                 <StandardTableHead>
                   <tr>
                     <StandardHeadCell>Day</StandardHeadCell>
-                    <StandardHeadCell>
-                      Impressions
-                    </StandardHeadCell>
-                    <StandardHeadCell>
-                      Interactions
-                    </StandardHeadCell>
+                    <StandardHeadCell>Impressions</StandardHeadCell>
+                    <StandardHeadCell>Interactions</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
                 <tbody className="divide-y divide-border">
                   {data.daily.map((day) => (
                     <tr key={day.date}>
-                      <td className="p-3 text-xs">
-                        {day.date.slice(0, 10)}
-                      </td>
+                      <td className="p-3 text-xs">{day.date.slice(0, 10)}</td>
                       <td className="p-3 text-xs">
                         {day.impressions.toLocaleString()}
                       </td>
@@ -209,9 +170,7 @@ export function MarketingShowcaseImpressionsPanel({
                       'Visible time',
                       'Interactions',
                     ].map((label) => (
-                      <StandardHeadCell key={label}>
-                        {label}
-                      </StandardHeadCell>
+                      <StandardHeadCell key={label}>{label}</StandardHeadCell>
                     ))}
                   </tr>
                 </StandardTableHead>
@@ -234,20 +193,14 @@ export function MarketingShowcaseImpressionsPanel({
                         {item.sponsorName ?? 'No sponsor'}
                       </td>
                       <td className="p-3 text-xs font-mono">
-                        {item.audienceCompanyIds.join(
-                          ', ',
-                        ) || 'No company membership'}
+                        {item.audienceCompanyIds.join(', ') ||
+                          'No company membership'}
                       </td>
                       <td className="p-3 text-xs">
-                        {showcasePlacementLabel(
-                          item.placement,
-                        )}
+                        {showcasePlacementLabel(item.placement)}
                       </td>
                       <td className="p-3 text-xs">
-                        {(
-                          item.visibleMilliseconds / 1000
-                        ).toLocaleString()}
-                        s
+                        {(item.visibleMilliseconds / 1000).toLocaleString()}s
                       </td>
                       <td className="p-3 text-xs">
                         {item.interactions.toLocaleString()}
@@ -259,8 +212,7 @@ export function MarketingShowcaseImpressionsPanel({
             </TableSurface>
             {data.items.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                No qualified impressions received for this
-                period.
+                No qualified impressions received for this period.
               </p>
             ) : null}
           </div>

@@ -25,8 +25,7 @@ export function CreationDrafts<T>({
 }) {
   const drafts = useQuery({
     queryKey: ['adminCreationDrafts', kind],
-    queryFn: ({ signal }) =>
-      getCreationDrafts<T>(kind, signal),
+    queryFn: ({ signal }) => getCreationDrafts<T>(kind, signal),
     refetchInterval: adminPollingTiers.standard,
     refetchOnMount: true,
   });
@@ -72,9 +71,7 @@ export function CreationDrafts<T>({
           <StandardTableHead>
             <tr>
               <StandardHeadCell>Draft</StandardHeadCell>
-              <StandardHeadCell>
-                Last saved
-              </StandardHeadCell>
+              <StandardHeadCell>Last saved</StandardHeadCell>
               <StandardHeadCell className="text-right">
                 Actions
               </StandardHeadCell>

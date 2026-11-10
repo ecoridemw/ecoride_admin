@@ -1,8 +1,5 @@
 import type { ReactNode } from 'react';
-import type {
-  AdminLiveRide,
-  RidePaymentStatus,
-} from '../api';
+import type { AdminLiveRide, RidePaymentStatus } from '../api';
 import {
   formatDate,
   formatMoney,
@@ -25,14 +22,12 @@ export function getPaymentTypeLabel(
     .trim()
     .toLowerCase()
     .replace(/[-\s]+/g, '_');
-  if (ride.corporateUserId || type === 'corporate')
-    return 'Corporate';
+  if (ride.corporateUserId || type === 'corporate') return 'Corporate';
   if (type === 'wallet') return 'Wallet';
 
   // This legacy field contains the total wallet contribution, including RideHub.
   const walletUsed = ride.referralBalanceUsed ?? 0;
-  const usesWallet =
-    Number.isFinite(walletUsed) && walletUsed > 0;
+  const usesWallet = Number.isFinite(walletUsed) && walletUsed > 0;
   // Actual fare is already net of wallet/promo funding; do not deduct it again.
   const payableFare = ride.actualFare ?? ride.fare;
   if (
@@ -42,10 +37,8 @@ export function getPaymentTypeLabel(
     payableFare <= 0
   )
     return 'Wallet';
-  if (type === 'mobile_money' || type === 'mobilemoney')
-    return 'Mobile Money';
-  if (type === 'cash')
-    return usesWallet ? 'Cash + Wallet' : 'Cash';
+  if (type === 'mobile_money' || type === 'mobilemoney') return 'Mobile Money';
+  if (type === 'cash') return usesWallet ? 'Cash + Wallet' : 'Cash';
   return formatRideType(ride.paymentType);
 }
 
@@ -58,9 +51,7 @@ export function DetailSection({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm font-semibold text-foreground">
-        {title}
-      </p>
+      <p className="text-sm font-semibold text-foreground">{title}</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {children}
       </div>
@@ -75,8 +66,7 @@ export function RideFareEvidence({
   ride: AdminLiveRide;
   paidPayment?: RidePaymentStatus;
 }) {
-  const isMobileMoney =
-    ride.paymentType.toLowerCase() === 'mobile_money';
+  const isMobileMoney = ride.paymentType.toLowerCase() === 'mobile_money';
   return (
     <DetailSection title="Payment and Fare">
       <DetailItem
@@ -117,9 +107,7 @@ export function RideFareEvidence({
       />
       <DetailItem
         label="Original Fare"
-        value={formatMoney(
-          ride.originalFare ?? ride.actualFare,
-        )}
+        value={formatMoney(ride.originalFare ?? ride.actualFare)}
       />
       <DetailItem
         label="Service Fare"
@@ -140,16 +128,11 @@ export function RideFareEvidence({
         />
       )}
       <DetailItem
-        label={
-          isMobileMoney ? 'Paid Amount' : 'Fare Collected'
-        }
+        label={isMobileMoney ? 'Paid Amount' : 'Fare Collected'}
         value={
           isMobileMoney
             ? paidPayment
-              ? formatMoney(
-                  paidPayment.amount,
-                  paidPayment.currency,
-                )
+              ? formatMoney(paidPayment.amount, paidPayment.currency)
               : '—'
             : formatMoney(ride.fareCollected)
         }

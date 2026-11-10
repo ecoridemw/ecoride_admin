@@ -19,17 +19,14 @@ function formatLocationAge(
     0,
     Math.floor((now - Date.parse(timestamp)) / 1_000),
   );
-  if (!Number.isFinite(ageSeconds))
-    return 'Timestamp unavailable';
+  if (!Number.isFinite(ageSeconds)) return 'Timestamp unavailable';
   if (ageSeconds < 60) return `${ageSeconds}s ago`;
   const ageMinutes = Math.floor(ageSeconds / 60);
   if (ageMinutes < 60) return `${ageMinutes}m ago`;
   return `${Math.floor(ageMinutes / 60)}h ${ageMinutes % 60}m ago`;
 }
 
-function formatDistance(
-  distanceMeters: number | null,
-): string {
+function formatDistance(distanceMeters: number | null): string {
   if (distanceMeters === null) return '—';
   return distanceMeters >= 1_000
     ? `${(distanceMeters / 1_000).toFixed(1)} km`
@@ -43,9 +40,7 @@ function formatEta(etaSeconds: number | null): string {
 }
 
 function getOnlineStatusBadge(status: string | undefined) {
-  return status === 'Online'
-    ? 'badge badge-green'
-    : 'badge badge-red';
+  return status === 'Online' ? 'badge badge-green' : 'badge badge-red';
 }
 
 export default function DriverLiveTrackingPage() {
@@ -61,10 +56,7 @@ export default function DriverLiveTrackingPage() {
   );
 
   useEffect(() => {
-    const timer = window.setInterval(
-      () => setNow(Date.now()),
-      15_000,
-    );
+    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -141,9 +133,7 @@ export default function DriverLiveTrackingPage() {
 
   const lastLocationAt = snapshot.location?.timestamp;
   const activeRide = snapshot.activeRide;
-  const connectionLabel = formatStatus(
-    tracking.connectionStatus,
-  );
+  const connectionLabel = formatStatus(tracking.connectionStatus);
 
   return (
     <section
@@ -175,9 +165,7 @@ export default function DriverLiveTrackingPage() {
               {snapshot.driver.displayName}
             </h1>
             <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-              {formatStatus(
-                snapshot.driver.operationalState,
-              )}
+              {formatStatus(snapshot.driver.operationalState)}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-foreground">
               <span
@@ -215,25 +203,17 @@ export default function DriverLiveTrackingPage() {
               setOverviewRequest((value) => value + 1);
             }}
           >
-            {activeRide?.routePolyline
-              ? 'Show route'
-              : 'Trip locations'}
+            {activeRide?.routePolyline ? 'Show route' : 'Trip locations'}
           </button>
           <button
             type="button"
             className={
-              followDriver
-                ? 'btn-primary text-xs'
-                : 'btn-secondary text-xs'
+              followDriver ? 'btn-primary text-xs' : 'btn-secondary text-xs'
             }
             aria-pressed={followDriver}
-            onClick={() =>
-              setFollowDriver((current) => !current)
-            }
+            onClick={() => setFollowDriver((current) => !current)}
           >
-            {followDriver
-              ? 'Following driver'
-              : 'Follow driver'}
+            {followDriver ? 'Following driver' : 'Follow driver'}
           </button>
           <button
             type="button"
@@ -241,9 +221,7 @@ export default function DriverLiveTrackingPage() {
             disabled={tracking.isRefetching}
             onClick={() => void tracking.resync()}
           >
-            {tracking.isRefetching
-              ? 'Resyncing…'
-              : 'Resync'}
+            {tracking.isRefetching ? 'Resyncing…' : 'Resync'}
           </button>
         </div>
       </header>
@@ -259,9 +237,7 @@ export default function DriverLiveTrackingPage() {
             breadcrumbs={tracking.breadcrumbs}
             followDriver={followDriver}
             overviewRequest={overviewRequest}
-            onManualMapInteraction={
-              handleManualMapInteraction
-            }
+            onManualMapInteraction={handleManualMapInteraction}
           />
         </div>
 
@@ -295,9 +271,7 @@ export default function DriverLiveTrackingPage() {
 
           <dl className="grid grid-cols-2 gap-2 text-xs">
             <div>
-              <dt className="text-muted-foreground">
-                Last location
-              </dt>
+              <dt className="text-muted-foreground">Last location</dt>
               <dd className="mt-1 font-medium text-foreground">
                 <CoordinateLink
                   latitude={snapshot.location?.latitude}
@@ -306,17 +280,13 @@ export default function DriverLiveTrackingPage() {
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">
-                Reported at
-              </dt>
+              <dt className="text-muted-foreground">Reported at</dt>
               <dd className="mt-1 font-medium text-foreground">
                 {formatLocationAge(lastLocationAt, now)}
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">
-                Speed
-              </dt>
+              <dt className="text-muted-foreground">Speed</dt>
               <dd className="mt-1 font-medium text-foreground">
                 {snapshot.location?.speed === null ||
                 snapshot.location?.speed === undefined
@@ -325,9 +295,7 @@ export default function DriverLiveTrackingPage() {
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">
-                Heading
-              </dt>
+              <dt className="text-muted-foreground">Heading</dt>
               <dd className="mt-1 font-medium text-foreground">
                 {snapshot.location?.heading === null ||
                 snapshot.location?.heading === undefined
@@ -342,9 +310,8 @@ export default function DriverLiveTrackingPage() {
               className="mt-4 rounded-md border border-border bg-muted p-3 text-xs text-muted-foreground"
               role="status"
             >
-              This driver has no valid location fix yet. The
-              map will update when the driver app reports
-              one.
+              This driver has no valid location fix yet. The map will update
+              when the driver app reports one.
             </p>
           )}
 
@@ -368,25 +335,19 @@ export default function DriverLiveTrackingPage() {
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
                 <div className="col-span-2">
-                  <dt className="text-muted-foreground">
-                    Ride ID
-                  </dt>
+                  <dt className="text-muted-foreground">Ride ID</dt>
                   <dd className="mt-1 break-all font-mono text-foreground">
                     {activeRide.rideId}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">
-                    Ride type
-                  </dt>
+                  <dt className="text-muted-foreground">Ride type</dt>
                   <dd className="mt-1 font-medium text-foreground">
                     {formatStatus(activeRide.rideType)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">
-                    Route phase
-                  </dt>
+                  <dt className="text-muted-foreground">Route phase</dt>
                   <dd className="mt-1 font-medium text-foreground">
                     {formatStatus(activeRide.routePhase)}
                   </dd>
@@ -399,9 +360,7 @@ export default function DriverLiveTrackingPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">
-                    ETA
-                  </dt>
+                  <dt className="text-muted-foreground">ETA</dt>
                   <dd className="mt-1 font-medium text-foreground">
                     {activeRide.etaSource === 'booked'
                       ? `${formatEta(activeRide.etaSeconds)} (booked trip)`
@@ -409,29 +368,21 @@ export default function DriverLiveTrackingPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">
-                    Distance
-                  </dt>
+                  <dt className="text-muted-foreground">Distance</dt>
                   <dd className="mt-1 font-medium text-foreground">
-                    {formatDistance(
-                      activeRide.distanceMeters,
-                    )}
+                    {formatDistance(activeRide.distanceMeters)}
                   </dd>
                 </div>
               </dl>
               <div className="mt-3 space-y-2 text-xs">
                 <div>
-                  <p className="text-muted-foreground">
-                    Pickup
-                  </p>
+                  <p className="text-muted-foreground">Pickup</p>
                   <p className="font-medium text-foreground">
                     {activeRide.pickupLabel}
                   </p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">
-                    Destination
-                  </p>
+                  <p className="text-muted-foreground">Destination</p>
                   <p className="font-medium text-foreground">
                     {activeRide.destinationLabel}
                   </p>
@@ -440,8 +391,8 @@ export default function DriverLiveTrackingPage() {
             </div>
           ) : (
             <p className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground">
-              No active ride. Location updates follow the
-              driver app’s off-ride reporting cadence.
+              No active ride. Location updates follow the driver app’s off-ride
+              reporting cadence.
             </p>
           )}
 
@@ -458,8 +409,8 @@ export default function DriverLiveTrackingPage() {
               className="mt-3 text-xs text-muted-foreground"
               role="status"
             >
-              Ignored {tracking.ignoredEventCount} invalid,
-              duplicate, or out-of-order tracking event
+              Ignored {tracking.ignoredEventCount} invalid, duplicate, or
+              out-of-order tracking event
               {tracking.ignoredEventCount === 1 ? '' : 's'}.
             </p>
           )}

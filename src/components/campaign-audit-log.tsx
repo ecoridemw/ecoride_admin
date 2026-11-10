@@ -1,19 +1,9 @@
 import { useCallback, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  getAdminActions,
-  type AdminActionLogEntry,
-} from '../api';
-import {
-  formatDate,
-  formatMoney,
-  formatStatus,
-} from '../utils/formatters';
+import { getAdminActions, type AdminActionLogEntry } from '../api';
+import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import { useQueryErrorNotice } from '../hooks/use-query-error-notice';
-import {
-  ActionSnackbar,
-  type ActionSnackbarMessage,
-} from './action-snackbar';
+import { ActionSnackbar, type ActionSnackbarMessage } from './action-snackbar';
 import { AdminUserDetailsDialog } from './admin-user-details-dialog';
 import { FieldHelpButton } from './field-help-button';
 import {
@@ -29,11 +19,7 @@ const auditLink =
   'font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300';
 
 function field(value: unknown, key: string): unknown {
-  if (
-    !value ||
-    typeof value !== 'object' ||
-    Array.isArray(value)
-  )
+  if (!value || typeof value !== 'object' || Array.isArray(value))
     return undefined;
   return Object.entries(value).find(
     ([name]) => name.toLowerCase() === key.toLowerCase(),
@@ -44,9 +30,7 @@ function number(value: unknown): number | undefined {
     ? value
     : undefined;
 }
-function count(
-  entry: AdminActionLogEntry,
-): number | undefined {
+function count(entry: AdminActionLogEntry): number | undefined {
   if (entry.awardCount != null) return entry.awardCount;
   const recipients = field(entry.changes, 'recipientIds');
   return Array.isArray(recipients)
@@ -55,9 +39,7 @@ function count(
         number(field(entry.changes, 'addedAwards')) ??
         number(field(entry.changes, 'recipientCount')));
 }
-function promotionChanges(
-  entry: AdminActionLogEntry,
-): string {
+function promotionChanges(entry: AdminActionLogEntry): string {
   const labels: Record<string, string> = {
     title: 'Title',
     description: 'Description',
@@ -65,8 +47,7 @@ function promotionChanges(
     maxDiscount: 'Maximum discount',
     minRideFare: 'Minimum ride fare',
     maxUsesPerUser: 'Maximum uses per rider overall',
-    maxUsesPerUserPerCadence:
-      'Uses per rider each recurrence',
+    maxUsesPerUserPerCadence: 'Uses per rider each recurrence',
     cadenceType: 'Recurring cadence',
     startsOnDayPeriod: 'Recurrence start day',
     endsOnDayPeriod: 'Recurrence end day',
@@ -84,16 +65,14 @@ function promotionChanges(
   };
   const display = (value: unknown, key: string) =>
     value == null
-      ? key === 'maxUsesPerUser' ||
-        key === 'maxUsesPerUserPerCadence'
+      ? key === 'maxUsesPerUser' || key === 'maxUsesPerUserPerCadence'
         ? 'Unlimited'
         : 'Not set'
       : typeof value === 'boolean'
         ? value
           ? 'Yes'
           : 'No'
-        : typeof value === 'string' ||
-            typeof value === 'number'
+        : typeof value === 'string' || typeof value === 'number'
           ? key.endsWith('At') && typeof value === 'string'
             ? formatDate(value)
             : String(value)
@@ -104,17 +83,12 @@ function promotionChanges(
       const after = field(entry.changes, key);
       const before = field(entry.beforeState, key);
       return after !== undefined && before !== after
-        ? [
-            `${label}: ${display(before, key)} → ${display(after, key)}`,
-          ]
+        ? [`${label}: ${display(before, key)} → ${display(after, key)}`]
         : [];
     })
     .join('; ');
 }
-function description(
-  entry: AdminActionLogEntry,
-  reward: boolean,
-): string {
+function description(entry: AdminActionLogEntry, reward: boolean): string {
   if (!reward) {
     const uses = number(field(entry.changes, 'usageCount'));
     return (
@@ -124,32 +98,21 @@ function description(
         : `${uses} redemptions at this action.`)
     );
   }
-  const reclaimed = number(
-    field(entry.changes, 'reclaimedAwards'),
-  );
+  const reclaimed = number(field(entry.changes, 'reclaimedAwards'));
   const amount =
-    entry.amount ??
-    number(field(entry.changes, 'reclaimedAmount'));
-  const allocated = number(
-    field(entry.changes, 'allocatedAmount'),
-  );
+    entry.amount ?? number(field(entry.changes, 'reclaimedAmount'));
+  const allocated = number(field(entry.changes, 'allocatedAmount'));
   const details = [
     entry.comment,
-    reclaimed === undefined
-      ? undefined
-      : `${reclaimed} awards reclaimed`,
+    reclaimed === undefined ? undefined : `${reclaimed} awards reclaimed`,
     amount == null
       ? undefined
       : `${formatMoney(amount)} ${entry.entityType === 'WalletDeallocation' && entry.action !== 'wallet_credit_deallocated' && entry.action !== 'allocation_revocation_completed' ? 'reviewed for removal' : 'reclaimed'}`,
-    allocated === undefined
-      ? undefined
-      : `${formatMoney(allocated)} assigned`,
+    allocated === undefined ? undefined : `${formatMoney(allocated)} assigned`,
   ].filter(Boolean);
   return (
     details.join(' · ') ||
-    (entry.action.endsWith('_reviewed')
-      ? 'Review only; no credit moved.'
-      : '—')
+    (entry.action.endsWith('_reviewed') ? 'Review only; no credit moved.' : '—')
   );
 }
 
@@ -173,36 +136,23 @@ export function CampaignAuditLog({
     direction: 'descending',
   });
   const [adminId, setAdminId] = useState<string>();
-  const [notice, setNotice] =
-    useState<ActionSnackbarMessage | null>(null);
+  const [notice, setNotice] = useState<ActionSnackbarMessage | null>(null);
   const notify = useCallback(
-    (message: ActionSnackbarMessage | null) =>
-      setNotice(message),
+    (message: ActionSnackbarMessage | null) => setNotice(message),
     [],
   );
   const query = useQuery({
-    queryKey: [
-      'adminActions',
-      'campaign',
-      entityId,
-      reward,
-      page,
-      sort,
-    ],
+    queryKey: ['adminActions', 'campaign', entityId, reward, page, sort],
     queryFn: ({ signal }) =>
       getAdminActions(
         {
           entityId,
-          entityType: reward
-            ? 'SpecialRewardCampaign'
-            : 'Promotion',
+          entityType: reward ? 'SpecialRewardCampaign' : 'Promotion',
           includeRelated: reward,
           page,
           pageSize: 20,
-          sort:
-            sort.key === 'action' ? 'action' : 'actedAt',
-          direction:
-            sort.direction === 'ascending' ? 'asc' : 'desc',
+          sort: sort.key === 'action' ? 'action' : 'actedAt',
+          direction: sort.direction === 'ascending' ? 'asc' : 'desc',
         },
         signal,
       ),
@@ -220,21 +170,14 @@ export function CampaignAuditLog({
       entry.entityId === entityId ||
       (reward &&
         (allocationIds.includes(entry.entityId) ||
-          entry.allocationIds?.some((id) =>
-            allocationIds.includes(id),
-          ))),
+          entry.allocationIds?.some((id) => allocationIds.includes(id)))),
   );
-  const totalPages = Math.max(
-    1,
-    Math.ceil((query.data?.totalCount ?? 0) / 20),
-  );
+  const totalPages = Math.max(1, Math.ceil((query.data?.totalCount ?? 0) / 20));
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-1">
         <h4 className="text-sm font-semibold text-foreground">
-          {reward
-            ? 'Allocation audit log'
-            : 'Promotion audit log'}
+          {reward ? 'Allocation audit log' : 'Promotion audit log'}
         </h4>
         <FieldHelpButton
           title="Audit history"
@@ -278,9 +221,7 @@ export function CampaignAuditLog({
                   </StandardHeadCell>
                 </>
               )}
-              <StandardHeadCell className="text-left">
-                Details
-              </StandardHeadCell>
+              <StandardHeadCell className="text-left">Details</StandardHeadCell>
             </tr>
           </StandardTableHead>
           <tbody className="divide-y divide-border">
@@ -324,17 +265,15 @@ export function CampaignAuditLog({
                   field(entry.changes, 'drawBatchId');
                 const links = [
                   ...new Set([
-                    ...(allocationIds.includes(
-                      entry.entityId,
-                    )
+                    ...(allocationIds.includes(entry.entityId)
                       ? [entry.entityId]
                       : []),
                     ...(typeof payloadId === 'string' &&
                     allocationIds.includes(payloadId)
                       ? [payloadId]
                       : []),
-                    ...(entry.allocationIds ?? []).filter(
-                      (id) => allocationIds.includes(id),
+                    ...(entry.allocationIds ?? []).filter((id) =>
+                      allocationIds.includes(id),
                     ),
                   ]),
                 ];
@@ -347,20 +286,15 @@ export function CampaignAuditLog({
                     >
                       {formatDate(entry.actedAt)}
                     </td>
-                    <td className="px-4 py-2">
-                      {formatStatus(entry.action)}
-                    </td>
+                    <td className="px-4 py-2">{formatStatus(entry.action)}</td>
                     <td className="px-4 py-2">
                       {entry.actorId ? (
                         <button
                           type="button"
                           className={auditLink}
-                          onClick={() =>
-                            setAdminId(entry.actorId!)
-                          }
+                          onClick={() => setAdminId(entry.actorId!)}
                         >
-                          {entry.actorName ||
-                            'Administrator'}
+                          {entry.actorName || 'Administrator'}
                         </button>
                       ) : (
                         'Not recorded'
@@ -376,17 +310,10 @@ export function CampaignAuditLog({
                                     key={id}
                                     type="button"
                                     className={auditLink}
-                                    disabled={revokedIds.includes(
-                                      id,
-                                    )}
-                                    onClick={() =>
-                                      onAllocation?.(id)
-                                    }
+                                    disabled={revokedIds.includes(id)}
+                                    onClick={() => onAllocation?.(id)}
                                   >
-                                    Allocation{' '}
-                                    {allocationIds.indexOf(
-                                      id,
-                                    ) + 1}
+                                    Allocation {allocationIds.indexOf(id) + 1}
                                     {revokedIds.includes(id)
                                       ? ' · Revoked'
                                       : ''}
@@ -395,23 +322,18 @@ export function CampaignAuditLog({
                               : '—'}
                           </div>
                         </td>
-                        <td className="px-4 py-2">
-                          {count(entry) ?? '—'}
-                        </td>
+                        <td className="px-4 py-2">{count(entry) ?? '—'}</td>
                       </>
                     )}
                     <td className="px-4 py-2 text-muted-foreground">
                       <div className="flex items-center gap-1">
                         {description(entry, reward)}
-                        {!reward &&
-                          promotionChanges(entry) && (
-                            <FieldHelpButton
-                              title="Promotion changes"
-                              description={promotionChanges(
-                                entry,
-                              )}
-                            />
-                          )}
+                        {!reward && promotionChanges(entry) && (
+                          <FieldHelpButton
+                            title="Promotion changes"
+                            description={promotionChanges(entry)}
+                          />
+                        )}
                       </div>
                     </td>
                   </tr>

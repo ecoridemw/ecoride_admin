@@ -1,9 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   uploadAdminMessageWidgetImage,
   type AdminMessageWidget,
@@ -57,7 +52,11 @@ export type DraftWidgetBlock =
       type: 'image';
       url: string;
       alt: string;
-      details?: { width: number; height: number; bytes: number };
+      details?: {
+        width: number;
+        height: number;
+        bytes: number;
+      };
     }
   | {
       id: string;
@@ -101,34 +100,30 @@ export function createWidgetDraft(): WidgetDraft {
   };
 }
 
-export function widgetDraftToRequest(
-  draft: WidgetDraft,
-): AdminMessageWidget {
-  const blocks: AdminMessageWidgetBlock[] = draft.blocks.map(
-    (block) => {
-      if (block.type === 'image')
-        return {
-          type: 'image',
-          url: block.url,
-          alt: block.alt.trim(),
-          aspect: 1.5,
-        };
-      if (block.type === 'text')
-        return {
-          type: 'text',
-          style: block.style,
-          text: block.text.trim(),
-        };
+export function widgetDraftToRequest(draft: WidgetDraft): AdminMessageWidget {
+  const blocks: AdminMessageWidgetBlock[] = draft.blocks.map((block) => {
+    if (block.type === 'image')
       return {
-        type: 'list',
-        variant: 'rows',
-        items: block.items.map((item) => ({
-          text: item.text.trim(),
-          detail: item.detail.trim() || null,
-        })),
+        type: 'image',
+        url: block.url,
+        alt: block.alt.trim(),
+        aspect: 1.5,
       };
-    },
-  );
+    if (block.type === 'text')
+      return {
+        type: 'text',
+        style: block.style,
+        text: block.text.trim(),
+      };
+    return {
+      type: 'list',
+      variant: 'rows',
+      items: block.items.map((item) => ({
+        text: item.text.trim(),
+        detail: item.detail.trim() || null,
+      })),
+    };
+  });
   const label =
     draft.actionKind === 'route'
       ? draft.routeLabel.trim() || DEFAULT_ROUTE_LABEL
@@ -151,17 +146,14 @@ export interface WidgetDraftValidation {
 }
 
 /** Field-level checks shown beside each block; the API repeats them authoritatively. */
-export function validateWidgetDraft(
-  draft: WidgetDraft,
-): WidgetDraftValidation {
+export function validateWidgetDraft(draft: WidgetDraft): WidgetDraftValidation {
   const blockErrors: Record<string, string> = {};
   let rendered = 0;
   for (const block of draft.blocks) {
     if (block.type === 'image') {
       if (!block.url) blockErrors[block.id] = 'Upload an image.';
       else if (!block.alt.trim())
-        blockErrors[block.id] =
-          'Describe the image for screen readers.';
+        blockErrors[block.id] = 'Describe the image for screen readers.';
     } else if (block.type === 'text') {
       const length = block.text.trim().length;
       rendered += length;
@@ -169,12 +161,10 @@ export function validateWidgetDraft(
         blockErrors[block.id] = 'Enter the text or remove this block.';
     } else {
       block.items.forEach((item) => {
-        rendered +=
-          item.text.trim().length + item.detail.trim().length;
+        rendered += item.text.trim().length + item.detail.trim().length;
       });
       if (block.items.some((item) => !item.text.trim()))
-        blockErrors[block.id] =
-          'Every list row needs text.';
+        blockErrors[block.id] = 'Every list row needs text.';
     }
   }
 
@@ -189,10 +179,7 @@ export function validateWidgetDraft(
         ? `Widget text is ${rendered} characters; the limit is ${WIDGET_LIMITS.renderedCharacters}.`
         : '';
   return {
-    valid:
-      Object.keys(blockErrors).length === 0 &&
-      !actionError &&
-      !formError,
+    valid: Object.keys(blockErrors).length === 0 && !actionError && !formError,
     blockErrors,
     actionError,
     formError,
@@ -234,9 +221,8 @@ function TextStyleMenu({
       menuRef={menu.menuRef}
       isOpen={menu.isOpen}
       selectedLabel={
-        TEXT_STYLE_OPTIONS.find(
-          (option) => option.value === value,
-        )?.label ?? 'Body'
+        TEXT_STYLE_OPTIONS.find((option) => option.value === value)?.label ??
+        'Body'
       }
       selectedValue={value}
       options={TEXT_STYLE_OPTIONS}
@@ -272,9 +258,7 @@ export function AdminMessageWidgetEditor({
   onUploadingChange?: (uploading: boolean) => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploadTarget, setUploadTarget] = useState<
-    string | null
-  >(null);
+  const [uploadTarget, setUploadTarget] = useState<string | null>(null);
   const [cropSource, setCropSource] = useState<{
     blockId: string;
     source: MarketingImageSource;
@@ -289,8 +273,7 @@ export function AdminMessageWidgetEditor({
 
   useEffect(() => {
     return () => {
-      if (cropSource)
-        URL.revokeObjectURL(cropSource.source.objectUrl);
+      if (cropSource) URL.revokeObjectURL(cropSource.source.objectUrl);
     };
   }, [cropSource]);
 
@@ -308,9 +291,7 @@ export function AdminMessageWidgetEditor({
     update: (block: DraftWidgetBlock) => DraftWidgetBlock,
   ) =>
     setBlocks(
-      draft.blocks.map((block) =>
-        block.id === id ? update(block) : block,
-      ),
+      draft.blocks.map((block) => (block.id === id ? update(block) : block)),
     );
   const moveBlock = (index: number, delta: -1 | 1) => {
     const next = [...draft.blocks];
@@ -358,13 +339,9 @@ export function AdminMessageWidgetEditor({
   };
 
   // Upload errors are thrown back to the crop panel, which shows them and keeps the crop for retry.
-  const uploadCropped = async (
-    processed: ProcessedMarketingImage,
-  ) => {
+  const uploadCropped = async (processed: ProcessedMarketingImage) => {
     if (!cropSource) return;
-    const uploaded = await uploadAdminMessageWidgetImage(
-      processed.file,
-    );
+    const uploaded = await uploadAdminMessageWidgetImage(processed.file);
     const blockId = cropSource.blockId;
     setCropSource(null);
     updateBlock(blockId, (block) =>
@@ -383,9 +360,7 @@ export function AdminMessageWidgetEditor({
   };
 
   const label =
-    draft.actionKind === 'route'
-      ? draft.routeLabel
-      : draft.dismissLabel;
+    draft.actionKind === 'route' ? draft.routeLabel : draft.dismissLabel;
 
   return (
     <div className="space-y-4">
@@ -395,7 +370,7 @@ export function AdminMessageWidgetEditor({
         onFile={(file) => void beginCrop(file)}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-foreground">
+        <p className="text-xs font-medium text-foreground">
           Widget blocks
           <span className="ml-2 font-normal text-muted-foreground">
             {draft.blocks.length}/{WIDGET_LIMITS.blocks}
@@ -405,9 +380,7 @@ export function AdminMessageWidgetEditor({
           <button
             type="button"
             className="btn-secondary"
-            disabled={
-              full || counts.image >= WIDGET_LIMITS.images
-            }
+            disabled={full || counts.image >= WIDGET_LIMITS.images}
             onClick={() => addBlock('image')}
           >
             Add image
@@ -415,9 +388,7 @@ export function AdminMessageWidgetEditor({
           <button
             type="button"
             className="btn-secondary"
-            disabled={
-              full || counts.text >= WIDGET_LIMITS.texts
-            }
+            disabled={full || counts.text >= WIDGET_LIMITS.texts}
             onClick={() => addBlock('text')}
           >
             Add text
@@ -425,9 +396,7 @@ export function AdminMessageWidgetEditor({
           <button
             type="button"
             className="btn-secondary"
-            disabled={
-              full || counts.list >= WIDGET_LIMITS.lists
-            }
+            disabled={full || counts.list >= WIDGET_LIMITS.lists}
             onClick={() => addBlock('list')}
           >
             Add list
@@ -435,16 +404,18 @@ export function AdminMessageWidgetEditor({
         </div>
       </div>
 
-      <ol className="divide-y divide-border border-y border-border">
+      <ol className="divide-y divide-border border-y border-border -mx-4 px-4">
         {draft.blocks.map((block, index) => {
           const error =
-            selectionErrors[block.id] ||
-            validation.blockErrors[block.id];
+            selectionErrors[block.id] || validation.blockErrors[block.id];
           const feedbackId = `${block.id}-feedback`;
           return (
-            <li key={block.id} className="space-y-2 py-3">
+            <li
+              key={block.id}
+              className="space-y-2 py-3"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-foreground">
+                <span className="text-xs font-medium text-foreground">
                   {index + 1}. {BLOCK_TITLES[block.type]}
                 </span>
                 <div className="flex gap-2">
@@ -460,9 +431,7 @@ export function AdminMessageWidgetEditor({
                   <button
                     type="button"
                     className="btn-secondary"
-                    disabled={
-                      index === draft.blocks.length - 1
-                    }
+                    disabled={index === draft.blocks.length - 1}
                     aria-label={`Move block ${index + 1} down`}
                     onClick={() => moveBlock(index, 1)}
                   >
@@ -474,9 +443,7 @@ export function AdminMessageWidgetEditor({
                     aria-label={`Remove block ${index + 1}`}
                     onClick={() =>
                       setBlocks(
-                        draft.blocks.filter(
-                          (item) => item.id !== block.id,
-                        ),
+                        draft.blocks.filter((item) => item.id !== block.id),
                       )
                     }
                   >
@@ -504,14 +471,12 @@ export function AdminMessageWidgetEditor({
                       className="btn-secondary mt-2 w-full"
                       onClick={() => beginUpload(block.id)}
                     >
-                      {block.url
-                        ? 'Replace image'
-                        : 'Upload image'}
+                      {block.url ? 'Replace image' : 'Upload image'}
                     </button>
                   </div>
                   <div className="space-y-2">
                     <label className="block">
-                      <span className="mb-1 block text-xs font-semibold text-foreground">
+                      <span className="mb-1 block text-xs font-medium text-foreground">
                         Alt text
                       </span>
                       <InputControl
@@ -586,9 +551,7 @@ export function AdminMessageWidgetEditor({
                   >
                     <span
                       className={
-                        error
-                          ? 'text-destructive'
-                          : 'text-muted-foreground'
+                        error ? 'text-destructive' : 'text-muted-foreground'
                       }
                     >
                       {error}
@@ -618,15 +581,13 @@ export function AdminMessageWidgetEditor({
                             current.type === 'list'
                               ? {
                                   ...current,
-                                  items: current.items.map(
-                                    (row) =>
-                                      row.id === item.id
-                                        ? {
-                                            ...row,
-                                            text: event.target
-                                              .value,
-                                          }
-                                        : row,
+                                  items: current.items.map((row) =>
+                                    row.id === item.id
+                                      ? {
+                                          ...row,
+                                          text: event.target.value,
+                                        }
+                                      : row,
                                   ),
                                 }
                               : current,
@@ -644,16 +605,13 @@ export function AdminMessageWidgetEditor({
                             current.type === 'list'
                               ? {
                                   ...current,
-                                  items: current.items.map(
-                                    (row) =>
-                                      row.id === item.id
-                                        ? {
-                                            ...row,
-                                            detail:
-                                              event.target
-                                                .value,
-                                          }
-                                        : row,
+                                  items: current.items.map((row) =>
+                                    row.id === item.id
+                                      ? {
+                                          ...row,
+                                          detail: event.target.value,
+                                        }
+                                      : row,
                                   ),
                                 }
                               : current,
@@ -671,8 +629,7 @@ export function AdminMessageWidgetEditor({
                               ? {
                                   ...current,
                                   items: current.items.filter(
-                                    (row) =>
-                                      row.id !== item.id,
+                                    (row) => row.id !== item.id,
                                   ),
                                 }
                               : current,
@@ -694,19 +651,13 @@ export function AdminMessageWidgetEditor({
                     <button
                       type="button"
                       className="btn-secondary"
-                      disabled={
-                        block.items.length >=
-                        WIDGET_LIMITS.listItems
-                      }
+                      disabled={block.items.length >= WIDGET_LIMITS.listItems}
                       onClick={() =>
                         updateBlock(block.id, (current) =>
                           current.type === 'list'
                             ? {
                                 ...current,
-                                items: [
-                                  ...current.items,
-                                  emptyItem(),
-                                ],
+                                items: [...current.items, emptyItem()],
                               }
                             : current,
                         )
@@ -722,15 +673,16 @@ export function AdminMessageWidgetEditor({
         })}
       </ol>
       {validation.formError ? (
-        <p className="text-[11px] text-destructive" role="alert">
+        <p
+          className="text-[11px] text-destructive"
+          role="alert"
+        >
           {validation.formError}
         </p>
       ) : null}
 
       <div className="space-y-2">
-        <p className="text-xs font-semibold text-foreground">
-          Button
-        </p>
+        <p className="text-xs font-medium text-foreground">Button</p>
         <ClickableSelectorTab<'dismiss' | 'route'>
           ariaLabel="Widget button action"
           items={[
@@ -738,12 +690,10 @@ export function AdminMessageWidgetEditor({
             { value: 'route', label: 'Open a page' },
           ]}
           activeValue={draft.actionKind}
-          onChange={(actionKind) =>
-            onChange({ ...draft, actionKind })
-          }
+          onChange={(actionKind) => onChange({ ...draft, actionKind })}
         />
         <label className="block">
-          <span className="mb-1 block text-xs font-semibold text-foreground">
+          <span className="mb-1 block text-xs font-medium text-foreground">
             Button label
           </span>
           <InputControl
@@ -758,7 +708,10 @@ export function AdminMessageWidgetEditor({
             onChange={(event) =>
               onChange(
                 draft.actionKind === 'route'
-                  ? { ...draft, routeLabel: event.target.value }
+                  ? {
+                      ...draft,
+                      routeLabel: event.target.value,
+                    }
                   : {
                       ...draft,
                       dismissLabel: event.target.value,

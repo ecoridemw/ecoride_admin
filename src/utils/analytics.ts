@@ -9,10 +9,7 @@ import type {
   AnalyticsResultColumn,
 } from '../analytics-api';
 import { createRequestId } from './request-id';
-import {
-  dateInBusinessTimezone,
-  addDays,
-} from './corporate-reporting';
+import { dateInBusinessTimezone, addDays } from './corporate-reporting';
 import { formatDate } from './formatters';
 import {
   getAdminPeriodBounds,
@@ -55,13 +52,7 @@ export function newAnalyticsDefinition(
       'discount_mwk',
       'acquisitions',
     ],
-    rewards: [
-      'name',
-      'awards',
-      'awarded_mwk',
-      'credited_mwk',
-      'consumed_mwk',
-    ],
+    rewards: ['name', 'awards', 'awarded_mwk', 'credited_mwk', 'consumed_mwk'],
   };
   return {
     schemaVersion: 1,
@@ -88,22 +79,16 @@ export function analyticsPeriodToSelection(
 ): AdminPeriodSelection {
   return {
     preset: period.preset,
-    from: period.from
-      ? dateInBusinessTimezone(new Date(period.from))
-      : '',
+    from: period.from ? dateInBusinessTimezone(new Date(period.from)) : '',
     to: period.to
-      ? addDays(
-          dateInBusinessTimezone(new Date(period.to)),
-          -1,
-        )
+      ? addDays(dateInBusinessTimezone(new Date(period.to)), -1)
       : '',
   };
 }
 export function analyticsPeriodFromSelection(
   selection: AdminPeriodSelection,
 ): AnalyticsPeriod {
-  if (selection.preset !== 'custom')
-    return { preset: selection.preset };
+  if (selection.preset !== 'custom') return { preset: selection.preset };
   const bounds = getAdminPeriodBounds(selection);
   if (bounds.error) {
     const from = getAdminPeriodBounds({
@@ -122,21 +107,16 @@ export function analyticsPeriodFromSelection(
     to: bounds.toUtc,
   };
 }
-export function analyticsScope(
-  period: AnalyticsEffectivePeriod,
-): string {
+export function analyticsScope(period: AnalyticsEffectivePeriod): string {
   return `${period.from ? formatDate(period.from) : 'All time'} – ${period.to ? `${formatDate(period.to)} (exclusive)` : 'No end'} · Malawi time`;
 }
 export function analyticsCell(
   value: string | number | boolean | null | undefined,
   column: AnalyticsResultColumn,
 ): string {
-  if (value === null || value === undefined)
-    return 'Unavailable';
+  if (value === null || value === undefined) return 'Unavailable';
   if (column.dataType === 'date')
-    return typeof value === 'string'
-      ? formatDate(value)
-      : 'Unavailable';
+    return typeof value === 'string' ? formatDate(value) : 'Unavailable';
   if (typeof value === 'number')
     return value.toLocaleString('en-GB', {
       maximumFractionDigits:
@@ -146,8 +126,7 @@ export function analyticsCell(
           ? 0
           : 2,
     });
-  if (typeof value === 'boolean')
-    return value ? 'Yes' : 'No';
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   return String(value);
 }
 export function analyticsFieldOptions(
@@ -162,9 +141,7 @@ export function analyticsFieldOptions(
           field.grains.includes(definition.grain) &&
           (definition.grain !== 'related' ||
             !field.relatedSources ||
-            field.relatedSources.includes(
-              definition.relatedSource ?? '',
-            )),
+            field.relatedSources.includes(definition.relatedSource ?? '')),
       ) ?? []
   );
 }
@@ -188,13 +165,9 @@ export function analyticsOutputKeys(
 export function visibleAnalyticsKeys(
   definition: AnalyticsDefinition,
 ): string[] {
-  const keys = analyticsOutputKeys(definition).map(
-    (c) => c.key,
-  );
+  const keys = analyticsOutputKeys(definition).map((c) => c.key);
   return definition.visibleColumns.length
-    ? definition.visibleColumns.filter((key) =>
-        keys.includes(key),
-      )
+    ? definition.visibleColumns.filter((key) => keys.includes(key))
     : keys;
 }
 export function columnForAnalyticsField(
@@ -222,33 +195,20 @@ export function isAnalyticsDefinition(
 ): value is AnalyticsDefinition {
   if (!value || typeof value !== 'object') return false;
   const item = value as Record<string, unknown>;
-  const object = (
-    entry: unknown,
-  ): entry is Record<string, unknown> =>
-    !!entry &&
-    typeof entry === 'object' &&
-    !Array.isArray(entry);
+  const object = (entry: unknown): entry is Record<string, unknown> =>
+    !!entry && typeof entry === 'object' && !Array.isArray(entry);
   const date = (entry: unknown) =>
     entry === undefined ||
     entry === null ||
-    (typeof entry === 'string' &&
-      Number.isFinite(Date.parse(entry)));
-  const list = (
-    key: string,
-    valid: (entry: unknown) => boolean,
-  ) => Array.isArray(item[key]) && item[key].every(valid);
+    (typeof entry === 'string' && Number.isFinite(Date.parse(entry)));
+  const list = (key: string, valid: (entry: unknown) => boolean) =>
+    Array.isArray(item[key]) && item[key].every(valid);
   return (
     item.schemaVersion === 1 &&
-    [
-      'drivers',
-      'riders',
-      'rides',
-      'promotions',
-      'rewards',
-    ].includes(String(item.dataset)) &&
-    ['entity', 'related', 'summary'].includes(
-      String(item.grain),
+    ['drivers', 'riders', 'rides', 'promotions', 'rewards'].includes(
+      String(item.dataset),
     ) &&
+    ['entity', 'related', 'summary'].includes(String(item.grain)) &&
     object(item.period) &&
     ['today', 'week', 'month', 'all', 'custom'].includes(
       String(item.period.preset),
@@ -256,12 +216,9 @@ export function isAnalyticsDefinition(
     date(item.period.from) &&
     date(item.period.to) &&
     typeof item.includeZeroActivity === 'boolean' &&
-    [
-      'outcome',
-      'request',
-      'completion',
-      'cancellation',
-    ].includes(String(item.rideDateBasis)) &&
+    ['outcome', 'request', 'completion', 'cancellation'].includes(
+      String(item.rideDateBasis),
+    ) &&
     list(
       'columns',
       (c) =>
@@ -273,9 +230,7 @@ export function isAnalyticsDefinition(
     list(
       'groupings',
       (g) =>
-        object(g) &&
-        typeof g.key === 'string' &&
-        typeof g.field === 'string',
+        object(g) && typeof g.key === 'string' && typeof g.field === 'string',
     ) &&
     list(
       'formulas',
@@ -295,10 +250,7 @@ export function isAnalyticsDefinition(
         ['line', 'bar', 'area'].includes(String(g.type)) &&
         ['full', 'half'].includes(String(g.width)),
     ) &&
-    list(
-      'visibleColumns',
-      (key) => typeof key === 'string',
-    ) &&
+    list('visibleColumns', (key) => typeof key === 'string') &&
     list(
       'sort',
       (s) =>

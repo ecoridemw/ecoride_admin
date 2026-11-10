@@ -1,14 +1,6 @@
 import { useRef, useState } from 'react';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
-import {
-  Link,
-  useNavigate,
-  useSearchParams,
-} from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   createFareDispute,
   getAdminRideEvidence,
@@ -38,19 +30,15 @@ export default function FareDisputeNewPage() {
   const rideId = params.get('rideId') ?? '';
   const navigate = useNavigate();
   const client = useQueryClient();
-  const [complaintType, setComplaintType] = useState(
-    'fare_difference',
-  );
+  const [complaintType, setComplaintType] = useState('fare_difference');
   const [description, setDescription] = useState('');
-  const [reportedAmount, setReportedAmount] =
-    useState<number>();
+  const [reportedAmount, setReportedAmount] = useState<number>();
   const [requestId] = useState(createRequestId);
   const submitting = useRef(false);
   const complaintMenu = useDropdownMenu();
   const ride = useQuery({
     queryKey: ['criticality', 'fareDisputeRide', rideId],
-    queryFn: ({ signal }) =>
-      getAdminRideEvidence(rideId, signal),
+    queryFn: ({ signal }) => getAdminRideEvidence(rideId, signal),
     enabled: !!rideId,
   });
   const existing = useQuery({
@@ -111,8 +99,7 @@ export default function FareDisputeNewPage() {
       />
       {!rideId ? (
         <p className="text-sm text-muted-foreground">
-          Choose a ride in Rides Activity and select “Open
-          fare dispute”.
+          Choose a ride in Rides Activity and select “Open fare dispute”.
         </p>
       ) : (
         <form
@@ -136,9 +123,7 @@ export default function FareDisputeNewPage() {
             <DetailItem
               label="Rider"
               value={
-                ride.isLoading
-                  ? 'Loading…'
-                  : (ride.data?.riderName ?? '—')
+                ride.isLoading ? 'Loading…' : (ride.data?.riderName ?? '—')
               }
             />
             <DetailItem
@@ -146,9 +131,7 @@ export default function FareDisputeNewPage() {
               value={
                 ride.data
                   ? formatMoney(
-                      ride.data.serviceFare ??
-                        ride.data.originalFare ??
-                        null,
+                      ride.data.serviceFare ?? ride.data.originalFare ?? null,
                     )
                   : '—'
               }
@@ -178,9 +161,8 @@ export default function FareDisputeNewPage() {
           ) : existingCase ? (
             <div className="space-y-3">
               <p className="text-xs text-muted-foreground">
-                This ride already has a dispute. Add
-                evidence or reopen it to keep the history in
-                one case.
+                This ride already has a dispute. Add evidence or reopen it to
+                keep the history in one case.
               </p>
               <Link
                 className="btn-secondary text-xs"
@@ -201,10 +183,8 @@ export default function FareDisputeNewPage() {
                   onToggle={complaintMenu.toggleMenu}
                   ariaLabel="Complaint type"
                   selectedLabel={
-                    complaints.find(
-                      (item) =>
-                        item.value === complaintType,
-                    )?.label ?? 'Choose complaint'
+                    complaints.find((item) => item.value === complaintType)
+                      ?.label ?? 'Choose complaint'
                   }
                   options={complaints}
                   onSelect={(value) => {
@@ -247,9 +227,8 @@ export default function FareDisputeNewPage() {
                   role="alert"
                   className="text-xs text-destructive"
                 >
-                  The dispute could not be opened. Your
-                  entries are kept; retry or check the
-                  existing cases.
+                  The dispute could not be opened. Your entries are kept; retry
+                  or check the existing cases.
                 </p>
               )}
               <button
@@ -257,9 +236,7 @@ export default function FareDisputeNewPage() {
                 className="btn-primary"
                 disabled={!valid || mutation.isPending}
               >
-                {mutation.isPending
-                  ? 'Opening dispute…'
-                  : 'Open dispute case'}
+                {mutation.isPending ? 'Opening dispute…' : 'Open dispute case'}
               </button>
             </>
           )}

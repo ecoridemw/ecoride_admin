@@ -1,17 +1,8 @@
 import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useAdminDialog } from '../../context/admin-dialog-context';
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import {
-  useQuery,
-  useMutation,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getCorporateStats,
   getCompanies,
@@ -73,13 +64,9 @@ import {
 } from '@/icons-barrel';
 import { useNavigate } from 'react-router-dom';
 
-type ModalMode =
-  'create' | 'edit' | 'view' | 'upload' | 'admins' | null;
+type ModalMode = 'create' | 'edit' | 'view' | 'upload' | 'admins' | null;
 type CompanySortBy =
-  | 'companyName'
-  | 'totalEmployees'
-  | 'totalRides'
-  | 'totalSpend';
+  'companyName' | 'totalEmployees' | 'totalRides' | 'totalSpend';
 
 type CorporateAdminDraft = {
   email: string;
@@ -115,9 +102,7 @@ const companyContactCountOptions = Array.from(
   }),
 );
 
-function createCompanyContactDraft(
-  index: number,
-): CompanyContactDraft {
+function createCompanyContactDraft(index: number): CompanyContactDraft {
   return {
     id: `company-contact-${index + 1}`,
     firstName: '',
@@ -136,14 +121,11 @@ function resizeCompanyContacts(
     MAX_COMPANY_CONTACTS,
     Math.max(1, Math.trunc(count)),
   );
-  if (boundedCount <= contacts.length)
-    return contacts.slice(0, boundedCount);
+  if (boundedCount <= contacts.length) return contacts.slice(0, boundedCount);
   return [
     ...contacts,
-    ...Array.from(
-      { length: boundedCount - contacts.length },
-      (_, index) =>
-        createCompanyContactDraft(contacts.length + index),
+    ...Array.from({ length: boundedCount - contacts.length }, (_, index) =>
+      createCompanyContactDraft(contacts.length + index),
     ),
   ];
 }
@@ -152,53 +134,37 @@ function validateCompanyContact(
   contact: CompanyContactDraft,
   contacts: CompanyContactDraft[],
 ): string | null {
-  if (
-    !contact.firstName.trim() ||
-    !contact.lastName.trim()
-  ) {
+  if (!contact.firstName.trim() || !contact.lastName.trim()) {
     return 'Enter the contact person’s first and last name.';
   }
 
   const parsedEmail = parseEmailEntries([contact.email]);
-  if (
-    parsedEmail.invalidEmails.length > 0 ||
-    parsedEmail.emails.length !== 1
-  ) {
+  if (parsedEmail.invalidEmails.length > 0 || parsedEmail.emails.length !== 1) {
     return 'Enter one valid email address for this contact person.';
   }
 
   const duplicateEmail = contacts.some(
     (candidate) =>
       candidate.id !== contact.id &&
-      candidate.email.trim().toLowerCase() ===
-        parsedEmail.emails[0],
+      candidate.email.trim().toLowerCase() === parsedEmail.emails[0],
   );
   if (duplicateEmail)
     return 'Each contact person must use a unique email address.';
 
-  if (
-    !/^\+?[0-9][0-9 ()-]{6,19}$/.test(contact.phone.trim())
-  ) {
+  if (!/^\+?[0-9][0-9 ()-]{6,19}$/.test(contact.phone.trim())) {
     return 'Enter a valid phone number, including the country code where applicable.';
   }
 
   return null;
 }
 
-function getRequestErrorMessage(
-  error: unknown,
-  fallback: string,
-): string {
+function getRequestErrorMessage(error: unknown, fallback: string): string {
   if (!error || typeof error !== 'object') return fallback;
   const requestError = error as {
     message?: string;
     response?: { data?: { error?: string } };
   };
-  return (
-    requestError.response?.data?.error ??
-    requestError.message ??
-    fallback
-  );
+  return requestError.response?.data?.error ?? requestError.message ?? fallback;
 }
 
 const CREATE_CORPORATE_COMPANY_DRAFT_KEY =
@@ -228,8 +194,7 @@ function hasCorporateCompanyDraftContent(
   return Boolean(
     formData.companyName.trim() ||
     formData.contactEmail?.trim() ||
-    (formData.contactEmails &&
-      formData.contactEmails.length > 0) ||
+    (formData.contactEmails && formData.contactEmails.length > 0) ||
     formData.contactPhone?.trim() ||
     formData.billingAddress?.trim() ||
     formData.taxId?.trim() ||
@@ -241,13 +206,9 @@ function hasCorporateCompanyDraftContent(
 function readCreateCorporateCompanyDraft(): CreateCorporateCompanyDraft | null {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = window.localStorage.getItem(
-      CREATE_CORPORATE_COMPANY_DRAFT_KEY,
-    );
+    const raw = window.localStorage.getItem(CREATE_CORPORATE_COMPANY_DRAFT_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(
-      raw,
-    ) as Partial<CreateCorporateCompanyDraft>;
+    const parsed = JSON.parse(raw) as Partial<CreateCorporateCompanyDraft>;
     if (!parsed.formData) return null;
     return {
       version: CREATE_CORPORATE_COMPANY_DRAFT_VERSION,
@@ -256,8 +217,7 @@ function readCreateCorporateCompanyDraft(): CreateCorporateCompanyDraft | null {
         contactEmail: parsed.formData.contactEmail ?? '',
         contactEmails: parsed.formData.contactEmails ?? [],
         contactPhone: parsed.formData.contactPhone ?? '',
-        billingAddress:
-          parsed.formData.billingAddress ?? '',
+        billingAddress: parsed.formData.billingAddress ?? '',
         taxId: parsed.formData.taxId ?? '',
       },
       contactEmailDraft: parsed.contactEmailDraft ?? '',
@@ -300,9 +260,7 @@ function writeCreateCorporateCompanyDraft(draft: {
 function removeCreateCorporateCompanyDraft(): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.removeItem(
-      CREATE_CORPORATE_COMPANY_DRAFT_KEY,
-    );
+    window.localStorage.removeItem(CREATE_CORPORATE_COMPANY_DRAFT_KEY);
   } catch {
     // Ignore storage deletion errors
   }
@@ -323,39 +281,28 @@ export default function CorporatePage() {
   const dialog = useAdminDialog();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [modalMode, setModalMode] =
-    useState<ModalMode>(null);
-  const [selectedCompany, setSelectedCompany] =
-    useState<Company | null>(null);
-  const [formData, setFormData] =
-    useState<CreateCompanyRequest>({
-      companyName: '',
-      contactEmail: '',
-      contactEmails: [],
-      contactPhone: '',
-      billingAddress: '',
-      taxId: '',
-    });
-  const [contactEmailDraft, setContactEmailDraft] =
-    useState('');
-  const [companyContacts, setCompanyContacts] = useState<
-    CompanyContactDraft[]
-  >(() => [createCompanyContactDraft(0)]);
+  const [modalMode, setModalMode] = useState<ModalMode>(null);
+  const [selectedCompany, setSelectedCompany] = useState<Company | null>(null);
+  const [formData, setFormData] = useState<CreateCompanyRequest>({
+    companyName: '',
+    contactEmail: '',
+    contactEmails: [],
+    contactPhone: '',
+    billingAddress: '',
+    taxId: '',
+  });
+  const [contactEmailDraft, setContactEmailDraft] = useState('');
+  const [companyContacts, setCompanyContacts] = useState<CompanyContactDraft[]>(
+    () => [createCompanyContactDraft(0)],
+  );
   const [draftStatus, setDraftStatus] = useState('');
   const [formError, setFormError] = useState('');
-  const [adminDrafts, setAdminDrafts] = useState<
-    CorporateAdminDraft[]
-  >([]);
-  const [isGrantingAdmins, setIsGrantingAdmins] =
-    useState(false);
+  const [adminDrafts, setAdminDrafts] = useState<CorporateAdminDraft[]>([]);
+  const [isGrantingAdmins, setIsGrantingAdmins] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortBy, setSortBy] =
-    useState<CompanySortBy>('totalSpend');
-  const [sortOrder, setSortOrder] = useState<
-    'asc' | 'desc'
-  >('desc');
-  const [helpTopic, setHelpTopic] =
-    useState<CorporateHelpTopic | null>(null);
+  const [sortBy, setSortBy] = useState<CompanySortBy>('totalSpend');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [helpTopic, setHelpTopic] = useState<CorporateHelpTopic | null>(null);
   const sortMenu = useDropdownMenu();
 
   useEffect(() => {
@@ -380,12 +327,7 @@ export default function CorporatePage() {
     }, 300);
 
     return () => window.clearTimeout(timer);
-  }, [
-    formData,
-    contactEmailDraft,
-    companyContacts,
-    modalMode,
-  ]);
+  }, [formData, contactEmailDraft, companyContacts, modalMode]);
 
   const persistDraftNow = () => {
     if (
@@ -404,9 +346,7 @@ export default function CorporatePage() {
       contactEmailDraft,
       companyContacts,
     });
-    setDraftStatus(
-      saved ? 'Draft saved' : 'Draft could not be saved',
-    );
+    setDraftStatus(saved ? 'Draft saved' : 'Draft could not be saved');
   };
 
   const clearDraft = () => {
@@ -431,18 +371,14 @@ export default function CorporatePage() {
       'Platform:CorporateRidePlatformCommissionRate',
     ),
     queryFn: () =>
-      getSystemConfiguration(
-        'Platform:CorporateRidePlatformCommissionRate',
-      ),
+      getSystemConfiguration('Platform:CorporateRidePlatformCommissionRate'),
     staleTime: 60_000,
   });
 
   const corporateCommissionRate = commissionConfig?.isActive
     ? parseFloat(commissionConfig.value) || 0.1
     : 0.1;
-  const corporateCommissionPct = Math.round(
-    corporateCommissionRate * 100,
-  );
+  const corporateCommissionPct = Math.round(corporateCommissionRate * 100);
   const driverFleetPct = 100 - corporateCommissionPct;
 
   // Fetch corporate stats
@@ -459,8 +395,7 @@ export default function CorporatePage() {
 
   // Create mutation
   const createMutation = useMutation({
-    mutationFn: ({ request }: CreateCompanyVariables) =>
-      createCompany(request),
+    mutationFn: ({ request }: CreateCompanyVariables) => createCompany(request),
     onSuccess: (company, variables) => {
       removeCreateCorporateCompanyDraft();
       queryClient.invalidateQueries({
@@ -485,23 +420,13 @@ export default function CorporatePage() {
       setModalMode('admins');
     },
     onError: (error) =>
-      setFormError(
-        getRequestErrorMessage(
-          error,
-          'Failed to create company',
-        ),
-      ),
+      setFormError(getRequestErrorMessage(error, 'Failed to create company')),
   });
 
   // Update mutation
   const updateMutation = useMutation({
-    mutationFn: ({
-      id,
-      data,
-    }: {
-      id: string;
-      data: UpdateCompanyRequest;
-    }) => updateCompany(id, data),
+    mutationFn: ({ id, data }: { id: string; data: UpdateCompanyRequest }) =>
+      updateCompany(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.corporateAdmin.companies,
@@ -509,12 +434,7 @@ export default function CorporatePage() {
       closeModal();
     },
     onError: (error) =>
-      setFormError(
-        getRequestErrorMessage(
-          error,
-          'Failed to update company',
-        ),
-      ),
+      setFormError(getRequestErrorMessage(error, 'Failed to update company')),
   });
 
   // Delete mutation
@@ -616,8 +536,7 @@ export default function CorporatePage() {
       if (incompleteContact) {
         const contactNumber =
           companyContacts.findIndex(
-            (contact) =>
-              contact.id === incompleteContact.id,
+            (contact) => contact.id === incompleteContact.id,
           ) + 1;
         setFormError(
           `Add contact person ${contactNumber} before creating the company.`,
@@ -625,22 +544,18 @@ export default function CorporatePage() {
         return;
       }
 
-      const normalizedContacts = companyContacts.map(
-        (contact) => ({
-          ...contact,
-          firstName: contact.firstName.trim(),
-          lastName: contact.lastName.trim(),
-          email: contact.email.trim().toLowerCase(),
-          phone: contact.phone.trim(),
-          error: undefined,
-        }),
-      );
+      const normalizedContacts = companyContacts.map((contact) => ({
+        ...contact,
+        firstName: contact.firstName.trim(),
+        lastName: contact.lastName.trim(),
+        email: contact.email.trim().toLowerCase(),
+        phone: contact.phone.trim(),
+        error: undefined,
+      }));
       const request: CreateCompanyRequest = {
         ...formData,
         contactEmail: normalizedContacts[0]?.email,
-        contactEmails: normalizedContacts.map(
-          (contact) => contact.email,
-        ),
+        contactEmails: normalizedContacts.map((contact) => contact.email),
         contactPhone: normalizedContacts[0]?.phone,
       };
       createMutation.mutate({
@@ -661,9 +576,7 @@ export default function CorporatePage() {
       return;
     }
     if (parsedEmails.emails.length > 20) {
-      setFormError(
-        'A company can have at most 20 contact emails.',
-      );
+      setFormError('A company can have at most 20 contact emails.');
       return;
     }
     const request = {
@@ -697,10 +610,7 @@ export default function CorporatePage() {
     setCompanyContacts((current) =>
       current.map((contact) => {
         if (contact.id !== id) return contact;
-        const validationError = validateCompanyContact(
-          contact,
-          current,
-        );
+        const validationError = validateCompanyContact(contact, current);
         if (validationError)
           return {
             ...contact,
@@ -728,16 +638,12 @@ export default function CorporatePage() {
   ) => {
     setAdminDrafts((current) =>
       current.map((draft) =>
-        draft.email === email
-          ? { ...draft, ...changes }
-          : draft,
+        draft.email === email ? { ...draft, ...changes } : draft,
       ),
     );
   };
 
-  const handleGrantCompanyAdmins = async (
-    event: React.FormEvent,
-  ) => {
+  const handleGrantCompanyAdmins = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!selectedCompany) return;
 
@@ -805,17 +711,13 @@ export default function CorporatePage() {
     return formatMoney(amount);
   };
 
-  const totalCorporateSpend =
-    stats?.totalCorporateSpend ?? 0;
-  const platformShareTotal =
-    totalCorporateSpend * corporateCommissionRate;
+  const totalCorporateSpend = stats?.totalCorporateSpend ?? 0;
+  const platformShareTotal = totalCorporateSpend * corporateCommissionRate;
   // const driverOrFleetShareTotal = totalCorporateSpend * (1 - corporateCommissionRate);
 
   const filteredCompanies = useMemo(() => {
     const source = companies ?? [];
-    const normalizedSearch = searchTerm
-      .trim()
-      .toLowerCase();
+    const normalizedSearch = searchTerm.trim().toLowerCase();
 
     const searched = source.filter((company) => {
       if (!normalizedSearch) return true;
@@ -854,16 +756,13 @@ export default function CorporatePage() {
             ? b.totalRides
             : b.totalSpend;
 
-      return sortOrder === 'asc'
-        ? numericA - numericB
-        : numericB - numericA;
+      return sortOrder === 'asc' ? numericA - numericB : numericB - numericA;
     });
   }, [companies, searchTerm, sortBy, sortOrder]);
 
   const sortFilterLabel =
-    companySortOptions.find(
-      (option) => option.value === sortBy,
-    )?.label ?? 'Earnings';
+    companySortOptions.find((option) => option.value === sortBy)?.label ??
+    'Earnings';
   const savedCompanyContactCount = companyContacts.filter(
     (contact) => contact.isSaved,
   ).length;
@@ -899,9 +798,7 @@ export default function CorporatePage() {
           />
           <MetricCard
             label="Total Spend"
-            value={formatCurrency(
-              stats.totalCorporateSpend,
-            )}
+            value={formatCurrency(stats.totalCorporateSpend)}
             note="gross corporate fare value"
           />
           <MetricCard
@@ -945,15 +842,13 @@ export default function CorporatePage() {
       )}
 
       {/* Companies list */}
-      {companies &&
-        companies.length > 0 &&
-        filteredCompanies.length === 0 && (
-          <div className="admin-panel py-10 text-center">
-            <p className="text-xs text-foreground">
-              No companies match your current search/filter.
-            </p>
-          </div>
-        )}
+      {companies && companies.length > 0 && filteredCompanies.length === 0 && (
+        <div className="admin-panel py-10 text-center">
+          <p className="text-xs text-foreground">
+            No companies match your current search/filter.
+          </p>
+        </div>
+      )}
 
       {companies && filteredCompanies.length > 0 && (
         <DataCard>
@@ -990,9 +885,7 @@ export default function CorporatePage() {
                   }
                   className="mb-1 text-xs underline text-green-600 font-semibold"
                 >
-                  {sortOrder === 'asc'
-                    ? 'Ascending'
-                    : 'Descending'}
+                  {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
                 </button>
               </div>
               <SelectorMenu
@@ -1011,9 +904,7 @@ export default function CorporatePage() {
           </div>
 
           <DataCardHeader>
-            <div className="sr-only">
-              Corporate companies table
-            </div>
+            <div className="sr-only">Corporate companies table</div>
           </DataCardHeader>
           <ResponsiveDataSurface
             mobile={filteredCompanies.map((company) => (
@@ -1039,19 +930,13 @@ export default function CorporatePage() {
                     ) : null}
                   </div>
                   <StatusPill
-                    status={
-                      company.isActive
-                        ? 'active'
-                        : 'inactive'
-                    }
+                    status={company.isActive ? 'active' : 'inactive'}
                   />
                 </div>
 
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <div>
-                    <p className="admin-mobile-stat-label">
-                      Employees
-                    </p>
+                    <p className="admin-mobile-stat-label">Employees</p>
                     <p className="admin-mobile-stat-value font-medium">
                       {company.totalEmployees}{' '}
                       <span className="text-xs text-muted-foreground">
@@ -1060,42 +945,32 @@ export default function CorporatePage() {
                     </p>
                   </div>
                   <div>
-                    <p className="admin-mobile-stat-label">
-                      Rides
-                    </p>
+                    <p className="admin-mobile-stat-label">Rides</p>
                     <p className="admin-mobile-stat-value font-medium">
                       {company.totalRides}
                     </p>
                   </div>
                   <div>
-                    <p className="admin-mobile-stat-label">
-                      Total Spend
-                    </p>
+                    <p className="admin-mobile-stat-label">Total Spend</p>
                     <p className="admin-mobile-stat-value font-medium">
                       {formatCurrency(company.totalSpend)}
                     </p>
                   </div>
                   <div>
-                    <p className="admin-mobile-stat-label">
-                      Platform
-                    </p>
+                    <p className="admin-mobile-stat-label">Platform</p>
                     <p className="admin-mobile-stat-value font-medium">
                       {formatCurrency(
-                        company.totalSpend *
-                          corporateCommissionRate,
+                        company.totalSpend * corporateCommissionRate,
                       )}
                     </p>
                   </div>
                 </div>
 
                 <div className="mt-2">
-                  <p className="admin-mobile-stat-label">
-                    Driver/Fleet
-                  </p>
+                  <p className="admin-mobile-stat-label">Driver/Fleet</p>
                   <p className="admin-mobile-stat-value font-medium">
                     {formatCurrency(
-                      company.totalSpend *
-                        (1 - corporateCommissionRate),
+                      company.totalSpend * (1 - corporateCommissionRate),
                     )}
                   </p>
                 </div>
@@ -1105,31 +980,24 @@ export default function CorporatePage() {
                     items={[
                       {
                         label: 'Billing & operations',
-                        onSelect: () =>
-                          navigate(
-                            `/corporate/${company.id}`,
-                          ),
+                        onSelect: () => navigate(`/corporate/${company.id}`),
                       },
                       {
                         label: 'Company profile',
-                        onSelect: () =>
-                          openViewModal(company),
+                        onSelect: () => openViewModal(company),
                       },
                       {
                         label: 'Upload CSV',
-                        onSelect: () =>
-                          openUploadModal(company),
+                        onSelect: () => openUploadModal(company),
                       },
                       {
                         label: 'Edit',
-                        onSelect: () =>
-                          openEditModal(company),
+                        onSelect: () => openEditModal(company),
                       },
                       {
                         label: 'Delete',
                         tone: 'danger',
-                        onSelect: () =>
-                          handleDelete(company),
+                        onSelect: () => handleDelete(company),
                       },
                     ]}
                   />
@@ -1165,9 +1033,7 @@ export default function CorporatePage() {
                       <StandardHeadCell className="w-[110px]">
                         Status
                       </StandardHeadCell>
-                      <StandardHeadCell
-                        className={TABLE_STYLE_ROW_ACTIONS}
-                      >
+                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                         Actions
                       </StandardHeadCell>
                     </tr>
@@ -1186,8 +1052,7 @@ export default function CorporatePage() {
                             {company.contactEmail && (
                               <p className="text-xs text-muted-foreground">
                                 {company.contactEmail}
-                                {company.contactEmails
-                                  .length > 1
+                                {company.contactEmails.length > 1
                                   ? ` +${company.contactEmails.length - 1}`
                                   : ''}
                               </p>
@@ -1205,71 +1070,55 @@ export default function CorporatePage() {
                           </span>
                           <span className="text-muted-foreground text-xs">
                             {' '}
-                            ({company.activeEmployees}{' '}
-                            active)
+                            ({company.activeEmployees} active)
                           </span>
                         </td>
                         <td className="px-4 py-2 whitespace-nowrap text-foreground">
                           {company.totalRides}
                         </td>
                         <td className="px-4 py-2 whitespace-nowrap text-foreground">
+                          {formatCurrency(company.totalSpend)}
+                        </td>
+                        <td className="px-4 py-2 whitespace-nowrap text-foreground">
                           {formatCurrency(
-                            company.totalSpend,
+                            company.totalSpend * corporateCommissionRate,
                           )}
                         </td>
                         <td className="px-4 py-2 whitespace-nowrap text-foreground">
                           {formatCurrency(
-                            company.totalSpend *
-                              corporateCommissionRate,
-                          )}
-                        </td>
-                        <td className="px-4 py-2 whitespace-nowrap text-foreground">
-                          {formatCurrency(
-                            company.totalSpend *
-                              (1 - corporateCommissionRate),
+                            company.totalSpend * (1 - corporateCommissionRate),
                           )}
                         </td>
                         {/* Status pill */}
                         <td className="px-4 py-2 whitespace-nowrap">
                           <StatusPill
-                            status={
-                              company.isActive
-                                ? 'active'
-                                : 'inactive'
-                            }
+                            status={company.isActive ? 'active' : 'inactive'}
                           />
                         </td>
                         <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right">
                           <RowActionsMenu
                             items={[
                               {
-                                label:
-                                  'Billing & operations',
+                                label: 'Billing & operations',
                                 onSelect: () =>
-                                  navigate(
-                                    `/corporate/${company.id}`,
-                                  ),
+                                  navigate(`/corporate/${company.id}`),
                               },
                               {
                                 label: 'Company profile',
-                                onSelect: () =>
-                                  openViewModal(company),
+                                onSelect: () => openViewModal(company),
                               },
                               {
                                 label: 'Upload CSV',
-                                onSelect: () =>
-                                  openUploadModal(company),
+                                onSelect: () => openUploadModal(company),
                               },
                               {
                                 label: 'Edit',
-                                onSelect: () =>
-                                  openEditModal(company),
+                                onSelect: () => openEditModal(company),
                               },
                               {
                                 label: 'Delete',
                                 tone: 'danger',
-                                onSelect: () =>
-                                  handleDelete(company),
+                                onSelect: () => handleDelete(company),
                               },
                             ]}
                           />
@@ -1307,9 +1156,7 @@ export default function CorporatePage() {
                   id={panelTitleId + '-1'}
                   className="text-base font-semibold text-foreground"
                 >
-                  {modalMode === 'create'
-                    ? 'Add New Company'
-                    : 'Edit Company'}
+                  {modalMode === 'create' ? 'Add New Company' : 'Edit Company'}
                 </h3>
                 {modalMode === 'create' && draftStatus && (
                   <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
@@ -1356,17 +1203,15 @@ export default function CorporatePage() {
                         Company contact people
                       </h4>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Add the people who should receive
-                        Corporate Admin access after the
-                        company is created.
+                        Add the people who should receive Corporate Admin access
+                        after the company is created.
                       </p>
                     </div>
                     <span
                       className={`badge shrink-0 ${savedCompanyContactCount === companyContacts.length ? 'badge-green' : 'badge-yellow'}`}
                       aria-live="polite"
                     >
-                      {savedCompanyContactCount ===
-                      companyContacts.length
+                      {savedCompanyContactCount === companyContacts.length
                         ? `${savedCompanyContactCount} ${savedCompanyContactCount === 1 ? 'person' : 'people'} added`
                         : `${savedCompanyContactCount} of ${companyContacts.length} ${companyContacts.length === 1 ? 'person' : 'people'} added`}
                     </span>
@@ -1379,10 +1224,7 @@ export default function CorporatePage() {
                       const count = Number(value);
                       if (!Number.isInteger(count)) return;
                       setCompanyContacts((current) =>
-                        resizeCompanyContacts(
-                          current,
-                          count,
-                        ),
+                        resizeCompanyContacts(current, count),
                       );
                       setFormError('');
                     }}
@@ -1392,143 +1234,116 @@ export default function CorporatePage() {
                   />
 
                   <div className="space-y-3">
-                    {companyContacts.map(
-                      (contact, index) =>
-                        contact.isSaved ? (
-                          <article
-                            key={contact.id}
-                            className="flex flex-col gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 sm:flex-row sm:items-center sm:justify-between"
-                          >
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2">
-                                <span className="badge badge-green">
-                                  Person {index + 1}
-                                </span>
-                                <p className="truncate text-xs font-semibold text-foreground">
-                                  {contact.firstName}{' '}
-                                  {contact.lastName}
-                                </p>
-                              </div>
-                              <p className="mt-1 truncate text-xs text-muted-foreground">
-                                {contact.email}
-                              </p>
-                              <p className="truncate font-mono text-xs text-muted-foreground">
-                                {contact.phone}
+                    {companyContacts.map((contact, index) =>
+                      contact.isSaved ? (
+                        <article
+                          key={contact.id}
+                          className="flex flex-col gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="badge badge-green">
+                                Person {index + 1}
+                              </span>
+                              <p className="truncate text-xs font-semibold text-foreground">
+                                {contact.firstName} {contact.lastName}
                               </p>
                             </div>
-                            <button
-                              type="button"
-                              className="btn-secondary shrink-0"
-                              disabled={
-                                createMutation.isPending
-                              }
-                              onClick={() =>
-                                updateCompanyContact(
-                                  contact.id,
-                                  {
-                                    isSaved: false,
-                                  },
-                                )
-                              }
-                            >
-                              Edit person
-                            </button>
-                          </article>
-                        ) : (
-                          <fieldset
-                            key={contact.id}
-                            className="rounded-lg border border-border bg-card p-4"
-                            disabled={
-                              createMutation.isPending
+                            <p className="mt-1 truncate text-xs text-muted-foreground">
+                              {contact.email}
+                            </p>
+                            <p className="truncate font-mono text-xs text-muted-foreground">
+                              {contact.phone}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn-secondary shrink-0"
+                            disabled={createMutation.isPending}
+                            onClick={() =>
+                              updateCompanyContact(contact.id, {
+                                isSaved: false,
+                              })
                             }
                           >
-                            <legend className="px-1 text-xs font-semibold text-foreground">
-                              Contact person {index + 1}
-                            </legend>
-                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                              <TextInputField
-                                label="First Name *"
-                                value={contact.firstName}
-                                onChange={(firstName) =>
-                                  updateCompanyContact(
-                                    contact.id,
-                                    { firstName },
-                                  )
-                                }
-                                placeholder="First name"
-                                required
-                              />
-                              <TextInputField
-                                label="Last Name *"
-                                value={contact.lastName}
-                                onChange={(lastName) =>
-                                  updateCompanyContact(
-                                    contact.id,
-                                    { lastName },
-                                  )
-                                }
-                                placeholder="Last name"
-                                required
-                              />
-                              <TextInputField
-                                label="Email Address *"
-                                type="email"
-                                value={contact.email}
-                                onChange={(email) =>
-                                  updateCompanyContact(
-                                    contact.id,
-                                    { email },
-                                  )
-                                }
-                                placeholder="person@company.com"
-                                required
-                              />
-                              <TextInputField
-                                label="Phone Number *"
-                                type="tel"
-                                value={contact.phone}
-                                onChange={(phone) =>
-                                  updateCompanyContact(
-                                    contact.id,
-                                    { phone },
-                                  )
-                                }
-                                placeholder="+265912345678"
-                                required
-                              />
-                            </div>
-                            {contact.error ? (
-                              <p
-                                className="mt-2 text-xs text-red-700"
-                                role="alert"
-                              >
-                                {contact.error}
-                              </p>
-                            ) : null}
-                            <div className="mt-3 flex justify-end">
-                              <button
-                                type="button"
-                                className="btn-primary"
-                                onClick={() =>
-                                  saveCompanyContact(
-                                    contact.id,
-                                  )
-                                }
-                              >
-                                Add person
-                              </button>
-                            </div>
-                          </fieldset>
-                        ),
+                            Edit person
+                          </button>
+                        </article>
+                      ) : (
+                        <fieldset
+                          key={contact.id}
+                          className="rounded-lg border border-border bg-card p-4"
+                          disabled={createMutation.isPending}
+                        >
+                          <legend className="px-1 text-xs font-semibold text-foreground">
+                            Contact person {index + 1}
+                          </legend>
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <TextInputField
+                              label="First Name *"
+                              value={contact.firstName}
+                              onChange={(firstName) =>
+                                updateCompanyContact(contact.id, { firstName })
+                              }
+                              placeholder="First name"
+                              required
+                            />
+                            <TextInputField
+                              label="Last Name *"
+                              value={contact.lastName}
+                              onChange={(lastName) =>
+                                updateCompanyContact(contact.id, { lastName })
+                              }
+                              placeholder="Last name"
+                              required
+                            />
+                            <TextInputField
+                              label="Email Address *"
+                              type="email"
+                              value={contact.email}
+                              onChange={(email) =>
+                                updateCompanyContact(contact.id, { email })
+                              }
+                              placeholder="person@company.com"
+                              required
+                            />
+                            <TextInputField
+                              label="Phone Number *"
+                              type="tel"
+                              value={contact.phone}
+                              onChange={(phone) =>
+                                updateCompanyContact(contact.id, { phone })
+                              }
+                              placeholder="+265912345678"
+                              required
+                            />
+                          </div>
+                          {contact.error ? (
+                            <p
+                              className="mt-2 text-xs text-red-700"
+                              role="alert"
+                            >
+                              {contact.error}
+                            </p>
+                          ) : null}
+                          <div className="mt-3 flex justify-end">
+                            <button
+                              type="button"
+                              className="btn-primary"
+                              onClick={() => saveCompanyContact(contact.id)}
+                            >
+                              Add person
+                            </button>
+                          </div>
+                        </fieldset>
+                      ),
                     )}
                   </div>
 
                   <p className="text-xs text-muted-foreground">
-                    The first saved person becomes the
-                    company’s primary contact. Every saved
-                    person is carried into the Corporate
-                    Admin account step with their own phone
-                    number.
+                    The first saved person becomes the company’s primary
+                    contact. Every saved person is carried into the Corporate
+                    Admin account step with their own phone number.
                   </p>
                 </section>
               ) : (
@@ -1581,9 +1396,7 @@ export default function CorporatePage() {
               <TextInputField
                 label="Tax ID"
                 value={formData.taxId ?? ''}
-                onChange={(value) =>
-                  setFormData({ ...formData, taxId: value })
-                }
+                onChange={(value) => setFormData({ ...formData, taxId: value })}
                 placeholder="Company tax ID"
               />
 
@@ -1624,13 +1437,11 @@ export default function CorporatePage() {
                       createMutation.isPending ||
                       updateMutation.isPending ||
                       (modalMode === 'create' &&
-                        savedCompanyContactCount !==
-                          companyContacts.length)
+                        savedCompanyContactCount !== companyContacts.length)
                     }
                     className="btn-blue inline-flex items-center gap-2 justify-center disabled:opacity-50"
                   >
-                    {createMutation.isPending ||
-                    updateMutation.isPending
+                    {createMutation.isPending || updateMutation.isPending
                       ? 'Saving...'
                       : modalMode === 'create'
                         ? 'Add Company'
@@ -1657,13 +1468,11 @@ export default function CorporatePage() {
                 id="company-admin-onboarding-title"
                 className="text-base font-semibold text-foreground"
               >
-                Add administrators for{' '}
-                {selectedCompany.companyName}
+                Add administrators for {selectedCompany.companyName}
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                The company has been created. Review the
-                saved contact people, then create or grant
-                each Corporate Admin account.
+                The company has been created. Review the saved contact people,
+                then create or grant each Corporate Admin account.
               </p>
             </div>
 
@@ -1683,8 +1492,7 @@ export default function CorporatePage() {
               <div className="space-y-3">
                 {adminDrafts.map((draft, index) => {
                   const locked =
-                    draft.status === 'granted' ||
-                    draft.status === 'granting';
+                    draft.status === 'granted' || draft.status === 'granting';
                   return (
                     <fieldset
                       key={draft.email}
@@ -1704,8 +1512,7 @@ export default function CorporatePage() {
                               ? 'success'
                               : draft.status === 'failed'
                                 ? 'danger'
-                                : draft.status ===
-                                    'granting'
+                                : draft.status === 'granting'
                                   ? 'info'
                                   : 'warning'
                           }
@@ -1719,9 +1526,7 @@ export default function CorporatePage() {
                         <TextInputField
                           label="First Name *"
                           value={draft.firstName}
-                          disabled={
-                            locked || isGrantingAdmins
-                          }
+                          disabled={locked || isGrantingAdmins}
                           onChange={(firstName) =>
                             updateAdminDraft(draft.email, {
                               firstName,
@@ -1736,9 +1541,7 @@ export default function CorporatePage() {
                         <TextInputField
                           label="Last Name *"
                           value={draft.lastName}
-                          disabled={
-                            locked || isGrantingAdmins
-                          }
+                          disabled={locked || isGrantingAdmins}
                           onChange={(lastName) =>
                             updateAdminDraft(draft.email, {
                               lastName,
@@ -1754,9 +1557,7 @@ export default function CorporatePage() {
                           label="Phone *"
                           type="tel"
                           value={draft.phone}
-                          disabled={
-                            locked || isGrantingAdmins
-                          }
+                          disabled={locked || isGrantingAdmins}
                           onChange={(phone) =>
                             updateAdminDraft(draft.email, {
                               phone,
@@ -1772,8 +1573,7 @@ export default function CorporatePage() {
                         />
                       </div>
                       <p className="mt-2 text-xs text-muted-foreground">
-                        The temporary password uses the
-                        final four phone digits.
+                        The temporary password uses the final four phone digits.
                       </p>
                       {draft.error ? (
                         <p className="mt-2 text-xs text-red-700">
@@ -1782,9 +1582,8 @@ export default function CorporatePage() {
                       ) : null}
                       {draft.status === 'granted' ? (
                         <p className="mt-2 text-xs text-emerald-700">
-                          Corporate Admin access granted and
-                          the corporate portal email was
-                          sent.
+                          Corporate Admin access granted and the corporate
+                          portal email was sent.
                         </p>
                       ) : null}
                     </fieldset>
@@ -1799,15 +1598,11 @@ export default function CorporatePage() {
                   disabled={isGrantingAdmins}
                   onClick={closeModal}
                 >
-                  {adminDrafts.every(
-                    (draft) => draft.status === 'granted',
-                  )
+                  {adminDrafts.every((draft) => draft.status === 'granted')
                     ? 'Done'
                     : 'Finish Later'}
                 </button>
-                {adminDrafts.some(
-                  (draft) => draft.status !== 'granted',
-                ) ? (
+                {adminDrafts.some((draft) => draft.status !== 'granted') ? (
                   <button
                     type="submit"
                     className="btn-primary"
@@ -1815,10 +1610,7 @@ export default function CorporatePage() {
                   >
                     {isGrantingAdmins
                       ? 'Granting Corporate Admin access…'
-                      : adminDrafts.some(
-                            (draft) =>
-                              draft.status === 'failed',
-                          )
+                      : adminDrafts.some((draft) => draft.status === 'failed')
                         ? 'Retry Remaining Admins'
                         : `Grant ${adminDrafts.length} Corporate Admin${adminDrafts.length === 1 ? '' : 's'}`}
                   </button>
@@ -1859,9 +1651,7 @@ function CompanyDetailModal({
   const panelTitleId = useId();
   // Fetch company users
   const { data: users, isLoading } = useQuery({
-    queryKey: adminQueryKeys.corporateAdmin.companyUsers(
-      company.id,
-    ),
+    queryKey: adminQueryKeys.corporateAdmin.companyUsers(company.id),
     queryFn: () => getCompanyUsers(company.id),
   });
 
@@ -1925,42 +1715,32 @@ function CompanyDetailModal({
               <p className="text-base font-semibold text-accent-600">
                 {company.totalEmployees}
               </p>
-              <p className="text-xs text-muted-foreground">
-                Total Employees
-              </p>
+              <p className="text-xs text-muted-foreground">Total Employees</p>
             </div>
             <div>
               <p className="text-base font-semibold text-green-600">
                 {company.activeEmployees}
               </p>
-              <p className="text-xs text-muted-foreground">
-                Active Employees
-              </p>
+              <p className="text-xs text-muted-foreground">Active Employees</p>
             </div>
             <div>
               <p className="text-base font-semibold text-accent-600">
                 {company.totalRides}
               </p>
-              <p className="text-xs text-muted-foreground">
-                Total Rides
-              </p>
+              <p className="text-xs text-muted-foreground">Total Rides</p>
             </div>
             <div>
               <p className="text-base font-semibold text-accent-600">
                 {formatCurrency(company.totalSpend)}
               </p>
-              <p className="text-xs text-muted-foreground">
-                Total Spend
-              </p>
+              <p className="text-xs text-muted-foreground">Total Spend</p>
             </div>
           </div>
         </div>
 
         {/* Users list */}
         <div className="flex-1 overflow-y-auto p-4">
-          <h4 className="font-medium text-foreground mb-4">
-            Corporate Users
-          </h4>
+          <h4 className="font-medium text-foreground mb-4">Corporate Users</h4>
 
           {isLoading && (
             <div className="flex justify-center py-8">
@@ -2000,40 +1780,26 @@ function CompanyDetailModal({
                         </p>
                       ) : null}
                     </div>
-                    <StatusPill
-                      status={
-                        user.isLinked
-                          ? 'linked'
-                          : 'unlinked'
-                      }
-                    >
-                      {user.isLinked
-                        ? 'Linked'
-                        : 'Not Linked'}
+                    <StatusPill status={user.isLinked ? 'linked' : 'unlinked'}>
+                      {user.isLinked ? 'Linked' : 'Not Linked'}
                     </StatusPill>
                   </div>
 
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <div>
-                      <p className="admin-mobile-stat-label">
-                        Department
-                      </p>
+                      <p className="admin-mobile-stat-label">Department</p>
                       <p className="admin-mobile-stat-value">
                         {user.department || '-'}
                       </p>
                     </div>
                     <div>
-                      <p className="admin-mobile-stat-label">
-                        Rides
-                      </p>
+                      <p className="admin-mobile-stat-label">Rides</p>
                       <p className="admin-mobile-stat-value">
                         {user.totalRides}
                       </p>
                     </div>
                     <div className="col-span-2">
-                      <p className="admin-mobile-stat-label">
-                        Spend
-                      </p>
+                      <p className="admin-mobile-stat-label">Spend</p>
                       <p className="admin-mobile-stat-value font-medium">
                         {formatCurrency(user.totalSpend)}
                       </p>
@@ -2072,8 +1838,7 @@ function CompanyDetailModal({
                           <td className="px-4 py-2">
                             <div>
                               <p className="font-medium text-foreground">
-                                {user.firstName}{' '}
-                                {user.lastName}
+                                {user.firstName} {user.lastName}
                               </p>
                               {user.employeeId && (
                                 <p className="text-xs text-muted-foreground">
@@ -2096,11 +1861,7 @@ function CompanyDetailModal({
                           </td>
                           <td className="px-4 py-2">
                             <StatusPill
-                              status={
-                                user.isLinked
-                                  ? 'linked'
-                                  : 'unlinked'
-                              }
+                              status={user.isLinked ? 'linked' : 'unlinked'}
                             >
                               {user.isLinked ? 'Yes' : 'No'}
                             </StatusPill>
@@ -2109,9 +1870,7 @@ function CompanyDetailModal({
                             {user.totalRides}
                           </td>
                           <td className="px-4 py-2 text-xs text-foreground">
-                            {formatCurrency(
-                              user.totalSpend,
-                            )}
+                            {formatCurrency(user.totalSpend)}
                           </td>
                         </tr>
                       ))}
@@ -2148,33 +1907,24 @@ function CsvUploadModal({
   const panelTitleId = useId();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selectedFile, setSelectedFile] =
-    useState<File | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [dragOver, setDragOver] = useState(false);
 
   // Fetch import history
   const { data: imports } = useQuery({
-    queryKey: adminQueryKeys.corporateAdmin.csvImports(
-      company.id,
-    ),
+    queryKey: adminQueryKeys.corporateAdmin.csvImports(company.id),
     queryFn: () => getCsvImportHistory(company.id),
   });
 
   // Upload mutation
   const uploadMutation = useMutation({
-    mutationFn: (file: File) =>
-      uploadCorporateXlsx(company.id, file),
+    mutationFn: (file: File) => uploadCorporateXlsx(company.id, file),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.corporateAdmin.csvImports(
-          company.id,
-        ),
+        queryKey: adminQueryKeys.corporateAdmin.csvImports(company.id),
       });
       queryClient.invalidateQueries({
-        queryKey:
-          adminQueryKeys.corporateAdmin.companyUsers(
-            company.id,
-          ),
+        queryKey: adminQueryKeys.corporateAdmin.companyUsers(company.id),
       });
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.corporateAdmin.companies,
@@ -2260,9 +2010,8 @@ function CsvUploadModal({
               />
               <div className="flex-1">
                 <p className="text-xs text-blue-800">
-                  Download the XLSX template to see the
-                  required format. Include columns: phone,
-                  first_name, last_name, email, employee_id,
+                  Download the XLSX template to see the required format. Include
+                  columns: phone, first_name, last_name, email, employee_id,
                   department, job_title.
                 </p>
                 <button
@@ -2320,8 +2069,7 @@ function CsvUploadModal({
                     {selectedFile.name}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {(selectedFile.size / 1024).toFixed(1)}{' '}
-                    KB
+                    {(selectedFile.size / 1024).toFixed(1)} KB
                   </p>
                 </div>
               </div>
@@ -2330,32 +2078,27 @@ function CsvUploadModal({
                 disabled={uploadMutation.isPending}
                 className="px-4 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 disabled:opacity-50 font-medium text-xs"
               >
-                {uploadMutation.isPending
-                  ? 'Uploading...'
-                  : 'Upload'}
+                {uploadMutation.isPending ? 'Uploading...' : 'Upload'}
               </button>
             </div>
           )}
 
           {/* Upload result */}
-          {uploadMutation.isSuccess &&
-            uploadMutation.data && (
-              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                <p className="text-xs text-green-800">
-                  ✓ Successfully processed{' '}
-                  {uploadMutation.data.successfulRows} of{' '}
-                  {uploadMutation.data.totalRows} rows
-                  {uploadMutation.data.failedRows > 0 &&
-                    ` (${uploadMutation.data.failedRows} failed)`}
-                </p>
-              </div>
-            )}
+          {uploadMutation.isSuccess && uploadMutation.data && (
+            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+              <p className="text-xs text-green-800">
+                ✓ Successfully processed {uploadMutation.data.successfulRows} of{' '}
+                {uploadMutation.data.totalRows} rows
+                {uploadMutation.data.failedRows > 0 &&
+                  ` (${uploadMutation.data.failedRows} failed)`}
+              </p>
+            </div>
+          )}
 
           {uploadMutation.isError && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-4">
               <p className="text-xs text-red-800">
-                Failed to upload CSV. Please check the
-                format and try again.
+                Failed to upload CSV. Please check the format and try again.
               </p>
             </div>
           )}
@@ -2383,8 +2126,7 @@ function CsvUploadModal({
                     <div className="text-right">
                       <StatusPill status={imp.status} />
                       <p className="text-xs text-muted-foreground mt-1">
-                        {imp.successfulRows}/{imp.totalRows}{' '}
-                        rows
+                        {imp.successfulRows}/{imp.totalRows} rows
                       </p>
                     </div>
                   </div>

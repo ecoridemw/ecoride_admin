@@ -1,8 +1,5 @@
 import { useCallback, useState } from 'react';
-import {
-  useMutation,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { forgiveRiderRating } from '../api';
 import type { AdminRideRating } from '../types';
 import { AdminSidePanel } from './admin-side-panel';
@@ -18,14 +15,10 @@ export function RatingForgivenessDialog({
 }) {
   const [reason, setReason] = useState('');
   const [showError, setShowError] = useState(false);
-  const dismissError = useCallback(
-    () => setShowError(false),
-    [],
-  );
+  const dismissError = useCallback(() => setShowError(false), []);
   const client = useQueryClient();
   const mutation = useMutation({
-    mutationFn: () =>
-      forgiveRiderRating(rating.eventId, reason.trim()),
+    mutationFn: () => forgiveRiderRating(rating.eventId, reason.trim()),
     onSuccess: () => {
       void client.invalidateQueries();
       onClose();
@@ -44,10 +37,7 @@ export function RatingForgivenessDialog({
           className="space-y-4 p-6"
           onSubmit={(event) => {
             event.preventDefault();
-            if (
-              reason.trim().length >= 3 &&
-              !mutation.isPending
-            )
+            if (reason.trim().length >= 3 && !mutation.isPending)
               mutation.mutate();
           }}
         >
@@ -58,10 +48,9 @@ export function RatingForgivenessDialog({
             Forgive rider rating?
           </h2>
           <p className="text-sm text-muted-foreground">
-            Remove this {rating.rating}/5 rating from the
-            rider’s score. The original feedback and your
-            reason remain in the audit history. Other rating
-            deductions are preserved.
+            Remove this {rating.rating}/5 rating from the rider’s score. The
+            original feedback and your reason remain in the audit history. Other
+            rating deductions are preserved.
           </p>
           <TextAreaField
             label="Forgiveness reason (required)"
@@ -84,14 +73,9 @@ export function RatingForgivenessDialog({
             <button
               type="submit"
               className="btn-green"
-              disabled={
-                mutation.isPending ||
-                reason.trim().length < 3
-              }
+              disabled={mutation.isPending || reason.trim().length < 3}
             >
-              {mutation.isPending
-                ? 'Forgiving…'
-                : 'Confirm forgiveness'}
+              {mutation.isPending ? 'Forgiving…' : 'Confirm forgiveness'}
             </button>
           </div>
         </form>

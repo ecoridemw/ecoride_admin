@@ -3,10 +3,7 @@ import {
   getRiderFavoriteDrivers,
   type RiderFavoriteDrivers,
 } from '../favorite-drivers-api';
-import {
-  formatDate,
-  formatMoney,
-} from '../utils/formatters';
+import { formatDate, formatMoney } from '../utils/formatters';
 import { AdminSidePanel } from './admin-side-panel';
 import { MetricCard } from './data-page-primitives';
 
@@ -21,8 +18,7 @@ export function FavoriteDriversContent({
   error: boolean;
   onRetry: () => void;
 }) {
-  if (loading)
-    return <p role="status">Loading favorite drivers…</p>;
+  if (loading) return <p role="status">Loading favorite drivers…</p>;
   if (error)
     return (
       <div role="alert">
@@ -39,16 +35,10 @@ export function FavoriteDriversContent({
   const requests =
     data?.requests.filter(
       (request) =>
-        request.status === 'pending' ||
-        request.status === 'declined',
+        request.status === 'pending' || request.status === 'declined',
     ) ?? [];
   if (!data || (!data.drivers.length && !requests.length))
-    return (
-      <p>
-        This rider has no favorite drivers or pending
-        requests.
-      </p>
-    );
+    return <p>This rider has no favorite drivers or pending requests.</p>;
   return (
     <div className="space-y-4">
       {requests.map((request) => (
@@ -79,20 +69,15 @@ export function FavoriteDriversContent({
             'Total Time',
             `${Math.floor(metrics.totalSeconds / 3600)}h ${Math.floor((metrics.totalSeconds % 3600) / 60)}m`,
           ],
-          [
-            'Total Trips',
-            metrics.totalTrips.toLocaleString(),
-          ],
+          ['Total Trips', metrics.totalTrips.toLocaleString()],
           ['Total Spent', formatMoney(metrics.totalSpent)],
           [
             'Rating given',
-            metrics.averageRatingGiven?.toFixed(2) ??
-              'Not rated',
+            metrics.averageRatingGiven?.toFixed(2) ?? 'Not rated',
           ],
           [
             'Rating received',
-            metrics.averageRatingReceived?.toFixed(2) ??
-              'Not rated',
+            metrics.averageRatingReceived?.toFixed(2) ?? 'Not rated',
           ],
         ];
         return (
@@ -106,12 +91,8 @@ export function FavoriteDriversContent({
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3 py-3 sm:grid-cols-3">
                   {values.map(([label, value]) => (
                     <div key={label}>
-                      <dt className="text-muted-foreground">
-                        {label}
-                      </dt>
-                      <dd className="font-semibold text-foreground">
-                        {value}
-                      </dd>
+                      <dt className="text-muted-foreground">{label}</dt>
+                      <dd className="font-semibold text-foreground">{value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -139,8 +120,7 @@ export function FavoriteDriversPanel({
 }) {
   const query = useQuery({
     queryKey: ['riderFavoriteDrivers', riderId],
-    queryFn: ({ signal }) =>
-      getRiderFavoriteDrivers(riderId, signal),
+    queryFn: ({ signal }) => getRiderFavoriteDrivers(riderId, signal),
   });
   return (
     <AdminSidePanel

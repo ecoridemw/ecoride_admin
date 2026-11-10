@@ -10,11 +10,7 @@ export async function openExternalTrackingLink(
   try {
     const { trackingUrl } = await requestLink();
     const url = new URL(trackingUrl);
-    if (
-      url.protocol !== 'https:' ||
-      url.username ||
-      url.password
-    )
+    if (url.protocol !== 'https:' || url.username || url.password)
       throw new Error('Invalid tracking URL');
     if (!tab.closed) tab.location.replace(url.href);
   } catch {

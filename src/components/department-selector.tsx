@@ -1,8 +1,5 @@
 import { useState, useMemo } from 'react';
-import {
-  SelectorMenu,
-  type SelectorMenuOption,
-} from './selector-menu';
+import { SelectorMenu, type SelectorMenuOption } from './selector-menu';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { InputControl } from './form-controls';
 
@@ -36,13 +33,11 @@ export function DepartmentSelector({
   }, [departments]);
 
   const options: SelectorMenuOption[] = useMemo(() => {
-    const opts: SelectorMenuOption[] = uniqueDepts.map(
-      (dept) => ({
-        value: dept,
-        label: dept,
-        description: 'Preloaded company department',
-      }),
-    );
+    const opts: SelectorMenuOption[] = uniqueDepts.map((dept) => ({
+      value: dept,
+      label: dept,
+      description: 'Preloaded company department',
+    }));
 
     opts.push({
       value: '__custom__',
@@ -80,11 +75,7 @@ export function DepartmentSelector({
 
   return (
     <div className={`grid gap-1 ${className}`}>
-      {label ? (
-        <span className="text-xs text-foreground">
-          {label}
-        </span>
-      ) : null}
+      {label ? <span className="text-xs text-foreground">{label}</span> : null}
 
       {isCustomMode ? (
         <div className="flex items-center gap-1.5">

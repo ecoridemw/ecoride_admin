@@ -1,9 +1,5 @@
 export const imageUploadSizeKey = 'Uploads:ImageMaxSize';
-export const imageUploadSizeUnits = [
-  'kB',
-  'MB',
-  'GB',
-] as const;
+export const imageUploadSizeUnits = ['kB', 'MB', 'GB'] as const;
 
 export function validateImageUploadSize(
   value: string,

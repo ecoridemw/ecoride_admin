@@ -14,106 +14,99 @@ export type FareDisputeGuideStep = {
   screenshotAlt: string;
 };
 
-export const FARE_DISPUTE_STEPS: readonly FareDisputeGuideStep[] =
-  [
-    {
-      key: 'evidence',
-      title: 'Check the evidence',
-      summary:
-        'Compare the booked fare with what was charged and collected.',
-      where:
-        'Dispute page → “Payment and Fare” and the ride evidence below the guided review.',
-      body: [
-        'Start with what the records say, not with the complaint. The booked fare is what the rider agreed to; the charged fare is what the ride finally cost. A gap between them is what most disputes are about.',
-        'The guided review runs two checks for you. Step 1 confirms the case is attached to the right rider, ride and payment. When a payment is linked, step 2 checks the collection, how it was applied to the fare and any earlier refunds. Everything else on this step is for you to read.',
-      ],
-      checklist: [
-        'Booked fare against the actual fare and the fare collected.',
-        'Distance and time fares, any overdriven kilometres and the waiting fee.',
-        'Payment type and what was actually collected: cash, change given, wallet credit used.',
-        'Who completed the ride. An admin completion charges only the booked fare unless overdriven kilometres were added.',
-        'The rider-reported amount is their claim. It never authorizes a refund on its own.',
-      ],
-      screenshotAlt:
-        'Dispute page showing the payment and fare evidence for the ride.',
-    },
-    {
-      key: 'record',
-      title: 'Record your review',
-      summary: 'Log what you checked and what you found.',
-      where:
-        'Guided review → “Record the fare, route and charge evidence reviewed”, then the contact step.',
-      body: [
-        'Select the step in the step row; the form below always acts on the selected step. Write what you compared and what you concluded, add an evidence reference if it helps, and choose “Record evidence review”.',
-        'Then record the contact outcome: whether you explained the result to the rider. If the rider cannot be reached, tick “Skip this step” and give the reason.',
-        'Recorded steps are read-only. To correct one, open it and choose “Replace this record”; the original stays in the audit timeline.',
-      ],
-      checklist: [
-        'Evidence review is required before the case can be resolved.',
-        'Contact can be recorded as contacted, not contacted, or skipped with a reason.',
-        'Recording a step never moves money or notifies anyone.',
-        'Set a follow-up time if you are waiting on someone.',
-      ],
-      note: 'Only the case owner can record steps. If you are not the owner, use “Claim case” first.',
-      screenshotAlt:
-        'Guided review with the evidence review step selected and its form open.',
-    },
-    {
-      key: 'rider',
-      title: 'Remedy the rider',
-      summary:
-        'Refund an overcharge to the wallet or the original source.',
-      where:
-        'Guided review → the last step, “Existing payment refund”.',
-      body: [
-        'If the rider paid more than they should have, refund the difference. Enter the amount, the reason, where the money goes and how the rider is told.',
-        'The amount cannot exceed the established remaining fare shown above the form. Mobile-money rides are refunded here; cash rides are corrected with the cash correction in the ride evidence.',
-      ],
-      checklist: [
-        'Wallet refunds are credited immediately.',
-        'Original-source refunds go back through the payment provider and must complete before you resolve.',
-        'A failed or uncertain refund keeps the same request; retry it rather than starting another.',
-        'Refunds need a super administrator.',
-      ],
-      screenshotAlt:
-        'Last guided review step with the refund amount, reason and destination fields.',
-    },
-    {
-      key: 'driver',
-      title: 'Recover from the driver',
-      summary:
-        'Reverse a payout that included the overcharge.',
-      where:
-        'Dispute page → “Driver payouts”, beside the guided review.',
-      body: [
-        'If the driver has already been paid out for an inflated fare, reverse that payout. Choose “Reverse payout (driver owes)”, give the reason and confirm.',
-        'The driver then owes the payout amount; it is recovered from their future earnings. The reversal is written to this case’s audit timeline and the driver ledger.',
-      ],
-      checklist: [
-        'Only payouts that succeeded can be reversed, and each only once.',
-        'The reversal is a clawback: it does not pay the driver again.',
-        'Reversing payouts needs a super administrator.',
-      ],
-      note: 'If the overcharge was never paid out, there is nothing to reverse; the driver’s balance already reflects the corrected fare.',
-      screenshotAlt:
-        'Reverse payout panel asking for a reason, stating the driver will owe the amount.',
-    },
-    {
-      key: 'resolve',
-      title: 'Resolve the case',
-      summary:
-        'Close with the outcome once money has settled.',
-      where: 'Guided review → the last step, “Resolution”.',
-      body: [
-        'When the review steps are recorded and every refund or reversal has completed, choose the resolution that matches what happened, write a closing explanation and select “Record resolution and close”.',
-        'If you are waiting on a payment provider, record “awaiting provider” instead. A closed case can be reopened later; reopening starts a new review cycle.',
-      ],
-      checklist: [
-        '“Explained — no adjustment required” when nothing was owed.',
-        '“Cash correction completed”, “Refund completed to wallet” or “Refund completed to original source” only when that remedy has completed.',
-        'Any missing review step is listed above the form; select it to complete it.',
-      ],
-      screenshotAlt:
-        'Last guided review step with the resolution selector and close buttons.',
-    },
-  ];
+export const FARE_DISPUTE_STEPS: readonly FareDisputeGuideStep[] = [
+  {
+    key: 'evidence',
+    title: 'Check the evidence',
+    summary: 'Compare the booked fare with what was charged and collected.',
+    where:
+      'Dispute page → “Payment and Fare” and the ride evidence below the guided review.',
+    body: [
+      'Start with what the records say, not with the complaint. The booked fare is what the rider agreed to; the charged fare is what the ride finally cost. A gap between them is what most disputes are about.',
+      'The guided review runs two checks for you. Step 1 confirms the case is attached to the right rider, ride and payment. When a payment is linked, step 2 checks the collection, how it was applied to the fare and any earlier refunds. Everything else on this step is for you to read.',
+    ],
+    checklist: [
+      'Booked fare against the actual fare and the fare collected.',
+      'Distance and time fares, any overdriven kilometres and the waiting fee.',
+      'Payment type and what was actually collected: cash, change given, wallet credit used.',
+      'Who completed the ride. An admin completion charges only the booked fare unless overdriven kilometres were added.',
+      'The rider-reported amount is their claim. It never authorizes a refund on its own.',
+    ],
+    screenshotAlt:
+      'Dispute page showing the payment and fare evidence for the ride.',
+  },
+  {
+    key: 'record',
+    title: 'Record your review',
+    summary: 'Log what you checked and what you found.',
+    where:
+      'Guided review → “Record the fare, route and charge evidence reviewed”, then the contact step.',
+    body: [
+      'Select the step in the step row; the form below always acts on the selected step. Write what you compared and what you concluded, add an evidence reference if it helps, and choose “Record evidence review”.',
+      'Then record the contact outcome: whether you explained the result to the rider. If the rider cannot be reached, tick “Skip this step” and give the reason.',
+      'Recorded steps are read-only. To correct one, open it and choose “Replace this record”; the original stays in the audit timeline.',
+    ],
+    checklist: [
+      'Evidence review is required before the case can be resolved.',
+      'Contact can be recorded as contacted, not contacted, or skipped with a reason.',
+      'Recording a step never moves money or notifies anyone.',
+      'Set a follow-up time if you are waiting on someone.',
+    ],
+    note: 'Only the case owner can record steps. If you are not the owner, use “Claim case” first.',
+    screenshotAlt:
+      'Guided review with the evidence review step selected and its form open.',
+  },
+  {
+    key: 'rider',
+    title: 'Remedy the rider',
+    summary: 'Refund an overcharge to the wallet or the original source.',
+    where: 'Guided review → the last step, “Existing payment refund”.',
+    body: [
+      'If the rider paid more than they should have, refund the difference. Enter the amount, the reason, where the money goes and how the rider is told.',
+      'The amount cannot exceed the established remaining fare shown above the form. Mobile-money rides are refunded here; cash rides are corrected with the cash correction in the ride evidence.',
+    ],
+    checklist: [
+      'Wallet refunds are credited immediately.',
+      'Original-source refunds go back through the payment provider and must complete before you resolve.',
+      'A failed or uncertain refund keeps the same request; retry it rather than starting another.',
+      'Refunds need a super administrator.',
+    ],
+    screenshotAlt:
+      'Last guided review step with the refund amount, reason and destination fields.',
+  },
+  {
+    key: 'driver',
+    title: 'Recover from the driver',
+    summary: 'Reverse a payout that included the overcharge.',
+    where: 'Dispute page → “Driver payouts”, beside the guided review.',
+    body: [
+      'If the driver has already been paid out for an inflated fare, reverse that payout. Choose “Reverse payout (driver owes)”, give the reason and confirm.',
+      'The driver then owes the payout amount; it is recovered from their future earnings. The reversal is written to this case’s audit timeline and the driver ledger.',
+    ],
+    checklist: [
+      'Only payouts that succeeded can be reversed, and each only once.',
+      'The reversal is a clawback: it does not pay the driver again.',
+      'Reversing payouts needs a super administrator.',
+    ],
+    note: 'If the overcharge was never paid out, there is nothing to reverse; the driver’s balance already reflects the corrected fare.',
+    screenshotAlt:
+      'Reverse payout panel asking for a reason, stating the driver will owe the amount.',
+  },
+  {
+    key: 'resolve',
+    title: 'Resolve the case',
+    summary: 'Close with the outcome once money has settled.',
+    where: 'Guided review → the last step, “Resolution”.',
+    body: [
+      'When the review steps are recorded and every refund or reversal has completed, choose the resolution that matches what happened, write a closing explanation and select “Record resolution and close”.',
+      'If you are waiting on a payment provider, record “awaiting provider” instead. A closed case can be reopened later; reopening starts a new review cycle.',
+    ],
+    checklist: [
+      '“Explained — no adjustment required” when nothing was owed.',
+      '“Cash correction completed”, “Refund completed to wallet” or “Refund completed to original source” only when that remedy has completed.',
+      'Any missing review step is listed above the form; select it to complete it.',
+    ],
+    screenshotAlt:
+      'Last guided review step with the resolution selector and close buttons.',
+  },
+];

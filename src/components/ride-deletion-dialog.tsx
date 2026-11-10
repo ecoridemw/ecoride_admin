@@ -12,10 +12,7 @@ import {
   PageHeader,
   // TextAreaField,
 } from './data-page-primitives';
-import {
-  EcorideCloseIcon,
-  EcorideInfoIcon,
-} from '@/icons-barrel';
+import { EcorideCloseIcon, EcorideInfoIcon } from '@/icons-barrel';
 import {
   PANEL_BOTTOM_STYLE,
   // SUBTITLE_STYLE_3,
@@ -26,16 +23,9 @@ type ApiError = {
   message?: string;
 };
 
-function getErrorMessage(
-  error: unknown,
-  fallback: string,
-): string {
+function getErrorMessage(error: unknown, fallback: string): string {
   const apiError = error as ApiError;
-  return (
-    apiError.response?.data?.error ??
-    apiError.message ??
-    fallback
-  );
+  return apiError.response?.data?.error ?? apiError.message ?? fallback;
 }
 
 export function RideDeletionDialog({
@@ -62,19 +52,14 @@ export function RideDeletionDialog({
     },
     onError: (mutationError) => {
       setError(
-        getErrorMessage(
-          mutationError,
-          'Could not send the verification code.',
-        ),
+        getErrorMessage(mutationError, 'Could not send the verification code.'),
       );
     },
   });
 
   const deleteRide = useMutation({
-    mutationFn: () =>
-      deleteAdminRide(ride.id, otpDigits.join('')),
-    onSuccess: (response) =>
-      onDeleted(response.driverReleasedFromOnTrip),
+    mutationFn: () => deleteAdminRide(ride.id, otpDigits.join('')),
+    onSuccess: (response) => onDeleted(response.driverReleasedFromOnTrip),
     onError: (mutationError) => {
       setError(
         getErrorMessage(
@@ -85,8 +70,7 @@ export function RideDeletionDialog({
     },
   });
 
-  const isBusy =
-    requestOtp.isPending || deleteRide.isPending;
+  const isBusy = requestOtp.isPending || deleteRide.isPending;
   const otpCode = otpDigits.join('');
 
   return (
@@ -113,10 +97,9 @@ export function RideDeletionDialog({
             title="Permanently delete ride?"
             subtitle={
               <p className="text-muted-foreground">
-                This removes the ride and all linked
-                operational, payment, corporate, safety, and
-                financial records. A linked driver currently
-                marked On Trip will be returned Online.
+                This removes the ride and all linked operational, payment,
+                corporate, safety, and financial records. A linked driver
+                currently marked On Trip will be returned Online.
               </p>
             }
           />
@@ -165,9 +148,7 @@ export function RideDeletionDialog({
           <div className="my-4 space-y-3">
             <p className="text-xs text-muted-foreground">
               Enter the 6-digit code sent to{' '}
-              <span className="font-semibold text-foreground">
-                {emailHint}
-              </span>
+              <span className="font-semibold text-foreground">{emailHint}</span>
               .
             </p>
             <OtpCodeInput
@@ -181,8 +162,8 @@ export function RideDeletionDialog({
         ) : (
           <p className="inline-flex items-center gap-2 text-xs text-muted-foreground mt-4">
             <EcorideInfoIcon sx={{ fontSize: 20 }} />
-            To continue, send a single-use verification code
-            to your super-admin email.
+            To continue, send a single-use verification code to your super-admin
+            email.
           </p>
         )}
 
@@ -223,16 +204,12 @@ export function RideDeletionDialog({
                 disabled={isBusy}
                 onClick={() => requestOtp.mutate()}
               >
-                {requestOtp.isPending
-                  ? 'Sending...'
-                  : 'Resend code'}
+                {requestOtp.isPending ? 'Sending...' : 'Resend code'}
               </button>
               <button
                 type="button"
                 className="btn-danger"
-                disabled={
-                  isBusy || otpCode.length !== OTP_LENGTH
-                }
+                disabled={isBusy || otpCode.length !== OTP_LENGTH}
                 onClick={() => deleteRide.mutate()}
               >
                 {deleteRide.isPending

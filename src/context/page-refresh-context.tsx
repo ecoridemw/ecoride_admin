@@ -15,14 +15,9 @@ interface PageRefreshContextValue {
   ) => () => void;
 }
 
-const PageRefreshContext =
-  createContext<PageRefreshContextValue | null>(null);
+const PageRefreshContext = createContext<PageRefreshContextValue | null>(null);
 
-export function PageRefreshProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export function PageRefreshProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [customHandler, setCustomHandler] = useState<
@@ -78,9 +73,7 @@ export function PageRefreshProvider({
 export function usePageRefresh() {
   const context = useContext(PageRefreshContext);
   if (!context) {
-    throw new Error(
-      'usePageRefresh must be used within a PageRefreshProvider',
-    );
+    throw new Error('usePageRefresh must be used within a PageRefreshProvider');
   }
   return context;
 }

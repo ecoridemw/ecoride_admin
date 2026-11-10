@@ -38,11 +38,7 @@ function srgbChannelToLinear(channel: number): number {
     : ((normalized + 0.055) / 1.055) ** 2.4;
 }
 
-function relativeLuminance(
-  red: number,
-  green: number,
-  blue: number,
-): number {
+function relativeLuminance(red: number, green: number, blue: number): number {
   return (
     0.2126 * srgbChannelToLinear(red) +
     0.7152 * srgbChannelToLinear(green) +
@@ -59,9 +55,7 @@ function contrastRatio(
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-const TEXT_PRIMARY_LUMINANCE = relativeLuminance(
-  ...TEXT_PRIMARY_RGB,
-);
+const TEXT_PRIMARY_LUMINANCE = relativeLuminance(...TEXT_PRIMARY_RGB);
 const WHITE_LUMINANCE = relativeLuminance(...WHITE_RGB);
 
 export function selectCorporateHubTextTone(
@@ -71,10 +65,7 @@ export function selectCorporateHubTextTone(
     backgroundLuminance,
     TEXT_PRIMARY_LUMINANCE,
   );
-  const lightContrast = contrastRatio(
-    backgroundLuminance,
-    WHITE_LUMINANCE,
-  );
+  const lightContrast = contrastRatio(backgroundLuminance, WHITE_LUMINANCE);
   return darkContrast >= lightContrast ? 'dark' : 'light';
 }
 
@@ -84,12 +75,8 @@ function sampleRegionLuminance(
 ): number {
   const startX = Math.floor(region.x * pixels.width);
   const startY = Math.floor(region.y * pixels.height);
-  const endX = Math.ceil(
-    (region.x + region.width) * pixels.width,
-  );
-  const endY = Math.ceil(
-    (region.y + region.height) * pixels.height,
-  );
+  const endX = Math.ceil((region.x + region.width) * pixels.width);
+  const endY = Math.ceil((region.y + region.height) * pixels.height);
   let luminanceTotal = 0;
   let sampledPixels = 0;
 
@@ -106,17 +93,13 @@ function sampleRegionLuminance(
   }
 
   if (sampledPixels === 0) {
-    throw new Error(
-      'The artwork text regions could not be sampled.',
-    );
+    throw new Error('The artwork text regions could not be sampled.');
   }
 
   return luminanceTotal / sampledPixels;
 }
 
-function loadArtwork(
-  file: File,
-): Promise<HTMLImageElement> {
+function loadArtwork(file: File): Promise<HTMLImageElement> {
   const objectUrl = URL.createObjectURL(file);
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -148,24 +131,11 @@ export async function analyzeCorporateHubArtwork(
     willReadFrequently: true,
   });
   if (!context) {
-    throw new Error(
-      'This browser does not support artwork contrast analysis.',
-    );
+    throw new Error('This browser does not support artwork contrast analysis.');
   }
 
-  context.drawImage(
-    image,
-    0,
-    0,
-    canvas.width,
-    canvas.height,
-  );
-  const pixels = context.getImageData(
-    0,
-    0,
-    canvas.width,
-    canvas.height,
-  );
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
 
   return {
     headerTextTone: selectCorporateHubTextTone(

@@ -2,17 +2,10 @@ import { PhoneInputControl } from '@/components/phone-input-control';
 import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useAdminDialog } from '../../context/admin-dialog-context';
-import {
-  InputControl,
-  TextAreaControl,
-} from '../../components/form-controls';
+import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  useQuery,
-  useMutation,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getFleets,
   createFleet,
@@ -46,10 +39,7 @@ import {
   formatDate as formatAdminDate,
   formatMoney,
 } from '../../utils/formatters';
-import {
-  toTitleCase,
-  toLowerCase,
-} from '../../utils/input-formatters';
+import { toTitleCase, toLowerCase } from '../../utils/input-formatters';
 import {
   EcorideCloseIcon,
   EcorideFleetsIcon,
@@ -80,24 +70,18 @@ export default function FleetsPage() {
   const panelTitleId = useId();
   const dialog = useAdminDialog();
   const queryClient = useQueryClient();
-  const [modalMode, setModalMode] =
-    useState<ModalMode>(null);
-  const [selectedFleet, setSelectedFleet] =
-    useState<Fleet | null>(null);
-  const [formData, setFormData] =
-    useState<CreateFleetRequest>({
-      fleetName: '',
-      ownerName: '',
-      contactEmail: '',
-      contactPhone: '',
-      address: '',
-    });
+  const [modalMode, setModalMode] = useState<ModalMode>(null);
+  const [selectedFleet, setSelectedFleet] = useState<Fleet | null>(null);
+  const [formData, setFormData] = useState<CreateFleetRequest>({
+    fleetName: '',
+    ownerName: '',
+    contactEmail: '',
+    contactPhone: '',
+    address: '',
+  });
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortBy, setSortBy] =
-    useState<FleetSortBy>('totalEarnings');
-  const [sortOrder, setSortOrder] = useState<
-    'asc' | 'desc'
-  >('desc');
+  const [sortBy, setSortBy] = useState<FleetSortBy>('totalEarnings');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const sortMenu = useDropdownMenu();
 
   // Fetch fleets
@@ -108,8 +92,7 @@ export default function FleetsPage() {
 
   // Create mutation
   const createMutation = useMutation({
-    mutationFn: (data: CreateFleetRequest) =>
-      createFleet(data),
+    mutationFn: (data: CreateFleetRequest) => createFleet(data),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ['fleets'],
@@ -120,13 +103,8 @@ export default function FleetsPage() {
 
   // Update mutation
   const updateMutation = useMutation({
-    mutationFn: ({
-      id,
-      data,
-    }: {
-      id: string;
-      data: UpdateFleetRequest;
-    }) => updateFleet(id, data),
+    mutationFn: ({ id, data }: { id: string; data: UpdateFleetRequest }) =>
+      updateFleet(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ['fleets'],
@@ -217,9 +195,7 @@ export default function FleetsPage() {
   };
 
   const filteredFleets = useMemo(() => {
-    const normalizedSearch = searchTerm
-      .trim()
-      .toLowerCase();
+    const normalizedSearch = searchTerm.trim().toLowerCase();
     const source = fleets ?? [];
 
     const searched = source.filter((fleet) => {
@@ -262,18 +238,15 @@ export default function FleetsPage() {
               ? (b.totalDrivers ?? 0)
               : (b.totalVehicles ?? 0);
 
-      return sortOrder === 'asc'
-        ? numericA - numericB
-        : numericB - numericA;
+      return sortOrder === 'asc' ? numericA - numericB : numericB - numericA;
     });
 
     return sorted;
   }, [fleets, searchTerm, sortBy, sortOrder]);
 
   const sortFilterLabel =
-    fleetSortOptions.find(
-      (option) => option.value === sortBy,
-    )?.label ?? 'Earnings';
+    fleetSortOptions.find((option) => option.value === sortBy)?.label ??
+    'Earnings';
 
   return (
     <div className="space-y-4">
@@ -316,15 +289,13 @@ export default function FleetsPage() {
       )}
 
       {/* Fleets grid */}
-      {fleets &&
-        fleets.length > 0 &&
-        filteredFleets.length === 0 && (
-          <div className="admin-panel py-12 text-center">
-            <p className="text-xs text-foreground">
-              No fleets match your current search/filter.
-            </p>
-          </div>
-        )}
+      {fleets && fleets.length > 0 && filteredFleets.length === 0 && (
+        <div className="admin-panel py-12 text-center">
+          <p className="text-xs text-foreground">
+            No fleets match your current search/filter.
+          </p>
+        </div>
+      )}
 
       {fleets && filteredFleets.length > 0 && (
         <DataCard>
@@ -344,9 +315,7 @@ export default function FleetsPage() {
                 type="text"
                 placeholder="Search by fleet, code, owner, email, or phone..."
                 value={searchTerm}
-                onChange={(event) =>
-                  setSearchTerm(event.target.value)
-                }
+                onChange={(event) => setSearchTerm(event.target.value)}
                 className="input-corporate rounded-full"
                 style={{ paddingLeft: '2.6rem' }}
               />
@@ -370,9 +339,7 @@ export default function FleetsPage() {
                   }
                   className="text-green-600 text-xs mb-1 underline font-semibold"
                 >
-                  {sortOrder === 'asc'
-                    ? 'Ascending'
-                    : 'Descending'}
+                  {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
                 </button>
               </div>
               <SelectorMenu
@@ -422,9 +389,7 @@ export default function FleetsPage() {
 
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <div>
-                    <p className="admin-mobile-stat-label">
-                      Vehicles
-                    </p>
+                    <p className="admin-mobile-stat-label">Vehicles</p>
                     <p className="admin-mobile-stat-value font-medium">
                       {fleet.totalVehicles}{' '}
                       <span className="text-xs text-muted-foreground">
@@ -433,9 +398,7 @@ export default function FleetsPage() {
                     </p>
                   </div>
                   <div>
-                    <p className="admin-mobile-stat-label">
-                      Drivers
-                    </p>
+                    <p className="admin-mobile-stat-label">Drivers</p>
                     <p className="admin-mobile-stat-value font-medium">
                       {fleet.totalDrivers}{' '}
                       <span className="text-xs text-muted-foreground">
@@ -444,35 +407,23 @@ export default function FleetsPage() {
                     </p>
                   </div>
                   <div>
-                    <p className="admin-mobile-stat-label">
-                      Total Earnings
-                    </p>
+                    <p className="admin-mobile-stat-label">Total Earnings</p>
                     <p className="admin-mobile-stat-value font-medium">
-                      {formatCurrency(
-                        fleet.totalEarnings ?? 0,
-                      )}
+                      {formatCurrency(fleet.totalEarnings ?? 0)}
                     </p>
                   </div>
                   <div>
-                    <p className="admin-mobile-stat-label">
-                      Platform
-                    </p>
+                    <p className="admin-mobile-stat-label">Platform</p>
                     <p className="admin-mobile-stat-value font-medium">
-                      {formatCurrency(
-                        (fleet.totalEarnings ?? 0) * 0.1,
-                      )}
+                      {formatCurrency((fleet.totalEarnings ?? 0) * 0.1)}
                     </p>
                   </div>
                 </div>
 
                 <div className="mt-2">
-                  <p className="admin-mobile-stat-label">
-                    Fleet/Drivers
-                  </p>
+                  <p className="admin-mobile-stat-label">Fleet/Drivers</p>
                   <p className="admin-mobile-stat-value font-medium">
-                    {formatCurrency(
-                      (fleet.totalEarnings ?? 0) * 0.9,
-                    )}
+                    {formatCurrency((fleet.totalEarnings ?? 0) * 0.9)}
                   </p>
                   <p className="mt-1 text-xs font-mono text-muted-foreground">
                     Created {formatDate(fleet.createdAt)}
@@ -484,13 +435,11 @@ export default function FleetsPage() {
                     items={[
                       {
                         label: 'View fleet',
-                        onSelect: () =>
-                          openViewModal(fleet),
+                        onSelect: () => openViewModal(fleet),
                       },
                       {
                         label: 'Edit fleet',
-                        onSelect: () =>
-                          openEditModal(fleet),
+                        onSelect: () => openEditModal(fleet),
                       },
                       {
                         label: 'Delete fleet',
@@ -535,9 +484,7 @@ export default function FleetsPage() {
                       <StandardHeadCell className="w-[130px]">
                         Created
                       </StandardHeadCell>
-                      <StandardHeadCell
-                        className={TABLE_STYLE_ROW_ACTIONS}
-                      >
+                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                         Actions
                       </StandardHeadCell>
                     </tr>
@@ -562,48 +509,34 @@ export default function FleetsPage() {
                         <td className="px-4 py-2 text-xs text-foreground">
                           {fleet.totalVehicles}{' '}
                           <span className="text-muted-foreground">
-                            ({fleet.activeVehicles ?? 0}{' '}
-                            active)
+                            ({fleet.activeVehicles ?? 0} active)
                           </span>
                         </td>
                         <td className="px-4 py-2 text-xs text-foreground">
                           {fleet.totalDrivers}{' '}
                           <span className="text-muted-foreground">
-                            ({fleet.activeDrivers ?? 0}{' '}
-                            active)
+                            ({fleet.activeDrivers ?? 0} active)
                           </span>
                         </td>
                         <td className="px-4 py-2 text-xs text-foreground">
-                          {formatCurrency(
-                            fleet.totalEarnings ?? 0,
-                          )}
+                          {formatCurrency(fleet.totalEarnings ?? 0)}
                         </td>
                         <td className="px-4 py-2 text-xs text-foreground">
-                          {formatCurrency(
-                            (fleet.totalEarnings ?? 0) *
-                              0.1,
-                          )}
+                          {formatCurrency((fleet.totalEarnings ?? 0) * 0.1)}
                         </td>
                         <td className="px-4 py-2 text-xs text-foreground">
-                          {formatCurrency(
-                            (fleet.totalEarnings ?? 0) *
-                              0.9,
-                          )}
+                          {formatCurrency((fleet.totalEarnings ?? 0) * 0.9)}
                         </td>
                         <td className="px-4 py-2">
                           <span
                             className={`badge ${fleet.isActive ? 'badge-green' : 'badge-red'}`}
                           >
-                            {fleet.isActive
-                              ? 'Active'
-                              : 'Inactive'}
+                            {fleet.isActive ? 'Active' : 'Inactive'}
                           </span>
                         </td>
                         <td
                           data-sort-type="date"
-                          data-sort-value={
-                            fleet.createdAt ?? ''
-                          }
+                          data-sort-value={fleet.createdAt ?? ''}
                           className="px-4 py-2 text-xs font-mono text-muted-foreground"
                         >
                           {formatDate(fleet.createdAt)}
@@ -613,21 +546,17 @@ export default function FleetsPage() {
                             items={[
                               {
                                 label: 'View fleet',
-                                onSelect: () =>
-                                  openViewModal(fleet),
+                                onSelect: () => openViewModal(fleet),
                               },
                               {
                                 label: 'Edit fleet',
-                                onSelect: () =>
-                                  openEditModal(fleet),
+                                onSelect: () => openEditModal(fleet),
                               },
                               {
                                 label: 'Delete fleet',
                                 tone: 'danger',
-                                disabled:
-                                  deleteMutation.isPending,
-                                onSelect: () =>
-                                  handleDelete(fleet),
+                                disabled: deleteMutation.isPending,
+                                onSelect: () => handleDelete(fleet),
                               },
                             ]}
                           />
@@ -658,9 +587,7 @@ export default function FleetsPage() {
               id={panelTitleId + '-1'}
               className="text-base font-semibold text-foreground"
             >
-              {modalMode === 'create'
-                ? 'Create New Fleet'
-                : 'Edit Fleet'}
+              {modalMode === 'create' ? 'Create New Fleet' : 'Edit Fleet'}
             </h3>
 
             <form
@@ -677,9 +604,7 @@ export default function FleetsPage() {
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      fleetName: toTitleCase(
-                        e.target.value,
-                      ),
+                      fleetName: toTitleCase(e.target.value),
                     })
                   }
                   required
@@ -698,9 +623,7 @@ export default function FleetsPage() {
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      ownerName: toTitleCase(
-                        e.target.value,
-                      ),
+                      ownerName: toTitleCase(e.target.value),
                     })
                   }
                   className="input-corporate"
@@ -718,9 +641,7 @@ export default function FleetsPage() {
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      contactEmail: toLowerCase(
-                        e.target.value,
-                      ),
+                      contactEmail: toLowerCase(e.target.value),
                     })
                   }
                   className="input-corporate"
@@ -775,13 +696,11 @@ export default function FleetsPage() {
                 <button
                   type="submit"
                   disabled={
-                    createMutation.isPending ||
-                    updateMutation.isPending
+                    createMutation.isPending || updateMutation.isPending
                   }
                   className="w-full btn-blue inline-flex items-center gap-2 justify-center disabled:opacity-50"
                 >
-                  {createMutation.isPending ||
-                  updateMutation.isPending
+                  {createMutation.isPending || updateMutation.isPending
                     ? 'Saving...'
                     : modalMode === 'create'
                       ? 'Create Fleet'
@@ -816,12 +735,10 @@ function FleetDetailModal({
   onClose: () => void;
 }) {
   const panelTitleId = useId();
-  const [activeTab, setActiveTab] = useState<
-    'vehicles' | 'drivers'
-  >('vehicles');
-  const tabs: ScrollableTabNavItem<
-    'vehicles' | 'drivers'
-  >[] = [
+  const [activeTab, setActiveTab] = useState<'vehicles' | 'drivers'>(
+    'vehicles',
+  );
+  const tabs: ScrollableTabNavItem<'vehicles' | 'drivers'>[] = [
     {
       value: 'vehicles',
       label: 'Vehicles',
@@ -835,18 +752,16 @@ function FleetDetailModal({
   ];
 
   // Fetch fleet vehicles
-  const { data: vehicles, isLoading: vehiclesLoading } =
-    useQuery({
-      queryKey: ['fleetVehicles', fleet.id],
-      queryFn: () => getFleetVehicles(fleet.id),
-    });
+  const { data: vehicles, isLoading: vehiclesLoading } = useQuery({
+    queryKey: ['fleetVehicles', fleet.id],
+    queryFn: () => getFleetVehicles(fleet.id),
+  });
 
   // Fetch fleet drivers
-  const { data: drivers, isLoading: driversLoading } =
-    useQuery({
-      queryKey: ['fleetDrivers', fleet.id],
-      queryFn: () => getFleetDrivers(fleet.id),
-    });
+  const { data: drivers, isLoading: driversLoading } = useQuery({
+    queryKey: ['fleetDrivers', fleet.id],
+    queryFn: () => getFleetDrivers(fleet.id),
+  });
 
   const formatDate = (dateStr: string) => {
     return formatAdminDate(dateStr, { locale: 'en-US' });
@@ -873,8 +788,7 @@ function FleetDetailModal({
                 {fleet.fleetName}
               </h3>
               <p className="text-xs text-muted-foreground">
-                Fleet Code:{' '}
-                <strong>{fleet.fleetCode}</strong>
+                Fleet Code: <strong>{fleet.fleetCode}</strong>
               </p>
             </div>
             <button
@@ -894,33 +808,25 @@ function FleetDetailModal({
               <p className="text-2xl font-semibold text-accent-600">
                 {fleet.totalVehicles}
               </p>
-              <p className="text-xs text-muted-foreground">
-                Total Vehicles
-              </p>
+              <p className="text-xs text-muted-foreground">Total Vehicles</p>
             </div>
             <div>
               <p className="text-2xl font-semibold text-green-600">
                 {fleet.activeVehicles ?? 0}
               </p>
-              <p className="text-xs text-muted-foreground">
-                Active Vehicles
-              </p>
+              <p className="text-xs text-muted-foreground">Active Vehicles</p>
             </div>
             <div>
               <p className="text-2xl font-semibold text-accent-600">
                 {fleet.totalDrivers}
               </p>
-              <p className="text-xs text-muted-foreground">
-                Total Drivers
-              </p>
+              <p className="text-xs text-muted-foreground">Total Drivers</p>
             </div>
             <div>
               <p className="text-2xl font-semibold text-green-600">
                 {fleet.activeDrivers ?? 0}
               </p>
-              <p className="text-xs text-muted-foreground">
-                Active Drivers
-              </p>
+              <p className="text-xs text-muted-foreground">Active Drivers</p>
             </div>
           </div>
         </div>
@@ -946,12 +852,11 @@ function FleetDetailModal({
                 </div>
               )}
 
-              {!vehiclesLoading &&
-                vehicles?.length === 0 && (
-                  <p className="text-center font-semibold text-muted-foreground py-8">
-                    No vehicles in this fleet
-                  </p>
-                )}
+              {!vehiclesLoading && vehicles?.length === 0 && (
+                <p className="text-center font-semibold text-muted-foreground py-8">
+                  No vehicles in this fleet
+                </p>
+              )}
 
               {vehicles && vehicles.length > 0 && (
                 <div className="space-y-3">
@@ -962,12 +867,10 @@ function FleetDetailModal({
                     >
                       <div>
                         <p className="font-medium text-foreground">
-                          {vehicle.year} {vehicle.make}{' '}
-                          {vehicle.model}
+                          {vehicle.year} {vehicle.make} {vehicle.model}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {vehicle.licensePlate} •{' '}
-                          {vehicle.color} •{' '}
+                          {vehicle.licensePlate} • {vehicle.color} •{' '}
                           {vehicle.vehicleType}
                         </p>
                         <p className="text-xs text-muted-foreground">
@@ -978,9 +881,7 @@ function FleetDetailModal({
                         <span
                           className={`badge ${vehicle.isActive ? 'badge-green' : 'badge-gray'}`}
                         >
-                          {vehicle.isActive
-                            ? 'Active'
-                            : 'Inactive'}
+                          {vehicle.isActive ? 'Active' : 'Inactive'}
                         </span>
                         {vehicle.driverName && (
                           <p className="text-xs text-foreground mt-1">
@@ -1032,8 +933,7 @@ function FleetDetailModal({
                         )}
                         <div>
                           <p className="font-medium text-foreground">
-                            {driver.firstName}{' '}
-                            {driver.lastName}
+                            {driver.firstName} {driver.lastName}
                           </p>
                           <p className="text-xs text-muted-foreground">
                             {driver.phone || driver.email}
@@ -1047,8 +947,7 @@ function FleetDetailModal({
                           {driver.status}
                         </span>
                         <p className="text-xs font-mono text-muted-foreground mt-1">
-                          Joined{' '}
-                          {formatDate(driver.createdAt)}
+                          Joined {formatDate(driver.createdAt)}
                         </p>
                       </div>
                     </div>

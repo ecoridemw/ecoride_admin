@@ -32,22 +32,9 @@ import {
   RideLiveDistanceDelta,
   RideLiveStatusCell,
 } from '../../components/ride-live-status-cell';
-import {
-  Fragment,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import {
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
-import {
-  Link,
-  useNavigate,
-  useSearchParams,
-} from 'react-router-dom';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { setSelectedRiderId } from '../../utils/common-functions';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
@@ -129,10 +116,7 @@ import {
   RideCancellationRatingDialog,
   canChargeCancellationRating,
 } from '../../components/ride-cancellation-rating-dialog';
-import {
-  hasAdminTier,
-  hasAnyAdminTier,
-} from '../../utils/admin-access';
+import { hasAdminTier, hasAnyAdminTier } from '../../utils/admin-access';
 
 type RideStatusFilter =
   | 'all'
@@ -147,12 +131,8 @@ type RideStatusFilter =
   | 'completed'
   | 'cancelled';
 
-type PaymentMethodFilter = NonNullable<
-  GetRideActivityQuery['paymentMethod']
->;
-type CityAddressFilter = NonNullable<
-  GetRideActivityQuery['cityAddress']
->;
+type PaymentMethodFilter = NonNullable<GetRideActivityQuery['paymentMethod']>;
+type CityAddressFilter = NonNullable<GetRideActivityQuery['cityAddress']>;
 
 const paymentMethodOptions: Array<{
   value: PaymentMethodFilter;
@@ -274,27 +254,20 @@ const statusOptions: Array<{
   { value: 'cancelled', label: 'Cancelled' },
 ];
 
-function formatStatus(
-  value: string | null | undefined,
-): string {
+function formatStatus(value: string | null | undefined): string {
   if (!value) return '—';
   return value
     .replace(/_/g, ' ')
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-function getCompletionOutcome(
-  ride: AdminLiveRide,
-): string | null {
+function getCompletionOutcome(ride: AdminLiveRide): string | null {
   const status = ride.status.toLowerCase();
   const outcome = ride.completionOutcome?.toLowerCase();
   if (status === 'completed') return outcome || 'completed';
   if (
     outcome === 'ended_early' &&
-    [
-      'awaiting_payment',
-      'awaiting_additional_payment',
-    ].includes(status)
+    ['awaiting_payment', 'awaiting_additional_payment'].includes(status)
   ) {
     return outcome;
   }
@@ -303,23 +276,16 @@ function getCompletionOutcome(
 
 function statusPill(status: string | null | undefined) {
   const value = (status ?? '').toLowerCase();
-  if (value === 'completed')
-    return 'badge badge-deep-green';
+  if (value === 'completed') return 'badge badge-deep-green';
   if (value === 'scheduled') return 'badge badge-green';
-  if (value === 'cancelled' || value === 'expired')
-    return 'badge badge-red';
+  if (value === 'cancelled' || value === 'expired') return 'badge badge-red';
   if (value === 'estimated') return 'badge badge-blue';
-  if (value === 'in_progress')
-    return 'badge badge-deep-blue';
-  if (
-    value === 'driver_arriving' ||
-    value === 'driver_arrived'
-  )
+  if (value === 'in_progress') return 'badge badge-deep-blue';
+  if (value === 'driver_arriving' || value === 'driver_arrived')
     return 'badge badge-deep-blue';
   if (value === 'requested' || value === 'matching')
     return 'badge badge-yellow';
-  if (value === 'accepted')
-    return 'badge badge-deep-yellow';
+  if (value === 'accepted') return 'badge badge-deep-yellow';
   return 'badge badge-gray';
 }
 
@@ -338,17 +304,12 @@ function LiveElapsedDuration({
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const timer = window.setInterval(
-      () => setNow(Date.now()),
-      30_000,
-    );
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
   const pickedUpAt = Date.parse(pickupTime);
   if (!Number.isFinite(pickedUpAt)) return <>—</>;
-  const etaAt = etaUpdatedAt
-    ? Date.parse(etaUpdatedAt)
-    : NaN;
+  const etaAt = etaUpdatedAt ? Date.parse(etaUpdatedAt) : NaN;
   const showEta =
     etaSeconds != null &&
     Number.isFinite(etaSeconds) &&
@@ -356,12 +317,8 @@ function LiveElapsedDuration({
     now - etaAt <= LIVE_TELEMETRY_STALE_MS;
   return (
     <span className="inline-flex items-center gap-2">
-      {formatDuration(
-        Math.max(0, (now - pickedUpAt) / 1000),
-      )}
-      {showEta
-        ? ` / ETA ${formatDuration(etaSeconds)}`
-        : ''}
+      {formatDuration(Math.max(0, (now - pickedUpAt) / 1000))}
+      {showEta ? ` / ETA ${formatDuration(etaSeconds)}` : ''}
       {/* Same pill as the Accepted status: the theme's orange status tone. */}
       <span className={statusPill('accepted')}>Live</span>
     </span>
@@ -378,19 +335,13 @@ function isSpeedLogGap(
   nextMeters: number,
   bucketMeters: number,
 ): boolean {
-  return (
-    nextMeters - previousMeters >
-    Math.max(2 * bucketMeters, 300)
-  );
+  return nextMeters - previousMeters > Math.max(2 * bucketMeters, 300);
 }
 
 /** Ticks fixed every 0.25 km from 0 to the axis maximum, independent of `bucketMeters`. */
 function speedLogTicks(axisMaxKm: number): number[] {
   const count = Math.max(1, Math.ceil(axisMaxKm / 0.25));
-  return Array.from(
-    { length: count + 1 },
-    (_, index) => index * 0.25,
-  );
+  return Array.from({ length: count + 1 }, (_, index) => index * 0.25);
 }
 
 /**
@@ -399,23 +350,19 @@ function speedLogTicks(axisMaxKm: number): number[] {
  * Same ResizeObserver pattern as `driver-document-crop-dialog.tsx`.
  */
 function useTableSurfaceWidth() {
-  const [surface, setSurface] =
-    useState<HTMLElement | null>(null);
+  const [surface, setSurface] = useState<HTMLElement | null>(null);
   const [width, setWidth] = useState<number | null>(null);
   // Ignore the null call React makes when the ref callback changes between renders.
   const attach = (element: HTMLElement | null) => {
     if (!element) return;
-    const next = element.closest<HTMLElement>(
-      '.admin-table-surface',
-    );
+    const next = element.closest<HTMLElement>('.admin-table-surface');
     if (next !== surface) setSurface(next);
   };
   useEffect(() => {
     if (!surface) return undefined;
     const update = () => setWidth(surface.clientWidth);
     update();
-    if (typeof ResizeObserver === 'undefined')
-      return undefined;
+    if (typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver(update);
     observer.observe(surface);
     return () => observer.disconnect();
@@ -456,18 +403,10 @@ function speedLogSeries(
     const previous = points[index - 1];
     if (
       previous &&
-      isSpeedLogGap(
-        previous.distanceMeters,
-        point.distanceMeters,
-        bucketMeters,
-      )
+      isSpeedLogGap(previous.distanceMeters, point.distanceMeters, bucketMeters)
     )
       data.push({
-        km:
-          (offsetMeters +
-            previous.distanceMeters +
-            bucketMeters / 2) /
-          1000,
+        km: (offsetMeters + previous.distanceMeters + bucketMeters / 2) / 1000,
         [key]: null,
       });
     data.push({
@@ -492,13 +431,9 @@ function combinedSpeedStats(
   const min = present
     .map((stats) => stats.minSpeedKmh)
     .filter((value): value is number => value != null);
-  const samples = present.reduce(
-    (sum, stats) => sum + stats.sampleCount,
-    0,
-  );
+  const samples = present.reduce((sum, stats) => sum + stats.sampleCount, 0);
   const weighted = present.reduce(
-    (sum, stats) =>
-      sum + (stats.averageSpeedKmh ?? 0) * stats.sampleCount,
+    (sum, stats) => sum + (stats.averageSpeedKmh ?? 0) * stats.sampleCount,
     0,
   );
   return {
@@ -523,84 +458,53 @@ export function RideSpeedLog({
   ride: AdminLiveRide;
   alwaysShow?: boolean;
 }) {
-  const isLiveTrip = SPEED_LOG_LIVE_STATUSES.has(
-    ride.status.toLowerCase(),
-  );
+  const isLiveTrip = SPEED_LOG_LIVE_STATUSES.has(ride.status.toLowerCase());
   const surface = useTableSurfaceWidth();
   const [view, setView] = useState<SpeedLogView>('assignment');
   const query = useQuery({
     queryKey: adminQueryKeys.rideActivity.speedLog(ride.id),
-    queryFn: ({ signal }) =>
-      getAdminRideSpeedLog(ride.id, signal),
-    refetchInterval: isLiveTrip
-      ? adminPollingTiers.realtime
-      : false,
+    queryFn: ({ signal }) => getAdminRideSpeedLog(ride.id, signal),
+    refetchInterval: isLiveTrip ? adminPollingTiers.realtime : false,
     refetchIntervalInBackground: false,
     staleTime: adminPollingTiers.realtime,
     retry: shouldRetryAdminQuery,
     placeholderData: (previous) => previous,
   });
-  const log =
-    query.data?.rideId === ride.id ? query.data : undefined;
+  const log = query.data?.rideId === ride.id ? query.data : undefined;
   const tripPoints = log?.points ?? [];
-  const approach = log?.approach?.points.length
-    ? log.approach
-    : undefined;
+  const approach = log?.approach?.points.length ? log.approach : undefined;
   // Acceptance → drop-off needs an approach; otherwise only the trip exists.
   const activeView: SpeedLogView = approach ? view : 'trip';
   const showApproach = activeView === 'assignment' && !!approach;
-  const approachOffset = showApproach
-    ? approach.distanceMeters
-    : 0;
+  const approachOffset = showApproach ? approach.distanceMeters : 0;
   const hasPoints = tripPoints.length > 0 || showApproach;
-  if (!alwaysShow && !isLiveTrip && !hasPoints && !approach)
-    return null;
+  if (!alwaysShow && !isLiveTrip && !hasPoints && !approach) return null;
 
   const tripAxisMeters =
     tripPoints.length || !showApproach
-      ? (log?.axisMaxMeters ??
-        ride.estimatedDistanceMeters ??
-        0)
+      ? (log?.axisMaxMeters ?? ride.estimatedDistanceMeters ?? 0)
       : 0;
-  const axisMaxKm = Math.max(
-    0.25,
-    (approachOffset + tripAxisMeters) / 1000,
-  );
+  const axisMaxKm = Math.max(0.25, (approachOffset + tripAxisMeters) / 1000);
   const bucketMeters = log?.bucketMeters ?? 100;
   const data: SpeedLogDatum[] = [
     ...(showApproach
-      ? speedLogSeries(
-          approach.points,
-          approach.bucketMeters,
-          0,
-          'approachKmh',
-        )
+      ? speedLogSeries(approach.points, approach.bucketMeters, 0, 'approachKmh')
       : []),
-    ...speedLogSeries(
-      tripPoints,
-      bucketMeters,
-      approachOffset,
-      'tripKmh',
-    ),
+    ...speedLogSeries(tripPoints, bucketMeters, approachOffset, 'tripKmh'),
   ];
   const stats = showApproach
     ? combinedSpeedStats([approach.stats, log?.stats])
     : log?.stats;
   const isLive = log?.isLive ?? isLiveTrip;
   const pointCount =
-    tripPoints.length +
-    (showApproach ? approach.points.length : 0);
+    tripPoints.length + (showApproach ? approach.points.length : 0);
 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
           Speed Log
-          {isLive ? (
-            <span className={statusPill('accepted')}>
-              Live
-            </span>
-          ) : null}
+          {isLive ? <span className={statusPill('accepted')}>Live</span> : null}
         </p>
         <ClickableSelectorTab
           ariaLabel="Speed log range"
@@ -677,10 +581,7 @@ export function RideSpeedLog({
             style={
               surface.width
                 ? {
-                    width: Math.max(
-                      240,
-                      surface.width - 32,
-                    ),
+                    width: Math.max(240, surface.width - 32),
                   }
                 : undefined
             }
@@ -713,9 +614,7 @@ export function RideSpeedLog({
                   ticks={speedLogTicks(axisMaxKm)}
                   interval="preserveStartEnd"
                   minTickGap={16}
-                  tickFormatter={(value: number) =>
-                    value.toFixed(2)
-                  }
+                  tickFormatter={(value: number) => value.toFixed(2)}
                   unit=" km"
                   tickLine={false}
                   axisLine={false}
@@ -738,12 +637,9 @@ export function RideSpeedLog({
                 <Tooltip
                   content={({ active, payload }) => {
                     const entry = payload?.[0]?.payload as
-                      | SpeedLogDatum
-                      | undefined;
-                    const kmh =
-                      entry?.approachKmh ?? entry?.tripKmh;
-                    if (!active || !entry || kmh == null)
-                      return null;
+                      SpeedLogDatum | undefined;
+                    const kmh = entry?.approachKmh ?? entry?.tripKmh;
+                    if (!active || !entry || kmh == null) return null;
                     return (
                       <div className="rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground">
                         {`${entry.km.toFixed(1)} km · ${kmh.toFixed(1)} km/h`}
@@ -785,9 +681,7 @@ export function RideSpeedLog({
   );
 }
 
-function estimateTimingLabel(
-  isScheduled: boolean | null | undefined,
-) {
+function estimateTimingLabel(isScheduled: boolean | null | undefined) {
   return isScheduled == null
     ? 'Not recorded'
     : isScheduled
@@ -802,13 +696,9 @@ function EstimateStatusBadges({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-1">
-      <span className={statusPill('estimated')}>
-        Estimated
-      </span>
+      <span className={statusPill('estimated')}>Estimated</span>
       {estimate.fareAudit?.isScheduled === true && (
-        <span className={statusPill('scheduled')}>
-          Schedule
-        </span>
+        <span className={statusPill('scheduled')}>Schedule</span>
       )}
     </div>
   );
@@ -818,8 +708,7 @@ function resolvedDriver(ride: AdminLiveRide) {
   return {
     id: ride.driverId ?? ride.lastAssignedDriverId,
     name: ride.driverName ?? ride.lastAssignedDriverName,
-    isPrevious:
-      !ride.driverId && Boolean(ride.lastAssignedDriverId),
+    isPrevious: !ride.driverId && Boolean(ride.lastAssignedDriverId),
   };
 }
 
@@ -827,12 +716,9 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
   return (
     <div className="space-y-2">
       <div>
-        <p className="text-sm font-semibold text-foreground">
-          Dispatch Queue
-        </p>
+        <p className="text-sm font-semibold text-foreground">Dispatch Queue</p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Drivers who received this ride request, in offer
-          order.
+          Drivers who received this ride request, in offer order.
         </p>
       </div>
       {ride.dispatchOffers?.length ? (
@@ -840,15 +726,11 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
           <StandardTable className="w-full min-w-[720px] table-fixed text-xs">
             <StandardTableHead>
               <tr>
-                <StandardHeadCell className="w-[64px]">
-                  Round
-                </StandardHeadCell>
+                <StandardHeadCell className="w-[64px]">Round</StandardHeadCell>
                 <StandardHeadCell className="w-[120px]">
                   Driver
                 </StandardHeadCell>
-                <StandardHeadCell className="w-[84px]">
-                  Tier
-                </StandardHeadCell>
+                <StandardHeadCell className="w-[84px]">Tier</StandardHeadCell>
                 <StandardHeadCell className="w-[132px]">
                   Offered
                 </StandardHeadCell>
@@ -858,9 +740,7 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
                 <StandardHeadCell className="w-[72px]">
                   Distance
                 </StandardHeadCell>
-                <StandardHeadCell className="w-[72px]">
-                  ETA
-                </StandardHeadCell>
+                <StandardHeadCell className="w-[72px]">ETA</StandardHeadCell>
                 <StandardHeadCell className="w-[72px]">
                   Driver State
                 </StandardHeadCell>
@@ -869,9 +749,7 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
             <tbody className="divide-y divide-border">
               {ride.dispatchOffers.map((offer) => (
                 <tr key={offer.offerId}>
-                  <td className="px-4 py-2">
-                    {offer.dispatchRound ?? 1}
-                  </td>
+                  <td className="px-4 py-2">{offer.dispatchRound ?? 1}</td>
                   <td className="px-4 py-2 text-foreground">
                     {offer.driverId && offer.driverName ? (
                       <Link
@@ -885,8 +763,7 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
                     )}
                   </td>
                   <td className="px-4 py-2 text-muted-foreground">
-                    {offer.dispatchTier ===
-                    'secondary_offline'
+                    {offer.dispatchTier === 'secondary_offline'
                       ? 'Secondary'
                       : 'Primary'}
                   </td>
@@ -898,24 +775,18 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
                     {formatDate(offer.offeredAt)}
                   </td>
                   <td className="px-4 py-2">
-                    <span
-                      className={statusPill(offer.outcome)}
-                    >
+                    <span className={statusPill(offer.outcome)}>
                       {formatStatus(offer.outcome)}
                     </span>
                   </td>
                   <td className="px-4 py-2 text-muted-foreground">
-                    {formatDistance(
-                      offer.pickupDistanceMeters,
-                    )}
+                    {formatDistance(offer.pickupDistanceMeters)}
                   </td>
                   <td className="px-4 py-2 text-muted-foreground">
                     {formatDuration(offer.etaSeconds)}
                   </td>
                   <td className="px-4 py-2 text-muted-foreground">
-                    {formatStatus(
-                      offer.driverStatusAtOffer,
-                    )}
+                    {formatStatus(offer.driverStatusAtOffer)}
                   </td>
                 </tr>
               ))}
@@ -941,8 +812,7 @@ function RideDetailsPanel({
   speedLogOnly?: boolean;
 }) {
   const [adminId, setAdminId] = useState<string>();
-  const isMobileMoney =
-    ride.paymentType.toLowerCase() === 'mobile_money';
+  const isMobileMoney = ride.paymentType.toLowerCase() === 'mobile_money';
   const paymentQuery = useQuery({
     queryKey: [
       ...adminQueryKeys.rideActivity.all,
@@ -950,28 +820,20 @@ function RideDetailsPanel({
       ride.id,
       ride.paymentId,
     ],
-    queryFn: ({ signal }) =>
-      getRidePaymentStatus(ride.paymentId!, signal),
+    queryFn: ({ signal }) => getRidePaymentStatus(ride.paymentId!, signal),
     enabled:
-      !logOnly &&
-      !speedLogOnly &&
-      isMobileMoney &&
-      Boolean(ride.paymentId),
+      !logOnly && !speedLogOnly && isMobileMoney && Boolean(ride.paymentId),
     staleTime: adminPollingTiers.realtime,
     refetchInterval: (query) =>
       query.state.data?.status.toLowerCase() === 'completed'
         ? false
         : adminPollingTiers.realtime,
   });
-  const isLiveTrip =
-    ride.status.toLowerCase() === 'in_progress';
+  const isLiveTrip = ride.status.toLowerCase() === 'in_progress';
   // Same endpoint and cadence as the table's live status poll (contract §1 fields).
   const liveQuery = useQuery({
-    queryKey: adminQueryKeys.rideActivity.liveLocations([
-      ride.id,
-    ]),
-    queryFn: ({ signal }) =>
-      getAdminRideLiveLocations([ride.id], signal),
+    queryKey: adminQueryKeys.rideActivity.liveLocations([ride.id]),
+    queryFn: ({ signal }) => getAdminRideLiveLocations([ride.id], signal),
     enabled: !logOnly && !speedLogOnly && isLiveTrip,
     refetchInterval: adminPollingTiers.realtime,
     refetchIntervalInBackground: false,
@@ -999,28 +861,18 @@ function RideDetailsPanel({
   // Every hook stays above the view early returns: switching the same expanded row between
   // details, ride log and speed log must not change the hook order (React unmounts the page).
   const estimatedAverageSpeedKmh = useMemo(() => {
-    const distanceKm =
-      (ride.estimatedDistanceMeters ?? 0) / 1000;
-    const durationHours =
-      (ride.estimatedDurationSeconds ?? 0) / 3600;
+    const distanceKm = (ride.estimatedDistanceMeters ?? 0) / 1000;
+    const durationHours = (ride.estimatedDurationSeconds ?? 0) / 3600;
     if (durationHours <= 0) return null;
     return distanceKm / durationHours;
-  }, [
-    ride.estimatedDistanceMeters,
-    ride.estimatedDurationSeconds,
-  ]);
+  }, [ride.estimatedDistanceMeters, ride.estimatedDurationSeconds]);
 
   const rideAverageSpeedKmh = useMemo(() => {
-    const distanceKm =
-      (ride.actualDistanceMeters ?? 0) / 1000;
-    const durationHours =
-      (ride.actualDurationSeconds ?? 0) / 3600;
+    const distanceKm = (ride.actualDistanceMeters ?? 0) / 1000;
+    const durationHours = (ride.actualDurationSeconds ?? 0) / 3600;
     if (durationHours <= 0) return null;
     return distanceKm / durationHours;
-  }, [
-    ride.actualDistanceMeters,
-    ride.actualDurationSeconds,
-  ]);
+  }, [ride.actualDistanceMeters, ride.actualDurationSeconds]);
 
   if (speedLogOnly)
     return (
@@ -1069,11 +921,7 @@ function RideDetailsPanel({
           mono
         />
         <DetailItem
-          label={
-            driver.isPrevious
-              ? 'Last Assigned Driver'
-              : 'Driver Name'
-          }
+          label={driver.isPrevious ? 'Last Assigned Driver' : 'Driver Name'}
           value={
             driver.id && driver.name ? (
               <Link
@@ -1088,11 +936,7 @@ function RideDetailsPanel({
           }
         />
         <DetailItem
-          label={
-            driver.isPrevious
-              ? 'Last Assigned Driver ID'
-              : 'Driver ID'
-          }
+          label={driver.isPrevious ? 'Last Assigned Driver ID' : 'Driver ID'}
           value={driver.id ?? '—'}
           mono
         />
@@ -1135,9 +979,7 @@ function RideDetailsPanel({
             />
             <p className="mt-2 text-xs text-muted-foreground">
               S accepted · P pickup · X cancelled
-              {ride.hasApproachRoute
-                ? ''
-                : ' · no driven path was recorded'}
+              {ride.hasApproachRoute ? '' : ' · no driven path was recorded'}
             </p>
           </div>
         ) : (
@@ -1187,23 +1029,15 @@ function RideDetailsPanel({
         />
         <DetailItem
           label="Estimated Distance"
-          value={formatDistance(
-            ride.estimatedDistanceMeters,
-            2,
-          )}
+          value={formatDistance(ride.estimatedDistanceMeters, 2)}
         />
         <DetailItem
           label="Actual Distance"
           value={
             live?.travelledDistanceMeters != null ? (
               <span className="inline-flex items-center gap-2">
-                {formatDistance(
-                  live.travelledDistanceMeters,
-                  2,
-                )}
-                <span className={statusPill('accepted')}>
-                  Live
-                </span>
+                {formatDistance(live.travelledDistanceMeters, 2)}
+                <span className={statusPill('accepted')}>Live</span>
               </span>
             ) : isLiveTrip ? (
               // Never show the estimate as the live distance travelled.
@@ -1221,15 +1055,12 @@ function RideDetailsPanel({
         />
         <DetailItem
           label="Estimated Duration"
-          value={formatDuration(
-            ride.estimatedDurationSeconds,
-          )}
+          value={formatDuration(ride.estimatedDurationSeconds)}
         />
         <DetailItem
           label="Actual Duration"
           value={
-            ride.status.toLowerCase() === 'in_progress' &&
-            ride.pickupTime ? (
+            ride.status.toLowerCase() === 'in_progress' && ride.pickupTime ? (
               <LiveElapsedDuration
                 pickupTime={ride.pickupTime}
                 etaSeconds={live?.etaSeconds}
@@ -1262,9 +1093,8 @@ function RideDetailsPanel({
         {(ride.adjustments ?? [])
           .filter(
             (entry, index, entries) =>
-              entries.findIndex(
-                (other) => other.action === entry.action,
-              ) === index,
+              entries.findIndex((other) => other.action === entry.action) ===
+              index,
           )
           .map((entry) => (
             <Fragment key={entry.id}>
@@ -1287,9 +1117,7 @@ function RideDetailsPanel({
                     <button
                       type="button"
                       className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                      onClick={() =>
-                        setAdminId(entry.adminId)
-                      }
+                      onClick={() => setAdminId(entry.adminId)}
                     >
                       {entry.adminName || 'Admin account'}
                     </button>
@@ -1349,9 +1177,7 @@ function RideDetailsPanel({
         />
         <DetailItem
           label="RideHub Balance Reserved"
-          value={formatMoney(
-            ride.rideHubBalanceReservedAmount,
-          )}
+          value={formatMoney(ride.rideHubBalanceReservedAmount)}
         />
         <DetailItem
           label="Wallet Reservation"
@@ -1371,9 +1197,7 @@ function RideDetailsPanel({
         />
         <DetailItem
           label="Overdrive Extra Distance"
-          value={formatDistance(
-            ride.overdrivenExtraDistanceMeters,
-          )}
+          value={formatDistance(ride.overdrivenExtraDistanceMeters)}
         />
         <DetailItem
           label="Overdrive Detected"
@@ -1389,9 +1213,7 @@ function RideDetailsPanel({
         />
         <DetailItem
           label="Cancellation Code"
-          value={formatRideType(
-            ride.cancellationReasonCode,
-          )}
+          value={formatRideType(ride.cancellationReasonCode)}
         />
         <DetailItem
           label="Cancellation Reason"
@@ -1399,9 +1221,7 @@ function RideDetailsPanel({
         />
         <DetailItem
           label="Waited at Pickup"
-          value={formatDuration(
-            ride.driverWaitSeconds ?? null,
-          )}
+          value={formatDuration(ride.driverWaitSeconds ?? null)}
         />
         <DetailItem
           label="Cancelled At Coordinates"
@@ -1413,14 +1233,11 @@ function RideDetailsPanel({
           }
           mono
         />
-        {(ride.cancelledBy ?? '').toLowerCase() ===
-          'driver' && (
+        {(ride.cancelledBy ?? '').toLowerCase() === 'driver' && (
           <DetailItem
             label="Cancellation Rating"
             value={
-              ride.driverCancellationPenaltyApplied
-                ? 'Charged'
-                : 'Not charged'
+              ride.driverCancellationPenaltyApplied ? 'Charged' : 'Not charged'
             }
           />
         )}
@@ -1440,8 +1257,7 @@ function RideDetailsPanel({
 
       <DispatchQueue ride={ride} />
 
-      {(ride.status === 'completed' ||
-        completionOutcome === 'ended_early') && (
+      {(ride.status === 'completed' || completionOutcome === 'ended_early') && (
         <RideAuditTimeline
           rideId={ride.id}
           onAdminSelected={setAdminId}
@@ -1513,9 +1329,7 @@ function EstimateDetailsPanel({
         />
         <DetailItem
           label="Source"
-          value={formatRideType(
-            estimate.source || 'legacy',
-          )}
+          value={formatRideType(estimate.source || 'legacy')}
         />
       </DetailSection>
 
@@ -1558,17 +1372,11 @@ function EstimateDetailsPanel({
         />
         <DetailItem
           label="Routed Estimated Distance"
-          value={formatDistance(
-            estimate.estimatedDistanceMeters,
-            2,
-          )}
+          value={formatDistance(estimate.estimatedDistanceMeters, 2)}
         />
         <DetailItem
           label="Routed Distance (Meters)"
-          value={
-            estimate.estimatedDistanceMeters?.toLocaleString() ??
-            '—'
-          }
+          value={estimate.estimatedDistanceMeters?.toLocaleString() ?? '—'}
         />
         <DetailItem
           label="Ecoride Fast Fare"
@@ -1579,11 +1387,7 @@ function EstimateDetailsPanel({
       <DetailSection title="Stops and Fare Breakdown">
         <DetailItem
           label="Stops"
-          value={
-            audit
-              ? String(audit.stops.length)
-              : 'Not recorded'
-          }
+          value={audit ? String(audit.stops.length) : 'Not recorded'}
         />
         <DetailItem
           label="Extra Charges (Stops)"
@@ -1593,20 +1397,13 @@ function EstimateDetailsPanel({
           label="Distance Used for Pricing"
           value={
             audit
-              ? formatDistance(
-                  audit.pricingDistanceMeters,
-                  2,
-                )
+              ? formatDistance(audit.pricingDistanceMeters, 2)
               : 'Not recorded'
           }
         />
         <DetailItem
           label="Estimated Duration"
-          value={
-            audit
-              ? formatDuration(audit.durationSeconds)
-              : 'Not recorded'
-          }
+          value={audit ? formatDuration(audit.durationSeconds) : 'Not recorded'}
         />
         <DetailItem
           label="Base Fare"
@@ -1635,9 +1432,7 @@ function EstimateDetailsPanel({
         <DetailItem
           label="Surge Including Stops"
           value={
-            audit
-              ? `${audit.surgeMultiplier.toFixed(2)}×`
-              : 'Not recorded'
+            audit ? `${audit.surgeMultiplier.toFixed(2)}×` : 'Not recorded'
           }
         />
         <DetailItem
@@ -1650,11 +1445,7 @@ function EstimateDetailsPanel({
         />
         <DetailItem
           label="Payment Method at Quote"
-          value={
-            audit
-              ? formatRideType(audit.paymentType)
-              : 'Not recorded'
-          }
+          value={audit ? formatRideType(audit.paymentType) : 'Not recorded'}
         />
         <DetailItem
           label="Payment Channel Fee (Before Discount)"
@@ -1666,9 +1457,7 @@ function EstimateDetailsPanel({
         />
         <DetailItem
           label="Fare Before Discount"
-          value={auditMoney(
-            audit?.quotedFareBeforeDiscount,
-          )}
+          value={auditMoney(audit?.quotedFareBeforeDiscount)}
         />
         <DetailItem
           label="Promotion Discount"
@@ -1676,9 +1465,7 @@ function EstimateDetailsPanel({
         />
         <DetailItem
           label="Fare Before Wallet / Debt"
-          value={auditMoney(
-            audit?.quotedFareBeforeWalletAndDebt,
-          )}
+          value={auditMoney(audit?.quotedFareBeforeWalletAndDebt)}
         />
         <DetailItem
           label="Wallet Credit Applied"
@@ -1686,9 +1473,7 @@ function EstimateDetailsPanel({
         />
         <DetailItem
           label="Outstanding Balance Applied"
-          value={auditMoney(
-            audit?.outstandingBalanceApplied,
-          )}
+          value={auditMoney(audit?.outstandingBalanceApplied)}
         />
         <DetailItem
           label="Quoted Payable Fare"
@@ -1701,11 +1486,7 @@ function EstimateDetailsPanel({
         />
         <DetailItem
           label="Pricing Captured At"
-          value={
-            audit
-              ? formatDate(audit.capturedAtUtc)
-              : 'Not recorded'
-          }
+          value={audit ? formatDate(audit.capturedAtUtc) : 'Not recorded'}
         />
       </DetailSection>
       {audit?.stops.map((stop, index) => (
@@ -1745,8 +1526,8 @@ function EstimateDetailsPanel({
             Nearby Drivers At Estimate Time
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Online drivers within the 15 km estimate-audit
-            radius, ordered by distance.
+            Online drivers within the 15 km estimate-audit radius, ordered by
+            distance.
           </p>
         </div>
         {nearbyDrivers.length ? (
@@ -1796,36 +1577,25 @@ function EstimateDetailsPanel({
                           {driver.driverName}
                         </Link>
                       ) : (
-                        driver.driverName ||
-                        'Unknown driver'
+                        driver.driverName || 'Unknown driver'
                       )}
                     </td>
                     <td className="px-4 py-2 text-muted-foreground">
-                      {formatDistance(
-                        driver.distanceMeters,
-                      )}
+                      {formatDistance(driver.distanceMeters)}
                     </td>
                     <td className="px-4 py-2 text-muted-foreground">
-                      {formatStatus(
-                        driver.driverStatusAtEstimate,
-                      )}
+                      {formatStatus(driver.driverStatusAtEstimate)}
                     </td>
                     <td
                       data-sort-type="date"
-                      data-sort-value={
-                        driver.driverLocationUpdatedAt ?? ''
-                      }
+                      data-sort-value={driver.driverLocationUpdatedAt ?? ''}
                       className="px-4 py-2 font-mono text-muted-foreground"
                     >
-                      {formatDate(
-                        driver.driverLocationUpdatedAt,
-                      )}
+                      {formatDate(driver.driverLocationUpdatedAt)}
                     </td>
                     <td
                       data-sort-type="date"
-                      data-sort-value={
-                        driver.capturedAt ?? ''
-                      }
+                      data-sort-value={driver.capturedAt ?? ''}
                       className="px-4 py-2 font-mono text-muted-foreground"
                     >
                       {formatDate(driver.capturedAt)}
@@ -1837,17 +1607,14 @@ function EstimateDetailsPanel({
           </TableSurface>
         ) : (
           <div className="rounded-md border border-dashed border-border p-4 text-xs text-muted-foreground">
-            No nearby online drivers were recorded for this
-            estimate.
+            No nearby online drivers were recorded for this estimate.
           </div>
         )}
       </div>
       <p className="text-xs text-muted-foreground">
-        Distance and Ecoride Fast fare come from the
-        authoritative route estimate shown to the rider. A
-        direct ride-request link is not available because
-        released clients do not persist a shared conversion
-        identifier.
+        Distance and Ecoride Fast fare come from the authoritative route
+        estimate shown to the rider. A direct ride-request link is not available
+        because released clients do not persist a shared conversion identifier.
       </p>
     </div>
   );
@@ -1858,36 +1625,28 @@ export default function RidesActivityPage() {
   const [paymentInvestigation, setPaymentInvestigation] =
     useState<PaymentInvestigationSelection | null>(null);
   const [bookingOpen, setBookingOpen] = useState(false);
-  const [dispatchMode, setDispatchMode] = useState<
-    'reassign' | 'redispatch'
-  >('reassign');
+  const [dispatchMode, setDispatchMode] = useState<'reassign' | 'redispatch'>(
+    'reassign',
+  );
   const [logOnly, setLogOnly] = useState(false);
   const [speedLogOnly, setSpeedLogOnly] = useState(false);
-  const [
-    ridePendingReassignment,
-    setRidePendingReassignment,
-  ] = useState<AdminLiveRide | null>(null);
-  const [viewBookingId, setViewBookingId] =
-    useState<string>();
+  const [ridePendingReassignment, setRidePendingReassignment] =
+    useState<AdminLiveRide | null>(null);
+  const [viewBookingId, setViewBookingId] = useState<string>();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const canDeleteRides = hasAdminTier(user, 'super_admin');
-  const canCompleteRides = hasAnyAdminTier(user, [
-    'admin',
-    'super_admin',
-  ]);
+  const canCompleteRides = hasAnyAdminTier(user, ['admin', 'super_admin']);
   const [searchParams, setSearchParams] = useSearchParams();
   const scope = searchParams.get('scope') || 'normal'; // normal or corporate
   const isCorporateScope = scope === 'corporate';
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(100);
-  const [status, setStatus] =
-    useState<RideStatusFilter>('all');
+  const [status, setStatus] = useState<RideStatusFilter>('all');
   const [paymentMethod, setPaymentMethod] =
     useState<PaymentMethodFilter>('all');
   const [city, setCity] = useState('');
-  const [cityAddress, setCityAddress] =
-    useState<CityAddressFilter>('pickup');
+  const [cityAddress, setCityAddress] = useState<CityAddressFilter>('pickup');
   const [sort, setSort] = useState<StandardTableSort>({
     key: 'activity',
     direction: 'descending',
@@ -1896,50 +1655,41 @@ export default function RidesActivityPage() {
     () => searchParams.get('search') ?? '',
   );
   const { period, setPeriod, bounds } = useAdminPeriod({
-    preset:
-      searchParams.get('period') === 'all'
-        ? 'all'
-        : 'month',
+    preset: searchParams.get('period') === 'all' ? 'all' : 'month',
     from: '',
     to: '',
   });
-  const [activityView, setActivityView] = useState<
-    'activity' | 'funnel'
-  >('activity');
+  const [activityView, setActivityView] = useState<'activity' | 'funnel'>(
+    'activity',
+  );
   const [funnelStage, setFunnelStage] = useState('all');
   const [scheduleFilter, setScheduleFilter] = useState<
     'all' | 'instant' | 'scheduled'
   >('all');
   const scheduleMenu = useDropdownMenu();
-  const showFunnel =
-    activityView === 'funnel' && canCompleteRides;
-  const [expandedActivityId, setExpandedActivityId] =
-    useState<string | null>(null);
+  const showFunnel = activityView === 'funnel' && canCompleteRides;
+  const [expandedActivityId, setExpandedActivityId] = useState<string | null>(
+    null,
+  );
   const selectedRiderId = searchParams.get('riderId');
   const [ridePendingDeletion, setRidePendingDeletion] =
     useState<AdminLiveRide | null>(null);
   const [ridePendingCompletion, setRidePendingCompletion] =
     useState<AdminLiveRide | null>(null);
-  const [
-    ridePendingCashCorrection,
-    setRidePendingCashCorrection,
-  ] = useState<AdminLiveRide | null>(null);
-  const [
-    ridePendingCancellation,
-    setRidePendingCancellation,
-  ] = useState<AdminLiveRide | null>(null);
-  const [
-    ridePendingRatingCharge,
-    setRidePendingRatingCharge,
-  ] = useState<AdminLiveRide | null>(null);
+  const [ridePendingCashCorrection, setRidePendingCashCorrection] =
+    useState<AdminLiveRide | null>(null);
+  const [ridePendingCancellation, setRidePendingCancellation] =
+    useState<AdminLiveRide | null>(null);
+  const [ridePendingRatingCharge, setRidePendingRatingCharge] =
+    useState<AdminLiveRide | null>(null);
   const [deletionNotice, setDeletionNotice] = useState('');
   const [trackingError, setTrackingError] = useState('');
-  const [openingTrackingId, setOpeningTrackingId] =
-    useState<string | null>(null);
-  const [
-    openingDriverTrackingId,
-    setOpeningDriverTrackingId,
-  ] = useState<string | null>(null);
+  const [openingTrackingId, setOpeningTrackingId] = useState<string | null>(
+    null,
+  );
+  const [openingDriverTrackingId, setOpeningDriverTrackingId] = useState<
+    string | null
+  >(null);
   const trackingRequestPending = useRef(false);
   const openTracking = async (rideId: string) => {
     if (trackingRequestPending.current) return;
@@ -1947,9 +1697,7 @@ export default function RidesActivityPage() {
     setOpeningTrackingId(rideId);
     setTrackingError('');
     try {
-      await openExternalTrackingLink(() =>
-        createAdminRideTrackingLink(rideId),
-      );
+      await openExternalTrackingLink(() => createAdminRideTrackingLink(rideId));
     } catch (error) {
       setTrackingError(
         error instanceof Error
@@ -1967,9 +1715,7 @@ export default function RidesActivityPage() {
     setOpeningDriverTrackingId(driverId);
     setTrackingError('');
     try {
-      await navigate(
-        `/drivers/${encodeURIComponent(driverId)}/live-tracking`,
-      );
+      await navigate(`/drivers/${encodeURIComponent(driverId)}/live-tracking`);
     } catch (error) {
       setTrackingError(
         error instanceof Error
@@ -1990,25 +1736,18 @@ export default function RidesActivityPage() {
   const availableStatusOptions = useMemo(
     () =>
       isCorporateScope
-        ? statusOptions.filter(
-            (option) => option.value !== 'estimated',
-          )
+        ? statusOptions.filter((option) => option.value !== 'estimated')
         : statusOptions,
     [isCorporateScope],
   );
   const effectiveStatus =
-    showFunnel ||
-    (isCorporateScope && status === 'estimated')
-      ? 'all'
-      : status;
+    showFunnel || (isCorporateScope && status === 'estimated') ? 'all' : status;
 
   const funnelFilter = {
     fromUtc,
     toUtc,
     toExclusive: true,
-    scope: isCorporateScope
-      ? ('corporate' as const)
-      : ('normal' as const),
+    scope: isCorporateScope ? ('corporate' as const) : ('normal' as const),
     paymentMethod,
     city: city || undefined,
     cityAddress,
@@ -2017,13 +1756,8 @@ export default function RidesActivityPage() {
     schedule: scheduleFilter,
   };
   const funnelQuery = useQuery({
-    queryKey: [
-      ...adminQueryKeys.rideActivity.all,
-      'funnel',
-      funnelFilter,
-    ],
-    queryFn: ({ signal }) =>
-      getRideFunnel(funnelFilter, signal),
+    queryKey: [...adminQueryKeys.rideActivity.all, 'funnel', funnelFilter],
+    queryFn: ({ signal }) => getRideFunnel(funnelFilter, signal),
     enabled: showFunnel && !bounds.error,
     refetchInterval: adminPollingTiers.realtime,
   });
@@ -2063,14 +1797,11 @@ export default function RidesActivityPage() {
           toExclusive: true,
           search: searchTerm.trim() || undefined,
           sortBy: sort.key,
-          sortOrder:
-            sort.direction === 'ascending' ? 'asc' : 'desc',
+          sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc',
         },
         signal,
       ),
-    enabled:
-      !bounds.error &&
-      (!showFunnel || funnelQuery.isSuccess),
+    enabled: !bounds.error && (!showFunnel || funnelQuery.isSuccess),
     refetchInterval: adminPollingTiers.realtime,
   });
 
@@ -2079,9 +1810,7 @@ export default function RidesActivityPage() {
   const liveRideIdsKey = activityItems
     .flatMap((item) =>
       item.ride &&
-      RIDE_LIVE_STATUSES.has(
-        (item.ride.status ?? '').toLowerCase(),
-      )
+      RIDE_LIVE_STATUSES.has((item.ride.status ?? '').toLowerCase())
         ? [item.ride.id]
         : [],
     )
@@ -2093,11 +1822,9 @@ export default function RidesActivityPage() {
     [liveRideIdsKey],
   );
   const metrics = query.data?.metrics;
-  const totalCount =
-    query.data?.totalCount ?? activityItems.length;
+  const totalCount = query.data?.totalCount ?? activityItems.length;
   const totalPages =
-    query.data?.totalPages ??
-    (Math.ceil(totalCount / pageSize) || 1);
+    query.data?.totalPages ?? (Math.ceil(totalCount / pageSize) || 1);
   const periodMetricsQuery = useQuery({
     queryKey: [
       ...adminQueryKeys.rideActivity.all,
@@ -2121,19 +1848,15 @@ export default function RidesActivityPage() {
             status: 'all',
             fromUtc,
             toUtc,
-            scope: isCorporateScope
-              ? 'corporate'
-              : 'normal',
+            scope: isCorporateScope ? 'corporate' : 'normal',
             toExclusive: true,
           },
           signal,
         );
         for (const item of response.items) {
           if (item.activityType === 'ride') {
-            const rideStatus =
-              item.ride.status?.toLowerCase();
-            if (rideStatus === 'in_progress')
-              inProgressCount += 1;
+            const rideStatus = item.ride.status?.toLowerCase();
+            if (rideStatus === 'in_progress') inProgressCount += 1;
             if (rideStatus === 'completed') {
               completedCount += 1;
               totalSpend += getRideFare(item.ride) ?? 0;
@@ -2166,9 +1889,7 @@ export default function RidesActivityPage() {
     !query.isError &&
     metrics &&
     metrics.requestedRideCount > 0
-      ? (periodMetrics.completedCount /
-          metrics.requestedRideCount) *
-        100
+      ? (periodMetrics.completedCount / metrics.requestedRideCount) * 100
       : null;
   const periodMetricsNotice = periodMetricsQuery.isError
     ? 'Failed to load period totals.'
@@ -2190,11 +1911,7 @@ export default function RidesActivityPage() {
       <MetricCard
         icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />}
         label="Total Spend"
-        value={
-          periodMetrics == null
-            ? '—'
-            : formatMK(periodMetrics.totalSpend)
-        }
+        value={periodMetrics == null ? '—' : formatMK(periodMetrics.totalSpend)}
         note={
           periodMetricsNotice ??
           (periodMetrics == null
@@ -2203,14 +1920,9 @@ export default function RidesActivityPage() {
         }
       />
       <MetricCard
-        icon={
-          <TimeToLeaveOutlinedIcon sx={{ fontSize: 16 }} />
-        }
+        icon={<TimeToLeaveOutlinedIcon sx={{ fontSize: 16 }} />}
         label="In Progress"
-        value={
-          periodMetrics?.inProgressCount.toLocaleString() ??
-          '—'
-        }
+        value={periodMetrics?.inProgressCount.toLocaleString() ?? '—'}
         note={
           periodMetricsNotice ??
           (effectiveStatus === 'in_progress' ? (
@@ -2223,9 +1935,7 @@ export default function RidesActivityPage() {
         }
         onClick={() => {
           setStatus((current) =>
-            current === 'in_progress'
-              ? 'all'
-              : 'in_progress',
+            current === 'in_progress' ? 'all' : 'in_progress',
           );
           setPage(1);
           setExpandedActivityId(null);
@@ -2234,9 +1944,7 @@ export default function RidesActivityPage() {
       <MetricCard
         icon={<RouteOutlinedIcon sx={{ fontSize: 16 }} />}
         label="Ride Requests"
-        value={(
-          metrics?.requestedRideCount ?? 0
-        ).toLocaleString()}
+        value={(metrics?.requestedRideCount ?? 0).toLocaleString()}
         note="all persisted ride requests in this window"
       />
       <MetricCard
@@ -2261,9 +1969,7 @@ export default function RidesActivityPage() {
       />
       {!isCorporateScope ? (
         <MetricCard
-          icon={
-            <PercentOutlinedIcon sx={{ fontSize: 16 }} />
-          }
+          icon={<PercentOutlinedIcon sx={{ fontSize: 16 }} />}
           label="Requests / estimate observations"
           value={
             metrics?.conversionRatePercent == null
@@ -2339,9 +2045,7 @@ export default function RidesActivityPage() {
           ) : undefined
         }
         title={
-          scope === 'corporate'
-            ? 'Corporate Rides'
-            : 'Normal & Fast Rides'
+          scope === 'corporate' ? 'Corporate Rides' : 'Normal & Fast Rides'
         }
         subtitle={
           showFunnel
@@ -2384,8 +2088,7 @@ export default function RidesActivityPage() {
               isOpen={statusMenu.isOpen}
               selectedLabel={
                 availableStatusOptions.find(
-                  (option) =>
-                    option.value === effectiveStatus,
+                  (option) => option.value === effectiveStatus,
                 )?.label ?? 'All statuses'
               }
               options={availableStatusOptions}
@@ -2406,16 +2109,13 @@ export default function RidesActivityPage() {
               selectedValue={paymentMethod}
               selectedLabel={
                 paymentMethodOptions.find(
-                  (option) =>
-                    option.value === paymentMethod,
+                  (option) => option.value === paymentMethod,
                 )?.label ?? 'All payment methods'
               }
               options={paymentMethodOptions}
               onToggle={paymentMenu.toggleMenu}
               onSelect={(value) => {
-                setPaymentMethod(
-                  value as PaymentMethodFilter,
-                );
+                setPaymentMethod(value as PaymentMethodFilter);
                 setPage(1);
                 setExpandedActivityId(null);
                 paymentMenu.closeMenu();
@@ -2507,9 +2207,7 @@ export default function RidesActivityPage() {
           </div>
 
           <AdminPeriodSelector
-            label={
-              showFunnel ? 'Ride requests' : 'Ride activity'
-            }
+            label={showFunnel ? 'Ride requests' : 'Ride activity'}
             value={period}
             onChange={(next) => {
               setPeriod(next);
@@ -2544,9 +2242,7 @@ export default function RidesActivityPage() {
                 },
               ]}
               onSelect={(value) => {
-                setScheduleFilter(
-                  value as typeof scheduleFilter,
-                );
+                setScheduleFilter(value as typeof scheduleFilter);
                 setPage(1);
                 setExpandedActivityId(null);
                 scheduleMenu.closeMenu();
@@ -2569,8 +2265,7 @@ export default function RidesActivityPage() {
         )}
 
         {bounds.error ||
-        (showFunnel &&
-          !funnelQuery.isSuccess) ? null : query.isLoading ? (
+        (showFunnel && !funnelQuery.isSuccess) ? null : query.isLoading ? (
           <div className="p-6 text-xs text-muted-foreground">
             Loading rides activity...
           </div>
@@ -2673,8 +2368,7 @@ export default function RidesActivityPage() {
                       ? item.ride.id
                       : item.estimate.id;
                   const activityId = `${item.activityType}:${entityId}`;
-                  const isExpanded =
-                    expandedActivityId === activityId;
+                  const isExpanded = expandedActivityId === activityId;
 
                   if (item.activityType === 'estimate') {
                     const estimate = item.estimate;
@@ -2683,11 +2377,8 @@ export default function RidesActivityPage() {
                         <tr
                           className="cursor-pointer text-xs hover:bg-muted/40"
                           onClick={() =>
-                            setExpandedActivityId(
-                              (current) =>
-                                current === activityId
-                                  ? null
-                                  : activityId,
+                            setExpandedActivityId((current) =>
+                              current === activityId ? null : activityId,
                             )
                           }
                         >
@@ -2698,17 +2389,13 @@ export default function RidesActivityPage() {
                                 className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                                 onClick={(event) => {
                                   event.stopPropagation();
-                                  handleSelectRider(
-                                    estimate.riderId,
-                                  );
+                                  handleSelectRider(estimate.riderId);
                                 }}
                               >
-                                {estimate.riderName ||
-                                  'Unknown rider'}
+                                {estimate.riderName || 'Unknown rider'}
                               </button>
                             ) : (
-                              estimate.riderName ||
-                              'Unknown rider'
+                              estimate.riderName || 'Unknown rider'
                             )}
                           </td>
                           <td className="px-4 py-2 text-muted-foreground">
@@ -2717,35 +2404,23 @@ export default function RidesActivityPage() {
                               : '—'}
                           </td>
                           <td className="px-4 py-2">
-                            <EstimateStatusBadges
-                              estimate={estimate}
-                            />
+                            <EstimateStatusBadges estimate={estimate} />
                           </td>
                           <td
                             data-sort-type="date"
-                            data-sort-value={
-                              item.occurredAt ?? ''
-                            }
+                            data-sort-value={item.occurredAt ?? ''}
                             className="px-4 py-2 font-mono text-xs text-muted-foreground"
                           >
                             {formatDate(item.occurredAt)}
                           </td>
-                          <td className="px-4 py-2 text-muted-foreground">
-                            —
-                          </td>
-                          <td className="px-4 py-2 text-muted-foreground">
-                            —
-                          </td>
-                          <td className="px-4 py-2 text-muted-foreground">
-                            —
-                          </td>
+                          <td className="px-4 py-2 text-muted-foreground">—</td>
+                          <td className="px-4 py-2 text-muted-foreground">—</td>
+                          <td className="px-4 py-2 text-muted-foreground">—</td>
                           <td className="px-4 py-2 text-muted-foreground">
                             Ecoride Fast
                           </td>
                           <td className="px-4 py-2 font-semibold text-foreground">
-                            {formatMoney(
-                              estimate.ecorideFastFare,
-                            )}
+                            {formatMoney(estimate.ecorideFastFare)}
                           </td>
                           <td className="px-4 py-2 text-foreground">
                             {formatDistance(
@@ -2763,12 +2438,10 @@ export default function RidesActivityPage() {
                                       ? 'Hide Details'
                                       : 'View Details',
                                   onSelect: () =>
-                                    setExpandedActivityId(
-                                      (current) =>
-                                        current ===
-                                        activityId
-                                          ? null
-                                          : activityId,
+                                    setExpandedActivityId((current) =>
+                                      current === activityId
+                                        ? null
+                                        : activityId,
                                     ),
                                 },
                               ]}
@@ -2781,9 +2454,7 @@ export default function RidesActivityPage() {
                               className="p-0 text-xs text-muted-foreground"
                               colSpan={10}
                             >
-                              <EstimateDetailsPanel
-                                estimate={estimate}
-                              />
+                              <EstimateDetailsPanel estimate={estimate} />
                             </td>
                           </tr>
                         ) : null}
@@ -2793,8 +2464,7 @@ export default function RidesActivityPage() {
 
                   const ride = item.ride;
                   const driver = resolvedDriver(ride);
-                  const completionOutcome =
-                    getCompletionOutcome(ride);
+                  const completionOutcome = getCompletionOutcome(ride);
                   const canCompleteRide =
                     canCompleteRides &&
                     Boolean(ride.driverId) &&
@@ -2830,23 +2500,16 @@ export default function RidesActivityPage() {
                   const actualEtaMinutes =
                     ride.status == 'completed' ||
                     completionOutcome == 'ended_early'
-                      ? formatDuration(
-                          ride.actualDurationSeconds,
-                        )
-                      : formatDuration(
-                          ride.estimatedDurationSeconds,
-                        );
+                      ? formatDuration(ride.actualDurationSeconds)
+                      : formatDuration(ride.estimatedDurationSeconds);
 
                   return (
                     <Fragment key={activityId}>
                       <tr
                         className="cursor-pointer text-xs hover:bg-muted/40"
                         onClick={() =>
-                          setExpandedActivityId(
-                            (current) =>
-                              current === activityId
-                                ? null
-                                : activityId,
+                          setExpandedActivityId((current) =>
+                            current === activityId ? null : activityId,
                           )
                         }
                       >
@@ -2856,13 +2519,10 @@ export default function RidesActivityPage() {
                             className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                             onClick={(event) => {
                               event.stopPropagation();
-                              handleSelectRider(
-                                ride.riderId,
-                              );
+                              handleSelectRider(ride.riderId);
                             }}
                           >
-                            {ride.riderName ||
-                              'Unknown rider'}
+                            {ride.riderName || 'Unknown rider'}
                           </button>
                         </td>
                         <td className="px-4 py-2 text-muted-foreground">
@@ -2870,9 +2530,7 @@ export default function RidesActivityPage() {
                             <Link
                               to={`/drivers/${driver.id}`}
                               className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                              onClick={(event) =>
-                                event.stopPropagation()
-                              }
+                              onClick={(event) => event.stopPropagation()}
                             >
                               {driver.name}
                             </Link>
@@ -2890,45 +2548,35 @@ export default function RidesActivityPage() {
                             rideId={ride.id}
                             status={ride.status ?? ''}
                             label={displayedStatus}
-                            pillClassName={statusPill(
-                              ride.status,
-                            )}
+                            pillClassName={statusPill(ride.status)}
                             liveRideIds={liveRideIds}
                             enabled={canCompleteRides}
                           />
                         </td>
                         <td
                           data-sort-type="date"
-                          data-sort-value={
-                            item.occurredAt ?? ''
-                          }
+                          data-sort-value={item.occurredAt ?? ''}
                           className="px-4 py-2 font-mono text-xs text-muted-foreground"
                         >
                           {formatDate(item.occurredAt)}
                         </td>
                         <td
                           data-sort-type="date"
-                          data-sort-value={
-                            ride.acceptedAt ?? ''
-                          }
+                          data-sort-value={ride.acceptedAt ?? ''}
                           className="px-4 py-2 font-mono text-xs text-muted-foreground"
                         >
                           {formatDate(ride.acceptedAt)}
                         </td>
                         <td
                           data-sort-type="date"
-                          data-sort-value={
-                            ridePickupAt ?? ''
-                          }
+                          data-sort-value={ridePickupAt ?? ''}
                           className="px-4 py-2 font-mono text-xs text-muted-foreground"
                         >
                           {formatDate(ridePickupAt)}
                         </td>
                         <td
                           data-sort-type="date"
-                          data-sort-value={
-                            rideTerminatedAt ?? ''
-                          }
+                          data-sort-value={rideTerminatedAt ?? ''}
                           className="px-4 py-2 font-mono text-xs text-muted-foreground"
                         >
                           {formatDate(rideTerminatedAt)}
@@ -2940,26 +2588,15 @@ export default function RidesActivityPage() {
                           <p className="text-xs mb-1 font-semibold">
                             {formatMK(getRideFare(ride))}
                           </p>
-                          <p
-                            className={statusPill(
-                              ride.paymentStatus,
-                            )}
-                          >
+                          <p className={statusPill(ride.paymentStatus)}>
                             {getPaymentTypeLabel(ride)}
                           </p>
                         </td>
                         <td className="px-4 py-2 text-foreground">
                           <p className="text-xs font-semibold">
-                            {ride.actualDistanceMeters ==
-                            null
-                              ? formatDistance(
-                                  ride.estimatedDistanceMeters,
-                                  2,
-                                )
-                              : formatDistance(
-                                  ride.actualDistanceMeters,
-                                  2,
-                                )}
+                            {ride.actualDistanceMeters == null
+                              ? formatDistance(ride.estimatedDistanceMeters, 2)
+                              : formatDistance(ride.actualDistanceMeters, 2)}
 
                             <RideLiveDistanceDelta
                               rideId={ride.id}
@@ -2967,17 +2604,13 @@ export default function RidesActivityPage() {
                               estimatedDistanceMeters={
                                 ride.estimatedDistanceMeters
                               }
-                              actualDistanceMeters={
-                                ride.actualDistanceMeters
-                              }
+                              actualDistanceMeters={ride.actualDistanceMeters}
                               liveRideIds={liveRideIds}
                               enabled={canCompleteRides}
                             />
                           </p>
                           <p className="text-xs">
-                            {ride.etaMinutes == null
-                              ? '—'
-                              : actualEtaMinutes}
+                            {ride.etaMinutes == null ? '—' : actualEtaMinutes}
                           </p>
                         </td>
                         {/* <td className="px-4 py-2 text-muted-foreground">
@@ -2987,22 +2620,18 @@ export default function RidesActivityPage() {
                             items={[
                               {
                                 label:
-                                  isExpanded &&
-                                  !logOnly &&
-                                  !speedLogOnly
+                                  isExpanded && !logOnly && !speedLogOnly
                                     ? 'Hide Details'
                                     : 'View Details',
                                 onSelect: () => {
                                   setLogOnly(false);
                                   setSpeedLogOnly(false);
-                                  setExpandedActivityId(
-                                    (current) =>
-                                      current ===
-                                        activityId &&
-                                      !logOnly &&
-                                      !speedLogOnly
-                                        ? null
-                                        : activityId,
+                                  setExpandedActivityId((current) =>
+                                    current === activityId &&
+                                    !logOnly &&
+                                    !speedLogOnly
+                                      ? null
+                                      : activityId,
                                   );
                                 },
                               },
@@ -3014,13 +2643,10 @@ export default function RidesActivityPage() {
                                 onSelect: () => {
                                   setLogOnly(true);
                                   setSpeedLogOnly(false);
-                                  setExpandedActivityId(
-                                    (current) =>
-                                      current ===
-                                        activityId &&
-                                      logOnly
-                                        ? null
-                                        : activityId,
+                                  setExpandedActivityId((current) =>
+                                    current === activityId && logOnly
+                                      ? null
+                                      : activityId,
                                   );
                                 },
                               },
@@ -3032,13 +2658,10 @@ export default function RidesActivityPage() {
                                 onSelect: () => {
                                   setLogOnly(false);
                                   setSpeedLogOnly(true);
-                                  setExpandedActivityId(
-                                    (current) =>
-                                      current ===
-                                        activityId &&
-                                      speedLogOnly
-                                        ? null
-                                        : activityId,
+                                  setExpandedActivityId((current) =>
+                                    current === activityId && speedLogOnly
+                                      ? null
+                                      : activityId,
                                   );
                                 },
                               },
@@ -3049,23 +2672,18 @@ export default function RidesActivityPage() {
                                 'driver_arriving',
                                 'driver_arrived',
                                 'in_progress',
-                              ].includes(
-                                ride.status.toLowerCase(),
-                              )
+                              ].includes(ride.status.toLowerCase())
                                 ? [
                                     {
                                       label:
-                                        openingDriverTrackingId ===
-                                        ride.id
+                                        openingDriverTrackingId === ride.id
                                           ? 'Opening driver tracking…'
                                           : 'Open driver tracking ↗',
                                       disabled:
-                                        openingDriverTrackingId !==
-                                        null,
+                                        openingDriverTrackingId !== null,
                                       onSelect: () => {
                                         void openDriverTracking(
-                                          ride.driverId?.toString() ||
-                                            '',
+                                          ride.driverId?.toString() || '',
                                         );
                                       },
                                     },
@@ -3078,23 +2696,16 @@ export default function RidesActivityPage() {
                                 'driver_arriving',
                                 'driver_arrived',
                                 'in_progress',
-                              ].includes(
-                                ride.status.toLowerCase(),
-                              )
+                              ].includes(ride.status.toLowerCase())
                                 ? [
                                     {
                                       label:
-                                        openingTrackingId ===
-                                        ride.id
+                                        openingTrackingId === ride.id
                                           ? 'Opening live ride tracking…'
                                           : 'Open live ride tracking ↗',
-                                      disabled:
-                                        openingTrackingId !==
-                                        null,
+                                      disabled: openingTrackingId !== null,
                                       onSelect: () => {
-                                        void openTracking(
-                                          ride.id,
-                                        );
+                                        void openTracking(ride.id);
                                       },
                                     },
                                   ]
@@ -3102,8 +2713,7 @@ export default function RidesActivityPage() {
                               ...(canCompleteRides
                                 ? [
                                     {
-                                      label:
-                                        'Open fare dispute',
+                                      label: 'Open fare dispute',
                                       onSelect: () =>
                                         navigate(
                                           `/fare-disputes/new?rideId=${encodeURIComponent(ride.id)}`,
@@ -3111,48 +2721,34 @@ export default function RidesActivityPage() {
                                     },
                                   ]
                                 : []),
-                              ...(canCompleteRides &&
-                              ride.paymentId
+                              ...(canCompleteRides && ride.paymentId
                                 ? [
                                     {
-                                      label:
-                                        'Investigate payment',
+                                      label: 'Investigate payment',
                                       onSelect: () =>
-                                        setPaymentInvestigation(
-                                          {
-                                            paymentId:
-                                              ride.paymentId!,
-                                            rideId: ride.id,
-                                          },
-                                        ),
+                                        setPaymentInvestigation({
+                                          paymentId: ride.paymentId!,
+                                          rideId: ride.id,
+                                        }),
                                     },
                                   ]
                                 : []),
-                              ...(ride.adminBookingId &&
-                              canCompleteRides
+                              ...(ride.adminBookingId && canCompleteRides
                                 ? [
                                     {
-                                      label:
-                                        'Booking and SMS links',
+                                      label: 'Booking and SMS links',
                                       onSelect: () =>
-                                        setViewBookingId(
-                                          ride.adminBookingId!,
-                                        ),
+                                        setViewBookingId(ride.adminBookingId!),
                                     },
                                   ]
                                 : []),
                               ...(canCompleteRide
                                 ? [
                                     {
-                                      label:
-                                        'Complete ride',
+                                      label: 'Complete ride',
                                       onSelect: () => {
-                                        setDeletionNotice(
-                                          '',
-                                        );
-                                        setRidePendingCompletion(
-                                          ride,
-                                        );
+                                        setDeletionNotice('');
+                                        setRidePendingCompletion(ride);
                                       },
                                     },
                                   ]
@@ -3161,15 +2757,10 @@ export default function RidesActivityPage() {
                               canCorrectCashOvercharge(ride)
                                 ? [
                                     {
-                                      label:
-                                        'Correct cash overcharge',
+                                      label: 'Correct cash overcharge',
                                       onSelect: () => {
-                                        setDeletionNotice(
-                                          '',
-                                        );
-                                        setRidePendingCashCorrection(
-                                          ride,
-                                        );
+                                        setDeletionNotice('');
+                                        setRidePendingCashCorrection(ride);
                                       },
                                     },
                                   ]
@@ -3177,84 +2768,53 @@ export default function RidesActivityPage() {
                               ...(canCompleteRides
                                 ? [
                                     {
-                                      label:
-                                        'Reassign ride',
-                                      disabled:
-                                        !canReassignRide(
-                                          ride.status,
-                                          ride.pickupTime,
-                                          ride.dropoffTime,
-                                        ),
+                                      label: 'Reassign ride',
+                                      disabled: !canReassignRide(
+                                        ride.status,
+                                        ride.pickupTime,
+                                        ride.dropoffTime,
+                                      ),
                                       onSelect: () => {
-                                        setDeletionNotice(
-                                          '',
-                                        );
-                                        setDispatchMode(
-                                          'reassign',
-                                        );
-                                        setRidePendingReassignment(
-                                          ride,
-                                        );
+                                        setDeletionNotice('');
+                                        setDispatchMode('reassign');
+                                        setRidePendingReassignment(ride);
                                       },
                                     },
                                     {
-                                      label:
-                                        'Re-Dispatch Ride',
-                                      disabled:
-                                        !canReassignRide(
-                                          ride.status,
-                                          ride.pickupTime,
-                                          ride.dropoffTime,
-                                        ),
+                                      label: 'Re-Dispatch Ride',
+                                      disabled: !canReassignRide(
+                                        ride.status,
+                                        ride.pickupTime,
+                                        ride.dropoffTime,
+                                      ),
                                       onSelect: () => {
-                                        setDeletionNotice(
-                                          '',
-                                        );
-                                        setDispatchMode(
-                                          'redispatch',
-                                        );
-                                        setRidePendingReassignment(
-                                          ride,
-                                        );
+                                        setDeletionNotice('');
+                                        setDispatchMode('redispatch');
+                                        setRidePendingReassignment(ride);
                                       },
                                     },
                                   ]
                                 : []),
                               ...(canCompleteRides
                                 ? [
-                                    ...(canChargeCancellationRating(
-                                      ride,
-                                    )
+                                    ...(canChargeCancellationRating(ride)
                                       ? [
                                           {
-                                            label:
-                                              'Charge cancellation rating',
-                                            onSelect:
-                                              () => {
-                                                setDeletionNotice(
-                                                  '',
-                                                );
-                                                setRidePendingRatingCharge(
-                                                  ride,
-                                                );
-                                              },
+                                            label: 'Charge cancellation rating',
+                                            onSelect: () => {
+                                              setDeletionNotice('');
+                                              setRidePendingRatingCharge(ride);
+                                            },
                                           },
                                         ]
                                       : []),
                                     {
                                       label: 'Cancel ride',
                                       tone: 'danger' as const,
-                                      disabled:
-                                        !canCancelRide(
-                                          ride.status,
-                                        ),
+                                      disabled: !canCancelRide(ride.status),
                                       onSelect: () => {
-                                        setDeletionNotice(
-                                          '',
-                                        );
-                                        setRidePendingCancellation(
-                                          ride,
-                                        );
+                                        setDeletionNotice('');
+                                        setRidePendingCancellation(ride);
                                       },
                                     },
                                   ]
@@ -3265,12 +2825,8 @@ export default function RidesActivityPage() {
                                       label: 'Delete ride',
                                       tone: 'danger' as const,
                                       onSelect: () => {
-                                        setDeletionNotice(
-                                          '',
-                                        );
-                                        setRidePendingDeletion(
-                                          ride,
-                                        );
+                                        setDeletionNotice('');
+                                        setRidePendingDeletion(ride);
                                       },
                                     },
                                   ]
@@ -3311,9 +2867,7 @@ export default function RidesActivityPage() {
             setExpandedActivityId(null);
           }}
           onNext={() => {
-            setPage((current) =>
-              Math.min(totalPages, current + 1),
-            );
+            setPage((current) => Math.min(totalPages, current + 1));
             setExpandedActivityId(null);
           }}
           pageSize={pageSize}
@@ -3350,9 +2904,7 @@ export default function RidesActivityPage() {
           onClose={() => setRidePendingRatingCharge(null)}
           onCharged={() => {
             setRidePendingRatingCharge(null);
-            setDeletionNotice(
-              'Cancellation rating charged to the driver.',
-            );
+            setDeletionNotice('Cancellation rating charged to the driver.');
             void queryClient.invalidateQueries();
           }}
         />

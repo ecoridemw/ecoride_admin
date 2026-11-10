@@ -3,10 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { searchWalletAllocationAudience } from '../api';
 import type { WalletAudienceMember } from '../types';
 import { formatMoney } from '../utils/formatters';
-import {
-  InputControl,
-  TextInputField,
-} from './form-controls';
+import { InputControl, TextInputField } from './form-controls';
 import { DataPagination } from './data-page-primitives';
 
 /** Uses the allocation panel's cross-page selection and recipient row shell. */
@@ -24,12 +21,7 @@ export function WalletRecipientSelector({
   const term = useDeferredValue(search);
   const filter = { search: term.trim() || undefined };
   const audience = useQuery({
-    queryKey: [
-      'adminWallets',
-      'allocationAudience',
-      filter,
-      page,
-    ],
+    queryKey: ['adminWallets', 'allocationAudience', filter, page],
     queryFn: ({ signal }) =>
       searchWalletAllocationAudience(filter, page, signal),
   });
@@ -58,11 +50,7 @@ export function WalletRecipientSelector({
             className="btn-secondary"
             aria-label={`Remove ${member.name}`}
             onClick={() =>
-              onChange(
-                value.filter(
-                  (item) => item.userId !== member.userId,
-                ),
-              )
+              onChange(value.filter((item) => item.userId !== member.userId))
             }
           >
             {member.name} ×
@@ -86,8 +74,8 @@ export function WalletRecipientSelector({
       ) : (
         <>
           <p className="text-xs text-muted-foreground">
-            {totalCount.toLocaleString()} eligible active
-            riders. {value.length} selected across pages.
+            {totalCount.toLocaleString()} eligible active riders. {value.length}{' '}
+            selected across pages.
           </p>
           <div className="divide-y divide-border rounded-md border border-border">
             {audience.data?.items.map((member) => (
@@ -97,31 +85,23 @@ export function WalletRecipientSelector({
               >
                 <InputControl
                   type="checkbox"
-                  checked={value.some(
-                    (item) => item.userId === member.userId,
-                  )}
+                  checked={value.some((item) => item.userId === member.userId)}
                   onChange={(event) =>
                     onChange(
                       event.target.checked
                         ? [...value, member]
-                        : value.filter(
-                            (item) =>
-                              item.userId !== member.userId,
-                          ),
+                        : value.filter((item) => item.userId !== member.userId),
                     )
                   }
                 />
                 <span className="min-w-0">
-                  <span className="font-medium">
-                    {member.name}
-                  </span>{' '}
+                  <span className="font-medium">{member.name}</span>{' '}
                   <span className="text-muted-foreground">
                     @{member.walletHandle}
                   </span>
                   <span className="mt-1 block text-muted-foreground">
-                    Balance {formatMoney(member.balance)} ·
-                    Rating {member.rating} · {member.trips}{' '}
-                    trips · Spend{' '}
+                    Balance {formatMoney(member.balance)} · Rating{' '}
+                    {member.rating} · {member.trips} trips · Spend{' '}
                     {formatMoney(member.spend)}
                   </span>
                 </span>
@@ -132,10 +112,7 @@ export function WalletRecipientSelector({
             page={page}
             pageSize={20}
             totalCount={totalCount}
-            totalPages={Math.max(
-              1,
-              Math.ceil(totalCount / 20),
-            )}
+            totalPages={Math.max(1, Math.ceil(totalCount / 20))}
             canPrev={page > 1}
             canNext={page * 20 < totalCount}
             onPrev={() => setPage(page - 1)}

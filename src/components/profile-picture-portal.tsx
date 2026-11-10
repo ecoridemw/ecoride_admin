@@ -12,8 +12,7 @@ export function ProfilePicturePortal({
   onClose: () => void;
 }) {
   const titleId = useId();
-  if (!imageUrl || typeof document === 'undefined')
-    return null;
+  if (!imageUrl || typeof document === 'undefined') return null;
 
   return (
     <AdminSidePanel

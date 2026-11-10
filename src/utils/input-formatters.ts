@@ -9,10 +9,7 @@ export function toTitleCase(str: string): string {
   return str
     .toLowerCase()
     .split(' ')
-    .map(
-      (word) =>
-        word.charAt(0).toUpperCase() + word.slice(1),
-    )
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
 }
 
@@ -42,9 +39,7 @@ export function formatPhoneNumber(str: string): string {
   if (semicolonIndex !== -1) {
     raw = raw.substring(0, semicolonIndex).trim();
   }
-  const extMatch = raw.match(
-    /(?:\bext\b|\bextension\b|#|x(?=\s*\d))/i,
-  );
+  const extMatch = raw.match(/(?:\bext\b|\bextension\b|#|x(?=\s*\d))/i);
   if (extMatch !== null) {
     raw = raw.substring(0, extMatch.index).trim();
   }

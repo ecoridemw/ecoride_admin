@@ -2,16 +2,9 @@ import { useId } from 'react';
 import { PayoutAccountNumber } from './payout-account-number';
 import { AdminSidePanel } from './admin-side-panel';
 import { PlatformFundingPanel } from './platform-funding-panel';
-import {
-  AdminPeriodSelector,
-  useAdminPeriod,
-} from './admin-period-selector';
+import { AdminPeriodSelector, useAdminPeriod } from './admin-period-selector';
 import type { StandardTableSort } from './data-page-primitives';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
@@ -42,10 +35,7 @@ import type {
   DriverDisbursementDetail,
   ManualDisbursementImport,
 } from '../types';
-import {
-  formatDate,
-  formatMoney,
-} from '../utils/formatters';
+import { formatDate, formatMoney } from '../utils/formatters';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import {
   DataCard,
@@ -68,15 +58,11 @@ import {
 } from '.';
 import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { EcorideSearchIcon } from '@/icons-barrel';
-import {
-  InputControl,
-  TextAreaControl,
-} from './form-controls';
+import { InputControl, TextAreaControl } from './form-controls';
 import { DriverOwingForgivenessDialog } from './driver-owing-forgiveness-dialog';
 import { LINK_STYLE_1 } from './shared-classes-2';
 
-type WorkspaceTab =
-  'disbursements' | 'positions' | 'batches' | 'manual';
+type WorkspaceTab = 'disbursements' | 'positions' | 'batches' | 'manual';
 type PositionView = 'owed' | 'owing';
 type ActionDialog =
   | { kind: 'execute' }
@@ -86,23 +72,11 @@ type ActionDialog =
 
 const PAGE_SIZE = 25;
 
-const HEADING_CLASS =
-  'mb-1 text-sm font-semibold text-foreground';
+const HEADING_CLASS = 'mb-1 text-sm font-semibold text-foreground';
 
 const operationQueryKeys = {
-  payouts: (
-    status: string,
-    method: string,
-    source: string,
-    page: number,
-  ) =>
-    [
-      'driverDisbursements',
-      status,
-      method,
-      source,
-      page,
-    ] as const,
+  payouts: (status: string, method: string, source: string, page: number) =>
+    ['driverDisbursements', status, method, source, page] as const,
   batches: ['driverDisbursementBatches'] as const,
   imports: ['manualDriverDisbursementImports'] as const,
   payChanguBalance: ['payChanguAccountBalance'] as const,
@@ -112,14 +86,9 @@ function statusPill(status: string | null | undefined) {
   const value = (status ?? '').toLowerCase();
   if (value === 'completed' || value === 'succeeded')
     return 'badge badge-green';
-  if (value === 'cancelled' || value === 'failed')
-    return 'badge badge-red';
+  if (value === 'cancelled' || value === 'failed') return 'badge badge-red';
   if (value === 'in_progress') return 'badge badge-blue';
-  if (
-    value === 'requested' ||
-    value === 'matching' ||
-    value === 'accepted'
-  )
+  if (value === 'requested' || value === 'matching' || value === 'accepted')
     return 'badge badge-yellow';
   return 'badge badge-gray';
 }
@@ -133,8 +102,7 @@ const sourceOptions = [
   {
     value: 'automated',
     label: 'Automated',
-    description:
-      'Provider payouts created by scheduled runs.',
+    description: 'Provider payouts created by scheduled runs.',
   },
   {
     value: 'manual',
@@ -152,8 +120,7 @@ const statusOptions = [
   {
     value: 'pending',
     label: 'Pending',
-    description:
-      'Reserved, submitted, processing, or unknown.',
+    description: 'Reserved, submitted, processing, or unknown.',
   },
   {
     value: 'successful',
@@ -168,14 +135,12 @@ const statusOptions = [
   {
     value: 'failed',
     label: 'Failed',
-    description:
-      'Payouts eligible for investigation or retry.',
+    description: 'Payouts eligible for investigation or retry.',
   },
   {
     value: 'reversed',
     label: 'Reversed',
-    description:
-      'Previously posted payouts that were reversed.',
+    description: 'Previously posted payouts that were reversed.',
   },
 ];
 
@@ -193,8 +158,7 @@ const methodOptions = [
   {
     value: 'bank',
     label: 'Bank transfer',
-    description:
-      'Automated or manually recorded bank payments.',
+    description: 'Automated or manually recorded bank payments.',
   },
 ];
 
@@ -202,14 +166,12 @@ const resolutionOptions = [
   {
     value: 'succeeded',
     label: 'Succeeded',
-    description:
-      'Evidence confirms the driver received the payout.',
+    description: 'Evidence confirms the driver received the payout.',
   },
   {
     value: 'failed',
     label: 'Failed',
-    description:
-      'Evidence confirms that no payout reached the driver.',
+    description: 'Evidence confirms that no payout reached the driver.',
   },
 ];
 
@@ -217,14 +179,12 @@ const positionOptions = [
   {
     value: 'owed',
     label: 'Owed drivers',
-    description:
-      'Drivers with a positive Ecoride ledger position.',
+    description: 'Drivers with a positive Ecoride ledger position.',
   },
   {
     value: 'owing',
     label: 'Owing drivers',
-    description:
-      'Drivers whose ledger position is negative.',
+    description: 'Drivers whose ledger position is negative.',
   },
 ];
 
@@ -240,10 +200,7 @@ function textColorClasses(status: string) {
   if (value.includes('fail') || value.includes('reject')) {
     return 'text-red-600';
   }
-  if (
-    value.includes('review') ||
-    value.includes('unknown')
-  ) {
+  if (value.includes('review') || value.includes('unknown')) {
     return 'text-orange-600';
   }
   if (
@@ -270,10 +227,7 @@ function borderClasses(status: string) {
   if (value.includes('fail') || value.includes('reject')) {
     return 'border-red-600';
   }
-  if (
-    value.includes('review') ||
-    value.includes('unknown')
-  ) {
+  if (value.includes('review') || value.includes('unknown')) {
     return 'border-orange-600';
   }
   if (
@@ -300,10 +254,7 @@ function statusClasses(status: string) {
   if (value.includes('fail') || value.includes('reject')) {
     return 'bg-red-100 text-red-600';
   }
-  if (
-    value.includes('review') ||
-    value.includes('unknown')
-  ) {
+  if (value.includes('review') || value.includes('unknown')) {
     return 'bg-orange-100 text-orange-600';
   }
   if (
@@ -314,8 +265,7 @@ function statusClasses(status: string) {
   ) {
     return 'bg-amber-100 text-amber-600';
   }
-  if (value.includes('reverse'))
-    return 'bg-purple-100 text-purple-600';
+  if (value.includes('reverse')) return 'bg-purple-100 text-purple-600';
   return 'bg-gray-100 text-gray-600';
 }
 
@@ -333,18 +283,13 @@ function selectorLabel(
   options: Array<{ value: string; label: string }>,
   value: string,
 ) {
-  return (
-    options.find((option) => option.value === value)
-      ?.label ?? value
-  );
+  return options.find((option) => option.value === value)?.label ?? value;
 }
 
 function payChanguHealthClasses(status: string) {
   const value = status.toLowerCase();
-  if (value === 'healthy')
-    return 'bg-emerald-100 text-emerald-700';
-  if (value === 'insufficient')
-    return 'bg-red-100 text-red-700';
+  if (value === 'healthy') return 'bg-emerald-100 text-emerald-700';
+  if (value === 'insufficient') return 'bg-red-100 text-red-700';
   return 'bg-amber-100 text-amber-700';
 }
 
@@ -380,61 +325,49 @@ export function DriverDisbursementOperations({
   const resolutionMenu = useDropdownMenu();
   const positionMenu = useDropdownMenu();
 
-  const [activeTab, setActiveTab] =
-    useState<WorkspaceTab>('disbursements');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('disbursements');
   const [status, setStatus] = useState('all');
   const { period, setPeriod, bounds } = useAdminPeriod();
-  const [payoutSort, setPayoutSort] =
-    useState<StandardTableSort>({
-      key: 'created_at',
-      direction: 'descending',
-    });
+  const [payoutSort, setPayoutSort] = useState<StandardTableSort>({
+    key: 'created_at',
+    direction: 'descending',
+  });
   const [method, setMethod] = useState('all');
   const [source, setSource] = useState('all');
   const [page, setPage] = useState(1);
-  const [positionView, setPositionView] =
-    useState<PositionView>('owed');
+  const [positionView, setPositionView] = useState<PositionView>('owed');
   const [positionPage, setPositionPage] = useState(1);
   const [positionSearch, setPositionSearch] = useState('');
-  const [positionSearchInput, setPositionSearchInput] =
-    useState('');
-  const [selectedDriverIds, setSelectedDriverIds] =
-    useState<Set<string>>(new Set());
+  const [positionSearchInput, setPositionSearchInput] = useState('');
+  const [selectedDriverIds, setSelectedDriverIds] = useState<Set<string>>(
+    new Set(),
+  );
   const [targetedDrivers, setTargetedDrivers] = useState<
     DriverFinancialPositionCandidate[] | null
   >(null);
-  const [forgivenessDrivers, setForgivenessDrivers] =
-    useState<DriverFinancialPositionCandidate[] | null>(
-      null,
-    );
+  const [forgivenessDrivers, setForgivenessDrivers] = useState<
+    DriverFinancialPositionCandidate[] | null
+  >(null);
   const [selectedImport, setSelectedImport] =
     useState<ManualDisbursementImport | null>(null);
   const [selectedDisbursement, setSelectedDisbursement] =
     useState<DriverDisbursementDetail | null>(null);
   const [selectedBatch, setSelectedBatch] =
     useState<DriverDisbursementBatchDetail | null>(null);
-  const [runPreview, setRunPreview] =
-    useState<DisbursementRunPreview | null>(null);
-  const [operationMessage, setOperationMessage] = useState<
-    string | null
-  >(null);
-  const [actionDialog, setActionDialog] =
-    useState<ActionDialog | null>(null);
-  const [actionStatus, setActionStatus] = useState<
-    'succeeded' | 'failed'
-  >('succeeded');
+  const [runPreview, setRunPreview] = useState<DisbursementRunPreview | null>(
+    null,
+  );
+  const [operationMessage, setOperationMessage] = useState<string | null>(null);
+  const [actionDialog, setActionDialog] = useState<ActionDialog | null>(null);
+  const [actionStatus, setActionStatus] = useState<'succeeded' | 'failed'>(
+    'succeeded',
+  );
   const [actionReason, setActionReason] = useState('');
-  const [actionReference, setActionReference] =
-    useState('');
+  const [actionReference, setActionReference] = useState('');
 
   const payoutsQuery = useQuery({
     queryKey: [
-      ...operationQueryKeys.payouts(
-        status,
-        method,
-        source,
-        page,
-      ),
+      ...operationQueryKeys.payouts(status, method, source, page),
       bounds.fromUtc,
       bounds.toUtc,
       payoutSort,
@@ -450,10 +383,7 @@ export function DriverDisbursementOperations({
           fromUtc: bounds.fromUtc,
           toUtc: bounds.toUtc,
           sortBy: payoutSort.key,
-          sortOrder:
-            payoutSort.direction === 'ascending'
-              ? 'asc'
-              : 'desc',
+          sortOrder: payoutSort.direction === 'ascending' ? 'asc' : 'desc',
           page,
           pageSize: PAGE_SIZE,
         },
@@ -551,9 +481,7 @@ export function DriverDisbursementOperations({
     mutationFn: submitManualDisbursementImport,
     onSuccess: async (data) => {
       setSelectedImport(data);
-      setOperationMessage(
-        'Import submitted for independent finance approval.',
-      );
+      setOperationMessage('Import submitted for independent finance approval.');
       await invalidate();
     },
   });
@@ -568,19 +496,12 @@ export function DriverDisbursementOperations({
     },
   });
   const rejectMutation = useMutation({
-    mutationFn: ({
-      id,
-      reason,
-    }: {
-      id: string;
-      reason: string;
-    }) => rejectManualDisbursementImport(id, reason),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      rejectManualDisbursementImport(id, reason),
     onSuccess: async (data) => {
       setActionDialog(null);
       setSelectedImport(data);
-      setOperationMessage(
-        'Manual payment import rejected.',
-      );
+      setOperationMessage('Manual payment import rejected.');
       await invalidate();
     },
   });
@@ -614,11 +535,7 @@ export function DriverDisbursementOperations({
         await reconcileDriverDisbursement(id);
       } else if (action === 'retry') {
         await retryDriverDisbursement(id);
-      } else if (
-        action === 'resolve' &&
-        resolutionStatus &&
-        reason
-      ) {
+      } else if (action === 'resolve' && resolutionStatus && reason) {
         await resolveDriverDisbursementReview(
           id,
           resolutionStatus,
@@ -635,9 +552,7 @@ export function DriverDisbursementOperations({
       setActionReason('');
       setActionReference('');
       setSelectedDisbursement(data);
-      setOperationMessage(
-        `Disbursement is now ${formatStatus(data.status)}.`,
-      );
+      setOperationMessage(`Disbursement is now ${formatStatus(data.status)}.`);
       await invalidate();
     },
   });
@@ -657,13 +572,10 @@ export function DriverDisbursementOperations({
   const payoutItems = payoutsQuery.data?.items ?? [];
   const batches = batchesQuery.data ?? [];
   const imports = importsQuery.data ?? [];
-  const financialPositions =
-    positionsQuery.data?.items ?? [];
+  const financialPositions = positionsQuery.data?.items ?? [];
   const totalPages = Math.max(
     1,
-    Math.ceil(
-      (payoutsQuery.data?.totalCount ?? 0) / PAGE_SIZE,
-    ),
+    Math.ceil((payoutsQuery.data?.totalCount ?? 0) / PAGE_SIZE),
   );
   const attentionCount = payoutItems.filter((item) =>
     ['failed', 'unknown', 'requires_review'].includes(
@@ -687,9 +599,7 @@ export function DriverDisbursementOperations({
       ),
     ).length;
   const pendingImports = imports.filter((item) =>
-    ['preview', 'submitted'].includes(
-      item.status.toLowerCase(),
-    ),
+    ['preview', 'submitted'].includes(item.status.toLowerCase()),
   ).length;
   const payChanguBalance = payChanguBalanceQuery.data;
 
@@ -715,13 +625,12 @@ export function DriverDisbursementOperations({
       count: imports.length,
     },
   ];
-  const selectedPositionDrivers = financialPositions.filter(
-    (driver) => selectedDriverIds.has(driver.driverId),
+  const selectedPositionDrivers = financialPositions.filter((driver) =>
+    selectedDriverIds.has(driver.driverId),
   );
-  const selectedOwingDrivers =
-    selectedPositionDrivers.filter(
-      (driver) => driver.position === 'owing',
-    );
+  const selectedOwingDrivers = selectedPositionDrivers.filter(
+    (driver) => driver.position === 'owing',
+  );
 
   const driverNameLink = (
     driverId: string | null | undefined,
@@ -759,23 +668,12 @@ export function DriverDisbursementOperations({
     );
   };
 
-  const toggleDriverSelection = (
-    driver: DriverFinancialPositionCandidate,
-  ) => {
-    if (
-      positionView === 'owed' &&
-      !driver.eligibleForDisbursement
-    )
-      return;
-    if (
-      positionView === 'owing' &&
-      driver.position !== 'owing'
-    )
-      return;
+  const toggleDriverSelection = (driver: DriverFinancialPositionCandidate) => {
+    if (positionView === 'owed' && !driver.eligibleForDisbursement) return;
+    if (positionView === 'owing' && driver.position !== 'owing') return;
     setSelectedDriverIds((current) => {
       const next = new Set(current);
-      if (next.has(driver.driverId))
-        next.delete(driver.driverId);
+      if (next.has(driver.driverId)) next.delete(driver.driverId);
       else next.add(driver.driverId);
       return next;
     });
@@ -805,29 +703,20 @@ export function DriverDisbursementOperations({
     disbursementActionMutation.mutate({
       action: actionDialog.kind,
       id: actionDialog.id,
-      status:
-        actionDialog.kind === 'resolve'
-          ? actionStatus
-          : undefined,
+      status: actionDialog.kind === 'resolve' ? actionStatus : undefined,
       reason: actionReason.trim(),
       reference: actionReference.trim(),
     });
   };
 
-  const disbursementActions = (
-    id: string,
-    itemStatus: string,
-  ) => [
+  const disbursementActions = (id: string, itemStatus: string) => [
     {
       label: 'View details',
       onSelect: () => loadDisbursementMutation.mutate(id),
     },
-    ...([
-      'submitted',
-      'processing',
-      'unknown',
-      'requires_review',
-    ].includes(itemStatus)
+    ...(['submitted', 'processing', 'unknown', 'requires_review'].includes(
+      itemStatus,
+    )
       ? [
           {
             label: 'Reconcile now',
@@ -857,8 +746,7 @@ export function DriverDisbursementOperations({
       ? [
           {
             label: 'Resolve review',
-            onSelect: () =>
-              setActionDialog({ kind: 'resolve', id }),
+            onSelect: () => setActionDialog({ kind: 'resolve', id }),
             disabled: !canManage,
           },
         ]
@@ -868,8 +756,7 @@ export function DriverDisbursementOperations({
           {
             label: 'Reverse payout',
             tone: 'danger' as const,
-            onSelect: () =>
-              setActionDialog({ kind: 'reverse', id }),
+            onSelect: () => setActionDialog({ kind: 'reverse', id }),
             disabled: !canManage,
           },
         ]
@@ -878,9 +765,7 @@ export function DriverDisbursementOperations({
 
   const previewEligibleCandidates = useMemo(
     () =>
-      runPreview?.candidates.filter(
-        (candidate) => candidate.eligible,
-      ) ?? [],
+      runPreview?.candidates.filter((candidate) => candidate.eligible) ?? [],
     [runPreview],
   );
 
@@ -919,17 +804,13 @@ export function DriverDisbursementOperations({
               onClick={() => runPreviewMutation.mutate()}
               disabled={runPreviewMutation.isPending}
             >
-              {runPreviewMutation.isPending
-                ? 'Preparing…'
-                : 'Preview run'}
+              {runPreviewMutation.isPending ? 'Preparing…' : 'Preview run'}
             </button>
             {canManage ? (
               <button
                 type="button"
                 className="btn-red"
-                onClick={() =>
-                  setActionDialog({ kind: 'execute' })
-                }
+                onClick={() => setActionDialog({ kind: 'execute' })}
               >
                 Execute run
               </button>
@@ -979,9 +860,7 @@ export function DriverDisbursementOperations({
       <MetricsGridFive>
         <MetricCard
           label="Disbursement records"
-          value={(
-            payoutsQuery.data?.totalCount ?? 0
-          ).toLocaleString()}
+          value={(payoutsQuery.data?.totalCount ?? 0).toLocaleString()}
           note="matching the current filters"
         />
         <MetricCard
@@ -1015,11 +894,9 @@ export function DriverDisbursementOperations({
               >
                 {payChanguBalanceQuery.isLoading
                   ? 'Checking'
-                  : payChanguBalance?.healthStatus ===
-                      'insufficient'
+                  : payChanguBalance?.healthStatus === 'insufficient'
                     ? 'Low balance'
-                    : payChanguBalance?.healthStatus ===
-                        'healthy'
+                    : payChanguBalance?.healthStatus === 'healthy'
                       ? 'Healthy'
                       : 'Unavailable'}
               </span>
@@ -1051,18 +928,15 @@ export function DriverDisbursementOperations({
                   Disbursement feed
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Inspect automated and manual driver
-                  payouts through the shared state model.
+                  Inspect automated and manual driver payouts through the shared
+                  state model.
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <SelectorMenu
                   menuRef={sourceMenu.menuRef}
                   isOpen={sourceMenu.isOpen}
-                  selectedLabel={selectorLabel(
-                    sourceOptions,
-                    source,
-                  )}
+                  selectedLabel={selectorLabel(sourceOptions, source)}
                   options={sourceOptions}
                   onToggle={sourceMenu.toggleMenu}
                   onSelect={(value) => {
@@ -1076,10 +950,7 @@ export function DriverDisbursementOperations({
                 <SelectorMenu
                   menuRef={statusMenu.menuRef}
                   isOpen={statusMenu.isOpen}
-                  selectedLabel={selectorLabel(
-                    statusOptions,
-                    status,
-                  )}
+                  selectedLabel={selectorLabel(statusOptions, status)}
                   options={statusOptions}
                   onToggle={statusMenu.toggleMenu}
                   onSelect={(value) => {
@@ -1093,10 +964,7 @@ export function DriverDisbursementOperations({
                 <SelectorMenu
                   menuRef={methodMenu.menuRef}
                   isOpen={methodMenu.isOpen}
-                  selectedLabel={selectorLabel(
-                    methodOptions,
-                    method,
-                  )}
+                  selectedLabel={selectorLabel(methodOptions, method)}
                   options={methodOptions}
                   onToggle={methodMenu.toggleMenu}
                   onSelect={(value) => {
@@ -1129,17 +997,13 @@ export function DriverDisbursementOperations({
                 No disbursements match these filters
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Change a selector or wait for the next
-                payout operation.
+                Change a selector or wait for the next payout operation.
               </p>
             </div>
           ) : (
             <ResponsiveDataSurface
               mobile={payoutItems.map((item) => {
-                const id = item.id.replace(
-                  'driver_disbursement:',
-                  '',
-                );
+                const id = item.id.replace('driver_disbursement:', '');
                 return (
                   <div
                     key={item.id}
@@ -1164,14 +1028,9 @@ export function DriverDisbursementOperations({
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <div>
-                        <div className="admin-mobile-stat-label">
-                          Amount
-                        </div>
+                        <div className="admin-mobile-stat-label">Amount</div>
                         <div className="admin-mobile-stat-value font-semibold">
-                          {formatMoney(
-                            item.amount,
-                            item.currency,
-                          )}
+                          {formatMoney(item.amount, item.currency)}
                         </div>
                       </div>
                       <div>
@@ -1185,14 +1044,10 @@ export function DriverDisbursementOperations({
                     </div>
                     <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
                       <span className="truncate pr-3 text-xs text-muted-foreground">
-                        {item.reference ??
-                          'No provider reference'}
+                        {item.reference ?? 'No provider reference'}
                       </span>
                       <RowActionsMenu
-                        items={disbursementActions(
-                          id,
-                          item.status,
-                        )}
+                        items={disbursementActions(id, item.status)}
                       />
                     </div>
                   </div>
@@ -1247,59 +1102,38 @@ export function DriverDisbursementOperations({
                         >
                           Date disbursed
                         </StandardHeadCell>
-                        <StandardHeadCell
-                          className={
-                            TABLE_STYLE_ROW_ACTIONS
-                          }
-                        >
+                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                           Actions
                         </StandardHeadCell>
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                       {payoutItems.map((item) => {
-                        const id = item.id.replace(
-                          'driver_disbursement:',
-                          '',
-                        );
+                        const id = item.id.replace('driver_disbursement:', '');
                         return (
                           <tr
                             key={item.id}
                             className="cursor-pointer hover:bg-muted/40"
                             onClick={() =>
-                              item.kind ===
-                                'driver_payout' &&
-                              loadDisbursementMutation.mutate(
-                                id,
-                              )
+                              item.kind === 'driver_payout' &&
+                              loadDisbursementMutation.mutate(id)
                             }
                           >
                             <td
                               data-sort-type="text"
-                              data-sort-value={
-                                item.userName ?? ''
-                              }
+                              data-sort-value={item.userName ?? ''}
                               className="px-4 py-2"
                             >
-                              {driverNameLink(
-                                item.driverId,
-                                item.userName,
-                              )}
+                              {driverNameLink(item.driverId, item.userName)}
                               <div className="text-xs font-mono text-muted-foreground">
                                 {formatDate(item.createdAt)}
                               </div>
                             </td>
                             <td className="px-4 py-2 text-xs capitalize text-muted-foreground">
-                              {formatStatus(
-                                item.methodType,
-                              )}
+                              {formatStatus(item.methodType)}
                             </td>
                             <td className="px-4 py-2">
-                              <span
-                                className={statusPill(
-                                  item.status,
-                                )}
-                              >
+                              <span className={statusPill(item.status)}>
                                 {formatStatus(item.status)}
                               </span>
                             </td>
@@ -1307,26 +1141,18 @@ export function DriverDisbursementOperations({
                               {item.reference ?? '—'}
                             </td>
                             <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
-                              {formatMoney(
-                                item.amount,
-                                item.currency,
-                              )}
+                              {formatMoney(item.amount, item.currency)}
                             </td>
                             <td
                               data-sort-type="date"
-                              data-sort-value={
-                                item.disbursedAt ?? ''
-                              }
+                              data-sort-value={item.disbursedAt ?? ''}
                               className="px-4 py-2 text-xs font-mono"
                             >
                               {formatDate(item.disbursedAt)}
                             </td>
                             <td className="sticky-actions-cell px-4 py-2 text-right">
                               <RowActionsMenu
-                                items={disbursementActions(
-                                  id,
-                                  item.status,
-                                )}
+                                items={disbursementActions(id, item.status)}
                               />
                             </td>
                           </tr>
@@ -1344,13 +1170,9 @@ export function DriverDisbursementOperations({
             totalPages={totalPages}
             canPrev={page > 1}
             canNext={page < totalPages}
-            onPrev={() =>
-              setPage((current) => Math.max(1, current - 1))
-            }
+            onPrev={() => setPage((current) => Math.max(1, current - 1))}
             onNext={() =>
-              setPage((current) =>
-                Math.min(totalPages, current + 1),
-              )
+              setPage((current) => Math.min(totalPages, current + 1))
             }
             summary={`${(payoutsQuery.data?.totalCount ?? 0).toLocaleString()} disbursements`}
           />
@@ -1366,9 +1188,8 @@ export function DriverDisbursementOperations({
                   Driver financial positions
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Owed means Ecoride has a positive
-                  liability to the driver. Owing means the
-                  driver’s net ledger position is negative.
+                  Owed means Ecoride has a positive liability to the driver.
+                  Owing means the driver’s net ledger position is negative.
                 </p>
               </div>
               <div className="flex flex-col gap-2 sm:flex-row w-full lg:w-auto">
@@ -1384,9 +1205,7 @@ export function DriverDisbursementOperations({
                     type="text"
                     value={positionSearchInput}
                     onChange={(event) =>
-                      setPositionSearchInput(
-                        event.target.value,
-                      )
+                      setPositionSearchInput(event.target.value)
                     }
                     placeholder="Search name, email, phone"
                     className="input-corporate rounded-full py-1 text-xs"
@@ -1400,10 +1219,7 @@ export function DriverDisbursementOperations({
                 <SelectorMenu
                   menuRef={positionMenu.menuRef}
                   isOpen={positionMenu.isOpen}
-                  selectedLabel={selectorLabel(
-                    positionOptions,
-                    positionView,
-                  )}
+                  selectedLabel={selectorLabel(positionOptions, positionView)}
                   options={positionOptions}
                   onToggle={positionMenu.toggleMenu}
                   onSelect={(value) => {
@@ -1423,14 +1239,9 @@ export function DriverDisbursementOperations({
                   <button
                     type="button"
                     className="btn-red whitespace-nowrap"
-                    onClick={() =>
-                      setTargetedDrivers(
-                        selectedPositionDrivers,
-                      )
-                    }
+                    onClick={() => setTargetedDrivers(selectedPositionDrivers)}
                   >
-                    Disburse selected (
-                    {selectedPositionDrivers.length})
+                    Disburse selected ({selectedPositionDrivers.length})
                   </button>
                 ) : null}
                 {canManage &&
@@ -1439,14 +1250,9 @@ export function DriverDisbursementOperations({
                   <button
                     type="button"
                     className="btn-red whitespace-nowrap"
-                    onClick={() =>
-                      setForgivenessDrivers(
-                        selectedOwingDrivers,
-                      )
-                    }
+                    onClick={() => setForgivenessDrivers(selectedOwingDrivers)}
                   >
-                    Forgive owing (
-                    {selectedOwingDrivers.length})
+                    Forgive owing ({selectedOwingDrivers.length})
                   </button>
                 ) : null}
               </div>
@@ -1455,15 +1261,14 @@ export function DriverDisbursementOperations({
 
           {positionView === 'owed' ? (
             <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
-              Long-press eligible rows to build a payout
-              batch. You can also use the row checkbox or
-              action menu. Amounts are recalculated when the
+              Long-press eligible rows to build a payout batch. You can also use
+              the row checkbox or action menu. Amounts are recalculated when the
               run is submitted.
             </div>
           ) : (
             <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              Owing balances represent money the driver owes
-              Ecoride. They cannot be selected for payout.
+              Owing balances represent money the driver owes Ecoride. They
+              cannot be selected for payout.
             </div>
           )}
 
@@ -1477,16 +1282,13 @@ export function DriverDisbursementOperations({
                 No {positionView} drivers
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                The driver ledger currently has no matching
-                positions.
+                The driver ledger currently has no matching positions.
               </p>
             </div>
           ) : (
             <ResponsiveDataSurface
               mobile={financialPositions.map((driver) => {
-                const selected = selectedDriverIds.has(
-                  driver.driverId,
-                );
+                const selected = selectedDriverIds.has(driver.driverId);
                 return (
                   <div
                     key={driver.driverId}
@@ -1500,9 +1302,7 @@ export function DriverDisbursementOperations({
                           'block truncate text-sm font-semibold text-foreground',
                         )}
                         <p className="truncate text-xs text-muted-foreground">
-                          {driver.email ??
-                            driver.phone ??
-                            'No contact detail'}
+                          {driver.email ?? driver.phone ?? 'No contact detail'}
                         </p>
                       </div>
                       <span
@@ -1517,11 +1317,7 @@ export function DriverDisbursementOperations({
                           Net position
                         </div>
                         <div className="admin-mobile-stat-value font-semibold">
-                          {formatMoney(
-                            Math.abs(
-                              driver.currentNetBalance,
-                            ),
-                          )}
+                          {formatMoney(Math.abs(driver.currentNetBalance))}
                         </div>
                       </div>
                       <div>
@@ -1530,10 +1326,7 @@ export function DriverDisbursementOperations({
                         </div>
                         <div className="admin-mobile-stat-value font-semibold">
                           {formatMoney(
-                            Math.max(
-                              0,
-                              driver.matureAvailableBalance,
-                            ),
+                            Math.max(0, driver.matureAvailableBalance),
                           )}
                         </div>
                       </div>
@@ -1545,23 +1338,16 @@ export function DriverDisbursementOperations({
                       </p>
                     ) : null}
                     <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
-                      {positionView === 'owed' ||
-                      positionView === 'owing' ? (
+                      {positionView === 'owed' || positionView === 'owing' ? (
                         <button
                           type="button"
-                          className={
-                            selected
-                              ? 'btn-blue'
-                              : 'btn-secondary'
-                          }
+                          className={selected ? 'btn-blue' : 'btn-secondary'}
                           disabled={
                             positionView === 'owed'
                               ? !driver.eligibleForDisbursement
                               : driver.position !== 'owing'
                           }
-                          onClick={() =>
-                            toggleDriverSelection(driver)
-                          }
+                          onClick={() => toggleDriverSelection(driver)}
                         >
                           {selected ? 'Selected' : 'Select'}
                         </button>
@@ -1573,32 +1359,22 @@ export function DriverDisbursementOperations({
                           {
                             label: 'View driver',
                             onSelect: () =>
-                              navigate(
-                                `/drivers/${driver.driverId}`,
-                              ),
+                              navigate(`/drivers/${driver.driverId}`),
                           },
                           ...(canManage
                             ? [
                                 {
-                                  label:
-                                    'Trigger Disbursement',
-                                  onSelect: () =>
-                                    setTargetedDrivers([
-                                      driver,
-                                    ]),
+                                  label: 'Trigger Disbursement',
+                                  onSelect: () => setTargetedDrivers([driver]),
                                 },
                               ]
                             : []),
-                          ...(canManage &&
-                          driver.position === 'owing'
+                          ...(canManage && driver.position === 'owing'
                             ? [
                                 {
-                                  label:
-                                    'Forgive owing balance',
+                                  label: 'Forgive owing balance',
                                   onSelect: () =>
-                                    setForgivenessDrivers([
-                                      driver,
-                                    ]),
+                                    setForgivenessDrivers([driver]),
                                 },
                               ]
                             : []),
@@ -1634,28 +1410,19 @@ export function DriverDisbursementOperations({
                         <StandardHeadCell className="w-[212px]">
                           Eligibility
                         </StandardHeadCell>
-                        <StandardHeadCell
-                          className={
-                            TABLE_STYLE_ROW_ACTIONS
-                          }
-                        >
+                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                           Actions
                         </StandardHeadCell>
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                       {financialPositions.map((driver) => {
-                        const selected =
-                          selectedDriverIds.has(
-                            driver.driverId,
-                          );
+                        const selected = selectedDriverIds.has(driver.driverId);
                         return (
                           <LongPressTableRow
                             key={driver.driverId}
                             className={`${selected ? 'bg-blue-50 dark:bg-blue-950/20' : 'hover:bg-muted/40'} ${driver.eligibleForDisbursement && positionView === 'owed' ? 'cursor-pointer' : ''}`}
-                            onLongPress={() =>
-                              toggleDriverSelection(driver)
-                            }
+                            onLongPress={() => toggleDriverSelection(driver)}
                           >
                             <td className="px-4 py-2">
                               <InputControl
@@ -1665,16 +1432,10 @@ export function DriverDisbursementOperations({
                                 disabled={
                                   positionView === 'owed'
                                     ? !driver.eligibleForDisbursement
-                                    : positionView !==
-                                        'owing' ||
-                                      driver.position !==
-                                        'owing'
+                                    : positionView !== 'owing' ||
+                                      driver.position !== 'owing'
                                 }
-                                onChange={() =>
-                                  toggleDriverSelection(
-                                    driver,
-                                  )
-                                }
+                                onChange={() => toggleDriverSelection(driver)}
                               />
                             </td>
                             <td className="px-4 py-2">
@@ -1683,9 +1444,7 @@ export function DriverDisbursementOperations({
                                 driver.driverName,
                               )}
                               <div className="truncate text-xs text-muted-foreground">
-                                {driver.email ??
-                                  driver.phone ??
-                                  '—'}
+                                {driver.email ?? driver.phone ?? '—'}
                               </div>
                             </td>
                             <td className="px-4 py-2">
@@ -1693,41 +1452,28 @@ export function DriverDisbursementOperations({
                                 className={`rounded-full px-2 py-1 text-xs font-semibold ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}
                               >
                                 {driver.position[0].toUpperCase() +
-                                  driver.position
-                                    .slice(1)
-                                    .toLowerCase()}
+                                  driver.position.slice(1).toLowerCase()}
                               </span>
                             </td>
                             <td className="px-4 py-2 text-right text-xs font-semibold">
-                              {formatMoney(
-                                Math.abs(
-                                  driver.currentNetBalance,
-                                ),
-                              )}
+                              {formatMoney(Math.abs(driver.currentNetBalance))}
                             </td>
                             <td className="px-4 py-2 text-right text-xs font-semibold">
                               {formatMoney(
-                                Math.max(
-                                  0,
-                                  driver.matureAvailableBalance,
-                                ),
+                                Math.max(0, driver.matureAvailableBalance),
                               )}
                             </td>
                             <td className="truncate px-4 py-2 text-xs capitalize text-muted-foreground">
                               {driver.payoutMethodType ? (
                                 <>
-                                  {formatStatus(
-                                    driver.payoutMethodType,
-                                  )}{' '}
+                                  {formatStatus(driver.payoutMethodType)}{' '}
                                   {driver.payoutMethodMasked && (
                                     <PayoutAccountNumber
                                       target={{
                                         kind: 'driver',
                                         id: driver.driverId,
                                       }}
-                                      masked={
-                                        driver.payoutMethodMasked
-                                      }
+                                      masked={driver.payoutMethodMasked}
                                     />
                                   )}
                                 </>
@@ -1742,8 +1488,7 @@ export function DriverDisbursementOperations({
                                 </span>
                               ) : (
                                 <span className="text-amber-700">
-                                  {driver.ineligibilityReason ??
-                                    'Not eligible'}
+                                  {driver.ineligibilityReason ?? 'Not eligible'}
                                 </span>
                               )}
                             </td>
@@ -1753,33 +1498,23 @@ export function DriverDisbursementOperations({
                                   {
                                     label: 'View driver',
                                     onSelect: () =>
-                                      navigate(
-                                        `/drivers/${driver.driverId}`,
-                                      ),
+                                      navigate(`/drivers/${driver.driverId}`),
                                   },
                                   ...(canManage
                                     ? [
                                         {
-                                          label:
-                                            'Trigger Disbursement',
+                                          label: 'Trigger Disbursement',
                                           onSelect: () =>
-                                            setTargetedDrivers(
-                                              [driver],
-                                            ),
+                                            setTargetedDrivers([driver]),
                                         },
                                       ]
                                     : []),
-                                  ...(canManage &&
-                                  driver.position ===
-                                    'owing'
+                                  ...(canManage && driver.position === 'owing'
                                     ? [
                                         {
-                                          label:
-                                            'Forgive owing balance',
+                                          label: 'Forgive owing balance',
                                           onSelect: () =>
-                                            setForgivenessDrivers(
-                                              [driver],
-                                            ),
+                                            setForgivenessDrivers([driver]),
                                         },
                                       ]
                                     : []),
@@ -1799,26 +1534,18 @@ export function DriverDisbursementOperations({
             page={positionPage}
             totalPages={Math.max(
               1,
-              Math.ceil(
-                (positionsQuery.data?.totalCount ?? 0) /
-                  PAGE_SIZE,
-              ),
+              Math.ceil((positionsQuery.data?.totalCount ?? 0) / PAGE_SIZE),
             )}
             canPrev={positionPage > 1}
             canNext={
               positionPage <
               Math.max(
                 1,
-                Math.ceil(
-                  (positionsQuery.data?.totalCount ?? 0) /
-                    PAGE_SIZE,
-                ),
+                Math.ceil((positionsQuery.data?.totalCount ?? 0) / PAGE_SIZE),
               )
             }
             onPrev={() =>
-              setPositionPage((current) =>
-                Math.max(1, current - 1),
-              )
+              setPositionPage((current) => Math.max(1, current - 1))
             }
             onNext={() =>
               setPositionPage((current) =>
@@ -1826,8 +1553,7 @@ export function DriverDisbursementOperations({
                   Math.max(
                     1,
                     Math.ceil(
-                      (positionsQuery.data?.totalCount ??
-                        0) / PAGE_SIZE,
+                      (positionsQuery.data?.totalCount ?? 0) / PAGE_SIZE,
                     ),
                   ),
                   current + 1,
@@ -1847,8 +1573,7 @@ export function DriverDisbursementOperations({
                 Payout batches
               </h2>
               <p className="text-xs text-muted-foreground">
-                Scheduled windows, reserved totals, and
-                verified outcomes.
+                Scheduled windows, reserved totals, and verified outcomes.
               </p>
             </div>
           </DataCardHeader>
@@ -1862,8 +1587,7 @@ export function DriverDisbursementOperations({
                 No payout batches yet
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Preview a run before creating the first
-                batch.
+                Preview a run before creating the first batch.
               </p>
             </div>
           ) : (
@@ -1873,9 +1597,7 @@ export function DriverDisbursementOperations({
                   type="button"
                   key={batch.id}
                   className="admin-mobile-data-card w-full text-left"
-                  onClick={() =>
-                    loadBatchMutation.mutate(batch.id)
-                  }
+                  onClick={() => loadBatchMutation.mutate(batch.id)}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -1894,27 +1616,19 @@ export function DriverDisbursementOperations({
                   </div>
                   <div className="mt-3 grid grid-cols-3 gap-2">
                     <div>
-                      <div className="admin-mobile-stat-label">
-                        Drivers
-                      </div>
+                      <div className="admin-mobile-stat-label">Drivers</div>
                       <div className="admin-mobile-stat-value">
                         {batch.eligibleDriverCount}
                       </div>
                     </div>
                     <div>
-                      <div className="admin-mobile-stat-label">
-                        Paid
-                      </div>
+                      <div className="admin-mobile-stat-label">Paid</div>
                       <div className="admin-mobile-stat-value">
-                        {formatMoney(
-                          batch.totalSucceededMwk,
-                        )}
+                        {formatMoney(batch.totalSucceededMwk)}
                       </div>
                     </div>
                     <div>
-                      <div className="admin-mobile-stat-label">
-                        Failed
-                      </div>
+                      <div className="admin-mobile-stat-label">Failed</div>
                       <div className="admin-mobile-stat-value">
                         {formatMoney(batch.totalFailedMwk)}
                       </div>
@@ -1945,11 +1659,7 @@ export function DriverDisbursementOperations({
                         <StandardHeadCell className="w-[160px] text-right">
                           Failed batch value
                         </StandardHeadCell>
-                        <StandardHeadCell
-                          className={
-                            TABLE_STYLE_ROW_ACTIONS
-                          }
-                        >
+                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                           Actions
                         </StandardHeadCell>
                       </tr>
@@ -1962,26 +1672,16 @@ export function DriverDisbursementOperations({
                         >
                           <td
                             data-sort-type="date"
-                            data-sort-value={
-                              batch.windowStartUtc ?? ''
-                            }
+                            data-sort-value={batch.windowStartUtc ?? ''}
                             className="px-4 py-2"
                           >
                             <div className="text-xs font-mono font-medium text-foreground">
-                              {formatDate(
-                                batch.windowStartUtc,
-                              )}{' '}
-                              –{' '}
-                              {formatDate(
-                                batch.windowEndUtc,
-                              )}
+                              {formatDate(batch.windowStartUtc)} –{' '}
+                              {formatDate(batch.windowEndUtc)}
                             </div>
                             <div className="text-xs text-muted-foreground">
                               {batch.timeZone} · delay{' '}
-                              {
-                                batch.settlementDelayDaysSnapshot
-                              }{' '}
-                              days
+                              {batch.settlementDelayDaysSnapshot} days
                             </div>
                           </td>
                           <td className="px-4 py-2 text-xs capitalize text-muted-foreground">
@@ -1998,14 +1698,10 @@ export function DriverDisbursementOperations({
                             {batch.eligibleDriverCount}
                           </td>
                           <td className="px-4 py-2 text-right text-xs font-semibold text-emerald-700">
-                            {formatMoney(
-                              batch.totalSucceededMwk,
-                            )}
+                            {formatMoney(batch.totalSucceededMwk)}
                           </td>
                           <td className="px-4 py-2 text-right text-xs font-semibold text-red-700">
-                            {formatMoney(
-                              batch.totalFailedMwk,
-                            )}
+                            {formatMoney(batch.totalFailedMwk)}
                           </td>
                           <td className="sticky-actions-cell px-4 py-2 text-right">
                             <RowActionsMenu
@@ -2013,9 +1709,7 @@ export function DriverDisbursementOperations({
                                 {
                                   label: 'View batch',
                                   onSelect: () =>
-                                    loadBatchMutation.mutate(
-                                      batch.id,
-                                    ),
+                                    loadBatchMutation.mutate(batch.id),
                                 },
                               ]}
                             />
@@ -2041,18 +1735,15 @@ export function DriverDisbursementOperations({
                     Manual bank disbursement CSV
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Download the versioned template,
-                    validate the upload, then complete
-                    independent approval.
+                    Download the versioned template, validate the upload, then
+                    complete independent approval.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     className="btn-secondary"
-                    onClick={() =>
-                      void downloadManualDisbursementTemplate()
-                    }
+                    onClick={() => void downloadManualDisbursementTemplate()}
                   >
                     Download template
                   </button>
@@ -2060,9 +1751,7 @@ export function DriverDisbursementOperations({
                     <button
                       type="button"
                       className="btn-blue"
-                      onClick={() =>
-                        fileInputRef.current?.click()
-                      }
+                      onClick={() => fileInputRef.current?.click()}
                     >
                       Upload CSV
                     </button>
@@ -2087,8 +1776,7 @@ export function DriverDisbursementOperations({
                   1. Validate
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
-                  Uploading previews rows without changing
-                  balances.
+                  Uploading previews rows without changing balances.
                 </div>
               </div>
               <div className="admin-panel-muted p-3">
@@ -2096,8 +1784,7 @@ export function DriverDisbursementOperations({
                   2. Submit
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
-                  Only a fully valid import can enter the
-                  approval queue.
+                  Only a fully valid import can enter the approval queue.
                 </div>
               </div>
               <div className="admin-panel-muted p-3">
@@ -2105,8 +1792,7 @@ export function DriverDisbursementOperations({
                   3. Approve
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
-                  A separate super administrator posts
-                  ledger debits.
+                  A separate super administrator posts ledger debits.
                 </div>
               </div>
             </div>
@@ -2124,49 +1810,39 @@ export function DriverDisbursementOperations({
                       <span
                         className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(selectedImport.status)}`}
                       >
-                        {formatStatus(
-                          selectedImport.status,
-                        )}
+                        {formatStatus(selectedImport.status)}
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {selectedImport.validRows} valid ·{' '}
                       {selectedImport.invalidRows} invalid ·{' '}
-                      {formatMoney(
-                        selectedImport.totalAmountMwk,
-                      )}
+                      {formatMoney(selectedImport.totalAmountMwk)}
                     </p>
                   </div>
                   {canManage ? (
                     <div className="flex flex-wrap gap-2">
-                      {selectedImport.status ===
-                      'preview' ? (
+                      {selectedImport.status === 'preview' ? (
                         <button
                           type="button"
                           className="btn-blue"
                           disabled={
-                            selectedImport.invalidRows >
-                              0 || submitMutation.isPending
+                            selectedImport.invalidRows > 0 ||
+                            submitMutation.isPending
                           }
                           onClick={() =>
-                            submitMutation.mutate(
-                              selectedImport.id,
-                            )
+                            submitMutation.mutate(selectedImport.id)
                           }
                         >
                           Submit for approval
                         </button>
                       ) : null}
-                      {selectedImport.status ===
-                      'submitted' ? (
+                      {selectedImport.status === 'submitted' ? (
                         <>
                           <button
                             type="button"
                             className="btn-green"
                             onClick={() =>
-                              approveMutation.mutate(
-                                selectedImport.id,
-                              )
+                              approveMutation.mutate(selectedImport.id)
                             }
                           >
                             Approve and post
@@ -2188,9 +1864,7 @@ export function DriverDisbursementOperations({
                       <button
                         type="button"
                         className="btn-secondary"
-                        onClick={() =>
-                          setSelectedImport(null)
-                        }
+                        onClick={() => setSelectedImport(null)}
                       >
                         Close preview
                       </button>
@@ -2233,8 +1907,7 @@ export function DriverDisbursementOperations({
                               'Unresolved driver',
                           )}
                           <div className="text-xs text-muted-foreground">
-                            {row.bankName} ·{' '}
-                            {row.maskedAccountNumber}
+                            {row.bankName} · {row.maskedAccountNumber}
                           </div>
                         </td>
                         <td className="px-4 py-2 text-xs text-muted-foreground">
@@ -2247,9 +1920,7 @@ export function DriverDisbursementOperations({
                             </span>
                           ) : (
                             <span className="text-red-700">
-                              {row.validationErrors.join(
-                                '; ',
-                              )}
+                              {row.validationErrors.join('; ')}
                             </span>
                           )}
                         </td>
@@ -2271,8 +1942,8 @@ export function DriverDisbursementOperations({
                   Import history
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Validation, submission, approval, and
-                  rejection history for manual records.
+                  Validation, submission, approval, and rejection history for
+                  manual records.
                 </p>
               </div>
             </DataCardHeader>
@@ -2317,10 +1988,7 @@ export function DriverDisbursementOperations({
                         items={[
                           {
                             label: 'View import',
-                            onSelect: () =>
-                              loadImportMutation.mutate(
-                                item.id,
-                              ),
+                            onSelect: () => loadImportMutation.mutate(item.id),
                           },
                         ]}
                       />
@@ -2347,11 +2015,7 @@ export function DriverDisbursementOperations({
                           <StandardHeadCell className="w-[220px]">
                             Uploaded by
                           </StandardHeadCell>
-                          <StandardHeadCell
-                            className={
-                              TABLE_STYLE_ROW_ACTIONS
-                            }
-                          >
+                          <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                             Actions
                           </StandardHeadCell>
                         </tr>
@@ -2364,9 +2028,7 @@ export function DriverDisbursementOperations({
                           >
                             <td
                               data-sort-type="text"
-                              data-sort-value={
-                                item.fileName
-                              }
+                              data-sort-value={item.fileName}
                               className="px-4 py-2"
                             >
                               <div className="text-sm font-semibold">
@@ -2387,9 +2049,7 @@ export function DriverDisbursementOperations({
                               {item.totalRows}
                             </td>
                             <td className="px-4 py-2 text-right text-sm font-semibold">
-                              {formatMoney(
-                                item.totalAmountMwk,
-                              )}
+                              {formatMoney(item.totalAmountMwk)}
                             </td>
                             <td className="px-4 py-2 text-xs text-muted-foreground">
                               {item.uploadedBy}
@@ -2400,9 +2060,7 @@ export function DriverDisbursementOperations({
                                   {
                                     label: 'View import',
                                     onSelect: () =>
-                                      loadImportMutation.mutate(
-                                        item.id,
-                                      ),
+                                      loadImportMutation.mutate(item.id),
                                   },
                                 ]}
                               />
@@ -2438,8 +2096,7 @@ export function DriverDisbursementOperations({
                   id={panelTitleId + '-1'}
                   className="mt-1 text-lg font-semibold text-foreground"
                 >
-                  {runPreview.eligibleDriverCount} eligible
-                  drivers ·{' '}
+                  {runPreview.eligibleDriverCount} eligible drivers ·{' '}
                   {formatMoney(runPreview.proposedTotalMwk)}
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -2448,8 +2105,8 @@ export function DriverDisbursementOperations({
                     : runPreview.cadence === 'hourly'
                       ? 'hourly (every :55)'
                       : `${runPreview.cadence} at ${runPreview.runLocalTime}`}{' '}
-                  · {runPreview.timeZone} ·{' '}
-                  {runPreview.settlementDelayDays}-day delay
+                  · {runPreview.timeZone} · {runPreview.settlementDelayDays}-day
+                  delay
                 </p>
               </div>
               <button
@@ -2487,34 +2144,26 @@ export function DriverDisbursementOperations({
                     </tr>
                   </StandardTableHead>
                   <tbody className="divide-y divide-border">
-                    {previewEligibleCandidates.map(
-                      (candidate) => (
-                        <tr key={candidate.id}>
-                          <td className="px-4 py-2">
-                            {driverNameLink(
-                              candidate.id,
-                              candidate.name,
-                              'text-sm font-semibold',
-                            )}
-                          </td>
-                          <td className="px-4 py-2 text-right text-sm">
-                            {formatMoney(
-                              candidate.matureAvailableBalance,
-                            )}
-                          </td>
-                          <td className="px-4 py-2 text-right text-sm">
-                            {formatMoney(
-                              candidate.pendingReservedAmount,
-                            )}
-                          </td>
-                          <td className="px-4 py-2 text-right text-sm font-semibold">
-                            {formatMoney(
-                              candidate.proposedAmountMwk,
-                            )}
-                          </td>
-                        </tr>
-                      ),
-                    )}
+                    {previewEligibleCandidates.map((candidate) => (
+                      <tr key={candidate.id}>
+                        <td className="px-4 py-2">
+                          {driverNameLink(
+                            candidate.id,
+                            candidate.name,
+                            'text-sm font-semibold',
+                          )}
+                        </td>
+                        <td className="px-4 py-2 text-right text-sm">
+                          {formatMoney(candidate.matureAvailableBalance)}
+                        </td>
+                        <td className="px-4 py-2 text-right text-sm">
+                          {formatMoney(candidate.pendingReservedAmount)}
+                        </td>
+                        <td className="px-4 py-2 text-right text-sm font-semibold">
+                          {formatMoney(candidate.proposedAmountMwk)}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </StandardTable>
               </TableSurface>
@@ -2582,22 +2231,15 @@ export function DriverDisbursementOperations({
                       kind: 'disbursement',
                       id: selectedDisbursement.id,
                     }}
-                    masked={
-                      selectedDisbursement.maskedAccountNumber
-                    }
+                    masked={selectedDisbursement.maskedAccountNumber}
                   />{' '}
-                  ·{' '}
-                  {formatStatus(
-                    selectedDisbursement.methodType,
-                  )}
+                  · {formatStatus(selectedDisbursement.methodType)}
                 </p>
               </div>
               <button
                 type="button"
                 className="btn-secondary"
-                onClick={() =>
-                  setSelectedDisbursement(null)
-                }
+                onClick={() => setSelectedDisbursement(null)}
               >
                 Close
               </button>
@@ -2613,17 +2255,13 @@ export function DriverDisbursementOperations({
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <MetricCard
                   label="Amount"
-                  value={formatMoney(
-                    selectedDisbursement.amountMwk,
-                  )}
+                  value={formatMoney(selectedDisbursement.amountMwk)}
                 />
                 <MetricCard
                   label="Status"
                   value={
                     <span className="capitalize">
-                      {formatStatus(
-                        selectedDisbursement.status,
-                      )}
+                      {formatStatus(selectedDisbursement.status)}
                     </span>
                   }
                 />
@@ -2631,9 +2269,7 @@ export function DriverDisbursementOperations({
                   label="Source"
                   value={
                     <span className="capitalize">
-                      {formatStatus(
-                        selectedDisbursement.source,
-                      )}
+                      {formatStatus(selectedDisbursement.source)}
                     </span>
                   }
                 />
@@ -2654,9 +2290,7 @@ export function DriverDisbursementOperations({
               <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                 <div className="font-semibold">
                   {selectedDisbursement.failureCode
-                    ? formatStatus(
-                        selectedDisbursement.failureCode,
-                      )
+                    ? formatStatus(selectedDisbursement.failureCode)
                     : 'Provider update'}
                 </div>
                 {selectedDisbursement.failureMessage ? (
@@ -2687,8 +2321,7 @@ export function DriverDisbursementOperations({
                     Reconcile now
                   </button>
                 ) : null}
-                {selectedDisbursement.status ===
-                'failed' ? (
+                {selectedDisbursement.status === 'failed' ? (
                   <button
                     type="button"
                     className="btn-blue"
@@ -2702,8 +2335,7 @@ export function DriverDisbursementOperations({
                     Retry payout
                   </button>
                 ) : null}
-                {selectedDisbursement.status ===
-                'requires_review' ? (
+                {selectedDisbursement.status === 'requires_review' ? (
                   <button
                     type="button"
                     className="btn-blue"
@@ -2717,8 +2349,7 @@ export function DriverDisbursementOperations({
                     Resolve review
                   </button>
                 ) : null}
-                {selectedDisbursement.status ===
-                'succeeded' ? (
+                {selectedDisbursement.status === 'succeeded' ? (
                   <button
                     type="button"
                     className="btn-secondary text-red-700"
@@ -2734,49 +2365,43 @@ export function DriverDisbursementOperations({
                 ) : null}
               </div>
             ) : null}
-            <h4 className={`pt-5 ${HEADING_CLASS}`}>
-              Provider Attempts
-            </h4>
+            <h4 className={`pt-5 ${HEADING_CLASS}`}>Provider Attempts</h4>
             <div className="mt-2 space-y-2">
-              {selectedDisbursement.attempts.map(
-                (attempt) => (
-                  <div
-                    key={attempt.id}
-                    className={`bg-card shadow-0 space-y-0 pb-0.5 border-l-4 ${borderClasses(attempt.status)} pl-3`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold">
-                        Attempt {attempt.attemptNumber}
-                      </span>
-                      <span
-                        className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(attempt.status)}`}
-                      >
-                        {formatStatus(attempt.status)}
-                      </span>
-                    </div>
-                    <div className="mt-1 break-all text-xs text-muted-foreground">
-                      Ref: {attempt.providerChargeId}
-                    </div>
-                    {attempt.errorCode ? (
-                      <div className="mt-1 text-xs font-medium text-amber-600">
-                        {formatStatus(attempt.errorCode)}
-                      </div>
-                    ) : null}
-                    {attempt.sanitizedErrorMessage ? (
-                      <div
-                        className={`mt-1 text-xs ${textColorClasses(attempt.status)}`}
-                      >
-                        {attempt.sanitizedErrorMessage}
-                      </div>
-                    ) : null}
+              {selectedDisbursement.attempts.map((attempt) => (
+                <div
+                  key={attempt.id}
+                  className={`bg-card shadow-0 space-y-0 pb-0.5 border-l-4 ${borderClasses(attempt.status)} pl-3`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold">
+                      Attempt {attempt.attemptNumber}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(attempt.status)}`}
+                    >
+                      {formatStatus(attempt.status)}
+                    </span>
                   </div>
-                ),
-              )}
-              {selectedDisbursement.attempts.length ===
-              0 ? (
+                  <div className="mt-1 break-all text-xs text-muted-foreground">
+                    Ref: {attempt.providerChargeId}
+                  </div>
+                  {attempt.errorCode ? (
+                    <div className="mt-1 text-xs font-medium text-amber-600">
+                      {formatStatus(attempt.errorCode)}
+                    </div>
+                  ) : null}
+                  {attempt.sanitizedErrorMessage ? (
+                    <div
+                      className={`mt-1 text-xs ${textColorClasses(attempt.status)}`}
+                    >
+                      {attempt.sanitizedErrorMessage}
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+              {selectedDisbursement.attempts.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No provider attempts. This may be a manual
-                  bank payment.
+                  No provider attempts. This may be a manual bank payment.
                 </p>
               ) : null}
             </div>
@@ -2822,9 +2447,7 @@ export function DriverDisbursementOperations({
                   className="admin-panel-muted flex w-full items-center justify-between gap-4 p-3 text-left hover:bg-muted"
                   onClick={() => {
                     setSelectedBatch(null);
-                    loadDisbursementMutation.mutate(
-                      item.id,
-                    );
+                    loadDisbursementMutation.mutate(item.id);
                   }}
                 >
                   <div>
@@ -2904,9 +2527,7 @@ export function DriverDisbursementOperations({
                     options={resolutionOptions}
                     onToggle={resolutionMenu.toggleMenu}
                     onSelect={(value) => {
-                      setActionStatus(
-                        value as 'succeeded' | 'failed',
-                      );
+                      setActionStatus(value as 'succeeded' | 'failed');
                       resolutionMenu.closeMenu();
                     }}
                     showDescriptions
@@ -2923,9 +2544,7 @@ export function DriverDisbursementOperations({
                     <TextAreaControl
                       className="input-corporate min-h-28 py-2"
                       value={actionReason}
-                      onChange={(event) =>
-                        setActionReason(event.target.value)
-                      }
+                      onChange={(event) => setActionReason(event.target.value)}
                       placeholder="Describe the provider evidence, bank record, or correction reason."
                     />
                   </div>
@@ -2938,9 +2557,7 @@ export function DriverDisbursementOperations({
                         className="input-corporate"
                         value={actionReference}
                         onChange={(event) =>
-                          setActionReference(
-                            event.target.value,
-                          )
+                          setActionReference(event.target.value)
                         }
                       />
                     </div>
@@ -2958,8 +2575,7 @@ export function DriverDisbursementOperations({
                     : 'btn-green'
                 }
                 disabled={
-                  (actionDialog.kind !== 'execute' &&
-                    !actionReason.trim()) ||
+                  (actionDialog.kind !== 'execute' && !actionReason.trim()) ||
                   executeRunMutation.isPending ||
                   disbursementActionMutation.isPending ||
                   rejectMutation.isPending
@@ -2986,9 +2602,7 @@ export function DriverDisbursementOperations({
         </AdminSidePanel>
       ) : null}
       {fundingOpen && (
-        <PlatformFundingPanel
-          onClose={() => setFundingOpen(false)}
-        />
+        <PlatformFundingPanel onClose={() => setFundingOpen(false)} />
       )}
     </div>
   );

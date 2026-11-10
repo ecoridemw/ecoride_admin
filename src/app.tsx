@@ -1,10 +1,7 @@
 import { AdminDialogProvider } from './context/admin-dialog-context';
 import { lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import {
-  AuthProvider,
-  useAuth,
-} from './context/auth-context';
+import { AuthProvider, useAuth } from './context/auth-context';
 import { SignalRProvider } from './context/signal-r-context';
 import { PageRefreshProvider } from './context/page-refresh-context';
 import AuthLayout from './components/auth-layout';
@@ -13,10 +10,7 @@ import LoginPage from './pages/root/login-page';
 import ForgotPasswordPage from './pages/root/forgot-password-page';
 import AdminCredentialResetPage from './pages/root/admin-credential-reset-page';
 // import CorporateAdminWorkforcePage from './pages/corporate/corporate-admin-workforce-page';
-import {
-  getPrimaryAdminRole,
-  hasAnyAdminTier,
-} from './utils/admin-access';
+import { getPrimaryAdminRole, hasAnyAdminTier } from './utils/admin-access';
 import {
   isCorporatePortal,
   isExpectedCorporateHost,
@@ -27,34 +21,20 @@ import { AuthenticatedPageTourProvider } from './tours/page-tour-provider';
 
 // Route-level code splitting: every authenticated page loads on first visit.
 // Login, forgot-password and credential-reset stay eager for first paint.
-const DashboardPage = lazy(
-  () => import('./pages/root/dashboard-page'),
-);
-const AnalyticsPage = lazy(
-  () => import('./pages/analytics/analytics-page'),
-);
-const CalendarPage = lazy(
-  () => import('./pages/rides/calendar-page'),
-);
-const DriversPage = lazy(
-  () => import('./pages/user-centre/drivers-page'),
-);
-const RidersPage = lazy(
-  () => import('./pages/user-centre/riders-page'),
-);
-const RelationsPage = lazy(
-  () => import('./pages/user-centre/relations-page'),
-);
+const DashboardPage = lazy(() => import('./pages/root/dashboard-page'));
+const AnalyticsPage = lazy(() => import('./pages/analytics/analytics-page'));
+const CalendarPage = lazy(() => import('./pages/rides/calendar-page'));
+const DriversPage = lazy(() => import('./pages/user-centre/drivers-page'));
+const RidersPage = lazy(() => import('./pages/user-centre/riders-page'));
+const RelationsPage = lazy(() => import('./pages/user-centre/relations-page'));
 const DeactivatedDriversPage = lazy(
-  () =>
-    import('./pages/user-centre/deactivated-drivers-page'),
+  () => import('./pages/user-centre/deactivated-drivers-page'),
 );
 const DriverDetailPage = lazy(
   () => import('./pages/user-centre/driver-detail-page'),
 );
 const DriverLiveTrackingPage = lazy(
-  () =>
-    import('./pages/user-centre/driver-live-tracking-page'),
+  () => import('./pages/user-centre/driver-live-tracking-page'),
 );
 const RegisterDriverPage = lazy(
   () => import('./pages/user-centre/register-driver-page'),
@@ -71,63 +51,42 @@ const SuperAdminPage = lazy(
 const AccountSettingsPage = lazy(
   () => import('./pages/settings/account-settings-page'),
 );
-const PromotionsPage = lazy(
-  () => import('./pages/services/promotions-page'),
-);
-const RewardsPage = lazy(
-  () => import('./pages/services/rewards-page'),
-);
-const ReferralsPage = lazy(
-  () => import('./pages/services/referrals-page'),
-);
+const PromotionsPage = lazy(() => import('./pages/services/promotions-page'));
+const RewardsPage = lazy(() => import('./pages/services/rewards-page'));
+const ReferralsPage = lazy(() => import('./pages/services/referrals-page'));
 const MarketingShowcasesPage = lazy(
   () => import('./pages/services/marketing-showcases-page'),
 );
-const FleetsPage = lazy(
-  () => import('./pages/services/fleets-page'),
-);
-const CorporatePage = lazy(
-  () => import('./pages/corporate/corporate-page'),
-);
+const FleetsPage = lazy(() => import('./pages/services/fleets-page'));
+const CorporatePage = lazy(() => import('./pages/corporate/corporate-page'));
 const CorporateCompanyDetailPage = lazy(
-  () =>
-    import('./pages/corporate/corporate-company-detail-page'),
+  () => import('./pages/corporate/corporate-company-detail-page'),
 );
 const CorporateAdminDashboardPage = lazy(
-  () =>
-    import('./pages/corporate/corporate-admin-dashboard-page'),
+  () => import('./pages/corporate/corporate-admin-dashboard-page'),
 );
 const CorporateAdminRidesPage = lazy(
-  () =>
-    import('./pages/corporate/corporate-admin-rides-page'),
+  () => import('./pages/corporate/corporate-admin-rides-page'),
 );
 const CorporateAdminDriversPage = lazy(
-  () =>
-    import('./pages/corporate/corporate-admin-drivers-page'),
+  () => import('./pages/corporate/corporate-admin-drivers-page'),
 );
 const CorporateAdminDepartmentSpendingPage = lazy(
-  () =>
-    import('./pages/corporate/corporate-admin-department-spending-page'),
+  () => import('./pages/corporate/corporate-admin-department-spending-page'),
 );
 const CorporateAdminEmployeesPage = lazy(
-  () =>
-    import('./pages/corporate/corporate-admin-employees-page'),
+  () => import('./pages/corporate/corporate-admin-employees-page'),
 );
 const CorporateAdminControlsPage = lazy(
-  () =>
-    import('./pages/corporate/corporate-admin-controls-page'),
+  () => import('./pages/corporate/corporate-admin-controls-page'),
 );
 const CorporateAdminFinancePage = lazy(
-  () =>
-    import('./pages/corporate/corporate-admin-finance-page'),
+  () => import('./pages/corporate/corporate-admin-finance-page'),
 );
 const FleetManagerDashboardPage = lazy(
-  () =>
-    import('./pages/services/fleet-manager-dashboard-page'),
+  () => import('./pages/services/fleet-manager-dashboard-page'),
 );
-const FinancesPage = lazy(
-  () => import('./pages/finances/finances-page'),
-);
+const FinancesPage = lazy(() => import('./pages/finances/finances-page'));
 const DisbursementsPage = lazy(
   () => import('./pages/finances/disbursements-page'),
 );
@@ -181,8 +140,8 @@ function DeploymentConfigurationGate({
             Corporate portal configuration error
           </h1>
           <p className="mt-3 text-sm text-slate-300">
-            This corporate build is not running on its
-            configured hostname. Access has been disabled.
+            This corporate build is not running on its configured hostname.
+            Access has been disabled.
           </p>
         </section>
       </main>
@@ -191,11 +150,7 @@ function DeploymentConfigurationGate({
   return children;
 }
 
-function CorporatePortalRoute({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function CorporatePortalRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   return isCorporatePortal &&
     isExpectedCorporateHost() &&
@@ -209,14 +164,9 @@ function CorporatePortalRoute({
   );
 }
 
-function OperationsPortalRoute({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function OperationsPortalRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  return !isCorporatePortal &&
-    isPortalCompatibleUser(user) ? (
+  return !isCorporatePortal && isPortalCompatibleUser(user) ? (
     children
   ) : (
     <Navigate
@@ -226,11 +176,7 @@ function OperationsPortalRoute({
   );
 }
 
-function AdminTierRoute({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function AdminTierRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   return !isCorporatePortal &&
     hasAnyAdminTier(user, ['admin', 'super_admin']) ? (
@@ -243,11 +189,7 @@ function AdminTierRoute({
   );
 }
 
-function GrantAdminRoute({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function GrantAdminRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const role = getPrimaryAdminRole(user);
   const canGrant = isCorporatePortal
@@ -265,11 +207,7 @@ function GrantAdminRoute({
   );
 }
 
-function ProtectedRoute({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
@@ -297,10 +235,7 @@ function RoleBasedDashboard() {
   const { user } = useAuth();
   const primaryAdminRole = getPrimaryAdminRole(user);
 
-  if (
-    isCorporatePortal &&
-    primaryAdminRole === 'corporate_admin'
-  ) {
+  if (isCorporatePortal && primaryAdminRole === 'corporate_admin') {
     return <CorporateAdminDashboardPage />;
   }
 

@@ -1,7 +1,6 @@
 import api from './api';
 
-export type CreationDraftKind =
-  'promotion' | 'reward' | 'analytics';
+export type CreationDraftKind = 'promotion' | 'reward' | 'analytics';
 export interface CreationDraft<T> {
   id: string;
   kind: CreationDraftKind;
@@ -18,12 +17,9 @@ export async function getCreationDrafts<T>(
   signal?: AbortSignal,
 ) {
   return (
-    await api.get<CreationDraft<T>[]>(
-      `/admin/creation-drafts/${kind}`,
-      {
-        signal,
-      },
-    )
+    await api.get<CreationDraft<T>[]>(`/admin/creation-drafts/${kind}`, {
+      signal,
+    })
   ).data;
 }
 export async function saveCreationDraft<T>(
@@ -53,9 +49,7 @@ export function creationDraftError(error: unknown): string {
       };
     }
   )?.response;
-  return response?.status &&
-    [400, 403, 409].includes(response.status)
-    ? (response.data?.error ??
-        'Check the draft and try again.')
+  return response?.status && [400, 403, 409].includes(response.status)
+    ? (response.data?.error ?? 'Check the draft and try again.')
     : 'The draft could not be saved. Your form is still open; please try again.';
 }

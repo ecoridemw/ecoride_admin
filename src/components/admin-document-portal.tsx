@@ -5,10 +5,7 @@ import axios from 'axios';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined';
-import {
-  getAdminDocumentLink,
-  type AdminDocumentSlug,
-} from '../api';
+import { getAdminDocumentLink, type AdminDocumentSlug } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
 import {
   AdminDocumentLoadError,
@@ -22,8 +19,7 @@ const DOCUMENT_TITLES: Record<AdminDocumentSlug, string> = {
 };
 
 function adminDocumentError(error: unknown): string {
-  if (error instanceof AdminDocumentLoadError)
-    return error.message;
+  if (error instanceof AdminDocumentLoadError) return error.message;
   if (axios.isAxiosError(error)) {
     if (error.response?.status === 403)
       return 'You do not have permission to view this document.';
@@ -43,9 +39,7 @@ export function AdminDocumentPortal({
 }) {
   const titleId = useId();
   const descriptionId = useId();
-  const [objectUrl, setObjectUrl] = useState<string | null>(
-    null,
-  );
+  const [objectUrl, setObjectUrl] = useState<string | null>(null);
 
   // Presigned links expire within minutes, so a fresh link is requested each
   // time the panel opens. The PDF bytes themselves come from Cache Storage when
@@ -133,9 +127,7 @@ export function AdminDocumentPortal({
                   void documentQuery.refetch();
                 }}
               >
-                {documentQuery.isFetching
-                  ? 'Retrying…'
-                  : 'Try again'}
+                {documentQuery.isFetching ? 'Retrying…' : 'Try again'}
               </button>
             </div>
           ) : objectUrl ? (
@@ -163,9 +155,7 @@ export function AdminDocumentPortal({
                 rel="noopener noreferrer"
                 className="btn-secondary inline-flex items-center gap-2"
               >
-                <OpenInNewOutlinedIcon
-                  sx={{ fontSize: 18 }}
-                />
+                <OpenInNewOutlinedIcon sx={{ fontSize: 18 }} />
                 Open in new tab
               </a>
               <a
@@ -173,9 +163,7 @@ export function AdminDocumentPortal({
                 download={`ecoride-${slug}.pdf`}
                 className="btn-secondary inline-flex items-center gap-2"
               >
-                <DownloadOutlinedIcon
-                  sx={{ fontSize: 18 }}
-                />
+                <DownloadOutlinedIcon sx={{ fontSize: 18 }} />
                 Download
               </a>
             </>

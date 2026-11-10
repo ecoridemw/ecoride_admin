@@ -1,28 +1,15 @@
 import { useCallback, useRef, useState } from 'react';
-import {
-  ActionSnackbar,
-  type ActionSnackbarMessage,
-} from './action-snackbar';
+import { ActionSnackbar, type ActionSnackbarMessage } from './action-snackbar';
 import { useQueryErrorNotice } from '../hooks/use-query-error-notice';
 import { FieldHelpButton } from './field-help-button';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../context/auth-context';
 import { hasAdminTier } from '../utils/admin-access';
 import { createRequestId } from '../utils/request-id';
-import {
-  formatDate,
-  formatMoney,
-} from '../utils/formatters';
+import { formatDate, formatMoney } from '../utils/formatters';
 import { AdminSidePanel } from './admin-side-panel';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
-import {
-  TextAreaField,
-  TextInputField,
-} from './form-controls';
+import { TextAreaField, TextInputField } from './form-controls';
 import { DataPagination } from './data-page-primitives';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import { EcorideCloseIcon } from '@/icons-barrel';
@@ -49,10 +36,8 @@ function operationError(error: unknown) {
       };
     }
   )?.response;
-  return response?.status &&
-    [400, 403, 409, 429].includes(response.status)
-    ? (response.data?.error ??
-        'Check the review and try again.')
+  return response?.status && [400, 403, 409, 429].includes(response.status)
+    ? (response.data?.error ?? 'Check the review and try again.')
     : 'The request could not be completed. Retry the same review to check its status.';
 }
 
@@ -76,59 +61,35 @@ export function WalletDeallocationPanel({
   >(null);
   const notify = useCallback(
     (value: ActionSnackbarMessage | null) =>
-      setNotice(
-        value
-          ? { ...value, id: ++noticeSequence.current }
-          : null,
-      ),
+      setNotice(value ? { ...value, id: ++noticeSequence.current } : null),
     [],
   );
-  const dismissNotice = useCallback(
-    () => setNotice(null),
-    [],
-  );
+  const dismissNotice = useCallback(() => setNotice(null), []);
   const { user } = useAuth();
   const canAuthorize = hasAdminTier(user, 'super_admin');
   const cache = useQueryClient();
-  const [section, setSection] = useState<'new' | 'history'>(
-    'new',
-  );
+  const [section, setSection] = useState<'new' | 'history'>('new');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [amounts, setAmounts] = useState<
-    Record<string, string>
-  >({});
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [reason, setReason] = useState('');
-  const [requestId, setRequestId] =
-    useState(createRequestId);
+  const [requestId, setRequestId] = useState(createRequestId);
   const [operationId, setOperationId] = useState<string>();
   const [otp, setOtp] = useState<WalletAllocationOtp>();
-  const [digits, setDigits] = useState<string[]>(
-    Array(OTP_LENGTH).fill(''),
-  );
+  const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
   const grants = useQuery({
-    queryKey: [
-      'adminWallets',
-      'grants',
-      userId,
-      recipientId,
-    ],
-    queryFn: ({ signal }) =>
-      listWalletGrants(userId, recipientId, signal),
-    enabled:
-      !revocation && !operationId && section === 'new',
+    queryKey: ['adminWallets', 'grants', userId, recipientId],
+    queryFn: ({ signal }) => listWalletGrants(userId, recipientId, signal),
+    enabled: !revocation && !operationId && section === 'new',
   });
   const history = useQuery({
     queryKey: ['adminWallets', 'deallocations'],
-    queryFn: ({ signal }) =>
-      listWalletDeallocations(signal),
-    enabled:
-      !revocation && !operationId && section === 'history',
+    queryFn: ({ signal }) => listWalletDeallocations(signal),
+    enabled: !revocation && !operationId && section === 'history',
   });
   const review = useQuery({
     queryKey: ['adminWallets', 'deallocation', operationId],
-    queryFn: ({ signal }) =>
-      getWalletDeallocation(operationId!, signal),
+    queryFn: ({ signal }) => getWalletDeallocation(operationId!, signal),
     enabled: !!operationId,
   });
   const refresh = async (operation: WalletDeallocation) => {
@@ -138,13 +99,8 @@ export function WalletDeallocationPanel({
     );
     setOperationId(operation.id);
     await Promise.all(
-      [
-        ['adminWallets'],
-        ['riders'],
-        ['rider'],
-        ['adminSpecialRewards'],
-      ].map((queryKey) =>
-        cache.invalidateQueries({ queryKey }),
+      [['adminWallets'], ['riders'], ['rider'], ['adminSpecialRewards']].map(
+        (queryKey) => cache.invalidateQueries({ queryKey }),
       ),
     );
   };
@@ -183,8 +139,7 @@ export function WalletDeallocationPanel({
         title: 'Credit action failed',
         description: operationError(error),
       }),
-    mutationFn: () =>
-      requestWalletDeallocationOtp(operationId!),
+    mutationFn: () => requestWalletDeallocationOtp(operationId!),
     onSuccess: (value) => {
       setOtp(value);
       setDigits(Array(OTP_LENGTH).fill(''));
@@ -214,8 +169,7 @@ export function WalletDeallocationPanel({
         title: 'Credit action failed',
         description: operationError(error),
       }),
-    mutationFn: () =>
-      approveWalletDeallocation(operationId!),
+    mutationFn: () => approveWalletDeallocation(operationId!),
     onSuccess: refresh,
   });
   const reconcile = useMutation({
@@ -226,8 +180,7 @@ export function WalletDeallocationPanel({
         title: 'Credit action failed',
         description: operationError(error),
       }),
-    mutationFn: (apply: boolean) =>
-      reconcileWalletGrants(userId!, apply),
+    mutationFn: (apply: boolean) => reconcileWalletGrants(userId!, apply),
     onSuccess: () =>
       cache.invalidateQueries({
         queryKey: ['adminWallets'],
@@ -285,16 +238,11 @@ export function WalletDeallocationPanel({
     ([id, amount]) =>
       !Number.isFinite(Number(amount)) ||
       Number(amount) <= 0 ||
-      Number(amount) >
-        (grants.data?.find((g) => g.id === id)?.available ??
-          0),
+      Number(amount) > (grants.data?.find((g) => g.id === id)?.available ?? 0),
   );
   const operation = review.data;
   const total =
-    operation?.items.reduce(
-      (sum, item) => sum + item.amount,
-      0,
-    ) ?? 0;
+    operation?.items.reduce((sum, item) => sum + item.amount, 0) ?? 0;
   const expired = operation
     ? new Date(operation.expiresAt).getTime() <= Date.now()
     : false;
@@ -369,19 +317,15 @@ export function WalletDeallocationPanel({
                       }}
                     />
                     <p className="text-xs text-muted-foreground">
-                      Newest 500 grants. Open a rider’s
-                      wallet audit to inspect their complete
-                      selection. Historical grants require a
-                      reconciliation report before
-                      deallocation.
+                      Newest 500 grants. Open a rider’s wallet audit to inspect
+                      their complete selection. Historical grants require a
+                      reconciliation report before deallocation.
                     </p>
                     {userId && (
                       <button
                         type="button"
                         className="btn-secondary"
-                        onClick={() =>
-                          reconcile.mutate(false)
-                        }
+                        onClick={() => reconcile.mutate(false)}
                       >
                         Preview reconciliation report
                       </button>
@@ -390,9 +334,7 @@ export function WalletDeallocationPanel({
                       <button
                         type="button"
                         className="btn-secondary"
-                        onClick={() =>
-                          reconcile.mutate(true)
-                        }
+                        onClick={() => reconcile.mutate(true)}
                       >
                         Save reconciliation report
                       </button>
@@ -402,23 +344,18 @@ export function WalletDeallocationPanel({
                         role="status"
                         className="text-xs"
                       >
-                        Reconciliation:{' '}
-                        {reconcile.data.status}.{' '}
+                        Reconciliation: {reconcile.data.status}.{' '}
                         {reconcile.data.detail}
                       </p>
                     )}
                     {grants.isPending ? (
-                      <p role="status">
-                        Loading credit grants…
-                      </p>
+                      <p role="status">Loading credit grants…</p>
                     ) : grants.isError ? (
                       <p role="alert">
                         <button
                           type="button"
                           className="btn-secondary"
-                          onClick={() =>
-                            void grants.refetch()
-                          }
+                          onClick={() => void grants.refetch()}
                         >
                           Retry loading grants
                         </button>
@@ -427,9 +364,8 @@ export function WalletDeallocationPanel({
                       <>
                         {filtered.length === 0 && (
                           <p className="text-xs">
-                            No attributed grants found. Open
-                            the rider’s wallet audit to
-                            reconcile historical credit.
+                            No attributed grants found. Open the rider’s wallet
+                            audit to reconcile historical credit.
                           </p>
                         )}
                         <div className="px-5 -mx-5 border-t border-border">
@@ -443,37 +379,19 @@ export function WalletDeallocationPanel({
                                 {grant.campaignId
                                   ? 'Campaign credit'
                                   : 'Admin allocation'}{' '}
-                                ·{' '}
-                                {formatDate(grant.issuedAt)}
+                                · {formatDate(grant.issuedAt)}
                               </p>
                               <p>
-                                Issued{' '}
-                                {formatMoney(grant.issued)}{' '}
-                                · Spent{' '}
-                                {formatMoney(
-                                  grant.consumed,
-                                )}{' '}
-                                · Reserved{' '}
-                                {formatMoney(
-                                  grant.reserved,
-                                )}{' '}
-                                · Deallocated{' '}
-                                {formatMoney(
-                                  grant.deallocated,
-                                )}
+                                Issued {formatMoney(grant.issued)} · Spent{' '}
+                                {formatMoney(grant.consumed)} · Reserved{' '}
+                                {formatMoney(grant.reserved)} · Deallocated{' '}
+                                {formatMoney(grant.deallocated)}
                               </p>
                               <p>
                                 Net credit{' '}
-                                {formatMoney(
-                                  grant.issued -
-                                    grant.deallocated,
-                                )}{' '}
+                                {formatMoney(grant.issued - grant.deallocated)}{' '}
                                 · Available to deallocate{' '}
-                                <strong>
-                                  {formatMoney(
-                                    grant.available,
-                                  )}
-                                </strong>
+                                <strong>{formatMoney(grant.available)}</strong>
                               </p>
                               <p className="break-all font-mono text-muted-foreground">
                                 Grant {grant.id}
@@ -482,10 +400,9 @@ export function WalletDeallocationPanel({
                               </p>
                               {!grant.canDeallocate ? (
                                 <p className="text-muted-foreground">
-                                  Unavailable: credit is
-                                  reserved/spent or
-                                  deallocation has not been
-                                  enabled for this grant.
+                                  Unavailable: credit is reserved/spent or
+                                  deallocation has not been enabled for this
+                                  grant.
                                 </p>
                               ) : (
                                 <div className="flex items-end gap-2">
@@ -495,10 +412,7 @@ export function WalletDeallocationPanel({
                                     min="0.01"
                                     step="0.01"
                                     max={grant.available}
-                                    value={
-                                      amounts[grant.id] ??
-                                      ''
-                                    }
+                                    value={amounts[grant.id] ?? ''}
                                     onChange={(value) => {
                                       setAmounts((old) => ({
                                         ...old,
@@ -513,9 +427,7 @@ export function WalletDeallocationPanel({
                                     onClick={() => {
                                       setAmounts((old) => ({
                                         ...old,
-                                        [grant.id]: String(
-                                          grant.available,
-                                        ),
+                                        [grant.id]: String(grant.available),
                                       }));
                                       edit();
                                     }}
@@ -536,15 +448,9 @@ export function WalletDeallocationPanel({
                             Math.ceil(filtered.length / 20),
                           )}
                           canPrev={page > 1}
-                          canNext={
-                            page * 20 < filtered.length
-                          }
-                          onPrev={() =>
-                            setPage((value) => value - 1)
-                          }
-                          onNext={() =>
-                            setPage((value) => value + 1)
-                          }
+                          canNext={page * 20 < filtered.length}
+                          onPrev={() => setPage((value) => value - 1)}
+                          onNext={() => setPage((value) => value + 1)}
                         />
                       </>
                     )}
@@ -573,8 +479,7 @@ export function WalletDeallocationPanel({
                     {selected.length} grants selected ·{' '}
                     {formatMoney(
                       selected.reduce(
-                        (sum, [, value]) =>
-                          sum + (Number(value) || 0),
+                        (sum, [, value]) => sum + (Number(value) || 0),
                         0,
                       ),
                     )}
@@ -585,9 +490,8 @@ export function WalletDeallocationPanel({
                     role="alert"
                     className="text-xs text-destructive"
                   >
-                    Each amount must be positive and no
-                    greater than its grant’s available
-                    credit.
+                    Each amount must be positive and no greater than its grant’s
+                    available credit.
                   </p>
                 )}
                 <button
@@ -611,8 +515,8 @@ export function WalletDeallocationPanel({
               </fieldset>
               {!canAuthorize && (
                 <p className="text-xs">
-                  A super administrator must create and
-                  authorize a deallocation.
+                  A super administrator must create and authorize a
+                  deallocation.
                 </p>
               )}
             </form>
@@ -643,15 +547,10 @@ export function WalletDeallocationPanel({
                         setOtp(undefined);
                       }}
                     >
-                      <span className="font-medium">
-                        {item.reason}
-                      </span>
+                      <span className="font-medium">{item.reason}</span>
                       <span className="mt-1 block">
                         {formatMoney(
-                          item.items.reduce(
-                            (sum, i) => sum + i.amount,
-                            0,
-                          ),
+                          item.items.reduce((sum, i) => sum + i.amount, 0),
                         )}{' '}
                         · {item.status.replace(/_/g, ' ')} ·{' '}
                         {formatDate(item.createdAt)}
@@ -670,14 +569,10 @@ export function WalletDeallocationPanel({
                 disabled={busy}
                 onClick={back}
               >
-                {revocation
-                  ? 'Change revocation reason'
-                  : 'Back to grants'}
+                {revocation ? 'Change revocation reason' : 'Back to grants'}
               </button>
               {review.isPending ? (
-                <p role="status">
-                  Loading immutable review…
-                </p>
+                <p role="status">Loading immutable review…</p>
               ) : review.isError ? (
                 <p role="alert">
                   <button
@@ -707,18 +602,10 @@ export function WalletDeallocationPanel({
                         {operation.recipients
                           ? `${operation.recipients.length} awards · unused credit to reclaim`
                           : `${operation.items.length} grants`}{' '}
-                        ·{' '}
-                        <strong>
-                          {formatMoney(total)}
-                        </strong>
+                        · <strong>{formatMoney(total)}</strong>
                       </p>
                       <p className="text-xs">
-                        Status:{' '}
-                        {operation.status.replace(
-                          /_/g,
-                          ' ',
-                        )}{' '}
-                        · Expires{' '}
+                        Status: {operation.status.replace(/_/g, ' ')} · Expires{' '}
                         {formatDate(operation.expiresAt)}
                       </p>
                       <FieldHelpButton
@@ -727,23 +614,19 @@ export function WalletDeallocationPanel({
                       />
                       {operation.recipients && (
                         <div className="space-y-1 text-xs">
-                          {operation.recipients.map(
-                            (recipient) => (
-                              <p key={recipient.id}>
-                                {recipient.name}:{' '}
-                                {recipient.status ===
-                                'credited'
-                                  ? 'reclaim reviewed unused credit'
-                                  : 'cancel award; no wallet debit'}
-                              </p>
-                            ),
-                          )}
+                          {operation.recipients.map((recipient) => (
+                            <p key={recipient.id}>
+                              {recipient.name}:{' '}
+                              {recipient.status === 'credited'
+                                ? 'reclaim reviewed unused credit'
+                                : 'cancel award; no wallet debit'}
+                            </p>
+                          ))}
                         </div>
                       )}
                       {operation.requiresApproval && (
                         <p className="text-xs">
-                          A different super administrator
-                          must approve after OTP
+                          A different super administrator must approve after OTP
                           verification.
                         </p>
                       )}
@@ -755,24 +638,17 @@ export function WalletDeallocationPanel({
                           key={item.grantId}
                         >
                           <p className="break-all font-mono">
-                            Rider {item.userId} · Grant{' '}
-                            {item.grantId}
+                            Rider {item.userId} · Grant {item.grantId}
                           </p>
                           <p>
-                            Remove{' '}
-                            {formatMoney(item.amount)} ·
-                            Reviewed available{' '}
-                            {formatMoney(item.available)}
+                            Remove {formatMoney(item.amount)} · Reviewed
+                            available {formatMoney(item.available)}
                           </p>
                           <p>
-                            Issued{' '}
-                            {formatMoney(item.issued)} ·
-                            Spent{' '}
-                            {formatMoney(item.consumed)} ·
-                            Reserved{' '}
-                            {formatMoney(item.reserved)} ·
-                            Previously deallocated{' '}
-                            {formatMoney(item.deallocated)}
+                            Issued {formatMoney(item.issued)} · Spent{' '}
+                            {formatMoney(item.consumed)} · Reserved{' '}
+                            {formatMoney(item.reserved)} · Previously
+                            deallocated {formatMoney(item.deallocated)}
                           </p>
                           {item.ledgerId && (
                             <p className="break-all font-mono text-muted-foreground">
@@ -782,16 +658,14 @@ export function WalletDeallocationPanel({
                         </div>
                       ))}
                     </div>
-                    {operation.status !== 'completed' &&
-                      expired && (
-                        <p
-                          role="alert"
-                          className="text-xs"
-                        >
-                          This review expired. Create a new
-                          review.
-                        </p>
-                      )}
+                    {operation.status !== 'completed' && expired && (
+                      <p
+                        role="alert"
+                        className="text-xs"
+                      >
+                        This review expired. Create a new review.
+                      </p>
+                    )}
                     {operation.status === 'preview' &&
                       !expired &&
                       canAuthorize &&
@@ -812,9 +686,7 @@ export function WalletDeallocationPanel({
                           {otp && (
                             <>
                               <p className="text-xs">
-                                Code sent to{' '}
-                                {otp.destinationMasked}.
-                                Expires{' '}
+                                Code sent to {otp.destinationMasked}. Expires{' '}
                                 {formatDate(otp.expiresAt)}.
                               </p>
                               <OtpCodeInput
@@ -828,13 +700,9 @@ export function WalletDeallocationPanel({
                                 type="button"
                                 className="btn-primary"
                                 disabled={
-                                  busy ||
-                                  digits.join('').length !==
-                                    OTP_LENGTH
+                                  busy || digits.join('').length !== OTP_LENGTH
                                 }
-                                onClick={() =>
-                                  submit.mutate()
-                                }
+                                onClick={() => submit.mutate()}
                               >
                                 {operation.requiresApproval
                                   ? 'Verify and request approval'
@@ -846,8 +714,7 @@ export function WalletDeallocationPanel({
                           )}
                         </div>
                       )}
-                    {operation.status ===
-                      'awaiting_approval' &&
+                    {operation.status === 'awaiting_approval' &&
                       !expired &&
                       canAuthorize &&
                       operation.actorId !== user?.id && (

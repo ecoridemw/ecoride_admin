@@ -1,9 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getVehicleCatalogAssets } from '../api';
 
-export const vehicleCatalogQueryKey = [
-  'vehicleCatalogAssets',
-] as const;
+export const vehicleCatalogQueryKey = ['vehicleCatalogAssets'] as const;
 
 /** Mount-time hydration shared by registration, add and edit forms. */
 export function useVehicleCatalog() {

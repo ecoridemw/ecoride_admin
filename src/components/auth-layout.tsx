@@ -9,9 +9,7 @@ import './layout.css';
 export default function AuthLayout() {
   const location = useLocation();
   const pageTransitionKey = `${location.pathname}${location.search}${location.hash}`;
-  const background = isCorporatePortal
-    ? corporateBackground
-    : adminBackground;
+  const background = isCorporatePortal ? corporateBackground : adminBackground;
   const backgroundSrcSet = isCorporatePortal
     ? `${corporateBackgroundSmall} 900w, ${corporateBackground} 1793w`
     : `${adminBackgroundSmall} 1374w, ${adminBackground} 2748w`;

@@ -10,14 +10,11 @@ export function getMapTileProvider(): MapTileProvider | null {
   const value =
     import.meta.env.VITE_MAP_TILE_PROVIDER?.trim().toLowerCase() ||
     'openstreetmap';
-  return value === 'openstreetmap' || value === 'google'
-    ? value
-    : null;
+  return value === 'openstreetmap' || value === 'google' ? value : null;
 }
 
 export const googleMapsTilesApiKey =
-  import.meta.env.VITE_GOOGLE_MAPS_TILES_API_KEY?.trim() ??
-  '';
+  import.meta.env.VITE_GOOGLE_MAPS_TILES_API_KEY?.trim() ?? '';
 export const cartoBasemapsApiKey =
   import.meta.env.VITE_CARTO_BASEMAPS_API_KEY?.trim() ?? '';
 
@@ -36,8 +33,6 @@ const DARK_TILE_CONFIG: LeafletTileConfig = {
   background: '#080c15',
 };
 
-export function getLeafletTileConfig(
-  isDarkMode: boolean,
-): LeafletTileConfig {
+export function getLeafletTileConfig(isDarkMode: boolean): LeafletTileConfig {
   return isDarkMode ? DARK_TILE_CONFIG : LIGHT_TILE_CONFIG;
 }

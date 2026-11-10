@@ -13,9 +13,7 @@ export function DetailItem({
 }) {
   return (
     <div className="min-w-0">
-      <p className="text-xs text-muted-foreground mb-1">
-        {label}
-      </p>
+      <p className="text-xs text-muted-foreground mb-1">{label}</p>
       <div
         className={`break-words text-xs text-foreground ${mono ? 'font-mono text-[12px]' : ''}`}
       >

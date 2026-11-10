@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  revealPayoutAccount,
-  type PayoutAccountTarget,
-} from '../api';
+import { revealPayoutAccount, type PayoutAccountTarget } from '../api';
 import {
   EcorideVisibilityIcon,
   EcorideVisibilityOffIcon,
@@ -77,9 +74,7 @@ function AccountNumber({ target, masked }: Props) {
         onClick={() => void toggle()}
       >
         {number === null ? (
-          <EcorideVisibilityIcon
-            sx={{ color: 'currentColor', fontSize: 16 }}
-          />
+          <EcorideVisibilityIcon sx={{ color: 'currentColor', fontSize: 16 }} />
         ) : (
           <EcorideVisibilityOffIcon
             sx={{ color: 'currentColor', fontSize: 16 }}
@@ -91,8 +86,7 @@ function AccountNumber({ target, masked }: Props) {
           role="alert"
           className="text-xs text-red-600"
         >
-          Unable to show the account number. Please try
-          again.
+          Unable to show the account number. Please try again.
         </span>
       )}
     </span>

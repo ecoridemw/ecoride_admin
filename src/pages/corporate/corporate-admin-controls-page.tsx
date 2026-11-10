@@ -1,9 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CorporateHelpButton,
   CheckboxField,
@@ -34,10 +30,7 @@ import {
 } from '../../api';
 import type { CorporatePolicy } from '../../types';
 import { adminQueryKeys } from '../../utils/admin-query';
-import {
-  formatDate,
-  formatMoney,
-} from '../../utils/formatters';
+import { formatDate, formatMoney } from '../../utils/formatters';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
 
@@ -90,8 +83,7 @@ const controlOptions: SelectorMenuOption[] = [
   {
     value: 'block',
     label: 'Hard stop',
-    description:
-      'Blocks new corporate bookings at 100% limit',
+    description: 'Blocks new corporate bookings at 100% limit',
   },
 ];
 
@@ -117,8 +109,7 @@ export default function CorporateAdminControlsPage() {
     queryFn: getCorporateBudgets,
   });
   const approvalsQuery = useQuery({
-    queryKey:
-      adminQueryKeys.corporateAdmin.approvals('pending'),
+    queryKey: adminQueryKeys.corporateAdmin.approvals('pending'),
     queryFn: () => getCorporateApprovals('pending'),
   });
   const employeesQuery = useQuery({
@@ -133,16 +124,11 @@ export default function CorporateAdminControlsPage() {
       }),
   });
   const spendingQuery = useQuery({
-    queryKey:
-      adminQueryKeys.corporateAdmin.spending(
-        reportingPeriod,
-      ),
-    queryFn: () =>
-      getCorporateAdminDepartmentSpending(reportingPeriod),
+    queryKey: adminQueryKeys.corporateAdmin.spending(reportingPeriod),
+    queryFn: () => getCorporateAdminDepartmentSpending(reportingPeriod),
   });
 
-  const [helpTopic, setHelpTopic] =
-    useState<CorporateHelpTopic | null>(null);
+  const [helpTopic, setHelpTopic] = useState<CorporateHelpTopic | null>(null);
 
   const [policy, setPolicy] = useState(defaultPolicy);
   const [centre, setCentre] = useState({
@@ -185,18 +171,13 @@ export default function CorporateAdminControlsPage() {
       });
     }
     return Array.from(new Set(list)).sort();
-  }, [
-    employeesQuery.data,
-    spendingQuery.data,
-    centresQuery.data,
-  ]);
+  }, [employeesQuery.data, spendingQuery.data, centresQuery.data]);
 
   useEffect(() => {
     if (policyQuery.data) {
       setPolicy({
         ...policyQuery.data,
-        enablePerRideDetails:
-          policyQuery.data.enablePerRideDetails ?? false,
+        enablePerRideDetails: policyQuery.data.enablePerRideDetails ?? false,
       });
     }
   }, [policyQuery.data]);
@@ -206,13 +187,9 @@ export default function CorporateAdminControlsPage() {
     onSuccess: (data) => {
       setPolicy({
         ...data,
-        enablePerRideDetails:
-          data.enablePerRideDetails ?? false,
+        enablePerRideDetails: data.enablePerRideDetails ?? false,
       });
-      queryClient.setQueryData(
-        adminQueryKeys.corporateAdmin.policy,
-        data,
-      );
+      queryClient.setQueryData(adminQueryKeys.corporateAdmin.policy, data);
     },
   });
 
@@ -250,10 +227,7 @@ export default function CorporateAdminControlsPage() {
     }) => decideCorporateApproval(id, decision),
     onSuccess: () =>
       void queryClient.invalidateQueries({
-        queryKey:
-          adminQueryKeys.corporateAdmin.approvals(
-            'pending',
-          ),
+        queryKey: adminQueryKeys.corporateAdmin.approvals('pending'),
       }),
   });
 
@@ -292,18 +266,13 @@ export default function CorporateAdminControlsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div>
-              <h2 className="font-semibold">
-                Travel policy
-              </h2>
+              <h2 className="font-semibold">Travel policy</h2>
               <p className="mt-0 text-xs text-foreground">
-                Rules enforced by the API during fare
-                calculation and dispatch.
+                Rules enforced by the API during fare calculation and dispatch.
               </p>
             </div>
           </div>
-          <StatusPill
-            tone={policy.isActive ? 'success' : 'warning'}
-          >
+          <StatusPill tone={policy.isActive ? 'success' : 'warning'}>
             {policy.isActive ? 'Active' : 'Paused'}
           </StatusPill>
         </div>
@@ -312,9 +281,7 @@ export default function CorporateAdminControlsPage() {
           <NumberInputField
             label="Maximum fare (MWK)"
             value={policy.maximumFare}
-            onChange={(value) =>
-              setPolicy({ ...policy, maximumFare: value })
-            }
+            onChange={(value) => setPolicy({ ...policy, maximumFare: value })}
           />
           <NumberInputField
             label="Maximum distance (km)"
@@ -349,9 +316,7 @@ export default function CorporateAdminControlsPage() {
           <DateInputField
             label="Earliest pickup"
             type="time"
-            value={
-              policy.earliestPickupTime?.slice(0, 5) ?? ''
-            }
+            value={policy.earliestPickupTime?.slice(0, 5) ?? ''}
             onChange={(value) =>
               setPolicy({
                 ...policy,
@@ -362,9 +327,7 @@ export default function CorporateAdminControlsPage() {
           <DateInputField
             label="Latest pickup"
             type="time"
-            value={
-              policy.latestPickupTime?.slice(0, 5) ?? ''
-            }
+            value={policy.latestPickupTime?.slice(0, 5) ?? ''}
             onChange={(value) =>
               setPolicy({
                 ...policy,
@@ -412,36 +375,24 @@ export default function CorporateAdminControlsPage() {
             Allowed pickup days
           </legend>
           <div className="mt-1 flex flex-wrap gap-2">
-            {[
-              'Sun',
-              'Mon',
-              'Tue',
-              'Wed',
-              'Thu',
-              'Fri',
-              'Sat',
-            ].map((label, day) => (
-              <CheckboxField
-                key={label}
-                className="rounded-lg border border-border p-3 text-xs"
-                label={label}
-                checked={policy.allowedDays.includes(day)}
-                onChange={() =>
-                  setPolicy({
-                    ...policy,
-                    allowedDays:
-                      policy.allowedDays.includes(day)
-                        ? policy.allowedDays.filter(
-                            (item) => item !== day,
-                          )
-                        : [
-                            ...policy.allowedDays,
-                            day,
-                          ].sort(),
-                  })
-                }
-              />
-            ))}
+            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(
+              (label, day) => (
+                <CheckboxField
+                  key={label}
+                  className="rounded-lg border border-border p-3 text-xs"
+                  label={label}
+                  checked={policy.allowedDays.includes(day)}
+                  onChange={() =>
+                    setPolicy({
+                      ...policy,
+                      allowedDays: policy.allowedDays.includes(day)
+                        ? policy.allowedDays.filter((item) => item !== day)
+                        : [...policy.allowedDays, day].sort(),
+                    })
+                  }
+                />
+              ),
+            )}
           </div>
         </fieldset>
 
@@ -462,10 +413,9 @@ export default function CorporateAdminControlsPage() {
             }
           />
           <p className="mt-1 text-xs text-teal-600">
-            *Shows the full ride-purpose and accounting form
-            before every corporate booking. Leave this off
-            to avoid extra booking steps unless a specific
-            required field below is enabled.
+            *Shows the full ride-purpose and accounting form before every
+            corporate booking. Leave this off to avoid extra booking steps
+            unless a specific required field below is enabled.
           </p>
         </div>
 
@@ -480,18 +430,9 @@ export default function CorporateAdminControlsPage() {
                 ['allowIntercity', 'Intercity rides'],
                 ['allowAfterHours', 'After-hours rides'],
                 ['allowWeekends', 'Weekend rides'],
-                [
-                  'requireCostCentre',
-                  'Require cost centre',
-                ],
-                [
-                  'requireProjectCode',
-                  'Require project code',
-                ],
-                [
-                  'requireRidePurpose',
-                  'Require ride purpose',
-                ],
+                ['requireCostCentre', 'Require cost centre'],
+                ['requireProjectCode', 'Require project code'],
+                ['requireRidePurpose', 'Require ride purpose'],
                 ['isActive', 'Policy active'],
               ] as const
             ).map(([key, label]) => (
@@ -511,9 +452,7 @@ export default function CorporateAdminControlsPage() {
           disabled={policyMutation.isPending}
           onClick={() => policyMutation.mutate(policy)}
         >
-          {policyMutation.isPending
-            ? 'Saving…'
-            : 'Save travel policy'}
+          {policyMutation.isPending ? 'Saving…' : 'Save travel policy'}
         </button>
         {policyMutation.isError ? (
           <p
@@ -540,9 +479,7 @@ export default function CorporateAdminControlsPage() {
         <DataCard id="table-corporate-cost-centres">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-semibold">
-                Cost centres &amp; projects
-              </h2>
+              <h2 className="font-semibold">Cost centres &amp; projects</h2>
               {/* <CorporateHelpButton onClick={() => setHelpTopic("cost_centres")} /> */}
             </div>
 
@@ -550,16 +487,12 @@ export default function CorporateAdminControlsPage() {
               <TextInputField
                 label="Code"
                 value={centre.code}
-                onChange={(value) =>
-                  setCentre({ ...centre, code: value })
-                }
+                onChange={(value) => setCentre({ ...centre, code: value })}
               />
               <TextInputField
                 label="Name"
                 value={centre.name}
-                onChange={(value) =>
-                  setCentre({ ...centre, name: value })
-                }
+                onChange={(value) => setCentre({ ...centre, name: value })}
               />
 
               {/* Upgraded Department Selector Primitive with Preloaded Scope */}
@@ -567,9 +500,7 @@ export default function CorporateAdminControlsPage() {
                 label="Department"
                 value={centre.department}
                 departments={preloadedDepartments}
-                onChange={(val) =>
-                  setCentre({ ...centre, department: val })
-                }
+                onChange={(val) => setCentre({ ...centre, department: val })}
               />
 
               <TextInputField
@@ -598,18 +529,14 @@ export default function CorporateAdminControlsPage() {
             <button
               className="btn-primary mt-4"
               disabled={
-                !centre.code ||
-                !centre.name ||
-                centreMutation.isPending
+                !centre.code || !centre.name || centreMutation.isPending
               }
               onClick={() =>
                 centreMutation.mutate({
                   code: centre.code,
                   name: centre.name,
-                  department:
-                    centre.department || undefined,
-                  projectCode:
-                    centre.projectCode || undefined,
+                  department: centre.department || undefined,
+                  projectCode: centre.projectCode || undefined,
                   monthlyBudget: centre.monthlyBudget
                     ? Number(centre.monthlyBudget)
                     : undefined,
@@ -633,9 +560,7 @@ export default function CorporateAdminControlsPage() {
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {item.department || 'No department'}
-                    {item.projectCode
-                      ? ` · ${item.projectCode}`
-                      : ''}
+                    {item.projectCode ? ` · ${item.projectCode}` : ''}
                   </p>
                 </div>
                 <span className="text-xs font-medium">
@@ -655,25 +580,20 @@ export default function CorporateAdminControlsPage() {
         >
           <div>
             <div className="flex items-center justify-between gap-4">
-              <h2 className="font-semibold">
-                Budget controls
-              </h2>
+              <h2 className="font-semibold">Budget controls</h2>
               {/* <CorporateHelpButton onClick={() => setHelpTopic("budget_controls")} /> */}
             </div>
 
             <div className="mt-2 grid gap-4 grid-cols-2">
               {/* Upgraded Scope SelectorMenu Primitive */}
               <div className="grid gap-1">
-                <span className="text-xs text-foreground">
-                  Scope
-                </span>
+                <span className="text-xs text-foreground">Scope</span>
                 <SelectorMenu
                   menuRef={scopeDropdown.menuRef}
                   isOpen={scopeDropdown.isOpen}
                   selectedLabel={
-                    scopeOptions.find(
-                      (o) => o.value === budget.scopeType,
-                    )?.label || 'Scope'
+                    scopeOptions.find((o) => o.value === budget.scopeType)
+                      ?.label || 'Scope'
                   }
                   selectedValue={budget.scopeType}
                   options={scopeOptions}
@@ -681,8 +601,7 @@ export default function CorporateAdminControlsPage() {
                   onSelect={(val) => {
                     setBudget({
                       ...budget,
-                      scopeType:
-                        val as typeof budget.scopeType,
+                      scopeType: val as typeof budget.scopeType,
                     });
                     scopeDropdown.closeMenu();
                   }}
@@ -722,9 +641,8 @@ export default function CorporateAdminControlsPage() {
                   menuRef={controlDropdown.menuRef}
                   isOpen={controlDropdown.isOpen}
                   selectedLabel={
-                    controlOptions.find(
-                      (o) => o.value === budget.controlMode,
-                    )?.label || 'Control'
+                    controlOptions.find((o) => o.value === budget.controlMode)
+                      ?.label || 'Control'
                   }
                   selectedValue={budget.controlMode}
                   options={controlOptions}
@@ -732,8 +650,7 @@ export default function CorporateAdminControlsPage() {
                   onSelect={(val) => {
                     setBudget({
                       ...budget,
-                      controlMode:
-                        val as typeof budget.controlMode,
+                      controlMode: val as typeof budget.controlMode,
                     });
                     controlDropdown.closeMenu();
                   }}
@@ -757,24 +674,18 @@ export default function CorporateAdminControlsPage() {
                 label="Period end"
                 type="date"
                 value={budget.periodEnd}
-                onChange={(value) =>
-                  setBudget({ ...budget, periodEnd: value })
-                }
+                onChange={(value) => setBudget({ ...budget, periodEnd: value })}
               />
             </div>
 
             <button
               className="btn-primary mt-4"
-              disabled={
-                !budget.limitAmount ||
-                budgetMutation.isPending
-              }
+              disabled={!budget.limitAmount || budgetMutation.isPending}
               onClick={() =>
                 budgetMutation.mutate({
                   ...budget,
                   limitAmount: Number(budget.limitAmount),
-                  scopeReference:
-                    budget.scopeReference || undefined,
+                  scopeReference: budget.scopeReference || undefined,
                   thresholds: [50, 75, 90, 100],
                   isActive: true,
                 })
@@ -793,20 +704,12 @@ export default function CorporateAdminControlsPage() {
                 <div className="flex justify-between gap-2">
                   <p className="font-medium capitalize">
                     {item.scopeType}
-                    {item.scopeReference
-                      ? ` · ${item.scopeReference}`
-                      : ''}
+                    {item.scopeReference ? ` · ${item.scopeReference}` : ''}
                   </p>
                   <StatusPill
-                    tone={
-                      item.controlMode === 'block'
-                        ? 'danger'
-                        : 'warning'
-                    }
+                    tone={item.controlMode === 'block' ? 'danger' : 'warning'}
                   >
-                    {item.controlMode === 'block'
-                      ? 'Hard stop'
-                      : 'Warning'}
+                    {item.controlMode === 'block' ? 'Hard stop' : 'Warning'}
                   </StatusPill>
                 </div>
                 <div className="mt-2 h-2 overflow-hidden rounded bg-muted">
@@ -818,11 +721,9 @@ export default function CorporateAdminControlsPage() {
                   />
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  {formatMoney(item.spentAmount, 'MWK')}{' '}
-                  spent ·{' '}
-                  {formatMoney(item.remainingAmount, 'MWK')}{' '}
-                  remaining · forecast{' '}
-                  {formatMoney(item.forecastAmount, 'MWK')}
+                  {formatMoney(item.spentAmount, 'MWK')} spent ·{' '}
+                  {formatMoney(item.remainingAmount, 'MWK')} remaining ·
+                  forecast {formatMoney(item.forecastAmount, 'MWK')}
                 </p>
               </div>
             ))}
@@ -835,17 +736,13 @@ export default function CorporateAdminControlsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div>
-              <h2 className="font-semibold">
-                Pending approvals
-              </h2>
+              <h2 className="font-semibold">Pending approvals</h2>
               <p className="text-xs text-muted-foreground">
-                Human decisions for fare thresholds and
-                travel policy exceptions.
+                Human decisions for fare thresholds and travel policy
+                exceptions.
               </p>
             </div>
-            <CorporateHelpButton
-              onClick={() => setHelpTopic('approvals')}
-            />
+            <CorporateHelpButton onClick={() => setHelpTopic('approvals')} />
           </div>
           <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">
             {approvalsQuery.data?.length ?? 0}
@@ -899,12 +796,11 @@ export default function CorporateAdminControlsPage() {
           ))}
         </div>
 
-        {!approvalsQuery.isLoading &&
-          approvalsQuery.data?.length === 0 && (
-            <p className="mt-4 text-xs text-muted-foreground">
-              No pending approval requests.
-            </p>
-          )}
+        {!approvalsQuery.isLoading && approvalsQuery.data?.length === 0 && (
+          <p className="mt-4 text-xs text-muted-foreground">
+            No pending approval requests.
+          </p>
+        )}
       </DataCard>
 
       {/* Help Modal Portal */}

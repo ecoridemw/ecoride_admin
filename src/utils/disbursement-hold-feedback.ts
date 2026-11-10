@@ -11,8 +11,7 @@ export function describeHoldTiming(
   until: string | null | undefined,
   now: number,
 ): string {
-  if (!until)
-    return 'No automatic expiry; administrator action is required.';
+  if (!until) return 'No automatic expiry; administrator action is required.';
   const remaining = new Date(until).getTime() - now;
   if (!Number.isFinite(remaining))
     return 'Release time unavailable; refresh the driver details.';
@@ -29,9 +28,7 @@ export function describeHoldTiming(
 export function describeDriverPayoutHolds(
   driver: Pick<
     Driver,
-    | 'accessRestriction'
-    | 'disbursementHoldUntil'
-    | 'disbursementHoldReason'
+    'accessRestriction' | 'disbursementHoldUntil' | 'disbursementHoldReason'
   >,
   now: number,
 ): string[] {
@@ -41,8 +38,7 @@ export function describeDriverPayoutHolds(
   if (
     restriction?.isRestricted &&
     (!restriction.restrictedUntil ||
-      new Date(restriction.restrictedUntil).getTime() >
-        now) &&
+      new Date(restriction.restrictedUntil).getTime() > now) &&
     (!capabilities?.length ||
       capabilities.includes('all') ||
       capabilities.includes('payouts'))
@@ -56,11 +52,8 @@ export function describeDriverPayoutHolds(
     new Date(driver.disbursementHoldUntil).getTime() > now
   ) {
     const reason =
-      driver.disbursementHoldReason ||
-      'Payout hold; no reason was recorded.';
-    const bypass = methodChangeReasons.has(
-      reason.toLowerCase(),
-    );
+      driver.disbursementHoldReason || 'Payout hold; no reason was recorded.';
+    const bypass = methodChangeReasons.has(reason.toLowerCase());
     warnings.push(
       `${reason} ${describeHoldTiming(driver.disbursementHoldUntil, now)} ${
         bypass

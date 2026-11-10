@@ -1,10 +1,6 @@
 import { useState } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-} from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import {
   adminCompleteRide,
@@ -19,10 +15,7 @@ import {
   TextAreaField,
 } from './form-controls';
 import { FieldHelpButton } from './field-help-button';
-import {
-  formatDistance,
-  formatDuration,
-} from '../utils/formatters';
+import { formatDistance, formatDuration } from '../utils/formatters';
 
 type ApiError = {
   response?: { data?: { error?: string } };
@@ -38,9 +31,7 @@ function getErrorMessage(error: unknown): string {
   );
 }
 
-function formatMoney(
-  value: number | null | undefined,
-): string {
+function formatMoney(value: number | null | undefined): string {
   return value === null || value === undefined
     ? '—'
     : `MWK ${value.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
@@ -63,46 +54,26 @@ export function RideCompletionDialog({
 }: {
   ride: AdminLiveRide;
   onClose: () => void;
-  onCompleted: (
-    response: AdminCompleteRideResponse,
-  ) => void;
+  onCompleted: (response: AdminCompleteRideResponse) => void;
 }) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
-  const [removeWalletCredit, setRemoveWalletCredit] =
-    useState(false);
+  const [removeWalletCredit, setRemoveWalletCredit] = useState(false);
   const [recordAsCash, setRecordAsCash] = useState(false);
   const [addOverdrive, setAddOverdrive] = useState(false);
-  const [overdrivenKilometres, setOverdrivenKilometres] =
-    useState<number>();
-  const isCash =
-    !ride.paymentType ||
-    ride.paymentType.toLowerCase() === 'cash';
+  const [overdrivenKilometres, setOverdrivenKilometres] = useState<number>();
+  const isCash = !ride.paymentType || ride.paymentType.toLowerCase() === 'cash';
   const canRecordAsCash =
-    !isCash &&
-    ride.paymentType.toLowerCase() !== 'corporate';
+    !isCash && ride.paymentType.toLowerCase() !== 'corporate';
   // A converted ride follows the same cash collection rules as a cash booking.
-  const collectsCash =
-    isCash || (canRecordAsCash && recordAsCash);
-  const kilometresValid = validKilometres(
-    overdrivenKilometres,
-  );
+  const collectsCash = isCash || (canRecordAsCash && recordAsCash);
+  const kilometresValid = validKilometres(overdrivenKilometres);
   const previewKilometres =
-    addOverdrive && kilometresValid
-      ? overdrivenKilometres
-      : undefined;
+    addOverdrive && kilometresValid ? overdrivenKilometres : undefined;
   const preview = useQuery({
-    queryKey: [
-      'adminCompletionPreview',
-      ride.id,
-      previewKilometres ?? null,
-    ],
+    queryKey: ['adminCompletionPreview', ride.id, previewKilometres ?? null],
     queryFn: ({ signal }) =>
-      getAdminCompletionPreview(
-        ride.id,
-        previewKilometres,
-        signal,
-      ),
+      getAdminCompletionPreview(ride.id, previewKilometres, signal),
     placeholderData: keepPreviousData,
   });
   const fareToCharge =
@@ -110,27 +81,21 @@ export function RideCompletionDialog({
       ? preview.data?.repricedFare
       : preview.data?.bookedFare;
   const liveDifference = preview.data
-    ? preview.data.liveEstimatedFare -
-      preview.data.bookedFare
+    ? preview.data.liveEstimatedFare - preview.data.bookedFare
     : 0;
 
   const mutation = useMutation({
     mutationFn: () =>
       adminCompleteRide(ride.id, {
         reason: reason.trim(),
-        ...(canRecordAsCash && recordAsCash
-          ? { recordAsCash: true }
-          : {}),
+        ...(canRecordAsCash && recordAsCash ? { recordAsCash: true } : {}),
         ...(collectsCash && removeWalletCredit
           ? { removeWalletCredit: true }
           : {}),
-        ...(addOverdrive && kilometresValid
-          ? { overdrivenKilometres }
-          : {}),
+        ...(addOverdrive && kilometresValid ? { overdrivenKilometres } : {}),
       }),
     onSuccess: onCompleted,
-    onError: (mutationError) =>
-      setError(getErrorMessage(mutationError)),
+    onError: (mutationError) => setError(getErrorMessage(mutationError)),
   });
   const canSubmit =
     !mutation.isPending &&
@@ -164,10 +129,9 @@ export function RideCompletionDialog({
               Complete ride
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Charges the booked fare, never more unless you
-              add overdriven kilometres. Releases the driver
-              and records your identity and reason in the
-              audit trail.
+              Charges the booked fare, never more unless you add overdriven
+              kilometres. Releases the driver and records your identity and
+              reason in the audit trail.
             </p>
           </div>
         </div>
@@ -213,8 +177,7 @@ export function RideCompletionDialog({
               className="text-xs text-red-700"
               role="alert"
             >
-              Fare details could not be loaded.{' '}
-              {getErrorMessage(preview.error)}
+              Fare details could not be loaded. {getErrorMessage(preview.error)}
             </p>
           ) : (
             <>
@@ -225,48 +188,30 @@ export function RideCompletionDialog({
                     : 'Booked fare to charge'}
                 </span>
                 <strong>
-                  {preview.isLoading
-                    ? 'Loading…'
-                    : formatMoney(fareToCharge)}
+                  {preview.isLoading ? 'Loading…' : formatMoney(fareToCharge)}
                 </strong>
               </p>
               <p className="flex justify-between gap-2 text-xs text-muted-foreground">
-                <span>
-                  Live system estimate (audit only)
-                </span>
-                <span>
-                  {formatMoney(
-                    preview.data?.liveEstimatedFare,
-                  )}
-                </span>
+                <span>Live system estimate (audit only)</span>
+                <span>{formatMoney(preview.data?.liveEstimatedFare)}</span>
               </p>
               <p className="flex justify-between gap-2 text-xs text-muted-foreground">
                 <span>Booked route / measured</span>
                 <span>
-                  {formatDistance(
-                    preview.data?.estimatedDistanceMeters,
-                  )}{' '}
-                  /{' '}
-                  {formatDistance(
-                    preview.data?.measuredDistanceMeters,
-                  )}
+                  {formatDistance(preview.data?.estimatedDistanceMeters)} /{' '}
+                  {formatDistance(preview.data?.measuredDistanceMeters)}
                 </span>
               </p>
               <p className="flex justify-between gap-2 text-xs text-muted-foreground">
                 <span>Time since pickup</span>
-                <span>
-                  {formatDuration(
-                    preview.data?.elapsedSeconds,
-                  )}
-                </span>
+                <span>{formatDuration(preview.data?.elapsedSeconds)}</span>
               </p>
               {liveDifference > 0 ? (
                 <p
                   role="status"
                   className="text-xs text-amber-600"
                 >
-                  The live estimate is{' '}
-                  {formatMoney(liveDifference)} above the
+                  The live estimate is {formatMoney(liveDifference)} above the
                   booked fare. It will not be charged.
                 </p>
               ) : null}
@@ -275,9 +220,8 @@ export function RideCompletionDialog({
                   className="text-xs text-red-700"
                   role="alert"
                 >
-                  Part of this ride's over-distance charge
-                  is already paid. Resolve it through a fare
-                  dispute instead.
+                  Part of this ride's over-distance charge is already paid.
+                  Resolve it through a fare dispute instead.
                 </p>
               ) : null}
             </>
@@ -352,8 +296,7 @@ export function RideCompletionDialog({
                 : `Applied wallet credit: ${formatMoney(ride.referralBalanceUsed ?? 0)}. It stays applied unless you select this option.`}
             </p>
             <p className="text-[11px] text-muted-foreground">
-              Cash recorded equals the fare to charge
-              exactly.
+              Cash recorded equals the fare to charge exactly.
             </p>
           </div>
         ) : null}
@@ -393,8 +336,7 @@ export function RideCompletionDialog({
           overdrivenKilometres !== undefined &&
           !kilometresValid ? (
             <p className="text-[11px] text-red-700">
-              Enter 0.1 to 500 km with at most one decimal
-              place.
+              Enter 0.1 to 500 km with at most one decimal place.
             </p>
           ) : null}
         </div>
@@ -422,9 +364,7 @@ export function RideCompletionDialog({
             className="btn-primary"
             disabled={!canSubmit}
           >
-            {mutation.isPending
-              ? 'Completing ride…'
-              : 'Confirm completion'}
+            {mutation.isPending ? 'Completing ride…' : 'Confirm completion'}
           </button>
         </div>
       </form>

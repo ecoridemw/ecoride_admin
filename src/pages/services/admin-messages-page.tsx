@@ -1,15 +1,6 @@
 import { ClickableSelectorTab } from '../../components/clickable-selector-tabs';
-import {
-  Fragment,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined';
@@ -49,30 +40,18 @@ import {
 } from '../../components';
 import { useAuth } from '../../context/auth-context';
 import { useSignalR } from '../../context/signal-r-context';
-import {
-  getPrimaryAdminRole,
-  hasAnyAdminTier,
-} from '../../utils/admin-access';
-import {
-  adminPollingTiers,
-  adminQueryKeys,
-} from '../../utils/admin-query';
+import { getPrimaryAdminRole, hasAnyAdminTier } from '../../utils/admin-access';
+import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatDate as formatDateTime } from '../../utils/formatters';
 
 const PAGE_LIMIT = 200;
 
 function resolveInitiator(message: AdminMessageItem) {
-  if (
-    message.postedByName &&
-    message.postedByName.trim().length > 0
-  ) {
+  if (message.postedByName && message.postedByName.trim().length > 0) {
     return message.postedByName;
   }
 
-  if (
-    message.postedByEmail &&
-    message.postedByEmail.trim().length > 0
-  ) {
+  if (message.postedByEmail && message.postedByEmail.trim().length > 0) {
     return message.postedByEmail;
   }
 
@@ -95,8 +74,7 @@ function mergeMessages(
 
   return Array.from(merged.values()).sort(
     (left, right) =>
-      new Date(right.createdAt).getTime() -
-      new Date(left.createdAt).getTime(),
+      new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime(),
   );
 }
 
@@ -104,8 +82,7 @@ function campaignStatusPill(status: string) {
   if (status === 'completed') return 'badge badge-green';
   if (status === 'failed' || status === 'failed_to_queue')
     return 'badge badge-red';
-  if (status === 'partially_failed')
-    return 'badge badge-yellow';
+  if (status === 'partially_failed') return 'badge badge-yellow';
   return 'badge badge-blue';
 }
 
@@ -115,17 +92,13 @@ function SentCampaigns() {
     direction: 'descending' as 'ascending' | 'descending',
   });
   const [page, setPage] = useState(1);
-  const [expandedCampaignId, setExpandedCampaignId] =
-    useState<string | null>(null);
-  const [selectedRiderId, setSelectedRiderId] = useState<
-    string | null
-  >(null);
+  const [expandedCampaignId, setExpandedCampaignId] = useState<string | null>(
+    null,
+  );
+  const [selectedRiderId, setSelectedRiderId] = useState<string | null>(null);
   const pageSize = 50;
   const campaignsQuery = useQuery({
-    queryKey: [
-      ...adminQueryKeys.messages.campaigns(page, pageSize),
-      sort,
-    ],
+    queryKey: [...adminQueryKeys.messages.campaigns(page, pageSize), sort],
     queryFn: () =>
       getAdminMessageCampaigns(
         page,
@@ -136,17 +109,12 @@ function SentCampaigns() {
     refetchInterval: adminPollingTiers.standard,
   });
   const detailQuery = useQuery({
-    queryKey: adminQueryKeys.messages.campaign(
-      expandedCampaignId,
-    ),
-    queryFn: () =>
-      getAdminMessageCampaign(expandedCampaignId!),
+    queryKey: adminQueryKeys.messages.campaign(expandedCampaignId),
+    queryFn: () => getAdminMessageCampaign(expandedCampaignId!),
     enabled: Boolean(expandedCampaignId),
     refetchInterval: (query) =>
       query.state.data &&
-      ['queued', 'processing'].includes(
-        query.state.data.status,
-      )
+      ['queued', 'processing'].includes(query.state.data.status)
         ? adminPollingTiers.standard
         : false,
   });
@@ -193,9 +161,7 @@ function SentCampaigns() {
                 >
                   Created
                 </StandardHeadCell>
-                <StandardHeadCell sortKey="message">
-                  Message
-                </StandardHeadCell>
+                <StandardHeadCell sortKey="message">Message</StandardHeadCell>
                 <StandardHeadCell
                   sortKey="recipients"
                   className="w-[120px]"
@@ -229,104 +195,86 @@ function SentCampaigns() {
               </tr>
             </StandardTableHead>
             <tbody className="divide-y divide-border">
-              {campaigns.map(
-                (campaign: AdminMessageCampaign) => {
-                  const expanded =
-                    expandedCampaignId === campaign.id;
-                  return (
-                    <Fragment key={campaign.id}>
-                      <tr
-                        className="cursor-pointer text-xs hover:bg-muted/40"
-                        onClick={() =>
-                          setExpandedCampaignId(
-                            (current) =>
-                              current === campaign.id
-                                ? null
-                                : campaign.id,
-                          )
-                        }
+              {campaigns.map((campaign: AdminMessageCampaign) => {
+                const expanded = expandedCampaignId === campaign.id;
+                return (
+                  <Fragment key={campaign.id}>
+                    <tr
+                      className="cursor-pointer text-xs hover:bg-muted/40"
+                      onClick={() =>
+                        setExpandedCampaignId((current) =>
+                          current === campaign.id ? null : campaign.id,
+                        )
+                      }
+                    >
+                      <td
+                        data-sort-type="date"
+                        data-sort-value={campaign.createdAt ?? ''}
+                        className="px-4 py-2 font-mono text-muted-foreground"
                       >
+                        {formatDateTime(campaign.createdAt)}
+                      </td>
+                      <td className="px-4 py-2">
+                        <p className="truncate font-semibold text-foreground">
+                          {campaign.title}
+                        </p>
+                        <p className="truncate text-[11px] text-muted-foreground">
+                          {campaign.body}
+                        </p>
+                      </td>
+                      <td className="px-4 py-2 text-foreground">
+                        {campaign.recipientCount}
+                      </td>
+                      <td className="px-4 py-2 uppercase text-muted-foreground">
+                        {campaign.channels.join(', ')}
+                      </td>
+                      <td className="px-4 py-2 text-muted-foreground">
+                        {campaign.acceptedCount > 0
+                          ? `${campaign.acceptedCount} sent · `
+                          : ''}
+                        {campaign.queuedCount > 0
+                          ? `${campaign.queuedCount} queued · `
+                          : ''}
+                        {campaign.acceptedCount === 0 &&
+                        campaign.queuedCount === 0
+                          ? '0 sent · '
+                          : ''}
+                        {campaign.skippedCount} skipped · {campaign.failedCount}{' '}
+                        failed
+                      </td>
+                      <td className="px-4 py-2">
+                        <span className={campaignStatusPill(campaign.status)}>
+                          {toTitleCase(campaign.status.replace(/_/g, ' '))}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2 text-muted-foreground">
+                        {campaign.createdByName}
+                      </td>
+                    </tr>
+                    {expanded ? (
+                      <tr className="bg-muted/30">
                         <td
-                          data-sort-type="date"
-                          data-sort-value={
-                            campaign.createdAt ?? ''
-                          }
-                          className="px-4 py-2 font-mono text-muted-foreground"
+                          colSpan={7}
+                          className="p-4"
                         >
-                          {formatDateTime(
-                            campaign.createdAt,
-                          )}
-                        </td>
-                        <td className="px-4 py-2">
-                          <p className="truncate font-semibold text-foreground">
-                            {campaign.title}
-                          </p>
-                          <p className="truncate text-[11px] text-muted-foreground">
-                            {campaign.body}
-                          </p>
-                        </td>
-                        <td className="px-4 py-2 text-foreground">
-                          {campaign.recipientCount}
-                        </td>
-                        <td className="px-4 py-2 uppercase text-muted-foreground">
-                          {campaign.channels.join(', ')}
-                        </td>
-                        <td className="px-4 py-2 text-muted-foreground">
-                          {campaign.acceptedCount > 0
-                            ? `${campaign.acceptedCount} sent · `
-                            : ''}
-                          {campaign.queuedCount > 0
-                            ? `${campaign.queuedCount} queued · `
-                            : ''}
-                          {campaign.acceptedCount === 0 &&
-                          campaign.queuedCount === 0
-                            ? '0 sent · '
-                            : ''}
-                          {campaign.skippedCount} skipped ·{' '}
-                          {campaign.failedCount} failed
-                        </td>
-                        <td className="px-4 py-2">
-                          <span
-                            className={campaignStatusPill(
-                              campaign.status,
-                            )}
-                          >
-                            {toTitleCase(
-                              campaign.status.replace(
-                                /_/g,
-                                ' ',
-                              ),
-                            )}
-                          </span>
-                        </td>
-                        <td className="px-4 py-2 text-muted-foreground">
-                          {campaign.createdByName}
-                        </td>
-                      </tr>
-                      {expanded ? (
-                        <tr className="bg-muted/30">
-                          <td
-                            colSpan={7}
-                            className="p-4"
-                          >
-                            <div className="space-y-3">
-                              <div className="rounded-md border border-border bg-background p-3">
-                                <p className="text-xs font-semibold text-foreground">
-                                  {campaign.title}
-                                </p>
-                                <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">
-                                  {campaign.body}
-                                </p>
-                                {campaign.riderExternalUrl ||
-                                campaign.riderContextRoute ||
-                                campaign.riderWidget ||
-                                campaign.driverContextRoute ? (
-                                  <p className="mt-2 text-[11px] text-muted-foreground">
-                                    Push opens:{' '}
-                                    {[
-                                      campaign.riderWidget
-                                        ? `rider widget (${campaign.riderWidget.blocks.length} block${campaign.riderWidget.blocks.length === 1 ? '' : 's'}${campaign.riderWidget.primaryAction?.kind === 'route' ? `, button opens ${campaign.riderWidget.primaryAction.route}` : ''})`
-                                        : campaign.riderExternalUrl
+                          <div className="space-y-3">
+                            <div className="rounded-md border border-border bg-background p-3">
+                              <p className="text-xs font-semibold text-foreground">
+                                {campaign.title}
+                              </p>
+                              <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">
+                                {campaign.body}
+                              </p>
+                              {campaign.riderExternalUrl ||
+                              campaign.riderContextRoute ||
+                              campaign.riderWidget ||
+                              campaign.driverContextRoute ? (
+                                <p className="mt-2 text-[11px] text-muted-foreground">
+                                  Push opens:{' '}
+                                  {[
+                                    campaign.riderWidget
+                                      ? `rider widget (${campaign.riderWidget.blocks.length} block${campaign.riderWidget.blocks.length === 1 ? '' : 's'}${campaign.riderWidget.primaryAction?.kind === 'route' ? `, button opens ${campaign.riderWidget.primaryAction.route}` : ''})`
+                                      : campaign.riderExternalUrl
                                         ? `rider URL ${campaign.riderExternalUrl}`
                                         : campaign.riderContextRoute ===
                                             '/update-app'
@@ -334,149 +282,131 @@ function SentCampaigns() {
                                           : campaign.riderContextRoute
                                             ? `rider app ${campaign.riderContextRoute}`
                                             : null,
-                                      campaign.driverContextRoute
-                                        ? `driver app ${campaign.driverContextRoute}`
-                                        : null,
-                                    ]
-                                      .filter(Boolean)
-                                      .join(' · ')}
-                                  </p>
-                                ) : null}
-                              </div>
-                              {detailQuery.isLoading ? (
-                                <p className="text-xs text-muted-foreground">
-                                  Loading delivery
-                                  history...
-                                </p>
-                              ) : detailQuery.data ? (
-                                <TableSurface>
-                                  <StandardTable className="w-full min-w-[800px] table-fixed text-xs">
-                                    <StandardTableHead>
-                                      <tr>
-                                        <StandardHeadCell className="w-[120px]">
-                                          Recipient
-                                        </StandardHeadCell>
-                                        <StandardHeadCell className="w-[120px]">
-                                          Audience
-                                        </StandardHeadCell>
-                                        <StandardHeadCell className="w-[120px]">
-                                          Channel
-                                        </StandardHeadCell>
-                                        <StandardHeadCell className="w-[160px]">
-                                          Destination
-                                        </StandardHeadCell>
-                                        <StandardHeadCell className="w-[120px]">
-                                          Status
-                                        </StandardHeadCell>
-                                        <StandardHeadCell className="w-[200px]">
-                                          Attempted
-                                        </StandardHeadCell>
-                                      </tr>
-                                    </StandardTableHead>
-                                    <tbody className="divide-y divide-border">
-                                      {detailQuery.data.deliveries.map(
-                                        (delivery) => (
-                                          <tr
-                                            key={
-                                              delivery.id
-                                            }
-                                          >
-                                            <td className="px-4 py-2 text-foreground">
-                                              {delivery.audience ===
-                                                'rider' &&
-                                              delivery.userId ? (
-                                                <button
-                                                  type="button"
-                                                  className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                                                  onClick={(
-                                                    event,
-                                                  ) => {
-                                                    event.stopPropagation();
-                                                    setSelectedRiderId(
-                                                      delivery.userId,
-                                                    );
-                                                  }}
-                                                >
-                                                  {
-                                                    delivery.recipientName
-                                                  }
-                                                </button>
-                                              ) : (
-                                                delivery.recipientName
-                                              )}
-                                            </td>
-                                            <td className="px-4 py-2 capitalize text-muted-foreground">
-                                              {
-                                                delivery.audience
-                                              }
-                                            </td>
-                                            <td className="px-4 py-2 uppercase text-muted-foreground">
-                                              {
-                                                delivery.channel
-                                              }
-                                            </td>
-                                            <td className="px-4 py-2 font-mono text-muted-foreground">
-                                              {toTitleCase(
-                                                delivery.destinationMasked ??
-                                                  '—',
-                                              )}
-                                            </td>
-                                            <td className="px-4 py-2">
-                                              <span
-                                                className={campaignStatusPill(
-                                                  delivery.status,
-                                                )}
-                                              >
-                                                {toTitleCase(
-                                                  delivery.status.replace(
-                                                    /_/g,
-                                                    ' ',
-                                                  ),
-                                                )}
-                                              </span>
-                                              {delivery.failureCode ? (
-                                                <span className="mt-0.5 block text-[10px] text-muted-foreground">
-                                                  {delivery.failureCode.replace(
-                                                    /_/g,
-                                                    ' ',
-                                                  )}
-                                                </span>
-                                              ) : null}
-                                            </td>
-                                            <td
-                                              data-sort-type="date"
-                                              data-sort-value={
-                                                delivery.attemptedAt ??
-                                                ''
-                                              }
-                                              className="px-4 py-2 font-mono text-muted-foreground"
-                                            >
-                                              {delivery.attemptedAt
-                                                ? formatDateTime(
-                                                    delivery.attemptedAt,
-                                                  )
-                                                : '—'}
-                                            </td>
-                                          </tr>
-                                        ),
-                                      )}
-                                    </tbody>
-                                  </StandardTable>
-                                </TableSurface>
-                              ) : detailQuery.isError ? (
-                                <p className="text-xs text-red-600">
-                                  Unable to load delivery
-                                  history.
+                                    campaign.driverContextRoute
+                                      ? `driver app ${campaign.driverContextRoute}`
+                                      : null,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
                                 </p>
                               ) : null}
                             </div>
-                          </td>
-                        </tr>
-                      ) : null}
-                    </Fragment>
-                  );
-                },
-              )}
+                            {detailQuery.isLoading ? (
+                              <p className="text-xs text-muted-foreground">
+                                Loading delivery history...
+                              </p>
+                            ) : detailQuery.data ? (
+                              <TableSurface>
+                                <StandardTable className="w-full min-w-[800px] table-fixed text-xs">
+                                  <StandardTableHead>
+                                    <tr>
+                                      <StandardHeadCell className="w-[120px]">
+                                        Recipient
+                                      </StandardHeadCell>
+                                      <StandardHeadCell className="w-[120px]">
+                                        Audience
+                                      </StandardHeadCell>
+                                      <StandardHeadCell className="w-[120px]">
+                                        Channel
+                                      </StandardHeadCell>
+                                      <StandardHeadCell className="w-[160px]">
+                                        Destination
+                                      </StandardHeadCell>
+                                      <StandardHeadCell className="w-[120px]">
+                                        Status
+                                      </StandardHeadCell>
+                                      <StandardHeadCell className="w-[200px]">
+                                        Attempted
+                                      </StandardHeadCell>
+                                    </tr>
+                                  </StandardTableHead>
+                                  <tbody className="divide-y divide-border">
+                                    {detailQuery.data.deliveries.map(
+                                      (delivery) => (
+                                        <tr key={delivery.id}>
+                                          <td className="px-4 py-2 text-foreground">
+                                            {delivery.audience === 'rider' &&
+                                            delivery.userId ? (
+                                              <button
+                                                type="button"
+                                                className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                                                onClick={(event) => {
+                                                  event.stopPropagation();
+                                                  setSelectedRiderId(
+                                                    delivery.userId,
+                                                  );
+                                                }}
+                                              >
+                                                {delivery.recipientName}
+                                              </button>
+                                            ) : (
+                                              delivery.recipientName
+                                            )}
+                                          </td>
+                                          <td className="px-4 py-2 capitalize text-muted-foreground">
+                                            {delivery.audience}
+                                          </td>
+                                          <td className="px-4 py-2 uppercase text-muted-foreground">
+                                            {delivery.channel}
+                                          </td>
+                                          <td className="px-4 py-2 font-mono text-muted-foreground">
+                                            {toTitleCase(
+                                              delivery.destinationMasked ?? '—',
+                                            )}
+                                          </td>
+                                          <td className="px-4 py-2">
+                                            <span
+                                              className={campaignStatusPill(
+                                                delivery.status,
+                                              )}
+                                            >
+                                              {toTitleCase(
+                                                delivery.status.replace(
+                                                  /_/g,
+                                                  ' ',
+                                                ),
+                                              )}
+                                            </span>
+                                            {delivery.failureCode ? (
+                                              <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                                                {delivery.failureCode.replace(
+                                                  /_/g,
+                                                  ' ',
+                                                )}
+                                              </span>
+                                            ) : null}
+                                          </td>
+                                          <td
+                                            data-sort-type="date"
+                                            data-sort-value={
+                                              delivery.attemptedAt ?? ''
+                                            }
+                                            className="px-4 py-2 font-mono text-muted-foreground"
+                                          >
+                                            {delivery.attemptedAt
+                                              ? formatDateTime(
+                                                  delivery.attemptedAt,
+                                                )
+                                              : '—'}
+                                          </td>
+                                        </tr>
+                                      ),
+                                    )}
+                                  </tbody>
+                                </StandardTable>
+                              </TableSurface>
+                            ) : detailQuery.isError ? (
+                              <p className="text-xs text-red-600">
+                                Unable to load delivery history.
+                              </p>
+                            ) : null}
+                          </div>
+                        </td>
+                      </tr>
+                    ) : null}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </StandardTable>
         </TableSurface>
@@ -486,14 +416,8 @@ function SentCampaigns() {
         totalPages={totalPages}
         canPrev={page > 1}
         canNext={page < totalPages}
-        onPrev={() =>
-          setPage((current) => Math.max(1, current - 1))
-        }
-        onNext={() =>
-          setPage((current) =>
-            Math.min(totalPages, current + 1),
-          )
-        }
+        onPrev={() => setPage((current) => Math.max(1, current - 1))}
+        onNext={() => setPage((current) => Math.min(totalPages, current + 1))}
       />
       {selectedRiderId ? (
         <RiderDetailsDialog
@@ -505,17 +429,14 @@ function SentCampaigns() {
   );
 }
 
-type MessageFilter =
-  'all' | 'unread' | 'system' | 'api_errors' | 'internal';
+type MessageFilter = 'all' | 'unread' | 'system' | 'api_errors' | 'internal';
 
 function metadataText(
   metadata: Record<string, unknown> | undefined,
   key: string,
 ): string | null {
   const value = metadata?.[key];
-  return typeof value === 'string' && value.trim()
-    ? value.trim()
-    : null;
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
 
 /** User and device behind an API error, recorded by the API from the caller's token and login session. */
@@ -531,10 +452,7 @@ function ApiErrorCaller({
   const kind = metadataText(metadata, 'userKind');
   const name = metadataText(metadata, 'userName') ?? userId;
   const driverId = metadataText(metadata, 'driverId');
-  const appVersion = metadataText(
-    metadata,
-    'deviceAppVersion',
-  );
+  const appVersion = metadataText(metadata, 'deviceAppVersion');
   const device =
     [
       [
@@ -580,9 +498,7 @@ function ApiErrorCaller({
       {appVersion ? (
         <>
           <dt>App version</dt>
-          <dd className="min-w-0 break-words">
-            {appVersion}
-          </dd>
+          <dd className="min-w-0 break-words">{appVersion}</dd>
         </>
       ) : null}
       {device ? (
@@ -598,39 +514,24 @@ function ApiErrorCaller({
 export default function AdminMessagesPage() {
   const { user } = useAuth();
   const primaryAdminRole = getPrimaryAdminRole(user);
-  const isCorporateAdmin =
-    primaryAdminRole === 'corporate_admin';
-  const canUseAdminMessageApi = hasAnyAdminTier(user, [
-    'admin',
-    'super_admin',
-  ]);
+  const isCorporateAdmin = primaryAdminRole === 'corporate_admin';
+  const canUseAdminMessageApi = hasAnyAdminTier(user, ['admin', 'super_admin']);
 
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const focusedMessageId = searchParams.get('messageId');
-  const [apiErrorRiderId, setApiErrorRiderId] = useState<
-    string | null
-  >(null);
-  const [expandedMessageId, setExpandedMessageId] =
-    useState<string | null>(focusedMessageId);
-  const [filter, setFilter] =
-    useState<MessageFilter>('all');
-  const [view, setView] = useState<'inbox' | 'sent'>(
-    'inbox',
+  const [apiErrorRiderId, setApiErrorRiderId] = useState<string | null>(null);
+  const [expandedMessageId, setExpandedMessageId] = useState<string | null>(
+    focusedMessageId,
   );
+  const [filter, setFilter] = useState<MessageFilter>('all');
+  const [view, setView] = useState<'inbox' | 'sent'>('inbox');
   const [composeOpen, setComposeOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
-  const {
-    notifications,
-    markNotificationRead,
-    markAllNotificationsRead,
-  } = useSignalR();
-  const messageQueryKey = adminQueryKeys.messages.list(
-    PAGE_LIMIT,
-    0,
-  );
-  const unreadCountQueryKey =
-    adminQueryKeys.messages.unreadCount;
+  const { notifications, markNotificationRead, markAllNotificationsRead } =
+    useSignalR();
+  const messageQueryKey = adminQueryKeys.messages.list(PAGE_LIMIT, 0);
+  const unreadCountQueryKey = adminQueryKeys.messages.unreadCount;
 
   const markMessageReadLocally = (messageId: string) => {
     let changed = false;
@@ -641,10 +542,7 @@ export default function AdminMessagesPage() {
         if (!current) return current;
 
         const items = current.items.map((message) => {
-          if (
-            message.messageId !== messageId ||
-            message.isReadByMe
-          ) {
+          if (message.messageId !== messageId || message.isReadByMe) {
             return message;
           }
 
@@ -729,8 +627,7 @@ export default function AdminMessagesPage() {
       ...adminQueryKeys.messages.campaigns(1, 50),
       { key: 'created_at', direction: 'descending' },
     ],
-    queryFn: () =>
-      getAdminMessageCampaigns(1, 50, 'created_at', 'desc'),
+    queryFn: () => getAdminMessageCampaigns(1, 50, 'created_at', 'desc'),
     refetchInterval: adminPollingTiers.standard,
     enabled: canUseAdminMessageApi,
   });
@@ -744,8 +641,7 @@ export default function AdminMessagesPage() {
   });
 
   const markReadMutation = useMutation({
-    mutationFn: (messageId: string) =>
-      markAdminMessageRead(messageId),
+    mutationFn: (messageId: string) => markAdminMessageRead(messageId),
     onMutate: (messageId) => {
       markMessageReadLocally(messageId);
     },
@@ -826,36 +722,25 @@ export default function AdminMessagesPage() {
       return;
     }
 
-    if (
-      expandedMessage.metadata?.source === 'signalr-local'
-    ) {
+    if (expandedMessage.metadata?.source === 'signalr-local') {
       markNotificationRead(expandedMessage.messageId);
       return;
     }
 
     markReadMutation.mutate(expandedMessage.messageId);
-  }, [
-    expandedMessageId,
-    markNotificationRead,
-    markReadMutation,
-    messages,
-  ]);
+  }, [expandedMessageId, markNotificationRead, markReadMutation, messages]);
 
   const scopedMessages = useMemo(() => {
     let result = messages;
     if (isCorporateAdmin && user?.companyId) {
       const companyIdLower = user.companyId.toLowerCase();
-      const companyNameLower = (
-        user.companyName ?? ''
-      ).toLowerCase();
+      const companyNameLower = (user.companyName ?? '').toLowerCase();
 
       result = messages.filter((msg) => {
         const titleLower = (msg.title ?? '').toLowerCase();
         const bodyLower = (msg.message ?? '').toLowerCase();
         const routeLower = (msg.route ?? '').toLowerCase();
-        const metadataStr = JSON.stringify(
-          msg.metadata || {},
-        ).toLowerCase();
+        const metadataStr = JSON.stringify(msg.metadata || {}).toLowerCase();
 
         // 1. Must be corporate/ride/admin related
         const isCorporateRelated =
@@ -906,18 +791,14 @@ export default function AdminMessagesPage() {
   const urgentCount = useMemo(
     () =>
       scopedMessages.filter((message) =>
-        ['high', 'critical'].includes(
-          (message.severity ?? '').toLowerCase(),
-        ),
+        ['high', 'critical'].includes((message.severity ?? '').toLowerCase()),
       ).length,
     [scopedMessages],
   );
   const systemCount = useMemo(
     () =>
       scopedMessages.filter(
-        (message) =>
-          (message.postedByName ?? '').toLowerCase() ===
-          'system',
+        (message) => (message.postedByName ?? '').toLowerCase() === 'system',
       ).length,
     [scopedMessages],
   );
@@ -925,32 +806,22 @@ export default function AdminMessagesPage() {
 
   const filteredMessages = useMemo(() => {
     if (filter === 'api_errors')
-      return scopedMessages.filter(
-        (message) => message.type === 'api_error',
-      );
+      return scopedMessages.filter((message) => message.type === 'api_error');
     // Internal: messages shared inside the admin portal, i.e. everything except API errors.
     if (filter === 'internal')
-      return scopedMessages.filter(
-        (message) => message.type !== 'api_error',
-      );
+      return scopedMessages.filter((message) => message.type !== 'api_error');
     if (filter === 'unread')
-      return scopedMessages.filter(
-        (message) => !message.isReadByMe,
-      );
+      return scopedMessages.filter((message) => !message.isReadByMe);
     if (filter === 'system')
       return scopedMessages.filter(
-        (message) =>
-          (message.postedByName ?? '').toLowerCase() ===
-          'system',
+        (message) => (message.postedByName ?? '').toLowerCase() === 'system',
       );
     return scopedMessages;
   }, [filter, scopedMessages]);
 
   const onSelectMessage = (message: AdminMessageItem) => {
     setExpandedMessageId((current) =>
-      current === message.messageId
-        ? null
-        : message.messageId,
+      current === message.messageId ? null : message.messageId,
     );
   };
 
@@ -974,8 +845,7 @@ export default function AdminMessagesPage() {
                 value: 'inbox',
                 label: 'Inbox',
                 count:
-                  messagesQuery.data ||
-                  scopedMessages.length > 0
+                  messagesQuery.data || scopedMessages.length > 0
                     ? scopedMessages.length
                     : undefined,
               },
@@ -1012,16 +882,12 @@ export default function AdminMessagesPage() {
                 disabled={
                   messages.length === 0 ||
                   unreadCount === 0 ||
-                  (apiMessages.length > 0 &&
-                    markAllReadMutation.isPending)
+                  (apiMessages.length > 0 && markAllReadMutation.isPending)
                 }
                 className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-teal-100 px-3 text-xs font-medium text-teal-800 hover:bg-teal-200 disabled:opacity-50"
               >
-                <DoneAllOutlinedIcon
-                  sx={{ fontSize: 16 }}
-                />
-                {apiMessages.length > 0 &&
-                markAllReadMutation.isPending
+                <DoneAllOutlinedIcon sx={{ fontSize: 16 }} />
+                {apiMessages.length > 0 && markAllReadMutation.isPending
                   ? 'Marking...'
                   : 'Mark All Read'}
               </button>
@@ -1052,46 +918,28 @@ export default function AdminMessagesPage() {
           {canUseAdminMessageApi ? (
             <MetricsGridFive>
               <MetricCard
-                icon={
-                  <MailOutlineOutlinedIcon
-                    sx={{ fontSize: 16 }}
-                  />
-                }
+                icon={<MailOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
                 label="Unread Messages"
                 value={unreadCount}
               />
               <MetricCard
-                icon={
-                  <ErrorOutlineOutlinedIcon
-                    sx={{ fontSize: 16 }}
-                  />
-                }
+                icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
                 label="Urgent Alerts"
                 value={urgentCount}
               />
               <MetricCard
-                icon={
-                  <NotificationsNoneOutlinedIcon
-                    sx={{ fontSize: 16 }}
-                  />
-                }
+                icon={<NotificationsNoneOutlinedIcon sx={{ fontSize: 16 }} />}
                 label="System Notifications"
                 value={systemCount}
               />
               <MetricCard
-                icon={
-                  <CheckOutlinedIcon
-                    sx={{ fontSize: 16 }}
-                  />
-                }
+                icon={<CheckOutlinedIcon sx={{ fontSize: 16 }} />}
                 label="Resolved Issues"
                 value={resolvedCount}
               />
               <MetricCard
                 icon={
-                  <AccountBalanceWalletOutlinedIcon
-                    sx={{ fontSize: 16 }}
-                  />
+                  <AccountBalanceWalletOutlinedIcon sx={{ fontSize: 16 }} />
                 }
                 label="AfricasTalking Balance"
                 value={
@@ -1099,15 +947,12 @@ export default function AdminMessagesPage() {
                     ? '...'
                     : providerBalanceQuery.isError
                       ? 'Unavailable'
-                      : providerBalanceQuery.data
-                          ?.balance || '—'
+                      : providerBalanceQuery.data?.balance || '—'
                 }
                 note={
-                  providerBalanceQuery.data?.status ===
-                  'not_configured'
+                  providerBalanceQuery.data?.status === 'not_configured'
                     ? 'Provider not configured'
-                    : providerBalanceQuery.data?.isLive ===
-                        false
+                    : providerBalanceQuery.data?.isLive === false
                       ? 'Sandbox / Test Mode'
                       : 'SMS & Airtime Wallet'
                 }
@@ -1116,38 +961,22 @@ export default function AdminMessagesPage() {
           ) : (
             <MetricsGrid>
               <MetricCard
-                icon={
-                  <MailOutlineOutlinedIcon
-                    sx={{ fontSize: 16 }}
-                  />
-                }
+                icon={<MailOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
                 label="Unread Messages"
                 value={unreadCount}
               />
               <MetricCard
-                icon={
-                  <ErrorOutlineOutlinedIcon
-                    sx={{ fontSize: 16 }}
-                  />
-                }
+                icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
                 label="Urgent Alerts"
                 value={urgentCount}
               />
               <MetricCard
-                icon={
-                  <NotificationsNoneOutlinedIcon
-                    sx={{ fontSize: 16 }}
-                  />
-                }
+                icon={<NotificationsNoneOutlinedIcon sx={{ fontSize: 16 }} />}
                 label="System Notifications"
                 value={systemCount}
               />
               <MetricCard
-                icon={
-                  <CheckOutlinedIcon
-                    sx={{ fontSize: 16 }}
-                  />
-                }
+                icon={<CheckOutlinedIcon sx={{ fontSize: 16 }} />}
                 label="Resolved Issues"
                 value={resolvedCount}
               />
@@ -1192,8 +1021,8 @@ export default function AdminMessagesPage() {
 
             {messagesQuery.isError ? (
               <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">
-                Unable to load archived messages. Showing
-                live session notifications when available.
+                Unable to load archived messages. Showing live session
+                notifications when available.
               </div>
             ) : null}
 
@@ -1207,8 +1036,7 @@ export default function AdminMessagesPage() {
                   No messages yet
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Messages posted to admins will appear
-                  here.
+                  Messages posted to admins will appear here.
                 </p>
               </div>
             ) : (
@@ -1217,10 +1045,8 @@ export default function AdminMessagesPage() {
                 className="overflow-hidden rounded-md border border-border"
               >
                 {filteredMessages.map((message) => {
-                  const isExpanded =
-                    expandedMessageId === message.messageId;
-                  const postedBy =
-                    resolveInitiator(message);
+                  const isExpanded = expandedMessageId === message.messageId;
+                  const postedBy = resolveInitiator(message);
 
                   return (
                     <article
@@ -1229,9 +1055,7 @@ export default function AdminMessagesPage() {
                     >
                       <button
                         type="button"
-                        onClick={() =>
-                          onSelectMessage(message)
-                        }
+                        onClick={() => onSelectMessage(message)}
                         className="w-full text-left"
                       >
                         <div className="flex items-start justify-between gap-4">
@@ -1248,24 +1072,16 @@ export default function AdminMessagesPage() {
                               Posted by {postedBy}
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                              Read by{' '}
-                              {
-                                message.readByOtherAdminsCount
-                              }{' '}
-                              other admin
-                              {message.readByOtherAdminsCount ===
-                              1
-                                ? ''
-                                : 's'}
+                              Read by {message.readByOtherAdminsCount} other
+                              admin
+                              {message.readByOtherAdminsCount === 1 ? '' : 's'}
                               {message.recipientCount > 0
                                 ? ` · ${message.readCount}/${message.recipientCount} total`
                                 : ''}
                             </p>
                           </div>
                           <p className="shrink-0 text-xs font-mono text-muted-foreground">
-                            {formatDateTime(
-                              message.createdAt,
-                            )}
+                            {formatDateTime(message.createdAt)}
                           </p>
                         </div>
                       </button>
@@ -1274,22 +1090,17 @@ export default function AdminMessagesPage() {
                         <div className="mt-4 whitespace-pre-wrap break-words rounded-md border border-border bg-background p-4 text-xs text-foreground">
                           {message.message}
                           {message.type === 'api_error' &&
-                          typeof message.metadata
-                            ?.occurredAtUtc === 'string' ? (
+                          typeof message.metadata?.occurredAtUtc ===
+                            'string' ? (
                             <p className="mt-2 text-xs font-mono text-muted-foreground">
                               Occurred:{' '}
-                              {formatDateTime(
-                                message.metadata
-                                  .occurredAtUtc,
-                              )}
+                              {formatDateTime(message.metadata.occurredAtUtc)}
                             </p>
                           ) : null}
                           {message.type === 'api_error' ? (
                             <ApiErrorCaller
                               metadata={message.metadata}
-                              onOpenRider={
-                                setApiErrorRiderId
-                              }
+                              onOpenRider={setApiErrorRiderId}
                             />
                           ) : null}
                         </div>

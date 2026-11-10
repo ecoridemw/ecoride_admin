@@ -55,9 +55,7 @@ export function StepSelector({
               }`}
             >
               <span className="flex items-center justify-between gap-2">
-                <span className="font-semibold">
-                  {item.title}
-                </span>
+                <span className="font-semibold">{item.title}</span>
                 {item.badge ? (
                   <span className={item.badge.className}>
                     {item.badge.label}
@@ -66,9 +64,7 @@ export function StepSelector({
               </span>
               <span>{item.description}</span>
               {item.meta ? (
-                <span className="text-muted-foreground">
-                  {item.meta}
-                </span>
+                <span className="text-muted-foreground">{item.meta}</span>
               ) : null}
             </button>
           </li>

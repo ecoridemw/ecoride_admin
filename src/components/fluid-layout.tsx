@@ -11,9 +11,7 @@ export const FluidLayout: React.FC<FluidLayoutProps> = ({
   className = '',
 }) => {
   return (
-    <div
-      className={`fluid-background-container ${className}`}
-    >
+    <div className={`fluid-background-container ${className}`}>
       {/* This overlay adds a subtle noise texture if you want 
          extra realism (Optional) 
       */}

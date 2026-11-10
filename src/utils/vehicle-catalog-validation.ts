@@ -10,9 +10,7 @@ const vehicleTypes = new Set([
   'truck',
   'other',
 ]);
-const isRecord = (
-  v: unknown,
-): v is Record<string, unknown> =>
+const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null;
 
 export function isVehicleCatalogAssets(
@@ -34,9 +32,7 @@ export function isVehicleCatalogAssets(
       typeof make.name === 'string' &&
       make.name.length > 0 &&
       Array.isArray(make.aliases) &&
-      make.aliases.every(
-        (alias: unknown) => typeof alias === 'string',
-      ) &&
+      make.aliases.every((alias: unknown) => typeof alias === 'string') &&
       Array.isArray(make.models) &&
       make.models.length > 0 &&
       make.models.every(

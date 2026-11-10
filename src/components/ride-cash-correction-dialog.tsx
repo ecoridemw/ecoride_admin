@@ -7,10 +7,7 @@ import {
   type AdminCorrectCashOverchargeResponse,
   type AdminLiveRide,
 } from '../api';
-import {
-  NumberInputField,
-  TextAreaField,
-} from './form-controls';
+import { NumberInputField, TextAreaField } from './form-controls';
 import {
   PageHeader,
   // TextAreaField,
@@ -35,27 +32,20 @@ function getErrorMessage(error: unknown): string {
   );
 }
 
-function formatMoney(
-  value: number | null | undefined,
-): string {
+function formatMoney(value: number | null | undefined): string {
   return value === null || value === undefined
     ? '—'
     : `MWK ${value.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 }
 
 /** Completed cash rides with settled wallet credit are the only correctable rides. */
-export function canCorrectCashOvercharge(
-  ride: AdminLiveRide,
-): boolean {
-  const isCash =
-    !ride.paymentType ||
-    ride.paymentType.toLowerCase() === 'cash';
+export function canCorrectCashOvercharge(ride: AdminLiveRide): boolean {
+  const isCash = !ride.paymentType || ride.paymentType.toLowerCase() === 'cash';
   return (
     ride.status.toLowerCase() === 'completed' &&
     isCash &&
     (ride.referralBalanceUsed ?? 0) > 0 &&
-    ride.walletReservationStatus?.toLowerCase() ===
-      'settled' &&
+    ride.walletReservationStatus?.toLowerCase() === 'settled' &&
     Boolean(ride.driverId)
   );
 }
@@ -67,37 +57,26 @@ export function RideCashCorrectionDialog({
 }: {
   ride: AdminLiveRide;
   onClose: () => void;
-  onCorrected: (
-    response: AdminCorrectCashOverchargeResponse,
-  ) => void;
+  onCorrected: (response: AdminCorrectCashOverchargeResponse) => void;
 }) {
   const [reason, setReason] = useState('');
-  const [cashKept, setCashKept] = useState<
-    number | undefined
-  >(ride.actualCashCollected ?? undefined);
+  const [cashKept, setCashKept] = useState<number | undefined>(
+    ride.actualCashCollected ?? undefined,
+  );
   const [error, setError] = useState('');
 
   // Preview only; the server recomputes every amount from the ledger and wallet history.
   const walletUsed = ride.referralBalanceUsed ?? 0;
   const recordedRetained = Math.max(
     0,
-    (ride.actualCashCollected ?? 0) -
-      (ride.changeGiven ?? 0),
+    (ride.actualCashCollected ?? 0) - (ride.changeGiven ?? 0),
   );
-  const cashDue =
-    (ride.actualFare ?? ride.fare ?? 0) + walletUsed;
+  const cashDue = (ride.actualFare ?? ride.fare ?? 0) + walletUsed;
   const custodyIncrease =
-    cashKept === undefined
-      ? 0
-      : cashKept - recordedRetained;
+    cashKept === undefined ? 0 : cashKept - recordedRetained;
   const shortfall =
-    cashKept === undefined
-      ? 0
-      : Math.max(0, cashDue - cashKept);
-  const excess =
-    cashKept === undefined
-      ? 0
-      : Math.max(0, cashKept - cashDue);
+    cashKept === undefined ? 0 : Math.max(0, cashDue - cashKept);
+  const excess = cashKept === undefined ? 0 : Math.max(0, cashKept - cashDue);
   const canSubmit =
     !Number.isNaN(cashKept ?? Number.NaN) &&
     custodyIncrease > 0 &&
@@ -110,8 +89,7 @@ export function RideCashCorrectionDialog({
         cashKeptByDriver: cashKept ?? 0,
       }),
     onSuccess: onCorrected,
-    onError: (mutationError) =>
-      setError(getErrorMessage(mutationError)),
+    onError: (mutationError) => setError(getErrorMessage(mutationError)),
   });
 
   return (
@@ -125,8 +103,7 @@ export function RideCashCorrectionDialog({
         className="space-y-4 p-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!mutation.isPending && canSubmit)
-            mutation.mutate();
+          if (!mutation.isPending && canSubmit) mutation.mutate();
         }}
       >
         <div className="mr-5">
@@ -145,13 +122,11 @@ export function RideCashCorrectionDialog({
             title="Correct cash overcharge"
             subtitle={
               <p className="text-muted-foreground">
-                Use when the driver collected the fare in
-                cash while wallet credit was also applied.
-                The wallet credit is refunded to the rider,
-                the trip is recorded as cash, and the driver
-                ledger is reduced so the wallet share is not
-                paid to the driver twice. Your identity and
-                reason are recorded in the audit trail.
+                Use when the driver collected the fare in cash while wallet
+                credit was also applied. The wallet credit is refunded to the
+                rider, the trip is recorded as cash, and the driver ledger is
+                reduced so the wallet share is not paid to the driver twice.
+                Your identity and reason are recorded in the audit trail.
               </p>
             }
           />
@@ -168,27 +143,19 @@ export function RideCashCorrectionDialog({
               {ride.driverName || 'Unassigned'}
             </p>
             <p>
-              <span className="font-semibold">
-                Wallet used:
-              </span>{' '}
+              <span className="font-semibold">Wallet used:</span>{' '}
               {formatMoney(walletUsed)}
             </p>
             <p>
-              <span className="font-semibold">
-                Cash collected:
-              </span>{' '}
+              <span className="font-semibold">Cash collected:</span>{' '}
               {formatMoney(ride.actualCashCollected)}
             </p>
             <p>
-              <span className="font-semibold">
-                Change recorded:
-              </span>{' '}
+              <span className="font-semibold">Change recorded:</span>{' '}
               {formatMoney(ride.changeGiven)}
             </p>
             <p>
-              <span className="font-semibold">
-                Recorded as kept:
-              </span>{' '}
+              <span className="font-semibold">Recorded as kept:</span>{' '}
               {formatMoney(recordedRetained)}
             </p>
           </div>
@@ -222,11 +189,9 @@ export function RideCashCorrectionDialog({
             placeholder="Full cash collected if no change was returned"
           />
           <p className="mt-1 text-[11px] text-muted-foreground">
-            Must be more than the{' '}
-            {formatMoney(recordedRetained)} already
-            recorded. A shortfall against the full fare
-            becomes RideHub debt; an excess is credited to
-            the rider wallet.
+            Must be more than the {formatMoney(recordedRetained)} already
+            recorded. A shortfall against the full fare becomes RideHub debt; an
+            excess is credited to the rider wallet.
           </p>
         </div>
 
@@ -235,26 +200,18 @@ export function RideCashCorrectionDialog({
           aria-live="polite"
         >
           <p>
-            Refund to rider wallet:{' '}
-            <strong>{formatMoney(walletUsed)}</strong>
+            Refund to rider wallet: <strong>{formatMoney(walletUsed)}</strong>
           </p>
           <p>
             Driver ledger correction:{' '}
             <strong>
-              {custodyIncrease > 0
-                ? `− ${formatMoney(custodyIncrease)}`
-                : '—'}
+              {custodyIncrease > 0 ? `− ${formatMoney(custodyIncrease)}` : '—'}
             </strong>
           </p>
           <p>
-            Fare due in cash:{' '}
-            <strong>{formatMoney(cashDue)}</strong>
-            {shortfall > 0
-              ? ` · rider debt ${formatMoney(shortfall)}`
-              : ''}
-            {excess > 0
-              ? ` · rider credit ${formatMoney(excess)}`
-              : ''}
+            Fare due in cash: <strong>{formatMoney(cashDue)}</strong>
+            {shortfall > 0 ? ` · rider debt ${formatMoney(shortfall)}` : ''}
+            {excess > 0 ? ` · rider credit ${formatMoney(excess)}` : ''}
           </p>
         </div>
 
@@ -281,9 +238,7 @@ export function RideCashCorrectionDialog({
             className="btn-primary"
             disabled={mutation.isPending || !canSubmit}
           >
-            {mutation.isPending
-              ? 'Correcting ride…'
-              : 'Confirm correction'}
+            {mutation.isPending ? 'Correcting ride…' : 'Confirm correction'}
           </button>
         </div>
       </form>

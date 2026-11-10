@@ -2,16 +2,9 @@ import { PhoneInputControl } from '@/components/phone-input-control';
 import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { GoogleMapsLimitsSettings } from './google-maps-limits-settings';
-import {
-  InputControl,
-  TextAreaControl,
-} from '../../components/form-controls';
+import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ConfigChangelogEntry,
   ConfigCatalogueEntry,
@@ -84,19 +77,18 @@ type ChangelogTarget =
   | { type: 'pricing'; id: string; title: string };
 type ConfigCategory = 'all' | string;
 
-type LocalPendingPricingChange =
-  PendingPricingRuleChange & {
-    localKey: string;
-  };
+type LocalPendingPricingChange = PendingPricingRuleChange & {
+  localKey: string;
+};
 
 const RIDE_TYPE_LABELS: Record<string, string> = {
   ecoride_fast: 'Ecoride Fast',
   ecoride_luxury: 'Ecoride Luxury',
 };
 
-const pricingRideTypeOptions = Object.entries(
-  RIDE_TYPE_LABELS,
-).map(([value, label]) => ({ value, label }));
+const pricingRideTypeOptions = Object.entries(RIDE_TYPE_LABELS).map(
+  ([value, label]) => ({ value, label }),
+);
 
 // Mirrors the API's AutomaticTripConfiguration keys and bounds.
 const AUTOMATIC_TRIP_ALLOWED_DRIVERS_KEY =
@@ -208,9 +200,7 @@ function validateWaitingFeeValue(
   value: string,
 ): string | null {
   const text = value.trim();
-  const whole = /^[0-9]+$/.test(text)
-    ? Number(text)
-    : Number.NaN;
+  const whole = /^[0-9]+$/.test(text) ? Number(text) : Number.NaN;
   switch (configKey) {
     case 'WaitingFee:Enabled':
       return text === 'true' || text === 'false'
@@ -290,20 +280,14 @@ const PENALTY_SETTING_INFO: Record<
   },
 };
 
-function penaltyKey(
-  setting: PenaltySetting,
-  rideType?: string,
-): string {
+function penaltyKey(setting: PenaltySetting, rideType?: string): string {
   return rideType
     ? `${PENALTY_PREFIX}${rideType}:${setting}`
     : `${PENALTY_PREFIX}${setting}`;
 }
 
 // Mirrors the API's CancellationPenaltyPolicy.Validate bounds.
-function validatePenaltyValue(
-  setting: string,
-  value: string,
-): string | null {
+function validatePenaltyValue(setting: string, value: string): string | null {
   const text = value.trim();
   // Plain digits only, as decimal.TryParse(NumberStyles.Number) needs;
   // Number() would also accept 1e2 and 0x10.
@@ -317,26 +301,19 @@ function validatePenaltyValue(
         : 'Use true or false for this feature flag.';
     case 'ServiceFarePercent':
     case 'ApproachThresholdPercent':
-      return Number.isFinite(number) &&
-        number >= 0 &&
-        number <= 100
+      return Number.isFinite(number) && number >= 0 && number <= 100
         ? null
         : 'Use a percentage from 0 to 100.';
     case 'FixedBaseAmount':
-      return Number.isFinite(number) &&
-        number >= 0 &&
-        number <= 100000
+      return Number.isFinite(number) && number >= 0 && number <= 100000
         ? null
         : 'Use an MWK amount from 0 to 100,000.';
     case 'BaseSource':
-      return text === 'pricing_rule_base_fare' ||
-        text === 'fixed'
+      return text === 'pricing_rule_base_fare' || text === 'fixed'
         ? null
         : 'Use pricing_rule_base_fare or fixed.';
     case 'FreeWindowSeconds':
-      return /^[0-9]+$/.test(text) &&
-        number >= 0 &&
-        number <= 1800
+      return /^[0-9]+$/.test(text) && number >= 0 && number <= 1800
         ? null
         : 'Use whole seconds from 0 to 1,800.';
     default:
@@ -382,9 +359,7 @@ function formatWindowSeconds(value: string): string {
 
 function FlagBadge({ on }: { on: boolean }) {
   return (
-    <span
-      className={`badge text-xs ${on ? 'badge-deep-green' : 'badge-red'}`}
-    >
+    <span className={`badge text-xs ${on ? 'badge-deep-green' : 'badge-red'}`}>
       {on ? 'On' : 'Off'}
     </span>
   );
@@ -403,22 +378,18 @@ function validateConfigValue(
   if (configKey === AUTOMATIC_TRIP_ALLOWED_DRIVERS_KEY) {
     // Blank uses the deployment list.
     const ids = value.split(/[\s,;]+/).filter(Boolean);
-    if (ids.length > 200)
-      return 'Enter at most 200 driver IDs.';
+    if (ids.length > 200) return 'Enter at most 200 driver IDs.';
     const invalid = ids.find(
       (id) =>
-        !DRIVER_ID_PATTERN.test(id) ||
-        /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(id),
+        !DRIVER_ID_PATTERN.test(id) || /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(id),
     );
     return invalid
       ? `'${invalid}' is not a valid driver ID. Use comma-separated driver IDs.`
       : null;
   }
-  const automaticTripLimit =
-    AUTOMATIC_TRIP_LIMITS[configKey];
+  const automaticTripLimit = AUTOMATIC_TRIP_LIMITS[configKey];
   if (automaticTripLimit) {
-    const { min, max, whole, label, unit } =
-      automaticTripLimit;
+    const { min, max, whole, label, unit } = automaticTripLimit;
     const number = Number(value);
     if (
       !value.trim() ||
@@ -434,8 +405,7 @@ function validateConfigValue(
   }
   if (configKey.startsWith('Analytics:')) {
     if (configKey === 'Analytics:Exports:PersistenceMode')
-      return dataType === 'string' &&
-        ['expiring', 'permanent'].includes(value)
+      return dataType === 'string' && ['expiring', 'permanent'].includes(value)
         ? null
         : 'Choose expiring or permanent using the string data type.';
     const limits: Record<string, number> = {
@@ -457,10 +427,7 @@ function validateConfigValue(
       ? null
       : `Use the int data type and a whole number from 1 to ${maximum ?? 'the catalogue limit'}.`;
   }
-  if (
-    configKey ===
-    'Payments:MobileMoneyConfirmationTimeoutSeconds'
-  ) {
+  if (configKey === 'Payments:MobileMoneyConfirmationTimeoutSeconds') {
     const seconds = Number(value);
     return dataType === 'int' &&
       /^[0-9]+$/.test(value.trim()) &&
@@ -471,8 +438,7 @@ function validateConfigValue(
       : 'Enter whole seconds from 1 to 3600 using the int data type.';
   }
   if (
-    configKey ===
-      'Payments:OverdrivePaymentSelectionTimeoutSeconds' ||
+    configKey === 'Payments:OverdrivePaymentSelectionTimeoutSeconds' ||
     configKey === 'Payments:MethodReselectionTimeoutSeconds'
   ) {
     const seconds = Number(value);
@@ -502,18 +468,13 @@ function validateConfigValue(
   }
   if (configKey === 'NotifyPrimaryAdminOperations') {
     if (!value.trim()) return null;
-    const addresses = value
-      .split(',')
-      .map((address) => address.trim());
-    if (addresses.length > 20)
-      return 'Enter at most 20 email addresses.';
+    const addresses = value.split(',').map((address) => address.trim());
+    if (addresses.length > 20) return 'Enter at most 20 email addresses.';
     if (
       addresses.some(
         (address) =>
           address.length > 254 ||
-          !/^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$/.test(
-            address,
-          ),
+          !/^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$/.test(address),
       )
     ) {
       return 'Enter valid email addresses separated by commas, without display names or empty entries.';
@@ -535,8 +496,7 @@ function validateConfigValue(
     ].includes(configKey)
   ) {
     const number = Number(value);
-    const retryCount =
-      configKey === 'Dispatch:MaxRedispatches';
+    const retryCount = configKey === 'Dispatch:MaxRedispatches';
     if (
       !/^\d+$/.test(value.trim()) ||
       !Number.isInteger(number) ||
@@ -559,9 +519,7 @@ function validateConfigValue(
       return 'Driver online duration must be a whole number of hours from 1 to 168.';
     }
   }
-  if (
-    configKey === 'Disbursements:MethodChangeCooldownHours'
-  ) {
+  if (configKey === 'Disbursements:MethodChangeCooldownHours') {
     return /^\d+$/.test(value.trim())
       ? null
       : 'Enter a non-negative whole number of hours.';
@@ -581,11 +539,7 @@ function validateConfigValue(
     return 'Enter a valid support email address.';
   }
 
-  if (
-    dataType === 'bool' &&
-    value !== 'true' &&
-    value !== 'false'
-  ) {
+  if (dataType === 'bool' && value !== 'true' && value !== 'false') {
     return 'Boolean values must be either true or false.';
   }
 
@@ -717,12 +671,10 @@ function ConfigValueInput({
         ariaLabel="Online Presence Type"
         value={value}
         onChange={onChange}
-        options={['Persist', 'Normal', 'Strict'].map(
-          (mode) => ({
-            value: mode,
-            label: mode,
-          }),
-        )}
+        options={['Persist', 'Normal', 'Strict'].map((mode) => ({
+          value: mode,
+          label: mode,
+        }))}
       />
     );
   }
@@ -755,8 +707,7 @@ function ConfigValueInput({
             ? [
                 {
                   value: 'instant',
-                  label:
-                    'instant (1 minute after completion)',
+                  label: 'instant (1 minute after completion)',
                 },
               ]
             : []),
@@ -890,9 +841,7 @@ function ConfigValueInput({
   );
 }
 
-function pendingBadge(
-  operation: 'create' | 'update' | 'delete',
-) {
+function pendingBadge(operation: 'create' | 'update' | 'delete') {
   if (operation === 'create') return 'badge-blue';
   if (operation === 'delete') return 'badge-red';
   return 'badge-gray';
@@ -927,31 +876,25 @@ export default function SystemConfigsPage() {
   const configKeyMenu = useDropdownMenu();
   const configCategoryMenu = useDropdownMenu();
 
-  const [activeTab, setActiveTab] =
-    useState<TabType>('configs');
-  const [openDocument, setOpenDocument] =
-    useState<AdminDocumentSlug | null>(null);
+  const [activeTab, setActiveTab] = useState<TabType>('configs');
+  const [openDocument, setOpenDocument] = useState<AdminDocumentSlug | null>(
+    null,
+  );
   const documentSlug: AdminDocumentSlug | null =
     activeTab === 'configs'
       ? 'system-configs'
       : activeTab === 'pricing'
         ? 'pricing-rules'
         : null;
-  const [
-    selectedConfigCategory,
-    setSelectedConfigCategory,
-  ] = useState<ConfigCategory>('all');
-  const [configSearchInput, setConfigSearchInput] =
-    useState('');
-  const [sendEmailNotification, setSendEmailNotification] =
-    useState(false);
+  const [selectedConfigCategory, setSelectedConfigCategory] =
+    useState<ConfigCategory>('all');
+  const [configSearchInput, setConfigSearchInput] = useState('');
+  const [sendEmailNotification, setSendEmailNotification] = useState(false);
 
-  const [isConfigModalOpen, setIsConfigModalOpen] =
-    useState(false);
+  const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
   const [editingConfig, setEditingConfig] =
     useState<SystemConfiguration | null>(null);
-  const [configFormError, setConfigFormError] =
-    useState('');
+  const [configFormError, setConfigFormError] = useState('');
   const [configForm, setConfigForm] =
     useState<CreateUpdateSystemConfigurationDto>({
       key: '',
@@ -961,60 +904,51 @@ export default function SystemConfigsPage() {
       isActive: true,
     });
 
-  const [isPricingModalOpen, setIsPricingModalOpen] =
-    useState(false);
-  const [editingRule, setEditingRule] =
-    useState<PricingRule | null>(null);
-  const [pricingForm, setPricingForm] =
-    useState<CreateUpdatePricingRuleDto>({
-      rideType: 'ecoride_fast',
-      baseFare: 1500,
-      perKmRate: 750,
-      perMinuteRate: 150,
-      minimumFare: 3500,
-      surgeMultiplier: 1.0,
-      luxuryMarkupPercent: 65,
-      isActive: true,
-      effectiveFrom: null,
-      effectiveUntil: null,
-    });
+  const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
+  const [editingRule, setEditingRule] = useState<PricingRule | null>(null);
+  const [pricingForm, setPricingForm] = useState<CreateUpdatePricingRuleDto>({
+    rideType: 'ecoride_fast',
+    baseFare: 1500,
+    perKmRate: 750,
+    perMinuteRate: 150,
+    minimumFare: 3500,
+    surgeMultiplier: 1.0,
+    luxuryMarkupPercent: 65,
+    isActive: true,
+    effectiveFrom: null,
+    effectiveUntil: null,
+  });
 
-  const [pendingConfigChanges, setPendingConfigChanges] =
-    useState<PendingSystemConfigurationChange[]>([]);
-  const [pendingPricingChanges, setPendingPricingChanges] =
-    useState<LocalPendingPricingChange[]>([]);
+  const [pendingConfigChanges, setPendingConfigChanges] = useState<
+    PendingSystemConfigurationChange[]
+  >([]);
+  const [pendingPricingChanges, setPendingPricingChanges] = useState<
+    LocalPendingPricingChange[]
+  >([]);
 
   const [changelogTarget, setChangelogTarget] =
     useState<ChangelogTarget | null>(null);
 
-  const [penaltyRule, setPenaltyRule] =
-    useState<PricingRule | null>(null);
-  const [penaltyUsesRideType, setPenaltyUsesRideType] =
-    useState(false);
-  const [penaltyForm, setPenaltyForm] =
-    useState<PenaltyValues | null>(null);
+  const [penaltyRule, setPenaltyRule] = useState<PricingRule | null>(null);
+  const [penaltyUsesRideType, setPenaltyUsesRideType] = useState(false);
+  const [penaltyForm, setPenaltyForm] = useState<PenaltyValues | null>(null);
   const [penaltyErrors, setPenaltyErrors] = useState<
     Partial<Record<PenaltySetting, string>>
   >({});
-  const [isWaitingFeeOpen, setIsWaitingFeeOpen] =
-    useState(false);
-  const [waitingFeeForm, setWaitingFeeForm] = useState<
-    Record<string, string>
-  >({});
+  const [isWaitingFeeOpen, setIsWaitingFeeOpen] = useState(false);
+  const [waitingFeeForm, setWaitingFeeForm] = useState<Record<string, string>>(
+    {},
+  );
   const [waitingFeeErrors, setWaitingFeeErrors] = useState<
     Record<string, string>
   >({});
 
-  const { data: configs = [], isLoading: configsLoading } =
-    useQuery({
-      queryKey: adminQueryKeys.configs.system,
-      queryFn: getSystemConfigurations,
-    });
+  const { data: configs = [], isLoading: configsLoading } = useQuery({
+    queryKey: adminQueryKeys.configs.system,
+    queryFn: getSystemConfigurations,
+  });
 
-  const {
-    data: pricingRules = [],
-    isLoading: pricingLoading,
-  } = useQuery({
+  const { data: pricingRules = [], isLoading: pricingLoading } = useQuery({
     queryKey: adminQueryKeys.configs.pricing,
     queryFn: getPricingRules,
   });
@@ -1085,58 +1019,40 @@ export default function SystemConfigsPage() {
       ...remoteConfigCatalogue,
       ...entries.filter(
         (entry) =>
-          !remoteConfigCatalogue.some(
-            (remote) => remote.key === entry.key,
-          ),
+          !remoteConfigCatalogue.some((remote) => remote.key === entry.key),
       ),
     ];
   }, [remoteConfigCatalogue]);
 
-  const {
-    data: paymentProviders = [],
-    isLoading: paymentProvidersLoading,
-  } = useQuery({
-    queryKey: adminQueryKeys.configs.paymentProviders,
-    queryFn: getPaymentProviders,
-  });
+  const { data: paymentProviders = [], isLoading: paymentProvidersLoading } =
+    useQuery({
+      queryKey: adminQueryKeys.configs.paymentProviders,
+      queryFn: getPaymentProviders,
+    });
 
-  const {
-    data: configChangelog = [],
-    isLoading: configChangelogLoading,
-  } = useQuery({
-    queryKey: adminQueryKeys.configs.systemChangelog(
-      changelogTarget?.type === 'config'
-        ? changelogTarget.key
-        : null,
-    ),
-    queryFn: () =>
-      getSystemConfigurationChangelog(
-        (changelogTarget as { type: 'config'; key: string })
-          .key,
+  const { data: configChangelog = [], isLoading: configChangelogLoading } =
+    useQuery({
+      queryKey: adminQueryKeys.configs.systemChangelog(
+        changelogTarget?.type === 'config' ? changelogTarget.key : null,
       ),
-    enabled:
-      !!changelogTarget &&
-      changelogTarget.type === 'config',
-  });
+      queryFn: () =>
+        getSystemConfigurationChangelog(
+          (changelogTarget as { type: 'config'; key: string }).key,
+        ),
+      enabled: !!changelogTarget && changelogTarget.type === 'config',
+    });
 
-  const {
-    data: pricingChangelog = [],
-    isLoading: pricingChangelogLoading,
-  } = useQuery({
-    queryKey: adminQueryKeys.configs.pricingChangelog(
-      changelogTarget?.type === 'pricing'
-        ? changelogTarget.id
-        : null,
-    ),
-    queryFn: () =>
-      getPricingRuleChangelog(
-        (changelogTarget as { type: 'pricing'; id: string })
-          .id,
+  const { data: pricingChangelog = [], isLoading: pricingChangelogLoading } =
+    useQuery({
+      queryKey: adminQueryKeys.configs.pricingChangelog(
+        changelogTarget?.type === 'pricing' ? changelogTarget.id : null,
       ),
-    enabled:
-      !!changelogTarget &&
-      changelogTarget.type === 'pricing',
-  });
+      queryFn: () =>
+        getPricingRuleChangelog(
+          (changelogTarget as { type: 'pricing'; id: string }).id,
+        ),
+      enabled: !!changelogTarget && changelogTarget.type === 'pricing',
+    });
 
   const tabs: ScrollableTabNavItem<TabType>[] = [
     {
@@ -1182,11 +1098,7 @@ export default function SystemConfigsPage() {
     .filter((entry) => !configuredKeys.has(entry.key))
     .filter(
       (entry) =>
-        isSuperAdmin ||
-        !requiresSuperAdminConfig(
-          entry.key,
-          entry.category,
-        ),
+        isSuperAdmin || !requiresSuperAdminConfig(entry.key, entry.category),
     )
     .map((entry) => ({
       value: entry.key,
@@ -1195,9 +1107,7 @@ export default function SystemConfigsPage() {
     }));
 
   const selectedCatalogueEntry =
-    configCatalogue.find(
-      (entry) => entry.key === configForm.key,
-    ) ?? null;
+    configCatalogue.find((entry) => entry.key === configForm.key) ?? null;
 
   const confirmChangesMutation = useMutation({
     mutationFn: (payload: ConfirmSystemChangesRequest) =>
@@ -1219,13 +1129,8 @@ export default function SystemConfigsPage() {
   });
 
   const toggleProviderMutation = useMutation({
-    mutationFn: ({
-      code,
-      isActive,
-    }: {
-      code: string;
-      isActive: boolean;
-    }) => setPaymentProviderActive(code, isActive),
+    mutationFn: ({ code, isActive }: { code: string; isActive: boolean }) =>
+      setPaymentProviderActive(code, isActive),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.configs.paymentProviders,
@@ -1288,9 +1193,7 @@ export default function SystemConfigsPage() {
     setConfigFormError('');
 
     if (!configForm.key.trim()) {
-      setConfigFormError(
-        'Select a configuration key before staging.',
-      );
+      setConfigFormError('Select a configuration key before staging.');
       return;
     }
 
@@ -1323,8 +1226,7 @@ export default function SystemConfigsPage() {
   const handleSubmitPricing = (e: React.FormEvent) => {
     e.preventDefault();
 
-    const localKey =
-      editingRule?.id ?? `create:${Date.now()}`;
+    const localKey = editingRule?.id ?? `create:${Date.now()}`;
     upsertPendingPricingChange({
       localKey,
       operation: editingRule ? 'update' : 'create',
@@ -1346,9 +1248,7 @@ export default function SystemConfigsPage() {
     resetPricingForm();
   };
 
-  const handleStageConfigDelete = (
-    config: SystemConfiguration,
-  ) => {
+  const handleStageConfigDelete = (config: SystemConfiguration) => {
     upsertPendingConfigChange({
       operation: 'delete',
       key: config.key,
@@ -1385,13 +1285,11 @@ export default function SystemConfigsPage() {
 
     const payload: ConfirmSystemChangesRequest = {
       configChanges: pendingConfigChanges,
-      pricingRuleChanges: pendingPricingChanges.map(
-        (change) => {
-          const { localKey, ...rest } = change;
-          void localKey;
-          return rest as PendingPricingRuleChange;
-        },
-      ),
+      pricingRuleChanges: pendingPricingChanges.map((change) => {
+        const { localKey, ...rest } = change;
+        void localKey;
+        return rest as PendingPricingRuleChange;
+      }),
       sendEmailNotification,
     };
 
@@ -1409,8 +1307,7 @@ export default function SystemConfigsPage() {
         c.key,
         {
           ...c,
-          pendingOperation: null as
-            null | 'create' | 'update' | 'delete',
+          pendingOperation: null as null | 'create' | 'update' | 'delete',
         },
       ]),
     );
@@ -1444,8 +1341,7 @@ export default function SystemConfigsPage() {
         byKey.set(pending.key, {
           ...current,
           value: pending.value ?? current.value,
-          description:
-            pending.description ?? current.description,
+          description: pending.description ?? current.description,
           dataType: pending.dataType ?? current.dataType,
           isActive: pending.isActive ?? current.isActive,
           pendingOperation: 'update',
@@ -1459,13 +1355,10 @@ export default function SystemConfigsPage() {
   }, [configs, pendingConfigChanges]);
 
   // Staged values count, so a pricing rule shows what Confirm Changes will apply.
-  const stagedConfigValue = (
-    key: string,
-  ): string | undefined => {
+  const stagedConfigValue = (key: string): string | undefined => {
     const config = displayConfigs.find(
       (candidate) =>
-        candidate.key === key &&
-        candidate.pendingOperation !== 'delete',
+        candidate.key === key && candidate.pendingOperation !== 'delete',
     );
     if (!config) return undefined;
     return config.isActive
@@ -1481,20 +1374,15 @@ export default function SystemConfigsPage() {
       const fallback =
         stagedConfigValue(penaltyKey(setting)) ??
         PENALTY_SETTING_INFO[setting].defaultValue;
-      const override = stagedConfigValue(
-        penaltyKey(setting, rideType),
-      );
+      const override = stagedConfigValue(penaltyKey(setting, rideType));
       defaults[setting] = fallback;
       values[setting] = override ?? fallback;
       if (override !== undefined) overridden.push(setting);
     }
     // The API reads the flag case-insensitively; the selector uses true/false.
-    const enabled =
-      values.Enabled.trim().toLowerCase() === 'true';
+    const enabled = values.Enabled.trim().toLowerCase() === 'true';
     values.Enabled = String(enabled);
-    defaults.Enabled = String(
-      defaults.Enabled.trim().toLowerCase() === 'true',
-    );
+    defaults.Enabled = String(defaults.Enabled.trim().toLowerCase() === 'true');
     // The API trims and lower-cases the source; anything but fixed is the rule base fare.
     for (const form of [values, defaults])
       form.BaseSource =
@@ -1510,9 +1398,7 @@ export default function SystemConfigsPage() {
     dataType: string,
     description: string,
   ) => {
-    const existing = configs.find(
-      (config) => config.key === key,
-    );
+    const existing = configs.find((config) => config.key === key);
     upsertPendingConfigChange(
       existing
         ? {
@@ -1553,16 +1439,13 @@ export default function SystemConfigsPage() {
     e.preventDefault();
     if (!penaltyRule || !penaltyForm) return;
     const rideType = penaltyRule.rideType;
-    const rideTypeLabel =
-      RIDE_TYPE_LABELS[rideType] || rideType;
+    const rideTypeLabel = RIDE_TYPE_LABELS[rideType] || rideType;
 
     if (!penaltyUsesRideType) {
       // Default values: remove this ride type's overrides.
       for (const setting of PENALTY_SETTINGS) {
         const key = penaltyKey(setting, rideType);
-        const existing = configs.find(
-          (config) => config.key === key,
-        );
+        const existing = configs.find((config) => config.key === key);
         if (existing) {
           upsertPendingConfigChange({
             operation: 'delete',
@@ -1579,13 +1462,9 @@ export default function SystemConfigsPage() {
       return;
     }
 
-    const errors: Partial<Record<PenaltySetting, string>> =
-      {};
+    const errors: Partial<Record<PenaltySetting, string>> = {};
     for (const setting of PENALTY_SETTINGS) {
-      const error = validatePenaltyValue(
-        setting,
-        penaltyForm[setting],
-      );
+      const error = validatePenaltyValue(setting, penaltyForm[setting]);
       if (error) errors[setting] = error;
     }
     setPenaltyErrors(errors);
@@ -1615,12 +1494,10 @@ export default function SystemConfigsPage() {
   const openWaitingFeePanel = () => {
     const values: Record<string, string> = {
       [WAITING_FEE_ENABLED_KEY]:
-        stagedConfigValue(WAITING_FEE_ENABLED_KEY) ??
-        'false',
+        stagedConfigValue(WAITING_FEE_ENABLED_KEY) ?? 'false',
     };
     for (const field of WAITING_FEE_FIELDS) {
-      values[field.key] =
-        stagedConfigValue(field.key) ?? field.defaultValue;
+      values[field.key] = stagedConfigValue(field.key) ?? field.defaultValue;
     }
     setWaitingFeeForm(values);
     setWaitingFeeErrors({});
@@ -1635,10 +1512,7 @@ export default function SystemConfigsPage() {
     ];
     const errors: Record<string, string> = {};
     for (const key of keys) {
-      const error = validateWaitingFeeValue(
-        key,
-        waitingFeeForm[key] ?? '',
-      );
+      const error = validateWaitingFeeValue(key, waitingFeeForm[key] ?? '');
       if (error) errors[key] = error;
     }
     // Mirrors the API's cross-field check.
@@ -1664,19 +1538,14 @@ export default function SystemConfigsPage() {
         key,
         value,
         field?.dataType ?? 'bool',
-        catalogueByKey.get(key)?.description ??
-          field?.label ??
-          'Waiting fee',
+        catalogueByKey.get(key)?.description ?? field?.label ?? 'Waiting fee',
       );
     }
     setIsWaitingFeeOpen(false);
   };
 
   const catalogueByKey = useMemo(
-    () =>
-      new Map(
-        configCatalogue.map((entry) => [entry.key, entry]),
-      ),
+    () => new Map(configCatalogue.map((entry) => [entry.key, entry])),
     [configCatalogue],
   );
 
@@ -1684,9 +1553,7 @@ export default function SystemConfigsPage() {
     const counts = new Map<string, number>();
     for (const config of displayConfigs) {
       const category =
-        config.category ??
-        catalogueByKey.get(config.key)?.category ??
-        'Other';
+        config.category ?? catalogueByKey.get(config.key)?.category ?? 'Other';
       counts.set(category, (counts.get(category) ?? 0) + 1);
     }
 
@@ -1703,8 +1570,7 @@ export default function SystemConfigsPage() {
     {
       value: 'all',
       label: `All categories (${displayConfigs.length})`,
-      description:
-        'Show every persisted system configuration.',
+      description: 'Show every persisted system configuration.',
     },
     ...configCategories.map(({ category, count }) => ({
       value: category,
@@ -1722,16 +1588,11 @@ export default function SystemConfigsPage() {
       : `${selectedConfigCategory} (${configCategories.find(({ category }) => category === selectedConfigCategory)?.count ?? 0})`;
 
   const filteredDisplayConfigs = useMemo(() => {
-    const normalizedSearch = configSearchInput
-      .trim()
-      .toLowerCase();
+    const normalizedSearch = configSearchInput.trim().toLowerCase();
 
     return displayConfigs.filter((config) => {
       const catalogueEntry = catalogueByKey.get(config.key);
-      const category =
-        config.category ??
-        catalogueEntry?.category ??
-        'Other';
+      const category = config.category ?? catalogueEntry?.category ?? 'Other';
 
       if (
         selectedConfigCategory !== 'all' &&
@@ -1751,26 +1612,15 @@ export default function SystemConfigsPage() {
       const configLabel = config.label ?? '';
       const catalogueLabel = catalogueEntry?.label ?? '';
       const configDesc = config.description ?? '';
-      const catalogueDesc =
-        catalogueEntry?.description ?? '';
+      const catalogueDesc = catalogueEntry?.description ?? '';
 
       return (
         rawKey.toLowerCase().includes(normalizedSearch) ||
-        configLabel
-          .toLowerCase()
-          .includes(normalizedSearch) ||
-        catalogueLabel
-          .toLowerCase()
-          .includes(normalizedSearch) ||
-        formattedName
-          .toLowerCase()
-          .includes(normalizedSearch) ||
-        configDesc
-          .toLowerCase()
-          .includes(normalizedSearch) ||
-        catalogueDesc
-          .toLowerCase()
-          .includes(normalizedSearch)
+        configLabel.toLowerCase().includes(normalizedSearch) ||
+        catalogueLabel.toLowerCase().includes(normalizedSearch) ||
+        formattedName.toLowerCase().includes(normalizedSearch) ||
+        configDesc.toLowerCase().includes(normalizedSearch) ||
+        catalogueDesc.toLowerCase().includes(normalizedSearch)
       );
     });
   }, [
@@ -1786,8 +1636,7 @@ export default function SystemConfigsPage() {
         r.id,
         {
           ...r,
-          pendingOperation: null as
-            null | 'create' | 'update' | 'delete',
+          pendingOperation: null as null | 'create' | 'update' | 'delete',
         },
       ]),
     );
@@ -1804,9 +1653,7 @@ export default function SystemConfigsPage() {
           surgeMultiplier: pending.surgeMultiplier,
           luxuryMarkupPercent: pending.luxuryMarkupPercent,
           isActive: pending.isActive,
-          effectiveFrom:
-            pending.effectiveFrom ??
-            new Date().toISOString(),
+          effectiveFrom: pending.effectiveFrom ?? new Date().toISOString(),
           effectiveUntil: pending.effectiveUntil ?? null,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
@@ -1834,11 +1681,8 @@ export default function SystemConfigsPage() {
           surgeMultiplier: pending.surgeMultiplier,
           luxuryMarkupPercent: pending.luxuryMarkupPercent,
           isActive: pending.isActive,
-          effectiveFrom:
-            pending.effectiveFrom ?? existing.effectiveFrom,
-          effectiveUntil:
-            pending.effectiveUntil ??
-            existing.effectiveUntil,
+          effectiveFrom: pending.effectiveFrom ?? existing.effectiveFrom,
+          effectiveUntil: pending.effectiveUntil ?? existing.effectiveUntil,
           pendingOperation: 'update',
         });
       }
@@ -1863,13 +1707,9 @@ export default function SystemConfigsPage() {
         continue;
       const from = Date.parse(rule.effectiveFrom);
       if (!(from <= now)) continue;
-      if (
-        rule.effectiveUntil &&
-        !(Date.parse(rule.effectiveUntil) > now)
-      )
+      if (rule.effectiveUntil && !(Date.parse(rule.effectiveUntil) > now))
         continue;
-      if (!active || from > Date.parse(active.effectiveFrom))
-        active = rule;
+      if (!active || from > Date.parse(active.effectiveFrom)) active = rule;
     }
     return active;
   };
@@ -1888,12 +1728,9 @@ export default function SystemConfigsPage() {
     )?.id;
 
   const pendingTotal =
-    pendingConfigChanges.length +
-    pendingPricingChanges.length;
+    pendingConfigChanges.length + pendingPricingChanges.length;
   const changelogEntries =
-    changelogTarget?.type === 'config'
-      ? configChangelog
-      : pricingChangelog;
+    changelogTarget?.type === 'config' ? configChangelog : pricingChangelog;
   const changelogLoading =
     changelogTarget?.type === 'config'
       ? configChangelogLoading
@@ -1946,28 +1783,17 @@ export default function SystemConfigsPage() {
         </div>
       ) : null}
 
-      {confirmChangesMutation.isSuccess &&
-      confirmChangesMutation.data ? (
+      {confirmChangesMutation.isSuccess && confirmChangesMutation.data ? (
         <div className="mb-3 rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-800">
-          Applied{' '}
-          {
-            confirmChangesMutation.data.appliedSummaries
-              .length
-          }{' '}
-          staged change
-          {confirmChangesMutation.data.appliedSummaries
-            .length === 1
-            ? ''
-            : 's'}
+          Applied {confirmChangesMutation.data.appliedSummaries.length} staged
+          change
+          {confirmChangesMutation.data.appliedSummaries.length === 1 ? '' : 's'}
           .
-          {confirmChangesMutation.data
-            .adminHubNotificationSent
+          {confirmChangesMutation.data.adminHubNotificationSent
             ? ' Admin notification sent.'
             : ' Admin notification could not be sent.'}
-          {confirmChangesMutation.data
-            .emailNotificationRequested
-            ? confirmChangesMutation.data
-                .emailNotificationSent
+          {confirmChangesMutation.data.emailNotificationRequested
+            ? confirmChangesMutation.data.emailNotificationSent
               ? ` Email sent to ${confirmChangesMutation.data.emailRecipients.length} recipient${confirmChangesMutation.data.emailRecipients.length === 1 ? '' : 's'}.`
               : ' Email was requested but not sent.'
             : ' Email not requested.'}
@@ -1976,19 +1802,13 @@ export default function SystemConfigsPage() {
 
       {confirmChangesMutation.data?.conflictCount ? (
         <div className="mb-3 rounded-md border border-orange-200 bg-orange-50 px-3 py-2 text-xs text-orange-700">
-          {confirmChangesMutation.data.conflicts.join(
-            ' | ',
-          )}
+          {confirmChangesMutation.data.conflicts.join(' | ')}
         </div>
       ) : null}
 
-      {activeTab === 'maps_limits' && (
-        <GoogleMapsLimitsSettings />
-      )}
+      {activeTab === 'maps_limits' && <GoogleMapsLimitsSettings />}
 
-      {activeTab === 'corporate_billing' && (
-        <CorporateBillingSettings />
-      )}
+      {activeTab === 'corporate_billing' && <CorporateBillingSettings />}
 
       {activeTab === 'configs' && (
         <div>
@@ -2013,9 +1833,7 @@ export default function SystemConfigsPage() {
                   type="text"
                   placeholder="Search config names or descriptions..."
                   value={configSearchInput}
-                  onChange={(event) =>
-                    setConfigSearchInput(event.target.value)
-                  }
+                  onChange={(event) => setConfigSearchInput(event.target.value)}
                   className="input-corporate rounded-full pr-8"
                   style={{ paddingLeft: '2.6rem' }}
                   aria-label="Search configurations by name or description"
@@ -2032,9 +1850,7 @@ export default function SystemConfigsPage() {
                     title="Clear search"
                     aria-label="Clear search"
                   >
-                    <EcorideCloseIcon
-                      sx={{ fontSize: 16 }}
-                    />
+                    <EcorideCloseIcon sx={{ fontSize: 16 }} />
                   </button>
                 ) : null}
               </div>
@@ -2058,8 +1874,7 @@ export default function SystemConfigsPage() {
                 type="button"
                 onClick={confirmPendingChanges}
                 disabled={
-                  pendingTotal === 0 ||
-                  confirmChangesMutation.isPending
+                  pendingTotal === 0 || confirmChangesMutation.isPending
                 }
                 className="btn-green disabled:opacity-50"
               >
@@ -2070,16 +1885,12 @@ export default function SystemConfigsPage() {
             </div>
           </div>
 
-          {configSearchInput.trim() &&
-          filteredDisplayConfigs.length > 0 ? (
+          {configSearchInput.trim() && filteredDisplayConfigs.length > 0 ? (
             <div className="mb-3 flex items-center gap-2 text-xs text-muted-foreground">
               <span>
-                Showing {filteredDisplayConfigs.length}{' '}
-                configuration
-                {filteredDisplayConfigs.length === 1
-                  ? ''
-                  : 's'}{' '}
-                matching &ldquo;{configSearchInput.trim()}
+                Showing {filteredDisplayConfigs.length} configuration
+                {filteredDisplayConfigs.length === 1 ? '' : 's'} matching
+                &ldquo;{configSearchInput.trim()}
                 &rdquo;
                 {selectedConfigCategory !== 'all'
                   ? ` in ${selectedConfigCategory}`
@@ -2165,136 +1976,109 @@ export default function SystemConfigsPage() {
           ) : (
             // ResponsiveDataSurface is a custom component that takes care of rendering a table on desktop and a card layout on mobile. It accepts two props: 'mobile' and 'desktop', which are the respective JSX elements to render for each view.
             <ResponsiveDataSurface
-              mobile={filteredDisplayConfigs.map(
-                (config) => {
-                  const catalogueEntry = catalogueByKey.get(
-                    config.key,
-                  );
-                  return (
-                    <div
-                      key={config.id}
-                      className="admin-mobile-data-card"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p
-                            className="truncate text-sm font-semibold text-foreground"
-                            title={config.key}
-                          >
-                            {formatConfigName(
-                              config.label ||
-                                catalogueEntry?.label ||
-                                config.key,
-                            )}
-                          </p>
-                          <p className="mt-1 break-words text-2xl md:text-xs lg:text-xs xl-text-xs sm:text-xs font-semibold text-muted-foreground">
-                            <ConfigValue
-                              value={config.value}
-                            />
-                          </p>
-                          {!config.isActive &&
-                          config.effectiveValue ? (
-                            <p className="mt-1 text-xs font-medium text-blue-700">
-                              Effective fallback:{' '}
-                              <ConfigValue
-                                value={
-                                  config.effectiveValue
-                                }
-                              />
-                            </p>
-                          ) : null}
-                        </div>
-                        <div className="flex flex-col items-end gap-1">
-                          <span
-                            className={`inline-flex rounded-full px-2 py-0.5 text-xs ${config.isActive ? 'badge-green' : 'badge-yellow'}`}
-                          >
-                            {config.isActive
-                              ? 'Database Override'
-                              : `${config.effectiveSource ?? 'Environment'} Fallback`}
-                          </span>
-                          {config.pendingOperation ? (
-                            <span
-                              className={`inline-flex rounded-full px-2 py-0.5 text-xs ${pendingBadge(config.pendingOperation)}`}
-                            >
-                              Pending{' '}
-                              {config.pendingOperation}
-                            </span>
-                          ) : null}
-                          <span className="text-[11px] text-muted-foreground whitespace-nowrap">
-                            {formatDate(
-                              config.updatedAt ||
-                                config.createdAt,
-                            )}
-                          </span>
-                        </div>
-                      </div>
-
-                      {config.description ? (
-                        <p className="mt-3 text-xs text-muted-foreground">
-                          {config.description}
+              mobile={filteredDisplayConfigs.map((config) => {
+                const catalogueEntry = catalogueByKey.get(config.key);
+                return (
+                  <div
+                    key={config.id}
+                    className="admin-mobile-data-card"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p
+                          className="truncate text-sm font-semibold text-foreground"
+                          title={config.key}
+                        >
+                          {formatConfigName(
+                            config.label || catalogueEntry?.label || config.key,
+                          )}
                         </p>
-                      ) : null}
-
-                      <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
-                        <RowActionsMenu
-                          items={[
-                            {
-                              label: 'Changelog',
-                              onSelect: () =>
-                                setChangelogTarget({
-                                  type: 'config',
-                                  key: config.key,
-                                  title: formatConfigName(
-                                    config.label ||
-                                      catalogueEntry?.label ||
-                                      config.key,
-                                  ),
-                                }),
-                            },
-                            ...(!requiresSuperAdminConfig(
-                              config.key,
-                              config.category ??
-                                catalogueEntry?.category,
-                            ) || isSuperAdmin
-                              ? [
-                                  {
-                                    label: 'Edit',
-                                    onSelect: () => {
-                                      setEditingConfig(
-                                        config,
-                                      );
-                                      setConfigForm({
-                                        key: config.key,
-                                        value: config.value,
-                                        description:
-                                          config.description,
-                                        dataType:
-                                          config.dataType,
-                                        isActive:
-                                          config.isActive,
-                                      });
-                                      setIsConfigModalOpen(
-                                        true,
-                                      );
-                                    },
-                                  } as const,
-                                  {
-                                    label: 'Stage Delete',
-                                    tone: 'danger',
-                                    onSelect: () =>
-                                      handleStageConfigDelete(
-                                        config,
-                                      ),
-                                  } as const,
-                                ]
-                              : []),
-                          ]}
-                        />
+                        <p className="mt-1 break-words text-2xl md:text-xs lg:text-xs xl-text-xs sm:text-xs font-semibold text-muted-foreground">
+                          <ConfigValue value={config.value} />
+                        </p>
+                        {!config.isActive && config.effectiveValue ? (
+                          <p className="mt-1 text-xs font-medium text-blue-700">
+                            Effective fallback:{' '}
+                            <ConfigValue value={config.effectiveValue} />
+                          </p>
+                        ) : null}
+                      </div>
+                      <div className="flex flex-col items-end gap-1">
+                        <span
+                          className={`inline-flex rounded-full px-2 py-0.5 text-xs ${config.isActive ? 'badge-green' : 'badge-yellow'}`}
+                        >
+                          {config.isActive
+                            ? 'Database Override'
+                            : `${config.effectiveSource ?? 'Environment'} Fallback`}
+                        </span>
+                        {config.pendingOperation ? (
+                          <span
+                            className={`inline-flex rounded-full px-2 py-0.5 text-xs ${pendingBadge(config.pendingOperation)}`}
+                          >
+                            Pending {config.pendingOperation}
+                          </span>
+                        ) : null}
+                        <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+                          {formatDate(config.updatedAt || config.createdAt)}
+                        </span>
                       </div>
                     </div>
-                  );
-                },
-              )}
+
+                    {config.description ? (
+                      <p className="mt-3 text-xs text-muted-foreground">
+                        {config.description}
+                      </p>
+                    ) : null}
+
+                    <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
+                      <RowActionsMenu
+                        items={[
+                          {
+                            label: 'Changelog',
+                            onSelect: () =>
+                              setChangelogTarget({
+                                type: 'config',
+                                key: config.key,
+                                title: formatConfigName(
+                                  config.label ||
+                                    catalogueEntry?.label ||
+                                    config.key,
+                                ),
+                              }),
+                          },
+                          ...(!requiresSuperAdminConfig(
+                            config.key,
+                            config.category ?? catalogueEntry?.category,
+                          ) || isSuperAdmin
+                            ? [
+                                {
+                                  label: 'Edit',
+                                  onSelect: () => {
+                                    setEditingConfig(config);
+                                    setConfigForm({
+                                      key: config.key,
+                                      value: config.value,
+                                      description: config.description,
+                                      dataType: config.dataType,
+                                      isActive: config.isActive,
+                                    });
+                                    setIsConfigModalOpen(true);
+                                  },
+                                } as const,
+                                {
+                                  label: 'Stage Delete',
+                                  tone: 'danger',
+                                  onSelect: () =>
+                                    handleStageConfigDelete(config),
+                                } as const,
+                              ]
+                            : []),
+                        ]}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
               desktop={
                 <TableSurface id="table-system-configs-keys">
                   <StandardTable>
@@ -2324,150 +2108,116 @@ export default function SystemConfigsPage() {
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
-                      {filteredDisplayConfigs.map(
-                        (config) => {
-                          const catalogueEntry =
-                            catalogueByKey.get(config.key);
-                          return (
-                            <tr
-                              key={config.id}
-                              className="hover:bg-muted/40"
-                            >
-                              <td className="px-4 py-2 text-xs text-foreground">
-                                <div
-                                  className="font-semibold text-xs"
-                                  title={config.key}
-                                >
-                                  {formatConfigName(
-                                    config.label ||
-                                      catalogueEntry?.label ||
-                                      config.key,
-                                  )}
-                                </div>
-                              </td>
-                              <td className="px-4 py-2 text-xs font-semibold text-foreground">
-                                <div>
-                                  <ConfigValue
-                                    value={config.value}
-                                  />
-                                </div>
-                                {!config.isActive &&
-                                config.effectiveValue ? (
-                                  <div className="mt-1 whitespace-nowrap text-xs font-medium text-blue-700">
-                                    Effective:{' '}
-                                    <ConfigValue
-                                      value={
-                                        config.effectiveValue
-                                      }
-                                    />
-                                  </div>
-                                ) : null}
-                              </td>
-                              <td className="px-4 py-2 whitespace-normal text-xs text-muted-foreground">
-                                {config.description}
-                              </td>
-                              {/* Status pill */}
-                              <td className="px-4 py-2 whitespace-nowrap text-xs">
-                                <div className="flex items-center gap-2">
-                                  <span
-                                    className={`inline-flex rounded-full px-2 py-0.5 text-xs ${config.isActive ? 'badge-green' : 'badge-yellow'}`}
-                                  >
-                                    {config.isActive
-                                      ? 'Database override'
-                                      : `${config.effectiveSource ?? 'environment'} fallback`}
-                                  </span>
-                                  {config.pendingOperation ? (
-                                    <span
-                                      className={`inline-flex rounded-full px-2 py-0.5 text-xs badge-primary ${pendingBadge(config.pendingOperation)}`}
-                                    >
-                                      Pending{' '}
-                                      {
-                                        config.pendingOperation
-                                      }
-                                    </span>
-                                  ) : null}
-                                </div>
-                              </td>
-                              <td
-                                className="px-4 py-2 whitespace-nowrap text-xs text-muted-foreground"
-                                data-sort-type="date"
-                                data-sort-value={
-                                  config.updatedAt ||
-                                  config.createdAt ||
-                                  ''
-                                }
+                      {filteredDisplayConfigs.map((config) => {
+                        const catalogueEntry = catalogueByKey.get(config.key);
+                        return (
+                          <tr
+                            key={config.id}
+                            className="hover:bg-muted/40"
+                          >
+                            <td className="px-4 py-2 text-xs text-foreground">
+                              <div
+                                className="font-semibold text-xs"
+                                title={config.key}
                               >
-                                {formatDate(
-                                  config.updatedAt ||
-                                    config.createdAt,
+                                {formatConfigName(
+                                  config.label ||
+                                    catalogueEntry?.label ||
+                                    config.key,
                                 )}
-                              </td>
-                              <td className="sticky-actions-cell whitespace-nowrap px-4 py-2 text-right text-xs font-semibold">
-                                <RowActionsMenu
-                                  items={[
-                                    {
-                                      label: 'Changelog',
-                                      onSelect: () =>
-                                        setChangelogTarget({
-                                          type: 'config',
-                                          key: config.key,
-                                          title:
-                                            formatConfigName(
-                                              config.label ||
-                                                catalogueEntry?.label ||
-                                                config.key,
-                                            ),
-                                        }),
-                                    },
-                                    ...(!requiresSuperAdminConfig(
-                                      config.key,
-                                      config.category ??
-                                        catalogueEntry?.category,
-                                    ) || isSuperAdmin
-                                      ? [
-                                          {
-                                            label: 'Edit',
-                                            onSelect:
-                                              () => {
-                                                setEditingConfig(
-                                                  config,
-                                                );
-                                                setConfigForm(
-                                                  {
-                                                    key: config.key,
-                                                    value:
-                                                      config.value,
-                                                    description:
-                                                      config.description,
-                                                    dataType:
-                                                      config.dataType,
-                                                    isActive:
-                                                      config.isActive,
-                                                  },
-                                                );
-                                                setIsConfigModalOpen(
-                                                  true,
-                                                );
-                                              },
-                                          } as const,
-                                          {
-                                            label:
-                                              'Stage Delete',
-                                            tone: 'danger',
-                                            onSelect: () =>
-                                              handleStageConfigDelete(
-                                                config,
-                                              ),
-                                          } as const,
-                                        ]
-                                      : []),
-                                  ]}
-                                />
-                              </td>
-                            </tr>
-                          );
-                        },
-                      )}
+                              </div>
+                            </td>
+                            <td className="px-4 py-2 text-xs font-semibold text-foreground">
+                              <div>
+                                <ConfigValue value={config.value} />
+                              </div>
+                              {!config.isActive && config.effectiveValue ? (
+                                <div className="mt-1 whitespace-nowrap text-xs font-medium text-blue-700">
+                                  Effective:{' '}
+                                  <ConfigValue value={config.effectiveValue} />
+                                </div>
+                              ) : null}
+                            </td>
+                            <td className="px-4 py-2 whitespace-normal text-xs text-muted-foreground">
+                              {config.description}
+                            </td>
+                            {/* Status pill */}
+                            <td className="px-4 py-2 whitespace-nowrap text-xs">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`inline-flex rounded-full px-2 py-0.5 text-xs ${config.isActive ? 'badge-green' : 'badge-yellow'}`}
+                                >
+                                  {config.isActive
+                                    ? 'Database override'
+                                    : `${config.effectiveSource ?? 'environment'} fallback`}
+                                </span>
+                                {config.pendingOperation ? (
+                                  <span
+                                    className={`inline-flex rounded-full px-2 py-0.5 text-xs badge-primary ${pendingBadge(config.pendingOperation)}`}
+                                  >
+                                    Pending {config.pendingOperation}
+                                  </span>
+                                ) : null}
+                              </div>
+                            </td>
+                            <td
+                              className="px-4 py-2 whitespace-nowrap text-xs text-muted-foreground"
+                              data-sort-type="date"
+                              data-sort-value={
+                                config.updatedAt || config.createdAt || ''
+                              }
+                            >
+                              {formatDate(config.updatedAt || config.createdAt)}
+                            </td>
+                            <td className="sticky-actions-cell whitespace-nowrap px-4 py-2 text-right text-xs font-semibold">
+                              <RowActionsMenu
+                                items={[
+                                  {
+                                    label: 'Changelog',
+                                    onSelect: () =>
+                                      setChangelogTarget({
+                                        type: 'config',
+                                        key: config.key,
+                                        title: formatConfigName(
+                                          config.label ||
+                                            catalogueEntry?.label ||
+                                            config.key,
+                                        ),
+                                      }),
+                                  },
+                                  ...(!requiresSuperAdminConfig(
+                                    config.key,
+                                    config.category ?? catalogueEntry?.category,
+                                  ) || isSuperAdmin
+                                    ? [
+                                        {
+                                          label: 'Edit',
+                                          onSelect: () => {
+                                            setEditingConfig(config);
+                                            setConfigForm({
+                                              key: config.key,
+                                              value: config.value,
+                                              description: config.description,
+                                              dataType: config.dataType,
+                                              isActive: config.isActive,
+                                            });
+                                            setIsConfigModalOpen(true);
+                                          },
+                                        } as const,
+                                        {
+                                          label: 'Stage Delete',
+                                          tone: 'danger',
+                                          onSelect: () =>
+                                            handleStageConfigDelete(config),
+                                        } as const,
+                                      ]
+                                    : []),
+                                ]}
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </StandardTable>
                 </TableSurface>
@@ -2499,8 +2249,7 @@ export default function SystemConfigsPage() {
                 type="button"
                 onClick={confirmPendingChanges}
                 disabled={
-                  pendingTotal === 0 ||
-                  confirmChangesMutation.isPending
+                  pendingTotal === 0 || confirmChangesMutation.isPending
                 }
                 className="btn-green disabled:opacity-50"
               >
@@ -2519,8 +2268,7 @@ export default function SystemConfigsPage() {
                 No pricing rules configured yet.
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Add a pricing rule to set base fare, per km
-                rate, etc.
+                Add a pricing rule to set base fare, per km rate, etc.
               </p>
             </div>
           ) : (
@@ -2533,15 +2281,12 @@ export default function SystemConfigsPage() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <h3 className="text-base font-semibold text-foreground">
-                        {RIDE_TYPE_LABELS[rule.rideType] ||
-                          rule.rideType}
+                        {RIDE_TYPE_LABELS[rule.rideType] || rule.rideType}
                       </h3>
                       <span
                         className={`rounded-full font-medium px-2 py-0.5 text-xs ${rule.isActive ? 'badge-green' : 'badge-yellow'}`}
                       >
-                        {rule.isActive
-                          ? 'Active'
-                          : 'Inactive'}
+                        {rule.isActive ? 'Active' : 'Inactive'}
                       </span>
                       {rule.pendingOperation ? (
                         <span
@@ -2563,9 +2308,8 @@ export default function SystemConfigsPage() {
                                       type: 'pricing',
                                       id: rule.id,
                                       title:
-                                        RIDE_TYPE_LABELS[
-                                          rule.rideType
-                                        ] || rule.rideType,
+                                        RIDE_TYPE_LABELS[rule.rideType] ||
+                                        rule.rideType,
                                     }),
                                 },
                               ]
@@ -2573,58 +2317,40 @@ export default function SystemConfigsPage() {
                           {
                             label: 'Edit',
                             onSelect: () => {
-                              setEditingRule(
-                                rule as PricingRule,
-                              );
+                              setEditingRule(rule as PricingRule);
                               setPricingForm({
                                 rideType: rule.rideType,
                                 baseFare: rule.baseFare,
                                 perKmRate: rule.perKmRate,
-                                perMinuteRate:
-                                  rule.perMinuteRate,
-                                minimumFare:
-                                  rule.minimumFare,
-                                surgeMultiplier:
-                                  rule.surgeMultiplier,
-                                luxuryMarkupPercent:
-                                  rule.luxuryMarkupPercent,
+                                perMinuteRate: rule.perMinuteRate,
+                                minimumFare: rule.minimumFare,
+                                surgeMultiplier: rule.surgeMultiplier,
+                                luxuryMarkupPercent: rule.luxuryMarkupPercent,
                                 isActive: rule.isActive,
-                                effectiveFrom:
-                                  rule.effectiveFrom
-                                    ? rule.effectiveFrom.split(
-                                        'T',
-                                      )[0]
-                                    : null,
-                                effectiveUntil:
-                                  rule.effectiveUntil
-                                    ? rule.effectiveUntil.split(
-                                        'T',
-                                      )[0]
-                                    : null,
+                                effectiveFrom: rule.effectiveFrom
+                                  ? rule.effectiveFrom.split('T')[0]
+                                  : null,
+                                effectiveUntil: rule.effectiveUntil
+                                  ? rule.effectiveUntil.split('T')[0]
+                                  : null,
                               });
                               setIsPricingModalOpen(true);
                             },
                           },
-                          ...(penaltyCardIdFor(
-                            rule.rideType,
-                          ) === rule.id
+                          ...(penaltyCardIdFor(rule.rideType) === rule.id
                             ? [
                                 ...(isSuperAdmin
                                   ? [
                                       {
-                                        label:
-                                          'Edit Cancellation Penalty',
+                                        label: 'Edit Cancellation Penalty',
                                         onSelect: () =>
-                                          openPenaltyPanel(
-                                            rule as PricingRule,
-                                          ),
+                                          openPenaltyPanel(rule as PricingRule),
                                       },
                                     ]
                                   : []),
                                 {
                                   label: 'Edit Waiting Fee',
-                                  onSelect:
-                                    openWaitingFeePanel,
+                                  onSelect: openWaitingFeePanel,
                                 },
                               ]
                             : []),
@@ -2632,9 +2358,7 @@ export default function SystemConfigsPage() {
                             label: 'Delete',
                             tone: 'danger',
                             onSelect: () =>
-                              handleStagePricingDelete(
-                                rule as PricingRule,
-                              ),
+                              handleStagePricingDelete(rule as PricingRule),
                           },
                         ]}
                       />
@@ -2674,155 +2398,120 @@ export default function SystemConfigsPage() {
                     />
                     <MetricCard
                       label="Effective Until"
-                      value={formatDate(
-                        rule.effectiveUntil,
-                        {
-                          emptyText: 'No end date',
-                        },
-                      )}
+                      value={formatDate(rule.effectiveUntil, {
+                        emptyText: 'No end date',
+                      })}
                     />
                   </MetricsGrid>
-                  {penaltyCardIdFor(rule.rideType) ===
-                    rule.id && (() => {
-                    const penalty = penaltyFor(
-                      rule.rideType,
-                    );
-                    const source = (
-                      setting: PenaltySetting,
-                    ) =>
-                      penalty.overridden.includes(setting)
-                        ? 'This ride type'
-                        : 'Default';
-                    const activeRule = activePricingRuleFor(
-                      rule.rideType,
-                    );
-                    const fixedSource =
-                      penalty.values.BaseSource === 'fixed';
-                    const waitingFeeOn =
-                      (
-                        stagedConfigValue(
-                          WAITING_FEE_ENABLED_KEY,
-                        ) ?? 'false'
-                      ).toLowerCase() === 'true';
-                    const waitingValue = (index: number) =>
-                      stagedConfigValue(
-                        WAITING_FEE_FIELDS[index].key,
-                      ) ??
-                      WAITING_FEE_FIELDS[index].defaultValue;
-                    return (
-                      <>
-                        <div className="-mx-5 border-t border-border px-5 pt-4">
-                          <h4 className="text-sm font-semibold text-foreground">
-                            Cancellation Penalty
-                          </h4>
-                          <p className="mt-0 text-xs text-muted-foreground">
-                            Charged to the rider&apos;s
-                            wallet when they cancel after
-                            the free window and the driver
-                            has covered more than the
-                            approach threshold. The driver
-                            receives it less commission.
-                            {isSuperAdmin
-                              ? null
-                              : ' Super admin only: read-only for your account.'}
-                          </p>
-                        </div>
-                        <MetricsGridFive extraClass="mb-3">
-                          <MetricCard
-                            label="Penalty"
-                            value={
-                              <FlagBadge
-                                on={penalty.enabled}
-                              />
-                            }
-                            note={source('Enabled')}
-                          />
-                          <MetricCard
-                            label="Service Fare Share"
-                            value={`${penalty.values.ServiceFarePercent}%`}
-                            note={source(
-                              'ServiceFarePercent',
-                            )}
-                          />
-                          <MetricCard
-                            label="Penalty Base"
-                            value={`MWK ${Number(
-                              // No active rule: the API uses the fixed base.
-                              fixedSource || !activeRule
-                                ? penalty.values
-                                    .FixedBaseAmount
-                                : activeRule.baseFare,
-                            ).toLocaleString()}`}
-                            note={
-                              fixedSource
-                                ? `Fixed amount · ${source('FixedBaseAmount')}`
-                                : !activeRule
-                                  ? `Fixed amount (no active rule) · ${source('FixedBaseAmount')}`
-                                  : `Active pricing rule base fare · ${source('BaseSource')}`
-                            }
-                          />
-                          <MetricCard
-                            label="Approach Threshold"
-                            value={`${penalty.values.ApproachThresholdPercent}%`}
-                            note={source(
-                              'ApproachThresholdPercent',
-                            )}
-                          />
-                          <MetricCard
-                            label="Free Cancellation Window"
-                            value={formatWindowSeconds(
-                              penalty.values
-                                .FreeWindowSeconds,
-                            )}
-                            note={source(
-                              'FreeWindowSeconds',
-                            )}
-                          />
-                        </MetricsGridFive>
-                        <div className="-mx-5 border-t border-border px-5 pt-4">
-                          <h4 className="text-sm font-semibold text-foreground">
-                            Waiting Fee
-                          </h4>
-                          <p className="mt-0 text-xs text-muted-foreground">
-                            Charged when the driver waits at
-                            pickup beyond the free period.
-                            Applies to all ride types;
-                            commission applies.
-                          </p>
-                        </div>
-                        <MetricsGridFive extraClass="mb-3">
-                          <MetricCard
-                            label="Waiting Fee"
-                            value={
-                              <FlagBadge
-                                on={waitingFeeOn}
-                              />
-                            }
-                            note="All ride types"
-                          />
-                          <MetricCard
-                            label="Free Waiting"
-                            value={`${waitingValue(0)} min`}
-                          />
-                          <MetricCard
-                            label="First Tier Length"
-                            value={`${waitingValue(1)} min`}
-                          />
-                          <MetricCard
-                            label="First Tier Fee"
-                            value={`MWK ${Number(waitingValue(2)).toLocaleString()}`}
-                          />
-                          <MetricCard
-                            label="Second Tier Fee"
-                            value={`MWK ${Number(waitingValue(3)).toLocaleString()}`}
-                          />
-                        </MetricsGridFive>
-                      </>
-                    );
-                  })()}
-                  <span className="mt-3 text-xs">
-                    Last updated:
-                  </span>
+                  {penaltyCardIdFor(rule.rideType) === rule.id &&
+                    (() => {
+                      const penalty = penaltyFor(rule.rideType);
+                      const source = (setting: PenaltySetting) =>
+                        penalty.overridden.includes(setting)
+                          ? 'This ride type'
+                          : 'Default';
+                      const activeRule = activePricingRuleFor(rule.rideType);
+                      const fixedSource = penalty.values.BaseSource === 'fixed';
+                      const waitingFeeOn =
+                        (
+                          stagedConfigValue(WAITING_FEE_ENABLED_KEY) ?? 'false'
+                        ).toLowerCase() === 'true';
+                      const waitingValue = (index: number) =>
+                        stagedConfigValue(WAITING_FEE_FIELDS[index].key) ??
+                        WAITING_FEE_FIELDS[index].defaultValue;
+                      return (
+                        <>
+                          <div className="-mx-5 border-t border-border px-5 pt-4">
+                            <h4 className="text-sm font-semibold text-foreground">
+                              Cancellation Penalty
+                            </h4>
+                            <p className="mt-0 text-xs text-muted-foreground">
+                              Charged to the rider&apos;s wallet when they
+                              cancel after the free window and the driver has
+                              covered more than the approach threshold. The
+                              driver receives it less commission.
+                              {isSuperAdmin
+                                ? null
+                                : ' Super admin only: read-only for your account.'}
+                            </p>
+                          </div>
+                          <MetricsGridFive extraClass="mb-3">
+                            <MetricCard
+                              label="Penalty"
+                              value={<FlagBadge on={penalty.enabled} />}
+                              note={source('Enabled')}
+                            />
+                            <MetricCard
+                              label="Service Fare Share"
+                              value={`${penalty.values.ServiceFarePercent}%`}
+                              note={source('ServiceFarePercent')}
+                            />
+                            <MetricCard
+                              label="Penalty Base"
+                              value={`MWK ${Number(
+                                // No active rule: the API uses the fixed base.
+                                fixedSource || !activeRule
+                                  ? penalty.values.FixedBaseAmount
+                                  : activeRule.baseFare,
+                              ).toLocaleString()}`}
+                              note={
+                                fixedSource
+                                  ? `Fixed amount · ${source('FixedBaseAmount')}`
+                                  : !activeRule
+                                    ? `Fixed amount (no active rule) · ${source('FixedBaseAmount')}`
+                                    : `Active pricing rule base fare · ${source('BaseSource')}`
+                              }
+                            />
+                            <MetricCard
+                              label="Approach Threshold"
+                              value={`${penalty.values.ApproachThresholdPercent}%`}
+                              note={source('ApproachThresholdPercent')}
+                            />
+                            <MetricCard
+                              label="Free Cancellation Window"
+                              value={formatWindowSeconds(
+                                penalty.values.FreeWindowSeconds,
+                              )}
+                              note={source('FreeWindowSeconds')}
+                            />
+                          </MetricsGridFive>
+                          <div className="-mx-5 border-t border-border px-5 pt-4">
+                            <h4 className="text-sm font-semibold text-foreground">
+                              Waiting Fee
+                            </h4>
+                            <p className="mt-0 text-xs text-muted-foreground">
+                              Charged when the driver waits at pickup beyond the
+                              free period. Applies to all ride types; commission
+                              applies.
+                            </p>
+                          </div>
+                          <MetricsGridFive extraClass="mb-3">
+                            <MetricCard
+                              label="Waiting Fee"
+                              value={<FlagBadge on={waitingFeeOn} />}
+                              note="All ride types"
+                            />
+                            <MetricCard
+                              label="Free Waiting"
+                              value={`${waitingValue(0)} min`}
+                            />
+                            <MetricCard
+                              label="First Tier Length"
+                              value={`${waitingValue(1)} min`}
+                            />
+                            <MetricCard
+                              label="First Tier Fee"
+                              value={`MWK ${Number(waitingValue(2)).toLocaleString()}`}
+                            />
+                            <MetricCard
+                              label="Second Tier Fee"
+                              value={`MWK ${Number(waitingValue(3)).toLocaleString()}`}
+                            />
+                          </MetricsGridFive>
+                        </>
+                      );
+                    })()}
+                  <span className="mt-3 text-xs">Last updated:</span>
                   <span className="mt-3 text-xs font-mono text-muted-foreground">
                     {' '}
                     {formatDate(rule.updatedAt)}
@@ -2842,9 +2531,8 @@ export default function SystemConfigsPage() {
                 Mobile Money Providers
               </h2>
               <p className="mt-0 text-xs text-muted-foreground">
-                Enable or disable supported mobile money
-                operators used for rider payments and
-                collections.
+                Enable or disable supported mobile money operators used for
+                rider payments and collections.
               </p>
             </div>
             {toggleProviderMutation.isPending ? (
@@ -2920,21 +2608,16 @@ export default function SystemConfigsPage() {
                           <span
                             className={`badge ${provider.isActive ? 'badge-green' : 'badge-red'}`}
                           >
-                            {provider.isActive
-                              ? 'Active'
-                              : 'Inactive'}
+                            {provider.isActive ? 'Active' : 'Inactive'}
                           </span>
                           <InputControl
                             type="checkbox"
                             checked={provider.isActive}
                             onChange={(event) =>
-                              toggleProviderMutation.mutate(
-                                {
-                                  code: provider.code,
-                                  isActive:
-                                    event.target.checked,
-                                },
-                              )
+                              toggleProviderMutation.mutate({
+                                code: provider.code,
+                                isActive: event.target.checked,
+                              })
                             }
                             aria-label={`Toggle ${provider.name} active`}
                           />
@@ -2949,9 +2632,7 @@ export default function SystemConfigsPage() {
         </div>
       )}
 
-      {activeTab === 'app_version' && (
-        <DriverAppVersionPolicySection />
-      )}
+      {activeTab === 'app_version' && <DriverAppVersionPolicySection />}
 
       {isConfigModalOpen && (
         <AdminSidePanel
@@ -2969,9 +2650,7 @@ export default function SystemConfigsPage() {
                   id={panelTitleId + '-1'}
                   className="mb-4 text-base font-semibold text-foreground"
                 >
-                  {editingConfig
-                    ? 'Edit Configuration'
-                    : 'Add Configuration'}
+                  {editingConfig ? 'Edit Configuration' : 'Add Configuration'}
                 </h3>
                 {configFormError ? (
                   <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
@@ -3039,13 +2718,10 @@ export default function SystemConfigsPage() {
                   <ConfigValueInput
                     helpText={
                       selectedCatalogueEntry &&
-                      (configForm.key.startsWith(
-                        'Analytics:',
-                      ) ||
+                      (configForm.key.startsWith('Analytics:') ||
                         configForm.key ===
                           'DriverPresence:OnlinePresenceType' ||
-                        configForm.key ===
-                          'Sms:MalawiPhoneNumberSmsRouter' ||
+                        configForm.key === 'Sms:MalawiPhoneNumberSmsRouter' ||
                         [
                           'Dispatch:FirstRoundMinutes',
                           'Dispatch:RetryRoundMinutes',
@@ -3053,9 +2729,7 @@ export default function SystemConfigsPage() {
                           'Dispatch:MaxRedispatches',
                           'Dispatch:AutomaticRedispatchEnabled',
                         ].includes(configForm.key) ||
-                        isAutomaticTripConfig(
-                          configForm.key,
-                        ))
+                        isAutomaticTripConfig(configForm.key))
                         ? selectedCatalogueEntry.description
                         : undefined
                     }
@@ -3102,12 +2776,10 @@ export default function SystemConfigsPage() {
                           dataType,
                         })
                       }
-                      options={imageUploadSizeUnits.map(
-                        (unit) => ({
-                          value: unit,
-                          label: unit,
-                        }),
-                      )}
+                      options={imageUploadSizeUnits.map((unit) => ({
+                        value: unit,
+                        label: unit,
+                      }))}
                     />
                   ) : (
                     <InputControl
@@ -3146,9 +2818,7 @@ export default function SystemConfigsPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    setIsConfigModalOpen(false)
-                  }
+                  onClick={() => setIsConfigModalOpen(false)}
                   className="btn-outline mr-4"
                 >
                   Cancel
@@ -3175,9 +2845,7 @@ export default function SystemConfigsPage() {
                   id={panelTitleId + '-2'}
                   className="mb-4 text-base font-semibold text-foreground"
                 >
-                  {editingRule
-                    ? 'Edit Pricing Rule'
-                    : 'Add Pricing Rule'}
+                  {editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}
                 </h3>
 
                 <div className="mb-4 border-t border-border px-5 -mx-5">
@@ -3188,14 +2856,10 @@ export default function SystemConfigsPage() {
                     menuRef={pricingRideTypeMenu.menuRef}
                     isOpen={pricingRideTypeMenu.isOpen}
                     selectedLabel={
-                      RIDE_TYPE_LABELS[
-                        pricingForm.rideType
-                      ] ?? 'Ecoride Fast'
+                      RIDE_TYPE_LABELS[pricingForm.rideType] ?? 'Ecoride Fast'
                     }
                     options={pricingRideTypeOptions}
-                    onToggle={
-                      pricingRideTypeMenu.toggleMenu
-                    }
+                    onToggle={pricingRideTypeMenu.toggleMenu}
                     onSelect={(value) => {
                       setPricingForm({
                         ...pricingForm,
@@ -3220,8 +2884,7 @@ export default function SystemConfigsPage() {
                       onChange={(e) =>
                         setPricingForm({
                           ...pricingForm,
-                          baseFare:
-                            parseFloat(e.target.value) || 0,
+                          baseFare: parseFloat(e.target.value) || 0,
                         })
                       }
                       required
@@ -3240,8 +2903,7 @@ export default function SystemConfigsPage() {
                       onChange={(e) =>
                         setPricingForm({
                           ...pricingForm,
-                          perKmRate:
-                            parseFloat(e.target.value) || 0,
+                          perKmRate: parseFloat(e.target.value) || 0,
                         })
                       }
                       required
@@ -3260,8 +2922,7 @@ export default function SystemConfigsPage() {
                       onChange={(e) =>
                         setPricingForm({
                           ...pricingForm,
-                          perMinuteRate:
-                            parseFloat(e.target.value) || 0,
+                          perMinuteRate: parseFloat(e.target.value) || 0,
                         })
                       }
                       required
@@ -3280,8 +2941,7 @@ export default function SystemConfigsPage() {
                       onChange={(e) =>
                         setPricingForm({
                           ...pricingForm,
-                          minimumFare:
-                            parseFloat(e.target.value) || 0,
+                          minimumFare: parseFloat(e.target.value) || 0,
                         })
                       }
                       required
@@ -3300,8 +2960,7 @@ export default function SystemConfigsPage() {
                       onChange={(e) =>
                         setPricingForm({
                           ...pricingForm,
-                          surgeMultiplier:
-                            parseFloat(e.target.value) || 1,
+                          surgeMultiplier: parseFloat(e.target.value) || 1,
                         })
                       }
                       required
@@ -3316,14 +2975,11 @@ export default function SystemConfigsPage() {
                       type="number"
                       step="0.01"
                       className="input-corporate"
-                      value={
-                        pricingForm.luxuryMarkupPercent
-                      }
+                      value={pricingForm.luxuryMarkupPercent}
                       onChange={(e) =>
                         setPricingForm({
                           ...pricingForm,
-                          luxuryMarkupPercent:
-                            parseFloat(e.target.value) || 0,
+                          luxuryMarkupPercent: parseFloat(e.target.value) || 0,
                         })
                       }
                       required
@@ -3388,9 +3044,7 @@ export default function SystemConfigsPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    setIsPricingModalOpen(false)
-                  }
+                  onClick={() => setIsPricingModalOpen(false)}
                   className="btn-outline mr-4"
                 >
                   Cancel
@@ -3431,19 +3085,13 @@ export default function SystemConfigsPage() {
                   </label>
                   <DataSelector
                     ariaLabel="Cancellation penalty values"
-                    value={
-                      penaltyUsesRideType
-                        ? 'ride_type'
-                        : 'default'
-                    }
+                    value={penaltyUsesRideType ? 'ride_type' : 'default'}
                     onChange={(value) => {
-                      const useRideType =
-                        value === 'ride_type';
+                      const useRideType = value === 'ride_type';
                       setPenaltyUsesRideType(useRideType);
                       if (!useRideType)
                         setPenaltyForm(
-                          penaltyFor(penaltyRule.rideType)
-                            .defaults,
+                          penaltyFor(penaltyRule.rideType).defaults,
                         );
                       setPenaltyErrors({});
                     }}
@@ -3454,16 +3102,14 @@ export default function SystemConfigsPage() {
                       },
                       {
                         value: 'default',
-                        label:
-                          'Default values (all ride types)',
+                        label: 'Default values (all ride types)',
                       },
                     ]}
                   />
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Default values remove this ride
-                    type&apos;s overrides, including the
-                    on/off switch, so the General Settings
-                    values apply.
+                    Default values remove this ride type&apos;s overrides,
+                    including the on/off switch, so the General Settings values
+                    apply.
                   </p>
                 </div>
 
@@ -3506,9 +3152,7 @@ export default function SystemConfigsPage() {
                     <InputControl
                       id={`${panelTitleId}-ServiceFarePercent`}
                       aria-label="Service fare share percent"
-                      aria-invalid={Boolean(
-                        penaltyErrors.ServiceFarePercent,
-                      )}
+                      aria-invalid={Boolean(penaltyErrors.ServiceFarePercent)}
                       aria-describedby={
                         penaltyErrors.ServiceFarePercent
                           ? `${panelTitleId}-ServiceFarePercent-error`
@@ -3524,8 +3168,7 @@ export default function SystemConfigsPage() {
                       onChange={(e) =>
                         setPenaltyForm({
                           ...penaltyForm,
-                          ServiceFarePercent:
-                            e.target.value,
+                          ServiceFarePercent: e.target.value,
                         })
                       }
                       required
@@ -3563,15 +3206,12 @@ export default function SystemConfigsPage() {
                       min="0"
                       max="100"
                       className="input-corporate"
-                      value={
-                        penaltyForm.ApproachThresholdPercent
-                      }
+                      value={penaltyForm.ApproachThresholdPercent}
                       disabled={!penaltyUsesRideType}
                       onChange={(e) =>
                         setPenaltyForm({
                           ...penaltyForm,
-                          ApproachThresholdPercent:
-                            e.target.value,
+                          ApproachThresholdPercent: e.target.value,
                         })
                       }
                       required
@@ -3582,9 +3222,7 @@ export default function SystemConfigsPage() {
                         role="alert"
                         className="text-xs text-destructive"
                       >
-                        {
-                          penaltyErrors.ApproachThresholdPercent
-                        }
+                        {penaltyErrors.ApproachThresholdPercent}
                       </p>
                     ) : null}
                   </div>
@@ -3606,10 +3244,9 @@ export default function SystemConfigsPage() {
                         {
                           value: 'pricing_rule_base_fare',
                           label: (() => {
-                            const activeRule =
-                              activePricingRuleFor(
-                                penaltyRule.rideType,
-                              );
+                            const activeRule = activePricingRuleFor(
+                              penaltyRule.rideType,
+                            );
                             return activeRule
                               ? `Active rule base fare (MWK ${activeRule.baseFare.toLocaleString()})`
                               : 'Active rule base fare (none: fixed)';
@@ -3640,9 +3277,7 @@ export default function SystemConfigsPage() {
                     <InputControl
                       id={`${panelTitleId}-FixedBaseAmount`}
                       aria-label="Fixed penalty base"
-                      aria-invalid={Boolean(
-                        penaltyErrors.FixedBaseAmount,
-                      )}
+                      aria-invalid={Boolean(penaltyErrors.FixedBaseAmount)}
                       aria-describedby={
                         penaltyErrors.FixedBaseAmount
                           ? `${panelTitleId}-FixedBaseAmount-error`
@@ -3683,9 +3318,7 @@ export default function SystemConfigsPage() {
                     <InputControl
                       id={`${panelTitleId}-FreeWindowSeconds`}
                       aria-label="Free cancellation window in seconds"
-                      aria-invalid={Boolean(
-                        penaltyErrors.FreeWindowSeconds,
-                      )}
+                      aria-invalid={Boolean(penaltyErrors.FreeWindowSeconds)}
                       aria-describedby={
                         penaltyErrors.FreeWindowSeconds
                           ? `${panelTitleId}-FreeWindowSeconds-error`
@@ -3718,9 +3351,8 @@ export default function SystemConfigsPage() {
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  The fixed base also applies when the ride
-                  type has no active pricing rule. No
-                  penalty is charged inside the free window.
+                  The fixed base also applies when the ride type has no active
+                  pricing rule. No penalty is charged inside the free window.
                 </p>
               </div>
 
@@ -3772,11 +3404,7 @@ export default function SystemConfigsPage() {
                   </label>
                   <DataSelector
                     ariaLabel="Waiting fee"
-                    value={
-                      waitingFeeForm[
-                        WAITING_FEE_ENABLED_KEY
-                      ] ?? 'false'
-                    }
+                    value={waitingFeeForm[WAITING_FEE_ENABLED_KEY] ?? 'false'}
                     onChange={(value) =>
                       setWaitingFeeForm({
                         ...waitingFeeForm,
@@ -3789,8 +3417,8 @@ export default function SystemConfigsPage() {
                     ]}
                   />
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Applies to all ride types. Arrivals
-                    after the change use the new settings.
+                    Applies to all ride types. Arrivals after the change use the
+                    new settings.
                   </p>
                 </div>
 
@@ -3806,9 +3434,7 @@ export default function SystemConfigsPage() {
                       <InputControl
                         id={`${panelTitleId}-${field.key}`}
                         aria-label={field.label}
-                        aria-invalid={Boolean(
-                          waitingFeeErrors[field.key],
-                        )}
+                        aria-invalid={Boolean(waitingFeeErrors[field.key])}
                         aria-describedby={
                           waitingFeeErrors[field.key]
                             ? `${panelTitleId}-${field.key}-error`
@@ -3818,9 +3444,7 @@ export default function SystemConfigsPage() {
                         step="1"
                         min="0"
                         className="input-corporate"
-                        value={
-                          waitingFeeForm[field.key] ?? ''
-                        }
+                        value={waitingFeeForm[field.key] ?? ''}
                         onChange={(e) =>
                           setWaitingFeeForm({
                             ...waitingFeeForm,
@@ -3905,17 +3529,14 @@ export default function SystemConfigsPage() {
                     >
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
                         <span>
-                          {entry.actorName ||
-                            entry.actorEmail ||
-                            'system'}
+                          {entry.actorName || entry.actorEmail || 'system'}
                         </span>
                         <span className="font-mono">
                           {formatDate(entry.createdAt)}
                         </span>
                       </div>
                       <p className="mt-2 text-xs font-semibold text-foreground">
-                        {entry.description ||
-                          formatChangelogLine(entry)}
+                        {entry.description || formatChangelogLine(entry)}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {formatChangelogLine(entry)}
@@ -3939,8 +3560,7 @@ function DriverAppVersionPolicySection() {
     queryFn: getDriverAppVersionPolicy,
   });
 
-  const [form, setForm] =
-    useState<DriverAppVersionPolicy | null>(null);
+  const [form, setForm] = useState<DriverAppVersionPolicy | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   useEffect(() => {
@@ -3956,8 +3576,7 @@ function DriverAppVersionPolicySection() {
       setForm(updated);
       setSaveSuccess(true);
       queryClient.invalidateQueries({
-        queryKey:
-          adminQueryKeys.configs.driverAppVersionPolicy,
+        queryKey: adminQueryKeys.configs.driverAppVersionPolicy,
       });
       queryClient.invalidateQueries({
         queryKey: ['system-configurations'],
@@ -3974,8 +3593,7 @@ function DriverAppVersionPolicySection() {
     );
   }
 
-  const currentRef =
-    form.currentVersion.trim() || 'Not configured';
+  const currentRef = form.currentVersion.trim() || 'Not configured';
 
   return (
     <div className="space-y-4">
@@ -3997,8 +3615,7 @@ function DriverAppVersionPolicySection() {
               <span className="font-mono font-semibold text-primary">
                 {currentRef}
               </span>
-              ), platform minimum required versions, and SMS
-              download links.
+              ), platform minimum required versions, and SMS download links.
             </p>
           </div>
           <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium badge-blue self-start sm:self-auto">
@@ -4162,9 +3779,8 @@ function DriverAppVersionPolicySection() {
                 Strict Version Gate Enforcement
               </span>
               <span className="text-muted-foreground text-[11px]">
-                When checked, drivers on outdated versions
-                will be automatically blocked from going
-                online or receiving ride requests.
+                When checked, drivers on outdated versions will be automatically
+                blocked from going online or receiving ride requests.
               </span>
             </label>
           </div>

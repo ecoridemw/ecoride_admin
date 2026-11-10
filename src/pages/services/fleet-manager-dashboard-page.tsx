@@ -32,8 +32,7 @@ export default function FleetManagerDashboardPage() {
     return (
       <div className="bg-red-50 border border-red-200 rounded-lg p-4">
         <p className="text-red-600">
-          Failed to load dashboard:{' '}
-          {(error as Error).message}
+          Failed to load dashboard: {(error as Error).message}
         </p>
       </div>
     );
@@ -86,9 +85,7 @@ export default function FleetManagerDashboardPage() {
                 <span className="text-green-600">
                   {stats.onlineDrivers} online
                 </span>
-                <span className="text-muted-foreground">
-                  •
-                </span>
+                <span className="text-muted-foreground">•</span>
                 <span className="text-muted-foreground">
                   {stats.offlineDrivers} offline
                 </span>
@@ -190,13 +187,10 @@ export default function FleetManagerDashboardPage() {
                 Earnings Today
               </p>
               <p className="text-2xl font-semibold text-foreground">
-                MWK{' '}
-                {stats.totalEarningsToday.toLocaleString()}
+                MWK {stats.totalEarningsToday.toLocaleString()}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                MWK{' '}
-                {stats.totalEarningsThisMonth.toLocaleString()}{' '}
-                this month
+                MWK {stats.totalEarningsThisMonth.toLocaleString()} this month
               </p>
             </div>
           </div>
@@ -212,20 +206,13 @@ export default function FleetManagerDashboardPage() {
           </h3>
           <div className="space-y-4">
             <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">
-                Total Trips
-              </span>
-              <span className="font-semibold">
-                {stats.totalTripsThisWeek}
-              </span>
+              <span className="text-muted-foreground">Total Trips</span>
+              <span className="font-semibold">{stats.totalTripsThisWeek}</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">
-                Total Earnings
-              </span>
+              <span className="text-muted-foreground">Total Earnings</span>
               <span className="font-semibold">
-                MWK{' '}
-                {stats.totalEarningsThisWeek.toLocaleString()}
+                MWK {stats.totalEarningsThisWeek.toLocaleString()}
               </span>
             </div>
           </div>
@@ -238,29 +225,19 @@ export default function FleetManagerDashboardPage() {
           </h3>
           <div className="space-y-4">
             <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">
-                Total Trips
-              </span>
+              <span className="text-muted-foreground">Total Trips</span>
+              <span className="font-semibold">{stats.totalTripsThisMonth}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-muted-foreground">Total Earnings</span>
               <span className="font-semibold">
-                {stats.totalTripsThisMonth}
+                MWK {stats.totalEarningsThisMonth.toLocaleString()}
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">
-                Total Earnings
-              </span>
-              <span className="font-semibold">
-                MWK{' '}
-                {stats.totalEarningsThisMonth.toLocaleString()}
-              </span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">
-                Commission (20%)
-              </span>
+              <span className="text-muted-foreground">Commission (20%)</span>
               <span className="font-semibold text-green-600">
-                MWK{' '}
-                {stats.totalCommissionThisMonth.toLocaleString()}
+                MWK {stats.totalCommissionThisMonth.toLocaleString()}
               </span>
             </div>
           </div>
@@ -273,9 +250,7 @@ export default function FleetManagerDashboardPage() {
           </h3>
           <div className="space-y-4">
             <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">
-                Pending Drivers
-              </span>
+              <span className="text-muted-foreground">Pending Drivers</span>
               <span
                 className={`font-semibold ${stats.pendingDrivers > 0 ? 'text-orange-600' : ''}`}
               >
@@ -283,9 +258,7 @@ export default function FleetManagerDashboardPage() {
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">
-                Vehicle Requests
-              </span>
+              <span className="text-muted-foreground">Vehicle Requests</span>
               <span
                 className={`font-semibold ${stats.pendingVehicleRequests > 0 ? 'text-orange-600' : ''}`}
               >
@@ -293,9 +266,7 @@ export default function FleetManagerDashboardPage() {
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">
-                Deactivated Drivers
-              </span>
+              <span className="text-muted-foreground">Deactivated Drivers</span>
               <span
                 className={`font-semibold ${stats.deactivatedDrivers > 0 ? 'text-red-600' : ''}`}
               >
@@ -349,17 +320,13 @@ export default function FleetManagerDashboardPage() {
                 </div>
                 <div className="mt-3 grid gap-2">
                   <div>
-                    <p className="admin-mobile-stat-label">
-                      Pickup
-                    </p>
+                    <p className="admin-mobile-stat-label">Pickup</p>
                     <p className="admin-mobile-stat-value">
                       {ride.pickupAddress}
                     </p>
                   </div>
                   <div>
-                    <p className="admin-mobile-stat-label">
-                      Dropoff
-                    </p>
+                    <p className="admin-mobile-stat-label">Dropoff</p>
                     <p className="admin-mobile-stat-value">
                       {ride.dropoffAddress}
                     </p>
@@ -418,9 +385,7 @@ export default function FleetManagerDashboardPage() {
                         </td>
                         <td
                           data-sort-type="date"
-                          data-sort-value={
-                            ride.completedAt ?? ''
-                          }
+                          data-sort-value={ride.completedAt ?? ''}
                           className="px-4 py-4 whitespace-nowrap text-xs font-mono text-muted-foreground"
                         >
                           {formatDate(ride.completedAt)}

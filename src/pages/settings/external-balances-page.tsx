@@ -1,7 +1,4 @@
-import {
-  loadMonthlySmsUsage,
-  smsMonthWindow,
-} from './external-sms-usage';
+import { loadMonthlySmsUsage, smsMonthWindow } from './external-sms-usage';
 import { useQuery } from '@tanstack/react-query';
 import RefreshOutlinedIcon from '@mui/icons-material/RefreshOutlined';
 import {
@@ -33,10 +30,7 @@ import {
 
 export default function ExternalBalancesPage() {
   const { user } = useAuth();
-  const enabled = hasAnyAdminTier(user, [
-    'admin',
-    'super_admin',
-  ]);
+  const enabled = hasAnyAdminTier(user, ['admin', 'super_admin']);
   const options = {
     enabled,
     staleTime: 60_000,
@@ -51,8 +45,7 @@ export default function ExternalBalancesPage() {
   const maps = useQuery({
     ...options,
     queryKey: adminQueryKeys.configs.mapsLimits,
-    queryFn: ({ signal }) =>
-      getGoogleMapsPlatformLimits(true, signal),
+    queryFn: ({ signal }) => getGoogleMapsPlatformLimits(true, signal),
   });
   const sms = useQuery({
     ...options,
@@ -61,16 +54,13 @@ export default function ExternalBalancesPage() {
   });
   const smsUsage = useQuery({
     ...options,
-    queryKey: adminQueryKeys.messages.smsActivity(
-      smsMonthWindow().fromUtc,
-    ),
+    queryKey: adminQueryKeys.messages.smsActivity(smsMonthWindow().fromUtc),
     queryFn: ({ signal }) => loadMonthlySmsUsage(signal),
   });
   if (!enabled)
     return (
       <p role="alert">
-        External balances are available to administrators
-        only.
+        External balances are available to administrators only.
       </p>
     );
   const rows = buildExternalBalanceRows(
@@ -86,9 +76,7 @@ export default function ExternalBalancesPage() {
   };
   const fetching =
     smsUsage.isFetching ||
-    Object.values(queries).some(
-      (query) => query.isFetching,
-    );
+    Object.values(queries).some((query) => query.isFetching);
   const status = (row: ExternalBalanceRow) =>
     queries[row.provider].isError
       ? 'Refresh failed'
@@ -96,16 +84,13 @@ export default function ExternalBalancesPage() {
         ? 'Loading'
         : row.status;
   const badge = (row: ExternalBalanceRow) => (
-    <StatusPill
-      tone={status(row) === 'Live' ? 'success' : 'warning'}
-    >
+    <StatusPill tone={status(row) === 'Live' ? 'success' : 'warning'}>
       {status(row)}
     </StatusPill>
   );
   const monthly = resend.data?.quotas.find(
     (quota) =>
-      quota.resource === 'Emails' &&
-      quota.period === 'Current billing period',
+      quota.resource === 'Emails' && quota.period === 'Current billing period',
   );
   return (
     <div className="space-y-5">
@@ -134,17 +119,14 @@ export default function ExternalBalancesPage() {
           value={
             resend.isError
               ? 'Unavailable'
-              : (monthly?.remaining?.toLocaleString() ??
-                '—')
+              : (monthly?.remaining?.toLocaleString() ?? '—')
           }
           note="Current Resend billing period"
         />
         <MetricCard
           label="SMS wallet balance"
           value={
-            !sms.isError &&
-            sms.data?.isLive &&
-            sms.data.status === 'active'
+            !sms.isError && sms.data?.isLive && sms.data.status === 'active'
               ? sms.data.balance
               : '—'
           }
@@ -156,9 +138,8 @@ export default function ExternalBalancesPage() {
             maps.isError
               ? 'Unavailable'
               : maps.data?.dataStatus
-                ? (maps.data.usage?.filter(
-                    (item) => item.requests != null,
-                  ).length ?? 0)
+                ? (maps.data.usage?.filter((item) => item.requests != null)
+                    .length ?? 0)
                 : '—'
           }
           note="Monitoring samples · last 24 hours"
@@ -167,14 +148,11 @@ export default function ExternalBalancesPage() {
           label="Providers with live data"
           value={
             [
-              resend.data?.status === 'live' &&
-                !resend.isError,
+              resend.data?.status === 'live' && !resend.isError,
               maps.data?.dataStatus &&
                 maps.data.dataStatus !== 'unavailable' &&
                 !maps.isError,
-              sms.data?.isLive &&
-                sms.data.status === 'active' &&
-                !sms.isError,
+              sms.data?.isLive && sms.data.status === 'active' && !sms.isError,
             ].filter(Boolean).length + ' / 3'
           }
           note="Refresh to check provider availability"
@@ -182,17 +160,13 @@ export default function ExternalBalancesPage() {
       </MetricsGrid>
       <DataCard>
         <DataCardHeader>
-          <h2 className="text-sm font-semibold">
-            Quotas & balances
-          </h2>
+          <h2 className="text-sm font-semibold">Quotas & balances</h2>
           <p className="text-xs text-muted-foreground">
-            Resources with unknown usage are hidden. Google
-            usage covers the last 24 hours; each quota shows
-            its own period and scope. Remaining requests
-            cannot be calculated from these different
-            windows. Places counts cover the service;
-            autocomplete quotas appear where Google reports
-            them.
+            Resources with unknown usage are hidden. Google usage covers the
+            last 24 hours; each quota shows its own period and scope. Remaining
+            requests cannot be calculated from these different windows. Places
+            counts cover the service; autocomplete quotas appear where Google
+            reports them.
           </p>
         </DataCardHeader>
         <ResponsiveDataSurface
@@ -206,18 +180,14 @@ export default function ExternalBalancesPage() {
                   <p className="text-xs text-muted-foreground">
                     {row.provider}
                   </p>
-                  <h3 className="text-sm font-semibold">
-                    {row.resource}
-                  </h3>
+                  <h3 className="text-sm font-semibold">{row.resource}</h3>
                 </div>
                 {badge(row)}
               </div>
               <dl className="grid grid-cols-2 gap-2 text-xs">
                 <div>
                   <dt>Usage</dt>
-                  <dd className="font-medium">
-                    {row.used}
-                  </dd>
+                  <dd className="font-medium">{row.used}</dd>
                   {row.usageDetail && (
                     <dd className="mt-1 text-xs text-muted-foreground">
                       {row.usageDetail}
@@ -226,9 +196,7 @@ export default function ExternalBalancesPage() {
                 </div>
                 <div>
                   <dt>Remaining / balance</dt>
-                  <dd className="font-medium">
-                    {row.remaining}
-                  </dd>
+                  <dd className="font-medium">{row.remaining}</dd>
                   {row.remainingDetail && (
                     <dd className="mt-1 text-xs text-muted-foreground">
                       {row.remainingDetail}
@@ -242,12 +210,8 @@ export default function ExternalBalancesPage() {
                   </dd>
                 </div>
               </dl>
-              <p className="text-xs text-muted-foreground">
-                {row.period}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {row.note}
-              </p>
+              <p className="text-xs text-muted-foreground">{row.period}</p>
+              <p className="text-xs text-muted-foreground">{row.note}</p>
               <p className="text-xs text-muted-foreground">
                 {row.checkedAt
                   ? `Checked ${formatDate(row.checkedAt)}`
@@ -267,9 +231,7 @@ export default function ExternalBalancesPage() {
                       'Remaining / balance',
                       'Status / checked',
                     ].map((title) => (
-                      <StandardHeadCell key={title}>
-                        {title}
-                      </StandardHeadCell>
+                      <StandardHeadCell key={title}>{title}</StandardHeadCell>
                     ))}
                   </tr>
                 </StandardTableHead>
@@ -280,9 +242,7 @@ export default function ExternalBalancesPage() {
                       className="border-b border-border align-top"
                     >
                       <td className="p-3 text-sm">
-                        <p className="font-medium">
-                          {row.resource}
-                        </p>
+                        <p className="font-medium">{row.resource}</p>
                         <p className="text-xs text-muted-foreground">
                           {row.provider}
                         </p>
@@ -315,9 +275,7 @@ export default function ExternalBalancesPage() {
                       <td className="p-3">
                         {badge(row)}
                         <p className="mt-2 text-xs text-muted-foreground">
-                          {row.checkedAt
-                            ? formatDate(row.checkedAt)
-                            : '—'}
+                          {row.checkedAt ? formatDate(row.checkedAt) : '—'}
                         </p>
                       </td>
                     </tr>
@@ -339,29 +297,25 @@ export default function ExternalBalancesPage() {
               role="alert"
               key={name}
             >
-              {name}: refresh failed. Any retained values
-              are from the last successful check.
+              {name}: refresh failed. Any retained values are from the last
+              successful check.
             </p>
           ))}
         {smsUsage.isError && (
           <p role="alert">
-            SMS usage: refresh failed. Any retained count
-            and estimates are from the last successful
-            check.
+            SMS usage: refresh failed. Any retained count and estimates are from
+            the last successful check.
           </p>
         )}
-        {resend.data?.message && (
-          <p>Resend: {resend.data.message}</p>
-        )}
+        {resend.data?.message && <p>Resend: {resend.data.message}</p>}
         {maps.data?.issues?.map((issue, index) => (
           <p key={index}>
             Google Maps · {issue.scope}: {issue.message}
           </p>
         ))}
         <p>
-          Google figures may arrive several minutes late and
-          are not billing totals. Provider credentials stay
-          on the server.
+          Google figures may arrive several minutes late and are not billing
+          totals. Provider credentials stay on the server.
         </p>
       </div>
     </div>

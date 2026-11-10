@@ -7,12 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
-import {
-  MapContainer,
-  Polygon,
-  useMap,
-  Popup,
-} from 'react-leaflet';
+import { MapContainer, Polygon, useMap, Popup } from 'react-leaflet';
 import AdminBasemapLayer from './maps/admin-basemap-layer';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -31,16 +26,10 @@ import {
   adminQueryKeys,
   shouldRetryAdminQuery,
 } from '../utils/admin-query';
-import {
-  formatDate,
-  formatStatus,
-} from '../utils/formatters';
+import { formatDate, formatStatus } from '../utils/formatters';
 import { getLeafletTileConfig } from '../utils/map-tiles';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import type {
-  HotspotVisualizationRequest,
-  HotspotHexagon,
-} from '../api';
+import type { HotspotVisualizationRequest, HotspotHexagon } from '../api';
 
 import 'leaflet/dist/leaflet.css';
 
@@ -93,9 +82,7 @@ const cityConfigs: CityConfig[] = [
 
 // Convert H3 boundary from backend to Leaflet positions.
 // Returns null if boundary is empty (caller should skip or warn).
-function hexToPolygon(
-  hex: HotspotHexagon,
-): [number, number][] | null {
+function hexToPolygon(hex: HotspotHexagon): [number, number][] | null {
   if (hex.boundary && hex.boundary.length > 1) {
     return hex.boundary.map(
       (point) => [point[0], point[1]] as [number, number],
@@ -111,9 +98,7 @@ function InvalidateSizeOnResize() {
   useEffect(() => {
     const container = map.getContainer();
     if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() =>
-      map.invalidateSize(),
-    );
+    const observer = new ResizeObserver(() => map.invalidateSize());
     observer.observe(container);
     return () => observer.disconnect();
   }, [map]);
@@ -181,23 +166,19 @@ function DismissibleMapNotice({
       }}
       onPointerDown={(event) => {
         // Buttons inside the notice keep their own behaviour.
-        if ((event.target as HTMLElement).closest('button'))
-          return;
+        if ((event.target as HTMLElement).closest('button')) return;
         event.stopPropagation();
         start.current = {
           x: event.clientX,
           y: event.clientY,
           pointerId: event.pointerId,
         };
-        event.currentTarget.setPointerCapture(
-          event.pointerId,
-        );
+        event.currentTarget.setPointerCapture(event.pointerId);
         setDragging(true);
       }}
       onPointerMove={(event) => {
         const origin = start.current;
-        if (!origin || origin.pointerId !== event.pointerId)
-          return;
+        if (!origin || origin.pointerId !== event.pointerId) return;
         setOffset({
           x: event.clientX - origin.x,
           y: event.clientY - origin.y,
@@ -205,16 +186,12 @@ function DismissibleMapNotice({
       }}
       onPointerUp={(event) => {
         const origin = start.current;
-        if (!origin || origin.pointerId !== event.pointerId)
-          return;
+        if (!origin || origin.pointerId !== event.pointerId) return;
         const moved = Math.hypot(
           event.clientX - origin.x,
           event.clientY - origin.y,
         );
-        finish(
-          moved <= NOTICE_TAP_DISTANCE ||
-            moved >= NOTICE_SWIPE_DISTANCE,
-        );
+        finish(moved <= NOTICE_TAP_DISTANCE || moved >= NOTICE_SWIPE_DISTANCE);
       }}
       onPointerCancel={() => finish(false)}
       onKeyDown={(event) => {
@@ -278,11 +255,7 @@ const driverStatusOptions: Array<{
   { value: 'offline', label: 'Offline' },
 ];
 
-const defaultDriverStatuses: Driver['status'][] = [
-  'online',
-  'busy',
-  'on_trip',
-];
+const defaultDriverStatuses: Driver['status'][] = ['online', 'busy', 'on_trip'];
 
 export default function HotspotHeatmap({
   className = '',
@@ -294,12 +267,10 @@ export default function HotspotHeatmap({
   const navigate = useNavigate();
   const isDarkMode = useDarkMode();
   const tileConfig = getLeafletTileConfig(isDarkMode);
-  const [metricType, setMetricType] = useState<
-    HotspotVisualizationRequest['metric']
-  >('weighted_demand');
+  const [metricType, setMetricType] =
+    useState<HotspotVisualizationRequest['metric']>('weighted_demand');
   const [resolution, setResolution] = useState<number>(8);
-  const [selectedCity, setSelectedCity] =
-    useState<CityKey>('blantyre');
+  const [selectedCity, setSelectedCity] = useState<CityKey>('blantyre');
   const metricTypeMenu = useDropdownMenu();
   const resolutionMenu = useDropdownMenu();
   const [dateRange, setDateRange] = useState<{
@@ -314,36 +285,30 @@ export default function HotspotHeatmap({
       end: now.toISOString().split('T')[0],
     };
   });
-  const [hoveredHex, setHoveredHex] =
-    useState<HotspotHexagon | null>(null);
-  const [isBuildingHotspots, setIsBuildingHotspots] =
-    useState(false);
-  const [buildError, setBuildError] = useState<
-    string | null
-  >(null);
+  const [hoveredHex, setHoveredHex] = useState<HotspotHexagon | null>(null);
+  const [isBuildingHotspots, setIsBuildingHotspots] = useState(false);
+  const [buildError, setBuildError] = useState<string | null>(null);
   const [showDrivers, setShowDrivers] = useState(true);
   // The driver-layer notice stays dismissed until positions load successfully again
   // (dataUpdatedAt advances), so automatic retries do not keep re-opening it.
-  const [
-    driverNoticeDismissedAt,
-    setDriverNoticeDismissedAt,
-  ] = useState<number | null>(null);
-  const [driverStatuses, setDriverStatuses] = useState<
-    Driver['status'][]
-  >(defaultDriverStatuses);
+  const [driverNoticeDismissedAt, setDriverNoticeDismissedAt] = useState<
+    number | null
+  >(null);
+  const [driverStatuses, setDriverStatuses] = useState<Driver['status'][]>(
+    defaultDriverStatuses,
+  );
 
   // Build request params
-  const requestParams: HotspotVisualizationRequest =
-    useMemo(
-      () => ({
-        resolution,
-        metric: metricType,
-        startDate: dateRange.start,
-        endDate: dateRange.end,
-        city: selectedCity,
-      }),
-      [resolution, metricType, dateRange, selectedCity],
-    );
+  const requestParams: HotspotVisualizationRequest = useMemo(
+    () => ({
+      resolution,
+      metric: metricType,
+      startDate: dateRange.start,
+      endDate: dateRange.end,
+      city: selectedCity,
+    }),
+    [resolution, metricType, dateRange, selectedCity],
+  );
 
   // Fetch hotspot data. The compact (Drivers page) map shows drivers only, so it never loads hotspots.
   const { data, isLoading, error, refetch } = useQuery({
@@ -363,10 +328,8 @@ export default function HotspotHeatmap({
     [driverStatuses, selectedCity],
   );
   const driverLocationsQuery = useQuery({
-    queryKey:
-      adminQueryKeys.drivers.mapLocations(driverMapQuery),
-    queryFn: () =>
-      getAdminDriverMapLocations(driverMapQuery),
+    queryKey: adminQueryKeys.drivers.mapLocations(driverMapQuery),
+    queryFn: () => getAdminDriverMapLocations(driverMapQuery),
     enabled: showDrivers && driverStatuses.length > 0,
     staleTime: adminPollingTiers.realtime,
     refetchInterval:
@@ -380,9 +343,8 @@ export default function HotspotHeatmap({
   });
 
   const metricTypeLabel =
-    hotspotMetricOptions.find(
-      (option) => option.value === metricType,
-    )?.label ?? 'Weighted Demand';
+    hotspotMetricOptions.find((option) => option.value === metricType)?.label ??
+    'Weighted Demand';
   const resolutionLabel =
     hotspotResolutionOptions.find(
       (option) => option.value === String(resolution),
@@ -412,38 +374,24 @@ export default function HotspotHeatmap({
     } finally {
       setIsBuildingHotspots(false);
     }
-  }, [
-    dateRange.end,
-    dateRange.start,
-    isBuildingHotspots,
-    refetch,
-    resolution,
-  ]);
+  }, [dateRange.end, dateRange.start, isBuildingHotspots, refetch, resolution]);
 
-  const toggleDriverStatus = useCallback(
-    (status: Driver['status']) => {
-      setDriverStatuses((current) =>
-        current.includes(status)
-          ? current.filter((value) => value !== status)
-          : [...current, status],
-      );
-    },
-    [],
-  );
+  const toggleDriverStatus = useCallback((status: Driver['status']) => {
+    setDriverStatuses((current) =>
+      current.includes(status)
+        ? current.filter((value) => value !== status)
+        : [...current, status],
+    );
+  }, []);
 
   const handleSelectDriver = useCallback(
     (driverId: string) =>
-      navigate(
-        `/drivers/${encodeURIComponent(driverId)}/live-tracking`,
-      ),
+      navigate(`/drivers/${encodeURIComponent(driverId)}/live-tracking`),
     [navigate],
   );
 
   // Format metric value for display
-  const formatMetricValue = (
-    value: number,
-    type: string,
-  ): string => {
+  const formatMetricValue = (value: number, type: string): string => {
     switch (type) {
       case 'weighted_demand':
       case 'completed_ride_count':
@@ -462,8 +410,7 @@ export default function HotspotHeatmap({
 
   // Get metric label
   const getMetricLabel = (type: string): string =>
-    hotspotMetricOptions.find((o) => o.value === type)
-      ?.label ?? type;
+    hotspotMetricOptions.find((o) => o.value === type)?.label ?? type;
 
   return (
     <div
@@ -482,25 +429,19 @@ export default function HotspotHeatmap({
                 Hotspot Heatmap
               </h2>
               <p className="text-xs text-muted-foreground">
-                Visualize ride demand and driver activity
-                across zones
+                Visualize ride demand and driver activity across zones
               </p>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 className={
-                  showDrivers
-                    ? 'btn-green text-xs'
-                    : 'btn-secondary text-xs'
+                  showDrivers ? 'btn-green text-xs' : 'btn-secondary text-xs'
                 }
                 aria-pressed={showDrivers}
-                onClick={() =>
-                  setShowDrivers((current) => !current)
-                }
+                onClick={() => setShowDrivers((current) => !current)}
               >
-                Live Driver Map:{' '}
-                {showDrivers ? 'On' : 'Off'}
+                Live Driver Map: {showDrivers ? 'On' : 'Off'}
               </button>
               <button
                 onClick={handleBuildHotspots}
@@ -526,11 +467,7 @@ export default function HotspotHeatmap({
               >
                 <RefreshIcon
                   sx={{ fontSize: 16 }}
-                  className={
-                    isLoading
-                      ? 'animate-spin text-primary'
-                      : ''
-                  }
+                  className={isLoading ? 'animate-spin text-primary' : ''}
                 />
                 Refresh
               </button>
@@ -587,9 +524,7 @@ export default function HotspotHeatmap({
             <DateInputField
               label="From"
               value={dateRange.start}
-              onChange={(value) =>
-                setDateRange({ ...dateRange, start: value })
-              }
+              onChange={(value) => setDateRange({ ...dateRange, start: value })}
               max={dateRange.end}
             />
 
@@ -597,9 +532,7 @@ export default function HotspotHeatmap({
             <DateInputField
               label="To"
               value={dateRange.end}
-              onChange={(value) =>
-                setDateRange({ ...dateRange, end: value })
-              }
+              onChange={(value) => setDateRange({ ...dateRange, end: value })}
               min={dateRange.start}
               max={new Date().toISOString().split('T')[0]}
             />
@@ -636,9 +569,7 @@ export default function HotspotHeatmap({
               Driver Status:
             </span>
             {driverStatusOptions.map((option) => {
-              const isSelected = driverStatuses.includes(
-                option.value,
-              );
+              const isSelected = driverStatuses.includes(option.value);
               return (
                 <button
                   key={option.value}
@@ -649,9 +580,7 @@ export default function HotspotHeatmap({
                       : 'border border-border bg-muted text-muted-foreground hover:text-foreground'
                   }`}
                   aria-pressed={isSelected}
-                  onClick={() =>
-                    toggleDriverStatus(option.value)
-                  }
+                  onClick={() => toggleDriverStatus(option.value)}
                 >
                   {option.label}
                 </button>
@@ -660,21 +589,16 @@ export default function HotspotHeatmap({
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span>
-              {driverLocationsQuery.data?.drivers.length ??
-                0}{' '}
-              visible
+              {driverLocationsQuery.data?.drivers.length ?? 0} visible
               {driverLocationsQuery.data?.truncated
                 ? ` of ${driverLocationsQuery.data.total}`
                 : ''}
             </span>
             <span>
               As of{' '}
-              {formatDate(
-                driverLocationsQuery.data?.generatedAtUtc,
-                {
-                  emptyText: 'not loaded',
-                },
-              )}
+              {formatDate(driverLocationsQuery.data?.generatedAtUtc, {
+                emptyText: 'not loaded',
+              })}
             </span>
             <button
               type="button"
@@ -684,9 +608,7 @@ export default function HotspotHeatmap({
                 driverStatuses.length === 0 ||
                 driverLocationsQuery.isFetching
               }
-              onClick={() =>
-                void driverLocationsQuery.refetch()
-              }
+              onClick={() => void driverLocationsQuery.refetch()}
             >
               <RefreshIcon
                 sx={{ fontSize: 16 }}
@@ -709,8 +631,7 @@ export default function HotspotHeatmap({
             className="mt-2 text-xs text-muted-foreground"
             role="status"
           >
-            Select at least one driver status to display the
-            live fleet layer.
+            Select at least one driver status to display the live fleet layer.
           </p>
         )}
         {driverLocationsQuery.data?.truncated && (
@@ -718,8 +639,8 @@ export default function HotspotHeatmap({
             className="mt-2 text-xs text-muted-foreground"
             role="status"
           >
-            The API safety limit is active. Narrow the
-            status filters to inspect all matching drivers.
+            The API safety limit is active. Narrow the status filters to inspect
+            all matching drivers.
           </p>
         )}
       </div>
@@ -742,23 +663,19 @@ export default function HotspotHeatmap({
           <span>
             City:{' '}
             <span className="font-semibold">
-              {cityConfigs.find(
-                (city) => city.key === selectedCity,
-              )?.label ?? selectedCity}
+              {cityConfigs.find((city) => city.key === selectedCity)?.label ??
+                selectedCity}
             </span>
           </span>
           {driverStatusOptions
-            .filter((option) =>
-              driverStatuses.includes(option.value),
-            )
+            .filter((option) => driverStatuses.includes(option.value))
             .map((option) => (
               <span key={option.value}>
                 {option.label}:{' '}
                 <span className="font-semibold">
                   {driverLocationsQuery.data
                     ? driverLocationsQuery.data.drivers.filter(
-                        (driver) =>
-                          driver.status === option.value,
+                        (driver) => driver.status === option.value,
                       ).length
                     : '—'}
                 </span>
@@ -772,15 +689,11 @@ export default function HotspotHeatmap({
         <div className="-mx-5 px-5 py-2 bg-teal-600/80 text-white text-xs flex flex-wrap gap-x-4 gap-y-1">
           <span>
             Range:{' '}
-            <span className="font-semibold">
-              {data.debug.dateRangeUtc}
-            </span>
+            <span className="font-semibold">{data.debug.dateRangeUtc}</span>
           </span>
           <span>
             H3-
-            <span className="font-semibold">
-              {data.debug.resolution}
-            </span>
+            <span className="font-semibold">{data.debug.resolution}</span>
           </span>
           <span>
             Metric:{' '}
@@ -790,32 +703,22 @@ export default function HotspotHeatmap({
           </span>
           {data.city && (
             <span>
-              City:{' '}
-              <span className="font-semibold">
-                {data.city}
-              </span>
+              City: <span className="font-semibold">{data.city}</span>
             </span>
           )}
           <span>
-            <span className="font-semibold">
-              {data.totalHexagons}
-            </span>{' '}
-            cells
+            <span className="font-semibold">{data.totalHexagons}</span> cells
           </span>
           {data.debug.totalRides > 0 && (
             <span>
               Rides:{' '}
-              <span className="font-semibold">
-                {data.debug.totalRides}
-              </span>
+              <span className="font-semibold">{data.debug.totalRides}</span>
             </span>
           )}
           {data.debug.totalIntents > 0 && (
             <span>
               Intents:{' '}
-              <span className="font-semibold">
-                {data.debug.totalIntents}
-              </span>
+              <span className="font-semibold">{data.debug.totalIntents}</span>
             </span>
           )}
           {data.debug.boundaryFailures > 0 && (
@@ -887,14 +790,11 @@ export default function HotspotHeatmap({
 
         {driverLocationsQuery.error instanceof Error &&
           showDrivers &&
-          driverNoticeDismissedAt !==
-            driverLocationsQuery.dataUpdatedAt && (
+          driverNoticeDismissedAt !== driverLocationsQuery.dataUpdatedAt && (
             <DismissibleMapNotice
               className="absolute right-3 top-3 z-[1000] max-w-sm rounded-lg border border-border bg-card p-3 pr-9 shadow-lg"
               onDismiss={() =>
-                setDriverNoticeDismissedAt(
-                  driverLocationsQuery.dataUpdatedAt,
-                )
+                setDriverNoticeDismissedAt(driverLocationsQuery.dataUpdatedAt)
               }
             >
               <p className="text-sm font-medium text-foreground">
@@ -910,9 +810,7 @@ export default function HotspotHeatmap({
               <button
                 type="button"
                 className="btn-secondary mt-3 text-xs"
-                onClick={() =>
-                  void driverLocationsQuery.refetch()
-                }
+                onClick={() => void driverLocationsQuery.refetch()}
               >
                 Retry driver layer
               </button>
@@ -928,11 +826,7 @@ export default function HotspotHeatmap({
           <AdminBasemapLayer isDarkMode={isDarkMode} />
           {/* Fly to city whenever selectedCity changes */}
           {isCompact && <InvalidateSizeOnResize />}
-          <FlyToCity
-            city={cityConfigs.find(
-              (c) => c.key === selectedCity,
-            )!}
-          />
+          <FlyToCity city={cityConfigs.find((c) => c.key === selectedCity)!} />
 
           {/* Render hexagons — skip cells where backend failed to compute a boundary */}
           {!isCompact &&
@@ -954,10 +848,7 @@ export default function HotspotHeatmap({
                       hoveredHex?.h3Index === hex.h3Index
                         ? '#1f2937'
                         : '#6b7280',
-                    weight:
-                      hoveredHex?.h3Index === hex.h3Index
-                        ? 2
-                        : 1,
+                    weight: hoveredHex?.h3Index === hex.h3Index ? 2 : 1,
                   }}
                   eventHandlers={{
                     mouseover: () => setHoveredHex(hex),
@@ -967,20 +858,15 @@ export default function HotspotHeatmap({
                   <Popup>
                     <div className="p-2 min-w-[160px]">
                       <p className="font-semibold text-foreground mb-2">
-                        {getMetricLabel(
-                          metricType ?? 'weighted_demand',
-                        )}
+                        {getMetricLabel(metricType ?? 'weighted_demand')}
                       </p>
                       <div className="space-y-1 text-xs">
                         <p>
-                          <span className="text-muted-foreground">
-                            Value:
-                          </span>{' '}
+                          <span className="text-muted-foreground">Value:</span>{' '}
                           <span className="font-medium">
                             {formatMetricValue(
                               hex.rawValue,
-                              metricType ??
-                                'weighted_demand',
+                              metricType ?? 'weighted_demand',
                             )}
                           </span>
                         </p>
@@ -989,10 +875,7 @@ export default function HotspotHeatmap({
                             Intensity:
                           </span>{' '}
                           <span className="font-medium">
-                            {(
-                              hex.normalizedValue * 100
-                            ).toFixed(0)}
-                            %
+                            {(hex.normalizedValue * 100).toFixed(0)}%
                           </span>
                         </p>
                         {hex.completedRideCount > 0 && (
@@ -1024,9 +907,7 @@ export default function HotspotHeatmap({
 
           {showDrivers && (
             <AdminDriverMarkerLayer
-              drivers={
-                driverLocationsQuery.data?.drivers ?? []
-              }
+              drivers={driverLocationsQuery.data?.drivers ?? []}
               onSelectDriver={handleSelectDriver}
             />
           )}
@@ -1039,13 +920,9 @@ export default function HotspotHeatmap({
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             {/* Color scale with real 0→max labels */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">
-                Intensity:
-              </span>
+              <span className="text-xs text-muted-foreground">Intensity:</span>
               <div className="flex items-center gap-1">
-                <span className="text-xs text-muted-foreground">
-                  0
-                </span>
+                <span className="text-xs text-muted-foreground">0</span>
                 <div
                   className="w-6 h-4 rounded"
                   style={{
@@ -1089,18 +966,12 @@ export default function HotspotHeatmap({
             {/* Stats */}
             {data && (
               <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                <span>
-                  {data.hexagons?.length || 0} zones
-                </span>
+                <span>{data.hexagons?.length || 0} zones</span>
                 <span>•</span>
                 <span>
                   Max:{' '}
                   {formatMetricValue(
-                    Math.max(
-                      ...(data.hexagons?.map(
-                        (h) => h.rawValue,
-                      ) || [0]),
-                    ),
+                    Math.max(...(data.hexagons?.map((h) => h.rawValue) || [0])),
                     metricType ?? 'weighted_demand',
                   )}
                 </span>
@@ -1109,18 +980,11 @@ export default function HotspotHeatmap({
             {showDrivers && driverLocationsQuery.data && (
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 {driverStatusOptions
-                  .filter((option) =>
-                    driverStatuses.includes(option.value),
-                  )
+                  .filter((option) => driverStatuses.includes(option.value))
                   .map((option) => (
-                    <span key={option.value}>
-                      {formatStatus(option.value)}
-                    </span>
+                    <span key={option.value}>{formatStatus(option.value)}</span>
                   ))}
-                <span>
-                  · Select a driver marker to audit live
-                  movement
-                </span>
+                <span>· Select a driver marker to audit live movement</span>
               </div>
             )}
           </div>

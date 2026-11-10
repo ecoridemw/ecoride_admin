@@ -17,10 +17,7 @@ import { AdminSidePanel } from './admin-side-panel';
 import { FieldHelpButton } from './field-help-button';
 import { AdminPeriodSelector } from './admin-period-selector';
 import { DataSelector } from './data-selector';
-import {
-  InputControl,
-  TextInputField,
-} from './form-controls';
+import { InputControl, TextInputField } from './form-controls';
 import { ScrollableTabNav } from './scrollable-tab-nav';
 import {
   AnalyticsColumnControls,
@@ -28,10 +25,7 @@ import {
   AnalyticsFormulaControls,
   AnalyticsGroupingControls,
 } from './analytics-controls';
-import {
-  PANEL_BOTTOM_STYLE,
-  SUBTITLE_STYLE_3,
-} from './shared-classes-2';
+import { PANEL_BOTTOM_STYLE, SUBTITLE_STYLE_3 } from './shared-classes-2';
 
 type EditorTab = 'data' | 'filters' | 'formulas';
 const tabs: Array<{ value: EditorTab; label: string }> = [
@@ -58,15 +52,11 @@ export function AnalyticsReportEditor({
     generate: boolean,
   ) => Promise<boolean>;
 }) {
-  const [value, setValue] = useState(() =>
-    structuredClone(definition),
-  );
+  const [value, setValue] = useState(() => structuredClone(definition));
   const [tab, setTab] = useState<EditorTab>('data');
   const id = useId();
   const dialog = useAdminDialog();
-  const dataset = catalogue.datasets.find(
-    (d) => d.key === value.dataset,
-  );
+  const dataset = catalogue.datasets.find((d) => d.key === value.dataset);
   const fields = analyticsFieldOptions(catalogue, value);
   const allFields = dataset?.fields ?? [];
   const changeGrain = (
@@ -78,27 +68,21 @@ export function AnalyticsReportEditor({
         field.grains.includes(grain) &&
         (grain !== 'related' ||
           !field.relatedSources ||
-          field.relatedSources.includes(
-            relatedSource ?? '',
-          )),
+          field.relatedSources.includes(relatedSource ?? '')),
     );
     let columns = value.columns
       .filter(
         (column) =>
-          supported.some(
-            (field) => field.key === column.field,
-          ) ||
+          supported.some((field) => field.key === column.field) ||
           value.formulas.some(
             (formula) =>
-              formula.level === 'record' &&
-              formula.key === column.field,
+              formula.level === 'record' && formula.key === column.field,
           ),
       )
       .map((column) => ({
         ...column,
         aggregation:
-          grain === 'summary' &&
-          column.aggregation === 'none'
+          grain === 'summary' && column.aggregation === 'none'
             ? supported
                 .find((field) => field.key === column.field)
                 ?.aggregations.includes('sum')
@@ -118,10 +102,8 @@ export function AnalyticsReportEditor({
       grain === 'related' &&
       !columns.some(
         (column) =>
-          supported.find(
-            (field) => field.key === column.field,
-          )?.dataType === 'number' &&
-          column.field !== 'entities',
+          supported.find((field) => field.key === column.field)?.dataType ===
+            'number' && column.field !== 'entities',
       )
     ) {
       const metric = supported.find(
@@ -143,49 +125,31 @@ export function AnalyticsReportEditor({
       relatedSource,
       columns,
       groupings:
-        grain === 'summary' && value.grain === 'summary'
-          ? value.groupings
-          : [],
+        grain === 'summary' && value.grain === 'summary' ? value.groupings : [],
       visibleColumns: [],
       sort: value.sort.filter((sort) =>
         columns.some((column) => column.key === sort.key),
       ),
     });
   };
-  const numericOutputs = analyticsOutputKeys(value).filter(
-    (output) => {
-      const column = value.columns.find(
-        (c) => c.key === output.key,
-      );
-      return (
-        value.formulas.some(
-          (f) =>
-            f.key === output.key && f.level === 'group',
-        ) ||
-        (!!column &&
-          (allFields.find((f) => f.key === column.field)
-            ?.dataType === 'number' ||
-            ['count', 'distinct_count'].includes(
-              column.aggregation,
-            ) ||
-            value.formulas.some(
-              (f) => f.key === column.field,
-            )))
-      );
-    },
-  );
+  const numericOutputs = analyticsOutputKeys(value).filter((output) => {
+    const column = value.columns.find((c) => c.key === output.key);
+    return (
+      value.formulas.some((f) => f.key === output.key && f.level === 'group') ||
+      (!!column &&
+        (allFields.find((f) => f.key === column.field)?.dataType === 'number' ||
+          ['count', 'distinct_count'].includes(column.aggregation) ||
+          value.formulas.some((f) => f.key === column.field)))
+    );
+  });
   const close = async () => {
     if (
       !busy &&
-      (JSON.stringify(value) ===
-        JSON.stringify(definition) ||
-        (await dialog.confirm(
-          'Discard the unsaved changes in this editor?',
-          {
-            title: 'Unsaved analytics settings',
-            confirmLabel: 'Discard changes',
-          },
-        )))
+      (JSON.stringify(value) === JSON.stringify(definition) ||
+        (await dialog.confirm('Discard the unsaved changes in this editor?', {
+          title: 'Unsaved analytics settings',
+          confirmLabel: 'Discard changes',
+        })))
     )
       onClose();
   };
@@ -213,8 +177,8 @@ export function AnalyticsReportEditor({
             Configure analytics
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            {dataset?.description} · Saved definitions are
-            shared with platform administrators.
+            {dataset?.description} · Saved definitions are shared with platform
+            administrators.
           </p>
         </div>
         <ScrollableTabNav
@@ -235,9 +199,7 @@ export function AnalyticsReportEditor({
           disabled={busy}
           className="min-w-0 space-y-4"
           role="tabpanel"
-          aria-label={
-            tabs.find((t) => t.value === tab)?.label
-          }
+          aria-label={tabs.find((t) => t.value === tab)?.label}
         >
           {tab === 'data' && (
             <>
@@ -252,8 +214,7 @@ export function AnalyticsReportEditor({
                   {
                     value: 'related',
                     label: 'One row per related record',
-                    disabled:
-                      !dataset?.relatedSources.length,
+                    disabled: !dataset?.relatedSources.length,
                   },
                   {
                     value: 'summary',
@@ -279,9 +240,7 @@ export function AnalyticsReportEditor({
                 <DataSelector
                   label="Related records"
                   value={value.relatedSource ?? ''}
-                  options={(
-                    dataset?.relatedSources ?? []
-                  ).map((source) => ({
+                  options={(dataset?.relatedSources ?? []).map((source) => ({
                     value: source,
                     label: source,
                   }))}
@@ -345,8 +304,7 @@ export function AnalyticsReportEditor({
                     onChange={(event) =>
                       setValue({
                         ...value,
-                        includeZeroActivity:
-                          event.target.checked,
+                        includeZeroActivity: event.target.checked,
                       })
                     }
                   />
@@ -380,15 +338,12 @@ export function AnalyticsReportEditor({
                       .filter((f) => f.level === 'group')
                       .map((f) => f.key),
                   ];
-                  const visible = visibleAnalyticsKeys(
-                    value,
-                  ).filter((key) => keys.includes(key));
+                  const visible = visibleAnalyticsKeys(value).filter((key) =>
+                    keys.includes(key),
+                  );
                   const added = columns
                     .filter(
-                      (c) =>
-                        !value.columns.some(
-                          (old) => old.key === c.key,
-                        ),
+                      (c) => !value.columns.some((old) => old.key === c.key),
                     )
                     .map((c) => c.key);
                   setValue({
@@ -397,9 +352,7 @@ export function AnalyticsReportEditor({
                     visibleColumns: visible.length
                       ? [...visible, ...added]
                       : keys,
-                    sort: value.sort.filter((s) =>
-                      keys.includes(s.key),
-                    ),
+                    sort: value.sort.filter((s) => keys.includes(s.key)),
                   });
                 }}
               />
@@ -412,60 +365,46 @@ export function AnalyticsReportEditor({
                   Activity and entity filters
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Match individual source facts before
-                  aggregation. Joining date and current
-                  account state filter the entity.
+                  Match individual source facts before aggregation. Joining date
+                  and current account state filter the entity.
                 </p>
                 <AnalyticsFilterControls
                   value={value.filter}
-                  fields={allFields.filter(
-                    (f) => f.filterable,
-                  )}
-                  onChange={(filter) =>
-                    setValue({ ...value, filter })
-                  }
+                  fields={allFields.filter((f) => f.filterable)}
+                  onChange={(filter) => setValue({ ...value, filter })}
                 />
               </section>
               <section className="space-y-3 border-t border-border pt-4">
-                <h3 className="text-sm font-semibold">
-                  Result filters
-                </h3>
+                <h3 className="text-sm font-semibold">Result filters</h3>
                 <p className="text-xs text-muted-foreground">
-                  Match finished rows after aggregation and
-                  calculations, such as drivers with
-                  earnings above an amount.
+                  Match finished rows after aggregation and calculations, such
+                  as drivers with earnings above an amount.
                 </p>
                 <AnalyticsFilterControls
                   value={value.resultFilter}
-                  fields={analyticsOutputKeys(value).map(
-                    (output) => {
-                      const column = value.columns.find(
-                        (c) => c.key === output.key,
-                      );
-                      const field = allFields.find(
-                        (f) => f.key === column?.field,
-                      );
-                      const grouping = value.groupings.find(
-                        (g) => g.key === output.key,
-                      );
-                      return {
-                        ...output,
-                        dataType: grouping
-                          ? (allFields.find(
-                              (f) =>
-                                f.key === grouping.field,
-                            )?.dataType ?? 'string')
-                          : column &&
-                              [
-                                'count',
-                                'distinct_count',
-                              ].includes(column.aggregation)
-                            ? ('number' as const)
-                            : (field?.dataType ??
-                              ('number' as const)),
-                      };
-                    },
-                  )}
+                  fields={analyticsOutputKeys(value).map((output) => {
+                    const column = value.columns.find(
+                      (c) => c.key === output.key,
+                    );
+                    const field = allFields.find(
+                      (f) => f.key === column?.field,
+                    );
+                    const grouping = value.groupings.find(
+                      (g) => g.key === output.key,
+                    );
+                    return {
+                      ...output,
+                      dataType: grouping
+                        ? (allFields.find((f) => f.key === grouping.field)
+                            ?.dataType ?? 'string')
+                        : column &&
+                            ['count', 'distinct_count'].includes(
+                              column.aggregation,
+                            )
+                          ? ('number' as const)
+                          : (field?.dataType ?? ('number' as const)),
+                    };
+                  })}
                   onChange={(resultFilter) =>
                     setValue({ ...value, resultFilter })
                   }
@@ -533,14 +472,9 @@ export function AnalyticsGraphEditor({
   busy: boolean;
   error: string;
   onClose: () => void;
-  onSave: (
-    graph: AnalyticsGraph,
-    generate: boolean,
-  ) => Promise<boolean>;
+  onSave: (graph: AnalyticsGraph, generate: boolean) => Promise<boolean>;
 }) {
-  const [value, setValue] = useState(() =>
-    structuredClone(graph),
-  );
+  const [value, setValue] = useState(() => structuredClone(graph));
   const [tab, setTab] = useState<EditorTab>('data');
   const id = useId();
   const dialog = useAdminDialog();
@@ -548,19 +482,14 @@ export function AnalyticsGraphEditor({
     catalogue.datasets
       .find((d) => d.key === definition.dataset)
       ?.fields.filter(
-        (field) =>
-          field.grains.includes('summary') &&
-          !field.identity,
+        (field) => field.grains.includes('summary') && !field.identity,
       ) ?? [];
   const columns = value.columns ?? definition.columns;
   const formulas = value.formulas ?? definition.formulas;
   const outputs = [
     ...columns.map((c) => ({
       key: c.key,
-      label:
-        c.label ||
-        fields.find((f) => f.key === c.field)?.label ||
-        c.field,
+      label: c.label || fields.find((f) => f.key === c.field)?.label || c.field,
     })),
     ...formulas
       .filter((f) => f.level === 'group')
@@ -570,13 +499,10 @@ export function AnalyticsGraphEditor({
     if (
       !busy &&
       (JSON.stringify(value) === JSON.stringify(graph) ||
-        (await dialog.confirm(
-          'Discard the unsaved changes to this graph?',
-          {
-            title: 'Unsaved graph settings',
-            confirmLabel: 'Discard changes',
-          },
-        )))
+        (await dialog.confirm('Discard the unsaved changes to this graph?', {
+          title: 'Unsaved graph settings',
+          confirmLabel: 'Discard changes',
+        })))
     )
       onClose();
   };
@@ -603,9 +529,8 @@ export function AnalyticsGraphEditor({
           Configure graph
         </h2>
         <p className="text-xs text-muted-foreground">
-          Graphs use the full matching dataset. Names,
-          contact details, IDs and identifying calculations
-          cannot be plotted.
+          Graphs use the full matching dataset. Names, contact details, IDs and
+          identifying calculations cannot be plotted.
         </p>
         <ScrollableTabNav
           items={tabs}
@@ -625,9 +550,7 @@ export function AnalyticsGraphEditor({
           disabled={busy}
           className="space-y-4"
           role="tabpanel"
-          aria-label={
-            tabs.find((t) => t.value === tab)?.label
-          }
+          aria-label={tabs.find((t) => t.value === tab)?.label}
         >
           {tab === 'data' && (
             <>
@@ -636,26 +559,18 @@ export function AnalyticsGraphEditor({
                 value={value.title}
                 maxLength={120}
                 required
-                onChange={(title) =>
-                  setValue({ ...value, title })
-                }
+                onChange={(title) => setValue({ ...value, title })}
               />
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <DataSelector
                   label="Graph type"
                   value={value.type}
-                  options={['line', 'bar', 'area'].map(
-                    (type) => ({
-                      value: type,
-                      label: type,
-                    }),
-                  )}
+                  options={['line', 'bar', 'area'].map((type) => ({
+                    value: type,
+                    label: type,
+                  }))}
                   onChange={(type) => {
-                    if (
-                      type === 'line' ||
-                      type === 'bar' ||
-                      type === 'area'
-                    )
+                    if (type === 'line' || type === 'bar' || type === 'area')
                       setValue({ ...value, type });
                   }}
                 />
@@ -675,8 +590,7 @@ export function AnalyticsGraphEditor({
                   onChange={(width) =>
                     setValue({
                       ...value,
-                      width:
-                        width === 'half' ? 'half' : 'full',
+                      width: width === 'half' ? 'half' : 'full',
                     })
                   }
                 />
@@ -690,9 +604,7 @@ export function AnalyticsGraphEditor({
                       ...value,
                       period: event.target.checked
                         ? null
-                        : structuredClone(
-                            definition.period,
-                          ),
+                        : structuredClone(definition.period),
                     })
                   }
                 />
@@ -701,67 +613,48 @@ export function AnalyticsGraphEditor({
               {value.period && (
                 <AdminPeriodSelector
                   label="Graph activity"
-                  value={analyticsPeriodToSelection(
-                    value.period,
-                  )}
+                  value={analyticsPeriodToSelection(value.period)}
                   onChange={(selection) =>
                     setValue({
                       ...value,
-                      period:
-                        analyticsPeriodFromSelection(
-                          selection,
-                        ),
+                      period: analyticsPeriodFromSelection(selection),
                     })
                   }
                 />
               )}
               <AnalyticsGroupingControls
-                value={
-                  value.groupings ?? definition.groupings
-                }
+                value={value.groupings ?? definition.groupings}
                 fields={fields}
-                onChange={(groupings) =>
-                  setValue({ ...value, groupings })
-                }
+                onChange={(groupings) => setValue({ ...value, groupings })}
               />
               <AnalyticsColumnControls
                 value={columns}
-                fields={fields.filter(
-                  (field) => field.dataType === 'number',
-                )}
+                fields={fields.filter((field) => field.dataType === 'number')}
                 formulas={formulas}
                 grain="summary"
-                onChange={(next) =>
-                  setValue({ ...value, columns: next })
-                }
+                onChange={(next) => setValue({ ...value, columns: next })}
               />
               <p className="text-xs text-muted-foreground">
-                Measures sharing a graph must have
-                compatible units. More than{' '}
-                {catalogue.limits.maxGraphPoints.toLocaleString()}{' '}
-                points requires coarser grouping or a
-                narrower period.
+                Measures sharing a graph must have compatible units. More than{' '}
+                {catalogue.limits.maxGraphPoints.toLocaleString()} points
+                requires coarser grouping or a narrower period.
               </p>
             </>
           )}
           {tab === 'filters' && (
             <>
               <p className="text-xs text-muted-foreground">
-                Activity and entity filters come from the
-                report. Result filters apply to each
-                finished graph group.
+                Activity and entity filters come from the report. Result filters
+                apply to each finished graph group.
               </p>
               <label className="flex items-center gap-2 text-sm">
                 <InputControl
                   type="checkbox"
-                  checked={
-                    value.useReportResultFilter !== false
-                  }
+                  checked={value.useReportResultFilter !== false}
                   onChange={(event) =>
                     setValue({
                       ...value,
-                      useReportResultFilter:
-                        event.target.checked,
+                      useReportResultFilter: event.target.checked,
                     })
                   }
                 />
@@ -786,9 +679,7 @@ export function AnalyticsGraphEditor({
               value={formulas}
               fields={fields}
               outputs={outputs}
-              onChange={(next) =>
-                setValue({ ...value, formulas: next })
-              }
+              onChange={(next) => setValue({ ...value, formulas: next })}
             />
           )}
         </fieldset>

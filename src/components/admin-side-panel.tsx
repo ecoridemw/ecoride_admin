@@ -26,9 +26,7 @@ export function AdminSidePanel({
   open?: boolean;
   closeDisabled?: boolean;
 }) {
-  const reducedMotion = useMediaQuery(
-    '(prefers-reduced-motion: reduce)',
-  );
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   return (
     <Drawer
       anchor="right"
