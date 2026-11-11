@@ -3,7 +3,7 @@
 Source for the reference PDFs that administrators open from **System Configurations > Documentation**. The PDFs live in the private R2 bucket `ecoride-admin-docs`. The admin portal never stores a bucket URL. It asks the API for a short-lived presigned link, downloads the PDF once, checks its SHA-256, and keeps it in the browser's Cache Storage until a new version is published.
 
 | Slug | Source | Opened from |
-|---|---|---|
+| --- | --- | --- |
 | `system-configs` | `system-configs.md` | General Settings tab |
 | `pricing-rules` | `pricing-rules.md` | Pricing Rules tab |
 

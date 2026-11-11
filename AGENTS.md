@@ -3,7 +3,7 @@
 ## CRITICAL: NON-NEGOTIABLE WORKFLOW RULES
 
 > **ALWAYS READ `ANTIGRAVITY_INSTRUCTIONS.md` BEFORE STARTING ANY WORK.**
-> 
+>
 > 1. **NEVER USE `git checkout`, `git restore`, `git reset`, OR ANY DESTRUCTIVE GIT COMMANDS TO FIX ERRORS.**
 >    The developer works with active uncommitted changes across multiple files. Running `git checkout` or `git restore` destroys in-progress work. If an agent-introduced edit needs adjustment, edit the file directly with file editing tools—never touch git.
 > 2. **DO NOT JUDGE OR REFACTOR THE DEVELOPER'S CODE BASED ON TESTS OR LINTERS.**
@@ -131,6 +131,7 @@ These rules come from the product owner and override any generic UI habit. Audit
      <ScrollableTabNav className="px-5" items={tabs} activeValue={view} onChange={setView} />
    </div>
    ```
+
 3. **Lists of the same kind of object use a standard table.**
    - Records such as cases, disputes, payouts, audit events or timeline entries are shown with `TableSurface` + `StandardTable` + `StandardTableHead`/`StandardHeadCell`, with one row per object and one column per attribute.
    - Never present them as stacked cards, cards inside cards, or free-form divided blocks.
@@ -142,7 +143,9 @@ These rules come from the product owner and override any generic UI habit. Audit
 Use the `impeccable` skill to produce design notes and to audit a design against these rules whenever compliance is uncertain.
 
 ### Portal & Form Input Standardisation
+
 All detail entry portals and modal dialogs across all platform sections (including Corporate Admin portals) must use `AdminSidePanel`, opening from the right. This supersedes the earlier centered-modal standard for the approved wallet and app-experience work:
+
 - **Modal surface**: reuse `src/components/admin-side-panel.tsx` for backdrop, responsive width, scroll locking, focus trapping/restoration, and nested Escape handling. Preserve the owning form's pending/dirty-close guards.
 - **Anchored controls**: menus, calendars, tooltips, and map popovers remain anchored controls. Portals inside a panel must remain in its DOM subtree so keyboard focus stays accessible.
 - **Form Inputs, Textareas, Selects**: Use central CSS primitives (`.input`, `.input-promotion`, `.input-corporate`) or `SelectorMenu` with `useDropdownMenu()`. Avoid ad-hoc unstyled elements.
@@ -150,6 +153,7 @@ All detail entry portals and modal dialogs across all platform sections (includi
 - **Action Buttons**: Use standard button primitives (`.btn-primary`, `.btn-secondary`, `.btn-green`, `.btn-danger`).
 
 ### Date Formatting Standard (`DD-MM-YYYY`)
+
 Every single page and portal in the application displaying formatted dates must strictly output the date part in `DD-MM-YYYY` format (e.g. `14-07-2026, 15:30:00` or `14-07-2026`). Use `formatDate` from `src/utils/formatters.ts` or `formatAdminDate` consistently across all table cells, metadata panels, audit timelines, and form pickers.
 
 ## APIs and cross-repository coordination

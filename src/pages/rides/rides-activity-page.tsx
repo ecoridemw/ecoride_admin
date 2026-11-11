@@ -960,127 +960,138 @@ function RideDetailsPanel({
         />
       </DetailSection>
 
-      <DetailSection title="Route">
-        {ride.routeSnapshotUrl ? (
-          <div className="sm:col-span-2 xl:col-span-4">
-            <RouteSnapshotImage
-              src={ride.routeSnapshotUrl}
-              openOnClick
-              className="aspect-square w-full object-cover"
-            />
-          </div>
-        ) : ride.cancelledRouteSnapshotUrl ? (
-          // Cancelled before pickup: S accepted, P pickup, X where it was cancelled.
-          <div className="sm:col-span-2 xl:col-span-4">
-            <RouteSnapshotImage
-              src={ride.cancelledRouteSnapshotUrl}
-              openOnClick
-              className="aspect-square w-full object-cover"
-            />
-            <p className="mt-2 text-xs text-muted-foreground">
-              S accepted · P pickup · X cancelled
-              {ride.hasApproachRoute ? '' : ' · no driven path was recorded'}
-            </p>
-          </div>
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            No recorded route snapshot is available.
-          </p>
-        )}
-        <DetailItem
-          label="Pickup Label"
-          value={ride.pickupLabel || '—'}
-        />
-        <DetailItem
-          label="Pickup Address"
-          value={ride.pickupAddress || '—'}
-        />
-        <DetailItem
-          label="Pickup Coordinates"
-          value={
-            <CoordinateLink
-              latitude={ride.originLatitude}
-              longitude={ride.originLongitude}
-            />
-          }
-          mono
-        />
-        <DetailItem
-          label="Destination Label"
-          value={ride.destinationLabel || '—'}
-        />
-        <DetailItem
-          label="Destination Address"
-          value={ride.destinationAddress || '—'}
-        />
-        <DetailItem
-          label="Destination Coordinates"
-          value={
-            <CoordinateLink
-              latitude={ride.destinationLatitude}
-              longitude={ride.destinationLongitude}
-            />
-          }
-          mono
-        />
-        <ActualDropoffDetails
-          latitude={ride.actualDropoffLatitude}
-          longitude={ride.actualDropoffLongitude}
-        />
-        <DetailItem
-          label="Estimated Distance"
-          value={formatDistance(ride.estimatedDistanceMeters, 2)}
-        />
-        <DetailItem
-          label="Actual Distance"
-          value={
-            live?.travelledDistanceMeters != null ? (
-              <span className="inline-flex items-center gap-2">
-                {formatDistance(live.travelledDistanceMeters, 2)}
-                <span className={statusPill('accepted')}>Live</span>
-              </span>
-            ) : isLiveTrip ? (
-              // Never show the estimate as the live distance travelled.
-              '—'
-            ) : (
-              formatDistance(ride.actualDistanceMeters, 2)
-            )
-          }
-          noteValue={
-            live?.travelledDistanceMeters != null &&
-            live.travelledDistanceHealthy === false
-              ? 'Partial tracking'
-              : undefined
-          }
-        />
-        <DetailItem
-          label="Estimated Duration"
-          value={formatDuration(ride.estimatedDurationSeconds)}
-        />
-        <DetailItem
-          label="Actual Duration"
-          value={
-            ride.status.toLowerCase() === 'in_progress' && ride.pickupTime ? (
-              <LiveElapsedDuration
-                pickupTime={ride.pickupTime}
-                etaSeconds={live?.etaSeconds}
-                etaUpdatedAt={live?.etaUpdatedAt}
+      <DispatchQueue ride={ride} />
+
+      <div className="space-y-2">
+        <p className="text-sm font-medium text-foreground">Route</p>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+          {ride.routeSnapshotUrl ? (
+            <div className="w-full sm:w-72 xl:w-96 shrink-0">
+              <RouteSnapshotImage
+                src={ride.routeSnapshotUrl}
+                openOnClick
+                className="aspect-square w-full object-cover"
               />
-            ) : (
-              formatDuration(ride.actualDurationSeconds)
-            )
-          }
-        />
-        <DetailItem
-          label="Average Speed"
-          value={formatSpeed(rideAverageSpeedKmh)}
-          noteValue={
-            estimatedAverageSpeedKmh == null
-              ? undefined
-              : `Est. ${formatSpeed(estimatedAverageSpeedKmh)}`
-          }
-        />
-      </DetailSection>
+            </div>
+          ) : ride.cancelledRouteSnapshotUrl ? (
+            // Cancelled before pickup: S accepted, P pickup, X where it was cancelled.
+            <div className="w-full sm:w-72 xl:w-96 shrink-0">
+              <RouteSnapshotImage
+                src={ride.cancelledRouteSnapshotUrl}
+                openOnClick
+                className="aspect-square w-full object-cover"
+              />
+              <p className="mt-2 text-xs text-muted-foreground">
+                S accepted · P pickup · X cancelled
+                {ride.hasApproachRoute ? '' : ' · no driven path was recorded'}
+              </p>
+            </div>
+          ) : null}
+
+          <div className="flex-1 min-w-0 space-y-2">
+            {!ride.routeSnapshotUrl && !ride.cancelledRouteSnapshotUrl && (
+              <p className="text-xs text-muted-foreground">
+                No recorded route snapshot is available.
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
+              <DetailItem
+                label="Pickup Label"
+                value={ride.pickupLabel || '—'}
+              />
+              <DetailItem
+                label="Pickup Address"
+                value={ride.pickupAddress || '—'}
+              />
+              <DetailItem
+                label="Pickup Coordinates"
+                value={
+                  <CoordinateLink
+                    latitude={ride.originLatitude}
+                    longitude={ride.originLongitude}
+                  />
+                }
+                mono
+              />
+              <DetailItem
+                label="Destination Label"
+                value={ride.destinationLabel || '—'}
+              />
+              <DetailItem
+                label="Destination Address"
+                value={ride.destinationAddress || '—'}
+              />
+              <DetailItem
+                label="Destination Coordinates"
+                value={
+                  <CoordinateLink
+                    latitude={ride.destinationLatitude}
+                    longitude={ride.destinationLongitude}
+                  />
+                }
+                mono
+              />
+              <ActualDropoffDetails
+                latitude={ride.actualDropoffLatitude}
+                longitude={ride.actualDropoffLongitude}
+              />
+              <DetailItem
+                label="Estimated Distance"
+                value={formatDistance(ride.estimatedDistanceMeters, 2)}
+              />
+              <DetailItem
+                label="Actual Distance"
+                value={
+                  live?.travelledDistanceMeters != null ? (
+                    <span className="inline-flex items-center gap-2">
+                      {formatDistance(live.travelledDistanceMeters, 2)}
+                      <span className={statusPill('accepted')}>Live</span>
+                    </span>
+                  ) : isLiveTrip ? (
+                    // Never show the estimate as the live distance travelled.
+                    '—'
+                  ) : (
+                    formatDistance(ride.actualDistanceMeters, 2)
+                  )
+                }
+                noteValue={
+                  live?.travelledDistanceMeters != null &&
+                  live.travelledDistanceHealthy === false
+                    ? 'Partial tracking'
+                    : undefined
+                }
+              />
+              <DetailItem
+                label="Estimated Duration"
+                value={formatDuration(ride.estimatedDurationSeconds)}
+              />
+              <DetailItem
+                label="Actual Duration"
+                value={
+                  ride.status.toLowerCase() === 'in_progress' && ride.pickupTime ? (
+                    <LiveElapsedDuration
+                      pickupTime={ride.pickupTime}
+                      etaSeconds={live?.etaSeconds}
+                      etaUpdatedAt={live?.etaUpdatedAt}
+                    />
+                  ) : (
+                    formatDuration(ride.actualDurationSeconds)
+                  )
+                }
+              />
+              <DetailItem
+                label="Average Speed"
+                value={formatSpeed(rideAverageSpeedKmh)}
+                noteValue={
+                  estimatedAverageSpeedKmh == null
+                    ? undefined
+                    : `Est. ${formatSpeed(estimatedAverageSpeedKmh)}`
+                }
+              />
+            </div>
+          </div>
+        </div>
+      </div>
 
       <RideSpeedLog ride={ride} />
 
@@ -1254,8 +1265,6 @@ function RideDetailsPanel({
           />
         )}
       </DetailSection>
-
-      <DispatchQueue ride={ride} />
 
       {(ride.status === 'completed' || completionOutcome === 'ended_early') && (
         <RideAuditTimeline

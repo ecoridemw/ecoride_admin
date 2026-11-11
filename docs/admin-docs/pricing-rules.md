@@ -62,7 +62,7 @@ Settings that change a fare after it is calculated live on the General Settings 
 ### 1.2 Who sees the result
 
 | Audience | What they see |
-|---|---|
+| --- | --- |
 | Rider app | The fare estimate for each ride type, with base fare, surge multiplier, minimum fare, stop surcharge and the mobile money channel fee. The booked ride carries the same breakdown. |
 | Driver app | The fare and its breakdown on offers and ride details, plus `estimatedDriverEarnings` on each offer. |
 | Admin portal | Rule rows on this tab, the change history per rule, and fares on ride records. |
@@ -158,7 +158,7 @@ The driver app shows estimated earnings on each offer as `fare × (1 − commiss
 A Fast ride and a Luxury ride over the same route: 8.4 km, 18 minutes, one intermediate stop. Both use the seeded rules (base `2000`, per km `2000`, per minute `0`, minimum `2000`, surge `1.00`) and the default 20% commission.
 
 | Step | Fast | Luxury (65% markup) |
-|---|---|---|
+| --- | --- | --- |
 | Base fare | 2,000 | 3,300 |
 | Distance (8.4 × 2,000) | 16,800 | 27,720 |
 | Time (18 × 0) | 0 | 0 |
@@ -213,7 +213,7 @@ The rider's wallet is charged `base + service fare share × service fare` only w
 Driver-fault reasons and corporate rides are never charged. The driver receives the penalty less the platform commission, as with a waiting fee, and sees it on the cancelled ride.
 
 | Setting | Default | Bounds |
-|---|---|---|
+| --- | --- | --- |
 | Penalty | Off | On or off |
 | Service fare share | 5 % | 0–100 % |
 | Penalty base | Pricing rule base fare | Base fare of the ride type's active rule in effect now (0 charges the service fare share only), or fixed amount |
@@ -232,7 +232,7 @@ The waiting fee applies to all ride types, so each ride type's card shows the sa
 ## 8. Known gaps
 
 | Item | What happens today | Suggested action |
-|---|---|---|
+| --- | --- | --- |
 | Corporate rule rows | The database accepts `ecoride_corporate` rules, but pricing ignores them and uses the Luxury rule. | Set corporate rates per company on the Corporate Billing tab. |
 | Luxury markup default | The seeded rows and the code default use `65`, but the database column default is `20`. A row inserted without a markup would get `20`. | Always enter the markup explicitly. |
 | Minimum fare default | The seeded rows use `2000`, but the API's default for a new rule is `3500`. | Always enter the minimum fare explicitly. |

@@ -261,6 +261,7 @@ Deploy API migration `212_AddInstantDisbursementCadence.sql` and the API before
 using the option. Live automatic payments require `Disbursements:Enabled = true`,
 `Disbursements:AutomatedEnabled = true`, and `Disbursements:DryRun = false`.
 This release does not change those live settings.
+
 ## Payout method cooldown settings
 
 Under **System Configurations → Disbursements**:

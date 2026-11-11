@@ -206,7 +206,7 @@ Server-side behaviour changes on the next request that reads the key. The rider 
 ## 3. Rider App
 
 | Key | Applies to | Default |
-|---|---|---|
+| --- | --- | --- |
 | `Features:FavoriteDriversEnabled` | Rider and driver apps | `true` |
 | `Features:FavoriteDriverConsentRequired` | Rider app | `true` |
 | `Features:RiderPhoneNumberHidingEnabled` | Rider app | `false` |
@@ -239,7 +239,7 @@ Lets a rider switch between Fast, Luxury and Corporate while still waiting for a
 ## 4. Driver App
 
 | Key | Applies to | Default |
-|---|---|---|
+| --- | --- | --- |
 | `DriverPresence:OnlinePresenceType` | Driver app | `Persist` |
 | `DriverPresence:OnlineDurationHours` | Driver app | `12` |
 | `Drivers:RegistrationFeeAmountMwk` | Driver app | `5000` |
@@ -317,7 +317,7 @@ The nine version keys also accept older snake_case names, such as `min_driver_ap
 ## 5. Dispatch
 
 | Key | Applies to | Default |
-|---|---|---|
+| --- | --- | --- |
 | `Dispatch:FirstRoundMinutes` | Backend only | `10` |
 | `Dispatch:PreferredFirstRoundMinutes` | Backend only | `4` |
 | `Dispatch:RetryRoundMinutes` | Backend only | `5` |
@@ -389,7 +389,7 @@ Described as a minimum acceptance rate for dispatch scoring, but no code reads i
 Automatic trips let the driver app move a ride to *picked up* and *completed* from GPS evidence, after a short countdown the driver can cancel. The feature is a pilot. Every key in this section needs a super administrator. Distance and speed values are sent to the driver app as the `driverAutomaticTripPolicy`.
 
 | Key | Applies to | Default |
-|---|---|---|
+| --- | --- | --- |
 | `Features:DriverAutomaticTripTransitionsEnabled` | Driver app | `false` |
 | `Features:DriverAutomaticTripTransitionsObserveOnly` | Driver app | `true` |
 | `DriverAutomaticTripTransitions:AllowedDriverIds` | Backend only | blank |
@@ -473,7 +473,7 @@ GPS fixes less accurate than this are ignored as evidence.
 ## 7. Payments
 
 | Key | Applies to | Default |
-|---|---|---|
+| --- | --- | --- |
 | `Payments:MobileMoneyConfirmationTimeoutSeconds` | Rider app | `150` |
 | `Payments:MethodReselectionTimeoutSeconds` | Rider app | `30` |
 | `Payments:MobileMoneyFeeRate` | Rider and driver apps | `0.05` |
@@ -508,7 +508,7 @@ When the extra charge for an over-driven ride fails, the time the rider has to p
 The waiting fee is a flat charge, not a per-minute rate. The policy is copied onto the ride when the driver arrives at pickup, so changes affect later arrivals only. Both apps show the waiting timer from the ride's `waiting` block, and older apps without the timer show nothing.
 
 | Key | Applies to | Default |
-|---|---|---|
+| --- | --- | --- |
 | `WaitingFee:Enabled` | Rider and driver apps | `false` |
 | `WaitingFee:FreeMinutes` | Rider and driver apps | `5` |
 | `WaitingFee:Tier1MaxMinutes` | Rider and driver apps | `15` |
@@ -550,7 +550,7 @@ Flat fee in MWK once the first tier runs out. It is also the cap on the waiting 
 ## 9. Platform, Matching and Maps
 
 | Key | Layer | Applies to | Default |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `Platform:CommissionRate` | appsettings | Driver app | `0.20` |
 | `Platform:CorporateRidePlatformCommissionRate` | appsettings | Driver app | `0.05` (see 9.2) |
 | `DriverRatingWeight` | database | Not used | `0.8` |
@@ -645,7 +645,7 @@ Largest gross withdrawal, before the fee.
 Disbursements are driver payouts. Every key here needs a super administrator. Amounts are in MWK.
 
 | Key | Applies to | Default |
-|---|---|---|
+| --- | --- | --- |
 | `Disbursements:Enabled` | Driver app | `true` |
 | `Disbursements:AutomatedEnabled` | Backend only | `false` |
 | `Disbursements:DryRun` | Backend only | `true` |
@@ -959,7 +959,7 @@ Drivers are ranked by a score that combines earnings per trip, rating, cancellat
 Enough trips is not the only condition. A driver also needs a rating, acceptance data, on-time pickup data and online-time data to receive a score, and at least two drivers must qualify before percentiles can be worked out.
 
 | Key | Applies to | Default |
-|---|---|---|
+| --- | --- | --- |
 | `DriverRanking:MinimumCompletedTrips:Today` | Admin portal | `3` |
 | `DriverRanking:MinimumCompletedTrips:Week` | Admin portal | `3` |
 | `DriverRanking:MinimumCompletedTrips:Month` | Admin portal | `3` |
@@ -1055,7 +1055,7 @@ Optional rows used by Google Maps quota monitoring on the Maps Limits tab. Treat
 These items describe the code on the date of this document. Check here first when a change has no visible effect.
 
 | Item | What happens today | Suggested action |
-|---|---|---|
+| --- | --- | --- |
 | `AcceptanceThreshold`, `DriverRatingWeight`, `DriverMatching:AutoAssign` | No code reads them. Changing them does nothing. | Remove from the catalogue, or implement them. |
 | `Platform:CorporateRidePlatformCommissionRate` | Catalogue default `0.05`, code fallback `0.10`. Without a row the live rate is `0.10`. | Save an explicit row with the intended rate. |
 | Driver version keys (minimum, latest, enforce, message, download links) | Stored and shown in the admin portal only. No server or app gate uses them. | Treat as records until a gate ships. |

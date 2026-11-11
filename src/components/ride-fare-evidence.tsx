@@ -59,6 +59,40 @@ export function DetailSection({
   );
 }
 
+export function DetailSectionFive({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium text-foreground">{title}</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-5">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function DetailSectionThree({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium text-foreground">{title}</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function RideFareEvidence({
   ride,
   paidPayment,

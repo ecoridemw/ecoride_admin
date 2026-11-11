@@ -1,7 +1,7 @@
 # Substream 15 — Rider session metrics — ecoride_admin
 
 | Field | Value |
-|---|---|
+| --- | --- |
 | Date | 15 September 2026 |
 | Repository | ecoride_admin |
 | Branch | main |
@@ -26,7 +26,7 @@ Reuse references: src/pages/user-centre/drivers-page.tsx metric cards; src/pages
 ## Touched Files Matrix
 
 | Path | Change |
-|---|---|
+| --- | --- |
 | src/types.ts | Add optional sessionMetrics and lastSessionAt fields; extend sortBy union. |
 | src/pages/user-centre/riders-page.tsx | Reuse five-card metrics layout, show 30-day activity and platform counts, add Last Session and recent-session sort. |
 

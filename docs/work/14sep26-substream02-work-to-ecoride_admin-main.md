@@ -3,7 +3,7 @@
 ## Document Title and Metadata
 
 | Field | Value |
-|---|---|
+| --- | --- |
 | Substream ID | `substream02` |
 | Date | 14 September 2026 |
 | Target Repo | `ecoride_admin` |
@@ -215,7 +215,7 @@ Every row in this included matrix has exactly one complete `diff --git` entry
 in the fenced patch below. Modified shared files include all their changes.
 
 | Status / origin | Full relative path | Description |
-|---|---|---|
+| --- | --- | --- |
 | Created; untracked complete addition | `.commits/1.0.0.02.txt` | Complete technical release record, baseline accounting and validation/deployment evidence. |
 | Created; untracked complete addition | `bugs/table-not-useiing-standard-table.png` | Existing design/bug reference image, included as a complete Git binary patch. |
 | Created; untracked complete addition | `bugs/unable-edit-or-reactivate-vehicle.png` | Existing design/bug reference image, included as a complete Git binary patch. |
