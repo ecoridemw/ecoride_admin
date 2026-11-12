@@ -1223,7 +1223,6 @@ export interface RecentActivity {
 export interface RegisterDriverRequest {
   email: string;
   phone?: string;
-  password: string;
   firstName: string;
   lastName: string;
   nationalId: string; // National ID or passport number

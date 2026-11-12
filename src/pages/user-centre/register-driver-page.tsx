@@ -60,7 +60,6 @@ import {
   VEHICLE_TYPE_OPTIONS,
 } from '../../utils/selector-options';
 import { VEHICLE_COLORS } from '../../utils/vehicle-colors';
-import { getPasswordStrengthUI } from '../../utils/password-strength';
 import {
   toTitleCase,
   toUpperCase,
@@ -95,7 +94,6 @@ const PLACED_FIELD_ERRORS = new Set([
   'email',
   'phone',
   'nationalId',
-  'password',
   'licenseNumber',
   'licenseExpiry',
   'vehicle.make',
@@ -124,13 +122,10 @@ export interface DriverRegistrationDraft {
   serverRevision?: number;
 }
 
-/** Shared draft payload: the form without its password. Files stay in the browser that saved them. */
+/** Shared draft payload. Files stay in the browser that saved them. */
 interface SharedDriverRegistrationDraft {
   version: typeof SHARED_DRIVER_DRAFT_VERSION;
-  formData: Omit<
-    RegisterDriverRequest,
-    'password' | 'creationDraftId' | 'draftRevision'
-  >;
+  formData: Omit<RegisterDriverRequest, 'creationDraftId' | 'draftRevision'>;
   selectedMake: string;
   includeVehicle: boolean;
   includeComplianceDocs: boolean;
@@ -170,7 +165,6 @@ function createEmptyDriverFormData(): RegisterDriverRequest {
   return {
     email: '',
     phone: '',
-    password: '',
     firstName: '',
     lastName: '',
     nationalId: '',
@@ -208,7 +202,6 @@ function hasDriverRegistrationDraftContent(draft: {
     formData.nationalId?.trim() ||
     formData.licenseNumber?.trim() ||
     formData.licenseExpiry?.trim() ||
-    formData.password?.trim() ||
     formData.registrationFeeNotes?.trim() ||
     formData.registrationFeeAmountMwk !== undefined ||
     selectedMake ||
@@ -257,7 +250,6 @@ function sanitizeFormData(raw: unknown): RegisterDriverRequest | null {
     ...emptyForm,
     email: textOr(form.email),
     phone: textOr(form.phone),
-    password: textOr(form.password),
     firstName: textOr(form.firstName),
     lastName: textOr(form.lastName),
     nationalId: textOr(form.nationalId),
@@ -341,14 +333,13 @@ function parseSharedDriverDraft(
         (record.files as unknown[]).includes(field),
       )
     : [];
-  return { ...state, formData: { ...state.formData, password: '' }, files };
+  return { ...state, files };
 }
 
 function toSharedFormData(
   form: RegisterDriverRequest,
 ): SharedDriverRegistrationDraft['formData'] {
   const shared: Partial<RegisterDriverRequest> = { ...form };
-  delete shared.password;
   delete shared.creationDraftId;
   delete shared.draftRevision;
   return shared as SharedDriverRegistrationDraft['formData'];
@@ -461,7 +452,6 @@ export default function RegisterDriverPage() {
   const [selectedMake, setSelectedMake] = useState(
     () => initialDraft?.selectedMake ?? '',
   );
-  const [showPassword, setShowPassword] = useState(false);
 
   // Profile picture state
   const [profilePictureFile, setProfilePictureFile] = useState<File | null>(
@@ -619,12 +609,6 @@ export default function RegisterDriverPage() {
       (option) => option.value === (insuranceData.insuranceProvider || ''),
     )?.label ?? 'Select Provider';
 
-  // Password strength UI
-  const passwordStrength = useMemo(
-    () => getPasswordStrengthUI(formData.password),
-    [formData.password],
-  );
-
   const mutation = useMutation({
     mutationFn: async (data: RegisterDriverRequest) => {
       const driver = await registerDriver(data);
@@ -708,7 +692,7 @@ export default function RegisterDriverPage() {
         try {
           await sendDriverAppUpdateSms({
             driverIds: [driver.id],
-            messageText: `Welcome to Ecoride! Your driver account is active. Download the Ecoride Driver app at https://ecoridemw.com/driver-download and log in with your phone number to get started.`,
+            messageText: `Welcome to Ecoride! Your driver account has been created. Download the Ecoride Driver app at https://ecoridemw.com/driver-download and sign in with your phone number using Login with OTP. To set a password, use Forgot Password? in the app.`,
           });
         } catch (notifyErr) {
           console.warn(
@@ -821,7 +805,7 @@ export default function RegisterDriverPage() {
       cof: cofFile,
       insurance: insuranceFile,
     };
-    // The password is never shared; files stay in this browser.
+    // Files stay in this browser.
     const payload: SharedDriverRegistrationDraft = {
       version: SHARED_DRIVER_DRAFT_VERSION,
       ...draft,
@@ -1752,6 +1736,10 @@ export default function RegisterDriverPage() {
                 className="input"
                 placeholder="driver@example.com"
               />
+              <p className={TIP_CLASS}>
+                Sign-in instructions are sent here. The driver signs in with a
+                one-time code; no password is set.
+              </p>
               {renderFieldError('email')}
             </div>
             <div>
@@ -1788,113 +1776,6 @@ export default function RegisterDriverPage() {
                 placeholder="e.g., AB123456"
               />
               {renderFieldError('nationalId')}
-            </div>
-            <div className="">
-              <label className="block text-xs font-medium text-foreground mb-1">
-                Password *
-              </label>
-              <div className="relative">
-                <InputControl
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  required
-                  value={formData.password}
-                  onChange={(e) => updateField('password', e.target.value)}
-                  className="input pr-10"
-                  placeholder="Min 8 characters"
-                  minLength={8}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-muted-foreground"
-                >
-                  {showPassword ? (
-                    <svg
-                      className="w-5 h-5"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"
-                      />
-                    </svg>
-                  ) : (
-                    <svg
-                      className="w-5 h-5"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                      />
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                      />
-                    </svg>
-                  )}
-                </button>
-              </div>
-              {/* Password strength indicator */}
-              {formData.password && (
-                <div className="mt-2">
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1 flex gap-1">
-                      <div
-                        className={`h-2 flex-1 rounded-full ${
-                          passwordStrength.score >= 1
-                            ? 'bg-red-500'
-                            : 'bg-gray-200'
-                        }`}
-                      />
-                      <div
-                        className={`h-2 flex-1 rounded-full ${
-                          passwordStrength.score >= 2
-                            ? 'bg-amber-500'
-                            : 'bg-gray-200'
-                        }`}
-                      />
-                      <div
-                        className={`h-2 flex-1 rounded-full ${
-                          passwordStrength.score >= 3
-                            ? 'bg-green-500'
-                            : 'bg-gray-200'
-                        }`}
-                      />
-                    </div>
-                    <span
-                      className={`text-xs font-medium ${
-                        passwordStrength.score >= 3
-                          ? 'text-green-600'
-                          : passwordStrength.score === 2
-                            ? 'text-amber-600'
-                            : passwordStrength.score === 1
-                              ? 'text-red-600'
-                              : 'text-muted-foreground'
-                      }`}
-                    >
-                      {passwordStrength.label}
-                    </span>
-                  </div>
-                </div>
-              )}
-              <p className={TIP_CLASS}>
-                The driver will use this password to log in. A welcome email
-                with credentials will be sent automatically.
-              </p>
-              {renderFieldError('password')}
             </div>
             <div className="md:col-span-2">
               <label className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50">
