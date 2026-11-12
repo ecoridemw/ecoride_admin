@@ -3,6 +3,7 @@ import { PayoutAccountNumber } from '../../components/payout-account-number';
 import { formatMK, formatRegistrationOrigin } from '../../utils/formatters';
 import { DriverActivityDrawer } from '../../components/driver-activity-drawer';
 import { SuspendDriverDialog } from '../../components/suspend-driver-dialog';
+import { RevokeAndBlockDriverDialog } from '../../components/revoke-and-block-driver-dialog';
 import type {
   DriverPerformanceMetric,
   DriverPerformancePeriod,
@@ -688,6 +689,7 @@ export default function DriverDetailPage() {
   const [showLicensePortal, setShowLicensePortal] = useState(false);
   const [showDisbursementDialog, setShowDisbursementDialog] = useState(false);
   const [showRestrictDialog, setShowRestrictDialog] = useState(false);
+  const [showRevokeBlockDialog, setShowRevokeBlockDialog] = useState(false);
   const [showSmsDialog, setShowSmsDialog] = useState(false);
   const [showPendingVehiclePanel, setShowPendingVehiclePanel] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -2356,6 +2358,44 @@ export default function DriverDetailPage() {
                   </div>
                 </>
               )}
+              {driver.signInBlock && (
+                <>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      Driver Sign-in Block
+                    </dt>
+                    <dd className="mt-1">
+                      <span className="badge badge-red">Revoked & Blocked</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      Block Reason
+                    </dt>
+                    <dd className="font-medium text-red-700">
+                      {driver.signInBlock.reason || '—'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      Blocked Since
+                    </dt>
+                    <dd className="text-foreground">
+                      {formatDate(driver.signInBlock.blockedAt)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      Block Expiry / Duration
+                    </dt>
+                    <dd className="text-foreground">
+                      {driver.signInBlock.blockedUntil
+                        ? formatDate(driver.signInBlock.blockedUntil)
+                        : 'Indefinite (Until manually lifted)'}
+                    </dd>
+                  </div>
+                </>
+              )}
             </dl>
 
             <div className="flex flex-row gap-2 pt-3">
@@ -2411,6 +2451,19 @@ export default function DriverDetailPage() {
                   ? 'Lift Access Restriction'
                   : 'Restrict Access / Block'}
               </button>
+              {isSuperAdmin && (
+                <button
+                  type="button"
+                  className={
+                    driver.signInBlock
+                      ? 'btn-green w-auto text-xs'
+                      : 'btn-danger w-auto text-xs'
+                  }
+                  onClick={() => setShowRevokeBlockDialog(true)}
+                >
+                  {driver.signInBlock ? 'Lift Sign-in Block' : 'Revoke & Block'}
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -2516,6 +2569,15 @@ export default function DriverDetailPage() {
             isCurrentlyRestricted={driver.isAccessRestricted}
             existingReason={driver.restrictionReason}
             onClose={() => setShowRestrictDialog(false)}
+            onSuccess={(msg) => setToastMsg(msg)}
+          />
+        )}
+        {isSuperAdmin && showRevokeBlockDialog && (
+          <RevokeAndBlockDriverDialog
+            driverId={driver.id}
+            driverName={driver.fullName}
+            activeBlock={driver.signInBlock}
+            onClose={() => setShowRevokeBlockDialog(false)}
             onSuccess={(msg) => setToastMsg(msg)}
           />
         )}

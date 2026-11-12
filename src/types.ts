@@ -266,6 +266,52 @@ export interface DriverAccessRestriction {
   restrictedCapabilities?: DriverCapability[];
 }
 
+/** Active Revoke & Block: driver-app sign-in is refused. Null/absent when none. */
+export interface DriverSignInBlock {
+  blockedAt?: string | null;
+  /** Null means the block has no end date. */
+  blockedUntil?: string | null;
+  blockedBy?: string | null;
+  reason?: string | null;
+}
+
+export interface RevokeAndBlockTermsRequest {
+  durationDays: number | null;
+  indefinite: boolean;
+  reason: string;
+}
+
+export interface RevokeAndBlockDriverRequest extends RevokeAndBlockTermsRequest {
+  otpId: string;
+  otpCode: string;
+}
+
+export interface DriverRevokeAndBlockSessionCount {
+  appSource: string;
+  count: number;
+}
+
+export interface DriverRevokeAndBlockNotification {
+  channel: string;
+  willSend: boolean;
+  note?: string | null;
+}
+
+export interface DriverRevokeAndBlockPreview {
+  driverId: string;
+  driverName: string;
+  alreadyBlocked: boolean;
+  currentBlock?: DriverSignInBlock | null;
+  allowedDurationDays: number[];
+  blockStartsAt: string;
+  blockEndsAt?: string | null;
+  indefinite: boolean;
+  activeSessions: DriverRevokeAndBlockSessionCount[];
+  driverSessionsToRevoke: number;
+  riderAccessAffected: boolean;
+  notifications: DriverRevokeAndBlockNotification[];
+}
+
 export interface RestrictDriverAccessRequest {
   driverId?: string;
   isRestricted: boolean;
@@ -536,6 +582,7 @@ export interface Driver {
   isAccessRestricted?: boolean;
   restrictionReason?: string;
   accessRestriction?: DriverAccessRestriction | null;
+  signInBlock?: DriverSignInBlock | null;
   corporatePreferences?: DriverCorporatePreference[];
   registrationRequestIp?: string | null;
   registrationCity?: string | null;
