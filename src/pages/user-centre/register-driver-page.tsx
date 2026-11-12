@@ -17,10 +17,28 @@ import {
   uploadDriverLicense,
   getInsuranceCompanies,
   uploadVehicleComplianceDocument,
-  uploadAdminProfilePicture,
+  uploadAdminDriverProfilePicture,
   sendDriverAppUpdateSms,
+  driverRegistrationError,
 } from '../../api';
-import { DateInputField, PageHeader } from '../../components';
+import { DateInputField, PageHeader, ScrollableTabNav } from '../../components';
+import { CreationDrafts } from '../../components/creation-drafts';
+import {
+  creationDraftError,
+  getCreationDrafts,
+  saveCreationDraft,
+  type CreationDraft,
+} from '../../creation-drafts-api';
+import { adminPollingTiers } from '../../utils/admin-query';
+import { createRequestId } from '../../utils/request-id';
+import {
+  DRIVER_REGISTRATION_FILE_FIELDS,
+  evictDriverRegistrationFiles,
+  loadDriverRegistrationFiles,
+  pruneDriverRegistrationFiles,
+  storeDriverRegistrationFiles,
+  type DriverRegistrationFileField,
+} from '../../utils/driver-registration-file-cache';
 import { SelectorMenu } from '../../components/selector-menu';
 import { DriverDocumentCropDialog } from '../../components/driver-document-crop-dialog';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
@@ -58,8 +76,36 @@ import {
 
 const DRIVER_REGISTRATION_DRAFT_KEY = 'ecoride_draft_driver_registration';
 const DRIVER_REGISTRATION_DRAFT_VERSION = 1;
+const SHARED_DRIVER_DRAFT_VERSION = 2;
+const DRIVER_DRAFTS_QUERY_KEY = ['adminCreationDrafts', 'driver'] as const;
+const DRIVER_FILE_LABELS: Record<DriverRegistrationFileField, string> = {
+  license: 'license document',
+  cof: 'COF file',
+  insurance: 'insurance badge',
+};
+type RegisterDriverTab = 'register' | 'drafts';
 const CARD_CLASS = '-mx-5 border-t border-border px-5 pt-4 pb-5';
 const TIP_CLASS = 'mt-1 text-[11px] text-muted-foreground';
+const FIELD_ERROR_CLASS = 'mt-1.5 text-xs text-red-600 font-medium';
+// API field paths shown beside their inputs; any other field error is listed in the page error.
+const PLACED_FIELD_ERRORS = new Set([
+  'firstName',
+  'lastName',
+  'email',
+  'phone',
+  'nationalId',
+  'password',
+  'licenseNumber',
+  'licenseExpiry',
+  'vehicle.make',
+  'vehicle.model',
+  'vehicle.year',
+  'vehicle.color',
+  'vehicle.licensePlate',
+  'vehicle.licensePlateColor',
+  'vehicle.vehicleType',
+  'vehicle.capacity',
+]);
 
 export interface DriverRegistrationDraft {
   version: number;
@@ -72,6 +118,51 @@ export interface DriverRegistrationDraft {
   notifyViaPhone: boolean;
   notifyViaEmail: boolean;
   savedAt: string;
+  /** Shared draft this browser's form continues, kept so a reload does not start another one. */
+  serverDraftId?: string;
+  serverRevision?: number;
+}
+
+/** Shared draft payload: the form without its password. Files stay in the browser that saved them. */
+interface SharedDriverRegistrationDraft {
+  version: typeof SHARED_DRIVER_DRAFT_VERSION;
+  formData: Omit<
+    RegisterDriverRequest,
+    'password' | 'creationDraftId' | 'draftRevision'
+  >;
+  selectedMake: string;
+  includeVehicle: boolean;
+  includeComplianceDocs: boolean;
+  cofData: VehicleDocumentRequest;
+  insuranceData: VehicleDocumentRequest;
+  notifyViaPhone: boolean;
+  notifyViaEmail: boolean;
+  /** Document fields that had a file when the draft was saved. */
+  files: DriverRegistrationFileField[];
+}
+
+type DraftFormState = Omit<
+  DriverRegistrationDraft,
+  'version' | 'savedAt' | 'serverDraftId' | 'serverRevision'
+>;
+
+function createEmptyCofData(): VehicleDocumentRequest {
+  return {
+    documentType: 'cof',
+    cofNumber: '',
+    cofExpiryDate: '',
+    cofPictureUrl: '',
+  };
+}
+
+function createEmptyInsuranceData(): VehicleDocumentRequest {
+  return {
+    documentType: 'insurance',
+    insuranceNumber: '',
+    insuranceProvider: '',
+    insuranceExpiryDate: '',
+    insurancePictureUrl: '',
+  };
 }
 
 function createEmptyDriverFormData(): RegisterDriverRequest {
@@ -130,66 +221,165 @@ function hasDriverRegistrationDraftContent(draft: {
   );
 }
 
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function textOr(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function optionOr<T extends string>(
+  value: unknown,
+  options: Array<{ value: string }>,
+  fallback: T,
+): T {
+  return typeof value === 'string' &&
+    options.some((option) => option.value === value)
+    ? (value as T)
+    : fallback;
+}
+
+// Browser storage and shared drafts are untrusted: keep only known fields of the expected types.
+function sanitizeFormData(raw: unknown): RegisterDriverRequest | null {
+  const form = asRecord(raw);
+  if (!form) return null;
+  const emptyForm = createEmptyDriverFormData();
+  const defaultVehicle = emptyForm.vehicle!;
+  const vehicle = asRecord(form.vehicle);
+  const amount = form.registrationFeeAmountMwk;
+  const numberOr = (value: unknown, fallback: number) =>
+    typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+  return {
+    ...emptyForm,
+    email: textOr(form.email),
+    phone: textOr(form.phone),
+    password: textOr(form.password),
+    firstName: textOr(form.firstName),
+    lastName: textOr(form.lastName),
+    nationalId: textOr(form.nationalId),
+    licenseNumber: textOr(form.licenseNumber),
+    licenseExpiry: textOr(form.licenseExpiry),
+    isCorporateDriver: form.isCorporateDriver === true,
+    registrationFeePaid: form.registrationFeePaid === true,
+    registrationFeeAmountMwk:
+      typeof amount === 'number' && Number.isFinite(amount)
+        ? amount
+        : undefined,
+    registrationFeeNotes: textOr(form.registrationFeeNotes),
+    vehicle: vehicle
+      ? {
+          make: textOr(vehicle.make, defaultVehicle.make),
+          model: textOr(vehicle.model, defaultVehicle.model),
+          year: numberOr(vehicle.year, defaultVehicle.year),
+          color: textOr(vehicle.color, defaultVehicle.color),
+          licensePlate: textOr(
+            vehicle.licensePlate,
+            defaultVehicle.licensePlate,
+          ),
+          licensePlateColor: optionOr(
+            vehicle.licensePlateColor,
+            LICENSE_PLATE_COLOR_OPTIONS,
+            defaultVehicle.licensePlateColor,
+          ),
+          vehicleType: optionOr(
+            vehicle.vehicleType,
+            VEHICLE_TYPE_OPTIONS,
+            defaultVehicle.vehicleType,
+          ),
+          capacity: numberOr(vehicle.capacity, defaultVehicle.capacity),
+        }
+      : defaultVehicle,
+  };
+}
+
+function sanitizeDocument(
+  raw: unknown,
+  empty: VehicleDocumentRequest,
+): VehicleDocumentRequest {
+  const document = asRecord(raw);
+  if (!document) return empty;
+  const result: VehicleDocumentRequest = { ...empty };
+  for (const key of Object.keys(empty) as Array<keyof VehicleDocumentRequest>) {
+    if (key !== 'documentType' && typeof document[key] === 'string')
+      (result as unknown as Record<string, string>)[key] = document[key];
+  }
+  return result;
+}
+
+function normalizeDraftState(raw: unknown): DraftFormState | null {
+  const parsed = asRecord(raw);
+  const formData = sanitizeFormData(parsed?.formData);
+  if (!parsed || !formData) return null;
+  return {
+    formData,
+    selectedMake: textOr(parsed.selectedMake, formData.vehicle?.make ?? ''),
+    includeVehicle: parsed.includeVehicle !== false,
+    includeComplianceDocs: parsed.includeComplianceDocs === true,
+    cofData: sanitizeDocument(parsed.cofData, createEmptyCofData()),
+    insuranceData: sanitizeDocument(
+      parsed.insuranceData,
+      createEmptyInsuranceData(),
+    ),
+    notifyViaPhone: parsed.notifyViaPhone !== false,
+    notifyViaEmail: parsed.notifyViaEmail !== false,
+  };
+}
+
+function parseSharedDriverDraft(
+  payload: unknown,
+): (DraftFormState & { files: DriverRegistrationFileField[] }) | null {
+  const record = asRecord(payload);
+  if (record?.version !== SHARED_DRIVER_DRAFT_VERSION) return null;
+  const state = normalizeDraftState(record);
+  if (!state) return null;
+  const files = Array.isArray(record.files)
+    ? DRIVER_REGISTRATION_FILE_FIELDS.filter((field) =>
+        (record.files as unknown[]).includes(field),
+      )
+    : [];
+  return { ...state, formData: { ...state.formData, password: '' }, files };
+}
+
+function toSharedFormData(
+  form: RegisterDriverRequest,
+): SharedDriverRegistrationDraft['formData'] {
+  const shared: Partial<RegisterDriverRequest> = { ...form };
+  delete shared.password;
+  delete shared.creationDraftId;
+  delete shared.draftRevision;
+  return shared as SharedDriverRegistrationDraft['formData'];
+}
+
 function readDriverRegistrationDraft(): DriverRegistrationDraft | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = window.localStorage.getItem(DRIVER_REGISTRATION_DRAFT_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<DriverRegistrationDraft>;
-    if (!parsed.formData) return null;
-    const emptyForm = createEmptyDriverFormData();
-    const defaultVehicle = emptyForm.vehicle!;
-    const draftVehicle = parsed.formData.vehicle;
+    const parsed: unknown = JSON.parse(raw);
+    const state = normalizeDraftState(parsed);
+    if (!state) return null;
+    const record = asRecord(parsed)!;
+    const serverRevision = record.serverRevision;
     return {
       version: DRIVER_REGISTRATION_DRAFT_VERSION,
-      formData: {
-        ...emptyForm,
-        ...parsed.formData,
-        vehicle: draftVehicle
-          ? {
-              make: draftVehicle.make ?? defaultVehicle.make,
-              model: draftVehicle.model ?? defaultVehicle.model,
-              year: draftVehicle.year ?? defaultVehicle.year,
-              color: draftVehicle.color ?? defaultVehicle.color,
-              licensePlate:
-                draftVehicle.licensePlate ?? defaultVehicle.licensePlate,
-              licensePlateColor:
-                draftVehicle.licensePlateColor ??
-                defaultVehicle.licensePlateColor,
-              vehicleType:
-                draftVehicle.vehicleType ?? defaultVehicle.vehicleType,
-              capacity: draftVehicle.capacity ?? defaultVehicle.capacity,
-            }
-          : defaultVehicle,
-      },
-      selectedMake: parsed.selectedMake ?? parsed.formData.vehicle?.make ?? '',
-      includeVehicle: Boolean(parsed.includeVehicle ?? true),
-      includeComplianceDocs: Boolean(parsed.includeComplianceDocs ?? false),
-      cofData: parsed.cofData ?? {
-        documentType: 'cof',
-        cofNumber: '',
-        cofExpiryDate: '',
-        cofPictureUrl: '',
-      },
-      insuranceData: parsed.insuranceData ?? {
-        documentType: 'insurance',
-        insuranceNumber: '',
-        insuranceProvider: '',
-        insuranceExpiryDate: '',
-        insurancePictureUrl: '',
-      },
-      notifyViaPhone: parsed.notifyViaPhone !== false,
-      notifyViaEmail: parsed.notifyViaEmail !== false,
-      savedAt:
-        typeof parsed.savedAt === 'string'
-          ? parsed.savedAt
-          : new Date().toISOString(),
+      ...state,
+      savedAt: textOr(record.savedAt, new Date().toISOString()),
+      serverDraftId:
+        typeof record.serverDraftId === 'string'
+          ? record.serverDraftId
+          : undefined,
+      serverRevision:
+        typeof serverRevision === 'number' && serverRevision > 0
+          ? serverRevision
+          : undefined,
     };
   } catch {
     return null;
   }
 }
-
 function writeDriverRegistrationDraft(
   draft: Omit<DriverRegistrationDraft, 'version' | 'savedAt'>,
 ): boolean {
@@ -247,7 +437,23 @@ export default function RegisterDriverPage() {
   const [draftStatus, setDraftStatus] = useState(
     initialDraft ? 'Draft restored' : '',
   );
+  const [tab, setTab] = useState<RegisterDriverTab>('register');
+  // Shared draft identity: revision 0 means this form has not been saved as a shared draft yet.
+  const [draftId, setDraftId] = useState(
+    () => initialDraft?.serverDraftId ?? createRequestId(),
+  );
+  const [draftRevision, setDraftRevision] = useState(
+    () => initialDraft?.serverRevision ?? 0,
+  );
+  const [savingDraft, setSavingDraft] = useState(false);
+  const drafts = useQuery({
+    queryKey: DRIVER_DRAFTS_QUERY_KEY,
+    queryFn: ({ signal }) => getCreationDrafts<unknown>('driver', signal),
+    refetchInterval: adminPollingTiers.standard,
+    refetchOnMount: true,
+  });
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [includeVehicle, setIncludeVehicle] = useState(
     () => initialDraft?.includeVehicle ?? true,
   );
@@ -421,15 +627,17 @@ export default function RegisterDriverPage() {
   const mutation = useMutation({
     mutationFn: async (data: RegisterDriverRequest) => {
       const driver = await registerDriver(data);
+      // Uploads are non-blocking because the driver is already registered, but every failure is shown.
+      const uploadFailures: string[] = [];
+      const uploadFailure = (label: string, err: unknown) =>
+        `${label}: ${driverRegistrationError(err, 'the upload failed.').message}`;
 
       // Upload profile picture if provided (nullable)
       if (profilePictureFile) {
         try {
-          const targetUserId = driver.userId || driver.id;
-          await uploadAdminProfilePicture(targetUserId, profilePictureFile);
+          await uploadAdminDriverProfilePicture(driver.id, profilePictureFile);
         } catch (err) {
-          console.error('Profile picture upload failed:', err);
-          // Non-blocking
+          uploadFailures.push(uploadFailure('Profile picture', err));
         }
       }
 
@@ -438,8 +646,7 @@ export default function RegisterDriverPage() {
         try {
           await uploadDriverLicense(driver.id, licenseFile);
         } catch (err) {
-          console.error('License upload failed:', err);
-          // Non-blocking - driver is already registered
+          uploadFailures.push(uploadFailure('License document', err));
         }
       }
 
@@ -452,8 +659,6 @@ export default function RegisterDriverPage() {
             'Compliance upload skipped: no vehicle returned on driver registration response',
           );
         } else {
-          const uploadFailures: string[] = [];
-
           if (cofFile && cofData.cofNumber && cofData.cofExpiryDate) {
             try {
               await uploadVehicleComplianceDocument(vehicleId, {
@@ -463,8 +668,7 @@ export default function RegisterDriverPage() {
                 cofExpiryDate: cofData.cofExpiryDate,
               });
             } catch (err) {
-              console.error('COF upload failed:', err);
-              uploadFailures.push('COF upload failed');
+              uploadFailures.push(uploadFailure('COF', err));
             }
           }
 
@@ -483,20 +687,19 @@ export default function RegisterDriverPage() {
                 insuranceExpiryDate: insuranceData.insuranceExpiryDate,
               });
             } catch (err) {
-              console.error('Insurance upload failed:', err);
-              uploadFailures.push('Insurance upload failed');
+              uploadFailures.push(uploadFailure('Insurance', err));
             }
           }
-
-          if (uploadFailures.length > 0) {
-            // Non-blocking, but visible to the admin
-            await dialog.alert(
-              `Driver registered, but some compliance uploads failed. You can retry from the driver details page.\n\n- ${uploadFailures.join(
-                '\n- ',
-              )}`,
-            );
-          }
         }
+      }
+
+      if (uploadFailures.length > 0) {
+        // Non-blocking, but visible to the admin
+        await dialog.alert(
+          `Driver registered, but some document uploads failed. You can retry from the driver details page.\n\n- ${uploadFailures.join(
+            '\n- ',
+          )}`,
+        );
       }
 
       // Send welcome notification to driver if selected
@@ -518,10 +721,17 @@ export default function RegisterDriverPage() {
     },
     onSuccess: (driver) => {
       removeDriverRegistrationDraft();
+      void evictDriverRegistrationFiles(draftId);
+      void queryClient.invalidateQueries({ queryKey: DRIVER_DRAFTS_QUERY_KEY });
       navigate(`/drivers/${driver.id}`);
     },
     onError: (err: Error) => {
-      setError(err.message || 'Failed to register driver');
+      const details = driverRegistrationError(err);
+      const unplaced = Object.entries(details.fieldErrors)
+        .filter(([field]) => !PLACED_FIELD_ERRORS.has(field))
+        .map(([, message]) => message);
+      setFieldErrors(details.fieldErrors);
+      setError([details.message, ...unplaced].join('\n'));
     },
   });
 
@@ -536,6 +746,9 @@ export default function RegisterDriverPage() {
         insuranceData,
         notifyViaPhone,
         notifyViaEmail,
+        ...(draftRevision > 0
+          ? { serverDraftId: draftId, serverRevision: draftRevision }
+          : {}),
       };
 
       if (
@@ -562,9 +775,17 @@ export default function RegisterDriverPage() {
     includeVehicle,
     notifyViaPhone,
     notifyViaEmail,
+    draftId,
+    draftRevision,
   ]);
 
-  const persistDraftNow = () => {
+  // Files of drafts that are no longer saved (registered elsewhere) are removed from this browser.
+  useEffect(() => {
+    if (drafts.data)
+      void pruneDriverRegistrationFiles(drafts.data.map((draft) => draft.id));
+  }, [drafts.data]);
+
+  const persistDraftNow = async () => {
     const draft = {
       formData,
       selectedMake,
@@ -589,8 +810,176 @@ export default function RegisterDriverPage() {
       return;
     }
 
-    const saved = writeDriverRegistrationDraft(draft);
-    setDraftStatus(saved ? 'Draft saved' : 'Draft could not be saved');
+    writeDriverRegistrationDraft(
+      draftRevision > 0
+        ? { ...draft, serverDraftId: draftId, serverRevision: draftRevision }
+        : draft,
+    );
+    const files = {
+      license: licenseFile,
+      cof: cofFile,
+      insurance: insuranceFile,
+    };
+    // The password is never shared; files stay in this browser.
+    const payload: SharedDriverRegistrationDraft = {
+      version: SHARED_DRIVER_DRAFT_VERSION,
+      ...draft,
+      formData: toSharedFormData(formData),
+      files: DRIVER_REGISTRATION_FILE_FIELDS.filter((field) => !!files[field]),
+    };
+    const title =
+      `${formData.firstName ?? ''} ${formData.lastName ?? ''}`
+        .trim()
+        .slice(0, 120) || 'Untitled driver registration';
+
+    setSavingDraft(true);
+    setError('');
+    try {
+      const row = await saveCreationDraft(
+        'driver',
+        draftId,
+        title,
+        payload,
+        draftRevision,
+      );
+      setDraftRevision(row.revision);
+      writeDriverRegistrationDraft({
+        ...draft,
+        serverDraftId: row.id,
+        serverRevision: row.revision,
+      });
+      const { skipped } = await storeDriverRegistrationFiles(row.id, files);
+      void queryClient.invalidateQueries({ queryKey: DRIVER_DRAFTS_QUERY_KEY });
+      setDraftStatus(
+        skipped.length
+          ? `Draft saved · the ${skipped
+              .map((field) => DRIVER_FILE_LABELS[field])
+              .join(
+                ', ',
+              )} could not be kept in this browser and must be chosen again`
+          : 'Draft saved',
+      );
+    } catch (err) {
+      const conflict =
+        (err as { response?: { status?: number } })?.response?.status === 409;
+      if (conflict) {
+        // The shared draft changed or was registered elsewhere: the next save starts a new draft.
+        setDraftId(createRequestId());
+        setDraftRevision(0);
+      }
+      setError(
+        conflict
+          ? `${creationDraftError(err)} Save again to keep this form as a new draft.`
+          : creationDraftError(err),
+      );
+      setDraftStatus('Draft could not be saved');
+    } finally {
+      setSavingDraft(false);
+    }
+  };
+
+  const applyRestoredFile = (
+    field: DriverRegistrationFileField,
+    file: File,
+  ) => {
+    const previewUrl = file.type.startsWith('image/')
+      ? URL.createObjectURL(file)
+      : null;
+    if (field === 'license') {
+      setLicenseFile(file);
+      setLicensePreviewUrl(previewUrl);
+      setLicenseSource(null);
+      setLicenseUploadError('');
+    } else if (field === 'cof') {
+      setCofFile(file);
+      setCofPreviewUrl(previewUrl);
+      setCofSource(null);
+      setCofUploadError('');
+    } else {
+      setInsuranceFile(file);
+      setInsurancePreviewUrl(previewUrl);
+      setInsuranceSource(null);
+      setInsuranceUploadError('');
+    }
+  };
+
+  const markFileMissing = (field: DriverRegistrationFileField) => {
+    const message = `Choose the ${DRIVER_FILE_LABELS[field]} again. It was not kept in this browser.`;
+    if (field === 'license') setLicenseUploadError(message);
+    else if (field === 'cof') setCofUploadError(message);
+    else setInsuranceUploadError(message);
+  };
+
+  const restoreDraftFiles = async (
+    id: string,
+    fields: DriverRegistrationFileField[],
+  ) => {
+    const restored = await loadDriverRegistrationFiles(id);
+    for (const field of fields) {
+      const file = restored[field];
+      if (file) applyRestoredFile(field, file);
+      else markFileMissing(field);
+    }
+  };
+
+  // A reloaded form that continues a shared draft gets its files back from this browser.
+  useEffect(() => {
+    if (initialDraft?.serverDraftId)
+      void loadDriverRegistrationFiles(initialDraft.serverDraftId).then(
+        (restored) => {
+          for (const field of DRIVER_REGISTRATION_FILE_FIELDS) {
+            const file = restored[field];
+            if (file) applyRestoredFile(field, file);
+          }
+        },
+      );
+    // Runs once, for the draft restored on mount.
+  }, []);
+
+  const continueDraft = async (row: CreationDraft<unknown>) => {
+    const parsed =
+      row.kind === 'driver' ? parseSharedDriverDraft(row.payload) : null;
+    if (!parsed) {
+      setError(
+        'This draft version is unsupported. Your current form has been kept.',
+      );
+      return;
+    }
+    if (
+      hasDriverRegistrationDraftContent({
+        formData,
+        selectedMake,
+        cofData,
+        insuranceData,
+      }) &&
+      !(await dialog.confirm(
+        'Replace the current registration form with this saved draft?',
+        {
+          title: 'Continue draft',
+          confirmLabel: 'Continue draft',
+        },
+      ))
+    )
+      return;
+    handleClearDocument('license');
+    handleClearDocument('cof');
+    handleClearDocument('insurance');
+    handleClearDocument('profilePicture');
+    setFormData(parsed.formData);
+    setSelectedMake(parsed.selectedMake);
+    setIncludeVehicle(parsed.includeVehicle);
+    setIncludeComplianceDocs(parsed.includeComplianceDocs);
+    setCofData(parsed.cofData);
+    setInsuranceData(parsed.insuranceData);
+    setNotifyViaPhone(parsed.notifyViaPhone);
+    setNotifyViaEmail(parsed.notifyViaEmail);
+    setDraftId(row.id);
+    setDraftRevision(row.revision);
+    setError('');
+    setFieldErrors({});
+    setDraftStatus('Draft restored');
+    setTab('register');
+    await restoreDraftFiles(row.id, parsed.files);
   };
 
   const clearDraft = () => {
@@ -619,12 +1008,17 @@ export default function RegisterDriverPage() {
     handleClearDocument('insurance');
     handleClearDocument('profilePicture');
     setError('');
+    setFieldErrors({});
+    // The shared draft stays listed; this form no longer continues it.
+    setDraftId(createRequestId());
+    setDraftRevision(0);
     setDraftStatus('Draft cleared');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setFieldErrors({});
 
     if (!notifyViaPhone && !notifyViaEmail) {
       setError(
@@ -708,6 +1102,7 @@ export default function RegisterDriverPage() {
     const data: RegisterDriverRequest = {
       ...formData,
       vehicle: vehicleWithDocs,
+      ...(draftRevision > 0 ? { creationDraftId: draftId, draftRevision } : {}),
     };
 
     mutation.mutate(data);
@@ -921,7 +1316,26 @@ export default function RegisterDriverPage() {
           [field]: value,
         }) as RegisterDriverRequest,
     );
+    clearFieldError(field);
   };
+
+  const clearFieldError = (field: string) =>
+    setFieldErrors((prev) => {
+      if (!(field in prev)) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+
+  const renderFieldError = (field: string) =>
+    fieldErrors[field] ? (
+      <p
+        role="alert"
+        className={FIELD_ERROR_CLASS}
+      >
+        {fieldErrors[field]}
+      </p>
+    ) : null;
 
   const updateVehicleField = (
     field: keyof VehicleRequest,
@@ -934,11 +1348,14 @@ export default function RegisterDriverPage() {
         [field]: value,
       },
     }));
+    clearFieldError(`vehicle.${field}`);
   };
 
   // Handle make selection
   const handleMakeChange = (makeValue: string) => {
     setSelectedMake(makeValue);
+    clearFieldError('vehicle.make');
+    clearFieldError('vehicle.model');
 
     // Update make + reset model in one state update
     setFormData((prev) => ({
@@ -953,6 +1370,7 @@ export default function RegisterDriverPage() {
 
   // Handle model selection - auto-populate vehicle type and capacity
   const handleModelChange = (modelValue: string) => {
+    clearFieldError('vehicle.model');
     setFormData((prev) => {
       const nextVehicle: VehicleRequest = {
         ...(prev.vehicle ?? ({} as VehicleRequest)),
@@ -993,9 +1411,27 @@ export default function RegisterDriverPage() {
     navigate('/drivers');
   };
 
+  const tabs: Array<{
+    value: RegisterDriverTab;
+    label: string;
+    count?: number;
+  }> = [
+    { value: 'register', label: 'Register' },
+    { value: 'drafts', label: 'Drafts', count: drafts.data?.length },
+  ];
+
   const content = (
     <div className="">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+        <ScrollableTabNav
+          className="px-5"
+          items={tabs}
+          activeValue={tab}
+          onChange={setTab}
+          ariaLabel="Register driver"
+        />
+      </div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 mb-3">
         {/* Header */}
         <div>
           <PageHeader
@@ -1021,11 +1457,12 @@ export default function RegisterDriverPage() {
           </button>
           <button
             type="button"
-            onClick={persistDraftNow}
+            onClick={() => void persistDraftNow()}
+            disabled={savingDraft}
             className="btn-secondary text-xs py-1.5 px-3"
             title="Save current progress as draft"
           >
-            Save Draft
+            {savingDraft ? 'Saving draft…' : 'Save Draft'}
           </button>
           <button
             type="button"
@@ -1049,13 +1486,21 @@ export default function RegisterDriverPage() {
 
       {error && (
         <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
-          <p className="text-xs text-red-600">{error}</p>
+          <p className="text-xs text-red-600 whitespace-pre-line">{error}</p>
         </div>
+      )}
+
+      {tab === 'drafts' && (
+        <CreationDrafts<unknown>
+          kind="driver"
+          onOpen={(draft) => void continueDraft(draft)}
+          emptyMessage="No driver registration drafts yet. Fill in the form and save a draft to continue it later or share it with other platform administrators."
+        />
       )}
 
       <form
         onSubmit={handleSubmit}
-        className="space-y-0"
+        className={tab === 'register' ? 'space-y-0' : 'hidden'}
       >
         {/* Personal Information */}
         <div className={`space-y-4 ${CARD_CLASS}`}>
@@ -1260,6 +1705,7 @@ export default function RegisterDriverPage() {
                 className="input"
                 placeholder="John"
               />
+              {renderFieldError('firstName')}
             </div>
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">
@@ -1277,6 +1723,7 @@ export default function RegisterDriverPage() {
                 className="input"
                 placeholder="Doe"
               />
+              {renderFieldError('lastName')}
             </div>
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">
@@ -1294,6 +1741,7 @@ export default function RegisterDriverPage() {
                 className="input"
                 placeholder="driver@example.com"
               />
+              {renderFieldError('email')}
             </div>
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">
@@ -1309,6 +1757,7 @@ export default function RegisterDriverPage() {
               <p className={TIP_CLASS}>
                 Choose a country, then enter the phone number
               </p>
+              {renderFieldError('phone')}
             </div>
 
             <div>
@@ -1327,6 +1776,7 @@ export default function RegisterDriverPage() {
                 className="input"
                 placeholder="e.g., AB123456"
               />
+              {renderFieldError('nationalId')}
             </div>
             <div className="">
               <label className="block text-xs font-medium text-foreground mb-1">
@@ -1433,6 +1883,7 @@ export default function RegisterDriverPage() {
                 The driver will use this password to log in. A welcome email
                 with credentials will be sent automatically.
               </p>
+              {renderFieldError('password')}
             </div>
             <div className="md:col-span-2">
               <label className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50">
@@ -1480,16 +1931,20 @@ export default function RegisterDriverPage() {
                   className="input"
                   placeholder="DL1234567890"
                 />
+                {renderFieldError('licenseNumber')}
               </div>
-              <DateInputField
-                id="licenseExpiry"
-                label="License Expiry Date *"
-                required
-                value={formData.licenseExpiry}
-                onChange={(value) => updateField('licenseExpiry', value)}
-                inputClassName="input"
-                min={new Date().toISOString().split('T')[0]}
-              />
+              <div>
+                <DateInputField
+                  id="licenseExpiry"
+                  label="License Expiry Date *"
+                  required
+                  value={formData.licenseExpiry}
+                  onChange={(value) => updateField('licenseExpiry', value)}
+                  inputClassName="input"
+                  min={new Date().toISOString().split('T')[0]}
+                />
+                {renderFieldError('licenseExpiry')}
+              </div>
               <div className="md:col-span-2">
                 <label className="block text-xs font-medium text-foreground mb-1">
                   License Document Scan (Optional)
@@ -1798,6 +2253,7 @@ export default function RegisterDriverPage() {
                     Retry car assets
                   </button>
                 )}
+                {renderFieldError('vehicle.make')}
               </div>
 
               {/* Model Dropdown */}
@@ -1824,6 +2280,7 @@ export default function RegisterDriverPage() {
                 {!selectedMake && (
                   <p className={TIP_CLASS}>Select a make first to see models</p>
                 )}
+                {renderFieldError('vehicle.model')}
               </div>
 
               {/* Year */}
@@ -1846,6 +2303,7 @@ export default function RegisterDriverPage() {
                   min={2000}
                   max={new Date().getFullYear() + 1}
                 />
+                {renderFieldError('vehicle.year')}
               </div>
 
               {/* Color Dropdown */}
@@ -1868,6 +2326,7 @@ export default function RegisterDriverPage() {
                   }}
                   wrapperClassName="w-full"
                 />
+                {renderFieldError('vehicle.color')}
               </div>
 
               {/* License Plate */}
@@ -1890,6 +2349,7 @@ export default function RegisterDriverPage() {
                   className="input"
                   placeholder="ABC 123 GP"
                 />
+                {renderFieldError('vehicle.licensePlate')}
               </div>
 
               {/* License Plate Color */}
@@ -1915,6 +2375,7 @@ export default function RegisterDriverPage() {
                   }}
                   wrapperClassName="w-full"
                 />
+                {renderFieldError('vehicle.licensePlateColor')}
               </div>
 
               {/* Vehicle Type */}
@@ -1945,6 +2406,7 @@ export default function RegisterDriverPage() {
                     Auto-selected based on model
                   </p>
                 )}
+                {renderFieldError('vehicle.vehicleType')}
               </div>
 
               {/* Passenger Capacity */}
@@ -1972,6 +2434,7 @@ export default function RegisterDriverPage() {
                     Auto-selected based on model
                   </p>
                 )}
+                {renderFieldError('vehicle.capacity')}
               </div>
             </div>
           )}

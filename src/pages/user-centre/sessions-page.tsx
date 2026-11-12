@@ -399,7 +399,7 @@ function SessionApiErrorsPanel({
             role="status"
             className="py-8 text-center text-sm text-muted-foreground"
           >
-            No API errors recorded for this user.
+            No API or client errors recorded for this user.
           </p>
         ) : (
           <TableSurface>
@@ -429,6 +429,11 @@ function SessionApiErrorsPanel({
                   >
                     <td className="px-4 py-2">{formatDate(error.createdAt)}</td>
                     <td className="break-words px-4 py-2">
+                      <p className="text-muted-foreground">
+                        {error.type === 'client_error'
+                          ? 'Client error'
+                          : 'API error'}
+                      </p>
                       <p className="font-medium text-foreground">
                         {[error.httpMethod, error.httpStatus]
                           .filter(Boolean)

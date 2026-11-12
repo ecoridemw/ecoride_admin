@@ -1235,6 +1235,9 @@ export interface RegisterDriverRequest {
   registrationFeePaid?: boolean;
   registrationFeeNotes?: string;
   vehicle?: VehicleRequest;
+  /** Shared registration draft consumed by this registration. */
+  creationDraftId?: string;
+  draftRevision?: number;
 }
 
 export interface VehicleRequest {

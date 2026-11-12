@@ -50,6 +50,8 @@ export interface AdminSessionCounts {
 
 export interface AdminSessionApiError {
   messageId: string;
+  /** Absent from APIs older than client error recording, which only return API errors. */
+  type?: 'api_error' | 'client_error';
   title: string;
   message: string;
   severity: string | null;

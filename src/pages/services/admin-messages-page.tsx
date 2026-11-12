@@ -429,7 +429,12 @@ function SentCampaigns() {
   );
 }
 
-type MessageFilter = 'all' | 'unread' | 'system' | 'api_errors' | 'internal';
+type MessageFilter =
+  'all' | 'unread' | 'system' | 'api_errors' | 'client_errors' | 'internal';
+
+/** API failures and admin portal 4xx responses, both recorded by the API's error alert path. */
+const isRecordedRequestError = (type: string | null | undefined) =>
+  type === 'api_error' || type === 'client_error';
 
 function metadataText(
   metadata: Record<string, unknown> | undefined,
@@ -439,7 +444,7 @@ function metadataText(
   return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
 
-/** User and device behind an API error, recorded by the API from the caller's token and login session. */
+/** User and device behind an API or client error, recorded by the API from the caller's token and login session. */
 function ApiErrorCaller({
   metadata,
   onOpenRider,
@@ -807,9 +812,15 @@ export default function AdminMessagesPage() {
   const filteredMessages = useMemo(() => {
     if (filter === 'api_errors')
       return scopedMessages.filter((message) => message.type === 'api_error');
-    // Internal: messages shared inside the admin portal, i.e. everything except API errors.
+    if (filter === 'client_errors')
+      return scopedMessages.filter(
+        (message) => message.type === 'client_error',
+      );
+    // Internal: messages shared inside the admin portal, i.e. everything except API and client errors.
     if (filter === 'internal')
-      return scopedMessages.filter((message) => message.type !== 'api_error');
+      return scopedMessages.filter(
+        (message) => !isRecordedRequestError(message.type),
+      );
     if (filter === 'unread')
       return scopedMessages.filter((message) => !message.isReadByMe);
     if (filter === 'system')
@@ -999,6 +1010,10 @@ export default function AdminMessagesPage() {
                             label: 'API Errors',
                           },
                           {
+                            value: 'client_errors' as const,
+                            label: 'Client Errors',
+                          },
+                          {
                             value: 'internal' as const,
                             label: 'Internal',
                           },
@@ -1089,7 +1104,7 @@ export default function AdminMessagesPage() {
                       {isExpanded ? (
                         <div className="mt-4 whitespace-pre-wrap break-words rounded-md border border-border bg-background p-4 text-xs text-foreground">
                           {message.message}
-                          {message.type === 'api_error' &&
+                          {isRecordedRequestError(message.type) &&
                           typeof message.metadata?.occurredAtUtc ===
                             'string' ? (
                             <p className="mt-2 text-xs font-mono text-muted-foreground">
@@ -1097,7 +1112,7 @@ export default function AdminMessagesPage() {
                               {formatDateTime(message.metadata.occurredAtUtc)}
                             </p>
                           ) : null}
-                          {message.type === 'api_error' ? (
+                          {isRecordedRequestError(message.type) ? (
                             <ApiErrorCaller
                               metadata={message.metadata}
                               onOpenRider={setApiErrorRiderId}
