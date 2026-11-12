@@ -34,6 +34,11 @@ import type {
 } from './types';
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import type {
+  DriverRevokeAndBlockPreview,
+  RevokeAndBlockDriverRequest,
+  RevokeAndBlockTermsRequest,
+} from './types';
+import type {
   AdminPasswordResetRequest,
   AdminLoginChallenge,
   AdminUsersListResponse,
@@ -2311,6 +2316,50 @@ export async function liftDriverRestriction(
 ): Promise<Driver> {
   const response = await api.post<Driver>(
     `/admin/drivers/${id}/lift-restriction`,
+    { notes },
+  );
+  return response.data;
+}
+
+export async function previewDriverRevokeAndBlock(
+  id: string,
+  terms: RevokeAndBlockTermsRequest,
+): Promise<DriverRevokeAndBlockPreview> {
+  const response = await api.post<DriverRevokeAndBlockPreview>(
+    `/admin/drivers/${encodeURIComponent(id)}/revoke-and-block/preview`,
+    terms,
+  );
+  return response.data;
+}
+
+export async function requestDriverRevokeAndBlockOtp(
+  id: string,
+  terms: RevokeAndBlockTermsRequest,
+): Promise<WalletAllocationOtp> {
+  const response = await api.post<WalletAllocationOtp>(
+    `/admin/drivers/${encodeURIComponent(id)}/revoke-and-block/otp`,
+    terms,
+  );
+  return response.data;
+}
+
+export async function revokeAndBlockDriver(
+  id: string,
+  request: RevokeAndBlockDriverRequest,
+): Promise<Driver> {
+  const response = await api.post<Driver>(
+    `/admin/drivers/${encodeURIComponent(id)}/revoke-and-block`,
+    request,
+  );
+  return response.data;
+}
+
+export async function liftDriverRevokeAndBlock(
+  id: string,
+  notes?: string,
+): Promise<Driver> {
+  const response = await api.post<Driver>(
+    `/admin/drivers/${encodeURIComponent(id)}/revoke-and-block/lift`,
     { notes },
   );
   return response.data;
