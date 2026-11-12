@@ -1228,18 +1228,14 @@ const identityCountries = [
 ] as const;
 export const riderPhoneCountries: readonly PhoneCountry[] =
   identityCountries.map((iso2) => {
-    const country = phoneCountries.find(
-      (item) => item.iso2 === iso2,
-    );
-    if (!country)
-      throw new Error(`Missing calling code for ${iso2}`);
+    const country = phoneCountries.find((item) => item.iso2 === iso2);
+    if (!country) throw new Error(`Missing calling code for ${iso2}`);
     if (iso2 === 'AU')
       return {
         ...country,
         name: 'Australia / Cocos / Christmas Is.',
       };
-    if (iso2 === 'CD')
-      return { ...country, name: 'Congo, Dem. Rep.' };
+    if (iso2 === 'CD') return { ...country, name: 'Congo, Dem. Rep.' };
     return country;
   });
 export const defaultPhoneCountry = riderPhoneCountries[0];
@@ -1262,11 +1258,9 @@ export function splitPhoneNumber(
   national: string;
 } {
   const international =
-    value.trim().startsWith('+') ||
-    value.trim().startsWith('00');
+    value.trim().startsWith('+') || value.trim().startsWith('00');
   let digits = phoneDigits(value);
-  if (value.trim().startsWith('00'))
-    digits = digits.slice(2);
+  if (value.trim().startsWith('00')) digits = digits.slice(2);
   const country =
     international || digits.length > 10
       ? longestCodesFirst.find((item) =>
@@ -1310,9 +1304,6 @@ export function joinPhoneNumber(
   )
     ? raw.replace(/^0+/, '')
     : raw;
-  const digits = nationalDigits.slice(
-    0,
-    15 - (country.dialCode.length - 1),
-  );
+  const digits = nationalDigits.slice(0, 15 - (country.dialCode.length - 1));
   return digits ? country.dialCode + digits : '';
 }

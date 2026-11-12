@@ -1,8 +1,4 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   downloadCorporateAccountingExport,
   downloadCorporateDigitalLogbook,
@@ -25,22 +21,14 @@ import {
   TableSurface,
 } from '../../components';
 import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
-import {
-  adminPollingTiers,
-  adminQueryKeys,
-} from '../../utils/admin-query';
-import {
-  formatDate,
-  formatMoney,
-} from '../../utils/formatters';
+import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
+import { formatDate, formatMoney } from '../../utils/formatters';
 
 function paymentTone(
   status: string,
 ): 'success' | 'danger' | 'warning' | 'info' {
-  if (status === 'cleared' || status === 'paid')
-    return 'success';
-  if (status === 'rejected' || status === 'overdue')
-    return 'danger';
+  if (status === 'cleared' || status === 'paid') return 'success';
+  if (status === 'rejected' || status === 'overdue') return 'danger';
   if (status === 'pending') return 'warning';
   return 'info';
 }
@@ -54,10 +42,8 @@ export default function CorporateAdminFinancePage() {
     setQuery,
   } = useCorporateReportingPeriod();
   const billing = useQuery({
-    queryKey:
-      adminQueryKeys.corporateAdmin.billingRange(period),
-    queryFn: () =>
-      getCorporateBilling(period.from, period.to),
+    queryKey: adminQueryKeys.corporateAdmin.billingRange(period),
+    queryFn: () => getCorporateBilling(period.from, period.to),
     staleTime: adminPollingTiers.standard,
   });
   // const sustainability = useQuery({
@@ -66,8 +52,7 @@ export default function CorporateAdminFinancePage() {
   //   staleTime: adminPollingTiers.slow,
   // });
   const anomalies = useQuery({
-    queryKey:
-      adminQueryKeys.corporateAdmin.anomalies('open'),
+    queryKey: adminQueryKeys.corporateAdmin.anomalies('open'),
     queryFn: () => getCorporateAnomalies('open'),
   });
   const review = useMutation({
@@ -80,8 +65,7 @@ export default function CorporateAdminFinancePage() {
     }) => reviewCorporateAnomaly(id, status),
     onSuccess: () =>
       void queryClient.invalidateQueries({
-        queryKey:
-          adminQueryKeys.corporateAdmin.anomalies('open'),
+        queryKey: adminQueryKeys.corporateAdmin.anomalies('open'),
       }),
   });
 
@@ -104,34 +88,25 @@ export default function CorporateAdminFinancePage() {
 
       {billing.error ? (
         <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          Unable to load the corporate finance ledger.
-          Refresh the page or contact Ecoride operations.
+          Unable to load the corporate finance ledger. Refresh the page or
+          contact Ecoride operations.
         </p>
       ) : null}
 
       <MetricsGrid>
         <MetricCard
           label="Amount owed"
-          value={formatMoney(
-            data?.outstandingBalance ?? 0,
-            'MWK',
-          )}
+          value={formatMoney(data?.outstandingBalance ?? 0, 'MWK')}
           note="open invoice balances"
         />
         <MetricCard
           label="Pending verification"
-          value={formatMoney(
-            data?.pendingPaymentsAmount ?? 0,
-            'MWK',
-          )}
+          value={formatMoney(data?.pendingPaymentsAmount ?? 0, 'MWK')}
           note={`${data?.paymentsMade ?? 0} payments made`}
         />
         <MetricCard
           label="Payments cleared"
-          value={formatMoney(
-            data?.clearedPaymentsAmount ?? 0,
-            'MWK',
-          )}
+          value={formatMoney(data?.clearedPaymentsAmount ?? 0, 'MWK')}
           note={`${data?.paymentsCleared ?? 0} verified · ${formatMoney(data?.unappliedCredit ?? 0, 'MWK')} unapplied`}
         />
         <MetricCard
@@ -146,31 +121,27 @@ export default function CorporateAdminFinancePage() {
       </MetricsGrid>
 
       <DataCard>
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">
+            <h2 className="text-sm font-medium text-foreground">
               Invoices and digital logbooks
             </h2>
             <p className="mt-0 text-xs text-foreground">
-              Each invoice is paired with a landscape A4
-              ride logbook for its fixed billing period.
+              Each invoice is paired with a landscape A4 ride logbook for its
+              fixed billing period.
             </p>
           </div>
           <button
             type="button"
             className="btn-secondary"
             onClick={() =>
-              void downloadCorporateAccountingExport(
-                period.from,
-                period.to,
-              )
+              void downloadCorporateAccountingExport(period.from, period.to)
             }
           >
             Export accounting CSV
           </button>
         </div>
-        {(data?.invoices.length ?? 0) === 0 &&
-        !billing.isLoading ? (
+        {(data?.invoices.length ?? 0) === 0 && !billing.isLoading ? (
           <p className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
             No invoices were issued for this period.
           </p>
@@ -179,12 +150,8 @@ export default function CorporateAdminFinancePage() {
             <StandardTable className="w-full min-w-[1080px] text-sm">
               <StandardTableHead>
                 <tr>
-                  <StandardHeadCell>
-                    Invoice
-                  </StandardHeadCell>
-                  <StandardHeadCell>
-                    Period
-                  </StandardHeadCell>
+                  <StandardHeadCell>Invoice</StandardHeadCell>
+                  <StandardHeadCell>Period</StandardHeadCell>
                   <StandardHeadCell className="text-right">
                     Distance
                   </StandardHeadCell>
@@ -200,12 +167,8 @@ export default function CorporateAdminFinancePage() {
                   <StandardHeadCell className="text-right">
                     Balance due
                   </StandardHeadCell>
-                  <StandardHeadCell>
-                    Status
-                  </StandardHeadCell>
-                  <StandardHeadCell>
-                    Documents
-                  </StandardHeadCell>
+                  <StandardHeadCell>Status</StandardHeadCell>
+                  <StandardHeadCell>Documents</StandardHeadCell>
                 </tr>
               </StandardTableHead>
               <tbody className="divide-y divide-border">
@@ -215,52 +178,36 @@ export default function CorporateAdminFinancePage() {
                     className="hover:bg-muted/40"
                   >
                     <td className="px-4 py-2">
-                      <p className="font-semibold">
-                        {invoice.invoiceNumber}
-                      </p>
+                      <p className="font-medium">{invoice.invoiceNumber}</p>
                       <p className="text-xs text-muted-foreground">
                         {invoice.rideCount} completed rides
                       </p>
                     </td>
                     <td
                       data-sort-type="date"
-                      data-sort-value={
-                        invoice.periodStart ?? ''
-                      }
+                      data-sort-value={invoice.periodStart ?? ''}
                       className="px-4 py-2 text-xs font-mono"
                     >
                       {formatDate(invoice.periodStart)} –{' '}
                       {formatDate(invoice.periodEnd)}
                     </td>
                     <td className="px-4 py-2 text-right">
-                      {invoice.totalDistanceKm.toFixed(1)}{' '}
-                      km
+                      {invoice.totalDistanceKm.toFixed(1)} km
                     </td>
                     <td className="px-4 py-2 text-right">
-                      {formatMoney(
-                        invoice.perKilometreRate,
-                        'MWK',
-                      )}
+                      {formatMoney(invoice.perKilometreRate, 'MWK')}
                     </td>
                     <td className="px-4 py-2 text-right">
-                      {formatMoney(
-                        invoice.vatAmount,
-                        'MWK',
-                      )}
+                      {formatMoney(invoice.vatAmount, 'MWK')}
                     </td>
-                    <td className="px-4 py-2 text-right font-semibold">
+                    <td className="px-4 py-2 text-right font-medium">
                       {formatMoney(invoice.total, 'MWK')}
                     </td>
-                    <td className="px-4 py-2 text-right font-semibold">
-                      {formatMoney(
-                        invoice.balanceDue,
-                        'MWK',
-                      )}
+                    <td className="px-4 py-2 text-right font-medium">
+                      {formatMoney(invoice.balanceDue, 'MWK')}
                     </td>
                     <td className="px-4 py-2">
-                      <StatusPill
-                        tone={paymentTone(invoice.status)}
-                      >
+                      <StatusPill tone={paymentTone(invoice.status)}>
                         {invoice.status}
                       </StatusPill>
                     </td>
@@ -303,12 +250,12 @@ export default function CorporateAdminFinancePage() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.8fr)]">
         <DataCard>
           <div>
-            <h2 className="text-sm font-semibold text-foreground">
+            <h2 className="text-sm font-medium text-foreground">
               Payment ledger
             </h2>
             <p className="mt-0 text-xs text-foreground">
-              Recorded transfers remain pending until
-              Ecoride verifies and clears them.
+              Recorded transfers remain pending until Ecoride verifies and
+              clears them.
             </p>
           </div>
           {(data?.payments.length ?? 0) === 0 ? (
@@ -320,24 +267,14 @@ export default function CorporateAdminFinancePage() {
               <StandardTable className="w-full min-w-[760px] text-sm">
                 <StandardTableHead>
                   <tr>
-                    <StandardHeadCell>
-                      Paid
-                    </StandardHeadCell>
-                    <StandardHeadCell>
-                      Reference
-                    </StandardHeadCell>
-                    <StandardHeadCell>
-                      Bank
-                    </StandardHeadCell>
+                    <StandardHeadCell>Paid</StandardHeadCell>
+                    <StandardHeadCell>Reference</StandardHeadCell>
+                    <StandardHeadCell>Bank</StandardHeadCell>
                     <StandardHeadCell className="text-right">
                       Amount
                     </StandardHeadCell>
-                    <StandardHeadCell>
-                      Status
-                    </StandardHeadCell>
-                    <StandardHeadCell>
-                      Applied to
-                    </StandardHeadCell>
+                    <StandardHeadCell>Status</StandardHeadCell>
+                    <StandardHeadCell>Applied to</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
                 <tbody className="divide-y divide-border">
@@ -346,8 +283,7 @@ export default function CorporateAdminFinancePage() {
                       0,
                       payment.amount -
                         payment.allocations.reduce(
-                          (sum, allocation) =>
-                            sum + allocation.amount,
+                          (sum, allocation) => sum + allocation.amount,
                           0,
                         ),
                     );
@@ -355,9 +291,7 @@ export default function CorporateAdminFinancePage() {
                       <tr key={payment.id}>
                         <td
                           data-sort-type="date"
-                          data-sort-value={
-                            payment.paidAt ?? ''
-                          }
+                          data-sort-value={payment.paidAt ?? ''}
                           className="px-4 py-2 text-xs font-mono"
                         >
                           {formatDate(payment.paidAt, {
@@ -374,29 +308,18 @@ export default function CorporateAdminFinancePage() {
                             {payment.maskedAccountNumber}
                           </span>
                         </td>
-                        <td className="px-4 py-2 text-right font-semibold">
-                          {formatMoney(
-                            payment.amount,
-                            'MWK',
-                          )}
+                        <td className="px-4 py-2 text-right font-medium">
+                          {formatMoney(payment.amount, 'MWK')}
                         </td>
                         <td className="px-4 py-2">
-                          <StatusPill
-                            tone={paymentTone(
-                              payment.status,
-                            )}
-                          >
+                          <StatusPill tone={paymentTone(payment.status)}>
                             {payment.status}
                           </StatusPill>
                         </td>
                         <td className="px-4 py-2 text-xs">
                           {payment.allocations
-                            .map(
-                              (allocation) =>
-                                allocation.invoiceNumber,
-                            )
-                            .join(', ') ||
-                            'No invoice allocation'}
+                            .map((allocation) => allocation.invoiceNumber)
+                            .join(', ') || 'No invoice allocation'}
                           {unapplied > 0
                             ? ` · ${formatMoney(unapplied, 'MWK')} unapplied`
                             : ''}
@@ -412,12 +335,11 @@ export default function CorporateAdminFinancePage() {
 
         <DataCard>
           <div>
-            <h2 className="text-sm font-semibold text-foreground">
+            <h2 className="text-sm font-medium text-foreground">
               Payment instructions
             </h2>
             <p className="mt-0 text-xs text-foreground">
-              Use the exact invoice number as the transfer
-              reference.
+              Use the exact invoice number as the transfer reference.
             </p>
           </div>
           <div className="space-y-3">
@@ -426,34 +348,22 @@ export default function CorporateAdminFinancePage() {
                 key={account.id}
                 className="rounded-md border border-border p-3 text-xs"
               >
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">
-                    Bank
-                  </dt>
-                  <dd className="font-semibold text-right">
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted-foreground">Bank</dt>
+                  <dd className="font-medium text-right">
                     {account.bankName}
                   </dd>
                 </div>
-                <div className="mt-2 flex justify-between gap-3">
-                  <dt className="text-muted-foreground">
-                    Branch
-                  </dt>
-                  <dd className="text-right">
-                    {account.branchName}
-                  </dd>
+                <div className="mt-2 flex justify-between gap-2">
+                  <dt className="text-muted-foreground">Branch</dt>
+                  <dd className="text-right">{account.branchName}</dd>
                 </div>
-                <div className="mt-2 flex justify-between gap-3">
-                  <dt className="text-muted-foreground">
-                    Account name
-                  </dt>
-                  <dd className="text-right">
-                    {account.accountName}
-                  </dd>
+                <div className="mt-2 flex justify-between gap-2">
+                  <dt className="text-muted-foreground">Account name</dt>
+                  <dd className="text-right">{account.accountName}</dd>
                 </div>
-                <div className="mt-2 flex justify-between gap-3">
-                  <dt className="text-muted-foreground">
-                    Account
-                  </dt>
+                <div className="mt-2 flex justify-between gap-2">
+                  <dt className="text-muted-foreground">Account</dt>
                   <dd className="font-mono text-right">
                     {account.accountNumber}
                   </dd>
@@ -465,20 +375,20 @@ export default function CorporateAdminFinancePage() {
       </div>
 
       {/* <DataCard>
-        <div><h2 className="text-sm font-semibold text-foreground">Sustainability estimate</h2><p className="mt-0 text-xs text-foreground">Reporting follows the same shared date period.</p></div>
+        <div><h2 className="text-sm font-medium text-foreground">Sustainability estimate</h2><p className="mt-0 text-xs text-foreground">Reporting follows the same shared date period.</p></div>
         <MetricsGrid><MetricCard label="Completed rides" value={(sustainability.data?.completedRides ?? 0).toLocaleString()} /><MetricCard label="Distance" value={`${(sustainability.data?.distanceKm ?? 0).toFixed(1)} km`} /><MetricCard label="Estimated emissions" value={`${(sustainability.data?.estimatedKgCo2 ?? 0).toFixed(1)} kg CO₂`} /><MetricCard label="Estimated avoided" value={`${(sustainability.data?.estimatedAvoidedKgCo2 ?? 0).toFixed(1)} kg CO₂`} /></MetricsGrid>
         <p className="text-xs text-muted-foreground">{sustainability.data?.methodology}</p>
       </DataCard> */}
 
       <DataCard>
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">
+            <h2 className="text-sm font-medium text-foreground">
               Anomaly review
             </h2>
             <p className="mt-0 text-xs text-foreground">
-              Signals need a human decision and are not
-              automatic fraud findings.
+              Signals need a human decision and are not automatic fraud
+              findings.
             </p>
           </div>
           <StatusPill tone="warning">
@@ -489,15 +399,12 @@ export default function CorporateAdminFinancePage() {
           {anomalies.data?.map((item) => (
             <div
               key={item.id}
-              className="flex flex-col justify-between gap-3 py-3 md:flex-row md:items-center"
+              className="flex flex-col justify-between gap-2 py-3 md:flex-row md:items-center"
             >
               <div>
-                <p className="text-sm font-medium">
-                  {item.summary}
-                </p>
+                <p className="text-sm font-medium">{item.summary}</p>
                 <p className="mt-0 text-xs text-foreground">
-                  {item.anomalyType.replace(/_/g, ' ')} ·
-                  risk {item.riskScore}
+                  {item.anomalyType.replace(/_/g, ' ')} · risk {item.riskScore}
                 </p>
               </div>
               <div className="flex gap-2">

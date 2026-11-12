@@ -2,7 +2,7 @@ import { ADMIN_APP_VERSION } from '../../utils/app-release';
 import { InputControl } from '../../components/form-controls';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { PageHeader } from '../../components';
+import { PageHeader } from '../../components/data-page-primitives';
 import OtpCodeInput, {
   OTP_LENGTH,
   formatOtpCountdown,
@@ -10,9 +10,9 @@ import OtpCodeInput, {
 import { isCorporatePortal } from '../../config/portal-scope';
 import { useAuth } from '../../context/auth-context';
 import type { AdminLoginChallenge } from '../../types';
-import logo from '@/assets/ecoride.svg';
-import adminBackground from '@/assets/background.png';
-import corporateBackground from '@/assets/background-corporate.png';
+import logo from '@/assets/ecoride-logo.webp';
+import adminBackground from '@/assets/background.webp';
+import corporateBackground from '@/assets/background-corporate.webp';
 import {
   EcorideFieldOnIcon,
   EcorideFieldOffIcon,
@@ -28,17 +28,14 @@ const EcorideIcon = () => (
   />
 );
 
-const INPUT_LABEL_CLASS =
-  'block text-xs font-semibold text-foreground mb-1.5';
+const INPUT_LABEL_CLASS = 'block text-xs font-medium text-foreground mb-1.5';
 
 // const EmailIcon = (props: any) => (
 //   <EcorideEmailIcon sx={{ color: 'gray', fontSize: 16 }} {...props} />
 // );
 
 const ForwardIcon = () => (
-  <EcorideForwardIcon
-    sx={{ color: 'white', fontSize: 16 }}
-  />
+  <EcorideForwardIcon sx={{ color: 'white', fontSize: 16 }} />
 );
 
 // const LockIcon = (props: any) => (
@@ -48,21 +45,15 @@ const ForwardIcon = () => (
 const EyeIcon = ({ open }: { open: boolean }) => (
   <>
     {open ? (
-      <EcorideFieldOnIcon
-        sx={{ color: 'currentColor', fontSize: 16 }}
-      />
+      <EcorideFieldOnIcon sx={{ color: 'currentColor', fontSize: 16 }} />
     ) : (
-      <EcorideFieldOffIcon
-        sx={{ color: 'currentColor', fontSize: 16 }}
-      />
+      <EcorideFieldOffIcon sx={{ color: 'currentColor', fontSize: 16 }} />
     )}
   </>
 );
 
 export default function LoginPage() {
-  const portalName = isCorporatePortal
-    ? 'Corporate'
-    : 'Admin';
+  const portalName = isCorporatePortal ? 'Corporate' : 'Admin';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -71,22 +62,13 @@ export default function LoginPage() {
   );
   const [loginChallenge, setLoginChallenge] =
     useState<AdminLoginChallenge | null>(null);
-  const [
-    pendingExistingChallenge,
-    setPendingExistingChallenge,
-  ] = useState<AdminLoginChallenge | null>(null);
+  const [pendingExistingChallenge, setPendingExistingChallenge] =
+    useState<AdminLoginChallenge | null>(null);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
-  const [currentTime, setCurrentTime] = useState(() =>
-    Date.now(),
-  );
-  const {
-    login,
-    verifyLoginOtp,
-    resendLoginOtp,
-    isAuthenticated,
-  } = useAuth();
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
+  const { login, verifyLoginOtp, resendLoginOtp, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -95,8 +77,7 @@ export default function LoginPage() {
     }
   }, [isAuthenticated, navigate]);
 
-  const activeChallenge =
-    loginChallenge ?? pendingExistingChallenge;
+  const activeChallenge = loginChallenge ?? pendingExistingChallenge;
 
   useEffect(() => {
     if (!activeChallenge) {
@@ -120,9 +101,7 @@ export default function LoginPage() {
     ? Math.max(
         0,
         Math.ceil(
-          (new Date(
-            activeChallenge.resendAvailableAt,
-          ).getTime() -
+          (new Date(activeChallenge.resendAvailableAt).getTime() -
             currentTime) /
             1000,
         ),
@@ -132,9 +111,7 @@ export default function LoginPage() {
     ? Math.max(
         0,
         Math.ceil(
-          (new Date(activeChallenge.expiresAt).getTime() -
-            currentTime) /
-            1000,
+          (new Date(activeChallenge.expiresAt).getTime() - currentTime) / 1000,
         ),
       )
     : 0;
@@ -193,9 +170,7 @@ export default function LoginPage() {
       if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError(
-          'Login failed. Please check your credentials',
-        );
+        setError('Login failed. Please check your credentials');
       }
     } finally {
       setIsLoading(false);
@@ -208,9 +183,7 @@ export default function LoginPage() {
     }
 
     if (challengeExpiresInSeconds <= 0) {
-      setError(
-        'This OTP has expired. Sign in again to request a new code',
-      );
+      setError('This OTP has expired. Sign in again to request a new code');
       return;
     }
 
@@ -222,18 +195,13 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      await verifyLoginOtp(
-        loginChallenge.challengeToken,
-        otpValue,
-      );
+      await verifyLoginOtp(loginChallenge.challengeToken, otpValue);
       navigate('/');
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError(
-          'OTP verification failed. Please try again',
-        );
+        setError('OTP verification failed. Please try again');
       }
     } finally {
       setIsLoading(false);
@@ -241,10 +209,7 @@ export default function LoginPage() {
   };
 
   const handleVerifyExistingOtp = () => {
-    if (
-      !pendingExistingChallenge ||
-      challengeExpiresInSeconds <= 0
-    ) {
+    if (!pendingExistingChallenge || challengeExpiresInSeconds <= 0) {
       return;
     }
 
@@ -298,30 +263,24 @@ export default function LoginPage() {
       {/* Inset branding card */}
       <div className="relative hidden min-h-[calc(100vh-2rem)] flex-col justify-between overflow-hidden rounded-[24px] bg-[#17202e] p-12 text-white lg:flex lg:w-1/2 lg:shrink-0 xl:p-16">
         <img
-          src={
-            isCorporatePortal
-              ? corporateBackground
-              : adminBackground
-          }
+          src={isCorporatePortal ? corporateBackground : adminBackground}
           alt=""
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover"
         />
-        <div className="relative z-10 flex items-center gap-3">
+        <div className="relative z-10 flex items-center gap-2">
           <EcorideIcon />
           <div>
-            <span className="block font-poppins text-4xl font-semibold tracking-tight">
+            <span className="block font-poppins text-4xl font-medium tracking-tight">
               ecoride
             </span>
-            <span className="text-sm text-slate-200">
-              {portalName} portal
-            </span>
+            <span className="text-sm text-slate-200">{portalName} portal</span>
           </div>
         </div>
 
         <div className="relative z-10 mt-16">
           <div className="mb-6 h-1 w-8 rounded-full bg-[var(--brand)]" />
-          <h2 className="max-w-md text-2xl font-semibold leading-snug tracking-tight xl:text-3xl">
+          <h2 className="max-w-md text-2xl font-medium leading-snug tracking-tight xl:text-3xl">
             {isCorporatePortal
               ? 'Your team has places to be.'
               : 'Keep the day moving.'}
@@ -332,8 +291,8 @@ export default function LoginPage() {
               : 'See how rides are going and help drivers get on the road.'}
           </p>
           <p className="mt-12 text-sm leading-relaxed text-slate-50">
-            © 2026 Ecoride · {portalName} Portal v
-            {ADMIN_APP_VERSION}. All rights reserved.
+            © 2026 Ecoride · {portalName} Portal v{ADMIN_APP_VERSION}. All
+            rights reserved.
           </p>
         </div>
       </div>
@@ -342,14 +301,14 @@ export default function LoginPage() {
       <div className="relative flex flex-1 items-center justify-center px-4 py-10 sm:p-12 lg:p-16">
         <div className="w-full max-w-[380px]">
           {/* Mobile Logo */}
-          <div className="mb-10 flex items-center gap-3 lg:hidden">
+          <div className="mb-10 flex items-center gap-2 lg:hidden">
             <img
               src={logo}
               alt="Ecoride"
               className="w-12 h-12 object-contain"
             />
             <div className="text-start">
-              <span className="text-2xl font-semibold text-foreground block font-poppins">
+              <span className="text-2xl font-medium text-foreground block font-poppins">
                 Ecoride
               </span>
               <span className="text-muted-foreground text-sm block">
@@ -368,8 +327,7 @@ export default function LoginPage() {
                     className: '!text-2xl text-foreground',
                   }}
                   microProps={{
-                    className:
-                      'mt-2 text-muted-foreground text-sm',
+                    className: 'mt-2 text-muted-foreground text-sm',
                   }}
                   align="left"
                 />
@@ -381,8 +339,7 @@ export default function LoginPage() {
                     className: '!text-2xl text-foreground',
                   }}
                   microProps={{
-                    className:
-                      'mt-2 text-muted-foreground text-sm',
+                    className: 'mt-2 text-muted-foreground text-sm',
                   }}
                   align="left"
                 />
@@ -391,8 +348,8 @@ export default function LoginPage() {
 
             {pendingExistingChallenge && (
               <div className="mb-4 rounded-[12px] border border-red-100 bg-red-50 p-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
                     <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-red-100">
                       <svg
                         className="h-5 w-5 text-red-600"
@@ -423,9 +380,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={handleVerifyExistingOtp}
-                    disabled={
-                      challengeExpiresInSeconds <= 0
-                    }
+                    disabled={challengeExpiresInSeconds <= 0}
                     className="btn-login inline-flex flex-shrink-0 items-center justify-center px-5 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Verify
@@ -437,7 +392,7 @@ export default function LoginPage() {
             {/* Error Message */}
             {error && (
               <div className="mb-4 p-4 bg-red-50 border border-red-100 rounded-[12px]">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   <div className="w-10 h-10 bg-red-100 rounded-[12px] flex items-center justify-center flex-shrink-0">
                     <svg
                       className="w-5 h-5 text-red-600"
@@ -453,9 +408,7 @@ export default function LoginPage() {
                       />
                     </svg>
                   </div>
-                  <p className="text-red-700 text-sm">
-                    {error}
-                  </p>
+                  <p className="text-red-700 text-sm">{error}</p>
                 </div>
               </div>
             )}
@@ -467,16 +420,16 @@ export default function LoginPage() {
               {loginChallenge ? (
                 <>
                   <div className="rounded-[12px] border border-slate-200 bg-slate-50 p-4">
-                    <div className="flex items-center justify-center gap-3">
+                    <div className="flex items-center justify-center gap-2">
                       <div>
-                        {/* <p className="text-sm font-semibold text-slate-700">
+                        {/* <p className="text-sm font-medium text-slate-700">
                           OTP Entry
                         </p> */}
                         {/* <p className="text-xs text-slate-500 mt-1">Purpose: login</p> */}
                       </div>
                       {/* <div className="text-right"> */}
-                      {/* <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500"></p> */}
-                      {/* <p className="text-sm font-semibold text-slate-900">Timeout in 5 minutes</p> */}
+                      {/* <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500"></p> */}
+                      {/* <p className="text-sm font-medium text-slate-900">Timeout in 5 minutes</p> */}
                       {/* </div> */}
                     </div>
 
@@ -484,18 +437,13 @@ export default function LoginPage() {
                       <OtpCodeInput
                         digits={otpDigits}
                         onDigitsChange={setOtpDigits}
-                        autoFocusKey={
-                          loginChallenge.challengeToken
-                        }
-                        disabled={
-                          isLoading ||
-                          challengeExpiresInSeconds <= 0
-                        }
+                        autoFocusKey={loginChallenge.challengeToken}
+                        disabled={isLoading || challengeExpiresInSeconds <= 0}
                         extraClasses="otp-code-input"
                       />
                     </div>
 
-                    <div className="mt-4 flex flex-col items-center justify-center gap-3 text-xs space-y-0">
+                    <div className="mt-4 flex flex-col items-center justify-center gap-2 text-xs space-y-0">
                       <div className="text-slate-500 text-center">
                         {challengeExpiresInSeconds > 0
                           ? `This code expires in ${formatOtpCountdown(challengeExpiresInSeconds)}`
@@ -504,10 +452,7 @@ export default function LoginPage() {
                       <button
                         type="button"
                         onClick={handleResendOtp}
-                        disabled={
-                          isResending ||
-                          resendAvailableInSeconds > 0
-                        }
+                        disabled={isResending || resendAvailableInSeconds > 0}
                         className="btn-blue inline-flex items-center justify-center rounded-[12px] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {isResending
@@ -519,13 +464,10 @@ export default function LoginPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-col gap-3 sm:flex-row mb-2 pt-2">
+                  <div className="flex flex-col gap-2 sm:flex-row mb-2 pt-2">
                     <button
                       type="submit"
-                      disabled={
-                        isLoading ||
-                        challengeExpiresInSeconds <= 0
-                      }
+                      disabled={isLoading || challengeExpiresInSeconds <= 0}
                       className="btn-login w-full flex items-center justify-center gap-2"
                     >
                       {isLoading ? (
@@ -569,9 +511,7 @@ export default function LoginPage() {
                         title="email"
                         type="email"
                         value={email}
-                        onChange={(e) =>
-                          setEmail(e.target.value)
-                        }
+                        onChange={(e) => setEmail(e.target.value)}
                         className="text-sm"
                         // style={{ paddingLeft: '0.7rem' }}
                         placeholder=""
@@ -594,13 +534,9 @@ export default function LoginPage() {
                       <InputControl
                         id="login-password"
                         title="password"
-                        type={
-                          showPassword ? 'text' : 'password'
-                        }
+                        type={showPassword ? 'text' : 'password'}
                         value={password}
-                        onChange={(e) =>
-                          setPassword(e.target.value)
-                        }
+                        onChange={(e) => setPassword(e.target.value)}
                         className="text-sm"
                         style={{ paddingRight: '2.5rem' }}
                         // style={{ paddingLeft: '0.7rem' }}
@@ -609,13 +545,9 @@ export default function LoginPage() {
                       />
                       <button
                         type="button"
-                        onClick={() =>
-                          setShowPassword(!showPassword)
-                        }
+                        onClick={() => setShowPassword(!showPassword)}
                         aria-label={
-                          showPassword
-                            ? 'Hide password'
-                            : 'Show password'
+                          showPassword ? 'Hide password' : 'Show password'
                         }
                         className="text-muted-foreground absolute inset-y-0 right-0 px-3 flex items-center hover:text-foreground transition"
                       >

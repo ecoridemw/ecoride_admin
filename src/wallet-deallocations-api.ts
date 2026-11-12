@@ -19,12 +19,7 @@ export type WalletGrant = {
 };
 export type DeallocationItem = Pick<
   WalletGrant,
-  | 'userId'
-  | 'issued'
-  | 'consumed'
-  | 'reserved'
-  | 'deallocated'
-  | 'available'
+  'userId' | 'issued' | 'consumed' | 'reserved' | 'deallocated' | 'available'
 > & { grantId: string; amount: number; ledgerId?: string };
 export type WalletDeallocation = {
   allocationId?: string;
@@ -55,10 +50,7 @@ export async function previewAllocationRevocation(request: {
   reason: string;
 }): Promise<WalletDeallocation> {
   return (
-    await api.post<WalletDeallocation>(
-      `${route}/allocation-preview`,
-      request,
-    )
+    await api.post<WalletDeallocation>(`${route}/allocation-preview`, request)
   ).data;
 }
 export async function listWalletGrants(
@@ -76,21 +68,16 @@ export async function listWalletGrants(
 export async function listWalletDeallocations(
   signal?: AbortSignal,
 ): Promise<WalletDeallocation[]> {
-  return (
-    await api.get<WalletDeallocation[]>(route, { signal })
-  ).data;
+  return (await api.get<WalletDeallocation[]>(route, { signal })).data;
 }
 export async function getWalletDeallocation(
   id: string,
   signal?: AbortSignal,
 ): Promise<WalletDeallocation> {
   return (
-    await api.get<WalletDeallocation>(
-      `${route}/${encodeURIComponent(id)}`,
-      {
-        signal,
-      },
-    )
+    await api.get<WalletDeallocation>(`${route}/${encodeURIComponent(id)}`, {
+      signal,
+    })
   ).data;
 }
 export async function previewWalletDeallocation(request: {
@@ -98,12 +85,7 @@ export async function previewWalletDeallocation(request: {
   reason: string;
   items: { grantId: string; amount: number }[];
 }): Promise<WalletDeallocation> {
-  return (
-    await api.post<WalletDeallocation>(
-      `${route}/preview`,
-      request,
-    )
-  ).data;
+  return (await api.post<WalletDeallocation>(`${route}/preview`, request)).data;
 }
 export async function requestWalletDeallocationOtp(
   id: string,
@@ -153,12 +135,8 @@ export async function reconcileWalletGrants(
       detail: string;
       balance: number;
       reserved: number;
-    }>(
-      `${route}/reconcile/${encodeURIComponent(userId)}`,
-      undefined,
-      {
-        params: { apply },
-      },
-    )
+    }>(`${route}/reconcile/${encodeURIComponent(userId)}`, undefined, {
+      params: { apply },
+    })
   ).data;
 }

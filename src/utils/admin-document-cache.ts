@@ -77,13 +77,8 @@ async function storeVerifiedDocument(
 export async function loadAdminDocumentBlob(
   link: AdminDocumentLink,
 ): Promise<Blob> {
-  if (
-    !SLUG_PATTERN.test(link.slug) ||
-    !SHA256_PATTERN.test(link.sha256)
-  )
-    throw new AdminDocumentLoadError(
-      ADMIN_DOCUMENT_DOWNLOAD_ERROR,
-    );
+  if (!SLUG_PATTERN.test(link.slug) || !SHA256_PATTERN.test(link.sha256))
+    throw new AdminDocumentLoadError(ADMIN_DOCUMENT_DOWNLOAD_ERROR);
 
   const key = `${cacheKeyPrefix(link.slug)}${link.sha256}.pdf`;
   const cache = await openDocumentCache();
@@ -101,14 +96,10 @@ export async function loadAdminDocumentBlob(
       cache: 'no-store',
     });
     if (!response.ok)
-      throw new AdminDocumentLoadError(
-        ADMIN_DOCUMENT_DOWNLOAD_ERROR,
-      );
+      throw new AdminDocumentLoadError(ADMIN_DOCUMENT_DOWNLOAD_ERROR);
     buffer = await response.arrayBuffer();
   } catch {
-    throw new AdminDocumentLoadError(
-      ADMIN_DOCUMENT_DOWNLOAD_ERROR,
-    );
+    throw new AdminDocumentLoadError(ADMIN_DOCUMENT_DOWNLOAD_ERROR);
   }
 
   if (
@@ -116,19 +107,11 @@ export async function loadAdminDocumentBlob(
     !crypto.subtle ||
     (await sha256Hex(buffer)) !== link.sha256
   )
-    throw new AdminDocumentLoadError(
-      ADMIN_DOCUMENT_INTEGRITY_ERROR,
-    );
+    throw new AdminDocumentLoadError(ADMIN_DOCUMENT_INTEGRITY_ERROR);
 
   const blob = new Blob([buffer], {
     type: 'application/pdf',
   });
-  if (cache)
-    await storeVerifiedDocument(
-      cache,
-      link.slug,
-      key,
-      blob,
-    );
+  if (cache) await storeVerifiedDocument(cache, link.slug, key, blob);
   return blob;
 }

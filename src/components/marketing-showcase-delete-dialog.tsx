@@ -35,14 +35,14 @@ export function MarketingShowcaseDeleteDialog({
         aria-describedby="delete-showcase-description"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-2">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
             <EcorideDeleteIcon sx={{ fontSize: 22 }} />
           </span>
           <div>
             <h2
               id="delete-showcase-title"
-              className="text-base font-semibold text-foreground"
+              className="text-base font-medium text-foreground"
             >
               Permanently delete showcase?
             </h2>
@@ -50,17 +50,17 @@ export function MarketingShowcaseDeleteDialog({
               id="delete-showcase-description"
               className="mt-1 text-sm text-muted-foreground"
             >
-              This removes the card from Admin and the Rider
-              carousel. This action cannot be undone.
+              This removes the card from Admin and the Rider carousel. This
+              action cannot be undone.
             </p>
           </div>
         </div>
 
         <div className="rounded-lg border border-border bg-muted/40 p-3">
-          <p className="text-xs font-semibold text-muted-foreground">
+          <p className="text-xs font-medium text-muted-foreground">
             Showcase
           </p>
-          <p className="mt-1 text-sm font-semibold text-foreground">
+          <p className="mt-1 text-sm font-medium text-foreground">
             {card.badgeText?.trim() || card.heroText}
           </p>
           <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
@@ -92,9 +92,7 @@ export function MarketingShowcaseDeleteDialog({
             disabled={isDeleting}
             onClick={onConfirm}
           >
-            {isDeleting
-              ? 'Deleting showcase...'
-              : 'Permanently delete'}
+            {isDeleting ? 'Deleting showcase...' : 'Permanently delete'}
           </button>
         </div>
       </div>

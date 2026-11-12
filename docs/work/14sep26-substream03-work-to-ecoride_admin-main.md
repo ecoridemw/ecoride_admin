@@ -17,6 +17,7 @@ The approved driver duration is **12 hours configured and 12 hours fallback**. A
 
 Administrative snapshot rendering
 ---------------------------------
+
 RouteSnapshotImage is a shared behavior wrapper around the exact existing route image/anchor implementation. It retains the route image className, lazy loading, no-referrer policy, alternate text, new-tab link treatment and existing max-w-sm border/surface shell. On image failure it uses text-xs/text-muted-foreground, role=alert and the existing btn-secondary primitive for Retry route snapshot. Retrying preserves the signed query and adds a retry counter to allow another asset request; it does not poll. Retry buttons are outside anchors. Failure is scoped to the attempted URL, so another ride's image is not hidden by an earlier failure.
 
 RidesActivityPage and CorporateRideDetailsPanel use the component inside their existing DetailSection Route block; missing recorded route URLs receive an explicit unavailable message. RiderDetailsDialog and the finance ledger use the same component while preserving their original thumbnail dimensions/classes and surrounding data-page/table primitives. No additional visual design system, CSS file, colors, typography or modal shell was introduced. Source references: rides-activity-page.tsx and corporate-admin-rides-page.tsx route sections; rider-details-dialog.tsx and finances-page.tsx thumbnail call sites; shared form-controls/data-page-primitives and existing btn-secondary feedback patterns.
@@ -25,6 +26,7 @@ The API companion supplies a signed generation URL before a snapshot is persiste
 
 Admin-managed driver duration
 ----------------------------
+
 The existing System Configurations catalogue/table/editor displays the backend Driver App entry, DriverPresence:OnlineDurationHours, with a seeded/default value of 12. validateConfigValue adds whole-decimal-hour validation from 1 to 168 and renders it through existing field validation. No separate settings panel was needed. Existing InputControl, DataSelector, pending-change confirmation and audit UI remain authoritative.
 
 scripts/test-route-snapshot.mjs compiles the actual shared component, uses headless Puppeteer with mocked image responses, and verifies failed load, explicit retry, recovery, preserved signature, no nested button/link and ride change behavior. It also extracts and executes the real settings validation function with valid/invalid boundaries. Test traffic is intercepted; no production requests or messages are sent.

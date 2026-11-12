@@ -1,5 +1,4 @@
-type DateFormatMode =
-  'date' | 'dateTime' | 'dateTimeWithYear';
+type DateFormatMode = 'date' | 'dateTime' | 'dateTimeWithYear';
 
 type FormatDateOptions = {
   locale?: string;
@@ -13,10 +12,7 @@ function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-export function formatMoney(
-  amount: number | null,
-  currency = 'MWK',
-): string {
+export function formatMoney(amount: number | null, currency = 'MWK'): string {
   try {
     return new Intl.NumberFormat(undefined, {
       style: 'currency',
@@ -28,11 +24,8 @@ export function formatMoney(
   }
 }
 
-export function formatMK(
-  value: number | null | undefined,
-): string {
-  if (value === null || value === undefined)
-    return NO_VALUE;
+export function formatMK(value: number | null | undefined): string {
+  if (value === null || value === undefined) return NO_VALUE;
 
   return `MWK ${
     value?.toLocaleString('en-US', {
@@ -42,11 +35,8 @@ export function formatMK(
   }`;
 }
 
-export function formatMKDecimal(
-  value: number | null | undefined,
-): string {
-  if (value === null || value === undefined)
-    return NO_VALUE;
+export function formatMKDecimal(value: number | null | undefined): string {
+  if (value === null || value === undefined) return NO_VALUE;
 
   return `MWK ${
     value?.toLocaleString('en-US', {
@@ -57,16 +47,14 @@ export function formatMKDecimal(
 }
 
 export function toChartNumber(value: unknown): number {
-  if (typeof value === 'number' && Number.isFinite(value))
-    return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
 
   if (typeof value === 'string' && value.trim() !== '') {
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : 0;
   }
 
-  if (Array.isArray(value) && value.length > 0)
-    return toChartNumber(value[0]);
+  if (Array.isArray(value) && value.length > 0) return toChartNumber(value[0]);
 
   return 0;
 }
@@ -98,9 +86,7 @@ export function formatStatus(
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-export function formatLocalDateTimeForInput(
-  date: Date,
-): string {
+export function formatLocalDateTimeForInput(date: Date): string {
   const y = date.getFullYear();
   const m = pad2(date.getMonth() + 1);
   const d = pad2(date.getDate());
@@ -110,9 +96,7 @@ export function formatLocalDateTimeForInput(
   return `${y}-${m}-${d}T${hh}:${mm}`;
 }
 
-export function formatDateForInput(
-  dateStr: string | undefined,
-): string {
+export function formatDateForInput(dateStr: string | undefined): string {
   if (!dateStr) return '';
 
   const date = new Date(dateStr);
@@ -126,14 +110,10 @@ export function dateStrToUtcIsoStart(
 ): string | undefined {
   if (!dateStr) return undefined;
 
-  const [year, month, day] = dateStr
-    .split('-')
-    .map((part) => Number(part));
+  const [year, month, day] = dateStr.split('-').map((part) => Number(part));
   if (!year || !month || !day) return undefined;
 
-  return new Date(
-    Date.UTC(year, month - 1, day, 0, 0, 0),
-  ).toISOString();
+  return new Date(Date.UTC(year, month - 1, day, 0, 0, 0)).toISOString();
 }
 
 export function dateStrToUtcIsoNextDay(
@@ -141,19 +121,13 @@ export function dateStrToUtcIsoNextDay(
 ): string | undefined {
   if (!dateStr) return undefined;
 
-  const [year, month, day] = dateStr
-    .split('-')
-    .map((part) => Number(part));
+  const [year, month, day] = dateStr.split('-').map((part) => Number(part));
   if (!year || !month || !day) return undefined;
 
-  return new Date(
-    Date.UTC(year, month - 1, day + 1, 0, 0, 0),
-  ).toISOString();
+  return new Date(Date.UTC(year, month - 1, day + 1, 0, 0, 0)).toISOString();
 }
 
-export function formatRideType(
-  value: string | null | undefined,
-): string {
+export function formatRideType(value: string | null | undefined): string {
   if (!value) return '—';
   return value
     .replace(/_/g, ' ')
@@ -186,36 +160,21 @@ export function formatDistance(
   return `${(distanceMeters / 1000).toFixed(decimalPlaces)} km`;
 }
 
-export function formatDuration(
-  seconds: number | null | undefined,
-): string {
-  if (
-    seconds === null ||
-    seconds === undefined ||
-    !Number.isFinite(seconds)
-  )
+export function formatDuration(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds))
     return '—';
   const minutes = Math.max(1, Math.round(seconds / 60));
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
   const remainder = minutes % 60;
-  return remainder === 0
-    ? `${hours} hr`
-    : `${hours} hr ${remainder} min`;
+  return remainder === 0 ? `${hours} hr` : `${hours} hr ${remainder} min`;
 }
 
 // function formatMoney(value: number | null | undefined): string {
 //   return value === null || value === undefined ? '—' : formatMK(value);
 // }
-export function formatSpeed(
-  kmh: number | null | undefined,
-): string {
-  if (
-    kmh === null ||
-    kmh === undefined ||
-    !Number.isFinite(kmh)
-  )
-    return '—';
+export function formatSpeed(kmh: number | null | undefined): string {
+  if (kmh === null || kmh === undefined || !Number.isFinite(kmh)) return '—';
   return `${kmh.toFixed(1)} km/h`;
 }
 
@@ -236,9 +195,7 @@ export function formatCoordinates(
   return `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
 }
 
-export function formatYesNo(
-  value: boolean | null | undefined,
-): string {
+export function formatYesNo(value: boolean | null | undefined): string {
   if (value === null || value === undefined) return '—';
   return value ? 'Yes' : 'No';
 }
@@ -255,8 +212,18 @@ export function formatRegistrationOrigin(driver: {
     : 'Unknown city';
   const ip = driver.registrationRequestIp ?? 'Unknown IP';
   const source =
-    driver.registrationSource === 'admin_portal'
-      ? ' · admin registration'
-      : '';
+    driver.registrationSource === 'admin_portal' ? ' · admin registration' : '';
   return `${place} · ${ip}${source}`;
+}
+
+/** Admin label for a rider showcase telemetry placement. */
+export function showcasePlacementLabel(placement: string): string {
+  switch (placement) {
+    case 'web_home':
+      return 'Web Rider';
+    case 'mobile_ride':
+      return 'Mobile ride tracking';
+    default:
+      return 'Mobile Rider';
+  }
 }

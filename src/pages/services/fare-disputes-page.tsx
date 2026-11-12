@@ -1,10 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  getCriticalityCases,
-  getFareDisputeSummary,
-} from '../../api';
+import { getCriticalityCases, getFareDisputeSummary } from '../../api';
 import {
   MetricCard,
   MetricsGrid,
@@ -20,11 +17,7 @@ import type { CriticalityCase } from '../../types';
 import { useAuth } from '../../context/auth-context';
 import { hasAnyAdminTier } from '../../utils/admin-access';
 import { adminPollingTiers } from '../../utils/admin-query';
-import {
-  formatDate,
-  formatMoney,
-  formatStatus,
-} from '../../utils/formatters';
+import { formatDate, formatMoney, formatStatus } from '../../utils/formatters';
 
 const CLOSED = ['resolved', 'dismissed'];
 
@@ -47,7 +40,11 @@ export default function FareDisputesPage() {
     queryKey: ['criticality', 'fareDisputes'],
     queryFn: ({ signal }) =>
       getCriticalityCases(
-        { category: 'fare_dispute', page: 1, pageSize: 100 },
+        {
+          category: 'fare_dispute',
+          page: 1,
+          pageSize: 100,
+        },
         signal,
       ),
     enabled: allowed,
@@ -59,26 +56,21 @@ export default function FareDisputesPage() {
     enabled: allowed,
     refetchInterval: adminPollingTiers.frequent,
   });
-  const items = useMemo(
-    () => cases.data?.items ?? [],
-    [cases.data],
-  );
+  const items = useMemo(() => cases.data?.items ?? [], [cases.data]);
   const tabs: ScrollableTabNavItem<string>[] = useMemo(
     () => [
       {
         value: 'open',
         label: 'Open',
         count: cases.data
-          ? items.filter((item) => !CLOSED.includes(item.status))
-              .length
+          ? items.filter((item) => !CLOSED.includes(item.status)).length
           : undefined,
       },
       {
         value: 'closed',
         label: 'Resolved',
         count: cases.data
-          ? items.filter((item) => CLOSED.includes(item.status))
-              .length
+          ? items.filter((item) => CLOSED.includes(item.status)).length
           : undefined,
       },
       {
@@ -139,7 +131,10 @@ export default function FareDisputesPage() {
         }
       />
       {summary.isError ? (
-        <p role="alert" className="text-xs text-red-700">
+        <p
+          role="alert"
+          className="text-xs text-red-700"
+        >
           Dispute metrics could not be loaded.
         </p>
       ) : null}
@@ -182,8 +177,8 @@ export default function FareDisputesPage() {
         />
       </MetricsGrid>
       <p className="text-xs text-muted-foreground">
-        Open a dispute from Rides Activity: choose a ride, then
-        “Open fare dispute”.
+        Open a dispute from Rides Activity: choose a ride, then “Open fare
+        dispute”.
       </p>
 
       <TableSurface id="table-fare-disputes">
@@ -244,29 +239,23 @@ export default function FareDisputesPage() {
                 <tr
                   key={item.id}
                   tabIndex={0}
-                  onClick={() =>
-                    navigate(`/fare-disputes/${item.id}`)
-                  }
+                  onClick={() => navigate(`/fare-disputes/${item.id}`)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter')
                       navigate(`/fare-disputes/${item.id}`);
                   }}
                   className="cursor-pointer border-t border-border hover:bg-muted/40 focus:bg-muted/40 focus:outline-none"
                 >
-                  <td className="px-4 py-2 font-semibold">
+                  <td className="px-4 py-2 font-medium">
                     CR-{item.caseNumber}
                   </td>
                   <td className="px-4 py-2">
-                    {formatStatus(
-                      item.fareDispute?.complaintType ?? '',
-                    ) || '—'}
+                    {formatStatus(item.fareDispute?.complaintType ?? '') || '—'}
                   </td>
                   <td
                     data-sort-type="number"
-                    data-sort-value={
-                      item.fareDispute?.reportedAmount ?? 0
-                    }
-                    className="px-4 py-2 font-semibold"
+                    data-sort-value={item.fareDispute?.reportedAmount ?? 0}
+                    className="px-4 py-2 font-medium"
                   >
                     {item.fareDispute?.reportedAmount == null
                       ? '—'

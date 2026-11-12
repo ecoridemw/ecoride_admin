@@ -1,21 +1,13 @@
 import { useCallback, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
-import {
-  adminCancelRide,
-  type AdminLiveRide,
-} from '../api';
+import { adminCancelRide, type AdminLiveRide } from '../api';
 import { AdminSidePanel } from './admin-side-panel';
 import { TextAreaField } from './form-controls';
 import { ActionSnackbar } from './action-snackbar';
 
 export function canCancelRide(status: string): boolean {
-  return (
-    !!status &&
-    !['completed', 'cancelled'].includes(
-      status.toLowerCase(),
-    )
-  );
+  return !!status && !['completed', 'cancelled'].includes(status.toLowerCase());
 }
 
 export function RideCancellationDialog({
@@ -29,13 +21,9 @@ export function RideCancellationDialog({
 }) {
   const [reason, setReason] = useState('');
   const [showError, setShowError] = useState(false);
-  const dismissError = useCallback(
-    () => setShowError(false),
-    [],
-  );
+  const dismissError = useCallback(() => setShowError(false), []);
   const mutation = useMutation({
-    mutationFn: () =>
-      adminCancelRide(ride.id, { reason: reason.trim() }),
+    mutationFn: () => adminCancelRide(ride.id, { reason: reason.trim() }),
     onSuccess: onCancelled,
     onError: () => setShowError(true),
   });
@@ -59,41 +47,40 @@ export function RideCancellationDialog({
               mutation.mutate();
           }}
         >
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-2">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/40">
               <CancelOutlinedIcon sx={{ fontSize: 22 }} />
             </span>
             <div>
               <h2
                 id="cancel-ride-title"
-                className="text-base font-semibold"
+                className="text-base font-medium"
               >
                 Cancel ride?
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                The ride will be marked Cancelled and kept
-                in ride history. The assigned driver will be
-                released, applicable wallet reservations and
-                refunds handled, and your reason recorded.
-                No cancellation fee is applied.
+                The ride will be marked Cancelled and kept in ride history. The
+                assigned driver will be released, applicable wallet reservations
+                and refunds handled, and your reason recorded. No cancellation
+                fee is applied.
               </p>
             </div>
           </div>
-          <div className="grid gap-3 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
+          <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
             <p>
-              <span className="font-semibold">Ride:</span>{' '}
+              <span className="font-medium">Ride:</span>{' '}
               <span className="font-mono">{ride.id}</span>
             </p>
             <p>
-              <span className="font-semibold">Rider:</span>{' '}
+              <span className="font-medium">Rider:</span>{' '}
               {ride.riderName || '—'}
             </p>
             <p>
-              <span className="font-semibold">Driver:</span>{' '}
+              <span className="font-medium">Driver:</span>{' '}
               {ride.driverName || 'Unassigned'}
             </p>
             <p>
-              <span className="font-semibold">Status:</span>{' '}
+              <span className="font-medium">Status:</span>{' '}
               {ride.status.replace(/_/g, ' ')}
             </p>
           </div>
@@ -129,9 +116,7 @@ export function RideCancellationDialog({
                 !canCancelRide(ride.status)
               }
             >
-              {mutation.isPending
-                ? 'Cancelling ride…'
-                : 'Confirm cancellation'}
+              {mutation.isPending ? 'Cancelling ride…' : 'Confirm cancellation'}
             </button>
           </div>
         </form>

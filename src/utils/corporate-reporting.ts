@@ -58,15 +58,9 @@ export function getCorporatePeriodQuery(
       timezone: BUSINESS_TIMEZONE,
     };
   if (preset === 'previous_month') {
-    const currentMonthStart = new Date(
-      `${monthStart(today)}T12:00:00Z`,
-    );
-    currentMonthStart.setUTCMonth(
-      currentMonthStart.getUTCMonth() - 1,
-    );
-    const from = currentMonthStart
-      .toISOString()
-      .slice(0, 10);
+    const currentMonthStart = new Date(`${monthStart(today)}T12:00:00Z`);
+    currentMonthStart.setUTCMonth(currentMonthStart.getUTCMonth() - 1);
+    const from = currentMonthStart.toISOString().slice(0, 10);
     const to = new Date(
       Date.UTC(
         currentMonthStart.getUTCFullYear(),
@@ -85,9 +79,7 @@ export function getCorporatePeriodQuery(
   };
 }
 
-export function formatCorporatePeriod(
-  query: CorporateReportingQuery,
-) {
+export function formatCorporatePeriod(query: CorporateReportingQuery) {
   if (!query.from || !query.to) return 'This month';
   return `${formatDate(`${query.from}T00:00:00`)} - ${formatDate(`${query.to}T23:59:59`)}`;
 }

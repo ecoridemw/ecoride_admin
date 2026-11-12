@@ -73,9 +73,7 @@ export function getLocalInsuranceCompanies(): InsuranceCompany[] {
   }
 
   // Sort alphabetically by display name
-  return companies.sort((a, b) =>
-    a.displayName.localeCompare(b.displayName),
-  );
+  return companies.sort((a, b) => a.displayName.localeCompare(b.displayName));
 }
 
 /**
@@ -86,17 +84,14 @@ export function getInsuranceCompanyByCode(
 ): InsuranceCompany | undefined {
   const normalizedCode = code.trim().toLowerCase();
   return getLocalInsuranceCompanies().find(
-    (company) =>
-      company.code.toLowerCase() === normalizedCode,
+    (company) => company.code.toLowerCase() === normalizedCode,
   );
 }
 
 /**
  * Get display name for an insurance company code
  */
-export function getInsuranceDisplayName(
-  code: string | undefined,
-): string {
+export function getInsuranceDisplayName(code: string | undefined): string {
   if (!code) return 'Unknown';
   const company = getInsuranceCompanyByCode(code);
   return company?.displayName || code;

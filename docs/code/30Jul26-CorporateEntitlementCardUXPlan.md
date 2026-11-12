@@ -7,7 +7,9 @@
 ---
 
 ## Goal Description
+
 Enhance the Flutter Rider App (`ecoride_rider`) Corporate Hub UI (`_EntitlementCard`) to:
+
 1. **Dynamic Custom Background**: Wire in the company profile decoration image uploaded via Corporate Admin (`hubDecorationUrl`) into `_EntitlementCard` as a high-resolution network decoration image with fallback to local asset hero graphic.
 2. **Amount Spent & Percentage Remaining Badge**: Shift primary card metric from "Remaining Allowance" to **Amount Spent** (`totalSpend`), and render the remaining allowance as an interactive percentage badge (e.g., `75% remaining` or `Company Billed`).
 3. **Allowance Details Bottom Sheet Overlay**: Add tap interaction on the remaining allowance badge to open an interactive modal bottom sheet displaying exact monetary allowance, spend progress, cycle period, and policy rules.
@@ -28,6 +30,7 @@ Enhance the Flutter Rider App (`ecoride_rider`) Corporate Hub UI (`_EntitlementC
 ## Open Questions
 
 > [!NOTE]
+>
 > 1. Should the primary "Amount Spent" text display lifetime total spend (`entitlement.totalSpend`) or current cycle/period spend? (*Currently defaulting to lifetime `totalSpend` with cycle breakdown inside the overlay modal*).
 
 ---
@@ -37,6 +40,7 @@ Enhance the Flutter Rider App (`ecoride_rider`) Corporate Hub UI (`_EntitlementC
 ### Component 1: `ecoride` (.NET API Backend)
 
 #### [MODIFY] `services/api/DTOs/Corporate/CorporateDtos.cs`
+
 - Add `public string? HubDecorationUrl { get; set; }` to `CorporateAccountStatusResponse`.
 
 ```csharp
@@ -50,6 +54,7 @@ public sealed class CorporateAccountStatusResponse
 ```
 
 #### [MODIFY] `services/api/Controllers/Corporate/CorporateController.cs`
+
 - In `GetMyStatus()`, populate `HubDecorationUrl = corporateUser.Company?.HubDecorationUrl`.
 
 ---
@@ -57,6 +62,7 @@ public sealed class CorporateAccountStatusResponse
 ### Component 2: `ecoride_rider` (Flutter App)
 
 #### [MODIFY] `lib/src/models/corporate.dart`
+
 - Add `final String? hubDecorationUrl;` to `CorporateEntitlement`.
 - Deserialize `hubDecorationUrl` from JSON in `fromJson()` and serialize in `toJson()`.
 
@@ -70,6 +76,7 @@ class CorporateEntitlement {
 ```
 
 #### [MODIFY] `lib/src/pages/corporate/corporate_hub_page.dart`
+
 - Refactor `_EntitlementCard`:
   - **Decoration Image**: Use `NetworkImage(entitlement.hubDecorationUrl!)` when `hubDecorationUrl` is non-null & non-empty; fallback to `AssetImage('assets/images/heros/corporate-hero-bg.png')`.
   - **Card Header & Badge**: Replace static status badge with an interactive remaining percentage badge (`GestureDetector` + styled container/badge).
@@ -96,12 +103,14 @@ ImageProvider get _bgImage {
 ## Verification Plan
 
 ### Automated Tests
+
 1. **Backend Build & API Tests**:
    - Run `dotnet build` in `services/api/Ecoride.API.csproj`.
 2. **Flutter Rider App Tests**:
    - Run `flutter test test/corporate_pages_test.dart` and `flutter test test/corporate_provider_test.dart` in `ecoride_rider`.
 
 ### Manual Verification
+
 1. **Hub Decoration Artwork**:
    - Upload custom decoration artwork in Ecoride Corporate Admin (`/company-profile`).
    - Open Ecoride Rider app -> Corporate Hub (`/corporate`). Verify the company's uploaded decoration artwork renders as the card background.

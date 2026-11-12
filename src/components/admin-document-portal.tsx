@@ -5,10 +5,7 @@ import axios from 'axios';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined';
-import {
-  getAdminDocumentLink,
-  type AdminDocumentSlug,
-} from '../api';
+import { getAdminDocumentLink, type AdminDocumentSlug } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
 import {
   AdminDocumentLoadError,
@@ -22,8 +19,7 @@ const DOCUMENT_TITLES: Record<AdminDocumentSlug, string> = {
 };
 
 function adminDocumentError(error: unknown): string {
-  if (error instanceof AdminDocumentLoadError)
-    return error.message;
+  if (error instanceof AdminDocumentLoadError) return error.message;
   if (axios.isAxiosError(error)) {
     if (error.response?.status === 403)
       return 'You do not have permission to view this document.';
@@ -43,9 +39,7 @@ export function AdminDocumentPortal({
 }) {
   const titleId = useId();
   const descriptionId = useId();
-  const [objectUrl, setObjectUrl] = useState<string | null>(
-    null,
-  );
+  const [objectUrl, setObjectUrl] = useState<string | null>(null);
 
   // Presigned links expire within minutes, so a fresh link is requested each
   // time the panel opens. The PDF bytes themselves come from Cache Storage when
@@ -54,7 +48,10 @@ export function AdminDocumentPortal({
     queryKey: adminQueryKeys.documents.link(slug),
     queryFn: async () => {
       const link = await getAdminDocumentLink(slug);
-      return { link, blob: await loadAdminDocumentBlob(link) };
+      return {
+        link,
+        blob: await loadAdminDocumentBlob(link),
+      };
     },
     staleTime: 0,
     gcTime: 0,
@@ -90,7 +87,7 @@ export function AdminDocumentPortal({
           <div className="min-w-0">
             <h2
               id={titleId}
-              className="text-base font-semibold text-foreground"
+              className="text-base font-medium text-foreground"
             >
               {title}
             </h2>
@@ -115,7 +112,7 @@ export function AdminDocumentPortal({
 
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-auto bg-muted/40 p-4 sm:p-6">
           {documentQuery.isError ? (
-            <div className="flex flex-col items-center gap-3 text-center">
+            <div className="flex flex-col items-center gap-2 text-center">
               <p
                 className="text-xs text-destructive"
                 role="alert"
@@ -130,9 +127,7 @@ export function AdminDocumentPortal({
                   void documentQuery.refetch();
                 }}
               >
-                {documentQuery.isFetching
-                  ? 'Retrying…'
-                  : 'Try again'}
+                {documentQuery.isFetching ? 'Retrying…' : 'Try again'}
               </button>
             </div>
           ) : objectUrl ? (

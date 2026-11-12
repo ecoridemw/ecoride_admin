@@ -13,9 +13,7 @@ import {
   EcorideLockOpenIcon,
 } from '@/icons-barrel';
 
-function joinClasses(
-  ...classes: Array<string | false | null | undefined>
-) {
+function joinClasses(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
 }
 
@@ -33,14 +31,7 @@ export const InputControl = forwardRef<
     helpTitle?: string;
   }
 >(function InputControl(
-  {
-    className,
-    type = 'text',
-    onClear,
-    helpText,
-    helpTitle,
-    ...inputProps
-  },
+  { className, type = 'text', onClear, helpText, helpTitle, ...inputProps },
   ref,
 ) {
   const isChoice = type === 'checkbox' || type === 'radio';
@@ -55,8 +46,7 @@ export const InputControl = forwardRef<
   ].includes(type);
   const hasClearableValue =
     type === 'number'
-      ? inputProps.value !== undefined &&
-        inputProps.value !== ''
+      ? inputProps.value !== undefined && inputProps.value !== ''
       : Boolean(inputProps.value);
   const showClear =
     Boolean(onClear) &&
@@ -75,12 +65,9 @@ export const InputControl = forwardRef<
         !isChoice && !isFile && 'input',
         isFile &&
           'text-xs text-muted-foreground file:mr-2 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2 file:text-xs file:font-medium file:text-foreground',
-        showClear &&
-          (hasNativeTrailingControl ? '!pr-8' : '!pr-4'),
+        showClear && (hasNativeTrailingControl ? '!pr-8' : '!pr-4'),
         helpText &&
-          (hasNativeTrailingControl || showClear
-            ? '!pr-20'
-            : '!pr-10'),
+          (hasNativeTrailingControl || showClear ? '!pr-20' : '!pr-10'),
         className,
       )}
     />
@@ -119,11 +106,7 @@ export const InputControl = forwardRef<
       )}
       {helpText && (
         <FieldHelpButton
-          title={
-            helpTitle ??
-            inputProps['aria-label'] ??
-            'this field'
-          }
+          title={helpTitle ?? inputProps['aria-label'] ?? 'this field'}
           description={helpText}
           className={`absolute top-1/2 -translate-y-1/2 ${hasNativeTrailingControl ? 'right-6' : 'right-2'}`}
         />
@@ -147,11 +130,7 @@ export const TextAreaControl = forwardRef<
     <textarea
       {...textAreaProps}
       ref={ref}
-      className={joinClasses(
-        'input',
-        helpText && '!pr-10',
-        className,
-      )}
+      className={joinClasses('input', helpText && '!pr-10', className)}
     />
   );
   if (!helpText) return textarea;
@@ -159,11 +138,7 @@ export const TextAreaControl = forwardRef<
     <div className="relative">
       {textarea}
       <FieldHelpButton
-        title={
-          helpTitle ??
-          textAreaProps['aria-label'] ??
-          'this field'
-        }
+        title={helpTitle ?? textAreaProps['aria-label'] ?? 'this field'}
         description={helpText}
         className="absolute right-2 top-2"
       />
@@ -206,19 +181,11 @@ export function TextInputField({
   const inputId = inputProps.id ?? generatedId;
   const effectiveDisabled = isLocked || inputProps.disabled;
   const showClear =
-    allowClear &&
-    Boolean(value) &&
-    !effectiveDisabled &&
-    !inputProps.readOnly;
+    allowClear && Boolean(value) && !effectiveDisabled && !inputProps.readOnly;
   const showUnlock = isLocked && onUnlock;
 
   return (
-    <div
-      className={joinClasses(
-        'block min-w-0',
-        containerClassName,
-      )}
-    >
+    <div className={joinClasses('block min-w-0', containerClassName)}>
       <div className="mb-1 flex items-center justify-between gap-2">
         <label
           htmlFor={inputId}
@@ -233,7 +200,7 @@ export function TextInputField({
           <button
             type="button"
             onClick={onUnlock}
-            className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1"
+            className="text-[11px] font-medium text-primary hover:underline flex items-center gap-1"
             title="Unlock field to edit"
           >
             <EcorideLockOpenIcon sx={{ fontSize: 16 }} />
@@ -262,9 +229,7 @@ export function TextInputField({
             disabled={effectiveDisabled}
             type={type}
             value={value}
-            onChange={(event) =>
-              onChange(event.target.value)
-            }
+            onChange={(event) => onChange(event.target.value)}
             className={joinClasses(
               'input-corporate w-full',
               showClear && 'pr-8',
@@ -319,12 +284,7 @@ export function NumberInputField({
   const showUnlock = isLocked && onUnlock;
 
   return (
-    <label
-      className={joinClasses(
-        'block min-w-0',
-        containerClassName,
-      )}
-    >
+    <label className={joinClasses('block min-w-0', containerClassName)}>
       <div className="mb-1 flex items-center justify-between gap-2">
         <span
           className={joinClasses(
@@ -338,7 +298,7 @@ export function NumberInputField({
           <button
             type="button"
             onClick={onUnlock}
-            className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1"
+            className="text-[11px] font-medium text-primary hover:underline flex items-center gap-1"
             title="Unlock field to edit"
           >
             <EcorideLockOpenIcon sx={{ fontSize: 13 }} />
@@ -354,9 +314,7 @@ export function NumberInputField({
         value={value ?? ''}
         onChange={(event) =>
           onChange(
-            event.target.value === ''
-              ? undefined
-              : Number(event.target.value),
+            event.target.value === '' ? undefined : Number(event.target.value),
           )
         }
         onClear={
@@ -367,10 +325,7 @@ export function NumberInputField({
               }
             : undefined
         }
-        className={joinClasses(
-          'input-corporate w-full',
-          inputClassName,
-        )}
+        className={joinClasses('input-corporate w-full', inputClassName)}
       />
     </label>
   );
@@ -385,10 +340,7 @@ export function TextAreaField({
   inputClassName,
   helpText,
   ...textAreaProps
-}: Omit<
-  TextareaHTMLAttributes<HTMLTextAreaElement>,
-  'value' | 'onChange'
-> & {
+}: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange'> & {
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -402,12 +354,7 @@ export function TextAreaField({
   const Container = helpText ? 'div' : 'label';
   const Label = helpText ? 'label' : 'span';
   return (
-    <Container
-      className={joinClasses(
-        'block min-w-0',
-        containerClassName,
-      )}
-    >
+    <Container className={joinClasses('block min-w-0', containerClassName)}>
       <Label
         htmlFor={helpText ? inputId : undefined}
         className={joinClasses(
@@ -424,10 +371,7 @@ export function TextAreaField({
         helpTitle={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={joinClasses(
-          'input-corporate w-full',
-          inputClassName,
-        )}
+        className={joinClasses('input-corporate w-full', inputClassName)}
       />
     </Container>
   );
@@ -473,10 +417,7 @@ export const HiddenFileInput = forwardRef<
     onFile: (file: File) => void;
     allowSameFile?: boolean;
   }
->(function HiddenFileInput(
-  { accept, onFile, allowSameFile = true },
-  ref,
-) {
+>(function HiddenFileInput({ accept, onFile, allowSameFile = true }, ref) {
   return (
     <InputControl
       ref={ref}

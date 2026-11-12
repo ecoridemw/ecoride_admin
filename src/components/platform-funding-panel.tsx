@@ -1,9 +1,5 @@
 import { useState } from 'react';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getPayChanguAccountBalanceHealth,
   getPlatformFunding,
@@ -15,10 +11,7 @@ import {
 import type { PlatformFundingRequest } from '../types';
 import { useAuth } from '../context/auth-context';
 import { hasAdminTier } from '../utils/admin-access';
-import {
-  formatDate,
-  formatMoney,
-} from '../utils/formatters';
+import { formatDate, formatMoney } from '../utils/formatters';
 import { createRequestId } from '../utils/request-id';
 import { AdminSidePanel } from './admin-side-panel';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
@@ -34,34 +27,25 @@ function fundingError(error: unknown) {
       };
     }
   )?.response;
-  return response?.status &&
-    [400, 403, 409, 429].includes(response.status)
+  return response?.status && [400, 403, 409, 429].includes(response.status)
     ? (response.data?.error ?? 'Check the deposit details.')
     : 'The deposit request could not be confirmed. Check recent deposits or retry this same request before starting another.';
 }
 
-export function PlatformFundingPanel({
-  onClose,
-}: {
-  onClose: () => void;
-}) {
+export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
   const { user } = useAuth();
   const canDeposit = hasAdminTier(user, 'super_admin');
   const cache = useQueryClient();
-  const [tab, setTab] = useState<
-    'momo' | 'bank' | 'recent'
-  >('momo');
+  const [tab, setTab] = useState<'momo' | 'bank' | 'recent'>('momo');
   const [amount, setAmount] = useState('');
   const [phone, setPhone] = useState('');
   const [provider, setProvider] = useState('');
-  const [review, setReview] =
-    useState<PlatformFundingRequest>();
+  const [review, setReview] = useState<PlatformFundingRequest>();
   const [paymentId, setPaymentId] = useState<string>();
   const [copyMessage, setCopyMessage] = useState('');
   const options = useQuery({
     queryKey: ['platformFunding', 'options'],
-    queryFn: ({ signal }) =>
-      getPlatformFundingOptions(signal),
+    queryFn: ({ signal }) => getPlatformFundingOptions(signal),
   });
   const recent = useQuery({
     queryKey: ['platformFunding', 'recent'],
@@ -74,8 +58,7 @@ export function PlatformFundingPanel({
     enabled: !!paymentId,
     refetchInterval: 5000,
     queryFn: ({ signal }) => {
-      if (!paymentId)
-        throw new Error('No deposit selected');
+      if (!paymentId) throw new Error('No deposit selected');
       return getPlatformFunding(paymentId, signal);
     },
   });
@@ -118,11 +101,11 @@ export function PlatformFundingPanel({
       closeDisabled={busy}
       size="md"
     >
-      <header className="flex items-start justify-between gap-3 border-b border-border p-5">
+      <header className="flex items-start justify-between gap-2 border-b border-border p-5">
         <div>
           <h2
             id="platform-funding-title"
-            className="text-base font-semibold"
+            className="text-base font-medium"
           >
             Deposit Into Wallet
           </h2>
@@ -157,9 +140,9 @@ export function PlatformFundingPanel({
               : formatMoney(balance.data.collectionBalance)}
           </p>
           <p className="my-2 text-muted-foreground">
-            Mobile-money collection may require settlement
-            before funds become available for payouts. Bank
-            deposits use the static merchant account below.
+            Mobile-money collection may require settlement before funds become
+            available for payouts. Bank deposits use the static merchant account
+            below.
           </p>
           <button
             type="button"
@@ -172,8 +155,8 @@ export function PlatformFundingPanel({
         </section>
         {options.isError ? (
           <p role="alert">
-            Deposit options are unavailable. The API or
-            merchant configuration may need updating.
+            Deposit options are unavailable. The API or merchant configuration
+            may need updating.
           </p>
         ) : options.isPending ? (
           <p role="status">Loading deposit options…</p>
@@ -184,8 +167,8 @@ export function PlatformFundingPanel({
                 role="status"
                 className="rounded-md border border-border p-3"
               >
-                Test mode: these payment requests do not
-                fund the live merchant account.
+                Test mode: these payment requests do not fund the live merchant
+                account.
               </p>
             )}
             <ClickableSelectorTab
@@ -215,41 +198,24 @@ export function PlatformFundingPanel({
               </p>
             )}
             {tab === 'bank' &&
-              (options.data.bankDepositEnabled &&
-              options.data.bankDetails ? (
+              (options.data.bankDepositEnabled && options.data.bankDetails ? (
                 <section className="space-y-3">
-                  <h3 className="font-semibold">
+                  <h3 className="font-medium">
                     Ecoride’s static PayChangu account
                   </h3>
                   <dl className="space-y-2 rounded-md border border-border p-4 text-xs">
                     <div>
-                      <dt className="text-muted-foreground">
-                        Bank
-                      </dt>
-                      <dd>
-                        {options.data.bankDetails.bankName}
-                      </dd>
+                      <dt className="text-muted-foreground">Bank</dt>
+                      <dd>{options.data.bankDetails.bankName}</dd>
                     </div>
                     <div>
-                      <dt className="text-muted-foreground">
-                        Account name
-                      </dt>
-                      <dd>
-                        {
-                          options.data.bankDetails
-                            .accountName
-                        }
-                      </dd>
+                      <dt className="text-muted-foreground">Account name</dt>
+                      <dd>{options.data.bankDetails.accountName}</dd>
                     </div>
                     <div>
-                      <dt className="text-muted-foreground">
-                        Account number
-                      </dt>
+                      <dt className="text-muted-foreground">Account number</dt>
                       <dd className="break-all font-mono">
-                        {
-                          options.data.bankDetails
-                            .accountNumber
-                        }
+                        {options.data.bankDetails.accountNumber}
                       </dd>
                     </div>
                     {options.data.bankDetails.reference && (
@@ -257,12 +223,7 @@ export function PlatformFundingPanel({
                         <dt className="text-muted-foreground">
                           Transfer reference
                         </dt>
-                        <dd>
-                          {
-                            options.data.bankDetails
-                              .reference
-                          }
-                        </dd>
+                        <dd>{options.data.bankDetails.reference}</dd>
                       </div>
                     )}
                   </dl>
@@ -272,12 +233,9 @@ export function PlatformFundingPanel({
                     onClick={async () => {
                       try {
                         await navigator.clipboard.writeText(
-                          options.data.bankDetails
-                            ?.accountNumber ?? '',
+                          options.data.bankDetails?.accountNumber ?? '',
                         );
-                        setCopyMessage(
-                          'Account number copied.',
-                        );
+                        setCopyMessage('Account number copied.');
                       } catch {
                         setCopyMessage(
                           'Copy is unavailable. Select and copy the account number above.',
@@ -296,12 +254,10 @@ export function PlatformFundingPanel({
                     </p>
                   )}
                   <p className="text-xs text-muted-foreground">
-                    Use an instant bank transfer. These
-                    details belong to the platform merchant
-                    account and do not expire per deposit.
-                    After sending funds, refresh the
-                    merchant balance and check the
-                    provider’s transaction record.
+                    Use an instant bank transfer. These details belong to the
+                    platform merchant account and do not expire per deposit.
+                    After sending funds, refresh the merchant balance and check
+                    the provider’s transaction record.
                   </p>
                 </section>
               ) : (
@@ -309,10 +265,9 @@ export function PlatformFundingPanel({
                   className="text-xs"
                   role="status"
                 >
-                  Static merchant bank details have not been
-                  configured. Add the verified details from
-                  PayChangu’s Balances → Bank Details before
-                  enabling bank deposits.
+                  Static merchant bank details have not been configured. Add the
+                  verified details from PayChangu’s Balances → Bank Details
+                  before enabling bank deposits.
                 </p>
               ))}
             {tab === 'momo' &&
@@ -322,35 +277,30 @@ export function PlatformFundingPanel({
                   role="status"
                   className="text-xs"
                 >
-                  Platform mobile-money deposits are not
-                  enabled in this environment.
+                  Platform mobile-money deposits are not enabled in this
+                  environment.
                 </p>
               ) : !canDeposit ? (
                 <p className="text-xs">
-                  A super administrator is required to
-                  initiate a mobile-money deposit.
+                  A super administrator is required to initiate a mobile-money
+                  deposit.
                 </p>
               ) : review ? (
                 <section className="space-y-4">
-                  <h3 className="font-semibold">
-                    Confirm platform deposit
-                  </h3>
+                  <h3 className="font-medium">Confirm platform deposit</h3>
                   <p>
-                    Request {formatMoney(review.amount)}{' '}
-                    from {review.phoneNumber} using{' '}
+                    Request {formatMoney(review.amount)} from{' '}
+                    {review.phoneNumber} using{' '}
                     {
                       options.data.providers.find(
-                        (item) =>
-                          item.code === review.providerCode,
+                        (item) => item.code === review.providerCode,
                       )?.name
                     }
                     .
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Confirming sends a mobile-money
-                    authorization prompt to that number.
-                    This funds Ecoride’s PayChangu
-                    collection account.
+                    Confirming sends a mobile-money authorization prompt to that
+                    number. This funds Ecoride’s PayChangu collection account.
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -403,12 +353,10 @@ export function PlatformFundingPanel({
                     label="Mobile-money provider"
                     value={provider}
                     onChange={setProvider}
-                    options={options.data.providers.map(
-                      (item) => ({
-                        value: item.code,
-                        label: item.name,
-                      }),
-                    )}
+                    options={options.data.providers.map((item) => ({
+                      value: item.code,
+                      label: item.name,
+                    }))}
                   />
                   <TextInputField
                     label="Mobile-money number"
@@ -431,22 +379,16 @@ export function PlatformFundingPanel({
               (recent.isPending ? (
                 <p role="status">Loading deposits…</p>
               ) : recent.isError ? (
-                <p role="alert">
-                  Recent deposits are unavailable.
-                </p>
+                <p role="alert">Recent deposits are unavailable.</p>
               ) : (
                 <section>
                   <p className="mb-2 text-xs text-muted-foreground">
-                    Latest 50 mobile-money platform
-                    deposits. The Transactions page contains
-                    the full audit history. Bank transfers
-                    are tracked in the provider’s merchant
-                    account.
+                    Latest 50 mobile-money platform deposits. The Transactions
+                    page contains the full audit history. Bank transfers are
+                    tracked in the provider’s merchant account.
                   </p>
                   {recent.data.length === 0 && (
-                    <p className="text-xs">
-                      No platform deposits yet.
-                    </p>
+                    <p className="text-xs">No platform deposits yet.</p>
                   )}
                   <div className="divide-y divide-border">
                     {recent.data.map((item) => (
@@ -460,13 +402,12 @@ export function PlatformFundingPanel({
                           verify.reset();
                         }}
                       >
-                        <span className="font-semibold">
+                        <span className="font-medium">
                           {formatMoney(item.amount)} ·{' '}
                           {item.status.replace(/_/g, ' ')}
                         </span>
                         <span className="block">
-                          {formatDate(item.createdAt)} ·{' '}
-                          {item.reference}
+                          {formatDate(item.createdAt)} · {item.reference}
                         </span>
                       </button>
                     ))}
@@ -479,22 +420,16 @@ export function PlatformFundingPanel({
                   <p role="status">Loading deposit…</p>
                 ) : payment.isError ? (
                   <p role="alert">
-                    Deposit status is unavailable. Retry
-                    checking this deposit before starting
-                    another.
+                    Deposit status is unavailable. Retry checking this deposit
+                    before starting another.
                   </p>
                 ) : (
                   <>
-                    <h3 className="font-semibold">
+                    <h3 className="font-medium">
                       {formatMoney(payment.data.amount)} ·{' '}
-                      {payment.data.status.replace(
-                        /_/g,
-                        ' ',
-                      )}
+                      {payment.data.status.replace(/_/g, ' ')}
                     </h3>
-                    <p className="text-xs">
-                      {payment.data.message}
-                    </p>
+                    <p className="text-xs">{payment.data.message}</p>
                     <p className="break-all font-mono text-xs">
                       Reference: {payment.data.reference}
                     </p>
@@ -513,11 +448,9 @@ export function PlatformFundingPanel({
                   </button>
                 )}
                 {payment.data &&
-                  [
-                    'completed',
-                    'failed',
-                    'cancelled',
-                  ].includes(payment.data.status) && (
+                  ['completed', 'failed', 'cancelled'].includes(
+                    payment.data.status,
+                  ) && (
                     <button
                       type="button"
                       className="btn-secondary"

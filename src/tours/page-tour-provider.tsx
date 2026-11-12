@@ -20,10 +20,7 @@ import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined';
 import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
-import {
-  resolvePageTour,
-  type PageTourDefinition,
-} from './page-tour-registry';
+import { resolvePageTour, type PageTourDefinition } from './page-tour-registry';
 import {
   buildPageTourStorageKey,
   hasShownPageTour,
@@ -39,9 +36,10 @@ interface PageTourContextValue {
   canReplay: boolean;
   replayCurrentTour: () => void;
 }
-const PageTourContext = createContext<PageTourContextValue>(
-  { canReplay: false, replayCurrentTour: () => undefined },
-);
+const PageTourContext = createContext<PageTourContextValue>({
+  canReplay: false,
+  replayCurrentTour: () => undefined,
+});
 const autoStartClaims = new Set<string>();
 
 function EcorideTourCard({
@@ -58,9 +56,7 @@ function EcorideTourCard({
   const title = currentStep.title ?? 'Page guide';
   const tourContent = currentStep.content;
   const percentage =
-    totalSteps > 0
-      ? ((currentStepIndex + 1) / totalSteps) * 100
-      : 0;
+    totalSteps > 0 ? ((currentStepIndex + 1) / totalSteps) * 100 : 0;
   return (
     <div
       {...tooltipProps}
@@ -72,19 +68,18 @@ function EcorideTourCard({
       className="z-[3000] w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-2xl"
     >
       <div className="border-b border-border px-4 py-3">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p
               aria-live="polite"
               aria-atomic="true"
-              className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+              className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground"
             >
-              Page guide · {currentStepIndex + 1} of{' '}
-              {totalSteps}
+              Page guide · {currentStepIndex + 1} of {totalSteps}
             </p>
             <h2
               id={`tour-step-title-${currentStep.id}`}
-              className="mt-1 text-base font-semibold text-foreground"
+              className="mt-1 text-base font-medium text-foreground"
             >
               {title}
             </h2>
@@ -111,12 +106,10 @@ function EcorideTourCard({
             style={{ width: `${percentage}%` }}
           />
         </div>
-        <p className="text-sm leading-6 text-muted-foreground">
-          {tourContent}
-        </p>
+        <p className="text-sm leading-6 text-muted-foreground">{tourContent}</p>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
+      <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-3">
         <button
           type="button"
           {...skipProps}
@@ -131,9 +124,7 @@ function EcorideTourCard({
               {...backProps}
               className="btn-secondary inline-flex items-center gap-1.5 text-xs"
             >
-              <ArrowBackOutlinedIcon
-                sx={{ fontSize: 16 }}
-              />
+              <ArrowBackOutlinedIcon sx={{ fontSize: 16 }} />
               Back
             </button>
           ) : null}
@@ -150,9 +141,7 @@ function EcorideTourCard({
             ) : (
               <>
                 Next
-                <ArrowForwardOutlinedIcon
-                  sx={{ fontSize: 16 }}
-                />
+                <ArrowForwardOutlinedIcon sx={{ fontSize: 16 }} />
               </>
             )}
           </button>
@@ -172,9 +161,7 @@ function PageTourRuntime({
   children: ReactNode;
 }) {
   const pending = useRef<AbortController | null>(null);
-  const firstTargetWait = useRef<AbortController | null>(
-    null,
-  );
+  const firstTargetWait = useRef<AbortController | null>(null);
   const steps = useMemo<Step[]>(
     () =>
       definition?.steps.map((step) => ({
@@ -224,9 +211,7 @@ function PageTourRuntime({
     onEvent: (event) => {
       if (
         !definition ||
-        !definition.steps.some(
-          (step) => step.id === event.step?.id,
-        )
+        !definition.steps.some((step) => step.id === event.step?.id)
       )
         return;
       if (event.type === EVENTS.TOUR_START)
@@ -242,9 +227,7 @@ function PageTourRuntime({
           userId,
           definition.pageId,
           definition.revision,
-          event.status === STATUS.FINISHED
-            ? 'completed'
-            : 'skipped',
+          event.status === STATUS.FINISHED ? 'completed' : 'skipped',
         );
       }
     },
@@ -261,12 +244,8 @@ function PageTourRuntime({
       firstTargetWait.current = controller;
       const first = activeDefinition.steps[0];
       if (!first) return;
-      await waitForTourTarget(
-        first.target,
-        controller.signal,
-      );
-      if (!controller.signal.aborted)
-        controlsRef.current.start(0);
+      await waitForTourTarget(first.target, controller.signal);
+      if (!controller.signal.aborted) controlsRef.current.start(0);
     },
     [],
   );
@@ -276,11 +255,7 @@ function PageTourRuntime({
     if (!definition) return undefined;
     const claimKey = `${buildPageTourStorageKey(userId, definition.pageId)}:revision:${definition.revision}`;
     if (
-      !hasShownPageTour(
-        userId,
-        definition.pageId,
-        definition.revision,
-      ) &&
+      !hasShownPageTour(userId, definition.pageId, definition.revision) &&
       !autoStartClaims.has(claimKey)
     ) {
       autoStartClaims.add(claimKey);
@@ -292,13 +267,7 @@ function PageTourRuntime({
       firstTargetWait.current?.abort();
       pending.current?.abort();
       controlsRef.current.stop();
-      if (
-        !hasShownPageTour(
-          userId,
-          definition.pageId,
-          definition.revision,
-        )
-      )
+      if (!hasShownPageTour(userId, definition.pageId, definition.revision))
         autoStartClaims.delete(claimKey);
     };
   }, [definition, userId, startDefinition]);
@@ -312,18 +281,13 @@ function PageTourRuntime({
     const onStorage = (event: StorageEvent) => {
       if (
         definition &&
-        event.key ===
-          buildPageTourStorageKey(
-            userId,
-            definition.pageId,
-          ) &&
+        event.key === buildPageTourStorageKey(userId, definition.pageId) &&
         event.newValue
       )
         stop();
     };
     window.addEventListener('storage', onStorage);
-    return () =>
-      window.removeEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, [definition, userId]);
 
   useEffect(() => {
@@ -340,8 +304,7 @@ function PageTourRuntime({
         state.waiting ||
         event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLTextAreaElement ||
-        (event.target instanceof HTMLElement &&
-          event.target.isContentEditable)
+        (event.target instanceof HTMLElement && event.target.isContentEditable)
       )
         return;
       if (event.key === 'ArrowRight') {
@@ -354,19 +317,11 @@ function PageTourRuntime({
       }
     };
     document.addEventListener('keydown', keydown, true);
-    return () =>
-      document.removeEventListener(
-        'keydown',
-        keydown,
-        true,
-      );
+    return () => document.removeEventListener('keydown', keydown, true);
   }, [controls, state.status, state.waiting]);
 
   const replayCurrentTour = useCallback(() => {
-    if (definition)
-      void startDefinition(definition).catch(
-        () => undefined,
-      );
+    if (definition) void startDefinition(definition).catch(() => undefined);
   }, [definition, startDefinition]);
   const value = useMemo(
     () => ({
@@ -391,10 +346,7 @@ export function AuthenticatedPageTourProvider({
   const { user } = useAuth();
   const location = useLocation();
   const definition = useMemo(
-    () =>
-      user
-        ? resolvePageTour(location.pathname, user)
-        : null,
+    () => (user ? resolvePageTour(location.pathname, user) : null),
     [location.pathname, user],
   );
   if (!user) return children;

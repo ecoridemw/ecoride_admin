@@ -23,10 +23,7 @@ interface GlobalSearchModalProps {
   onClose: () => void;
 }
 
-export function GlobalSearchModal({
-  isOpen,
-  onClose,
-}: GlobalSearchModalProps) {
+export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
   const panelTitleId = useId();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
@@ -34,10 +31,7 @@ export function GlobalSearchModal({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const searchItems = useMemo(
-    () => getSearchItems(isCorporatePortal),
-    [],
-  );
+  const searchItems = useMemo(() => getSearchItems(isCorporatePortal), []);
 
   const filteredResults = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
@@ -46,21 +40,13 @@ export function GlobalSearchModal({
     }
 
     return searchItems.filter((item) => {
-      const titleMatch = item.title
-        .toLowerCase()
-        .includes(trimmed);
-      const descMatch = item.description
-        .toLowerCase()
-        .includes(trimmed);
-      const pathMatch = item.path
-        .toLowerCase()
-        .includes(trimmed);
+      const titleMatch = item.title.toLowerCase().includes(trimmed);
+      const descMatch = item.description.toLowerCase().includes(trimmed);
+      const pathMatch = item.path.toLowerCase().includes(trimmed);
       const keywordMatch = item.keywords.some((kw) =>
         kw.toLowerCase().includes(trimmed),
       );
-      return (
-        titleMatch || descMatch || pathMatch || keywordMatch
-      );
+      return titleMatch || descMatch || pathMatch || keywordMatch;
     });
   }, [query, searchItems]);
 
@@ -78,10 +64,7 @@ export function GlobalSearchModal({
 
   useEffect(() => {
     const handleKeyDown = (e: globalThis.KeyboardEvent) => {
-      if (
-        (e.metaKey || e.ctrlKey) &&
-        e.key.toLowerCase() === 'k'
-      ) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         if (isOpen) {
           onClose();
@@ -91,8 +74,7 @@ export function GlobalSearchModal({
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () =>
-      window.removeEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
   const handleSelectResult = (item: SearchItem) => {
@@ -103,18 +85,12 @@ export function GlobalSearchModal({
       currentPath === item.path ||
       window.location.pathname === item.path.split('?')[0]
     ) {
-      if (
-        item.category === 'table' &&
-        item.targetElementId
-      ) {
+      if (item.category === 'table' && item.targetElementId) {
         highlightAndScrollToTable(item.targetElementId);
       }
     } else {
       navigate(item.path);
-      if (
-        item.category === 'table' &&
-        item.targetElementId
-      ) {
+      if (item.category === 'table' && item.targetElementId) {
         setTimeout(() => {
           highlightAndScrollToTable(item.targetElementId!);
         }, 350);
@@ -122,9 +98,7 @@ export function GlobalSearchModal({
     }
   };
 
-  const handleInputKeyDown = (
-    e: KeyboardEvent<HTMLInputElement>,
-  ) => {
+  const handleInputKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setSelectedIndex((prev) =>
@@ -148,13 +122,8 @@ export function GlobalSearchModal({
 
   // Keep active index visible in view scroll
   useEffect(() => {
-    if (
-      listRef.current &&
-      listRef.current.children[selectedIndex]
-    ) {
-      const activeEl = listRef.current.children[
-        selectedIndex
-      ] as HTMLElement;
+    if (listRef.current && listRef.current.children[selectedIndex]) {
+      const activeEl = listRef.current.children[selectedIndex] as HTMLElement;
       activeEl.scrollIntoView({ block: 'nearest' });
     }
   }, [selectedIndex]);
@@ -187,7 +156,7 @@ export function GlobalSearchModal({
             placeholder="Search pages and tables... (e.g. Finances Summary Table)"
             variant="pill"
             shortcutBadge={
-              <kbd className="hidden sm:inline-flex items-center gap-1 rounded border border-border bg-muted-fg-bg-color px-2 py-0.5 text-xs font-mono font-semibold text-muted-foreground shadow-sm">
+              <kbd className="hidden sm:inline-flex items-center gap-1 rounded border border-border bg-muted-fg-bg-color px-2 py-0.5 text-xs font-mono font-medium text-muted-foreground shadow-sm">
                 ESC
               </kbd>
             }
@@ -201,12 +170,10 @@ export function GlobalSearchModal({
         >
           {filteredResults.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted-foreground space-y-1">
-              <p className="font-semibold text-foreground">
+              <p className="font-medium text-foreground">
                 No pages or tables found
               </p>
-              <p className="text-xs">
-                No entries matching &quot;{query}&quot;
-              </p>
+              <p className="text-xs">No entries matching &quot;{query}&quot;</p>
             </div>
           ) : (
             filteredResults.map((item, index) => {
@@ -215,10 +182,8 @@ export function GlobalSearchModal({
                 <div
                   key={item.id}
                   onClick={() => handleSelectResult(item)}
-                  onMouseEnter={() =>
-                    setSelectedIndex(index)
-                  }
-                  className={`group flex items-center justify-between gap-3 rounded-lg p-3 cursor-pointer transition-colors ${
+                  onMouseEnter={() => setSelectedIndex(index)}
+                  className={`group flex items-center justify-between gap-2 rounded-lg p-3 cursor-pointer transition-colors ${
                     isSelected
                       ? 'bg-primary/10 text-primary border'
                       : 'hover:bg-muted/60 text-foreground'
@@ -228,7 +193,7 @@ export function GlobalSearchModal({
                       : 'border-teal-600 dark:border-teal-400'
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     <div
                       className={`flex h-9 w-9 items-center justify-center rounded-lg flex-shrink-0 ${
                         item.category === 'table'
@@ -237,30 +202,24 @@ export function GlobalSearchModal({
                       }`}
                     >
                       {item.category === 'table' ? (
-                        <TableChartOutlinedIcon
-                          sx={{ fontSize: 20 }}
-                        />
+                        <TableChartOutlinedIcon sx={{ fontSize: 20 }} />
                       ) : (
-                        <InsertDriveFileOutlinedIcon
-                          sx={{ fontSize: 20 }}
-                        />
+                        <InsertDriveFileOutlinedIcon sx={{ fontSize: 20 }} />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm truncate">
+                        <span className="font-medium text-sm truncate">
                           {item.title}
                         </span>
                         <span
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${
                             item.category === 'table'
                               ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300'
                               : 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300'
                           }`}
                         >
-                          {item.category === 'table'
-                            ? 'Table'
-                            : 'Page'}
+                          {item.category === 'table' ? 'Table' : 'Page'}
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground truncate mt-0.5">
@@ -279,7 +238,7 @@ export function GlobalSearchModal({
 
         {/* Modal Footer Controls */}
         <div className="flex items-center justify-between border-t border-border p-3 bg-muted/20 text-xs text-muted-foreground">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <span>
               <kbd className="rounded border bg-muted-fg-bg-color px-2 py-0.5 font-mono">
                 ↑↓
@@ -299,7 +258,7 @@ export function GlobalSearchModal({
               Close
             </span>
           </div>
-          <span className="font-semibold text-[11px]">
+          <span className="font-medium text-[11px]">
             Ecoride Command Search
           </span>
         </div>

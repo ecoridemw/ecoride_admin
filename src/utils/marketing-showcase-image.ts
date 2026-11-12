@@ -9,11 +9,30 @@ export const MARKETING_SHOWCASE_TARGET_WIDTH = 1600;
 export const MARKETING_SHOWCASE_TARGET_HEIGHT = 800;
 export const MARKETING_SHOWCASE_MAX_BYTES = 5 * 1024 * 1024;
 
-const ALLOWED_IMAGE_TYPES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-]);
+/** Crop output shape. Marketing showcases are 2:1; rider widget message images are 1.5:1. */
+export interface MarketingCropOptions {
+  aspectRatio: number;
+  targetWidth: number;
+  exportMinWidth: number;
+  fileSuffix: string;
+}
+
+export const MARKETING_SHOWCASE_CROP: MarketingCropOptions = {
+  aspectRatio: MARKETING_SHOWCASE_ASPECT_RATIO,
+  targetWidth: MARKETING_SHOWCASE_TARGET_WIDTH,
+  exportMinWidth: MARKETING_SHOWCASE_EXPORT_MIN_WIDTH,
+  fileSuffix: '2x1',
+};
+
+/** Rider widget images: the API requires at least 900×600 and stores 1200×800 WebP. */
+export const ADMIN_MESSAGE_WIDGET_CROP: MarketingCropOptions = {
+  aspectRatio: 1.5,
+  targetWidth: 1200,
+  exportMinWidth: 900,
+  fileSuffix: '3x2',
+};
+
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const ALLOWED_IMAGE_EXTENSION = /\.(jpe?g|png|webp)$/i;
 
 export interface MarketingImageSource {
@@ -47,26 +66,17 @@ export interface ProcessedMarketingImage {
 
 export const MINIMUM_MARKETING_CROP_ZOOM = 0.25;
 
-export function clamp(
-  value: number,
-  minimum: number,
-  maximum: number,
-): number {
+export function clamp(value: number, minimum: number, maximum: number): number {
   return Math.min(maximum, Math.max(minimum, value));
 }
 
-export function formatMarketingImageBytes(
-  bytes: number,
-): string {
+export function formatMarketingImageBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024)
-    return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export function validateMarketingImageFile(
-  file: File,
-): string | null {
+export function validateMarketingImageFile(file: File): string | null {
   if (
     !ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase()) &&
     !ALLOWED_IMAGE_EXTENSION.test(file.name)
@@ -111,11 +121,7 @@ export async function prepareMarketingImageSource(
           height: image.naturalHeight,
         });
       image.onerror = () =>
-        reject(
-          new Error(
-            'The selected file is not a valid, decodable image.',
-          ),
-        );
+        reject(new Error('The selected file is not a valid, decodable image.'));
       image.src = objectUrl;
     });
     const dimensionError = validateMarketingImageDimensions(
@@ -134,33 +140,20 @@ export function maximumMarketingCropZoom(
   width: number,
   height: number,
 ): number {
-  return Math.max(
-    2,
-    Math.min(4, Math.max(width / 300, height / 150)),
-  );
+  return Math.max(2, Math.min(4, Math.max(width / 300, height / 150)));
 }
 
 export function calculateMarketingCropRect(
   width: number,
   height: number,
   position: MarketingCropPosition,
+  aspectRatio: number = MARKETING_SHOWCASE_ASPECT_RATIO,
 ): MarketingCropRect {
   const sourceRatio = width / height;
-  const baseWidth =
-    sourceRatio >= MARKETING_SHOWCASE_ASPECT_RATIO
-      ? height * MARKETING_SHOWCASE_ASPECT_RATIO
-      : width;
-  const baseHeight =
-    baseWidth / MARKETING_SHOWCASE_ASPECT_RATIO;
-  const maximumZoom = maximumMarketingCropZoom(
-    width,
-    height,
-  );
-  const zoom = clamp(
-    position.zoom,
-    MINIMUM_MARKETING_CROP_ZOOM,
-    maximumZoom,
-  );
+  const baseWidth = sourceRatio >= aspectRatio ? height * aspectRatio : width;
+  const baseHeight = baseWidth / aspectRatio;
+  const maximumZoom = maximumMarketingCropZoom(width, height);
+  const zoom = clamp(position.zoom, MINIMUM_MARKETING_CROP_ZOOM, maximumZoom);
   const cropWidth = baseWidth / zoom;
   const cropHeight = baseHeight / zoom;
 
@@ -187,11 +180,7 @@ function canvasToWebp(
     canvas.toBlob(
       (blob) => {
         if (!blob)
-          reject(
-            new Error(
-              'The browser could not export the cropped image.',
-            ),
-          );
+          reject(new Error('The browser could not export the cropped image.'));
         else resolve(blob);
       },
       'image/webp',
@@ -205,20 +194,17 @@ async function renderCrop(
   crop: MarketingCropRect,
   outputWidth: number,
   quality: number,
+  options: MarketingCropOptions = MARKETING_SHOWCASE_CROP,
 ): Promise<Blob> {
   const normalizedWidth = Math.max(
-    MARKETING_SHOWCASE_EXPORT_MIN_WIDTH,
+    options.exportMinWidth,
     Math.floor(outputWidth / 2) * 2,
   );
   const canvas = document.createElement('canvas');
   canvas.width = normalizedWidth;
-  canvas.height =
-    normalizedWidth / MARKETING_SHOWCASE_ASPECT_RATIO;
+  canvas.height = Math.round(normalizedWidth / options.aspectRatio);
   const context = canvas.getContext('2d', { alpha: false });
-  if (!context)
-    throw new Error(
-      'The browser does not support image cropping.',
-    );
+  if (!context) throw new Error('The browser does not support image cropping.');
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = 'high';
 
@@ -234,17 +220,7 @@ async function renderCrop(
   const dw = naturalWidth * scale;
   const dh = naturalHeight * scale;
 
-  context.drawImage(
-    image,
-    0,
-    0,
-    naturalWidth,
-    naturalHeight,
-    dx,
-    dy,
-    dw,
-    dh,
-  );
+  context.drawImage(image, 0, 0, naturalWidth, naturalHeight, dx, dy, dw, dh);
   return canvasToWebp(canvas, quality);
 }
 
@@ -252,56 +228,33 @@ export async function exportMarketingShowcaseCrop(
   source: MarketingImageSource,
   image: HTMLImageElement,
   position: MarketingCropPosition,
+  options: MarketingCropOptions = MARKETING_SHOWCASE_CROP,
 ): Promise<ProcessedMarketingImage> {
   const crop = calculateMarketingCropRect(
     source.width,
     source.height,
     position,
+    options.aspectRatio,
   );
   const initialWidth =
-    Math.floor(
-      Math.min(
-        MARKETING_SHOWCASE_TARGET_WIDTH,
-        crop.width,
-      ) / 2,
-    ) * 2;
-  let outputWidth = Math.max(
-    MARKETING_SHOWCASE_EXPORT_MIN_WIDTH,
-    initialWidth,
-  );
-  let blob = await renderCrop(
-    image,
-    crop,
-    outputWidth,
-    0.96,
-  );
+    Math.floor(Math.min(options.targetWidth, crop.width) / 2) * 2;
+  let outputWidth = Math.max(options.exportMinWidth, initialWidth);
+  let blob = await renderCrop(image, crop, outputWidth, 0.96, options);
   const initialExportBytes = blob.size;
-  const needsCompression =
-    blob.size > MARKETING_SHOWCASE_MAX_BYTES;
+  const needsCompression = blob.size > MARKETING_SHOWCASE_MAX_BYTES;
 
   if (needsCompression) {
-    const widths = [
-      outputWidth,
-      1400,
-      MARKETING_SHOWCASE_EXPORT_MIN_WIDTH,
-    ].filter(
+    const widths = [outputWidth, 1400, options.exportMinWidth].filter(
       (width, index, values) =>
-        width <= outputWidth &&
-        values.indexOf(width) === index,
+        width <= outputWidth && values.indexOf(width) === index,
     );
     const qualities = [0.88, 0.8, 0.72, 0.64, 0.56];
 
     for (const width of widths) {
       outputWidth = width;
       for (const quality of qualities) {
-        blob = await renderCrop(
-          image,
-          crop,
-          outputWidth,
-          quality,
-        );
-        if (blob.size <= MARKETING_SHOWCASE_MAX_BYTES)
-          break;
+        blob = await renderCrop(image, crop, outputWidth, quality, options);
+        if (blob.size <= MARKETING_SHOWCASE_MAX_BYTES) break;
       }
       if (blob.size <= MARKETING_SHOWCASE_MAX_BYTES) break;
     }
@@ -314,9 +267,8 @@ export async function exportMarketingShowcaseCrop(
   }
 
   const baseName =
-    source.file.name.replace(/\.[^.]+$/, '') ||
-    'marketing-showcase';
-  const file = new File([blob], `${baseName}-2x1.webp`, {
+    source.file.name.replace(/\.[^.]+$/, '') || 'marketing-showcase';
+  const file = new File([blob], `${baseName}-${options.fileSuffix}.webp`, {
     type: 'image/webp',
     lastModified: Date.now(),
   });
@@ -324,7 +276,7 @@ export async function exportMarketingShowcaseCrop(
   return {
     file,
     width: outputWidth,
-    height: outputWidth / MARKETING_SHOWCASE_ASPECT_RATIO,
+    height: Math.round(outputWidth / options.aspectRatio),
     sourceBytes: source.file.size,
     initialExportBytes,
     compressed: needsCompression,

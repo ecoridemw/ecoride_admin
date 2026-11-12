@@ -47,9 +47,7 @@ export default function RelationsPage() {
   const [params, setParams] = useSearchParams();
   const statusParam = params.get('status');
   const status: FavoriteRelationsQuery['status'] =
-    statusParam === 'active' || statusParam === 'pending'
-      ? statusParam
-      : 'all';
+    statusParam === 'active' || statusParam === 'pending' ? statusParam : 'all';
   const parsedPage = Number(params.get('page'));
   const page =
     Number.isSafeInteger(parsedPage) &&
@@ -61,8 +59,7 @@ export default function RelationsPage() {
   const search = params.get('search') ?? '';
   const menu = useDropdownMenu();
   const client = useQueryClient();
-  const [selected, setSelected] =
-    useState<FavoriteRelation | null>(null);
+  const [selected, setSelected] = useState<FavoriteRelation | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   function update(values: Record<string, string>) {
     const next = new URLSearchParams(params);
@@ -73,15 +70,9 @@ export default function RelationsPage() {
     setParams(next, { replace: true });
   }
   const query = useQuery({
-    queryKey: [
-      'favoriteRelations',
-      { search, status, page, pageSize },
-    ],
+    queryKey: ['favoriteRelations', { search, status, page, pageSize }],
     queryFn: ({ signal }) =>
-      getFavoriteRelations(
-        { search, status, page, pageSize },
-        signal,
-      ),
+      getFavoriteRelations({ search, status, page, pageSize }, signal),
     placeholderData: keepPreviousData,
   });
   const data = query.data;
@@ -92,19 +83,10 @@ export default function RelationsPage() {
       page > Math.max(1, data.totalPages)
     ) {
       const next = new URLSearchParams(params);
-      next.set(
-        'page',
-        String(Math.max(1, data.totalPages)),
-      );
+      next.set('page', String(Math.max(1, data.totalPages)));
       setParams(next, { replace: true });
     }
-  }, [
-    data,
-    page,
-    params,
-    query.isPlaceholderData,
-    setParams,
-  ]);
+  }, [data, page, params, query.isPlaceholderData, setParams]);
 
   const mutation = useMutation({
     mutationFn: removeFavoriteRelation,
@@ -120,18 +102,13 @@ export default function RelationsPage() {
           queryKey: ['favoriteRelations'],
         }),
         client.invalidateQueries({
-          queryKey: [
-            'riderFavoriteDrivers',
-            relation.riderId,
-          ],
+          queryKey: ['riderFavoriteDrivers', relation.riderId],
         }),
       ]);
     },
   });
   const actionLabel = (relation: FavoriteRelation) =>
-    relation.status === 'active'
-      ? 'Unlink'
-      : 'Cancel request';
+    relation.status === 'active' ? 'Unlink' : 'Cancel request';
   const actions = (relation: FavoriteRelation) => (
     <RowActionsMenu
       ariaLabel={`Actions for ${relation.riderName} and ${relation.driverName}`}
@@ -139,8 +116,7 @@ export default function RelationsPage() {
         {
           label: actionLabel(relation),
           tone: 'danger',
-          disabled:
-            mutation.isPending || query.isPlaceholderData,
+          disabled: mutation.isPending || query.isPlaceholderData,
           onSelect: () => {
             mutation.reset();
             setSelected(relation);
@@ -157,8 +133,14 @@ export default function RelationsPage() {
     kind: 'rider' | 'driver',
   ) => (
     <div className="min-w-0">
-      <Link className="truncate font-semibold text-blue-600 underline underline-offset-2 dark:text-blue-400"
-        to={kind === 'rider' ? `/riders?riderId=${encodeURIComponent(id)}` : `/drivers/${encodeURIComponent(id)}`}>
+      <Link
+        className="truncate font-medium text-blue-600 underline underline-offset-2 dark:text-blue-400"
+        to={
+          kind === 'rider'
+            ? `/riders?riderId=${encodeURIComponent(id)}`
+            : `/drivers/${encodeURIComponent(id)}`
+        }
+      >
         {name}
       </Link>
       <ContactCell
@@ -167,8 +149,7 @@ export default function RelationsPage() {
       />
     </div>
   );
-  const unavailable =
-    query.isPending || query.isError || !data?.items.length;
+  const unavailable = query.isPending || query.isError || !data?.items.length;
 
   return (
     <div className="space-y-5">
@@ -179,11 +160,7 @@ export default function RelationsPage() {
       <MetricsGrid gridSize={3}>
         <MetricCard
           label="Total relations"
-          value={
-            data
-              ? data.activeCount + data.pendingCount
-              : '—'
-          }
+          value={data ? data.activeCount + data.pendingCount : '—'}
         />
         <MetricCard
           label="Active favorites"
@@ -208,18 +185,15 @@ export default function RelationsPage() {
                   page: '1',
                 })
               }
-              onClear={() =>
-                update({ search: '', page: '1' })
-              }
+              onClear={() => update({ search: '', page: '1' })}
             />
             <SelectorMenu
               menuRef={menu.menuRef}
               isOpen={menu.isOpen}
               onToggle={() => menu.setIsOpen(!menu.isOpen)}
               selectedLabel={
-                statusOptions.find(
-                  (option) => option.value === status,
-                )?.label ?? 'All relations'
+                statusOptions.find((option) => option.value === status)
+                  ?.label ?? 'All relations'
               }
               selectedValue={status}
               options={statusOptions}
@@ -260,14 +234,12 @@ export default function RelationsPage() {
                 key={`${relation.status}-${relation.id}`}
                 className="space-y-3 p-4 text-xs"
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-2">
                   <StatusPill status={relation.status} />
                   {actions(relation)}
                 </div>
                 <div>
-                  <p className="text-muted-foreground">
-                    Rider
-                  </p>
+                  <p className="text-muted-foreground">Rider</p>
                   {identity(
                     relation.riderName,
                     relation.riderPhone,
@@ -277,9 +249,7 @@ export default function RelationsPage() {
                   )}
                 </div>
                 <div>
-                  <p className="text-muted-foreground">
-                    Driver
-                  </p>
+                  <p className="text-muted-foreground">Driver</p>
                   {identity(
                     relation.driverName,
                     relation.driverPhone,
@@ -343,9 +313,7 @@ export default function RelationsPage() {
                           )}
                         </td>
                         <td className="px-4 py-2">
-                          <StatusPill
-                            status={relation.status}
-                          />
+                          <StatusPill status={relation.status} />
                         </td>
                         <td className="px-4 py-2">
                           {formatDate(relation.createdAt)}
@@ -365,10 +333,7 @@ export default function RelationsPage() {
           page={page}
           totalPages={data?.totalPages ?? 0}
           canPrev={page > 1 && !query.isFetching}
-          canNext={
-            page < (data?.totalPages ?? 0) &&
-            !query.isFetching
-          }
+          canNext={page < (data?.totalPages ?? 0) && !query.isFetching}
           onPrev={() => update({ page: String(page - 1) })}
           onNext={() => update({ page: String(page + 1) })}
           summary={`${data?.totalCount ?? '—'} relations`}
@@ -386,7 +351,7 @@ export default function RelationsPage() {
           <div className="space-y-4 p-6">
             <h2
               id="relation-confirm-title"
-              className="text-base font-semibold text-foreground"
+              className="text-base font-medium text-foreground"
             >
               {actionLabel(selected)}?
             </h2>
@@ -405,8 +370,8 @@ export default function RelationsPage() {
                   role="alert"
                   className="text-sm text-destructive"
                 >
-                  The relationship could not be updated.
-                  Refresh Relations and try again.
+                  The relationship could not be updated. Refresh Relations and
+                  try again.
                 </p>
                 <button
                   className="btn-secondary"
@@ -433,9 +398,7 @@ export default function RelationsPage() {
                 disabled={mutation.isPending}
                 onClick={() => mutation.mutate(selected)}
               >
-                {mutation.isPending
-                  ? 'Updating…'
-                  : actionLabel(selected)}
+                {mutation.isPending ? 'Updating…' : actionLabel(selected)}
               </button>
             </div>
           </div>

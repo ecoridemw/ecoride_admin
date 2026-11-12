@@ -25,8 +25,7 @@ export function CreationDrafts<T>({
 }) {
   const drafts = useQuery({
     queryKey: ['adminCreationDrafts', kind],
-    queryFn: ({ signal }) =>
-      getCreationDrafts<T>(kind, signal),
+    queryFn: ({ signal }) => getCreationDrafts<T>(kind, signal),
     refetchInterval: adminPollingTiers.standard,
     refetchOnMount: true,
   });
@@ -62,19 +61,19 @@ export function CreationDrafts<T>({
     ) : null;
   return (
     <DataCard>
-      <h3 className="px-4 py-3 text-sm font-semibold">
+      <h3 className="px-4 py-3 text-sm font-medium">
         {kind === 'analytics'
           ? 'Shared analytics drafts'
-          : 'Saved creation drafts'}
+          : kind === 'driver'
+            ? 'Saved registration drafts'
+            : 'Saved creation drafts'}
       </h3>
       <TableSurface>
         <StandardTable>
           <StandardTableHead>
             <tr>
               <StandardHeadCell>Draft</StandardHeadCell>
-              <StandardHeadCell>
-                Last saved
-              </StandardHeadCell>
+              <StandardHeadCell>Last saved</StandardHeadCell>
               <StandardHeadCell className="text-right">
                 Actions
               </StandardHeadCell>
@@ -88,7 +87,9 @@ export function CreationDrafts<T>({
                   <p className="text-xs text-muted-foreground">
                     {kind === 'analytics'
                       ? 'Shared with administrators · Reusable report definition'
-                      : 'Shared with administrators · Not published'}
+                      : kind === 'driver'
+                        ? 'Shared with administrators · Not registered'
+                        : 'Shared with administrators · Not published'}
                   </p>
                 </td>
                 <td className="px-4 py-2 text-xs font-mono text-muted-foreground">

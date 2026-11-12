@@ -43,9 +43,7 @@ export function StandardColumnTable<Row>({
     const column = columns.find((item) => item.key === key);
     return column ? [column] : [];
   });
-  const selected = visible.length
-    ? visible
-    : columns.slice(0, 1);
+  const selected = visible.length ? visible : columns.slice(0, 1);
   return (
     <TableSurface id={id}>
       <StandardTable
@@ -114,9 +112,7 @@ export function StandardColumnPicker({
   const valid = visibleKeys.filter((key) =>
     columns.some((column) => column.key === key),
   );
-  const visible = valid.length
-    ? valid
-    : columns.map((column) => column.key);
+  const visible = valid.length ? valid : columns.map((column) => column.key);
   return (
     <>
       <button
@@ -136,36 +132,32 @@ export function StandardColumnPicker({
           <div className="flex min-h-full flex-col p-6">
             <h2
               id={titleId}
-              className="text-lg font-semibold text-foreground"
+              className="text-lg font-medium text-foreground"
             >
               Visible columns
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Choose the columns shown in the table and
-              included in exports. Keep at least one
-              selected.
+              Choose the columns shown in the table and included in exports.
+              Keep at least one selected.
             </p>
             <div className="my-6 flex-1 space-y-3">
               {columns.map((column) => (
                 <label
                   key={column.key}
-                  className="flex items-center gap-3 text-sm text-foreground"
+                  className="flex items-center gap-2 text-sm text-foreground"
                 >
                   <InputControl
                     type="checkbox"
                     checked={visible.includes(column.key)}
                     disabled={
                       disabled ||
-                      (visible.length === 1 &&
-                        visible.includes(column.key))
+                      (visible.length === 1 && visible.includes(column.key))
                     }
                     onChange={(event) =>
                       onChange(
                         event.target.checked
                           ? [...visible, column.key]
-                          : visible.filter(
-                              (key) => key !== column.key,
-                            ),
+                          : visible.filter((key) => key !== column.key),
                       )
                     }
                   />

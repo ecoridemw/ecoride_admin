@@ -3,7 +3,7 @@
 ## CRITICAL: NON-NEGOTIABLE WORKFLOW RULES
 
 > **ALWAYS READ `ANTIGRAVITY_INSTRUCTIONS.md` BEFORE STARTING ANY WORK.**
-> 
+>
 > 1. **NEVER USE `git checkout`, `git restore`, `git reset`, OR ANY DESTRUCTIVE GIT COMMANDS TO FIX ERRORS.**
 >    The developer works with active uncommitted changes across multiple files. Running `git checkout` or `git restore` destroys in-progress work. If an agent-introduced edit needs adjustment, edit the file directly with file editing tools—never touch git.
 > 2. **DO NOT JUDGE OR REFACTOR THE DEVELOPER'S CODE BASED ON TESTS OR LINTERS.**
@@ -25,12 +25,20 @@ Repository conventions take precedence over generic React conventions unless the
 
 ## Admin release versioning
 
-- Starting with `1.0.1.0`, admin release versions use exactly four single-digit numeric components: `<0-9>.<0-9>.<0-9>.<0-9>`.
-- Validate new release identities with `^[0-9]\.[0-9]\.[0-9]\.[0-9]$`. Each component is one digit from `0` through `9`; do not use multi-digit components, prefixes, or prerelease/build suffixes in the version value.
-- For a sequential increment, advance the rightmost digit and carry left when it exceeds `9`: `1.0.1.8` → `1.0.1.9` → `1.0.2.0`, and `1.0.9.9` → `1.1.0.0`. Do not wrap `9.9.9.9`; request a new versioning policy if that limit is reached.
-- Use the explicitly requested release version for `.commits/<version>.txt` and release references. This is the admin product release scheme, not npm's three-component package version scheme.
-- Historical versions such as `1.0.0.54` remain unchanged. Do not rename old notes/tags or reinterpret their digits to fit the new scheme.
-- Creating release notes does not authorize changing runtime/package version metadata, committing, tagging, pushing, or publishing. Perform those actions only when explicitly requested.
+- Admin versions follow the Ecoride API scheme: `<major>.<minor>.<build>` with one, two and three digits, zero-padded. Validate with `^[0-9]\.[0-9]{2}\.[0-9]{3}$`. No prefixes and no prerelease or build suffixes.
+- Migration point: the last four-digit release is `1.0.4.7`; the next build, which would have been `1.0.4.8`, is `1.04.008`. The old `<breaking>.<major>.<minor>.<build>` scheme (`^[0-9]\.[0-9]\.[0-9]\.[0-9]$`) ends there. Do not create new four-component versions.
+- The first version under this scheme is `1.04.008`. Increment the build for every build attempt: `1.04.008` → `1.04.009`. The build runs from `000` to `099` and rolls over into the minor at 100: `1.04.099` → `1.05.000`. A major bump resets both: `1.99.099` → `2.00.000`. Do not wrap `9.99.099`; request a new versioning policy at that limit.
+- Historical versions and tags such as `1.0.0.54` and `1.0.4.7` remain unchanged. Do not rename old notes or tags, or reinterpret their digits.
+- This is the admin product release scheme, not npm's three-component package version in `package.json`.
+
+### Commit notes
+
+- Every build attempt gets a note at `.commits/<version>.md`, written with the `create-commit-notes-markdown` skill. The API repository's `.commits/` notes are the reference for structure.
+- Builds do not have to be committed one by one. Several build attempts may land together in one commit once the work succeeds, so a final commit may jump from a low build number to a higher one. Keep the note for each build in that range.
+- Major and minor versions (`2.00.000`, `1.05.000`) get full notes: source baseline, version progression, changes, compatibility, validation actually run, rollout.
+- Build versions (`1.04.009`) get mini notes: date and status, baseline and scope, changes, acceptance evidence, rollout. Keep each section to a few lines and link issues, pull requests and CI runs instead of restating them.
+- Tags only for build versions. Create a GitHub Release only for a major or minor version.
+- Creating notes does not authorize changing runtime or package version metadata, committing, tagging, pushing, or publishing. Perform those actions only when explicitly requested.
 
 ## Discover the repository before editing
 
@@ -131,6 +139,7 @@ These rules come from the product owner and override any generic UI habit. Audit
      <ScrollableTabNav className="px-5" items={tabs} activeValue={view} onChange={setView} />
    </div>
    ```
+
 3. **Lists of the same kind of object use a standard table.**
    - Records such as cases, disputes, payouts, audit events or timeline entries are shown with `TableSurface` + `StandardTable` + `StandardTableHead`/`StandardHeadCell`, with one row per object and one column per attribute.
    - Never present them as stacked cards, cards inside cards, or free-form divided blocks.
@@ -142,7 +151,9 @@ These rules come from the product owner and override any generic UI habit. Audit
 Use the `impeccable` skill to produce design notes and to audit a design against these rules whenever compliance is uncertain.
 
 ### Portal & Form Input Standardisation
+
 All detail entry portals and modal dialogs across all platform sections (including Corporate Admin portals) must use `AdminSidePanel`, opening from the right. This supersedes the earlier centered-modal standard for the approved wallet and app-experience work:
+
 - **Modal surface**: reuse `src/components/admin-side-panel.tsx` for backdrop, responsive width, scroll locking, focus trapping/restoration, and nested Escape handling. Preserve the owning form's pending/dirty-close guards.
 - **Anchored controls**: menus, calendars, tooltips, and map popovers remain anchored controls. Portals inside a panel must remain in its DOM subtree so keyboard focus stays accessible.
 - **Form Inputs, Textareas, Selects**: Use central CSS primitives (`.input`, `.input-promotion`, `.input-corporate`) or `SelectorMenu` with `useDropdownMenu()`. Avoid ad-hoc unstyled elements.
@@ -150,6 +161,7 @@ All detail entry portals and modal dialogs across all platform sections (includi
 - **Action Buttons**: Use standard button primitives (`.btn-primary`, `.btn-secondary`, `.btn-green`, `.btn-danger`).
 
 ### Date Formatting Standard (`DD-MM-YYYY`)
+
 Every single page and portal in the application displaying formatted dates must strictly output the date part in `DD-MM-YYYY` format (e.g. `14-07-2026, 15:30:00` or `14-07-2026`). Use `formatDate` from `src/utils/formatters.ts` or `formatAdminDate` consistently across all table cells, metadata panels, audit timelines, and form pickers.
 
 ## APIs and cross-repository coordination

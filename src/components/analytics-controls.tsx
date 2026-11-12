@@ -1,25 +1,35 @@
 import type {
+  AnalyticsAggregationArgs,
+  AnalyticsArgument,
   AnalyticsColumn,
   AnalyticsDataType,
   AnalyticsDefinition,
   AnalyticsField,
   AnalyticsFilter,
+  AnalyticsFilterOperator,
   AnalyticsFormula,
   AnalyticsGrouping,
   AnalyticsNormalization,
   AnalyticsTimeUnit,
 } from '../analytics-api';
-import { analyticsKey } from '../utils/analytics';
-import { dateInBusinessTimezone } from '../utils/corporate-reporting';
+import {
+  analyticsAggregationChoices,
+  analyticsArgumentErrors,
+  analyticsArgumentLabel,
+  analyticsArgumentMaxLength,
+  analyticsArgumentValue,
+  analyticsColumnOutputType,
+  analyticsDateFromInput,
+  analyticsDateInputValue,
+  analyticsDefaultColumnLabel,
+  analyticsInitialArguments,
+  analyticsKey,
+  analyticsMatchLabels,
+  analyticsSetArgument,
+} from '../utils/analytics';
 import { DataSelector } from './data-selector';
-import {
-  TextAreaField,
-  TextInputField,
-} from './form-controls';
-import {
-  SelectorMenu,
-  type SelectorMenuOption,
-} from './selector-menu';
+import { CheckboxField, TextAreaField, TextInputField } from './form-controls';
+import { SelectorMenu, type SelectorMenuOption } from './selector-menu';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 
 export function AnalyticsSelect({
@@ -40,7 +50,7 @@ export function AnalyticsSelect({
   const menu = useDropdownMenu();
   return (
     <div className="min-w-0">
-      <span className="mb-1 block text-xs font-semibold text-foreground">
+      <span className="mb-1 block text-xs font-medium text-foreground">
         {label}
       </span>
       <SelectorMenu
@@ -51,14 +61,11 @@ export function AnalyticsSelect({
         ariaLabel={label}
         selectedValue={value}
         selectedLabel={
-          options.find((o) => o.value === value)?.label ??
-          'Choose…'
+          options.find((o) => o.value === value)?.label ?? 'Choose…'
         }
         options={options}
         searchPlaceholder={
-          searchable
-            ? `Search ${label.toLowerCase()}…`
-            : undefined
+          searchable ? `Search ${label.toLowerCase()}…` : undefined
         }
         wrapperClassName="w-full"
         onSelect={(next) => {
@@ -94,9 +101,7 @@ export function AnalyticsNormalizationControl({
           value: `column:${output.key}`,
           label: `Per ${output.label}`,
         })),
-        ...(
-          ['hour', 'day', 'week', 'month', 'year'] as const
-        ).map((unit) => ({
+        ...(['hour', 'day', 'week', 'month', 'year'] as const).map((unit) => ({
           value: `time:${unit}`,
           label: `Per ${unit} in the selected period`,
         })),
@@ -108,9 +113,7 @@ export function AnalyticsNormalizationControl({
             : next.startsWith('column:')
               ? { denominator: next.slice(7) }
               : {
-                  timeUnit: next.slice(
-                    5,
-                  ) as AnalyticsTimeUnit,
+                  timeUnit: next.slice(5) as AnalyticsTimeUnit,
                 },
         )
       }
@@ -132,15 +135,14 @@ export function AnalyticsGroupingControls({
   allowIdentity?: boolean;
 }) {
   const choices = fields.filter(
-    (field) =>
-      field.groupable && (allowIdentity || !field.identity),
+    (field) => field.groupable && (allowIdentity || !field.identity),
   );
   return (
     <fieldset
       disabled={disabled}
       className="space-y-3"
     >
-      <legend className="mb-2 text-sm font-semibold text-foreground">
+      <legend className="mb-2 text-sm font-medium text-foreground">
         Groupings
       </legend>
       {value.map((group, index) => (
@@ -164,9 +166,8 @@ export function AnalyticsGroupingControls({
                         ...current,
                         field,
                         bucket:
-                          choices.find(
-                            (f) => f.key === field,
-                          )?.dataType === 'date'
+                          choices.find((f) => f.key === field)?.dataType ===
+                          'date'
                             ? 'day'
                             : null,
                       }
@@ -175,19 +176,12 @@ export function AnalyticsGroupingControls({
               )
             }
           />
-          {choices.find(
-            (field) => field.key === group.field,
-          )?.dataType === 'date' ? (
+          {choices.find((field) => field.key === group.field)?.dataType ===
+          'date' ? (
             <AnalyticsSelect
               label="Time bucket"
               value={group.bucket ?? 'day'}
-              options={[
-                'hour',
-                'day',
-                'week',
-                'month',
-                'year',
-              ].map((unit) => ({
+              options={['hour', 'day', 'week', 'month', 'year'].map((unit) => ({
                 value: unit,
                 label: unit,
               }))}
@@ -197,8 +191,7 @@ export function AnalyticsGroupingControls({
                     current.key === group.key
                       ? {
                           ...current,
-                          bucket:
-                            bucket as AnalyticsTimeUnit,
+                          bucket: bucket as AnalyticsTimeUnit,
                         }
                       : current,
                   ),
@@ -213,11 +206,7 @@ export function AnalyticsGroupingControls({
             className="btn-secondary"
             aria-label={`Remove grouping ${index + 1}`}
             onClick={() =>
-              onChange(
-                value.filter(
-                  (current) => current.key !== group.key,
-                ),
-              )
+              onChange(value.filter((current) => current.key !== group.key))
             }
           >
             Remove
@@ -230,16 +219,14 @@ export function AnalyticsGroupingControls({
         disabled={!choices.length || value.length >= 8}
         onClick={() => {
           const field =
-            choices.find((f) => f.key === 'activity_at') ??
-            choices[0];
+            choices.find((f) => f.key === 'activity_at') ?? choices[0];
           if (field)
             onChange([
               ...value,
               {
                 key: analyticsKey('group'),
                 field: field.key,
-                bucket:
-                  field.dataType === 'date' ? 'day' : null,
+                bucket: field.dataType === 'date' ? 'day' : null,
               },
             ]);
         }}
@@ -247,6 +234,79 @@ export function AnalyticsGroupingControls({
         Add grouping
       </button>
     </fieldset>
+  );
+}
+
+/** Malawi-time date input shared by filter values, `between` and date aggregation arguments. */
+function AnalyticsDateInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value?: string | null;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <TextInputField
+      label={label}
+      type="datetime-local"
+      value={analyticsDateInputValue(value)}
+      onChange={(next) => onChange(analyticsDateFromInput(next))}
+    />
+  );
+}
+
+function AnalyticsArgumentInput({
+  argument,
+  all,
+  args,
+  suffix,
+  onChange,
+}: {
+  argument: AnalyticsArgument;
+  all: AnalyticsArgument[];
+  args?: AnalyticsAggregationArgs | null;
+  suffix: number;
+  onChange: (name: string, value: string | boolean | undefined) => void;
+}) {
+  const label = `${analyticsArgumentLabel(argument)} ${suffix}`;
+  const current = analyticsArgumentValue(args, argument.name);
+  if (argument.options?.length)
+    return (
+      <AnalyticsSelect
+        label={label}
+        value={typeof current === 'string' ? current : ''}
+        options={argument.options.map((option) => ({
+          value: option,
+          label: analyticsMatchLabels[option] ?? option,
+        }))}
+        onChange={(next) => onChange(argument.name, next)}
+      />
+    );
+  if (argument.dataType === 'date')
+    return (
+      <AnalyticsDateInput
+        label={label}
+        value={typeof current === 'string' ? current : ''}
+        onChange={(next) => onChange(argument.name, next)}
+      />
+    );
+  if (argument.dataType === 'boolean')
+    return (
+      <CheckboxField
+        label={label}
+        checked={current === true}
+        onChange={(checked) => onChange(argument.name, checked)}
+      />
+    );
+  return (
+    <TextInputField
+      label={label}
+      value={typeof current === 'string' ? current : ''}
+      onChange={(next) => onChange(argument.name, next)}
+      maxLength={analyticsArgumentMaxLength(argument, all, args) ?? 1000}
+    />
   );
 }
 
@@ -277,17 +337,13 @@ export function AnalyticsColumnControls({
     })),
   ];
   const outputs = value
-    .filter(
-      (column) =>
-        fields.find((f) => f.key === column.field)
-          ?.dataType === 'number' ||
-        ['count', 'distinct_count'].includes(
-          column.aggregation,
-        ) ||
-        recordFormulas.some(
-          (formula) => formula.key === column.field,
-        ),
-    )
+    .filter((column) => {
+      const columnField = fields.find((f) => f.key === column.field);
+      return columnField
+        ? analyticsColumnOutputType(column, columnField) === 'number'
+        : ['count', 'distinct_count'].includes(column.aggregation) ||
+            recordFormulas.some((formula) => formula.key === column.field);
+    })
     .map((column) => ({
       key: column.key,
       label:
@@ -297,35 +353,31 @@ export function AnalyticsColumnControls({
     }));
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-semibold">
-        Fields and measures
-      </h3>
+      <h3 className="text-sm font-medium">Fields and measures</h3>
       {value.map((column, index) => {
-        const field = fields.find(
-          (f) => f.key === column.field,
+        const field = fields.find((f) => f.key === column.field);
+        const calculated = recordFormulas.find((f) => f.key === column.field);
+        const choices = analyticsAggregationChoices(field, grain);
+        const choice = choices.find((c) => c.key === column.aggregation);
+        const argumentErrors = analyticsArgumentErrors(
+          column.aggregationArgs,
+          choice,
         );
-        const calculated = recordFormulas.find(
-          (f) => f.key === column.field,
-        );
-        const aggregations = (
-          field?.aggregations ?? [
-            'none',
-            'sum',
-            'avg',
-            'min',
-            'max',
-            'count',
-          ]
-        ).filter(
-          (aggregation) =>
-            grain !== 'summary' || aggregation !== 'none',
-        );
+        // A label that is empty or still the generated default follows the aggregation and its arguments; an edited label is kept.
+        const relabel = (
+          nextField: AnalyticsField | undefined,
+          nextChoice: typeof choice,
+          nextArgs: AnalyticsAggregationArgs | undefined,
+        ) =>
+          !column.label ||
+          column.label ===
+            analyticsDefaultColumnLabel(field, choice, column.aggregationArgs)
+            ? analyticsDefaultColumnLabel(nextField, nextChoice, nextArgs)
+            : column.label;
         const patch = (changes: Partial<AnalyticsColumn>) =>
           onChange(
             value.map((current) =>
-              current.key === column.key
-                ? { ...current, ...changes }
-                : current,
+              current.key === column.key ? { ...current, ...changes } : current,
             ),
           );
         return (
@@ -340,20 +392,24 @@ export function AnalyticsColumnControls({
                 options={options}
                 searchable
                 onChange={(key) => {
-                  const next = fields.find(
-                    (f) => f.key === key,
-                  );
+                  const next = fields.find((f) => f.key === key);
                   const aggregation =
                     grain === 'summary'
-                      ? next?.aggregations.includes(
-                          'sum',
-                        ) || !next
+                      ? next?.aggregations.includes('sum') || !next
                         ? 'sum'
                         : 'distinct_count'
                       : 'none';
                   patch({
                     field: key,
                     aggregation,
+                    aggregationArgs: undefined,
+                    label: relabel(
+                      next,
+                      analyticsAggregationChoices(next, grain).find(
+                        (c) => c.key === aggregation,
+                      ),
+                      undefined,
+                    ),
                     normalize: null,
                   });
                 }}
@@ -361,48 +417,78 @@ export function AnalyticsColumnControls({
               <AnalyticsSelect
                 label={`Aggregation ${index + 1}`}
                 value={column.aggregation}
-                options={aggregations.map(
-                  (aggregation) => ({
-                    value: aggregation,
-                    label:
-                      aggregation === 'none'
-                        ? 'Detail value'
-                        : aggregation.replace(/_/g, ' '),
-                  }),
-                )}
-                onChange={(aggregation) =>
-                  patch({ aggregation })
-                }
+                options={choices.map((option) => ({
+                  value: option.key,
+                  label: option.label,
+                }))}
+                onChange={(aggregation) => {
+                  const nextChoice = choices.find((c) => c.key === aggregation);
+                  const aggregationArgs = analyticsInitialArguments(
+                    nextChoice,
+                    column.aggregationArgs,
+                  );
+                  patch({
+                    aggregation,
+                    aggregationArgs,
+                    label: relabel(field, nextChoice, aggregationArgs),
+                  });
+                }}
               />
             </div>
+            {!!choice?.arguments.length && (
+              <div className="space-y-2">
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
+                  {choice.arguments.map((argument) => (
+                    <AnalyticsArgumentInput
+                      key={argument.name}
+                      argument={argument}
+                      all={choice.arguments}
+                      args={column.aggregationArgs}
+                      suffix={index + 1}
+                      onChange={(name, next) => {
+                        const aggregationArgs = analyticsSetArgument(
+                          column.aggregationArgs,
+                          name,
+                          next,
+                        );
+                        patch({
+                          aggregationArgs,
+                          label: relabel(field, choice, aggregationArgs),
+                        });
+                      }}
+                    />
+                  ))}
+                </div>
+                {argumentErrors.map((message) => (
+                  <p
+                    key={message}
+                    role="alert"
+                    className="text-xs text-destructive"
+                  >
+                    {message}
+                  </p>
+                ))}
+              </div>
+            )}
             <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
               <TextInputField
                 label={`Column label ${index + 1}`}
                 value={column.label ?? ''}
-                placeholder={
-                  field?.label ||
-                  calculated?.label ||
-                  column.field
-                }
+                placeholder={field?.label || calculated?.label || column.field}
                 onChange={(label) => patch({ label })}
                 maxLength={120}
               />
-              {field?.dataType === 'number' ||
-              calculated ? (
+              {field?.dataType === 'number' || calculated ? (
                 <AnalyticsNormalizationControl
                   value={column.normalize}
-                  outputs={outputs.filter(
-                    (o) => o.key !== column.key,
-                  )}
-                  onChange={(normalize) =>
-                    patch({ normalize })
-                  }
+                  outputs={outputs.filter((o) => o.key !== column.key)}
+                  onChange={(normalize) => patch({ normalize })}
                 />
               ) : (
                 <div />
               )}
             </div>
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-2">
               <p className="text-xs text-muted-foreground">
                 {field?.temporalMeaning ??
                   'Calculated on compatible activity records.'}
@@ -417,10 +503,7 @@ export function AnalyticsColumnControls({
                 aria-label={`Remove field ${index + 1}`}
                 onClick={() =>
                   onChange(
-                    value.filter(
-                      (current) =>
-                        current.key !== column.key,
-                    ),
+                    value.filter((current) => current.key !== column.key),
                   )
                 }
               >
@@ -486,11 +569,7 @@ export function AnalyticsFormulaControls({
             value={formula.label}
             onChange={(label) =>
               onChange(
-                value.map((f) =>
-                  f.key === formula.key
-                    ? { ...f, label }
-                    : f,
-                ),
+                value.map((f) => (f.key === formula.key ? { ...f, label } : f)),
               )
             }
             maxLength={120}
@@ -501,13 +580,11 @@ export function AnalyticsFormulaControls({
             options={[
               {
                 value: 'record',
-                label:
-                  'Record — calculate before aggregation',
+                label: 'Record — calculate before aggregation',
               },
               {
                 value: 'group',
-                label:
-                  'Output — calculate after aggregation',
+                label: 'Output — calculate after aggregation',
               },
             ]}
             onChange={(level) =>
@@ -516,10 +593,7 @@ export function AnalyticsFormulaControls({
                   f.key === formula.key
                     ? {
                         ...f,
-                        level:
-                          level === 'record'
-                            ? 'record'
-                            : 'group',
+                        level: level === 'record' ? 'record' : 'group',
                         normalize: null,
                       }
                     : f,
@@ -534,9 +608,7 @@ export function AnalyticsFormulaControls({
             onChange={(expression) =>
               onChange(
                 value.map((f) =>
-                  f.key === formula.key
-                    ? { ...f, expression }
-                    : f,
+                  f.key === formula.key ? { ...f, expression } : f,
                 ),
               )
             }
@@ -564,9 +636,7 @@ export function AnalyticsFormulaControls({
                       key: field.key,
                       label: field.label,
                     }))
-                : outputs.filter(
-                    (output) => output.key !== formula.key,
-                  )
+                : outputs.filter((output) => output.key !== formula.key)
               ).map((field) => (
                 <li key={field.key}>
                   <button
@@ -595,15 +665,11 @@ export function AnalyticsFormulaControls({
           {formula.level === 'group' && (
             <AnalyticsNormalizationControl
               value={formula.normalize}
-              outputs={outputs.filter(
-                (output) => output.key !== formula.key,
-              )}
+              outputs={outputs.filter((output) => output.key !== formula.key)}
               onChange={(normalize) =>
                 onChange(
                   value.map((f) =>
-                    f.key === formula.key
-                      ? { ...f, normalize }
-                      : f,
+                    f.key === formula.key ? { ...f, normalize } : f,
                   ),
                 )
               }
@@ -612,11 +678,7 @@ export function AnalyticsFormulaControls({
           <button
             type="button"
             className="btn-secondary"
-            onClick={() =>
-              onChange(
-                value.filter((f) => f.key !== formula.key),
-              )
-            }
+            onClick={() => onChange(value.filter((f) => f.key !== formula.key))}
           >
             Remove formula
           </button>
@@ -647,6 +709,8 @@ export type AnalyticsFilterField = {
   key: string;
   label: string;
   dataType: AnalyticsDataType;
+  /** Operators the catalogue advertises for the field; absent on an API without them, which keeps the type-based list. */
+  filterOperators?: AnalyticsFilterOperator[] | null;
 };
 const operatorLabels: Record<string, string> = {
   eq: 'equals',
@@ -713,20 +777,11 @@ export function AnalyticsFilterControls({
             fields={fields}
             depth={depth + 1}
             onChange={(next) => {
-              const conditions = (
-                value.conditions ?? []
-              ).flatMap((current, i) =>
-                i === index
-                  ? next
-                    ? [next]
-                    : []
-                  : [current],
+              const conditions = (value.conditions ?? []).flatMap(
+                (current, i) =>
+                  i === index ? (next ? [next] : []) : [current],
               );
-              onChange(
-                conditions.length
-                  ? { ...value, conditions }
-                  : null,
-              );
+              onChange(conditions.length ? { ...value, conditions } : null);
             }}
           />
         ))}
@@ -737,10 +792,7 @@ export function AnalyticsFilterControls({
             onClick={() =>
               onChange({
                 ...value,
-                conditions: [
-                  ...(value.conditions ?? []),
-                  condition(),
-                ],
+                conditions: [...(value.conditions ?? []), condition()],
               })
             }
           >
@@ -775,38 +827,83 @@ export function AnalyticsFilterControls({
         </div>
       </fieldset>
     );
-  const field = fields.find(
-    (item) => item.key === value.field,
-  );
+  const field = fields.find((item) => item.key === value.field);
   const type = field?.dataType ?? 'string';
-  const options = [
-    'eq',
-    'ne',
-    ...(type === 'string'
-      ? ['contains']
-      : type === 'boolean'
-        ? []
-        : ['gt', 'gte', 'lt', 'lte']),
-    ...(type === 'date' ? [] : ['in', 'not_in']),
-    'is_null',
-    'not_null',
-  ];
+  const catalogueOperators = field?.filterOperators?.length
+    ? field.filterOperators
+    : undefined;
+  const operatorOptions = catalogueOperators
+    ? catalogueOperators.map((operator) => ({
+        value: operator.key,
+        label: operator.label,
+      }))
+    : [
+        'eq',
+        'ne',
+        ...(type === 'string'
+          ? ['contains']
+          : type === 'boolean'
+            ? []
+            : ['gt', 'gte', 'lt', 'lte']),
+        ...(type === 'date' ? [] : ['in', 'not_in']),
+        'is_null',
+        'not_null',
+      ].map((operator) => ({
+        value: operator,
+        label: operatorLabels[operator],
+      }));
+  // Which inputs an operator needs: from the catalogue arguments when advertised, otherwise the original rules.
+  const shapeOf = (operatorKey: string) => {
+    const declared = catalogueOperators?.find(
+      (operator) => operator.key === operatorKey,
+    )?.arguments;
+    const listed = ['in', 'not_in'].includes(operatorKey);
+    return {
+      takesValues: declared
+        ? declared.some((a) => a.name === 'values')
+        : listed,
+      isRange: !!declared?.some(
+        (a) => a.name === 'values' && a.minItems === 2 && a.maxItems === 2,
+      ),
+      takesValue: declared
+        ? declared.some((a) => a.name === 'value')
+        : !listed && !['is_null', 'not_null'].includes(operatorKey),
+      takesCase: !!declared?.some((a) => a.name === 'caseSensitive'),
+      valueMaxLength:
+        declared?.find((a) => a.name === 'value')?.maxLength ?? 1000,
+    };
+  };
+  const shape = shapeOf(value.operator ?? 'eq');
   const patch = (changes: Partial<AnalyticsFilter>) =>
     onChange({ ...value, ...changes });
-  const date = value.value ? new Date(value.value) : null;
-  const localDate =
-    date && Number.isFinite(date.getTime())
-      ? `${dateInBusinessTimezone(date)}T${new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Blantyre', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date)}`
+  const range = [value.values?.[0] ?? '', value.values?.[1] ?? ''];
+  const numberTexts =
+    type !== 'number'
+      ? []
+      : shape.isRange
+        ? range
+        : shape.takesValue
+          ? [value.value ?? '']
+          : [];
+  const invalidNumber = numberTexts.some(
+    (text) => !!text && !/^[+-]?[0-9]+(?:\.[0-9]+)?$/.test(text),
+  );
+  const rangeError =
+    !shape.isRange || !range.some(Boolean)
+      ? ''
+      : !range.every(Boolean)
+        ? 'Enter both values.'
+        : invalidNumber
+          ? ''
+          : type === 'date' && new Date(range[0]) >= new Date(range[1])
+            ? 'The start must be before the end.'
+            : type === 'number' && Number(range[0]) > Number(range[1])
+              ? 'The low value cannot be above the high value.'
+              : '';
+  const lengthError =
+    shape.takesValue && (value.value ?? '').length > shape.valueMaxLength
+      ? `Use at most ${shape.valueMaxLength} characters.`
       : '';
-  const invalidNumber =
-    type === 'number' &&
-    value.operator !== 'is_null' &&
-    value.operator !== 'not_null' &&
-    !(
-      value.operator === 'in' || value.operator === 'not_in'
-    ) &&
-    !!value.value &&
-    !/^[+-]?[0-9]+(?:\.[0-9]+)?$/.test(value.value);
   return (
     <div className="space-y-2 border-b border-border pb-3">
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -819,13 +916,10 @@ export function AnalyticsFilterControls({
           }))}
           searchable
           onChange={(key) => {
-            const next = fields.find(
-              (item) => item.key === key,
-            );
+            const next = fields.find((item) => item.key === key);
             onChange({
               field: key,
-              operator:
-                next?.dataType === 'date' ? 'gte' : 'eq',
+              operator: next?.dataType === 'date' ? 'gte' : 'eq',
               value: '',
             });
           }}
@@ -833,27 +927,72 @@ export function AnalyticsFilterControls({
         <DataSelector
           label="Condition"
           value={value.operator ?? 'eq'}
-          options={options.map((operator) => ({
-            value: operator,
-            label: operatorLabels[operator],
-          }))}
-          onChange={(operator) => patch({ operator })}
+          options={operatorOptions}
+          onChange={(operator) => {
+            const next = shapeOf(operator);
+            const keepValues =
+              next.takesValues &&
+              shape.takesValues &&
+              next.isRange === shape.isRange;
+            onChange({
+              field: value.field,
+              operator,
+              ...(next.takesValue ? { value: value.value ?? '' } : {}),
+              ...(keepValues
+                ? { values: value.values }
+                : next.isRange
+                  ? { values: ['', ''] }
+                  : {}),
+              ...(next.takesCase && value.caseSensitive
+                ? { caseSensitive: true }
+                : {}),
+            });
+          }}
         />
       </div>
-      {!['is_null', 'not_null'].includes(
-        value.operator ?? '',
-      ) &&
-        (value.operator === 'in' ||
-        value.operator === 'not_in' ? (
+      {shape.takesValues &&
+        (shape.isRange ? (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {type === 'date' ? (
+              <>
+                <AnalyticsDateInput
+                  label="On or after (Malawi time)"
+                  value={range[0]}
+                  onChange={(next) => patch({ values: [next, range[1]] })}
+                />
+                <AnalyticsDateInput
+                  label="Before (Malawi time)"
+                  value={range[1]}
+                  onChange={(next) => patch({ values: [range[0], next] })}
+                />
+              </>
+            ) : (
+              <>
+                <TextInputField
+                  label="At least"
+                  value={range[0]}
+                  onChange={(next) => patch({ values: [next, range[1]] })}
+                  maxLength={1000}
+                />
+                <TextInputField
+                  label="At most"
+                  value={range[1]}
+                  onChange={(next) => patch({ values: [range[0], next] })}
+                  maxLength={1000}
+                />
+              </>
+            )}
+          </div>
+        ) : (
           <TextAreaField
             label="Values — one per line"
             value={(value.values ?? []).join('\n')}
-            onChange={(text) =>
-              patch({ values: text.split('\n') })
-            }
+            onChange={(text) => patch({ values: text.split('\n') })}
             rows={3}
           />
-        ) : type === 'boolean' ? (
+        ))}
+      {shape.takesValue &&
+        (type === 'boolean' ? (
           <DataSelector
             label="Value"
             value={value.value ?? ''}
@@ -863,40 +1002,43 @@ export function AnalyticsFilterControls({
             ]}
             onChange={(next) => patch({ value: next })}
           />
+        ) : type === 'date' ? (
+          <AnalyticsDateInput
+            label="Value (Malawi time)"
+            value={value.value}
+            onChange={(next) => patch({ value: next })}
+          />
         ) : (
           <TextInputField
-            label={
-              type === 'date'
-                ? 'Value (Malawi time)'
-                : 'Value'
-            }
-            type={
-              type === 'date' ? 'datetime-local' : 'text'
-            }
-            value={
-              type === 'date'
-                ? localDate
-                : (value.value ?? '')
-            }
-            onChange={(next) =>
-              patch({
-                value:
-                  type === 'date' && next
-                    ? new Date(
-                        `${next}+02:00`,
-                      ).toISOString()
-                    : next,
-              })
-            }
-            maxLength={1000}
+            label="Value"
+            value={value.value ?? ''}
+            onChange={(next) => patch({ value: next })}
+            maxLength={shape.valueMaxLength}
           />
         ))}
+      {shape.takesCase && (
+        <CheckboxField
+          label="Case-sensitive"
+          checked={value.caseSensitive === true}
+          onChange={(checked) =>
+            patch({ caseSensitive: checked ? true : undefined })
+          }
+        />
+      )}
       {invalidNumber && (
         <p
           role="alert"
           className="text-xs text-destructive"
         >
           Enter a number using a decimal point.
+        </p>
+      )}
+      {(rangeError || lengthError) && (
+        <p
+          role="alert"
+          className="text-xs text-destructive"
+        >
+          {rangeError || lengthError}
         </p>
       )}
       <div className="flex flex-wrap gap-2">

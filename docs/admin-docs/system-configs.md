@@ -138,16 +138,22 @@ This reference covers every setting on the **General Settings** tab of the Syste
     - [18.7 Analytics:Queries:TimeoutSeconds](#187-analyticsqueriestimeoutseconds)
     - [18.8 Analytics:Graphs:MaxPerReport](#188-analyticsgraphsmaxperreport)
     - [18.9 Analytics:Graphs:MaxPoints](#189-analyticsgraphsmaxpoints)
-  - [19. Keys outside the catalogue](#19-keys-outside-the-catalogue)
-    - [19.1 Features:GroupRidesV1Enabled](#191-featuresgroupridesv1enabled)
-    - [19.2 GroupRides:EnforceVehicleCapacity](#192-groupridesenforcevehiclecapacity)
-    - [19.3 GroupRides:IntentExpiryMinutes](#193-groupridesintentexpiryminutes)
-    - [19.4 Features:TrackingStateV2Enabled](#194-featurestrackingstatev2enabled)
-    - [19.5 Features:FavoriteDriverCorporateTestPairs](#195-featuresfavoritedrivercorporatetestpairs)
-    - [19.6 Sms:AfricasTalking:UsageTrackingStartedAtUtc](#196-smsafricastalkingusagetrackingstartedatutc)
-    - [19.7 Finance:DriverPositionThresholdMwk](#197-financedriverpositionthresholdmwk)
-    - [19.8 GoogleMaps:ProjectId and GoogleMaps:ApiKey](#198-googlemapsprojectid-and-googlemapsapikey)
-  - [20. Known gaps](#20-known-gaps)
+  - [19. Driver Ranking](#19-driver-ranking)
+    - [19.1 DriverRanking:MinimumCompletedTrips:Today](#191-driverrankingminimumcompletedtripstoday)
+    - [19.2 DriverRanking:MinimumCompletedTrips:Week](#192-driverrankingminimumcompletedtripsweek)
+    - [19.3 DriverRanking:MinimumCompletedTrips:Month](#193-driverrankingminimumcompletedtripsmonth)
+    - [19.4 DriverRanking:MinimumCompletedTrips:AllTime](#194-driverrankingminimumcompletedtripsalltime)
+    - [19.5 DriverRanking:MinimumCompletedTrips:Rolling30](#195-driverrankingminimumcompletedtripsrolling30)
+  - [20. Keys outside the catalogue](#20-keys-outside-the-catalogue)
+    - [20.1 Features:GroupRidesV1Enabled](#201-featuresgroupridesv1enabled)
+    - [20.2 GroupRides:EnforceVehicleCapacity](#202-groupridesenforcevehiclecapacity)
+    - [20.3 GroupRides:IntentExpiryMinutes](#203-groupridesintentexpiryminutes)
+    - [20.4 Features:TrackingStateV2Enabled](#204-featurestrackingstatev2enabled)
+    - [20.5 Features:FavoriteDriverCorporateTestPairs](#205-featuresfavoritedrivercorporatetestpairs)
+    - [20.6 Sms:AfricasTalking:UsageTrackingStartedAtUtc](#206-smsafricastalkingusagetrackingstartedatutc)
+    - [20.7 Finance:DriverPositionThresholdMwk](#207-financedriverpositionthresholdmwk)
+    - [20.8 GoogleMaps:ProjectId and GoogleMaps:ApiKey](#208-googlemapsprojectid-and-googlemapsapikey)
+  - [21. Known gaps](#21-known-gaps)
 <!-- /toc -->
 
 <div class="page-break"></div>
@@ -156,7 +162,7 @@ This reference covers every setting on the **General Settings** tab of the Syste
 
 ### 1.1 Scope
 
-The General Settings tab lists rows from the `system_configurations` table together with the keys the API knows about but has not stored yet. Each key belongs to a category, such as Dispatch or Payments. This document follows those categories. Section 19 covers keys that exist only in database migrations, and section 20 lists known gaps between the catalogue and the code.
+The General Settings tab lists rows from the `system_configurations` table together with the keys the API knows about but has not stored yet. Each key belongs to a category, such as Dispatch or Payments. This document follows those categories. Section 20 covers keys that exist only in database migrations, and section 21 lists known gaps between the catalogue and the code.
 
 Pricing rules, corporate billing, mobile money providers, the driver app version policy and Google Maps limits have their own tabs. Only the pricing rules tab has a separate reference.
 
@@ -171,7 +177,7 @@ Each key has a short explanation and a facts line:
 
 ### 1.3 Who can change what
 
-Administrators can edit most keys. The following groups need a super administrator: `SpecialRewards:*`, `Disbursements:*`, `DriverAutoRating:*`, every automatic trip key, and `Safety:DistressPhoneNumber`. The API enforces this on save, whatever the page shows.
+Administrators can edit most keys. The following groups need a super administrator: `SpecialRewards:*`, `Disbursements:*`, `DriverAutoRating:*`, `CancellationPenalty:*`, every automatic trip key, and `Safety:DistressPhoneNumber`. The API enforces this on save, whatever the page shows.
 
 ## 2. How a value takes effect
 
@@ -200,7 +206,7 @@ Server-side behaviour changes on the next request that reads the key. The rider 
 ## 3. Rider App
 
 | Key | Applies to | Default |
-|---|---|---|
+| --- | --- | --- |
 | `Features:FavoriteDriversEnabled` | Rider and driver apps | `true` |
 | `Features:FavoriteDriverConsentRequired` | Rider app | `true` |
 | `Features:RiderPhoneNumberHidingEnabled` | Rider app | `false` |
@@ -233,7 +239,7 @@ Lets a rider switch between Fast, Luxury and Corporate while still waiting for a
 ## 4. Driver App
 
 | Key | Applies to | Default |
-|---|---|---|
+| --- | --- | --- |
 | `DriverPresence:OnlinePresenceType` | Driver app | `Persist` |
 | `DriverPresence:OnlineDurationHours` | Driver app | `12` |
 | `Drivers:RegistrationFeeAmountMwk` | Driver app | `5000` |
@@ -276,7 +282,7 @@ The current standard driver release. When the API restricts a driver for running
 
 ### 4.5 `MinimumDriverAppVersionAndroid` and `MinimumDriverAppVersionIos`
 
-Minimum driver app versions per platform, shown in the Driver App Version Policy tab. No server-side gate reads them today (see section 20).
+Minimum driver app versions per platform, shown in the Driver App Version Policy tab. No server-side gate reads them today (see section 21).
 
 **Type** `string` · **Default** `1.0.0.0` · **Applies to** Admin portal
 
@@ -311,7 +317,7 @@ The nine version keys also accept older snake_case names, such as `min_driver_ap
 ## 5. Dispatch
 
 | Key | Applies to | Default |
-|---|---|---|
+| --- | --- | --- |
 | `Dispatch:FirstRoundMinutes` | Backend only | `10` |
 | `Dispatch:PreferredFirstRoundMinutes` | Backend only | `4` |
 | `Dispatch:RetryRoundMinutes` | Backend only | `5` |
@@ -374,7 +380,7 @@ The oldest last-known location that secondary dispatch will trust for an offline
 
 ### 5.9 `AcceptanceThreshold`
 
-Described as a minimum acceptance rate for dispatch scoring, but no code reads it. Changing it has no effect (see section 20).
+Described as a minimum acceptance rate for dispatch scoring, but no code reads it. Changing it has no effect (see section 21).
 
 **Type** `decimal` · **Default** `0.7` · **Applies to** Not used
 
@@ -383,7 +389,7 @@ Described as a minimum acceptance rate for dispatch scoring, but no code reads i
 Automatic trips let the driver app move a ride to *picked up* and *completed* from GPS evidence, after a short countdown the driver can cancel. The feature is a pilot. Every key in this section needs a super administrator. Distance and speed values are sent to the driver app as the `driverAutomaticTripPolicy`.
 
 | Key | Applies to | Default |
-|---|---|---|
+| --- | --- | --- |
 | `Features:DriverAutomaticTripTransitionsEnabled` | Driver app | `false` |
 | `Features:DriverAutomaticTripTransitionsObserveOnly` | Driver app | `true` |
 | `DriverAutomaticTripTransitions:AllowedDriverIds` | Backend only | blank |
@@ -467,7 +473,7 @@ GPS fixes less accurate than this are ignored as evidence.
 ## 7. Payments
 
 | Key | Applies to | Default |
-|---|---|---|
+| --- | --- | --- |
 | `Payments:MobileMoneyConfirmationTimeoutSeconds` | Rider app | `150` |
 | `Payments:MethodReselectionTimeoutSeconds` | Rider app | `30` |
 | `Payments:MobileMoneyFeeRate` | Rider and driver apps | `0.05` |
@@ -502,7 +508,7 @@ When the extra charge for an over-driven ride fails, the time the rider has to p
 The waiting fee is a flat charge, not a per-minute rate. The policy is copied onto the ride when the driver arrives at pickup, so changes affect later arrivals only. Both apps show the waiting timer from the ride's `waiting` block, and older apps without the timer show nothing.
 
 | Key | Applies to | Default |
-|---|---|---|
+| --- | --- | --- |
 | `WaitingFee:Enabled` | Rider and driver apps | `false` |
 | `WaitingFee:FreeMinutes` | Rider and driver apps | `5` |
 | `WaitingFee:Tier1MaxMinutes` | Rider and driver apps | `15` |
@@ -544,7 +550,7 @@ Flat fee in MWK once the first tier runs out. It is also the cap on the waiting 
 ## 9. Platform, Matching and Maps
 
 | Key | Layer | Applies to | Default |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `Platform:CommissionRate` | appsettings | Driver app | `0.20` |
 | `Platform:CorporateRidePlatformCommissionRate` | appsettings | Driver app | `0.05` (see 9.2) |
 | `DriverRatingWeight` | database | Not used | `0.8` |
@@ -560,7 +566,7 @@ Ecoride's share of a standard ride fare, as a fraction. Driver earnings are `far
 
 ### 9.2 `Platform:CorporateRidePlatformCommissionRate`
 
-Ecoride's share of a corporate ride fare. The catalogue shows a default of `0.05`, but the code falls back to `0.10`. Neither a database row nor a deployment value is set by default, so the live rate is `0.10` until someone saves a row (see section 20). Corporate rides driven under a fleet show zero driver earnings on the offer, because the fleet settles them.
+Ecoride's share of a corporate ride fare. The catalogue shows a default of `0.05`, but the code falls back to `0.10`. Neither a database row nor a deployment value is set by default, so the live rate is `0.10` until someone saves a row (see section 21). Corporate rides driven under a fleet show zero driver earnings on the offer, because the fleet settles them.
 
 **Type** `decimal` · **Default** `0.05` in the catalogue, `0.10` in effect · **Applies to** Driver app
 
@@ -639,7 +645,7 @@ Largest gross withdrawal, before the fee.
 Disbursements are driver payouts. Every key here needs a super administrator. Amounts are in MWK.
 
 | Key | Applies to | Default |
-|---|---|---|
+| --- | --- | --- |
 | `Disbursements:Enabled` | Driver app | `true` |
 | `Disbursements:AutomatedEnabled` | Backend only | `false` |
 | `Disbursements:DryRun` | Backend only | `true` |
@@ -946,66 +952,110 @@ Grouped rows allowed per graph. When a graph would exceed it, choose a coarser g
 
 **Type** `int` · **Default** `1000` · **Range** 1–10,000 · **Applies to** Admin portal
 
+## 19. Driver Ranking
+
+Drivers are ranked by a score that combines earnings per trip, rating, cancellations, offer acceptance, on-time pickups and time driven while online. Rankings refresh every 15 minutes. These keys set how many completed trips a driver needs in each period before they are ranked. Below the threshold the driver shows as "not enough data" and is left out of the Drivers page leaderboard.
+
+Enough trips is not the only condition. A driver also needs a rating, acceptance data, on-time pickup data and online-time data to receive a score, and at least two drivers must qualify before percentiles can be worked out.
+
+| Key | Applies to | Default |
+| --- | --- | --- |
+| `DriverRanking:MinimumCompletedTrips:Today` | Admin portal | `3` |
+| `DriverRanking:MinimumCompletedTrips:Week` | Admin portal | `3` |
+| `DriverRanking:MinimumCompletedTrips:Month` | Admin portal | `3` |
+| `DriverRanking:MinimumCompletedTrips:AllTime` | Admin portal | `3` |
+| `DriverRanking:MinimumCompletedTrips:Rolling30` | Driver app | `3` |
+
+### 19.1 `DriverRanking:MinimumCompletedTrips:Today`
+
+Completed trips a driver needs since midnight, Malawi time, to appear in the Today leaderboard.
+
+**Type** `int` · **Default** `3` · **Range** 1–1000 · **Applies to** Admin portal
+
+### 19.2 `DriverRanking:MinimumCompletedTrips:Week`
+
+Completed trips needed since Monday, Malawi time, for the This week leaderboard.
+
+**Type** `int` · **Default** `3` · **Range** 1–1000 · **Applies to** Admin portal
+
+### 19.3 `DriverRanking:MinimumCompletedTrips:Month`
+
+Completed trips needed in the current calendar month for the This month leaderboard.
+
+**Type** `int` · **Default** `3` · **Range** 1–1000 · **Applies to** Admin portal
+
+### 19.4 `DriverRanking:MinimumCompletedTrips:AllTime`
+
+Completed trips needed since the driver joined for the All time leaderboard.
+
+**Type** `int` · **Default** `3` · **Range** 1–1000 · **Applies to** Admin portal
+
+### 19.5 `DriverRanking:MinimumCompletedTrips:Rolling30`
+
+Completed trips needed in the last 30 days for the rank shown to drivers in the driver app and on the admin driver profile.
+
+**Type** `int` · **Default** `3` · **Range** 1–1000 · **Applies to** Driver app
+
 <div class="page-break"></div>
 
-## 19. Keys outside the catalogue
+## 20. Keys outside the catalogue
 
 Database migrations created these rows, or code reads them, but the catalogue does not list them. They still appear on the General Settings tab once a row exists.
 
-### 19.1 `Features:GroupRidesV1Enabled`
+### 20.1 `Features:GroupRidesV1Enabled`
 
 Switch for group rides, where one booking covers several riders.
 
 **Type** `boolean` · **Default** `true` (migration 141) · **Applies to** Rider and driver apps
 
-### 19.2 `GroupRides:EnforceVehicleCapacity`
+### 20.2 `GroupRides:EnforceVehicleCapacity`
 
 When on, rides are not offered to vehicles with fewer seats than the party size.
 
 **Type** `boolean` · **Default** `false` (migration 141) · **Applies to** Rider and driver apps
 
-### 19.3 `GroupRides:IntentExpiryMinutes`
+### 20.3 `GroupRides:IntentExpiryMinutes`
 
 How long a group booking intent stays open before it expires.
 
 **Type** `integer` · **Default** `60` (migration 141) · **Applies to** Backend only (rider group booking flow)
 
-### 19.4 `Features:TrackingStateV2Enabled`
+### 20.4 `Features:TrackingStateV2Enabled`
 
 Switches live trip tracking to the second version of the tracking snapshot. No migration seeds it, so the code default applies until a row is created. The rider app reads it; the driver app does not.
 
 **Type** `bool` · **Default** `true` · **Applies to** Rider app
 
-### 19.5 `Features:FavoriteDriverCorporateTestPairs`
+### 20.5 `Features:FavoriteDriverCorporateTestPairs`
 
 Test-only list of corporate rider and driver pairs allowed to use favorites. Leave blank in production.
 
 **Type** `string` · **Default** blank (migration 213) · **Applies to** Backend only
 
-### 19.6 `Sms:AfricasTalking:UsageTrackingStartedAtUtc`
+### 20.6 `Sms:AfricasTalking:UsageTrackingStartedAtUtc`
 
 Records when SMS usage tracking started. It is audit metadata. Do not edit it.
 
 **Type** `string` · **Default** set by migration 188 · **Applies to** Admin portal
 
-### 19.7 `Finance:DriverPositionThresholdMwk`
+### 20.7 `Finance:DriverPositionThresholdMwk`
 
 Balance above which a driver counts as "owed" in finance views. Some finance endpoints read it from deployment configuration only, so a database row may not change every view.
 
 **Type** `decimal` · **Default** `100` · **Applies to** Admin portal
 
-### 19.8 `GoogleMaps:ProjectId` and `GoogleMaps:ApiKey`
+### 20.8 `GoogleMaps:ProjectId` and `GoogleMaps:ApiKey`
 
 Optional rows used by Google Maps quota monitoring on the Maps Limits tab. Treat the API key as a secret.
 
 **Type** `string` · **Default** none · **Applies to** Admin portal
 
-## 20. Known gaps
+## 21. Known gaps
 
 These items describe the code on the date of this document. Check here first when a change has no visible effect.
 
 | Item | What happens today | Suggested action |
-|---|---|---|
+| --- | --- | --- |
 | `AcceptanceThreshold`, `DriverRatingWeight`, `DriverMatching:AutoAssign` | No code reads them. Changing them does nothing. | Remove from the catalogue, or implement them. |
 | `Platform:CorporateRidePlatformCommissionRate` | Catalogue default `0.05`, code fallback `0.10`. Without a row the live rate is `0.10`. | Save an explicit row with the intended rate. |
 | Driver version keys (minimum, latest, enforce, message, download links) | Stored and shown in the admin portal only. No server or app gate uses them. | Treat as records until a gate ships. |

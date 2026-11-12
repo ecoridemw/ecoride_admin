@@ -19,7 +19,8 @@ export const FARE_DISPUTE_STEPS: readonly FareDisputeGuideStep[] = [
     key: 'evidence',
     title: 'Check the evidence',
     summary: 'Compare the booked fare with what was charged and collected.',
-    where: 'Dispute page → “Payment and Fare” and the ride evidence below the guided review.',
+    where:
+      'Dispute page → “Payment and Fare” and the ride evidence below the guided review.',
     body: [
       'Start with what the records say, not with the complaint. The booked fare is what the rider agreed to; the charged fare is what the ride finally cost. A gap between them is what most disputes are about.',
       'The guided review runs two checks for you. Step 1 confirms the case is attached to the right rider, ride and payment. When a payment is linked, step 2 checks the collection, how it was applied to the fare and any earlier refunds. Everything else on this step is for you to read.',
@@ -31,13 +32,15 @@ export const FARE_DISPUTE_STEPS: readonly FareDisputeGuideStep[] = [
       'Who completed the ride. An admin completion charges only the booked fare unless overdriven kilometres were added.',
       'The rider-reported amount is their claim. It never authorizes a refund on its own.',
     ],
-    screenshotAlt: 'Dispute page showing the payment and fare evidence for the ride.',
+    screenshotAlt:
+      'Dispute page showing the payment and fare evidence for the ride.',
   },
   {
     key: 'record',
     title: 'Record your review',
     summary: 'Log what you checked and what you found.',
-    where: 'Guided review → “Record the fare, route and charge evidence reviewed”, then the contact step.',
+    where:
+      'Guided review → “Record the fare, route and charge evidence reviewed”, then the contact step.',
     body: [
       'Select the step in the step row; the form below always acts on the selected step. Write what you compared and what you concluded, add an evidence reference if it helps, and choose “Record evidence review”.',
       'Then record the contact outcome: whether you explained the result to the rider. If the rider cannot be reached, tick “Skip this step” and give the reason.',
@@ -50,7 +53,8 @@ export const FARE_DISPUTE_STEPS: readonly FareDisputeGuideStep[] = [
       'Set a follow-up time if you are waiting on someone.',
     ],
     note: 'Only the case owner can record steps. If you are not the owner, use “Claim case” first.',
-    screenshotAlt: 'Guided review with the evidence review step selected and its form open.',
+    screenshotAlt:
+      'Guided review with the evidence review step selected and its form open.',
   },
   {
     key: 'rider',
@@ -67,7 +71,8 @@ export const FARE_DISPUTE_STEPS: readonly FareDisputeGuideStep[] = [
       'A failed or uncertain refund keeps the same request; retry it rather than starting another.',
       'Refunds need a super administrator.',
     ],
-    screenshotAlt: 'Last guided review step with the refund amount, reason and destination fields.',
+    screenshotAlt:
+      'Last guided review step with the refund amount, reason and destination fields.',
   },
   {
     key: 'driver',
@@ -84,7 +89,8 @@ export const FARE_DISPUTE_STEPS: readonly FareDisputeGuideStep[] = [
       'Reversing payouts needs a super administrator.',
     ],
     note: 'If the overcharge was never paid out, there is nothing to reverse; the driver’s balance already reflects the corrected fare.',
-    screenshotAlt: 'Reverse payout panel asking for a reason, stating the driver will owe the amount.',
+    screenshotAlt:
+      'Reverse payout panel asking for a reason, stating the driver will owe the amount.',
   },
   {
     key: 'resolve',
@@ -100,6 +106,7 @@ export const FARE_DISPUTE_STEPS: readonly FareDisputeGuideStep[] = [
       '“Cash correction completed”, “Refund completed to wallet” or “Refund completed to original source” only when that remedy has completed.',
       'Any missing review step is listed above the form; select it to complete it.',
     ],
-    screenshotAlt: 'Last guided review step with the resolution selector and close buttons.',
+    screenshotAlt:
+      'Last guided review step with the resolution selector and close buttons.',
   },
 ];

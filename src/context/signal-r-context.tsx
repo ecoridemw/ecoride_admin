@@ -17,12 +17,7 @@ import { createAdminRealtimeRecovery } from '../utils/admin-realtime-recovery';
 const MAX_ADMIN_NOTIFICATIONS = 100;
 
 export type AdminNotificationSeverity =
-  | 'info'
-  | 'success'
-  | 'warning'
-  | 'error'
-  | 'high'
-  | 'critical';
+  'info' | 'success' | 'warning' | 'error' | 'high' | 'critical';
 
 export interface AdminNotification {
   id: string;
@@ -98,33 +93,24 @@ function stripTrailingSlash(url: string) {
 
 function resolveHubBaseUrl() {
   const explicit =
-    import.meta.env.VITE_HUB_API_URL ||
-    import.meta.env.VITE_HUB_URL;
+    import.meta.env.VITE_HUB_API_URL || import.meta.env.VITE_HUB_URL;
   if (explicit) return stripTrailingSlash(explicit);
 
   const api = import.meta.env.VITE_API_URL;
   if (api && /^https?:\/\//i.test(api)) {
-    const origin = stripTrailingSlash(api).replace(
-      /\/api$/i,
-      '',
-    );
+    const origin = stripTrailingSlash(api).replace(/\/api$/i, '');
     return `${origin}/hubs`;
   }
 
   // Keep local development same-origin so Vite's /hubs proxy handles CORS and WebSockets.
-  return import.meta.env.DEV
-    ? '/hubs'
-    : 'https://api.ecoridemw.com/hubs';
+  return import.meta.env.DEV ? '/hubs' : 'https://api.ecoridemw.com/hubs';
 }
 
 function buildNotificationStorageKey(userId: string) {
   return `ecoride_admin_notifications:${userId}`;
 }
 
-function createGeneratedNotificationId(
-  type: string,
-  entityId?: string,
-) {
+function createGeneratedNotificationId(type: string, entityId?: string) {
   return `${type}:${entityId ?? 'generic'}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
 }
 
@@ -145,17 +131,14 @@ function toNotificationRecord(
     title: payload.title.trim(),
     message: payload.message.trim(),
     severity: payload.severity ?? 'info',
-    createdAt:
-      payload.createdAt ?? new Date().toISOString(),
+    createdAt: payload.createdAt ?? new Date().toISOString(),
     route: payload.route,
     metadata: payload.metadata,
     isRead: false,
   };
 }
 
-function parseStoredNotifications(
-  raw: string | null,
-): AdminNotification[] {
+function parseStoredNotifications(raw: string | null): AdminNotification[] {
   if (!raw) {
     return [];
   }
@@ -183,27 +166,21 @@ function parseStoredNotifications(
   }
 }
 
-export function SignalRProvider({
-  children,
-}: SignalRProviderProps) {
+export function SignalRProvider({ children }: SignalRProviderProps) {
   const { user } = useAuth();
-  const [connection, setConnection] =
-    useState<signalR.HubConnection | null>(null);
+  const [connection, setConnection] = useState<signalR.HubConnection | null>(
+    null,
+  );
   const [connectionState, setConnectionState] =
     useState<signalR.HubConnectionState>(
       signalR.HubConnectionState.Disconnected,
     );
-  const [toast, setToast] = useState<AdminToast | null>(
-    null,
-  );
-  const [notifications, setNotifications] = useState<
-    AdminNotification[]
-  >([]);
+  const [toast, setToast] = useState<AdminToast | null>(null);
+  const [notifications, setNotifications] = useState<AdminNotification[]>([]);
   const toastTimeoutRef = useRef<number | null>(null);
   const queryClient = useQueryClient();
   const unreadCount = notifications.reduce(
-    (count, notification) =>
-      count + (notification.isRead ? 0 : 1),
+    (count, notification) => count + (notification.isRead ? 0 : 1),
     0,
   );
 
@@ -215,9 +192,7 @@ export function SignalRProvider({
 
     setNotifications(
       parseStoredNotifications(
-        window.localStorage.getItem(
-          buildNotificationStorageKey(user.id),
-        ),
+        window.localStorage.getItem(buildNotificationStorageKey(user.id)),
       ),
     );
   }, [user?.id]);
@@ -280,8 +255,7 @@ export function SignalRProvider({
 
     const newConnection = new signalR.HubConnectionBuilder()
       .withUrl(`${hubBaseUrl}/admin`, {
-        accessTokenFactory: () =>
-          getValidAdminAccessToken(),
+        accessTokenFactory: () => getValidAdminAccessToken(),
       })
       .configureLogging(signalR.LogLevel.Warning)
       .build();
@@ -318,38 +292,26 @@ export function SignalRProvider({
       }
     };
 
-    const invalidations = createAdminInvalidationQueue(
-      (queryKey) => {
-        void queryClient.invalidateQueries({
-          queryKey,
-          refetchType: 'active',
-        });
-      },
-    );
+    const invalidations = createAdminInvalidationQueue((queryKey) => {
+      void queryClient.invalidateQueries({
+        queryKey,
+        refetchType: 'active',
+      });
+    });
     const catchUp = () => invalidations.enqueue([]);
     newConnection.on(
       'AdminDataChanged',
       (payload: { domain?: string; entityId?: string }) => {
-        if (!payload || typeof payload.domain !== 'string')
-          return;
-        const keys: Record<
-          string,
-          Array<readonly unknown[]>
-        > = {
+        if (!payload || typeof payload.domain !== 'string') return;
+        const keys: Record<string, Array<readonly unknown[]>> = {
           messages: [adminQueryKeys.messages.all],
-          criticality: [
-            ['criticality'],
-            adminQueryKeys.shell.all,
-          ],
+          criticality: [['criticality'], adminQueryKeys.shell.all],
           rides: [
             adminQueryKeys.rideActivity.all,
             ['adminLiveRides'],
             adminQueryKeys.stats.all,
           ],
-          riders: [
-            adminQueryKeys.riders.all,
-            adminQueryKeys.stats.all,
-          ],
+          riders: [adminQueryKeys.riders.all, adminQueryKeys.stats.all],
           drivers: [
             adminQueryKeys.drivers.all,
             adminQueryKeys.drivers.pending,
@@ -373,9 +335,7 @@ export function SignalRProvider({
             ['adminCreationDrafts', 'analytics'],
           ],
         };
-        invalidations.enqueue(
-          ...(keys[payload.domain] ?? []),
-        );
+        invalidations.enqueue(...(keys[payload.domain] ?? []));
       },
     );
 
@@ -384,102 +344,84 @@ export function SignalRProvider({
       // The server sends this acknowledgement before completing JoinAdminRoom.
       // Recovery owns the connected state after the invocation succeeds.
     });
-    newConnection.on(
-      'DriverRegistered',
-      (driver: DriverEvent) => {
-        raiseNotification({
-          id:
-            driver.notificationId?.trim() ||
-            createGeneratedNotificationId(
-              'driver_registered',
-              driver.id,
-            ),
-          type: 'driver_registered',
-          title: 'New driver registration',
-          message: `${driver.fullName || 'A driver'} is pending approval.`,
-          severity: 'info',
-          route: '/pending-approvals',
-        });
-        invalidations.enqueue(adminQueryKeys.drivers.all);
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.drivers.pending,
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.stats.all,
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.shell.all,
-        });
-      },
-    );
+    newConnection.on('DriverRegistered', (driver: DriverEvent) => {
+      raiseNotification({
+        id:
+          driver.notificationId?.trim() ||
+          createGeneratedNotificationId('driver_registered', driver.id),
+        type: 'driver_registered',
+        title: 'New driver registration',
+        message: `${driver.fullName || 'A driver'} is pending approval.`,
+        severity: 'info',
+        route: '/pending-approvals',
+      });
+      invalidations.enqueue(adminQueryKeys.drivers.all);
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.pending,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.stats.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.shell.all,
+      });
+    });
 
-    newConnection.on(
-      'DriverApproved',
-      (driver: DriverEvent) => {
-        raiseNotification({
-          id:
-            driver.notificationId?.trim() ||
-            createGeneratedNotificationId(
-              'driver_approved',
-              driver.id,
-            ),
-          type: 'driver_approved',
-          title: 'Driver approved',
-          message: `${driver.fullName || 'A driver'} was approved.`,
-          severity: 'success',
-          route: '/drivers',
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.drivers.pending,
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.drivers.all,
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.stats.all,
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.drivers.byId(driver.id),
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.shell.all,
-        });
-      },
-    );
+    newConnection.on('DriverApproved', (driver: DriverEvent) => {
+      raiseNotification({
+        id:
+          driver.notificationId?.trim() ||
+          createGeneratedNotificationId('driver_approved', driver.id),
+        type: 'driver_approved',
+        title: 'Driver approved',
+        message: `${driver.fullName || 'A driver'} was approved.`,
+        severity: 'success',
+        route: '/drivers',
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.pending,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.stats.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.byId(driver.id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.shell.all,
+      });
+    });
 
-    newConnection.on(
-      'DriverRejected',
-      (driver: DriverEvent) => {
-        raiseNotification({
-          id:
-            driver.notificationId?.trim() ||
-            createGeneratedNotificationId(
-              'driver_rejected',
-              driver.id,
-            ),
-          type: 'driver_rejected',
-          title: 'Driver rejected',
-          message: `${driver.fullName || 'A driver'} was rejected.`,
-          severity: 'warning',
-          route: '/pending-approvals',
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.drivers.pending,
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.drivers.all,
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.stats.all,
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.drivers.byId(driver.id),
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.shell.all,
-        });
-      },
-    );
+    newConnection.on('DriverRejected', (driver: DriverEvent) => {
+      raiseNotification({
+        id:
+          driver.notificationId?.trim() ||
+          createGeneratedNotificationId('driver_rejected', driver.id),
+        type: 'driver_rejected',
+        title: 'Driver rejected',
+        message: `${driver.fullName || 'A driver'} was rejected.`,
+        severity: 'warning',
+        route: '/pending-approvals',
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.pending,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.stats.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.byId(driver.id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.shell.all,
+      });
+    });
 
     newConnection.on(
       'CorporateDriverRequestSubmitted',
@@ -536,9 +478,7 @@ export function SignalRProvider({
           queryKey: adminQueryKeys.drivers.all,
         });
         queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.drivers.byId(
-            payload.driverId as string,
-          ),
+          queryKey: adminQueryKeys.drivers.byId(payload.driverId as string),
         });
         queryClient.invalidateQueries({
           queryKey: adminQueryKeys.stats.all,
@@ -549,93 +489,80 @@ export function SignalRProvider({
       },
     );
 
-    newConnection.on(
-      'VehicleRequestSubmitted',
-      (payload: DriverEvent) => {
-        raiseNotification({
-          id:
-            payload.notificationId?.trim() ||
-            createGeneratedNotificationId(
-              'vehicle_request_submitted',
-              payload.driverId as string | undefined,
-            ),
-          type: 'vehicle_request_submitted',
-          title: 'Vehicle request submitted',
-          message: `${payload.driverName || payload.fullName || 'A driver'} submitted a ${String(payload.requestType || 'vehicle')} request.`,
-          severity: 'info',
-          route: '/pending-approvals?tab=vehicles',
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.vehicles.requests,
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.stats.all,
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.drivers.byId(
-            payload.driverId as string,
+    newConnection.on('VehicleRequestSubmitted', (payload: DriverEvent) => {
+      raiseNotification({
+        id:
+          payload.notificationId?.trim() ||
+          createGeneratedNotificationId(
+            'vehicle_request_submitted',
+            payload.driverId as string | undefined,
           ),
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.shell.all,
-        });
-      },
-    );
+        type: 'vehicle_request_submitted',
+        title: 'Vehicle request submitted',
+        message: `${payload.driverName || payload.fullName || 'A driver'} submitted a ${String(payload.requestType || 'vehicle')} request.`,
+        severity: 'info',
+        route: '/pending-approvals?tab=vehicles',
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.vehicles.requests,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.stats.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.byId(payload.driverId as string),
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.shell.all,
+      });
+    });
 
-    newConnection.on(
-      'VehicleRequestReviewed',
-      (payload: DriverEvent) => {
-        raiseNotification({
-          id:
-            payload.notificationId?.trim() ||
-            createGeneratedNotificationId(
-              'vehicle_request_reviewed',
-              payload.driverId as string | undefined,
-            ),
-          type: 'vehicle_request_reviewed',
-          title: 'Vehicle request reviewed',
-          message: `${payload.driverName || payload.fullName || 'A driver'} was ${String(payload.status || 'reviewed')}.`,
-          severity: String(payload.status || '')
-            .toLowerCase()
-            .includes('approved')
-            ? 'success'
-            : 'info',
-          route: '/pending-approvals?tab=vehicles',
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.vehicles.requests,
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.drivers.all,
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.drivers.byId(
-            payload.driverId as string,
+    newConnection.on('VehicleRequestReviewed', (payload: DriverEvent) => {
+      raiseNotification({
+        id:
+          payload.notificationId?.trim() ||
+          createGeneratedNotificationId(
+            'vehicle_request_reviewed',
+            payload.driverId as string | undefined,
           ),
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.stats.all,
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.shell.all,
-        });
-      },
-    );
+        type: 'vehicle_request_reviewed',
+        title: 'Vehicle request reviewed',
+        message: `${payload.driverName || payload.fullName || 'A driver'} was ${String(payload.status || 'reviewed')}.`,
+        severity: String(payload.status || '')
+          .toLowerCase()
+          .includes('approved')
+          ? 'success'
+          : 'info',
+        route: '/pending-approvals?tab=vehicles',
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.vehicles.requests,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.byId(payload.driverId as string),
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.stats.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.shell.all,
+      });
+    });
 
-    newConnection.on(
-      'DriverStatusChanged',
-      (data: DriverEvent) => {
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.drivers.all,
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.stats.all,
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.drivers.byId(data.id),
-        });
-      },
-    );
+    newConnection.on('DriverStatusChanged', (data: DriverEvent) => {
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.stats.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.byId(data.id),
+      });
+    });
 
     newConnection.on('CorporateRideChanged', () => {
       queryClient.invalidateQueries({
@@ -682,29 +609,21 @@ export function SignalRProvider({
       if (document.visibilityState === 'visible') recover();
     };
     window.addEventListener('online', recover);
-    document.addEventListener(
-      'visibilitychange',
-      recoverWhenVisible,
-    );
+    document.addEventListener('visibilitychange', recoverWhenVisible);
     setConnection(newConnection);
     recover();
 
     // Cleanup on unmount
     return () => {
       window.removeEventListener('online', recover);
-      document.removeEventListener(
-        'visibilitychange',
-        recoverWhenVisible,
-      );
+      document.removeEventListener('visibilitychange', recoverWhenVisible);
       invalidations.dispose();
       recovery.dispose();
       if (toastTimeoutRef.current) {
         window.clearTimeout(toastTimeoutRef.current);
       }
       setConnection(null);
-      setConnectionState(
-        signalR.HubConnectionState.Disconnected,
-      );
+      setConnectionState(signalR.HubConnectionState.Disconnected);
     };
   }, [queryClient, user?.id]);
 
@@ -713,9 +632,7 @@ export function SignalRProvider({
       value={{
         connection,
         connectionState,
-        isConnected:
-          connectionState ===
-          signalR.HubConnectionState.Connected,
+        isConnected: connectionState === signalR.HubConnectionState.Connected,
         notifications,
         unreadCount,
         markNotificationRead,
@@ -739,12 +656,10 @@ export function SignalRProvider({
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold text-foreground">
+                <p className="text-sm font-medium text-foreground">
                   {toast.title}
                 </p>
-                <p className="text-sm text-muted-foreground">
-                  {toast.message}
-                </p>
+                <p className="text-sm text-muted-foreground">{toast.message}</p>
               </div>
               <button
                 type="button"

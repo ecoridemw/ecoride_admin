@@ -1,8 +1,5 @@
 // Pure adapters over the API snapshot. No independent local catalogue.
-import type {
-  VehicleCatalogAssets,
-  VehicleCatalogAssetMake,
-} from '../types';
+import type { VehicleCatalogAssets, VehicleCatalogAssetMake } from '../types';
 
 export interface VehicleMake {
   id: string;
@@ -25,14 +22,10 @@ function findMake(
 ): VehicleCatalogAssetMake | undefined {
   const key = normalize(make);
   return assets?.makes.find((m) =>
-    [m.id, m.name, ...m.aliases].some(
-      (alias) => normalize(alias) === key,
-    ),
+    [m.id, m.name, ...m.aliases].some((alias) => normalize(alias) === key),
   );
 }
-export function getCarMakes(
-  assets?: VehicleCatalogAssets,
-): VehicleMake[] {
+export function getCarMakes(assets?: VehicleCatalogAssets): VehicleMake[] {
   // Form values retain their historical display labels; stable IDs are API lookup keys.
   return (
     assets?.makes.map((m) => ({
@@ -62,16 +55,10 @@ export function findModelSpec(
   const entry = findMake(make, assets);
   if (!entry) return null;
   let requested = model.trim();
-  for (const prefix of [
-    entry.name,
-    entry.id,
-    ...entry.aliases,
-  ].sort((a, b) => b.length - a.length)) {
-    if (
-      requested
-        .toLowerCase()
-        .startsWith(`${prefix.toLowerCase()} `)
-    ) {
+  for (const prefix of [entry.name, entry.id, ...entry.aliases].sort(
+    (a, b) => b.length - a.length,
+  )) {
+    if (requested.toLowerCase().startsWith(`${prefix.toLowerCase()} `)) {
       requested = requested.slice(prefix.length + 1).trim();
       break;
     }
@@ -79,8 +66,7 @@ export function findModelSpec(
   const found = entry.models.find(
     (m) =>
       m.name.toLowerCase() === model.trim().toLowerCase() ||
-      m.displayName.toLowerCase() ===
-        requested.toLowerCase(),
+      m.displayName.toLowerCase() === requested.toLowerCase(),
   );
   return found
     ? {

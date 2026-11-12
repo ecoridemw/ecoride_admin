@@ -22,11 +22,7 @@ function errorMessage(error: unknown, fallback: string) {
     response?: { data?: { error?: string } };
     message?: string;
   };
-  return (
-    response.response?.data?.error ??
-    response.message ??
-    fallback
-  );
+  return response.response?.data?.error ?? response.message ?? fallback;
 }
 
 export function DriverOwingForgivenessDialog({
@@ -36,19 +32,13 @@ export function DriverOwingForgivenessDialog({
 }: {
   drivers: DriverFinancialPositionCandidate[];
   onClose: () => void;
-  onApplied: (
-    operation: DriverOwingForgivenessOperation,
-  ) => void;
+  onApplied: (operation: DriverOwingForgivenessOperation) => void;
 }) {
-  const [requestId, setRequestId] =
-    useState(createRequestId);
+  const [requestId, setRequestId] = useState(createRequestId);
   const [reason, setReason] = useState('');
-  const [operation, setOperation] =
-    useState<DriverOwingForgivenessOperation>();
+  const [operation, setOperation] = useState<DriverOwingForgivenessOperation>();
   const [otp, setOtp] = useState<WalletAllocationOtp>();
-  const [digits, setDigits] = useState<string[]>(
-    Array(OTP_LENGTH).fill(''),
-  );
+  const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
 
   const preview = useMutation({
     mutationFn: () =>
@@ -79,9 +69,7 @@ export function DriverOwingForgivenessDialog({
   const confirm = useMutation({
     mutationFn: () => {
       if (!operation || !otp)
-        throw new Error(
-          'Request the verification code first.',
-        );
+        throw new Error('Request the verification code first.');
       return confirmDriverOwingForgiveness(
         operation.id,
         otp.otpId,
@@ -91,17 +79,12 @@ export function DriverOwingForgivenessDialog({
     onSuccess: onApplied,
   });
 
-  const busy =
-    preview.isPending ||
-    sendOtp.isPending ||
-    confirm.isPending;
-  const error =
-    preview.error ?? sendOtp.error ?? confirm.error;
+  const busy = preview.isPending || sendOtp.isPending || confirm.isPending;
+  const error = preview.error ?? sendOtp.error ?? confirm.error;
   const total =
     operation?.totalAmountMwk ??
     drivers.reduce(
-      (sum, driver) =>
-        sum + Math.abs(driver.currentNetBalance),
+      (sum, driver) => sum + Math.abs(driver.currentNetBalance),
       0,
     );
   const reviewItems =
@@ -110,9 +93,7 @@ export function DriverOwingForgivenessDialog({
       driverId: driver.driverId,
       driverName: driver.driverName,
       currentNetBalance: driver.currentNetBalance,
-      forgivenessAmountMwk: Math.abs(
-        driver.currentNetBalance,
-      ),
+      forgivenessAmountMwk: Math.abs(driver.currentNetBalance),
     }));
   const resetReview = () => {
     setOperation(undefined);
@@ -131,18 +112,17 @@ export function DriverOwingForgivenessDialog({
       closeDisabled={busy}
       size="md"
     >
-      <header className="flex items-start justify-between gap-3 border-b border-border p-5">
+      <header className="flex items-start justify-between gap-2 border-b border-border p-5">
         <div>
           <h2
             id="driver-owing-forgiveness-title"
-            className="text-base font-semibold text-foreground"
+            className="text-base font-medium text-foreground"
           >
             Forgive Driver Owing Balance
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            This clears the selected drivers’ money owed to
-            Ecoride. The action is permanent, audited, and
-            requires an OTP sent to your admin email.
+            This clears the selected drivers’ money owed to Ecoride. The action
+            is permanent, audited, and requires an OTP sent to your admin email.
           </p>
         </div>
         <button
@@ -167,7 +147,7 @@ export function DriverOwingForgivenessDialog({
           ))}
         </div>
         <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          <div className="font-semibold">
+          <div className="font-medium">
             {drivers.length} driver
             {drivers.length === 1 ? '' : 's'} selected
           </div>
@@ -179,7 +159,7 @@ export function DriverOwingForgivenessDialog({
         {!operation ? (
           <div>
             <label
-              className="mb-2 block text-sm font-semibold text-foreground"
+              className="mb-2 block text-sm font-medium text-foreground"
               htmlFor="driver-owing-reason"
             >
               Reason for forgiveness
@@ -188,23 +168,19 @@ export function DriverOwingForgivenessDialog({
               id="driver-owing-reason"
               className="input-corporate min-h-28 py-2"
               value={reason}
-              onChange={(event) =>
-                setReason(event.target.value)
-              }
+              onChange={(event) => setReason(event.target.value)}
               placeholder="Record the approved business reason for clearing this driver owing balance."
               disabled={busy}
               maxLength={500}
             />
             <p className="mt-1 text-xs text-muted-foreground">
-              Use at least 3 characters. This reason is
-              retained in the ledger audit.
+              Use at least 3 characters. This reason is retained in the ledger
+              audit.
             </p>
           </div>
         ) : (
           <div className="rounded-md border border-border bg-muted/30 p-3 text-xs">
-            <div className="font-semibold text-foreground">
-              Review reason
-            </div>
+            <div className="font-medium text-foreground">Review reason</div>
             <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
               {operation.reason}
             </p>
@@ -215,10 +191,7 @@ export function DriverOwingForgivenessDialog({
           <div className="space-y-3 rounded-md border border-blue-200 bg-blue-50 p-3">
             <p className="text-xs text-blue-900">
               Enter the {OTP_LENGTH}-digit code sent to{' '}
-              <span className="font-semibold">
-                {otp.destinationMasked}
-              </span>
-              .
+              <span className="font-medium">{otp.destinationMasked}</span>.
             </p>
             <OtpCodeInput
               digits={digits}
@@ -277,10 +250,7 @@ export function DriverOwingForgivenessDialog({
                   type="button"
                   className="btn-red"
                   onClick={() => confirm.mutate()}
-                  disabled={
-                    busy ||
-                    digits.join('').length !== OTP_LENGTH
-                  }
+                  disabled={busy || digits.join('').length !== OTP_LENGTH}
                 >
                   {confirm.isPending
                     ? 'Applying forgiveness…'
@@ -294,14 +264,10 @@ export function DriverOwingForgivenessDialog({
               className="btn-red"
               onClick={() => preview.mutate()}
               disabled={
-                busy ||
-                reason.trim().length < 3 ||
-                drivers.length === 0
+                busy || reason.trim().length < 3 || drivers.length === 0
               }
             >
-              {preview.isPending
-                ? 'Reviewing balances…'
-                : 'Review forgiveness'}
+              {preview.isPending ? 'Reviewing balances…' : 'Review forgiveness'}
             </button>
           )}
         </div>

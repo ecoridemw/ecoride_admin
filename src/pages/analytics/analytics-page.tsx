@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import {
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   analyticsError,
   downloadAnalyticsExport,
@@ -86,46 +83,31 @@ export default function AnalyticsPage() {
     presetTo,
   ]);
   const presetQuery = useQuery({
-    queryKey: [
-      ...adminQueryKeys.analytics.all,
-      'preset',
-      presetKey,
-    ],
+    queryKey: [...adminQueryKeys.analytics.all, 'preset', presetKey],
     queryFn: ({ signal }) =>
-      getPromotionPerformancePreset(
-        promotionId,
-        presetFrom,
-        presetTo,
-        signal,
-      ),
-    enabled:
-      presetName === 'promotion-performance' &&
-      !!promotionId,
+      getPromotionPerformancePreset(promotionId, presetFrom, presetTo, signal),
+    enabled: presetName === 'promotion-performance' && !!promotionId,
     retry: shouldRetryAdminQuery,
   });
   const handledPreset = useRef<string>();
   const client = useQueryClient();
   const dialog = useAdminDialog();
   const [tab, setTab] = useState<HubTab>('analytics');
-  const [definition, setDefinition] =
-    useState<AnalyticsDefinition>(() =>
-      newAnalyticsDefinition(),
-    );
+  const [definition, setDefinition] = useState<AnalyticsDefinition>(() =>
+    newAnalyticsDefinition(),
+  );
   const [title, setTitle] = useState('Drivers analytics');
   const [draftId, setDraftId] = useState(createRequestId);
-  const [saved, setSaved] =
-    useState<CreationDraft<AnalyticsDefinition> | null>(
-      null,
-    );
-  const [execution, setExecution] =
-    useState<AnalyticsExecution | null>(null);
+  const [saved, setSaved] = useState<CreationDraft<AnalyticsDefinition> | null>(
+    null,
+  );
+  const [execution, setExecution] = useState<AnalyticsExecution | null>(null);
   const generation = useRef(0);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [exportsPage, setExportsPage] = useState(1);
   const [editorOpen, setEditorOpen] = useState(false);
-  const [graphEditor, setGraphEditor] =
-    useState<AnalyticsGraph | null>(null);
+  const [graphEditor, setGraphEditor] = useState<AnalyticsGraph | null>(null);
   const [operationBusy, setBusy] = useState(false);
   const busy =
     operationBusy ||
@@ -159,37 +141,25 @@ export default function AnalyticsPage() {
             pageSize,
             signal,
           )
-        : Promise.reject(
-            new Error('No execution selected.'),
-          ),
+        : Promise.reject(new Error('No execution selected.')),
     enabled: tab === 'analytics' && execution !== null,
     refetchOnWindowFocus: false,
     retry: shouldRetryAdminQuery,
   });
   const exportsQuery = useQuery({
-    queryKey: adminQueryKeys.analytics.exports(
-      exportsPage,
-      50,
-    ),
-    queryFn: ({ signal }) =>
-      getAnalyticsExports(exportsPage, 50, signal),
+    queryKey: adminQueryKeys.analytics.exports(exportsPage, 50),
+    queryFn: ({ signal }) => getAnalyticsExports(exportsPage, 50, signal),
     enabled: tab === 'exports',
-    refetchInterval:
-      tab === 'exports'
-        ? adminPollingTiers.realtime
-        : false,
+    refetchInterval: tab === 'exports' ? adminPollingTiers.realtime : false,
     retry: shouldRetryAdminQuery,
   });
   const defaultTitle = `${catalogue.data?.datasets.find((dataset) => dataset.key === definition.dataset)?.label ?? 'Drivers'} analytics`;
   const dirty = saved
     ? saved.title !== title ||
-      JSON.stringify(saved.payload) !==
-        JSON.stringify(definition)
+      JSON.stringify(saved.payload) !== JSON.stringify(definition)
     : title !== defaultTitle ||
       JSON.stringify(definition) !==
-        JSON.stringify(
-          newAnalyticsDefinition(definition.dataset),
-        );
+        JSON.stringify(newAnalyticsDefinition(definition.dataset));
   const currentPresetState = useRef({ dirty });
   currentPresetState.current = { dirty };
   const activePresetKey = useRef(presetKey);
@@ -238,20 +208,12 @@ export default function AnalyticsPage() {
       );
       return;
     }
-    if (activePresetKey.current === key)
-      applyPerformancePreset(preset, key);
+    if (activePresetKey.current === key) applyPerformancePreset(preset, key);
   };
   useEffect(() => {
-    if (
-      !presetName ||
-      handledPreset.current === presetKey ||
-      operationBusy
-    )
+    if (!presetName || handledPreset.current === presetKey || operationBusy)
       return;
-    if (
-      presetName !== 'promotion-performance' ||
-      !promotionId
-    ) {
+    if (presetName !== 'promotion-performance' || !promotionId) {
       handledPreset.current = presetKey;
       setError(
         'This report preset link is unsupported or incomplete. Your report has been kept.',
@@ -269,17 +231,10 @@ export default function AnalyticsPage() {
       setNotice(
         'A promotion performance preset is ready. Open it to replace the unsaved report settings.',
       );
-  }, [
-    presetKey,
-    presetQuery.data,
-    presetQuery.error,
-    operationBusy,
-  ]);
+  }, [presetKey, presetQuery.data, presetQuery.error, operationBusy]);
   const outputKeys = visibleAnalyticsKeys(definition);
   const result = execution ? preview.data : undefined;
-  const run = async (
-    action: () => Promise<void>,
-  ): Promise<boolean> => {
+  const run = async (action: () => Promise<void>): Promise<boolean> => {
     if (working.current) return false;
     working.current = true;
     setBusy(true);
@@ -296,10 +251,7 @@ export default function AnalyticsPage() {
       setBusy(false);
     }
   };
-  const persist = async (
-    next: AnalyticsDefinition,
-    copy = false,
-  ) => {
+  const persist = async (next: AnalyticsDefinition, copy = false) => {
     setDefinition(next);
     if (
       !copy &&
@@ -310,9 +262,7 @@ export default function AnalyticsPage() {
       return saved;
     setExecution(null);
     const id = copy ? createRequestId() : draftId;
-    const name = copy
-      ? `${title.slice(0, 113)} (copy)`
-      : title;
+    const name = copy ? `${title.slice(0, 113)} (copy)` : title;
     const row = await saveCreationDraft(
       'analytics',
       id,
@@ -328,11 +278,7 @@ export default function AnalyticsPage() {
     });
     return row;
   };
-  const save = (
-    next: AnalyticsDefinition,
-    generate: boolean,
-    copy = false,
-  ) =>
+  const save = (next: AnalyticsDefinition, generate: boolean, copy = false) =>
     run(async () => {
       const row = await persist(next, copy);
       if (generate) {
@@ -343,15 +289,9 @@ export default function AnalyticsPage() {
           generation: ++generation.current,
         });
         setTab('analytics');
-      } else
-        setNotice(
-          `Shared draft saved · revision ${row.revision}.`,
-        );
+      } else setNotice(`Shared draft saved · revision ${row.revision}.`);
     });
-  const exportFile = (
-    format: 'csv' | 'xlsx',
-    graphKey?: string,
-  ) =>
+  const exportFile = (format: 'csv' | 'xlsx', graphKey?: string) =>
     void run(async () => {
       const row = await persist(definition);
       const key = `${row.id}:${row.revision}:${format}:${graphKey ?? ''}`;
@@ -373,8 +313,7 @@ export default function AnalyticsPage() {
       setNotice(
         job.status === 'ready'
           ? `Export ready: ${job.title}. Download it below.`
-          : job.status === 'failed' ||
-              job.status === 'expired'
+          : job.status === 'failed' || job.status === 'expired'
             ? `Export ${job.status}: ${job.title}. Review its details below.`
             : `Export queued: ${job.title}. Progress and downloads appear below.`,
       );
@@ -382,13 +321,8 @@ export default function AnalyticsPage() {
         queryKey: ['adminAnalytics', 'exports'],
       });
     });
-  const openDraft = async (
-    draft: CreationDraft<unknown>,
-  ) => {
-    if (
-      draft.kind !== 'analytics' ||
-      !isAnalyticsDefinition(draft.payload)
-    ) {
+  const openDraft = async (draft: CreationDraft<unknown>) => {
+    if (draft.kind !== 'analytics' || !isAnalyticsDefinition(draft.payload)) {
       setError(
         'This draft version is unsupported. Your current report has been kept.',
       );
@@ -420,9 +354,7 @@ export default function AnalyticsPage() {
       generation: ++generation.current,
     });
   };
-  const newReport = async (
-    dataset = definition.dataset,
-  ) => {
+  const newReport = async (dataset = definition.dataset) => {
     if (
       dirty &&
       !(await dialog.confirm(
@@ -460,13 +392,10 @@ export default function AnalyticsPage() {
     )
       return;
     await run(async () => {
-      const latest = (
-        await getCreationDrafts<unknown>('analytics')
-      ).find((draft) => draft.id === saved.id);
-      if (
-        !latest ||
-        !isAnalyticsDefinition(latest.payload)
-      ) {
+      const latest = (await getCreationDrafts<unknown>('analytics')).find(
+        (draft) => draft.id === saved.id,
+      );
+      if (!latest || !isAnalyticsDefinition(latest.payload)) {
         setError(
           'This shared draft is unavailable or uses an unsupported version. Save your current settings as a copy.',
         );
@@ -488,8 +417,7 @@ export default function AnalyticsPage() {
   const addGraph = () => {
     if (
       !catalogue.data ||
-      definition.graphs.length >=
-        catalogue.data.limits.maxGraphs
+      definition.graphs.length >= catalogue.data.limits.maxGraphs
     )
       return;
     const field = catalogue.data.datasets
@@ -526,18 +454,11 @@ export default function AnalyticsPage() {
       useReportResultFilter: false,
     });
   };
-  const saveGraph = async (
-    graph: AnalyticsGraph,
-    generate: boolean,
-  ) => {
+  const saveGraph = async (graph: AnalyticsGraph, generate: boolean) => {
     const next = {
       ...definition,
-      graphs: definition.graphs.some(
-        (g) => g.key === graph.key,
-      )
-        ? definition.graphs.map((g) =>
-            g.key === graph.key ? graph : g,
-          )
+      graphs: definition.graphs.some((g) => g.key === graph.key)
+        ? definition.graphs.map((g) => (g.key === graph.key ? graph : g))
         : [...definition.graphs, graph],
     };
     const success = await save(next, generate);
@@ -546,20 +467,15 @@ export default function AnalyticsPage() {
   };
   const removeGraph = async (graph: AnalyticsGraph) => {
     if (
-      await dialog.confirm(
-        `Remove “${graph.title}” from the shared report?`,
-        {
-          title: 'Remove graph',
-          confirmLabel: 'Remove graph',
-        },
-      )
+      await dialog.confirm(`Remove “${graph.title}” from the shared report?`, {
+        title: 'Remove graph',
+        confirmLabel: 'Remove graph',
+      })
     )
       await save(
         {
           ...definition,
-          graphs: definition.graphs.filter(
-            (g) => g.key !== graph.key,
-          ),
+          graphs: definition.graphs.filter((g) => g.key !== graph.key),
         },
         true,
       );
@@ -594,11 +510,7 @@ export default function AnalyticsPage() {
         <MetricCard
           label="Matching rows"
           value={result?.total.toLocaleString() ?? '—'}
-          note={
-            result
-              ? 'Full query result'
-              : 'Generate a preview'
-          }
+          note={result ? 'Full query result' : 'Generate a preview'}
         />
         <MetricCard
           label="Visible columns"
@@ -640,16 +552,15 @@ export default function AnalyticsPage() {
             Loading promotion performance preset…
           </p>
         )}
-      {presetName === 'promotion-performance' &&
-        presetQuery.isError && (
-          <button
-            className="btn-secondary"
-            disabled={busy}
-            onClick={() => void presetQuery.refetch()}
-          >
-            Retry performance preset
-          </button>
-        )}
+      {presetName === 'promotion-performance' && presetQuery.isError && (
+        <button
+          className="btn-secondary"
+          disabled={busy}
+          onClick={() => void presetQuery.refetch()}
+        >
+          Retry performance preset
+        </button>
+      )}
       {presetQuery.isSuccess &&
         handledPreset.current !== presetKey &&
         dirty && (
@@ -682,9 +593,7 @@ export default function AnalyticsPage() {
               type="button"
               className="btn-secondary"
               disabled={busy}
-              onClick={() =>
-                void save(definition, false, true)
-              }
+              onClick={() => void save(definition, false, true)}
             >
               Save as copy
             </button>
@@ -731,21 +640,15 @@ export default function AnalyticsPage() {
                   <DataSelector
                     label="Data source"
                     value={definition.dataset}
-                    options={catalogue.data.datasets.map(
-                      (dataset) => ({
-                        value: dataset.key,
-                        label: dataset.label,
-                      }),
-                    )}
+                    options={catalogue.data.datasets.map((dataset) => ({
+                      value: dataset.key,
+                      label: dataset.label,
+                    }))}
                     onChange={(key) => {
-                      const dataset =
-                        catalogue.data.datasets.find(
-                          (d) => d.key === key,
-                        );
-                      if (
-                        dataset &&
-                        dataset.key !== definition.dataset
-                      )
+                      const dataset = catalogue.data.datasets.find(
+                        (d) => d.key === key,
+                      );
+                      if (dataset && dataset.key !== definition.dataset)
                         void newReport(dataset.key);
                     }}
                   />
@@ -769,9 +672,7 @@ export default function AnalyticsPage() {
                   <button
                     type="button"
                     className="btn-green"
-                    onClick={() =>
-                      void save(definition, true)
-                    }
+                    onClick={() => void save(definition, true)}
                   >
                     {busy ? 'Saving…' : 'Generate preview'}
                   </button>
@@ -779,16 +680,11 @@ export default function AnalyticsPage() {
                 <fieldset disabled={busy}>
                   <AdminPeriodSelector
                     label="Analytics activity"
-                    value={analyticsPeriodToSelection(
-                      definition.period,
-                    )}
+                    value={analyticsPeriodToSelection(definition.period)}
                     onChange={(selection) => {
                       setDefinition({
                         ...definition,
-                        period:
-                          analyticsPeriodFromSelection(
-                            selection,
-                          ),
+                        period: analyticsPeriodFromSelection(selection),
                       });
                       setExecution(null);
                       setPage(1);
@@ -800,9 +696,7 @@ export default function AnalyticsPage() {
                     type="button"
                     className="btn-secondary"
                     disabled={busy}
-                    onClick={() =>
-                      void save(definition, false)
-                    }
+                    onClick={() => void save(definition, false)}
                   >
                     Save draft
                   </button>
@@ -810,26 +704,18 @@ export default function AnalyticsPage() {
                     type="button"
                     className="btn-secondary"
                     disabled={busy}
-                    onClick={() =>
-                      void save(definition, false, true)
-                    }
+                    onClick={() => void save(definition, false, true)}
                   >
                     Save as copy
                   </button>
                   <StandardColumnPicker
-                    columns={analyticsOutputKeys(
-                      definition,
-                    ).map((output) => ({
+                    columns={analyticsOutputKeys(definition).map((output) => ({
                       ...output,
                       label:
-                        definition.columns.find(
-                          (c) => c.key === output.key,
-                        )?.label ||
+                        definition.columns.find((c) => c.key === output.key)
+                          ?.label ||
                         catalogue.data.datasets
-                          .find(
-                            (d) =>
-                              d.key === definition.dataset,
-                          )
+                          .find((d) => d.key === definition.dataset)
                           ?.fields.find(
                             (f) =>
                               f.key ===
@@ -884,17 +770,15 @@ export default function AnalyticsPage() {
                   ·{' '}
                   {
                     catalogue.data.datasets.find(
-                      (dataset) =>
-                        dataset.key === definition.dataset,
+                      (dataset) => dataset.key === definition.dataset,
                     )?.description
                   }
                 </p>
               </DataCardHeader>
               {!execution ? (
                 <div className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground">
-                  Configure fields, filters or calculations,
-                  then generate a preview. Each request
-                  saves the report definition for other
+                  Configure fields, filters or calculations, then generate a
+                  preview. Each request saves the report definition for other
                   platform administrators.
                 </div>
               ) : preview.isPending ? (
@@ -922,11 +806,9 @@ export default function AnalyticsPage() {
                 result && (
                   <>
                     <p className="text-xs text-muted-foreground">
-                      {analyticsScope(result.period)} ·
-                      Generated{' '}
+                      {analyticsScope(result.period)} · Generated{' '}
                       {formatDate(result.generatedAt)} ·{' '}
-                      {result.total.toLocaleString()}{' '}
-                      matching rows
+                      {result.total.toLocaleString()} matching rows
                     </p>
                     {!!result.warnings.length && (
                       <ul className="space-y-1 text-xs text-muted-foreground">
@@ -937,50 +819,38 @@ export default function AnalyticsPage() {
                     )}
                     <StandardColumnTable<AnalyticsRow>
                       id="table-analytics-preview"
-                      columns={result.columns.map(
-                        (column) => ({
-                          key: column.key,
-                          label: `${column.label}${column.unit ? ` (${column.unit})` : ''}`,
-                          headerClassName:
-                            column.dataType === 'number'
-                              ? 'text-right'
-                              : '',
-                          cellClassName:
-                            column.dataType === 'number'
-                              ? 'text-right tabular-nums'
-                              : '',
-                          render: (row) => (
-                            <span
-                              title={
-                                row[column.key] == null
-                                  ? (column.nullReason ??
-                                    undefined)
-                                  : undefined
-                              }
-                            >
-                              {analyticsCell(
-                                row[column.key],
-                                column,
-                              )}
-                            </span>
-                          ),
-                        }),
-                      )}
+                      columns={result.columns.map((column) => ({
+                        key: column.key,
+                        label: `${column.label}${column.unit ? ` (${column.unit})` : ''}`,
+                        headerClassName:
+                          column.dataType === 'number' ? 'text-right' : '',
+                        cellClassName:
+                          column.dataType === 'number'
+                            ? 'text-right tabular-nums'
+                            : '',
+                        render: (row) => (
+                          <span
+                            title={
+                              row[column.key] == null
+                                ? (column.nullReason ?? undefined)
+                                : undefined
+                            }
+                          >
+                            {analyticsCell(row[column.key], column)}
+                          </span>
+                        ),
+                      }))}
                       rows={result.rows}
                       visibleKeys={outputKeys}
                       rowKey={(row, index) =>
-                        String(
-                          row._row_key ??
-                            `${page}:${index}`,
-                        )
+                        String(row._row_key ?? `${page}:${index}`)
                       }
                       sort={
                         definition.sort[0]
                           ? {
                               key: definition.sort[0].key,
                               direction:
-                                definition.sort[0]
-                                  .direction === 'asc'
+                                definition.sort[0].direction === 'asc'
                                   ? 'ascending'
                                   : 'descending',
                             }
@@ -994,8 +864,7 @@ export default function AnalyticsPage() {
                               {
                                 key: sort.key,
                                 direction:
-                                  sort.direction ===
-                                  'ascending'
+                                  sort.direction === 'ascending'
                                     ? 'asc'
                                     : 'desc',
                               },
@@ -1015,86 +884,66 @@ export default function AnalyticsPage() {
                         Math.ceil(result.total / pageSize),
                       )}
                       canPrev={page > 1}
-                      canNext={
-                        page * pageSize < result.total
-                      }
-                      onPrev={() =>
-                        setPage((current) => current - 1)
-                      }
-                      onNext={() =>
-                        setPage((current) => current + 1)
-                      }
+                      canNext={page * pageSize < result.total}
+                      onPrev={() => setPage((current) => current - 1)}
+                      onNext={() => setPage((current) => current + 1)}
                       onPageSizeChange={(size) => {
                         setPageSize(size);
                         setPage(1);
                       }}
                       summary={
-                        result.total === 0
-                          ? 'No matching rows'
-                          : undefined
+                        result.total === 0 ? 'No matching rows' : undefined
                       }
                     />
                   </>
                 )
               )}
-              {execution &&
-                definition.graphs.length > 0 && (
-                  <div
-                    className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2"
-                    aria-label="Embedded analytics graphs"
-                  >
-                    {definition.graphs.map((graph) => (
-                      <AnalyticsGraphView
-                        key={graph.key}
-                        definition={definition}
-                        graph={graph}
-                        execution={execution}
+              {execution && definition.graphs.length > 0 && (
+                <div
+                  className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2"
+                  aria-label="Embedded analytics graphs"
+                >
+                  {definition.graphs.map((graph) => (
+                    <AnalyticsGraphView
+                      key={graph.key}
+                      definition={definition}
+                      graph={graph}
+                      execution={execution}
+                      disabled={busy}
+                      onEdit={() => {
+                        setError('');
+                        setGraphEditor(graph);
+                      }}
+                      onRemove={() => void removeGraph(graph)}
+                      onExport={(format) => exportFile(format, graph.key)}
+                    />
+                  ))}
+                </div>
+              )}
+              {!execution && definition.graphs.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className="text-sm font-medium">Configured graphs</h3>
+                  {definition.graphs.map((graph) => (
+                    <div
+                      key={graph.key}
+                      className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2"
+                    >
+                      <span className="text-sm">
+                        {graph.title} ·{' '}
+                        {graph.width === 'full' ? 'Full width' : 'Half width'}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn-secondary"
                         disabled={busy}
-                        onEdit={() => {
-                          setError('');
-                          setGraphEditor(graph);
-                        }}
-                        onRemove={() =>
-                          void removeGraph(graph)
-                        }
-                        onExport={(format) =>
-                          exportFile(format, graph.key)
-                        }
-                      />
-                    ))}
-                  </div>
-                )}
-              {!execution &&
-                definition.graphs.length > 0 && (
-                  <div className="space-y-2">
-                    <h3 className="text-sm font-semibold">
-                      Configured graphs
-                    </h3>
-                    {definition.graphs.map((graph) => (
-                      <div
-                        key={graph.key}
-                        className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2"
+                        onClick={() => setGraphEditor(graph)}
                       >
-                        <span className="text-sm">
-                          {graph.title} ·{' '}
-                          {graph.width === 'full'
-                            ? 'Full width'
-                            : 'Half width'}
-                        </span>
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          disabled={busy}
-                          onClick={() =>
-                            setGraphEditor(graph)
-                          }
-                        >
-                          Edit graph
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                        Edit graph
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </>
           )}
         </DataCard>
@@ -1103,9 +952,8 @@ export default function AnalyticsPage() {
         <DataCard>
           <DataCardHeader>
             <p className="text-xs text-muted-foreground">
-              Files are held in private object storage.
-              Availability follows the current Analytics
-              settings in System Configuration.
+              Files are held in private object storage. Availability follows the
+              current Analytics settings in System Configuration.
             </p>
           </DataCardHeader>
           {exportsQuery.isPending ? (
@@ -1152,15 +1000,10 @@ export default function AnalyticsPage() {
                     label: 'Report',
                     render: (job) => (
                       <div>
-                        <p className="font-medium">
-                          {job.title}
-                        </p>
+                        <p className="font-medium">{job.title}</p>
                         <p className="text-xs text-muted-foreground">
-                          {job.format.toUpperCase()} ·
-                          revision {job.revision}
-                          {job.graphKey
-                            ? ' · graph data'
-                            : ''}
+                          {job.format.toUpperCase()} · revision {job.revision}
+                          {job.graphKey ? ' · graph data' : ''}
                         </p>
                         {job.error && (
                           <p className="mt-1 text-xs text-destructive">
@@ -1204,9 +1047,7 @@ export default function AnalyticsPage() {
                     label: 'Snapshot / Created',
                     render: (job) => (
                       <span className="text-xs">
-                        {formatDate(
-                          job.snapshotAt || job.createdAt,
-                        )}
+                        {formatDate(job.snapshotAt || job.createdAt)}
                       </span>
                     ),
                   },
@@ -1219,8 +1060,7 @@ export default function AnalyticsPage() {
                           ? `Expired${job.expiredAt ? ` ${formatDate(job.expiredAt)}` : ''}`
                           : job.status === 'failed'
                             ? 'Unavailable'
-                            : job.persistenceMode ===
-                                'permanent'
+                            : job.persistenceMode === 'permanent'
                               ? 'Kept indefinitely'
                               : job.effectiveExpiresAt
                                 ? `Until ${formatDate(job.effectiveExpiresAt)}`
@@ -1231,13 +1071,9 @@ export default function AnalyticsPage() {
                               Notes
                             </summary>
                             <ul>
-                              {job.warnings.map(
-                                (warning) => (
-                                  <li key={warning}>
-                                    {warning}
-                                  </li>
-                                ),
-                              )}
+                              {job.warnings.map((warning) => (
+                                <li key={warning}>{warning}</li>
+                              ))}
                             </ul>
                           </details>
                         )}
@@ -1251,13 +1087,9 @@ export default function AnalyticsPage() {
                       <button
                         type="button"
                         className="btn-secondary"
-                        disabled={
-                          busy || job.status !== 'ready'
-                        }
+                        disabled={busy || job.status !== 'ready'}
                         onClick={() =>
-                          void run(() =>
-                            downloadAnalyticsExport(job.id),
-                          )
+                          void run(() => downloadAnalyticsExport(job.id))
                         }
                       >
                         Download
@@ -1273,15 +1105,9 @@ export default function AnalyticsPage() {
                   Math.ceil(exportsQuery.data.total / 50),
                 )}
                 canPrev={exportsPage > 1}
-                canNext={
-                  exportsPage * 50 < exportsQuery.data.total
-                }
-                onPrev={() =>
-                  setExportsPage((current) => current - 1)
-                }
-                onNext={() =>
-                  setExportsPage((current) => current + 1)
-                }
+                canNext={exportsPage * 50 < exportsQuery.data.total}
+                onPrev={() => setExportsPage((current) => current - 1)}
+                onNext={() => setExportsPage((current) => current + 1)}
               />
             </>
           )}

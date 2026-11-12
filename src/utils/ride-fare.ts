@@ -5,7 +5,6 @@ export function getRideFare(ride: {
   fare?: number | null;
 }): number | undefined {
   if (ride.serviceFare != null) return ride.serviceFare;
-  if (ride.originalFare == null && ride.fare == null)
-    return undefined;
+  if (ride.originalFare == null && ride.fare == null) return undefined;
   return Math.max(ride.originalFare ?? 0, ride.fare ?? 0);
 }

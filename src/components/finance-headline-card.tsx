@@ -35,10 +35,8 @@ export function FinanceHeadlineCard({
     <div className="bg-card shadow-0 space-y-0 pb-0.5 border-l-4 border-teal-600 pl-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-xs text-foreground">
-            {label}
-          </div>
-          <div className="mb-0 text-xl font-semibold text-foreground">
+          <div className="text-xs text-foreground">{label}</div>
+          <div className="mb-0 text-xl font-medium text-foreground">
             {value}
           </div>
         </div>
@@ -49,7 +47,7 @@ export function FinanceHeadlineCard({
           <span className="text-xs text-muted-foreground">
             {previousValue !== undefined ? 'From ' : ''}
           </span>
-          <p className="text-xs underline font-semibold text-foreground mb-1">
+          <p className="text-xs underline font-medium text-foreground mb-1">
             {count > 0 ? `${count.toLocaleString()}` : ''}
           </p>
           <span className="text-xs text-muted-foreground">
@@ -58,7 +56,7 @@ export function FinanceHeadlineCard({
         </div>
 
         <span
-          className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${getDeltaClasses(deltaPercent)}`}
+          className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${getDeltaClasses(deltaPercent)}`}
         >
           {deltaLabel}
         </span>
@@ -68,7 +66,7 @@ export function FinanceHeadlineCard({
             {previousValue !== undefined ? (
               <>
                 {previousLabel}:{' '}
-                <strong className="font-semibold text-foreground">
+                <strong className="font-medium text-foreground">
                   {previousValue}
                 </strong>
               </>

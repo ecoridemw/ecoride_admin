@@ -16,23 +16,9 @@
      Layer 4: Linear Sweep for the overall tone
   */
   background:
-    radial-gradient(
-      circle at 15% 50%,
-      rgba(100, 20, 60, 0.4),
-      transparent 50%
-    ),
-    radial-gradient(
-      circle at 85% 30%,
-      rgba(200, 60, 30, 0.2),
-      transparent 50%
-    ),
-    linear-gradient(
-      135deg,
-      #1a0508 0%,
-      #4a0a15 30%,
-      #8a1c1c 70%,
-      #33080e 100%
-    );
+    radial-gradient(circle at 15% 50%, rgba(100, 20, 60, 0.4), transparent 50%),
+    radial-gradient(circle at 85% 30%, rgba(200, 60, 30, 0.2), transparent 50%),
+    linear-gradient(135deg, #1a0508 0%, #4a0a15 30%, #8a1c1c 70%, #33080e 100%);
 
   background-size: 200% 200%;
   animation: fluidSway 15s ease infinite;
@@ -61,12 +47,7 @@
    Use this for your Login Card or Side Panels to blend them
 */
 .glass-panel {
-  background: rgba(
-    255,
-    255,
-    255,
-    0.05
-  ); /* Extremely low opacity white */
+  background: rgba(255, 255, 255, 0.05); /* Extremely low opacity white */
   backdrop-filter: blur(16px); /* The blur effect */
   -webkit-backdrop-filter: blur(16px); /* Safari support */
   border: 1px solid rgba(255, 255, 255, 0.1);

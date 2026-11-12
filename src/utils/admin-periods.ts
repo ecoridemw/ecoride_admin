@@ -1,10 +1,6 @@
-import {
-  addDays,
-  dateInBusinessTimezone,
-} from './corporate-reporting';
+import { addDays, dateInBusinessTimezone } from './corporate-reporting';
 
-export type AdminPeriodPreset =
-  'today' | 'week' | 'month' | 'all' | 'custom';
+export type AdminPeriodPreset = 'today' | 'week' | 'month' | 'all' | 'custom';
 export type AdminPeriodSelection = {
   preset: AdminPeriodPreset;
   from: string;
@@ -26,8 +22,7 @@ function isCalendarDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00Z`);
   return (
-    Number.isFinite(date.getTime()) &&
-    date.toISOString().slice(0, 10) === value
+    Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
   );
 }
 
@@ -42,9 +37,7 @@ export function getAdminPeriodBounds(
   let to = selection.to;
   if (selection.preset === 'today') from = to = today;
   if (selection.preset === 'week') {
-    const weekday = new Date(
-      `${today}T12:00:00Z`,
-    ).getUTCDay();
+    const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
     from = addDays(today, -((weekday + 6) % 7));
     to = addDays(from, 6);
   }
@@ -54,25 +47,19 @@ export function getAdminPeriodBounds(
     date.setUTCMonth(date.getUTCMonth() + 1);
     to = addDays(date.toISOString().slice(0, 10), -1);
   }
-  if (
-    (from && !isCalendarDate(from)) ||
-    (to && !isCalendarDate(to))
-  ) {
+  if ((from && !isCalendarDate(from)) || (to && !isCalendarDate(to))) {
     return { error: 'Enter a valid date.' };
   }
   if (from && to && from > to)
     return {
-      error:
-        'The start date must be on or before the end date.',
+      error: 'The start date must be on or before the end date.',
     };
   return {
     fromUtc: from
       ? new Date(`${from}T00:00:00+02:00`).toISOString()
       : undefined,
     toUtc: to
-      ? new Date(
-          `${addDays(to, 1)}T00:00:00+02:00`,
-        ).toISOString()
+      ? new Date(`${addDays(to, 1)}T00:00:00+02:00`).toISOString()
       : undefined,
   };
 }

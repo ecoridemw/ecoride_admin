@@ -1,7 +1,4 @@
-import {
-  estimateSmsUsage,
-  type MonthlySmsUsage,
-} from './external-sms-usage';
+import { estimateSmsUsage, type MonthlySmsUsage } from './external-sms-usage';
 import { formatDate } from '../../utils/formatters';
 import type { AfricasTalkingBalance } from '../../api';
 import type {
@@ -23,6 +20,8 @@ export interface ExternalBalanceRow {
   note: string;
   checkedAt?: string;
 }
+export const SMS_WALLET_EMPTY_WARNING =
+  "Wallet empty: Malawi SMS are rejected (OTPs fall back to Twilio; other SMS fail). Top up Africa's Talking.";
 const number = (value: number | null | undefined) =>
   value == null ? 'Unknown' : value.toLocaleString();
 
@@ -41,21 +40,16 @@ export function buildExternalBalanceRows(
             provider: 'Resend',
             resource: quota.resource,
             used: number(quota.used),
-            quota: quota.isUnlimited
-              ? 'No plan limit'
-              : number(quota.limit),
+            quota: quota.isUnlimited ? 'No plan limit' : number(quota.limit),
             remaining: quota.isUnlimited
               ? 'No plan limit'
               : number(quota.remaining),
             period: quota.period,
             status:
-              quota.used != null &&
-              (quota.isUnlimited || quota.limit != null)
+              quota.used != null && (quota.isUnlimited || quota.limit != null)
                 ? 'Live'
                 : 'Partial',
-            note: quota.resetsAt
-              ? `Resets ${formatDate(quota.resetsAt)}`
-              : '',
+            note: quota.resetsAt ? `Resets ${formatDate(quota.resetsAt)}` : '',
             checkedAt: resend.checkedAtUtc,
           }))
       : [];
@@ -64,10 +58,7 @@ export function buildExternalBalanceRows(
   const services = new Map([
     ['static-maps-backend.googleapis.com', 'Static Maps'],
     ['routes.googleapis.com', 'Routes'],
-    [
-      'places.googleapis.com',
-      'Places · including autocomplete',
-    ],
+    ['places.googleapis.com', 'Places · including autocomplete'],
     [
       'places-backend.googleapis.com',
       'Places (legacy) · including autocomplete',
@@ -79,14 +70,10 @@ export function buildExternalBalanceRows(
     if (!services.has(limit.serviceName))
       services.set(limit.serviceName, limit.serviceTitle);
   for (const [id, title] of services) {
-    const usage = snapshot?.usage?.find(
-      (item) => item.serviceName === id,
-    );
+    const usage = snapshot?.usage?.find((item) => item.serviceName === id);
     if (usage?.requests == null) continue;
     const limits =
-      snapshot?.limits.filter(
-        (item) => item.serviceName === id,
-      ) ?? [];
+      snapshot?.limits.filter((item) => item.serviceName === id) ?? [];
     rows.push({
       id,
       provider: 'Google Maps',
@@ -98,13 +85,8 @@ export function buildExternalBalanceRows(
               (limit) =>
                 `${limit.metricDisplayName || limit.limitDisplayName}: ${limit.maxLimit === -1 ? 'Unlimited' : number(limit.maxLimit)} ${limit.unit} (${limit.duration})${
                   Object.keys(limit.dimensions ?? {}).length
-                    ? ` · ${Object.entries(
-                        limit.dimensions!,
-                      )
-                        .map(
-                          ([key, value]) =>
-                            `${key}: ${value}`,
-                        )
+                    ? ` · ${Object.entries(limit.dimensions!)
+                        .map(([key, value]) => `${key}: ${value}`)
                         .join(', ')}`
                     : ''
                 }`,
@@ -119,9 +101,9 @@ export function buildExternalBalanceRows(
     });
   }
   const live = sms?.isLive && sms.status === 'active';
-  const estimate = smsUsage
-    ? estimateSmsUsage(smsUsage, sms)
-    : undefined;
+  // Africa's Talking rejects every send (405 InsufficientBalance) at or below zero.
+  const walletEmpty = live && Number.isFinite(sms.amount) && sms.amount <= 0;
+  const estimate = smsUsage ? estimateSmsUsage(smsUsage, sms) : undefined;
   const remainingDetail =
     estimate?.remainingMessages != null
       ? `≈ ${number(estimate.remainingMessages)} messages · ${estimate.remainingDays == null ? 'days unavailable (no sends this month)' : `≈ ${estimate.remainingDays.toLocaleString(undefined, { maximumFractionDigits: 1 })} days left`}`
@@ -144,11 +126,13 @@ export function buildExternalBalanceRows(
     remaining: live ? sms.balance : 'Unavailable',
     period: 'SMS sent this month · CAT',
     status: live
-      ? 'Live'
+      ? walletEmpty
+        ? 'Wallet empty'
+        : 'Live'
       : sms?.status === 'mock'
         ? 'Mock'
         : 'Unavailable',
-    note: `Provider-accepted messages. Estimates use MWK 25/message and the monthly average, including today.${coverage}${!live ? ' A live wallet balance is not available.' : ''}`,
+    note: `${walletEmpty ? SMS_WALLET_EMPTY_WARNING + ' ' : ''}Provider-accepted messages. Estimates use MWK 25/message and the monthly average, including today.${coverage}${!live ? ' A live wallet balance is not available.' : ''}`,
     checkedAt: sms?.checkedAt,
   });
   return rows;

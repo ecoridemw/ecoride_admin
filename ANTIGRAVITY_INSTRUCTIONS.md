@@ -13,10 +13,12 @@
 * **NEVER discard or revert working tree changes using any git command.**
 
 ### Rationale & Context
+
 The developer regularly works with extensive uncommitted changes and writes active features on top of existing work across multiple files.
 Running `git checkout` or `git restore` on a file wipes out the developer's in-progress work. **Treat any destructive git command as strictly forbidden under all circumstances.**
 
 ### What to do if an edit introduces an error
+
 * If an edit made by the agent needs to be adjusted or undone, **edit the file directly using file editing tools (`replace_file_content`)**.
 * Never use git to revert a file.
 * Always inspect what you are touching before editing, and touch **only** the precise lines requested.
@@ -52,4 +54,3 @@ Running `git checkout` or `git restore` on a file wipes out the developer's in-p
 * **Always inspect and reuse existing data models, API endpoints, and React Query queries first.**
 * Do not hallucinate or propose new backend methods or duplicate fields across unrelated DTOs when existing endpoints (e.g. wallet audits, user details, activity records) already provide the requested data.
 * If a domain model or dedicated query already contains the information needed, consume it directly rather than inflating existing contracts or inventing redundant endpoints.
-

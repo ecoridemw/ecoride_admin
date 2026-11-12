@@ -18,21 +18,11 @@ export function ActualDropoffDetails({
     Number.isFinite(longitude) &&
     Math.abs(longitude) <= 180;
   const location = useQuery({
-    queryKey: [
-      'actual-dropoff-address',
-      latitude,
-      longitude,
-    ],
+    queryKey: ['actual-dropoff-address', latitude, longitude],
     queryFn: ({ signal }) => {
       if (!hasCoordinates)
-        throw new Error(
-          'Drop-off coordinates are unavailable.',
-        );
-      return reverseGeocodeLocation(
-        latitude,
-        longitude,
-        signal,
-      );
+        throw new Error('Drop-off coordinates are unavailable.');
+      return reverseGeocodeLocation(latitude, longitude, signal);
     },
     enabled: hasCoordinates,
     staleTime: 24 * 60 * 60 * 1000,
@@ -58,17 +48,19 @@ export function ActualDropoffDetails({
       />
       <DetailItem
         label="Actual Drop-off Address"
-        value={
-          location.data?.formattedAddress?.trim() ||
-          unavailable
-        }
+        value={location.data?.formattedAddress?.trim() || unavailable}
       />
       <DetailItem
         label="Actual Drop-off Coordinates"
         value={
-          hasCoordinates
-            ? <CoordinateLink latitude={latitude} longitude={longitude} />
-            : 'Not recorded'
+          hasCoordinates ? (
+            <CoordinateLink
+              latitude={latitude}
+              longitude={longitude}
+            />
+          ) : (
+            'Not recorded'
+          )
         }
         mono
       />

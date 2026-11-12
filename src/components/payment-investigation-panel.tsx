@@ -14,11 +14,7 @@ import {
   adminQueryKeys,
   shouldRetryAdminQuery,
 } from '../utils/admin-query';
-import {
-  formatDate,
-  formatMoney,
-  formatStatus,
-} from '../utils/formatters';
+import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import { AdminSidePanel } from './admin-side-panel';
 import { DetailItem } from './detail-item';
 import { StatusPill } from './status-pill';
@@ -37,11 +33,8 @@ export type PaymentInvestigationSelection = {
   criticalityCaseId?: string | null;
 };
 
-function associatedRideId(
-  value: string | null | undefined,
-) {
-  return value &&
-    value !== '00000000-0000-0000-0000-000000000000'
+function associatedRideId(value: string | null | undefined) {
+  return value && value !== '00000000-0000-0000-0000-000000000000'
     ? value
     : undefined;
 }
@@ -56,17 +49,12 @@ export function PaymentInvestigationPanel({
   onClose: () => void;
 }) {
   const titleId = useId();
-  const [paymentId, setPaymentId] = useState(
-    initialPaymentId,
-  );
+  const [paymentId, setPaymentId] = useState(initialPaymentId);
   const [walletOpen, setWalletOpen] = useState(false);
   const [attemptsOpen, setAttemptsOpen] = useState(false);
   const [attemptsPage, setAttemptsPage] = useState(1);
   const { user } = useAuth();
-  const permitted = hasAnyAdminTier(user, [
-    'admin',
-    'super_admin',
-  ]);
+  const permitted = hasAnyAdminTier(user, ['admin', 'super_admin']);
   const query = useQuery({
     queryKey: [
       ...adminQueryKeys.rideActivity.all,
@@ -74,8 +62,7 @@ export function PaymentInvestigationPanel({
       rideId ?? undefined,
       paymentId,
     ],
-    queryFn: ({ signal }) =>
-      getRidePaymentStatus(paymentId, signal),
+    queryFn: ({ signal }) => getRidePaymentStatus(paymentId, signal),
     enabled: permitted && Boolean(paymentId),
     retry: shouldRetryAdminQuery,
     staleTime: adminPollingTiers.realtime,
@@ -85,53 +72,34 @@ export function PaymentInvestigationPanel({
   const linkedRideId = associatedRideId(response?.rideId);
   const expectedRideId = associatedRideId(rideId);
   const identityMatches =
-    response?.paymentId.toLowerCase() ===
-      paymentId.toLowerCase() &&
+    response?.paymentId.toLowerCase() === paymentId.toLowerCase() &&
     (!expectedRideId ||
-      linkedRideId?.toLowerCase() ===
-        expectedRideId.toLowerCase());
+      linkedRideId?.toLowerCase() === expectedRideId.toLowerCase());
   const payment = identityMatches ? response : undefined;
   const recovery = payment?.recovery;
   const differentAttempt = Boolean(
     recovery?.paymentId &&
-    recovery.paymentId.toLowerCase() !==
-      paymentId.toLowerCase(),
+    recovery.paymentId.toLowerCase() !== paymentId.toLowerCase(),
   );
   const evidenceQuery = useQuery({
     queryKey: ['adminPaymentInvestigation', paymentId],
-    queryFn: ({ signal }) =>
-      getAdminPaymentInvestigation(paymentId, signal),
+    queryFn: ({ signal }) => getAdminPaymentInvestigation(paymentId, signal),
     enabled: permitted && Boolean(payment),
     retry: shouldRetryAdminQuery,
     refetchInterval: adminPollingTiers.frequent,
   });
   const evidence = evidenceQuery.data;
   const attempt = evidence?.attempts.find(
-    (item) =>
-      item.paymentId.toLowerCase() ===
-      paymentId.toLowerCase(),
+    (item) => item.paymentId.toLowerCase() === paymentId.toLowerCase(),
   );
   const evidenceMatches = Boolean(
-    attempt &&
-    associatedRideId(evidence?.rideId) === linkedRideId,
+    attempt && associatedRideId(evidence?.rideId) === linkedRideId,
   );
   const attemptsQuery = useQuery({
-    queryKey: [
-      'adminPaymentInvestigation',
-      'ride',
-      linkedRideId,
-      attemptsPage,
-    ],
+    queryKey: ['adminPaymentInvestigation', 'ride', linkedRideId, attemptsPage],
     queryFn: ({ signal }) =>
-      getAdminRidePaymentInvestigation(
-        linkedRideId!,
-        attemptsPage,
-        signal,
-      ),
-    enabled:
-      permitted &&
-      Boolean(payment && linkedRideId) &&
-      attemptsOpen,
+      getAdminRidePaymentInvestigation(linkedRideId!, attemptsPage, signal),
+    enabled: permitted && Boolean(payment && linkedRideId) && attemptsOpen,
     retry: shouldRetryAdminQuery,
     refetchInterval: adminPollingTiers.frequent,
   });
@@ -147,7 +115,7 @@ export function PaymentInvestigationPanel({
           <div className="min-w-0">
             <h2
               id={titleId}
-              className="text-lg font-semibold text-foreground"
+              className="text-lg font-medium text-foreground"
             >
               Payment investigation
             </h2>
@@ -170,8 +138,7 @@ export function PaymentInvestigationPanel({
               role="alert"
               className="text-sm text-muted-foreground"
             >
-              Platform administrator access is required to
-              investigate payments.
+              Platform administrator access is required to investigate payments.
             </p>
           ) : query.isPending ? (
             <p
@@ -185,9 +152,8 @@ export function PaymentInvestigationPanel({
               role="alert"
               className="text-sm text-destructive"
             >
-              The payment evidence does not match the
-              selected record. Close this panel and refresh
-              the list.
+              The payment evidence does not match the selected record. Close
+              this panel and refresh the list.
             </p>
           ) : (
             <>
@@ -214,66 +180,47 @@ export function PaymentInvestigationPanel({
                     className="space-y-3"
                     aria-label="Selected payment attempt"
                   >
-                    <h3 className="text-sm font-semibold text-foreground">
+                    <h3 className="text-sm font-medium text-foreground">
                       Selected payment attempt
                     </h3>
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       <DetailItem
                         label="Recorded charge status"
-                        value={
-                          <StatusPill
-                            status={payment.status}
-                          />
-                        }
+                        value={<StatusPill status={payment.status} />}
                       />
                       <DetailItem
                         label="Amount"
-                        value={formatMoney(
-                          payment.amount,
-                          payment.currency,
-                        )}
+                        value={formatMoney(payment.amount, payment.currency)}
                       />
                       <DetailItem
                         label="Provider"
                         value={
                           payment.providerCode
-                            ? formatStatus(
-                                payment.providerCode,
-                              )
+                            ? formatStatus(payment.providerCode)
                             : '—'
                         }
                       />
                       <DetailItem
                         label="Payment method"
                         value={formatStatus(
-                          payment.paymentMethod ??
-                            payment.paymentType,
+                          payment.paymentMethod ?? payment.paymentType,
                         )}
                       />
                       <DetailItem
                         label="Initiated"
-                        value={formatDate(
-                          payment.initiatedAt,
-                        )}
+                        value={formatDate(payment.initiatedAt)}
                       />
                       <DetailItem
                         label="Recorded completion"
-                        value={formatDate(
-                          payment.completedAt,
-                        )}
+                        value={formatDate(payment.completedAt)}
                       />
                       <DetailItem
                         label="Confirmation deadline"
-                        value={formatDate(
-                          payment.confirmationExpiresAtUtc,
-                        )}
+                        value={formatDate(payment.confirmationExpiresAtUtc)}
                       />
                       <DetailItem
                         label="Ride"
-                        value={
-                          linkedRideId ??
-                          'No associated ride'
-                        }
+                        value={linkedRideId ?? 'No associated ride'}
                         mono
                       />
                     </div>
@@ -282,7 +229,7 @@ export function PaymentInvestigationPanel({
                     className="space-y-3 border-t border-border pt-4"
                     aria-label="Settlement evidence"
                   >
-                    <h3 className="text-sm font-semibold text-foreground">
+                    <h3 className="text-sm font-medium text-foreground">
                       Settlement evidence
                     </h3>
                     {evidenceQuery.isPending ? (
@@ -297,15 +244,12 @@ export function PaymentInvestigationPanel({
                         role="alert"
                         className="text-xs text-destructive"
                       >
-                        Linked settlement evidence is
-                        unavailable. Recorded charge
-                        information remains above.{' '}
+                        Linked settlement evidence is unavailable. Recorded
+                        charge information remains above.{' '}
                         <button
                           type="button"
                           className="btn-secondary text-xs"
-                          onClick={() =>
-                            void evidenceQuery.refetch()
-                          }
+                          onClick={() => void evidenceQuery.refetch()}
                         >
                           Retry settlement evidence
                         </button>
@@ -315,27 +259,18 @@ export function PaymentInvestigationPanel({
                         role="alert"
                         className="text-xs text-destructive"
                       >
-                        Linked evidence does not match this
-                        payment and ride.
+                        Linked evidence does not match this payment and ride.
                       </p>
                     ) : (
                       <>
                         <p className="text-xs text-muted-foreground">
-                          Read at{' '}
-                          {formatDate(
-                            evidence?.generatedAt,
-                          )}
-                          . Related records refresh
-                          independently.
+                          Read at {formatDate(evidence?.generatedAt)}. Related
+                          records refresh independently.
                         </p>
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                           <DetailItem
                             label="Recorded disposition"
-                            value={
-                              <StatusPill
-                                status={attempt.disposition}
-                              />
-                            }
+                            value={<StatusPill status={attempt.disposition} />}
                           />
                           <DetailItem
                             label="Applied to fare"
@@ -371,21 +306,15 @@ export function PaymentInvestigationPanel({
                           />
                           <DetailItem
                             label="Payment purpose"
-                            value={formatStatus(
-                              attempt.purpose,
-                            )}
+                            value={formatStatus(attempt.purpose)}
                           />
                           <DetailItem
                             label="Last recorded verification"
-                            value={formatDate(
-                              attempt.lastVerifiedAt,
-                            )}
+                            value={formatDate(attempt.lastVerifiedAt)}
                           />
                           <DetailItem
                             label="Recorded verification attempts"
-                            value={String(
-                              attempt.verifyAttempts,
-                            )}
+                            value={String(attempt.verifyAttempts)}
                           />
                           <DetailItem
                             label="Provider reference"
@@ -411,62 +340,44 @@ export function PaymentInvestigationPanel({
                                 <StandardHeadCell>
                                   Recorded time
                                 </StandardHeadCell>
-                                <StandardHeadCell>
-                                  Evidence
-                                </StandardHeadCell>
-                                <StandardHeadCell>
-                                  Amount
-                                </StandardHeadCell>
-                                <StandardHeadCell>
-                                  Status
-                                </StandardHeadCell>
+                                <StandardHeadCell>Evidence</StandardHeadCell>
+                                <StandardHeadCell>Amount</StandardHeadCell>
+                                <StandardHeadCell>Status</StandardHeadCell>
                               </tr>
                             </StandardTableHead>
                             <tbody className="divide-y divide-border">
-                              {evidence?.events.map(
-                                (event) => (
-                                  <tr
-                                    key={`${event.source}:${event.sourceId}:${event.action}`}
-                                  >
-                                    <td className="px-4 py-2 font-mono">
-                                      {formatDate(
-                                        event.occurredAt,
-                                      )}
-                                    </td>
-                                    <td className="px-4 py-2">
-                                      {formatStatus(
-                                        event.action,
-                                      )}
-                                      {event.isMirror && (
-                                        <p className="text-muted-foreground">
-                                          Linked refund
-                                          posting; not an
-                                          additional refund
-                                        </p>
-                                      )}
-                                      <p className="break-all font-mono text-muted-foreground">
-                                        {event.source} ·{' '}
-                                        {event.sourceId}
+                              {evidence?.events.map((event) => (
+                                <tr
+                                  key={`${event.source}:${event.sourceId}:${event.action}`}
+                                >
+                                  <td className="px-4 py-2 font-mono">
+                                    {formatDate(event.occurredAt)}
+                                  </td>
+                                  <td className="px-4 py-2">
+                                    {formatStatus(event.action)}
+                                    {event.isMirror && (
+                                      <p className="text-muted-foreground">
+                                        Linked refund posting; not an additional
+                                        refund
                                       </p>
-                                    </td>
-                                    <td className="px-4 py-2">
-                                      {event.amount == null
-                                        ? '—'
-                                        : formatMoney(
-                                            event.amount,
-                                            event.currency,
-                                          )}
-                                    </td>
-                                    <td className="px-4 py-2">
-                                      <StatusPill
-                                        status={
-                                          event.status
-                                        }
-                                      />
-                                    </td>
-                                  </tr>
-                                ),
-                              )}
+                                    )}
+                                    <p className="break-all font-mono text-muted-foreground">
+                                      {event.source} · {event.sourceId}
+                                    </p>
+                                  </td>
+                                  <td className="px-4 py-2">
+                                    {event.amount == null
+                                      ? '—'
+                                      : formatMoney(
+                                          event.amount,
+                                          event.currency,
+                                        )}
+                                  </td>
+                                  <td className="px-4 py-2">
+                                    <StatusPill status={event.status} />
+                                  </td>
+                                </tr>
+                              ))}
                             </tbody>
                           </StandardTable>
                         </TableSurface>
@@ -474,9 +385,7 @@ export function PaymentInvestigationPanel({
                           <button
                             type="button"
                             className="btn-secondary text-xs"
-                            onClick={() =>
-                              setWalletOpen(true)
-                            }
+                            onClick={() => setWalletOpen(true)}
                           >
                             View wallet ledger
                           </button>
@@ -510,9 +419,7 @@ export function PaymentInvestigationPanel({
                         type="button"
                         className="btn-secondary text-xs"
                         aria-expanded={attemptsOpen}
-                        onClick={() =>
-                          setAttemptsOpen((value) => !value)
-                        }
+                        onClick={() => setAttemptsOpen((value) => !value)}
                       >
                         {attemptsOpen
                           ? 'Hide ride payment attempts'
@@ -531,26 +438,21 @@ export function PaymentInvestigationPanel({
                             role="alert"
                             className="text-xs text-destructive"
                           >
-                            Ride payment attempts could not
-                            be loaded.{' '}
+                            Ride payment attempts could not be loaded.{' '}
                             <button
                               type="button"
                               className="btn-secondary text-xs"
-                              onClick={() =>
-                                void attemptsQuery.refetch()
-                              }
+                              onClick={() => void attemptsQuery.refetch()}
                             >
                               Retry payment attempts
                             </button>
                           </p>
-                        ) : attemptsQuery.data?.rideId !==
-                          linkedRideId ? (
+                        ) : attemptsQuery.data?.rideId !== linkedRideId ? (
                           <p
                             role="alert"
                             className="text-xs text-destructive"
                           >
-                            The attempts do not match this
-                            ride.
+                            The attempts do not match this ride.
                           </p>
                         ) : (
                           <>
@@ -558,97 +460,64 @@ export function PaymentInvestigationPanel({
                               <StandardTable className="w-full min-w-[600px] text-xs">
                                 <StandardTableHead>
                                   <tr>
-                                    <StandardHeadCell>
-                                      Attempt
-                                    </StandardHeadCell>
-                                    <StandardHeadCell>
-                                      Purpose
-                                    </StandardHeadCell>
+                                    <StandardHeadCell>Attempt</StandardHeadCell>
+                                    <StandardHeadCell>Purpose</StandardHeadCell>
                                     <StandardHeadCell>
                                       Disposition
                                     </StandardHeadCell>
                                   </tr>
                                 </StandardTableHead>
                                 <tbody className="divide-y divide-border">
-                                  {attemptsQuery.data.attempts.map(
-                                    (item) => (
-                                      <tr
-                                        key={item.paymentId}
-                                      >
-                                        <td className="px-4 py-2">
-                                          <button
-                                            type="button"
-                                            className="text-left font-mono text-primary underline"
-                                            aria-current={
-                                              paymentId ===
-                                              item.paymentId
-                                                ? 'true'
-                                                : undefined
-                                            }
-                                            onClick={() => {
-                                              setWalletOpen(
-                                                false,
-                                              );
-                                              setPaymentId(
-                                                item.paymentId,
-                                              );
-                                            }}
-                                          >
-                                            {item.paymentId}
-                                          </button>
-                                        </td>
-                                        <td className="px-4 py-2">
-                                          {formatStatus(
-                                            item.purpose,
-                                          )}
-                                        </td>
-                                        <td className="px-4 py-2">
-                                          <StatusPill
-                                            status={
-                                              item.disposition
-                                            }
-                                          />
-                                        </td>
-                                      </tr>
-                                    ),
-                                  )}
+                                  {attemptsQuery.data.attempts.map((item) => (
+                                    <tr key={item.paymentId}>
+                                      <td className="px-4 py-2">
+                                        <button
+                                          type="button"
+                                          className="text-left font-mono text-primary underline"
+                                          aria-current={
+                                            paymentId === item.paymentId
+                                              ? 'true'
+                                              : undefined
+                                          }
+                                          onClick={() => {
+                                            setWalletOpen(false);
+                                            setPaymentId(item.paymentId);
+                                          }}
+                                        >
+                                          {item.paymentId}
+                                        </button>
+                                      </td>
+                                      <td className="px-4 py-2">
+                                        {formatStatus(item.purpose)}
+                                      </td>
+                                      <td className="px-4 py-2">
+                                        <StatusPill status={item.disposition} />
+                                      </td>
+                                    </tr>
+                                  ))}
                                 </tbody>
                               </StandardTable>
                             </TableSurface>
                             <DataPagination
                               page={attemptsPage}
                               pageSize={25}
-                              totalCount={
-                                attemptsQuery.data
-                                  .totalAttempts
-                              }
+                              totalCount={attemptsQuery.data.totalAttempts}
                               totalPages={Math.max(
                                 1,
                                 Math.ceil(
-                                  attemptsQuery.data
-                                    .totalAttempts / 25,
+                                  attemptsQuery.data.totalAttempts / 25,
                                 ),
                               )}
                               canPrev={
-                                attemptsPage > 1 &&
-                                !attemptsQuery.isFetching
+                                attemptsPage > 1 && !attemptsQuery.isFetching
                               }
                               canNext={
                                 attemptsPage * 25 <
-                                  attemptsQuery.data
-                                    .totalAttempts &&
+                                  attemptsQuery.data.totalAttempts &&
                                 !attemptsQuery.isFetching
                               }
-                              onPrev={() =>
-                                setAttemptsPage(
-                                  (page) => page - 1,
-                                )
-                              }
-                              onNext={() =>
-                                setAttemptsPage(
-                                  (page) => page + 1,
-                                )
-                              }
+                              onPrev={() => setAttemptsPage((page) => page - 1)}
+                              onNext={() => setAttemptsPage((page) => page + 1)}
                             />
                           </>
                         ))}
@@ -658,72 +527,55 @@ export function PaymentInvestigationPanel({
                     className="space-y-3 border-t border-border pt-4"
                     aria-label="Current ride payment recovery"
                   >
-                    <h3 className="text-sm font-semibold text-foreground">
+                    <h3 className="text-sm font-medium text-foreground">
                       Current ride payment recovery
                     </h3>
                     {!recovery ? (
                       <p className="text-xs text-muted-foreground">
-                        No recovery information was
-                        returned. This does not establish
-                        whether the selected amount was
-                        applied or refunded.
+                        No recovery information was returned. This does not
+                        establish whether the selected amount was applied or
+                        refunded.
                       </p>
                     ) : (
                       <>
                         {differentAttempt && (
                           <p className="text-xs text-muted-foreground">
-                            The current recovery refers to a
-                            different payment attempt. Its
-                            outcome does not establish the
-                            disposition of the selected
-                            charge.
+                            The current recovery refers to a different payment
+                            attempt. Its outcome does not establish the
+                            disposition of the selected charge.
                           </p>
                         )}
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                           <DetailItem
                             label="Current recovery state"
-                            value={
-                              <StatusPill
-                                status={recovery.state}
-                              />
-                            }
+                            value={<StatusPill status={recovery.state} />}
                           />
                           <DetailItem
                             label="Active recovery payment"
-                            value={
-                              recovery.paymentId ?? '—'
-                            }
+                            value={recovery.paymentId ?? '—'}
                             mono
                           />
                           <DetailItem
                             label="Recovery revision"
-                            value={String(
-                              recovery.revision,
-                            )}
+                            value={String(recovery.revision)}
                           />
                           <DetailItem
                             label="Payment deadline"
-                            value={formatDate(
-                              recovery.paymentExpiresAtUtc,
-                            )}
+                            value={formatDate(recovery.paymentExpiresAtUtc)}
                           />
                           <DetailItem
                             label="Selection deadline"
-                            value={formatDate(
-                              recovery.selectionExpiresAtUtc,
-                            )}
+                            value={formatDate(recovery.selectionExpiresAtUtc)}
                           />
                         </div>
                       </>
                     )}
                   </section>
                   <p className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-                    A recorded completed charge confirms
-                    collection, not fare settlement. A late
-                    or replaced charge may instead be
-                    credited to the wallet. Review linked
-                    settlement and refund evidence before
-                    taking action.
+                    A recorded completed charge confirms collection, not fare
+                    settlement. A late or replaced charge may instead be
+                    credited to the wallet. Review linked settlement and refund
+                    evidence before taking action.
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {linkedRideId && (
@@ -735,30 +587,25 @@ export function PaymentInvestigationPanel({
                         View ride activity
                       </Link>
                     )}
-                    {criticalityCaseId &&
-                      paymentId === initialPaymentId && (
-                        <Link
-                          className="btn-secondary text-xs"
-                          onClick={onClose}
-                          to={`/criticality?case=${encodeURIComponent(criticalityCaseId)}`}
-                        >
-                          Open case
-                        </Link>
-                      )}
+                    {criticalityCaseId && paymentId === initialPaymentId && (
+                      <Link
+                        className="btn-secondary text-xs"
+                        onClick={onClose}
+                        to={`/criticality?case=${encodeURIComponent(criticalityCaseId)}`}
+                      >
+                        Open case
+                      </Link>
+                    )}
                     <button
                       type="button"
                       className="btn-secondary text-xs"
-                      disabled={
-                        query.isFetching ||
-                        evidenceQuery.isFetching
-                      }
+                      disabled={query.isFetching || evidenceQuery.isFetching}
                       onClick={() => {
                         void query.refetch();
                         void evidenceQuery.refetch();
                       }}
                     >
-                      {query.isFetching ||
-                      evidenceQuery.isFetching
+                      {query.isFetching || evidenceQuery.isFetching
                         ? 'Refreshing…'
                         : 'Refresh evidence'}
                     </button>

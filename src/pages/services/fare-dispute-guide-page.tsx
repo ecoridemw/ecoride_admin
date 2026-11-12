@@ -93,27 +93,26 @@ export default function FareDisputeGuidePage() {
             </p>
             <h2
               id="fare-dispute-guide-step-title"
-              className="text-sm font-semibold text-foreground"
+              className="text-sm font-medium text-foreground"
             >
               {step.title}
             </h2>
-            <p className="mt-1 text-xs text-foreground">
-              {step.summary}
-            </p>
+            <p className="mt-1 text-xs text-foreground">{step.summary}</p>
           </div>
           <p className="text-xs text-muted-foreground">
-            <span className="font-semibold text-foreground">
-              Where:{' '}
-            </span>
+            <span className="font-medium text-foreground">Where: </span>
             {step.where}
           </p>
           {step.body.map((paragraph) => (
-            <p key={paragraph} className="text-xs text-foreground">
+            <p
+              key={paragraph}
+              className="text-xs text-foreground"
+            >
               {paragraph}
             </p>
           ))}
           <div>
-            <h3 className="text-xs font-semibold text-foreground">
+            <h3 className="text-xs font-medium text-foreground">
               What to check
             </h3>
             <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-foreground">
@@ -123,18 +122,19 @@ export default function FareDisputeGuidePage() {
             </ul>
           </div>
           {step.note ? (
-            <p role="note" className="text-xs text-amber-600">
+            <p
+              role="note"
+              className="text-xs text-amber-600"
+            >
               {step.note}
             </p>
           ) : null}
-          <div className="flex justify-end gap-3">
+          <div className="flex justify-end gap-2">
             <button
               type="button"
               className="btn-secondary text-xs"
               disabled={index === 0}
-              onClick={() =>
-                select(FARE_DISPUTE_STEPS[index - 1].key)
-              }
+              onClick={() => select(FARE_DISPUTE_STEPS[index - 1].key)}
             >
               ← Previous step
             </button>
@@ -142,9 +142,7 @@ export default function FareDisputeGuidePage() {
               type="button"
               className="btn-secondary text-xs"
               disabled={index === FARE_DISPUTE_STEPS.length - 1}
-              onClick={() =>
-                select(FARE_DISPUTE_STEPS[index + 1].key)
-              }
+              onClick={() => select(FARE_DISPUTE_STEPS[index + 1].key)}
             >
               Next step →
             </button>
@@ -162,7 +160,7 @@ export default function FareDisputeGuidePage() {
             <div className="flex items-center justify-between gap-2">
               <h2
                 id="fare-dispute-guide-enlarged-title"
-                className="text-sm font-semibold text-foreground"
+                className="text-sm font-medium text-foreground"
               >
                 Step {index + 1}: {step.title}
               </h2>

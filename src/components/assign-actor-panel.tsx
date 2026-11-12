@@ -1,9 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AdminSidePanel } from './admin-side-panel';
 import { DataSelector } from './data-selector';
 import {
@@ -20,18 +16,9 @@ const KIND_NOUNS: Record<
   ApprovalAssignmentKind,
   [singular: string, plural: string]
 > = {
-  driver_registration: [
-    'driver registration',
-    'driver registrations',
-  ],
-  compliance_document: [
-    'compliance document',
-    'compliance documents',
-  ],
-  corporate_enrolment: [
-    'corporate enrolment',
-    'corporate enrolments',
-  ],
+  driver_registration: ['driver registration', 'driver registrations'],
+  compliance_document: ['compliance document', 'compliance documents'],
+  corporate_enrolment: ['corporate enrolment', 'corporate enrolments'],
   vehicle_request: ['vehicle request', 'vehicle requests'],
 };
 
@@ -73,10 +60,7 @@ export function AssignActorPanel({
     queryKey: adminQueryKeys.approvalAssignments.actors(kind),
     queryFn: () => getApprovalAssignmentActors(kind),
   });
-  const actors = useMemo(
-    () => actorsQuery.data ?? [],
-    [actorsQuery.data],
-  );
+  const actors = useMemo(() => actorsQuery.data ?? [], [actorsQuery.data]);
   const options = useMemo(
     () =>
       actors.map((actor) => ({
@@ -108,8 +92,8 @@ export function AssignActorPanel({
         queryKey: adminQueryKeys.approvalAssignments.list(kind),
       });
       const name =
-        actors.find((actor) => actor.id === assigneeId)
-          ?.fullName ?? 'the selected actor';
+        actors.find((actor) => actor.id === assigneeId)?.fullName ??
+        'the selected actor';
       onAssigned(result, name);
     },
     onError: (mutationError: Error) => {
@@ -131,19 +115,18 @@ export function AssignActorPanel({
       <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full">
         <h3
           id={titleId}
-          className="mb-2 text-base font-semibold text-foreground"
+          className="mb-2 text-base font-medium text-foreground"
         >
           Assign actor
         </h3>
         <p className="text-xs text-muted-foreground">
-          {itemIds.length} {noun} selected. The actor you
-          choose is emailed the list and becomes the
-          follow-up contact. Any admin can still approve or
+          {itemIds.length} {noun} selected. The actor you choose is emailed the
+          list and becomes the follow-up contact. Any admin can still approve or
           reject these items.
         </p>
 
         <div>
-          <label className="block text-xs font-semibold text-foreground mb-1">
+          <label className="block text-xs font-medium text-foreground mb-1">
             Actor
           </label>
           <DataSelector
@@ -155,9 +138,7 @@ export function AssignActorPanel({
                 ? 'Loading admins…'
                 : 'Choose an admin or super admin'
             }
-            disabled={
-              actorsQuery.isLoading || mutation.isPending
-            }
+            disabled={actorsQuery.isLoading || mutation.isPending}
             options={options}
             onChange={(value) => {
               setAssigneeId(value);
@@ -165,24 +146,35 @@ export function AssignActorPanel({
             }}
           />
           {actorsQuery.isError ? (
-            <p className="mt-1 text-xs text-red-600" role="alert">
-              Could not load admins. Close the panel and try
-              again.
+            <p
+              className="mt-1 text-xs text-red-600"
+              role="alert"
+            >
+              Could not load admins. Close the panel and try again.
             </p>
           ) : !actorsQuery.isLoading && actors.length === 0 ? (
-            <p className="mt-1 text-xs text-muted-foreground" role="status">
+            <p
+              className="mt-1 text-xs text-muted-foreground"
+              role="status"
+            >
               No active admin can approve {approvalKindNoun(kind, 2)}.
             </p>
           ) : null}
           {error ? (
-            <p className="mt-1 text-xs text-red-600" role="alert">
+            <p
+              className="mt-1 text-xs text-red-600"
+              role="alert"
+            >
               {error}
             </p>
           ) : null}
         </div>
 
         {assigneeId && reassignCount > 0 ? (
-          <p className="text-xs text-amber-700 dark:text-amber-400" role="status">
+          <p
+            className="text-xs text-amber-700 dark:text-amber-400"
+            role="status"
+          >
             {reassignCount === itemIds.length
               ? reassignCount === 1
                 ? 'This item already has an actor. Assigning replaces them.'

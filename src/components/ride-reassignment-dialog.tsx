@@ -1,9 +1,6 @@
 import { AdminSidePanel } from './admin-side-panel';
 import { useEffect, useRef, useState } from 'react';
-import {
-  useMutation,
-  useQuery,
-} from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   adminReassignRide,
   adminRedispatchRide,
@@ -14,10 +11,7 @@ import {
   type AdminRideReassignmentOtp,
 } from '../api';
 import { DataSelector } from './data-selector';
-import {
-  TextAreaField,
-  TextInputField,
-} from './form-controls';
+import { TextAreaField, TextInputField } from './form-controls';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 
 export function canReassignRide(
@@ -49,8 +43,7 @@ function publicError(error: unknown) {
       };
     }
   ).response;
-  return response?.status &&
-    [400, 403, 404, 409, 429].includes(response.status)
+  return response?.status && [400, 403, 404, 409, 429].includes(response.status)
     ? (response.data?.error ??
         'Check the ride and verification code, then try again.')
     : 'Reassignment is temporarily unavailable. Refresh the ride before retrying.';
@@ -72,11 +65,8 @@ export function RideReassignmentDialog({
   const [term, setTerm] = useState('');
   const [driverId, setDriverId] = useState('');
   const [reason, setReason] = useState('');
-  const [challenge, setChallenge] =
-    useState<AdminRideReassignmentOtp>();
-  const [digits, setDigits] = useState<string[]>(
-    Array(OTP_LENGTH).fill(''),
-  );
+  const [challenge, setChallenge] = useState<AdminRideReassignmentOtp>();
+  const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
   const searchArea = useRef<HTMLDivElement>(null);
@@ -87,19 +77,14 @@ export function RideReassignmentDialog({
   }, [search]);
   const drivers = useQuery({
     queryKey: ['rideReassignmentDrivers', ride.id, term],
-    queryFn: ({ signal }) =>
-      getRideReassignmentDrivers(ride.id, term, signal),
+    queryFn: ({ signal }) => getRideReassignmentDrivers(ride.id, term, signal),
     enabled: !challenge && !redispatch,
   });
   const requestOtp = useMutation({
     mutationFn: () =>
       redispatch
         ? requestRideRedispatchOtp(ride.id, reason.trim())
-        : requestRideReassignmentOtp(
-            ride.id,
-            driverId,
-            reason.trim(),
-          ),
+        : requestRideReassignmentOtp(ride.id, driverId, reason.trim()),
     onSuccess: (value) => {
       setChallenge(value);
       setDigits(Array(OTP_LENGTH).fill(''));
@@ -128,9 +113,7 @@ export function RideReassignmentDialog({
   });
   const busy = requestOtp.isPending || reassign.isPending;
 
-  const selected = drivers.data?.find(
-    (driver) => driver.driverId === driverId,
-  );
+  const selected = drivers.data?.find((driver) => driver.driverId === driverId);
   return (
     <AdminSidePanel
       labelledBy="reassign-ride-title"
@@ -152,37 +135,33 @@ export function RideReassignmentDialog({
       >
         <h2
           id="reassign-ride-title"
-          className="text-base font-semibold"
+          className="text-base font-medium"
         >
-          {redispatch
-            ? 'Re-Dispatch Ride'
-            : 'Reassign ride'}
+          {redispatch ? 'Re-Dispatch Ride' : 'Reassign ride'}
         </h2>
         <p className="text-sm text-muted-foreground">
           {redispatch
             ? 'Start a fresh search for an eligible driver. Previous dispatch history will be retained.'
             : 'Offer this ride to the selected driver first. If they decline or the offer expires, other eligible drivers will be offered the ride.'}{' '}
-          Confirm with a single-use code sent to your admin
-          email. The current driver will be notified that
-          the ride has been removed from their assignments.
+          Confirm with a single-use code sent to your admin email. The current
+          driver will be notified that the ride has been removed from their
+          assignments.
         </p>
-        <div className="grid gap-3 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
+        <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
           <p>
-            <span className="font-semibold">Ride:</span>{' '}
+            <span className="font-medium">Ride:</span>{' '}
             <span className="font-mono">{ride.id}</span>
           </p>
           <p>
-            <span className="font-semibold">
-              Current driver:
-            </span>{' '}
+            <span className="font-medium">Current driver:</span>{' '}
             {ride.driverName || 'Unassigned'}
           </p>
           <p>
-            <span className="font-semibold">Rider:</span>{' '}
+            <span className="font-medium">Rider:</span>{' '}
             {ride.riderName || '—'}
           </p>
           <p>
-            <span className="font-semibold">Status:</span>{' '}
+            <span className="font-medium">Status:</span>{' '}
             {ride.status.replace(/_/g, ' ')}
           </p>
         </div>
@@ -191,11 +170,7 @@ export function RideReassignmentDialog({
             ref={searchArea}
             className="space-y-3"
             onBlur={(event) => {
-              if (
-                !event.currentTarget.contains(
-                  event.relatedTarget,
-                )
-              )
+              if (!event.currentTarget.contains(event.relatedTarget))
                 setOpen(false);
             }}
             onKeyDown={(event) => {
@@ -206,9 +181,7 @@ export function RideReassignmentDialog({
               ) {
                 event.preventDefault();
                 searchArea.current
-                  ?.querySelector<HTMLButtonElement>(
-                    '[role="option"]',
-                  )
+                  ?.querySelector<HTMLButtonElement>('[role="option"]')
                   ?.focus();
               }
             }}
@@ -229,10 +202,7 @@ export function RideReassignmentDialog({
               value={driverId}
               onChange={setDriverId}
               disabled={
-                busy ||
-                !!challenge ||
-                drivers.isFetching ||
-                term !== search
+                busy || !!challenge || drivers.isFetching || term !== search
               }
               isOpen={
                 open &&
@@ -245,16 +215,12 @@ export function RideReassignmentDialog({
               onOpenChange={setOpen}
               outsideRef={searchArea}
               placeholder={
-                drivers.isFetching
-                  ? 'Searching…'
-                  : 'Select a driver'
+                drivers.isFetching ? 'Searching…' : 'Select a driver'
               }
-              options={(drivers.data ?? []).map(
-                (driver) => ({
-                  value: driver.driverId,
-                  label: `${driver.name} · ${driver.vehicle} · ${driver.status}`,
-                }),
-              )}
+              options={(drivers.data ?? []).map((driver) => ({
+                value: driver.driverId,
+                label: `${driver.name} · ${driver.vehicle} · ${driver.status}`,
+              }))}
             />
             {!drivers.isFetching &&
               !drivers.isError &&
@@ -282,9 +248,7 @@ export function RideReassignmentDialog({
         )}
         <TextAreaField
           label={
-            redispatch
-              ? 'Reason for re-dispatch'
-              : 'Reason for reassignment'
+            redispatch ? 'Reason for re-dispatch' : 'Reason for reassignment'
           }
           value={reason}
           onChange={setReason}
@@ -292,16 +256,15 @@ export function RideReassignmentDialog({
         />
         {selected?.status === 'offline' && (
           <p className="text-sm text-muted-foreground">
-            This driver is offline. They must receive and
-            accept the offer; otherwise dispatch continues
-            to other eligible drivers.
+            This driver is offline. They must receive and accept the offer;
+            otherwise dispatch continues to other eligible drivers.
           </p>
         )}
         {challenge && (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
               Enter the 6-digit code sent to{' '}
-              <span className="font-semibold text-foreground">
+              <span className="font-medium text-foreground">
                 {challenge.emailHint}
               </span>
               .
@@ -343,9 +306,7 @@ export function RideReassignmentDialog({
                 setError('');
               }}
             >
-              {redispatch
-                ? 'Change reason'
-                : 'Change driver or reason'}
+              {redispatch ? 'Change reason' : 'Change driver or reason'}
             </button>
           )}
           <button
@@ -369,10 +330,7 @@ export function RideReassignmentDialog({
             <button
               type="button"
               className="btn-primary"
-              disabled={
-                busy ||
-                digits.join('').length !== OTP_LENGTH
-              }
+              disabled={busy || digits.join('').length !== OTP_LENGTH}
               onClick={() => reassign.mutate()}
             >
               {reassign.isPending

@@ -4,19 +4,12 @@ import { RideRatingDetails } from './ride-audit-timeline';
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
-import {
-  getDriverPerformance,
-  getDriverPerformanceRides,
-} from '../api';
+import { getDriverPerformance, getDriverPerformanceRides } from '../api';
 import type {
   DriverPerformanceMetric,
   DriverPerformancePeriod,
 } from '../types';
-import {
-  formatDate,
-  formatMoney,
-  formatStatus,
-} from '../utils/formatters';
+import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import { AdminSidePanel } from './admin-side-panel';
 import {
   MetricCard,
@@ -74,9 +67,9 @@ export function DriverActivityDrawer({
   period: DriverPerformancePeriod;
   onClose: () => void;
 }) {
-  const [expandedRatings, setExpandedRatings] = useState<
-    Set<string>
-  >(new Set());
+  const [expandedRatings, setExpandedRatings] = useState<Set<string>>(
+    new Set(),
+  );
   const toggleRatings = (id: string) =>
     setExpandedRatings((current) => {
       const next = new Set(current);
@@ -88,26 +81,13 @@ export function DriverActivityDrawer({
   const [page, setPage] = useState(1);
   const summary = useQuery({
     queryKey: ['driverPerformance', driverId, period],
-    queryFn: ({ signal }) =>
-      getDriverPerformance(driverId, period, signal),
+    queryFn: ({ signal }) => getDriverPerformance(driverId, period, signal),
     staleTime: 30_000,
   });
   const activity = useQuery({
-    queryKey: [
-      'driverPerformanceRides',
-      driverId,
-      period,
-      metric,
-      page,
-    ],
+    queryKey: ['driverPerformanceRides', driverId, period, metric, page],
     queryFn: ({ signal }) =>
-      getDriverPerformanceRides(
-        driverId,
-        period,
-        metric,
-        page,
-        signal,
-      ),
+      getDriverPerformanceRides(driverId, period, metric, page, signal),
     staleTime: 30_000,
   });
   const data = summary.isError ? undefined : summary.data;
@@ -128,9 +108,7 @@ export function DriverActivityDrawer({
     </>
   );
   const rate = (value?: number) =>
-    value === undefined
-      ? '—'
-      : `${(value * 100).toFixed(1)}%`;
+    value === undefined ? '—' : `${(value * 100).toFixed(1)}%`;
   return (
     <AdminSidePanel
       labelledBy={titleId}
@@ -147,7 +125,7 @@ export function DriverActivityDrawer({
                 className="h-16 w-16 rounded-full object-cover"
               />
             ) : (
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
                 {driverName
                   .split(' ')
                   .filter(Boolean)
@@ -159,7 +137,7 @@ export function DriverActivityDrawer({
             <div>
               <h2
                 id={titleId}
-                className="text-lg font-semibold text-foreground"
+                className="text-lg font-medium text-foreground"
               >
                 {driverName}
               </h2>
@@ -168,11 +146,7 @@ export function DriverActivityDrawer({
                   Overall rank: 'Not ranking data'
                 </p>
               ) : (
-                <p
-                  className={statusPill(
-                    ranks.overallPercentile,
-                  )}
-                >
+                <p className={statusPill(ranks.overallPercentile)}>
                   Overall rank:{' '}
                   {ranks?.overallPercentile == null
                     ? 'Not ranking data'
@@ -205,8 +179,7 @@ export function DriverActivityDrawer({
             {data && (
               <p className="mb-3 text-xs text-muted-foreground">
                 {formatDate(data.periodStartUtc)} –{' '}
-                {formatDate(data.periodEndUtc)} ·
-                Africa/Blantyre
+                {formatDate(data.periodEndUtc)} · Africa/Blantyre
               </p>
             )}
             <MetricsGridFive>
@@ -216,11 +189,7 @@ export function DriverActivityDrawer({
                   `${data?.completedTrips.toLocaleString() ?? '—'} completed trips`,
                   ranks?.metrics.earnings,
                 )}
-                value={
-                  data
-                    ? `${formatMoney(data.earnings)}`
-                    : undefined
-                }
+                value={data ? `${formatMoney(data.earnings)}` : undefined}
               />
               <MetricCard
                 label="Effectiveness"
@@ -286,14 +255,13 @@ export function DriverActivityDrawer({
             )}
             {metric === 'effectiveness' && (
               <p className="mt-3 text-xs text-muted-foreground">
-                Completed rides contribute driven hours;
-                online hours come from the driver's
-                availability history.
+                Completed rides contribute driven hours; online hours come from
+                the driver's availability history.
               </p>
             )}
           </div>
           <div className="px-5 pb-6">
-            <h3 className="mb-3 text-xs font-semibold tracking-wider text-muted-foreground">
+            <h3 className="mb-3 text-xs font-medium tracking-wider text-muted-foreground">
               {titles[metric]}{' '}
               {activity.data
                 ? `(${activity.data.totalCount.toLocaleString()})`
@@ -348,12 +316,10 @@ export function DriverActivityDrawer({
                         <Fragment key={ride.rideId}>
                           <tr className="align-top">
                             <td className="px-4 py-4">
-                              <div className="flex items-start gap-3">
+                              <div className="flex items-start gap-2">
                                 {ride.routeSnapshotUrl ? (
                                   <RouteSnapshotImage
-                                    src={
-                                      ride.routeSnapshotUrl
-                                    }
+                                    src={ride.routeSnapshotUrl}
                                     className="h-32 w-32 rounded-md border border-border object-cover"
                                   />
                                 ) : (
@@ -363,66 +329,53 @@ export function DriverActivityDrawer({
                                 )}
                                 <div className="min-w-0">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-sm font-semibold">
-                                      {formatStatus(
-                                        ride.rideType,
-                                      )}
+                                    <span className="text-sm font-medium">
+                                      {formatStatus(ride.rideType)}
                                     </span>
-                                    <StatusPill
-                                      status={ride.status}
-                                    />
+                                    <StatusPill status={ride.status} />
                                   </div>
                                   <p className="mt-2 text-xs text-muted-foreground">
                                     Rider:{' '}
-                                    <Link className="text-blue-600 underline dark:text-blue-400"
-                                      to={`/riders?riderId=${encodeURIComponent(ride.riderId)}`}>{ride.riderName || 'Unknown rider'}</Link>
+                                    <Link
+                                      className="text-blue-600 underline dark:text-blue-400"
+                                      to={`/riders?riderId=${encodeURIComponent(ride.riderId)}`}
+                                    >
+                                      {ride.riderName || 'Unknown rider'}
+                                    </Link>
                                   </p>
-                                  {(ride.ratings ?? []).map(
-                                    (rating) => (
-                                      <p
-                                        key={rating.eventId}
-                                        className="mt-1 text-xs text-muted-foreground"
-                                      >
-                                        {rating.direction ===
-                                        'driver_to_rider'
-                                          ? 'Rating given'
-                                          : 'Rating received'}
-                                        : {rating.rating}/5
-                                        {rating.source ===
-                                        'automatic'
-                                          ? ' · Automatic'
-                                          : ''}
-                                        {rating.forgiven
-                                          ? ' · Forgiven'
-                                          : ''}
-                                      </p>
-                                    ),
-                                  )}
-                                  {metric ===
-                                    'acceptance' && (
+                                  {(ride.ratings ?? []).map((rating) => (
+                                    <p
+                                      key={rating.eventId}
+                                      className="mt-1 text-xs text-muted-foreground"
+                                    >
+                                      {rating.direction === 'driver_to_rider'
+                                        ? 'Rating given'
+                                        : 'Rating received'}
+                                      : {rating.rating}/5
+                                      {rating.source === 'automatic'
+                                        ? ' · Automatic'
+                                        : ''}
+                                      {rating.forgiven ? ' · Forgiven' : ''}
+                                    </p>
+                                  ))}
+                                  {metric === 'acceptance' && (
                                     <p className="mt-1 text-xs text-muted-foreground">
                                       {[
-                                        ride.offered &&
-                                          'Offered',
-                                        ride.accepted &&
-                                          'Accepted',
-                                        ride.declined &&
-                                          'Declined',
+                                        ride.offered && 'Offered',
+                                        ride.accepted && 'Accepted',
+                                        ride.declined && 'Declined',
                                       ]
                                         .filter(Boolean)
                                         .join(' · ')}
                                     </p>
                                   )}
-                                  {ride.status ===
-                                    'cancelled' && (
+                                  {ride.status === 'cancelled' && (
                                     <>
                                       <p className="mt-1 text-xs text-muted-foreground">
                                         Cancelled by{' '}
-                                        {ride.cancelledBy ===
-                                        'user'
+                                        {ride.cancelledBy === 'user'
                                           ? 'rider'
-                                          : ride.cancelledBy ||
-                                            'unknown'}
+                                          : ride.cancelledBy || 'unknown'}
                                       </p>
                                       <p className="mt-1 text-xs">
                                         {ride.cancellationReason ||
@@ -443,16 +396,10 @@ export function DriverActivityDrawer({
                               <button
                                 type="button"
                                 className="btn-secondary mt-2 text-xs"
-                                aria-expanded={expandedRatings.has(
-                                  ride.rideId,
-                                )}
-                                onClick={() =>
-                                  toggleRatings(ride.rideId)
-                                }
+                                aria-expanded={expandedRatings.has(ride.rideId)}
+                                onClick={() => toggleRatings(ride.rideId)}
                               >
-                                {expandedRatings.has(
-                                  ride.rideId,
-                                )
+                                {expandedRatings.has(ride.rideId)
                                   ? 'Hide ratings & comments'
                                   : 'View ratings & comments'}
                               </button>
@@ -460,39 +407,24 @@ export function DriverActivityDrawer({
                             <td
                               className="px-4 py-4 text-xs font-mono text-muted-foreground"
                               data-sort-type="date"
-                              data-sort-value={
-                                ride.requestedAt
-                              }
+                              data-sort-value={ride.requestedAt}
                             >
                               <div>
-                                Requested:{' '}
-                                {formatDate(
-                                  ride.requestedAt,
-                                )}
+                                Requested: {formatDate(ride.requestedAt)}
                               </div>
                               {ride.cancelledAt && (
                                 <div className="mt-1">
-                                  Cancelled:{' '}
-                                  {formatDate(
-                                    ride.cancelledAt,
-                                  )}
+                                  Cancelled: {formatDate(ride.cancelledAt)}
                                 </div>
                               )}
                               {ride.completedAt && (
                                 <div className="mt-1">
-                                  Completed:{' '}
-                                  {formatDate(
-                                    ride.completedAt,
-                                  )}
+                                  Completed: {formatDate(ride.completedAt)}
                                 </div>
                               )}
-                              {metric ===
-                                'effectiveness' && (
+                              {metric === 'effectiveness' && (
                                 <div className="mt-2 font-sans font-medium text-foreground">
-                                  {ride.drivenHours.toFixed(
-                                    2,
-                                  )}{' '}
-                                  h driven
+                                  {ride.drivenHours.toFixed(2)} h driven
                                 </div>
                               )}
                             </td>
@@ -504,20 +436,14 @@ export function DriverActivityDrawer({
                                 to {ride.destinationLabel}
                               </div>
                             </td>
-                            <td className="px-4 py-4 text-right text-xs font-semibold text-foreground">
-                              {ride.fare == null
-                                ? '—'
-                                : formatMoney(ride.fare)}
+                            <td className="px-4 py-4 text-right text-xs font-medium text-foreground">
+                              {ride.fare == null ? '—' : formatMoney(ride.fare)}
                             </td>
                           </tr>
-                          {expandedRatings.has(
-                            ride.rideId,
-                          ) && (
+                          {expandedRatings.has(ride.rideId) && (
                             <tr>
                               <td colSpan={4}>
-                                <RideRatingDetails
-                                  rideId={ride.rideId}
-                                />
+                                <RideRatingDetails rideId={ride.rideId} />
                               </td>
                             </tr>
                           )}
@@ -529,15 +455,12 @@ export function DriverActivityDrawer({
                 {activity.data.totalPages > 1 && (
                   <div className="mt-4 flex items-center justify-between gap-2 text-xs text-muted-foreground">
                     <span>
-                      Page {page} of{' '}
-                      {activity.data.totalPages}
+                      Page {page} of {activity.data.totalPages}
                     </span>
                     <div className="flex gap-2">
                       <button
                         className="btn-secondary"
-                        disabled={
-                          page === 1 || activity.isFetching
-                        }
+                        disabled={page === 1 || activity.isFetching}
                         onClick={() => setPage(page - 1)}
                       >
                         Previous
@@ -545,8 +468,7 @@ export function DriverActivityDrawer({
                       <button
                         className="btn-secondary"
                         disabled={
-                          page >=
-                            activity.data.totalPages ||
+                          page >= activity.data.totalPages ||
                           activity.isFetching
                         }
                         onClick={() => setPage(page + 1)}

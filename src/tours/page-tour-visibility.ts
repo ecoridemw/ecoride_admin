@@ -12,14 +12,10 @@ export function resolvePageTourTarget(
       : typeof target === 'function'
         ? target()
         : target.current;
-  if (
-    !(element instanceof HTMLElement) ||
-    !element.getClientRects().length
-  )
+  if (!(element instanceof HTMLElement) || !element.getClientRects().length)
     return null;
   const style = getComputedStyle(element);
-  return style.visibility === 'hidden' ||
-    style.display === 'none'
+  return style.visibility === 'hidden' || style.display === 'none'
     ? null
     : element;
 }
@@ -37,12 +33,7 @@ export function waitForTourTarget(
     };
     const abort = () => {
       cleanup();
-      reject(
-        new DOMException(
-          'Page guide cancelled',
-          'AbortError',
-        ),
-      );
+      reject(new DOMException('Page guide cancelled', 'AbortError'));
     };
     const check = () => {
       if (signal.aborted) {
@@ -63,10 +54,7 @@ export function waitForTourTarget(
   });
 }
 
-function settled(
-  element: HTMLElement,
-  signal: AbortSignal,
-): Promise<void> {
+function settled(element: HTMLElement, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     let frame = 0,
       stable = 0;
@@ -90,8 +78,7 @@ function settled(
       lastTop = element.scrollTop;
       lastLeft = element.scrollLeft;
       if (
-        (stable >= 3 &&
-          performance.now() - started > 100) ||
+        (stable >= 3 && performance.now() - started > 100) ||
         performance.now() - started > 1600
       )
         finish();
@@ -110,30 +97,19 @@ export async function revealTourTarget(
   signal: AbortSignal,
 ): Promise<void> {
   const ancestors: HTMLElement[] = [];
-  for (
-    let node = target.parentElement;
-    node;
-    node = node.parentElement
-  ) {
+  for (let node = target.parentElement; node; node = node.parentElement) {
     const style = getComputedStyle(node);
     if (
-      /(auto|scroll|hidden)/.test(
-        style.overflowX + style.overflowY,
-      ) &&
+      /(auto|scroll|hidden)/.test(style.overflowX + style.overflowY) &&
       (node.scrollHeight > node.clientHeight ||
         node.scrollWidth > node.clientWidth)
     )
       ancestors.push(node);
   }
   const root = document.scrollingElement;
-  if (
-    root instanceof HTMLElement &&
-    !ancestors.includes(root)
-  )
+  if (root instanceof HTMLElement && !ancestors.includes(root))
     ancestors.push(root);
-  const behavior = matchMedia(
-    '(prefers-reduced-motion: reduce)',
-  ).matches
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches
     ? 'instant'
     : 'smooth';
   for (const ancestor of ancestors) {
@@ -148,43 +124,28 @@ export async function revealTourTarget(
             right: innerWidth,
           }
         : ancestor.getBoundingClientRect();
-    const top =
-      Math.max(viewport.top + ancestor.clientTop, 0) +
-      MARGIN;
-    const bottom =
-      Math.min(viewport.bottom, innerHeight) - MARGIN;
-    const left =
-      Math.max(viewport.left + ancestor.clientLeft, 0) +
-      MARGIN;
-    const right =
-      Math.min(viewport.right, innerWidth) - MARGIN;
+    const top = Math.max(viewport.top + ancestor.clientTop, 0) + MARGIN;
+    const bottom = Math.min(viewport.bottom, innerHeight) - MARGIN;
+    const left = Math.max(viewport.left + ancestor.clientLeft, 0) + MARGIN;
+    const right = Math.min(viewport.right, innerWidth) - MARGIN;
     // An ancestor can itself be below the viewport; scroll its contents first using its own dimensions.
     const availableHeight =
-      bottom > top
-        ? bottom - top
-        : ancestor.clientHeight - MARGIN * 2;
+      bottom > top ? bottom - top : ancestor.clientHeight - MARGIN * 2;
     const availableWidth =
-      right > left
-        ? right - left
-        : ancestor.clientWidth - MARGIN * 2;
+      right > left ? right - left : ancestor.clientWidth - MARGIN * 2;
     const deltaY =
       rect.top < top || rect.bottom > bottom
         ? rect.height > availableHeight
           ? rect.top - top
-          : rect.top -
-            top -
-            (availableHeight - rect.height) / 2
+          : rect.top - top - (availableHeight - rect.height) / 2
         : 0;
     const deltaX =
       rect.left < left || rect.right > right
         ? rect.width > availableWidth
           ? rect.left - left
-          : rect.left -
-            left -
-            (availableWidth - rect.width) / 2
+          : rect.left - left - (availableWidth - rect.width) / 2
         : 0;
-    if (Math.abs(deltaX) < 1 && Math.abs(deltaY) < 1)
-      continue;
+    if (Math.abs(deltaX) < 1 && Math.abs(deltaY) < 1) continue;
     ancestor.scrollTo({
       top: ancestor.scrollTop + deltaY,
       left: ancestor.scrollLeft + deltaX,
@@ -219,24 +180,19 @@ export const pageTourFloatingOptions: FloatingOptions = {
           innerHeight - MARGIN,
           area?.bottom ?? innerHeight - MARGIN,
         );
-        const large =
-          rects.reference.height >= innerHeight * 0.5;
+        const large = rects.reference.height >= innerHeight * 0.5;
         return {
           x: Math.max(
             left,
             Math.min(
-              large
-                ? (left + right - rects.floating.width) / 2
-                : x,
+              large ? (left + right - rects.floating.width) / 2 : x,
               right - rects.floating.width,
             ),
           ),
           y: Math.max(
             top,
             Math.min(
-              large
-                ? (top + bottom - rects.floating.height) / 2
-                : y,
+              large ? (top + bottom - rects.floating.height) / 2 : y,
               bottom - rects.floating.height,
             ),
           ),

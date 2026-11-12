@@ -3,7 +3,7 @@
 ## Work metadata
 
 | Field | Value |
-|---|---|
+| --- | --- |
 | Substream ID | `01` |
 | Date | 12 August 2026 |
 | Target repository | `ecoride_admin` |
@@ -52,7 +52,7 @@ The same activity surface recognizes API `completionOutcome = ended_early` and d
 ## Touched files matrix
 
 | File | Status | Responsibility |
-|---|---|---|
+| --- | --- | --- |
 | `src/api.ts` | Modified | Additive ride statuses/fields and typed completion request. |
 | `src/pages/rides/rides-activity-page.tsx` | Modified | Visibility gate, row action, dialog state, outcome label, and one-shot refresh. |
 | `src/components/ride-completion-dialog.tsx` | Created | Context, reason/cash inputs, mutation guard, errors, and confirmation UI. |

@@ -9,10 +9,7 @@
 
 // User Data Fetch
 export type AdminRole =
-  | 'admin'
-  | 'super_admin'
-  | 'fleet_manager'
-  | 'corporate_admin';
+  'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
 
 export interface UserRoleSummary {
   role: 'rider' | 'driver' | 'admin';
@@ -142,8 +139,7 @@ export interface GrantAdminAccessPreviewResponse {
   linkedConsumerPhone?: string;
   linkedConsumerRoles?: Array<'rider' | 'driver' | 'admin'>;
   linkedConsumerDriverId?: string;
-  linkedConsumerMatchedBy?:
-    'email' | 'phone' | 'email_and_phone';
+  linkedConsumerMatchedBy?: 'email' | 'phone' | 'email_and_phone';
   // Retained for older API clients; false for valid same-account sibling matches and true for ambiguity conflicts.
   requiresDistinctAdminEmail: boolean;
   lockIdentityFields: boolean;
@@ -173,8 +169,7 @@ export interface GrantAdminAccessResponse {
   linkedConsumerPhone?: string;
   linkedConsumerRoles?: Array<'rider' | 'driver' | 'admin'>;
   linkedConsumerDriverId?: string;
-  linkedConsumerMatchedBy?:
-    'email' | 'phone' | 'email_and_phone';
+  linkedConsumerMatchedBy?: 'email' | 'phone' | 'email_and_phone';
   notice?: string;
 }
 
@@ -194,12 +189,7 @@ export interface ListAdminUsersQuery {
   pageSize?: number;
   search?: string;
   adminRole?: AdminRole;
-  sortBy?:
-    | 'created_at'
-    | 'name'
-    | 'role'
-    | 'status'
-    | 'last_session';
+  sortBy?: 'created_at' | 'name' | 'role' | 'status' | 'last_session';
   sortOrder?: 'asc' | 'desc';
 }
 
@@ -262,8 +252,7 @@ export type DriverRestrictionReasonType =
   | 'arbitrary_block'
   | 'other';
 
-export type DriverCapability =
-  'accept_rides' | 'go_online' | 'payouts' | 'all';
+export type DriverCapability = 'accept_rides' | 'go_online' | 'payouts' | 'all';
 
 export interface DriverAccessRestriction {
   isRestricted: boolean;
@@ -275,6 +264,52 @@ export interface DriverAccessRestriction {
   restrictedByEmail?: string;
   restrictionNotes?: string;
   restrictedCapabilities?: DriverCapability[];
+}
+
+/** Active Revoke & Block: driver-app sign-in is refused. Null/absent when none. */
+export interface DriverSignInBlock {
+  blockedAt?: string | null;
+  /** Null means the block has no end date. */
+  blockedUntil?: string | null;
+  blockedBy?: string | null;
+  reason?: string | null;
+}
+
+export interface RevokeAndBlockTermsRequest {
+  durationDays: number | null;
+  indefinite: boolean;
+  reason: string;
+}
+
+export interface RevokeAndBlockDriverRequest extends RevokeAndBlockTermsRequest {
+  otpId: string;
+  otpCode: string;
+}
+
+export interface DriverRevokeAndBlockSessionCount {
+  appSource: string;
+  count: number;
+}
+
+export interface DriverRevokeAndBlockNotification {
+  channel: string;
+  willSend: boolean;
+  note?: string | null;
+}
+
+export interface DriverRevokeAndBlockPreview {
+  driverId: string;
+  driverName: string;
+  alreadyBlocked: boolean;
+  currentBlock?: DriverSignInBlock | null;
+  allowedDurationDays: number[];
+  blockStartsAt: string;
+  blockEndsAt?: string | null;
+  indefinite: boolean;
+  activeSessions: DriverRevokeAndBlockSessionCount[];
+  driverSessionsToRevoke: number;
+  riderAccessAffected: boolean;
+  notifications: DriverRevokeAndBlockNotification[];
 }
 
 export interface RestrictDriverAccessRequest {
@@ -382,13 +417,9 @@ export interface GoogleMapsServiceUsage {
   metricSource: string | null;
 }
 
-export type DriverPerformancePeriod =
-  'today' | 'week' | 'month' | 'all';
+export type DriverPerformancePeriod = 'today' | 'week' | 'month' | 'all';
 export type DriverPerformanceMetric =
-  | 'activity'
-  | 'effectiveness'
-  | 'cancellation'
-  | 'acceptance';
+  'activity' | 'effectiveness' | 'cancellation' | 'acceptance';
 
 export interface DriverPerformanceRide {
   ratings?: AdminRideRating[];
@@ -508,11 +539,7 @@ export interface Driver {
   vehicles: Vehicle[];
   // New fields for approval workflow and statistics
   nationalId?: string;
-  approvalStatus:
-    | 'pending_approval'
-    | 'approved'
-    | 'rejected'
-    | 'suspended';
+  approvalStatus: 'pending_approval' | 'approved' | 'rejected' | 'suspended';
   approvedAt?: string;
   approvedBy?: string;
   rejectedAt?: string;
@@ -555,6 +582,7 @@ export interface Driver {
   isAccessRestricted?: boolean;
   restrictionReason?: string;
   accessRestriction?: DriverAccessRestriction | null;
+  signInBlock?: DriverSignInBlock | null;
   corporatePreferences?: DriverCorporatePreference[];
   registrationRequestIp?: string | null;
   registrationCity?: string | null;
@@ -567,10 +595,7 @@ export type AdminMapCity =
 export type AdminDriverOperationalState =
   'available' | 'engaged' | 'busy' | 'offline' | 'unknown';
 export type AdminDriverTrackingSource =
-  | 'ride_signalr'
-  | 'driver_rest'
-  | 'ride_snapshot'
-  | 'driver_persisted';
+  'ride_signalr' | 'driver_rest' | 'ride_snapshot' | 'driver_persisted';
 
 export interface AdminDriverCoordinate {
   latitude: number;
@@ -651,10 +676,7 @@ export interface AdminDriverLocationUpdated {
   routePhase: string | null;
   etaSeconds: number | null;
   distanceMeters: number | null;
-  source: Extract<
-    AdminDriverTrackingSource,
-    'ride_signalr' | 'driver_rest'
-  >;
+  source: Extract<AdminDriverTrackingSource, 'ride_signalr' | 'driver_rest'>;
   timestamp: string;
 }
 
@@ -701,11 +723,7 @@ export interface DriverSummary {
   licenseExpiry?: string;
   // New fields
   nationalId?: string;
-  approvalStatus:
-    | 'pending_approval'
-    | 'approved'
-    | 'rejected'
-    | 'suspended';
+  approvalStatus: 'pending_approval' | 'approved' | 'rejected' | 'suspended';
   registeredAtSast: string;
   totalKilometres: number;
   totalHours: number;
@@ -763,8 +781,7 @@ export interface Vehicle {
   year: number;
   color: string;
   licensePlate: string;
-  licensePlateColor:
-    'blackyellow' | 'redwhite' | 'blackwhite' | 'bluewhite';
+  licensePlateColor: 'blackyellow' | 'redwhite' | 'blackwhite' | 'bluewhite';
   vehicleType:
     | 'sedan'
     | 'suv'
@@ -846,11 +863,7 @@ export interface VehicleDocument {
   vehicleMakeModel?: string;
   vehiclePlateNumber?: string;
   documentType: 'cof' | 'insurance';
-  status:
-    | 'valid'
-    | 'expiring_soon'
-    | 'expired'
-    | 'pending_review';
+  status: 'valid' | 'expiring_soon' | 'expired' | 'pending_review';
   // COF fields
   cofNumber?: string;
   cofExpiryDate?: string;
@@ -912,19 +925,11 @@ export interface VehicleComplianceSummary {
   vehicleId: string;
   licensePlate: string;
   cofStatus:
-    | 'valid'
-    | 'expiring_soon'
-    | 'expired'
-    | 'missing'
-    | 'pending_review';
+    'valid' | 'expiring_soon' | 'expired' | 'missing' | 'pending_review';
   cofExpiryDate?: string;
   cofDaysUntilExpiry?: number;
   insuranceStatus:
-    | 'valid'
-    | 'expiring_soon'
-    | 'expired'
-    | 'missing'
-    | 'pending_review';
+    'valid' | 'expiring_soon' | 'expired' | 'missing' | 'pending_review';
   insuranceExpiryDate?: string;
   insuranceDaysUntilExpiry?: number;
 }
@@ -1114,6 +1119,8 @@ export interface AdminShellSummary {
   totalDrivers: number;
   totalRiders: number;
   totalAdminUsers?: number | null;
+  /** Unexpired login sessions across all apps; super admins only (null otherwise). */
+  activeSessions?: number | null;
   totalSystemConfigurations?: number;
   totalTransactions: number;
   totalDriverPayments?: number;
@@ -1180,7 +1187,10 @@ export interface AdminPulse {
   totalRidesRequestedToday: number;
   totalRidesCompletedToday: number;
   fulfillmentRateTodayPercent: number;
+  /** Today's average wait for a driver decision: acceptance, else cancellation/expiry. */
   averageWaitTimeMinutesToday: number | null;
+  /** The same wait measure over every ride (API 1.00.097-beta+). */
+  averageWaitTimeMinutesAllTime?: number | null;
   totalKilometresDrivenToday: number;
   totalKilometresDrivenAllTime: number;
   onlineHoursToday: number | null;
@@ -1213,7 +1223,6 @@ export interface RecentActivity {
 export interface RegisterDriverRequest {
   email: string;
   phone?: string;
-  password: string;
   firstName: string;
   lastName: string;
   nationalId: string; // National ID or passport number
@@ -1225,6 +1234,9 @@ export interface RegisterDriverRequest {
   registrationFeePaid?: boolean;
   registrationFeeNotes?: string;
   vehicle?: VehicleRequest;
+  /** Shared registration draft consumed by this registration. */
+  creationDraftId?: string;
+  draftRevision?: number;
 }
 
 export interface VehicleRequest {
@@ -1233,8 +1245,7 @@ export interface VehicleRequest {
   year: number;
   color: string;
   licensePlate: string;
-  licensePlateColor:
-    'blackyellow' | 'redwhite' | 'blackwhite' | 'bluewhite';
+  licensePlateColor: 'blackyellow' | 'redwhite' | 'blackwhite' | 'bluewhite';
   vehicleType:
     | 'sedan'
     | 'suv'
@@ -1280,11 +1291,7 @@ export interface ListDriversQuery {
   search?: string;
   status?: string;
   isCorporateDriver?: boolean;
-  approvalStatus?:
-    | 'pending_approval'
-    | 'approved'
-    | 'rejected'
-    | 'suspended';
+  approvalStatus?: 'pending_approval' | 'approved' | 'rejected' | 'suspended';
   isActive?: boolean;
   isRestricted?: boolean;
   versionStatus?: 'all' | 'outdated' | 'up_to_date';
@@ -1333,11 +1340,9 @@ export interface PendingDriversResponse {
   totalCount: number;
 }
 
-export type PromotionDiscountType =
-  'percentage' | 'fixed' | 'upgrade';
+export type PromotionDiscountType = 'percentage' | 'fixed' | 'upgrade';
 
-export type PromotionCadenceType =
-  'daily' | 'weekly' | 'monthly' | 'none';
+export type PromotionCadenceType = 'daily' | 'weekly' | 'monthly' | 'none';
 
 export type PromotionPaymentMethods =
   'all' | 'cash' | 'wallet' | 'mobile_money';
@@ -1540,10 +1545,8 @@ export interface FleetVehicle {
 // Vehicle Request Types (Driver submissions for approval)
 // =====================================================
 
-export type VehicleRequestType =
-  'add' | 'update' | 'remove' | 'link_fleet';
-export type VehicleRequestStatus =
-  'pending' | 'approved' | 'rejected';
+export type VehicleRequestType = 'add' | 'update' | 'remove' | 'link_fleet';
+export type VehicleRequestStatus = 'pending' | 'approved' | 'rejected';
 
 export interface DriverVehicleRequest {
   id: string;
@@ -1593,8 +1596,7 @@ export interface BatchVehicleRequestApprovalRequest {
   notes?: string;
 }
 
-export type CorporateDriverRequestStatus =
-  'pending' | 'approved' | 'rejected';
+export type CorporateDriverRequestStatus = 'pending' | 'approved' | 'rejected';
 
 export interface CorporateDriverRequest {
   id: string;
@@ -1935,8 +1937,7 @@ export interface CorporateCostCentre {
 
 export interface CorporateBudget {
   id: string;
-  scopeType:
-    'company' | 'department' | 'employee' | 'project';
+  scopeType: 'company' | 'department' | 'employee' | 'project';
   scopeReference?: string;
   limitAmount: number;
   committedAmount: number;
@@ -2205,17 +2206,14 @@ export interface CorporatePreferredDriver {
   isPreferred: boolean;
   complianceExpiresAt?: string;
   notes?: string;
-  assignmentStatus:
-    'active' | 'pending' | 'paused' | 'ended';
-  priorityStatus:
-    'priority' | 'preferred' | 'standard' | 'none';
+  assignmentStatus: 'active' | 'pending' | 'paused' | 'ended';
+  priorityStatus: 'priority' | 'preferred' | 'standard' | 'none';
   priorityAssignedAt?: string;
   assignmentStartedAt?: string;
   assignmentEndedAt?: string;
   statusReason?: string;
   nextAction?: string;
-  corporateAccessStatus:
-    'active' | 'restricted' | 'disabled';
+  corporateAccessStatus: 'active' | 'restricted' | 'disabled';
   corporateAccessRestrictionCode?: string;
   corporateAccessRestrictionMessage?: string;
   corporateAccessNextAction?: string;
@@ -2849,8 +2847,7 @@ export interface PayChanguAccountBalanceHealth {
   matureDriverBalancesMwk: number;
   shortfallMwk: number;
   hasSufficientBalance: boolean;
-  healthStatus:
-    'healthy' | 'insufficient' | 'unavailable' | string;
+  healthStatus: 'healthy' | 'insufficient' | 'unavailable' | string;
   message: string;
   checkedAtUtc: string;
   isConfigured: boolean;
@@ -3020,8 +3017,7 @@ export interface RefundToWalletResult {
   notificationMethod?: RefundNotificationMethod | null;
 }
 
-export type RefundNotificationMethod =
-  'sms' | 'push' | 'email';
+export type RefundNotificationMethod = 'sms' | 'push' | 'email';
 
 export interface AdminWalletMetrics {
   totalUserWallets: number;
@@ -3175,11 +3171,7 @@ export interface WalletAllocationPreviewRequest {
   filter?: WalletAudienceFilter;
 }
 export interface WalletAllocationRecipient {
-  approvalStatus?:
-    | 'unapproved'
-    | 'awaiting_approval'
-    | 'approved'
-    | 'revoked';
+  approvalStatus?: 'unapproved' | 'awaiting_approval' | 'approved' | 'revoked';
   contactStatus?: string;
   contactChannel?: string;
   claimExpiresAt?: string;
@@ -3450,8 +3442,9 @@ export interface ShowcaseMeasurementScope {
   toUtc?: string;
   sponsorId?: string;
   audienceId?: string;
-  placement?: 'mobile_home' | 'web_home';
+  placement?: ShowcasePlacement;
 }
+export type ShowcasePlacement = 'mobile_home' | 'web_home' | 'mobile_ride';
 export interface ShowcaseMetrics {
   impressions: number;
   uniqueViewers: number;

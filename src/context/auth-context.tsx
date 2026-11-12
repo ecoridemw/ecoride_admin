@@ -1,9 +1,4 @@
-import {
-  useContext,
-  useState,
-  useEffect,
-  ReactNode,
-} from 'react';
+import { useContext, useState, useEffect, ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   clearAdminSessionStorage,
@@ -19,22 +14,14 @@ import {
   resendAdminLoginOtp as apiResendAdminLoginOtp,
   verifyAdminLoginOtp as apiVerifyAdminLoginOtp,
 } from '../api';
-import type {
-  AuthResponse,
-  LoginResult,
-  User,
-} from '../types';
+import type { AuthResponse, LoginResult, User } from '../types';
 import { isAdminPortalUser } from '../utils/admin-access';
 import { isPortalCompatibleUser } from '../config/portal-scope';
 
 // Keep context identity outside the provider module so hot reloads cannot split providers and consumers.
 import { AuthContext } from './auth-context-state';
 
-export function AuthProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -72,8 +59,7 @@ export function AuthProvider({
 
     const bootstrap = async () => {
       const storedToken = getStoredAdminToken();
-      const storedRefreshToken =
-        getStoredAdminRefreshToken();
+      const storedRefreshToken = getStoredAdminRefreshToken();
       const storedExpiresAt = getStoredAdminExpiresAt();
       const storedUser = getStoredAdminUser();
 
@@ -107,9 +93,7 @@ export function AuthProvider({
           !Number.isFinite(expiresAtMs) ||
           expiresAtMs <= Date.now() + 60_000
         ) {
-          const refreshed = await refreshAdminSession(
-            storedRefreshToken,
-          );
+          const refreshed = await refreshAdminSession(storedRefreshToken);
           if (!isMounted) return;
 
           setToken(refreshed.accessToken);
@@ -117,9 +101,7 @@ export function AuthProvider({
           if (!isMounted) return;
 
           if (!isPortalCompatibleUser(refreshedUser))
-            throw new Error(
-              'Account is not permitted in this portal.',
-            );
+            throw new Error('Account is not permitted in this portal.');
           persistAdminUser(refreshedUser);
           setUser(refreshedUser);
         } else {
@@ -127,9 +109,7 @@ export function AuthProvider({
           if (!isMounted) return;
 
           if (!isPortalCompatibleUser(refreshedUser))
-            throw new Error(
-              'Account is not permitted in this portal.',
-            );
+            throw new Error('Account is not permitted in this portal.');
           persistAdminUser(refreshedUser);
           setUser(refreshedUser);
         }
@@ -149,27 +129,16 @@ export function AuthProvider({
     void bootstrap();
 
     window.addEventListener('storage', syncFromStorage);
-    window.addEventListener(
-      'admin-auth-expired',
-      handleSessionExpired,
-    );
+    window.addEventListener('admin-auth-expired', handleSessionExpired);
 
     return () => {
       isMounted = false;
-      window.removeEventListener(
-        'storage',
-        syncFromStorage,
-      );
-      window.removeEventListener(
-        'admin-auth-expired',
-        handleSessionExpired,
-      );
+      window.removeEventListener('storage', syncFromStorage);
+      window.removeEventListener('admin-auth-expired', handleSessionExpired);
     };
   }, []);
 
-  const applyAuthenticatedSession = (
-    response: AuthResponse,
-  ) => {
+  const applyAuthenticatedSession = (response: AuthResponse) => {
     if (
       !response.accessToken ||
       !isAdminPortalUser(response.user) ||
@@ -221,14 +190,8 @@ export function AuthProvider({
     };
   };
 
-  const verifyLoginOtp = async (
-    challengeToken: string,
-    otpCode: string,
-  ) => {
-    const response = await apiVerifyAdminLoginOtp(
-      challengeToken,
-      otpCode,
-    );
+  const verifyLoginOtp = async (challengeToken: string, otpCode: string) => {
+    const response = await apiVerifyAdminLoginOtp(challengeToken, otpCode);
     applyAuthenticatedSession(response);
     const adminUser = await getAdminMe();
     updateUser(adminUser);
@@ -262,9 +225,7 @@ export function AuthProvider({
         user,
         token,
         isAuthenticated:
-          !!token &&
-          isAdminPortalUser(user) &&
-          isPortalCompatibleUser(user),
+          !!token && isAdminPortalUser(user) && isPortalCompatibleUser(user),
         isLoading,
         login,
         verifyLoginOtp,
@@ -281,9 +242,7 @@ export function AuthProvider({
 export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error(
-      'useAuth must be used within an AuthProvider',
-    );
+    throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
 }

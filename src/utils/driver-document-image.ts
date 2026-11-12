@@ -69,8 +69,7 @@ const ALLOWED_IMAGE_TYPES = new Set([
   'image/gif',
   'image/bmp',
 ]);
-const ALLOWED_IMAGE_EXTENSIONS =
-  /\.(jpe?g|png|webp|gif|bmp)$/i;
+const ALLOWED_IMAGE_EXTENSIONS = /\.(jpe?g|png|webp|gif|bmp)$/i;
 
 export interface DocumentImageSource {
   file: File;
@@ -104,24 +103,17 @@ export interface ProcessedDocumentImage {
   compressed: boolean;
 }
 
-function clamp(
-  value: number,
-  minimum: number,
-  maximum: number,
-): number {
+function clamp(value: number, minimum: number, maximum: number): number {
   return Math.min(maximum, Math.max(minimum, value));
 }
 
 export function formatDocumentBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024)
-    return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export function validateDocumentImageFile(
-  file: File,
-): string | null {
+export function validateDocumentImageFile(file: File): string | null {
   if (
     !ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase()) &&
     !ALLOWED_IMAGE_EXTENSIONS.test(file.name)
@@ -155,15 +147,8 @@ export async function prepareDocumentImageSource(
     }>((resolve, reject) => {
       const image = new Image();
       image.onload = () => {
-        if (
-          image.naturalWidth < 10 ||
-          image.naturalHeight < 10
-        ) {
-          reject(
-            new Error(
-              'The selected image is too small or corrupted.',
-            ),
-          );
+        if (image.naturalWidth < 10 || image.naturalHeight < 10) {
+          reject(new Error('The selected image is too small or corrupted.'));
         } else {
           resolve({
             width: image.naturalWidth,
@@ -172,11 +157,7 @@ export async function prepareDocumentImageSource(
         }
       };
       image.onerror = () =>
-        reject(
-          new Error(
-            'The selected file is not a valid, decodable image.',
-          ),
-        );
+        reject(new Error('The selected file is not a valid, decodable image.'));
       image.src = objectUrl;
     });
 
@@ -187,17 +168,10 @@ export async function prepareDocumentImageSource(
   }
 }
 
-export const prepareDriverDocumentImageSource =
-  prepareDocumentImageSource;
+export const prepareDriverDocumentImageSource = prepareDocumentImageSource;
 
-export function maximumDocumentCropZoom(
-  width: number,
-  height: number,
-): number {
-  return Math.max(
-    1,
-    Math.min(4, Math.max(width / 200, height / 200)),
-  );
+export function maximumDocumentCropZoom(width: number, height: number): number {
+  return Math.max(1, Math.min(4, Math.max(width / 200, height / 200)));
 }
 
 export function calculateEffectiveDimensions(
@@ -217,11 +191,7 @@ export function calculateDocumentCropRect(
   aspectRatio: number,
   rotation: DocumentRotation = 0,
 ): DocumentCropRect {
-  const effective = calculateEffectiveDimensions(
-    width,
-    height,
-    rotation,
-  );
+  const effective = calculateEffectiveDimensions(width, height, rotation);
   const sourceRatio = effective.width / effective.height;
 
   const baseWidth =
@@ -230,26 +200,19 @@ export function calculateDocumentCropRect(
       : effective.width;
   const baseHeight = baseWidth / aspectRatio;
 
-  const maxZoom = maximumDocumentCropZoom(
-    effective.width,
-    effective.height,
-  );
+  const maxZoom = maximumDocumentCropZoom(effective.width, effective.height);
   const zoom = clamp(position.zoom, 1, maxZoom);
 
   const cropWidth = baseWidth / zoom;
   const cropHeight = baseHeight / zoom;
 
-  const horizontalTravel =
-    (effective.width - cropWidth) / 2;
-  const verticalTravel =
-    (effective.height - cropHeight) / 2;
+  const horizontalTravel = (effective.width - cropWidth) / 2;
+  const verticalTravel = (effective.height - cropHeight) / 2;
 
   const x =
-    horizontalTravel -
-    (clamp(position.x, -100, 100) / 100) * horizontalTravel;
+    horizontalTravel - (clamp(position.x, -100, 100) / 100) * horizontalTravel;
   const y =
-    verticalTravel -
-    (clamp(position.y, -100, 100) / 100) * verticalTravel;
+    verticalTravel - (clamp(position.y, -100, 100) / 100) * verticalTravel;
 
   return { x, y, width: cropWidth, height: cropHeight };
 }
@@ -262,8 +225,7 @@ function canvasToBlob(
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
-        if (!blob)
-          reject(new Error('Canvas export failed'));
+        if (!blob) reject(new Error('Canvas export failed'));
         else resolve(blob);
       },
       mimeType,
@@ -291,18 +253,14 @@ export async function exportDriverDocumentCrop(
     preset.targetWidth,
     Math.max(800, Math.round(crop.width)),
   );
-  const targetHeight = Math.round(
-    targetWidth / preset.aspectRatio,
-  );
+  const targetHeight = Math.round(targetWidth / preset.aspectRatio);
 
   const canvas = document.createElement('canvas');
   canvas.width = targetWidth;
   canvas.height = targetHeight;
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx)
-    throw new Error(
-      'Browser canvas is not supported in this environment.',
-    );
+    throw new Error('Browser canvas is not supported in this environment.');
 
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -317,10 +275,7 @@ export async function exportDriverDocumentCrop(
   rotatedCanvas.width = effective.width;
   rotatedCanvas.height = effective.height;
   const rotCtx = rotatedCanvas.getContext('2d');
-  if (!rotCtx)
-    throw new Error(
-      'Could not create transformation canvas.',
-    );
+  if (!rotCtx) throw new Error('Could not create transformation canvas.');
 
   rotCtx.save();
   if (rotation === 90) {
@@ -335,17 +290,12 @@ export async function exportDriverDocumentCrop(
   }
 
   // Draw source image to rotated canvas
-  const imgElement = await new Promise<HTMLImageElement>(
-    (resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () =>
-        reject(
-          new Error('Failed to load image for cropping.'),
-        );
-      img.src = source.objectUrl;
-    },
-  );
+  const imgElement = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Failed to load image for cropping.'));
+    img.src = source.objectUrl;
+  });
 
   rotCtx.drawImage(imgElement, 0, 0);
   rotCtx.restore();
@@ -365,11 +315,7 @@ export async function exportDriverDocumentCrop(
 
   // Attempt JPEG export first with high quality
   const quality = 0.92;
-  let blob = await canvasToBlob(
-    canvas,
-    'image/jpeg',
-    quality,
-  );
+  let blob = await canvasToBlob(canvas, 'image/jpeg', quality);
   let compressed = false;
 
   // Compress if larger than preset maxBytes (2MB)
@@ -389,8 +335,7 @@ export async function exportDriverDocumentCrop(
   }
 
   const baseName =
-    source.file.name.replace(/\.[^.]+$/, '') ||
-    `driver-${presetKey}`;
+    source.file.name.replace(/\.[^.]+$/, '') || `driver-${presetKey}`;
   const fileName = `${baseName}-cropped.jpg`;
   const file = new File([blob], fileName, {
     type: 'image/jpeg',

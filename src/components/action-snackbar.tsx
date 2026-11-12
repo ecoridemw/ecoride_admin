@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTheme } from '@mui/material/styles';
-import {
-  EcorideErrorIcon,
-  EcorideInfoIcon,
-} from '@/icons-barrel';
+import { EcorideErrorIcon, EcorideInfoIcon } from '@/icons-barrel';
 
 export interface ActionSnackbarMessage {
   tone: 'error' | 'info';
@@ -24,9 +21,7 @@ export function ActionSnackbar({
   duration?: number;
 }) {
   const theme = useTheme();
-  const [host, setHost] = useState<HTMLDivElement | null>(
-    null,
-  );
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
     // Append after modal effects so the live region is not hidden with page content.
     const element = document.createElement('div');
@@ -41,22 +36,20 @@ export function ActionSnackbar({
   }, [duration, onDismiss]);
 
   if (!host) return null;
-  const Icon =
-    tone === 'error' ? EcorideErrorIcon : EcorideInfoIcon;
+  const Icon = tone === 'error' ? EcorideErrorIcon : EcorideInfoIcon;
   return createPortal(
     <div
       data-action-snackbar={tone}
       role={tone === 'error' ? 'alert' : 'status'}
       aria-live={tone === 'error' ? 'assertive' : 'polite'}
       aria-atomic="true"
-      className={`pointer-events-none fixed left-1/2 flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 items-start gap-3 rounded-[12px] border px-4 py-3 shadow-lg ${
+      className={`pointer-events-none fixed left-1/2 flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 items-start gap-2 rounded-[12px] border px-4 py-3 shadow-lg ${
         tone === 'error'
           ? 'border-red-200 bg-red-100 text-red-600'
           : 'border-border bg-white text-foreground'
       }`}
       style={{
-        bottom:
-          'calc(1rem + env(safe-area-inset-bottom, 0px))',
+        bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))',
         borderRadius: 12,
         zIndex: theme.zIndex.snackbar,
       }}
@@ -67,7 +60,7 @@ export function ActionSnackbar({
         sx={{ fontSize: 24 }}
       />
       <div className="min-w-0 break-words">
-        <p className="text-sm font-semibold">{title}</p>
+        <p className="text-sm font-medium">{title}</p>
         <p
           className={`mt-1 text-xs ${tone === 'info' ? 'text-muted-foreground' : ''}`}
         >

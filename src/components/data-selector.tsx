@@ -1,9 +1,6 @@
 import { useMemo, type RefObject } from 'react';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
-import {
-  SelectorMenu,
-  type SelectorMenuOption,
-} from './selector-menu';
+import { SelectorMenu, type SelectorMenuOption } from './selector-menu';
 
 export type DataSelectorOption = {
   value: string;
@@ -53,19 +50,14 @@ export function DataSelector({
     [options],
   );
   const selectedLabel =
-    options.find((option) => option.value === value)
-      ?.label ??
+    options.find((option) => option.value === value)?.label ??
     placeholder ??
     'Select an option';
 
   return (
-    <div
-      className={`data-selector block min-w-0 ${className ?? ''}`}
-    >
+    <div className={`data-selector block min-w-0 ${className ?? ''}`}>
       {label ? (
-        <span className="mb-1 block text-xs text-foreground">
-          {label}
-        </span>
+        <span className="mb-1 block text-xs text-foreground">{label}</span>
       ) : null}
       <SelectorMenu
         menuRef={dropdown.menuRef}

@@ -24,14 +24,8 @@ import type { StandardTableSort } from '../../components/data-page-primitives';
 import { InputControl } from '../../components/form-controls';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { adminPollingTiers } from '../../utils/admin-query';
-import {
-  formatDate,
-  formatMoney,
-} from '../../utils/formatters';
-import {
-  EcorideCloseIcon,
-  EcorideSearchIcon,
-} from '@/icons-barrel';
+import { formatDate, formatMoney } from '../../utils/formatters';
+import { EcorideCloseIcon, EcorideSearchIcon } from '@/icons-barrel';
 import {
   PANEL_BOTTOM_STYLE,
   // SUBTITLE_STYLE_3,
@@ -45,9 +39,7 @@ const statusOptions = [
 ];
 const PAGE_SIZE = 25;
 const referralStatus = (value: string) => ({
-  label:
-    statusOptions.find((option) => option.value === value)
-      ?.label ?? value,
+  label: statusOptions.find((option) => option.value === value)?.label ?? value,
   className:
     value === 'completed'
       ? 'badge-green'
@@ -69,29 +61,18 @@ export default function ReferralsPage() {
     key: 'created_at',
     direction: 'descending',
   });
-  const [selected, setSelected] =
-    useState<AdminReferral | null>(null);
+  const [selected, setSelected] = useState<AdminReferral | null>(null);
   const statusMenu = useDropdownMenu();
   const rangeError =
     from && to && from > to
       ? 'The start date must be on or before the end date.'
       : null;
-  const fromUtc = from
-    ? new Date(`${from}T00:00:00`).toISOString()
-    : undefined;
+  const fromUtc = from ? new Date(`${from}T00:00:00`).toISOString() : undefined;
   const toDate = to ? new Date(`${to}T00:00:00`) : null;
   if (toDate) toDate.setDate(toDate.getDate() + 1);
   const toUtc = toDate?.toISOString();
   const query = useQuery({
-    queryKey: [
-      'adminReferrals',
-      search,
-      status,
-      fromUtc,
-      toUtc,
-      page,
-      sort,
-    ],
+    queryKey: ['adminReferrals', search, status, fromUtc, toUtc, page, sort],
     queryFn: ({ signal }) =>
       getAdminReferrals(
         {
@@ -102,27 +83,18 @@ export default function ReferralsPage() {
           page,
           pageSize: PAGE_SIZE,
           sortBy: sort.key,
-          sortOrder:
-            sort.direction === 'ascending' ? 'asc' : 'desc',
+          sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc',
         },
         signal,
       ),
     enabled: !rangeError,
     refetchInterval: adminPollingTiers.standard,
   });
-  const items =
-    rangeError || query.isError
-      ? []
-      : (query.data?.items ?? []);
+  const items = rangeError || query.isError ? [] : (query.data?.items ?? []);
   const summary =
-    !rangeError && !query.isError
-      ? query.data?.summary
-      : undefined;
+    !rangeError && !query.isError ? query.data?.summary : undefined;
   const total = query.data?.totalCount ?? 0;
-  const totalPages = Math.max(
-    1,
-    Math.ceil(total / PAGE_SIZE),
-  );
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const metric = (value?: number) =>
     value == null ? '—' : value.toLocaleString();
   const resetFilters = () => {
@@ -138,9 +110,7 @@ export default function ReferralsPage() {
     phone?: string | null,
   ) => (
     <div>
-      <div className="font-medium text-foreground">
-        {name || '—'}
-      </div>
+      <div className="font-medium text-foreground">{name || '—'}</div>
       <div className="text-xs text-muted-foreground">
         {handle || phone || '—'}
       </div>
@@ -148,11 +118,7 @@ export default function ReferralsPage() {
   );
   const badge = (item: AdminReferral) => {
     const status = referralStatus(item.status);
-    return (
-      <span className={`badge ${status.className}`}>
-        {status.label}
-      </span>
-    );
+    return <span className={`badge ${status.className}`}>{status.label}</span>;
   };
   const openOnKey = (
     event: React.KeyboardEvent<HTMLElement>,
@@ -195,18 +161,14 @@ export default function ReferralsPage() {
         />
         <MetricCard
           label="Rewards Credited"
-          value={
-            summary
-              ? formatMoney(summary.rewardsCreditedMwk)
-              : '—'
-          }
+          value={summary ? formatMoney(summary.rewardsCreditedMwk) : '—'}
           note="all time for referrers and riders"
         />
       </MetricsGridFive>
       <DataCard>
         <DataCardHeader>
           <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_220px_176px_176px] lg:items-end">
+            <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_220px_176px_176px] lg:items-end">
               <div className="relative w-full">
                 <InputControl
                   className="input-corporate rounded-full"
@@ -229,9 +191,8 @@ export default function ReferralsPage() {
                 isOpen={statusMenu.isOpen}
                 ariaLabel="Referral status"
                 selectedLabel={
-                  statusOptions.find(
-                    (option) => option.value === status,
-                  )?.label ?? 'All statuses'
+                  statusOptions.find((option) => option.value === status)
+                    ?.label ?? 'All statuses'
                 }
                 options={statusOptions}
                 onToggle={statusMenu.toggleMenu}
@@ -314,11 +275,9 @@ export default function ReferralsPage() {
                 tabIndex={0}
                 aria-label={`View referral ${item.code} for ${item.referredName}`}
                 onClick={() => setSelected(item)}
-                onKeyDown={(event) =>
-                  openOnKey(event, item)
-                }
+                onKeyDown={(event) => openOnKey(event, item)}
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-2">
                   <div>
                     {person(
                       item.referredName,
@@ -331,35 +290,20 @@ export default function ReferralsPage() {
                   </div>
                   {badge(item)}
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="mt-3 grid grid-cols-2 gap-2">
                   {[
                     ['Referral Code', item.code],
-                    [
-                      'Referred At',
-                      formatDate(item.createdAt),
-                    ],
-                    [
-                      'Referrer Reward',
-                      formatMoney(item.referrerReward),
-                    ],
-                    [
-                      'Rider Reward',
-                      formatMoney(item.referredReward),
-                    ],
+                    ['Referred At', formatDate(item.createdAt)],
+                    ['Referrer Reward', formatMoney(item.referrerReward)],
+                    ['Rider Reward', formatMoney(item.referredReward)],
                     [
                       'Credited At',
-                      item.completedAt
-                        ? formatDate(item.completedAt)
-                        : '—',
+                      item.completedAt ? formatDate(item.completedAt) : '—',
                     ],
                   ].map(([label, value]) => (
                     <div key={label}>
-                      <p className="admin-mobile-stat-label">
-                        {label}
-                      </p>
-                      <p className="admin-mobile-stat-value">
-                        {value}
-                      </p>
+                      <p className="admin-mobile-stat-label">{label}</p>
+                      <p className="admin-mobile-stat-value">{value}</p>
                     </div>
                   ))}
                 </div>
@@ -453,9 +397,7 @@ export default function ReferralsPage() {
                         tabIndex={0}
                         aria-label={`View referral ${item.code} for ${item.referredName}`}
                         onClick={() => setSelected(item)}
-                        onKeyDown={(event) =>
-                          openOnKey(event, item)
-                        }
+                        onKeyDown={(event) => openOnKey(event, item)}
                       >
                         <td className="px-4 py-2">
                           {person(
@@ -476,9 +418,7 @@ export default function ReferralsPage() {
                             {item.code}
                           </code>
                         </td>
-                        <td className="px-4 py-2">
-                          {badge(item)}
-                        </td>
+                        <td className="px-4 py-2">{badge(item)}</td>
                         <td className="px-4 py-2 whitespace-nowrap text-xs">
                           {formatMoney(item.referrerReward)}
                         </td>
@@ -498,8 +438,7 @@ export default function ReferralsPage() {
                             items={[
                               {
                                 label: 'View details',
-                                onSelect: () =>
-                                  setSelected(item),
+                                onSelect: () => setSelected(item),
                               },
                             ]}
                           />
@@ -512,19 +451,17 @@ export default function ReferralsPage() {
             }
           />
         )}
-        {!rangeError &&
-          !query.isError &&
-          !query.isPending && (
-            <DataPagination
-              page={page}
-              totalPages={totalPages}
-              canPrev={page > 1}
-              canNext={page < totalPages}
-              onPrev={() => setPage((value) => value - 1)}
-              onNext={() => setPage((value) => value + 1)}
-              summary={`${total.toLocaleString()} matching referrals · Page ${page} of ${totalPages}`}
-            />
-          )}
+        {!rangeError && !query.isError && !query.isPending && (
+          <DataPagination
+            page={page}
+            totalPages={totalPages}
+            canPrev={page > 1}
+            canNext={page < totalPages}
+            onPrev={() => setPage((value) => value - 1)}
+            onNext={() => setPage((value) => value + 1)}
+            summary={`${total.toLocaleString()} matching referrals · Page ${page} of ${totalPages}`}
+          />
+        )}
       </DataCard>
       {selected && (
         <AdminSidePanel
@@ -578,74 +515,33 @@ export default function ReferralsPage() {
             <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2 border-t border-border mt-4 mb-4 -mx-4 px-4 pt-4">
               {[
                 ['Referral Code', selected.code],
-                [
-                  'Code Status',
-                  selected.codeIsActive
-                    ? 'Active'
-                    : 'Inactive',
-                ],
-                [
-                  'Status',
-                  referralStatus(selected.status).label,
-                ],
-                [
-                  'Referred At',
-                  formatDate(selected.createdAt),
-                ],
+                ['Code Status', selected.codeIsActive ? 'Active' : 'Inactive'],
+                ['Status', referralStatus(selected.status).label],
+                ['Referred At', formatDate(selected.createdAt)],
                 [
                   'Credited At',
-                  selected.completedAt
-                    ? formatDate(selected.completedAt)
-                    : '—',
+                  selected.completedAt ? formatDate(selected.completedAt) : '—',
                 ],
                 [
                   'Rewards Credited',
                   formatMoney(
                     selected.status === 'completed'
-                      ? selected.referrerReward +
-                          selected.referredReward
+                      ? selected.referrerReward + selected.referredReward
                       : 0,
                   ),
                 ],
                 ['Referrer', selected.referrerName],
-                [
-                  'Referrer Phone',
-                  selected.referrerPhone ?? '—',
-                ],
-                [
-                  'Referrer Wallet',
-                  selected.referrerWalletHandle ?? '—',
-                ],
-                [
-                  'Referrer Reward',
-                  formatMoney(selected.referrerReward),
-                ],
+                ['Referrer Phone', selected.referrerPhone ?? '—'],
+                ['Referrer Wallet', selected.referrerWalletHandle ?? '—'],
+                ['Referrer Reward', formatMoney(selected.referrerReward)],
                 ['Referred Rider', selected.referredName],
-                [
-                  'Rider Phone',
-                  selected.referredPhone ?? '—',
-                ],
-                [
-                  'Rider Wallet',
-                  selected.referredWalletHandle ?? '—',
-                ],
-                [
-                  'Rider Reward',
-                  formatMoney(selected.referredReward),
-                ],
+                ['Rider Phone', selected.referredPhone ?? '—'],
+                ['Rider Wallet', selected.referredWalletHandle ?? '—'],
+                ['Rider Reward', formatMoney(selected.referredReward)],
                 ['Referral ID', selected.id],
-                [
-                  'Referral Code ID',
-                  selected.referralCodeId,
-                ],
-                [
-                  'Referrer User ID',
-                  selected.referrerUserId,
-                ],
-                [
-                  'Referred User ID',
-                  selected.referredUserId,
-                ],
+                ['Referral Code ID', selected.referralCodeId],
+                ['Referrer User ID', selected.referrerUserId],
+                ['Referred User ID', selected.referredUserId],
               ].map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-xs text-muted-foreground mb-1">

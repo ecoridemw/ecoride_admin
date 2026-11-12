@@ -1,7 +1,4 @@
-import {
-  ActionSnackbar,
-  type ActionSnackbarMessage,
-} from './action-snackbar';
+import { ActionSnackbar, type ActionSnackbarMessage } from './action-snackbar';
 import { useQueryErrorNotice } from '../hooks/use-query-error-notice';
 import { SelectorMenu } from './selector-menu';
 import { InputControl } from './form-controls';
@@ -39,11 +36,7 @@ import {
   SUBTITLE_STYLE_2,
   // PANEL_BOTTOM_STYLE
 } from './shared-classes-2';
-import {
-  formatDate,
-  formatMoney,
-  formatStatus,
-} from '../utils/formatters';
+import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 
 const recipientLoadError = () =>
   'Could not load reward recipients. Please try again.';
@@ -90,28 +83,18 @@ export function RewardRecipientsPanel({
   >(null);
   const notify = useCallback(
     (message: ActionSnackbarMessage | null) =>
-      setNotice(
-        message
-          ? { ...message, id: ++sequence.current }
-          : null,
-      ),
+      setNotice(message ? { ...message, id: ++sequence.current } : null),
     [],
   );
-  const dismissNotice = useCallback(
-    () => setNotice(null),
-    [],
-  );
-  const [creditStatus, setCreditStatus] =
-    useState('credited');
+  const dismissNotice = useCallback(() => setNotice(null), []);
+  const [creditStatus, setCreditStatus] = useState('credited');
   const [search, setSearch] = useState('');
-  const [allocationStatus, setAllocationStatus] =
-    useState('current');
+  const [allocationStatus, setAllocationStatus] = useState('current');
   const creditMenu = useDropdownMenu();
   const allocationMenu = useDropdownMenu();
   const [page, setPage] = useState(1);
   const [batchId, setBatchId] = useState<string>();
-  const [selectedRecipientId, setSelectedRecipientId] =
-    useState<string>();
+  const [selectedRecipientId, setSelectedRecipientId] = useState<string>();
   const [riderId, setRiderId] = useState<string>();
   const [inspectedWallet, setInspectedWallet] =
     useState<WalletAllocationRecipient>();
@@ -130,16 +113,11 @@ export function RewardRecipientsPanel({
       search,
     ],
     queryFn: ({ signal }) =>
-      getSpecialRewardRecipients(
-        campaign.id,
-        page,
-        signal,
-        {
-          creditStatus,
-          allocationStatus,
-          search: search.trim() || undefined,
-        },
-      ),
+      getSpecialRewardRecipients(campaign.id, page, signal, {
+        creditStatus,
+        allocationStatus,
+        search: search.trim() || undefined,
+      }),
     refetchInterval: 5000,
   });
   useQueryErrorNotice(
@@ -185,9 +163,8 @@ export function RewardRecipientsPanel({
               ariaLabel="Filter by credit status"
               selectedValue={creditStatus}
               selectedLabel={
-                creditOptions.find(
-                  (option) => option.value === creditStatus,
-                )!.label
+                creditOptions.find((option) => option.value === creditStatus)!
+                  .label
               }
               options={creditOptions}
               onToggle={creditMenu.toggleMenu}
@@ -205,8 +182,7 @@ export function RewardRecipientsPanel({
               selectedValue={allocationStatus}
               selectedLabel={
                 allocationOptions.find(
-                  (option) =>
-                    option.value === allocationStatus,
+                  (option) => option.value === allocationStatus,
                 )!.label
               }
               options={allocationOptions}
@@ -258,11 +234,9 @@ export function RewardRecipientsPanel({
                   Rider Allocation Table
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  <strong>{count.toLocaleString()}</strong>{' '}
-                  matching award entries across this
-                  reward’s allocations. Push accepted means
-                  queued for delivery; it does not confirm
-                  display on a handset.
+                  <strong>{count.toLocaleString()}</strong> matching award
+                  entries across this reward’s allocations. Push accepted means
+                  queued for delivery; it does not confirm display on a handset.
                 </p>
                 {count === 0 ? (
                   <p className="text-xs text-muted-foreground">
@@ -277,21 +251,11 @@ export function RewardRecipientsPanel({
                             <StandardHeadCell className="w-[148px]">
                               Rider
                             </StandardHeadCell>
-                            <StandardHeadCell>
-                              Wallet
-                            </StandardHeadCell>
-                            <StandardHeadCell>
-                              Amount
-                            </StandardHeadCell>
-                            <StandardHeadCell>
-                              Credit
-                            </StandardHeadCell>
-                            <StandardHeadCell>
-                              Push
-                            </StandardHeadCell>
-                            <StandardHeadCell>
-                              Contact
-                            </StandardHeadCell>
+                            <StandardHeadCell>Wallet</StandardHeadCell>
+                            <StandardHeadCell>Amount</StandardHeadCell>
+                            <StandardHeadCell>Credit</StandardHeadCell>
+                            <StandardHeadCell>Push</StandardHeadCell>
+                            <StandardHeadCell>Contact</StandardHeadCell>
                             <StandardHeadCell className="sticky-actions-head text-right">
                               Actions
                             </StandardHeadCell>
@@ -314,11 +278,7 @@ export function RewardRecipientsPanel({
                                   <button
                                     type="button"
                                     className={`text-left ${LINK_STYLE_1}`}
-                                    onClick={() =>
-                                      setRiderId(
-                                        item.userId,
-                                      )
-                                    }
+                                    onClick={() => setRiderId(item.userId)}
                                     aria-label={`View ${item.name}`}
                                   >
                                     {item.name}
@@ -329,11 +289,7 @@ export function RewardRecipientsPanel({
                                     type="button"
                                     className={`font-mono ${LINK_STYLE_1}`}
                                     aria-label={`Audit wallet ${item.walletHandle ?? item.name}`}
-                                    onClick={() =>
-                                      setInspectedWallet(
-                                        item,
-                                      )
-                                    }
+                                    onClick={() => setInspectedWallet(item)}
                                   >
                                     {item.walletHandle
                                       ? `@${item.walletHandle}`
@@ -353,32 +309,24 @@ export function RewardRecipientsPanel({
                                 <td className="px-4 py-2 text-xs">
                                   <div className="flex flex-wrap items-center gap-1 whitespace-nowrap">
                                     <StatusPill
-                                      status={
-                                        creditStatus ??
-                                        item.status
-                                      }
+                                      status={creditStatus ?? item.status}
                                       tone={
-                                        item.status ===
-                                        'credited'
+                                        item.status === 'credited'
                                           ? 'success'
                                           : undefined
                                       }
                                     />
-                                    {item.approvalStatus ===
-                                      'revoked' &&
-                                      item.status !==
-                                        'revoked' && (
+                                    {item.approvalStatus === 'revoked' &&
+                                      item.status !== 'revoked' && (
                                         <StatusPill
                                           status="revoked"
                                           tone="warning"
                                         />
                                       )}
-                                    {item.status ===
-                                      'credited' &&
+                                    {item.status === 'credited' &&
                                       !isReallocated &&
                                       !isDeallocated &&
-                                      item.approvalStatus !==
-                                        'revoked' && (
+                                      item.approvalStatus !== 'revoked' && (
                                         <StatusPill status="original" />
                                       )}
                                     {isReallocated && (
@@ -396,33 +344,22 @@ export function RewardRecipientsPanel({
                                   </div>
                                   {item.failureCode && (
                                     <p className="mt-1 text-muted-foreground">
-                                      {formatStatus(
-                                        item.failureCode,
-                                      )}
+                                      {formatStatus(item.failureCode)}
                                     </p>
                                   )}
                                   {item.claimExpiresAt && (
                                     <p className="mt-1 text-muted-foreground">
-                                      Claim by{' '}
-                                      {formatDate(
-                                        item.claimExpiresAt,
-                                      )}
+                                      Claim by {formatDate(item.claimExpiresAt)}
                                     </p>
                                   )}
                                 </td>
                                 <td className="px-4 py-2 text-xs">
-                                  <StatusPill
-                                    status={item.pushStatus}
-                                  />
+                                  <StatusPill status={item.pushStatus} />
                                 </td>
                                 <td className="px-4 py-2 text-xs">
                                   {item.contactStatus ? (
                                     <>
-                                      <StatusPill
-                                        status={
-                                          item.contactStatus
-                                        }
-                                      />
+                                      <StatusPill status={item.contactStatus} />
                                       <span className="mt-1 ml-1 text-foreground">
                                         {formatStatus(
                                           item.contactChannel?.toLocaleUpperCase() ??
@@ -441,92 +378,59 @@ export function RewardRecipientsPanel({
                                       ...(canIssue
                                         ? [
                                             {
-                                              label:
-                                                'Approve',
+                                              label: 'Approve',
                                               disabled:
                                                 item.approvalStatus ===
                                                   'revoked' ||
                                                 ![
                                                   'pending',
                                                   'awaiting_claim',
-                                                ].includes(
-                                                  item.status,
-                                                ),
-                                              onSelect:
-                                                () => {
-                                                  setSelectedRecipientId(
-                                                    item.id,
-                                                  );
-                                                  setBatchId(
-                                                    batchId,
-                                                  );
-                                                },
+                                                ].includes(item.status),
+                                              onSelect: () => {
+                                                setSelectedRecipientId(item.id);
+                                                setBatchId(batchId);
+                                              },
                                             },
                                             {
-                                              label:
-                                                'Revoke',
+                                              label: 'Revoke',
                                               disabled:
                                                 item.approvalStatus ===
                                                   'revoked' ||
-                                                item.status ===
-                                                  'revoked',
-                                              onSelect:
-                                                () =>
-                                                  setRevocation(
-                                                    {
-                                                      allocationId:
-                                                        batchId,
-                                                      recipientIds:
-                                                        [
-                                                          item.id,
-                                                        ],
-                                                    },
-                                                  ),
+                                                item.status === 'revoked',
+                                              onSelect: () =>
+                                                setRevocation({
+                                                  allocationId: batchId,
+                                                  recipientIds: [item.id],
+                                                }),
                                             },
                                           ]
                                         : []),
                                       {
-                                        label:
-                                          'Review allocation',
+                                        label: 'Review allocation',
                                         disabled:
-                                          item.status ===
-                                            'revoked' ||
-                                          item.approvalStatus ===
-                                            'revoked',
+                                          item.status === 'revoked' ||
+                                          item.approvalStatus === 'revoked',
                                         onSelect: () => {
-                                          setSelectedRecipientId(
-                                            item.id,
-                                          );
-                                          setBatchId(
-                                            batchId,
-                                          );
+                                          setSelectedRecipientId(item.id);
+                                          setBatchId(batchId);
                                         },
                                       },
                                       {
-                                        label:
-                                          'View Wallet',
+                                        label: 'View Wallet',
                                         onSelect: () =>
-                                          setInspectedWallet(
-                                            item,
-                                          ),
+                                          setInspectedWallet(item),
                                       },
-                                      ...(item.status ===
-                                      'credited'
+                                      ...(item.status === 'credited'
                                         ? [
                                             {
                                               label:
                                                 'Inspect / deallocate unused credit',
 
-                                              onSelect:
-                                                () =>
-                                                  setDeallocation(
-                                                    {
-                                                      userId:
-                                                        item.userId,
-                                                      recipientId:
-                                                        item.id,
-                                                    },
-                                                  ),
+                                              onSelect: () =>
+                                                setDeallocation({
+                                                  userId: item.userId,
+                                                  recipientId: item.id,
+                                                }),
                                             },
                                           ]
                                         : []),
@@ -545,10 +449,7 @@ export function RewardRecipientsPanel({
                   page={page}
                   pageSize={20}
                   totalCount={count}
-                  totalPages={Math.max(
-                    1,
-                    Math.ceil(count / 20),
-                  )}
+                  totalPages={Math.max(1, Math.ceil(count / 20))}
                   canPrev={page > 1}
                   canNext={page * 20 < count}
                   onPrev={() => setPage(page - 1)}

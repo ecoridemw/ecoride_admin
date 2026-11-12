@@ -26,17 +26,13 @@ export function useAdminPeriod(
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const update = () => {
-      if (document.visibilityState === 'visible')
-        setNow(new Date());
+      if (document.visibilityState === 'visible') setNow(new Date());
     };
     const timer = window.setInterval(update, 60_000);
     document.addEventListener('visibilitychange', update);
     return () => {
       window.clearInterval(timer);
-      document.removeEventListener(
-        'visibilitychange',
-        update,
-      );
+      document.removeEventListener('visibilitychange', update);
     };
   }, []);
   return {
@@ -67,9 +63,7 @@ export function AdminPeriodSelector({
       <ClickableSelectorTab
         items={periods}
         activeValue={value.preset}
-        onChange={(preset) =>
-          onChange({ ...value, preset })
-        }
+        onChange={(preset) => onChange({ ...value, preset })}
         ariaLabel={`${label} period`}
       />
       {value.preset === 'custom' && (
@@ -79,9 +73,7 @@ export function AdminPeriodSelector({
             label="From"
             value={value.from}
             max={value.to || undefined}
-            onChange={(from) =>
-              onChange({ ...value, from })
-            }
+            onChange={(from) => onChange({ ...value, from })}
           />
           <DateInputField
             id={`${id}-to`}

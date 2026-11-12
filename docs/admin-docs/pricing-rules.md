@@ -43,7 +43,10 @@ This reference explains how the Pricing Rules tab turns a trip's distance and du
     - [6.2 Raising or lowering prices](#62-raising-or-lowering-prices)
     - [6.3 Surge pricing](#63-surge-pricing)
     - [6.4 Checklist before confirming](#64-checklist-before-confirming)
-  - [7. Known gaps](#7-known-gaps)
+  - [7. Cancellation penalty and waiting fee](#7-cancellation-penalty-and-waiting-fee)
+    - [7.1 Cancellation penalty](#71-cancellation-penalty)
+    - [7.2 Waiting fee](#72-waiting-fee)
+  - [8. Known gaps](#8-known-gaps)
 <!-- /toc -->
 
 <div class="page-break"></div>
@@ -59,7 +62,7 @@ Settings that change a fare after it is calculated live on the General Settings 
 ### 1.2 Who sees the result
 
 | Audience | What they see |
-|---|---|
+| --- | --- |
 | Rider app | The fare estimate for each ride type, with base fare, surge multiplier, minimum fare, stop surcharge and the mobile money channel fee. The booked ride carries the same breakdown. |
 | Driver app | The fare and its breakdown on offers and ride details, plus `estimatedDriverEarnings` on each offer. |
 | Admin portal | Rule rows on this tab, the change history per rule, and fares on ride records. |
@@ -155,7 +158,7 @@ The driver app shows estimated earnings on each offer as `fare × (1 − commiss
 A Fast ride and a Luxury ride over the same route: 8.4 km, 18 minutes, one intermediate stop. Both use the seeded rules (base `2000`, per km `2000`, per minute `0`, minimum `2000`, surge `1.00`) and the default 20% commission.
 
 | Step | Fast | Luxury (65% markup) |
-|---|---|---|
+| --- | --- | --- |
 | Base fare | 2,000 | 3,300 |
 | Distance (8.4 × 2,000) | 16,800 | 27,720 |
 | Time (18 × 0) | 0 | 0 |
@@ -192,10 +195,44 @@ To run a surge, add a rule with a higher surge multiplier, for example `1.30`, a
 4. Corporate customers are affected by any change to the Luxury base fare, per-kilometre rate, per-minute rate, minimum fare or surge, unless their company sets its own rates.
 5. Drivers' estimated earnings move with the fare.
 
-## 7. Known gaps
+## 7. Cancellation penalty and waiting fee
+
+One card per ride type shows a **Cancellation Penalty** and a **Waiting Fee** section: the active rule in effect now, or the ride type's first saved rule when none is active. Staged new rules do not show them. Both read and write ordinary system configurations, so the General Settings tab shows the same values. Use **Edit Cancellation Penalty** or **Edit Waiting Fee** from that card's actions menu, then press **Confirm changes**. The API validates the bounds below and writes an audit entry for each key.
+
+### 7.1 Cancellation penalty
+
+Only a super administrator can change the penalty settings; other administrators see them read-only, and the API rejects their changes. The waiting fee is not restricted.
+
+The rider's wallet is charged `base + service fare share × service fare` only when all of these hold:
+
+1. The penalty is on for the ride type (`CancellationPenalty:{rideType}:Enabled`, else `CancellationPenalty:Enabled`; off by default).
+2. The rider cancels while the driver is on the way to the pickup.
+3. The free cancellation window has passed since the driver accepted.
+4. A driver position no more than 2 minutes old shows the driver has covered more than the approach threshold of the distance to the pickup. An arrival counts as 100 %.
+
+Driver-fault reasons and corporate rides are never charged. The driver receives the penalty less the platform commission, as with a waiting fee, and sees it on the cancelled ride.
+
+| Setting | Default | Bounds |
+| --- | --- | --- |
+| Penalty | Off | On or off |
+| Service fare share | 5 % | 0–100 % |
+| Penalty base | Pricing rule base fare | Base fare of the ride type's active rule in effect now (0 charges the service fare share only), or fixed amount |
+| Fixed base | MWK 2,500 | MWK 0–100,000; also used when the ride type has no active rule |
+| Approach threshold | 50 % | 0–100 % |
+| Free cancellation window | 180 seconds (3 minutes) | 0–1,800 seconds |
+
+**Values** chooses between this ride type's own values (`CancellationPenalty:{rideType}:{Setting}`) and the default values for all ride types (`CancellationPenalty:{Setting}`). Only values that differ from the default are saved for the ride type; the rest keep following the default. Choosing default values removes the ride type's own values, including its on/off switch. Each metric shows *This ride type* or *Default*.
+
+The free cancellation window is also the rider's free-cancellation grace reported by the API. The rider app still shows its own 3-minute hint, so keep the default unless the rider app is updated.
+
+### 7.2 Waiting fee
+
+The waiting fee applies to all ride types, so each ride type's card shows the same values. Editing it from any of them changes the `WaitingFee:*` keys: on or off, free waiting (1–30 minutes), first tier length (1–120 minutes), and the first and second tier fees (MWK 0–100,000; the second must not be below the first). Arrivals after the change use the new settings.
+
+## 8. Known gaps
 
 | Item | What happens today | Suggested action |
-|---|---|---|
+| --- | --- | --- |
 | Corporate rule rows | The database accepts `ecoride_corporate` rules, but pricing ignores them and uses the Luxury rule. | Set corporate rates per company on the Corporate Billing tab. |
 | Luxury markup default | The seeded rows and the code default use `65`, but the database column default is `20`. A row inserted without a markup would get `20`. | Always enter the markup explicitly. |
 | Minimum fare default | The seeded rows use `2000`, but the API's default for a new rule is `3500`. | Always enter the minimum fare explicitly. |

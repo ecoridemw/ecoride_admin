@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   claimCriticalityCase,
   getAdminPaymentInvestigation,
@@ -14,34 +10,19 @@ import {
   transitionCriticalityCase,
   updateCasePlaybook,
 } from '../api';
-import type {
-  CriticalityCase,
-  RefundNotificationMethod,
-} from '../types';
+import type { CriticalityCase, RefundNotificationMethod } from '../types';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { createRequestId } from '../utils/request-id';
-import {
-  formatDate,
-  formatMoney,
-} from '../utils/formatters';
+import { formatDate, formatMoney } from '../utils/formatters';
 import { adminQueryKeys } from '../utils/admin-query';
-import {
-  NumberInputField,
-  TextAreaField,
-} from './form-controls';
+import { NumberInputField, TextAreaField } from './form-controls';
 import { DateInputField } from './date-controls';
 import { SelectorMenu } from './selector-menu';
 import { DetailItem } from './detail-item';
-import {
-  ActionSnackbar,
-  type ActionSnackbarMessage,
-} from './action-snackbar';
+import { ActionSnackbar, type ActionSnackbarMessage } from './action-snackbar';
 import { FieldHelpButton } from './field-help-button';
 import { StepSelector } from './step-selector';
-import {
-  CheckboxField,
-  InputControl,
-} from './form-controls';
+import { CheckboxField, InputControl } from './form-controls';
 import { useAdminDialog } from '../context/admin-dialog-context';
 import type { CasePlaybookStep } from '../api';
 
@@ -111,8 +92,7 @@ function normalizeSteps(
           : step.verified
             ? 'verified'
             : 'pending'),
-    skippable:
-      step.skippable ?? step.key === 'customer_explanation',
+    skippable: step.skippable ?? step.key === 'customer_explanation',
     allowedOutcomes:
       step.allowedOutcomes ??
       (step.key === 'evidence_review'
@@ -169,14 +149,11 @@ export function CaseReviewControls({
   const [skipping, setSkipping] = useState(false);
   const [outcome, setOutcome] = useState('reviewed');
   const dialog = useAdminDialog();
-  const [resolution, setResolution] = useState(
-    'explained_no_adjustment',
-  );
+  const [resolution, setResolution] = useState('explained_no_adjustment');
   const [amount, setAmount] = useState<number>();
   const [refundNote, setRefundNote] = useState('');
   const [destination, setDestination] = useState('wallet');
-  const [method, setMethod] =
-    useState<RefundNotificationMethod>('push');
+  const [method, setMethod] = useState<RefundNotificationMethod>('push');
   const [refundAttempt, setRefundAttempt] = useState<{
     id: string;
     amount: number;
@@ -194,8 +171,7 @@ export function CaseReviewControls({
     evidenceId?: string;
     replace?: boolean;
   }>();
-  const [feedback, setFeedback] =
-    useState<ActionSnackbarMessage>();
+  const [feedback, setFeedback] = useState<ActionSnackbarMessage>();
   const working = useRef(false);
   const resolutionMenu = useDropdownMenu();
   const destinationMenu = useDropdownMenu();
@@ -233,34 +209,27 @@ export function CaseReviewControls({
   ];
   const playbook = useQuery({
     queryKey: ['criticality', 'playbook', item.id],
-    queryFn: ({ signal }) =>
-      getCasePlaybook(item.id, signal),
+    queryFn: ({ signal }) => getCasePlaybook(item.id, signal),
   });
   const steps = normalizeSteps(playbook.data?.steps);
   const currentStepKey =
-    playbook.data?.currentStepKey ??
-    steps.find((step) => !isDone(step))?.key;
+    playbook.data?.currentStepKey ?? steps.find((step) => !isDone(step))?.key;
   const selectedStep =
     steps.find((step) => step.key === selectedKey) ??
     steps.find((step) => step.key === currentStepKey) ??
     steps[steps.length - 1];
-  const selectedIndex = selectedStep
-    ? steps.indexOf(selectedStep)
-    : -1;
+  const selectedIndex = selectedStep ? steps.indexOf(selectedStep) : -1;
   const payment = useQuery({
     queryKey: ['adminPaymentInvestigation', item.paymentId],
     queryFn: ({ signal }) =>
       getAdminPaymentInvestigation(item.paymentId!, signal),
-    enabled:
-      item.category === 'fare_dispute' && !!item.paymentId,
+    enabled: item.category === 'fare_dispute' && !!item.paymentId,
   });
   const evidence = payment.data?.attempts.find(
     (p) => p.paymentId === item.paymentId,
   );
   const active = playbook.data?.revision != null;
-  const closed = ['resolved', 'dismissed'].includes(
-    item.status,
-  );
+  const closed = ['resolved', 'dismissed'].includes(item.status);
   const owner = item.assignedTo === actorId;
   const dirty = !!(
     note ||
@@ -270,8 +239,7 @@ export function CaseReviewControls({
     refundAttempt ||
     progressAttempt
   );
-  const validNote =
-    note.trim().length >= 3 && note.trim().length <= 2000;
+  const validNote = note.trim().length >= 3 && note.trim().length <= 2000;
   const refresh = async () => {
     await Promise.all([
       client.invalidateQueries({
@@ -326,11 +294,7 @@ export function CaseReviewControls({
         setProgressAttempt(request);
         return {
           action,
-          result: await updateCasePlaybook(
-            item.id,
-            request,
-            request.id,
-          ),
+          result: await updateCasePlaybook(item.id, request, request.id),
         };
       }
       if (action === 'refund') {
@@ -370,17 +334,12 @@ export function CaseReviewControls({
           note.trim(),
           action === 'resolve' ? resolution : undefined,
           playbook.data?.revision ?? undefined,
-          followUpAt
-            ? new Date(followUpAt).toISOString()
-            : undefined,
+          followUpAt ? new Date(followUpAt).toISOString() : undefined,
         ),
       };
     },
     onSuccess: async ({ action, result }) => {
-      if (
-        action === 'refund' &&
-        'communicationStatus' in result
-      ) {
+      if (action === 'refund' && 'communicationStatus' in result) {
         setFeedback({
           tone: 'info',
           title: `Refund ${result.status}`,
@@ -423,8 +382,7 @@ export function CaseReviewControls({
     onError: (error, action) => {
       const validationRejected =
         action === 'progress' &&
-        (error as { response?: { status?: number } })
-          ?.response?.status === 400;
+        (error as { response?: { status?: number } })?.response?.status === 400;
       // The API rejects invalid progress before writing it. Keep editable values,
       // but a corrected submission must receive a new request identity.
       // Missing responses and server failures retain the frozen retry payload.
@@ -448,16 +406,8 @@ export function CaseReviewControls({
       dirty,
       active,
     });
-  }, [
-    item.id,
-    mutation.isPending,
-    dirty,
-    active,
-    onGuardChange,
-  ]);
-  const run = (
-    action: Parameters<typeof mutation.mutate>[0],
-  ) => {
+  }, [item.id, mutation.isPending, dirty, active, onGuardChange]);
+  const run = (action: Parameters<typeof mutation.mutate>[0]) => {
     if (working.current) return;
     working.current = true;
     onGuardChange({
@@ -506,9 +456,7 @@ export function CaseReviewControls({
     setReplacing(false);
     setSkipping(false);
     const target = steps.find((step) => step.key === key);
-    const first = target?.allowedOutcomes?.find(
-      (value) => value !== 'skipped',
-    );
+    const first = target?.allowedOutcomes?.find((value) => value !== 'skipped');
     if (first) setOutcome(first);
   };
   const confirmReplace = async () => {
@@ -530,9 +478,9 @@ export function CaseReviewControls({
     !!selectedStep &&
     selectedStep.kind === 'manual' &&
     (!isDone(selectedStep) || replacing);
-  const contactOutcomes = (
-    selectedStep?.allowedOutcomes ?? []
-  ).filter((value) => value !== 'skipped');
+  const contactOutcomes = (selectedStep?.allowedOutcomes ?? []).filter(
+    (value) => value !== 'skipped',
+  );
   // The recorded outcome always belongs to the selected step.
   const effectiveOutcome = contactOutcomes.includes(outcome)
     ? outcome
@@ -544,23 +492,17 @@ export function CaseReviewControls({
       aria-label="Guided case review"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">
-          Guided review
-        </h3>
+        <h3 className="text-sm font-medium">Guided review</h3>
         <p className="text-xs text-muted-foreground">
           {playbook.data?.templateVersion}
-          {active
-            ? ` · Revision ${playbook.data?.revision}`
-            : ' · Not started'}
+          {active ? ` · Revision ${playbook.data?.revision}` : ' · Not started'}
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-2 sm:grid-cols-2">
         <DetailItem
           label="Next follow-up"
           value={
-            item.followUpAt
-              ? formatDate(item.followUpAt)
-              : 'Not scheduled'
+            item.followUpAt ? formatDate(item.followUpAt) : 'Not scheduled'
           }
         />
         {item.refundId && (
@@ -583,8 +525,7 @@ export function CaseReviewControls({
       {!owner && !closed && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="text-muted-foreground">
-            Only the case owner can record steps. Claim this
-            case to work on it.
+            Only the case owner can record steps. Claim this case to work on it.
           </span>
           <button
             type="button"
@@ -620,8 +561,7 @@ export function CaseReviewControls({
         !closed && (
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">
-              Start the guided review to work through each step
-              in order.
+              Start the guided review to work through each step in order.
             </p>
             <button
               className="btn-secondary"
@@ -665,7 +605,7 @@ export function CaseReviewControls({
                   <p className="text-xs text-muted-foreground">
                     Step {selectedStep.order} of {steps.length}
                   </p>
-                  <h4 className="text-sm font-semibold">
+                  <h4 className="text-sm font-medium">
                     {selectedStep.label}
                   </h4>
                 </div>
@@ -707,10 +647,9 @@ export function CaseReviewControls({
                 !replacing && (
                   <div className="space-y-2 text-xs">
                     <p>
-                      <span className="font-semibold">
-                        {OUTCOME_LABELS[
-                          selectedStep.outcome ?? ''
-                        ] ?? selectedStep.outcome}
+                      <span className="font-medium">
+                        {OUTCOME_LABELS[selectedStep.outcome ?? ''] ??
+                          selectedStep.outcome}
                       </span>{' '}
                       <span className="text-muted-foreground">
                         by {selectedStep.actorName ?? 'Admin'}
@@ -749,54 +688,46 @@ export function CaseReviewControls({
                       role="status"
                       className="text-xs text-amber-600"
                     >
-                      You are replacing the recorded step. The
-                      current record stays in the audit
-                      timeline.
+                      You are replacing the recorded step. The current record
+                      stays in the audit timeline.
                     </p>
                   )}
                   <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
-                  {!skipping && contactOutcomes.length > 1 && (
-                    <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                      <legend className="sr-only">Outcome</legend>
-                      <span
-                        aria-hidden="true"
-                        className="text-xs font-semibold text-foreground"
-                      >
-                        Outcome
-                      </span>
-                      {contactOutcomes.map((value) => (
-                        <label
-                          key={value}
-                          className="flex cursor-pointer items-center gap-2 text-xs text-foreground"
+                    {!skipping && contactOutcomes.length > 1 && (
+                      <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                        <legend className="sr-only">Outcome</legend>
+                        <span
+                          aria-hidden="true"
+                          className="text-xs font-medium text-foreground"
                         >
-                          <InputControl
-                            type="radio"
-                            name={`outcome-${item.id}`}
-                            checked={effectiveOutcome === value}
-                            disabled={
-                              mutation.isPending ||
-                              !!progressAttempt
-                            }
-                            onChange={() => setOutcome(value)}
-                            className="h-4 w-4 border-border text-primary focus:ring-primary/30"
-                          />
-                          <span>
-                            {OUTCOME_LABELS[value] ?? value}
-                          </span>
-                        </label>
-                      ))}
-                    </fieldset>
-                  )}
-                  {selectedStep.skippable && (
-                    <CheckboxField
-                      label="Skip this step"
-                      checked={skipping}
-                      onChange={setSkipping}
-                      disabled={
-                        mutation.isPending || !!progressAttempt
-                      }
-                    />
-                  )}
+                          Outcome
+                        </span>
+                        {contactOutcomes.map((value) => (
+                          <label
+                            key={value}
+                            className="flex cursor-pointer items-center gap-2 text-xs text-foreground"
+                          >
+                            <InputControl
+                              type="radio"
+                              name={`outcome-${item.id}`}
+                              checked={effectiveOutcome === value}
+                              disabled={mutation.isPending || !!progressAttempt}
+                              onChange={() => setOutcome(value)}
+                              className="h-4 w-4 border-border text-primary focus:ring-primary/30"
+                            />
+                            <span>{OUTCOME_LABELS[value] ?? value}</span>
+                          </label>
+                        ))}
+                      </fieldset>
+                    )}
+                    {selectedStep.skippable && (
+                      <CheckboxField
+                        label="Skip this step"
+                        checked={skipping}
+                        onChange={setSkipping}
+                        disabled={mutation.isPending || !!progressAttempt}
+                      />
+                    )}
                   </div>
                   <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                     <TextAreaField
@@ -811,9 +742,7 @@ export function CaseReviewControls({
                       inputClassName="min-h-28 py-2"
                       value={note}
                       onChange={setNote}
-                      disabled={
-                        mutation.isPending || !!progressAttempt
-                      }
+                      disabled={mutation.isPending || !!progressAttempt}
                       maxLength={2000}
                     />
                     <div className="space-y-3">
@@ -824,10 +753,7 @@ export function CaseReviewControls({
                           </p>
                           <SelectorMenu
                             {...evidenceMenu}
-                            disabled={
-                              mutation.isPending ||
-                              !!progressAttempt
-                            }
+                            disabled={mutation.isPending || !!progressAttempt}
                             onToggle={evidenceMenu.toggleMenu}
                             ariaLabel="Review evidence reference"
                             selectedLabel={
@@ -848,18 +774,14 @@ export function CaseReviewControls({
                         label="Next follow-up (optional, local time)"
                         value={followUpAt}
                         onChange={setFollowUpAt}
-                        disabled={
-                          mutation.isPending || !!progressAttempt
-                        }
+                        disabled={mutation.isPending || !!progressAttempt}
                       />
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button
                       className="btn-primary"
-                      disabled={
-                        !owner || !validNote || mutation.isPending
-                      }
+                      disabled={!owner || !validNote || mutation.isPending}
                       onClick={() => run('progress')}
                     >
                       {progressAttempt
@@ -903,153 +825,152 @@ export function CaseReviewControls({
 
               {selectedStep.kind === 'authorized_action' && (
                 <div className="space-y-3">
-      {item.category === 'fare_dispute' &&
-        item.paymentId &&
-        !closed && (
-          <div className="space-y-3 border-t border-border pt-4">
-            <h4 className="text-sm font-semibold">
-              Existing payment refund
-            </h4>
-            <p className="text-xs text-muted-foreground">
-              Established remaining fare:{' '}
-              {evidence?.appliedToFare == null
-                ? 'Unknown — review payment evidence'
-                : formatMoney(
-                    evidence.appliedToFare,
-                    item.currency,
-                  )}
-              . Customer-reported amounts do not authorize a
-              credit.
-            </p>
-            {payment.isError && (
-              <p
-                role="alert"
-                className="text-xs text-destructive"
-              >
-                Payment evidence is unavailable.{' '}
-                <button
-                  className="btn-secondary"
-                  onClick={() => void payment.refetch()}
-                >
-                  Retry payment evidence
-                </button>
-              </p>
-            )}
-            {isSuperAdmin &&
-            evidence?.paymentType === 'mobile_money' ? (
-              <>
-                <NumberInputField
-                  label="Refund amount (MWK)"
-                  value={amount}
-                  onChange={setAmount}
-                  min={0}
-                  max={evidence?.appliedToFare ?? undefined}
-                  disabled={
-                    mutation.isPending || !!refundAttempt
-                  }
-                />
-                <TextAreaField
-                  label="Refund reason (required)"
-                  value={refundNote}
-                  onChange={setRefundNote}
-                  rows={3}
-                  maxLength={2000}
-                  disabled={
-                    mutation.isPending || !!refundAttempt
-                  }
-                />
-                {!refundAttempt && (
-                  <>
-                    <SelectorMenu
-                      {...destinationMenu}
-                      disabled={mutation.isPending}
-                      onToggle={destinationMenu.toggleMenu}
-                      ariaLabel="Refund destination"
-                      selectedLabel={
-                        destination === 'wallet'
-                          ? 'Ecoride wallet'
-                          : 'Original mobile money source'
-                      }
-                      options={[
-                        {
-                          value: 'wallet',
-                          label: 'Ecoride wallet',
-                        },
-                        {
-                          value: 'original_source',
-                          label:
-                            'Original mobile money source',
-                        },
-                      ]}
-                      onSelect={(value) => {
-                        setDestination(value);
-                        destinationMenu.closeMenu();
-                      }}
-                    />
-                    <SelectorMenu
-                      {...notificationMenu}
-                      disabled={mutation.isPending}
-                      onToggle={notificationMenu.toggleMenu}
-                      ariaLabel="Refund notification"
-                      selectedLabel={method.toUpperCase()}
-                      options={[
-                        { value: 'push', label: 'PUSH' },
-                        { value: 'sms', label: 'SMS' },
-                        { value: 'email', label: 'EMAIL' },
-                      ]}
-                      onSelect={(value) => {
-                        setMethod(
-                          value as RefundNotificationMethod,
-                        );
-                        notificationMenu.closeMenu();
-                      }}
-                    />
-                  </>
-                )}
-                {refundAttempt && (
-                  <p className="text-xs text-muted-foreground">
-                    This request is fixed to{' '}
-                    {formatMoney(
-                      refundAttempt.amount,
-                      item.currency,
-                    )}{' '}
-                    to{' '}
-                    {refundAttempt.destination.replace(
-                      /_/g,
-                      ' ',
+                  {item.category === 'fare_dispute' &&
+                    item.paymentId &&
+                    !closed && (
+                      <div className="space-y-3 border-t border-border pt-4">
+                        <h4 className="text-sm font-medium">
+                          Existing payment refund
+                        </h4>
+                        <p className="text-xs text-muted-foreground">
+                          Established remaining fare:{' '}
+                          {evidence?.appliedToFare == null
+                            ? 'Unknown — review payment evidence'
+                            : formatMoney(
+                                evidence.appliedToFare,
+                                item.currency,
+                              )}
+                          . Customer-reported amounts do not authorize a credit.
+                        </p>
+                        {payment.isError && (
+                          <p
+                            role="alert"
+                            className="text-xs text-destructive"
+                          >
+                            Payment evidence is unavailable.{' '}
+                            <button
+                              className="btn-secondary"
+                              onClick={() => void payment.refetch()}
+                            >
+                              Retry payment evidence
+                            </button>
+                          </p>
+                        )}
+                        {isSuperAdmin &&
+                        evidence?.paymentType === 'mobile_money' ? (
+                          <>
+                            <NumberInputField
+                              label="Refund amount (MWK)"
+                              value={amount}
+                              onChange={setAmount}
+                              min={0}
+                              max={evidence?.appliedToFare ?? undefined}
+                              disabled={mutation.isPending || !!refundAttempt}
+                            />
+                            <TextAreaField
+                              label="Refund reason (required)"
+                              value={refundNote}
+                              onChange={setRefundNote}
+                              rows={3}
+                              maxLength={2000}
+                              disabled={mutation.isPending || !!refundAttempt}
+                            />
+                            {!refundAttempt && (
+                              <>
+                                <SelectorMenu
+                                  {...destinationMenu}
+                                  disabled={mutation.isPending}
+                                  onToggle={destinationMenu.toggleMenu}
+                                  ariaLabel="Refund destination"
+                                  selectedLabel={
+                                    destination === 'wallet'
+                                      ? 'Ecoride wallet'
+                                      : 'Original mobile money source'
+                                  }
+                                  options={[
+                                    {
+                                      value: 'wallet',
+                                      label: 'Ecoride wallet',
+                                    },
+                                    {
+                                      value: 'original_source',
+                                      label: 'Original mobile money source',
+                                    },
+                                  ]}
+                                  onSelect={(value) => {
+                                    setDestination(value);
+                                    destinationMenu.closeMenu();
+                                  }}
+                                />
+                                <SelectorMenu
+                                  {...notificationMenu}
+                                  disabled={mutation.isPending}
+                                  onToggle={notificationMenu.toggleMenu}
+                                  ariaLabel="Refund notification"
+                                  selectedLabel={method.toUpperCase()}
+                                  options={[
+                                    {
+                                      value: 'push',
+                                      label: 'PUSH',
+                                    },
+                                    {
+                                      value: 'sms',
+                                      label: 'SMS',
+                                    },
+                                    {
+                                      value: 'email',
+                                      label: 'EMAIL',
+                                    },
+                                  ]}
+                                  onSelect={(value) => {
+                                    setMethod(
+                                      value as RefundNotificationMethod,
+                                    );
+                                    notificationMenu.closeMenu();
+                                  }}
+                                />
+                              </>
+                            )}
+                            {refundAttempt && (
+                              <p className="text-xs text-muted-foreground">
+                                This request is fixed to{' '}
+                                {formatMoney(
+                                  refundAttempt.amount,
+                                  item.currency,
+                                )}{' '}
+                                to{' '}
+                                {refundAttempt.destination.replace(/_/g, ' ')}.
+                                Retry uses the same request identity;
+                                investigate uncertain results before starting
+                                another adjustment.
+                              </p>
+                            )}
+                            <button
+                              className="btn-secondary"
+                              disabled={
+                                mutation.isPending ||
+                                (!refundAttempt && !canRefund)
+                              }
+                              onClick={() => run('refund')}
+                            >
+                              {refundAttempt
+                                ? 'Retry same refund request'
+                                : 'Submit reviewed refund'}
+                            </button>
+                          </>
+                        ) : isSuperAdmin ? (
+                          <p className="text-xs text-muted-foreground">
+                            {evidence?.paymentType === 'cash'
+                              ? 'Review the cash collection and correction evidence below.'
+                              : 'Payment method evidence is unavailable. Review the payment investigation before submitting a refund.'}
+                          </p>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">
+                            Refund actions require a super administrator.
+                          </p>
+                        )}
+                      </div>
                     )}
-                    . Retry uses the same request identity;
-                    investigate uncertain results before
-                    starting another adjustment.
-                  </p>
-                )}
-                <button
-                  className="btn-secondary"
-                  disabled={
-                    mutation.isPending ||
-                    (!refundAttempt && !canRefund)
-                  }
-                  onClick={() => run('refund')}
-                >
-                  {refundAttempt
-                    ? 'Retry same refund request'
-                    : 'Submit reviewed refund'}
-                </button>
-              </>
-            ) : isSuperAdmin ? (
-              <p className="text-xs text-muted-foreground">
-                {evidence?.paymentType === 'cash'
-                  ? 'Review the cash collection and correction evidence below.'
-                  : 'Payment method evidence is unavailable. Review the payment investigation before submitting a refund.'}
-              </p>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                Refund actions require a super
-                administrator.
-              </p>
-            )}
-          </div>
-        )}
                   {!closed && missingSteps.length > 0 && (
                     <div
                       role="status"
@@ -1061,7 +982,7 @@ export function CaseReviewControls({
                           <li key={step.key}>
                             <button
                               type="button"
-                              className="font-semibold underline"
+                              className="font-medium underline"
                               onClick={() => selectStep(step.key)}
                             >
                               Step {step.order}: {step.label}
@@ -1072,21 +993,19 @@ export function CaseReviewControls({
                     </div>
                   )}
                   <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-                      <TextAreaField
-                        label={
-                          closed
-                            ? 'Reason for reopening (required)'
-                            : 'Resolution explanation (required)'
-                        }
-                        rows={5}
+                    <TextAreaField
+                      label={
+                        closed
+                          ? 'Reason for reopening (required)'
+                          : 'Resolution explanation (required)'
+                      }
+                      rows={5}
                       inputClassName="min-h-28 py-2"
-                        value={note}
-                        onChange={setNote}
-                        disabled={
-                          mutation.isPending || !!progressAttempt
-                        }
-                        maxLength={2000}
-                      />
+                      value={note}
+                      onChange={setNote}
+                      disabled={mutation.isPending || !!progressAttempt}
+                      maxLength={2000}
+                    />
                     <div className="space-y-3">
                       {!closed ? (
                         <>
@@ -1099,9 +1018,8 @@ export function CaseReviewControls({
                             onToggle={resolutionMenu.toggleMenu}
                             ariaLabel="Case resolution"
                             selectedLabel={
-                              resolutions.find(
-                                (x) => x.value === resolution,
-                              )!.label
+                              resolutions.find((x) => x.value === resolution)!
+                                .label
                             }
                             options={resolutions}
                             onSelect={(value) => {
@@ -1127,9 +1045,7 @@ export function CaseReviewControls({
                             <button
                               className="btn-secondary"
                               disabled={
-                                !owner ||
-                                !validNote ||
-                                mutation.isPending
+                                !owner || !validNote || mutation.isPending
                               }
                               onClick={() => run('waiting')}
                             >
@@ -1140,11 +1056,7 @@ export function CaseReviewControls({
                       ) : (
                         <button
                           className="btn-secondary"
-                          disabled={
-                            !owner ||
-                            !validNote ||
-                            mutation.isPending
-                          }
+                          disabled={!owner || !validNote || mutation.isPending}
                           onClick={() => run('reopen')}
                         >
                           Reopen for further review
@@ -1159,12 +1071,8 @@ export function CaseReviewControls({
                 <button
                   type="button"
                   className="btn-secondary text-xs"
-                  disabled={
-                    selectedIndex <= 0 || !!progressAttempt
-                  }
-                  onClick={() =>
-                    selectStep(steps[selectedIndex - 1].key)
-                  }
+                  disabled={selectedIndex <= 0 || !!progressAttempt}
+                  onClick={() => selectStep(steps[selectedIndex - 1].key)}
                 >
                   ← Previous step
                 </button>
@@ -1176,9 +1084,7 @@ export function CaseReviewControls({
                     selectedIndex >= steps.length - 1 ||
                     !!progressAttempt
                   }
-                  onClick={() =>
-                    selectStep(steps[selectedIndex + 1].key)
-                  }
+                  onClick={() => selectStep(steps[selectedIndex + 1].key)}
                 >
                   Next step →
                 </button>

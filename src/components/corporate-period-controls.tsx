@@ -38,13 +38,9 @@ export function CorporatePeriodControls({
       onTabChange={(nextPreset) => {
         onPresetChange(nextPreset);
         if (nextPreset !== 'custom')
-          onQueryChange(
-            getCorporatePeriodQuery(nextPreset),
-          );
+          onQueryChange(getCorporatePeriodQuery(nextPreset));
       }}
-      onRangeChange={(range) =>
-        onQueryChange({ ...query, ...range })
-      }
+      onRangeChange={(range) => onQueryChange({ ...query, ...range })}
     />
   );
 }

@@ -1,16 +1,11 @@
 import { useCallback, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import {
-  chargeDriverCancellationRating,
-  type AdminLiveRide,
-} from '../api';
+import { chargeDriverCancellationRating, type AdminLiveRide } from '../api';
 import { AdminSidePanel } from './admin-side-panel';
 import { ActionSnackbar } from './action-snackbar';
 
 /** A driver's own cancellation before pickup that has not been charged yet. */
-export function canChargeCancellationRating(
-  ride: AdminLiveRide,
-): boolean {
+export function canChargeCancellationRating(ride: AdminLiveRide): boolean {
   return (
     ride.status.toLowerCase() === 'cancelled' &&
     (ride.cancelledBy ?? '').toLowerCase() === 'driver' &&
@@ -30,13 +25,9 @@ export function RideCancellationRatingDialog({
   onCharged: () => void;
 }) {
   const [showError, setShowError] = useState(false);
-  const dismissError = useCallback(
-    () => setShowError(false),
-    [],
-  );
+  const dismissError = useCallback(() => setShowError(false), []);
   const mutation = useMutation({
-    mutationFn: () =>
-      chargeDriverCancellationRating(ride.id),
+    mutationFn: () => chargeDriverCancellationRating(ride.id),
     onSuccess: onCharged,
     onError: () => setShowError(true),
   });
@@ -58,39 +49,31 @@ export function RideCancellationRatingDialog({
           <div>
             <h2
               id="charge-cancellation-rating-title"
-              className="text-base font-semibold"
+              className="text-base font-medium"
             >
               Charge cancellation rating?
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              The driver chose a reason that carries no
-              penalty. Charging applies the usual 2.5%
-              rating deduction for a driver cancellation. It
-              can only be charged once.
+              The driver chose a reason that carries no penalty. Charging
+              applies the usual 2.5% rating deduction for a driver cancellation.
+              It can only be charged once.
             </p>
           </div>
-          <div className="grid gap-3 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
+          <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
             <p>
-              <span className="font-semibold">Ride:</span>{' '}
+              <span className="font-medium">Ride:</span>{' '}
               <span className="font-mono">{ride.id}</span>
             </p>
             <p>
-              <span className="font-semibold">Driver:</span>{' '}
-              {ride.driverName ||
-                ride.lastAssignedDriverName ||
-                '—'}
+              <span className="font-medium">Driver:</span>{' '}
+              {ride.driverName || ride.lastAssignedDriverName || '—'}
             </p>
             <p>
-              <span className="font-semibold">Reason:</span>{' '}
-              {(ride.cancellationReasonCode ?? '—').replace(
-                /_/g,
-                ' ',
-              )}
+              <span className="font-medium">Reason:</span>{' '}
+              {(ride.cancellationReasonCode ?? '—').replace(/_/g, ' ')}
             </p>
             <p className="sm:col-span-2">
-              <span className="font-semibold">
-                Driver&apos;s explanation:
-              </span>{' '}
+              <span className="font-medium">Driver&apos;s explanation:</span>{' '}
               {ride.cancellationReason || '—'}
             </p>
           </div>
@@ -108,9 +91,7 @@ export function RideCancellationRatingDialog({
               className="btn-danger"
               disabled={mutation.isPending}
             >
-              {mutation.isPending
-                ? 'Charging…'
-                : 'Charge rating'}
+              {mutation.isPending ? 'Charging…' : 'Charge rating'}
             </button>
           </div>
         </form>

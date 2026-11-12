@@ -2,11 +2,7 @@ import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import CloudUploadOutlinedIcon from '@mui/icons-material/CloudUploadOutlined';
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
@@ -44,18 +40,9 @@ import {
   type CorporateHelpTopic,
 } from '../../components';
 import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
-import type {
-  CorporateLinkingMethod,
-  CorporateUser,
-} from '../../types';
-import {
-  formatMK,
-  formatDate,
-} from '../../utils/formatters';
-import {
-  adminPollingTiers,
-  adminQueryKeys,
-} from '../../utils/admin-query';
+import type { CorporateLinkingMethod, CorporateUser } from '../../types';
+import { formatMK, formatDate } from '../../utils/formatters';
+import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 
 type EmployeeFilters = {
   page: number;
@@ -145,10 +132,8 @@ function EmployeeEditor({
     },
   });
 
-  const update = (
-    key: keyof EmployeeForm,
-    value: string | boolean,
-  ) => setForm((current) => ({ ...current, [key]: value }));
+  const update = (key: keyof EmployeeForm, value: string | boolean) =>
+    setForm((current) => ({ ...current, [key]: value }));
 
   return (
     <AdminSidePanel
@@ -168,7 +153,7 @@ function EmployeeEditor({
           <div>
             <h2
               id={panelTitleId + '-1'}
-              className="text-base font-semibold"
+              className="text-base font-medium"
             >
               {employee ? 'Edit employee' : 'Add employee'}
             </h2>
@@ -231,9 +216,7 @@ function EmployeeEditor({
           <TextInputField
             label="Employee ID"
             value={form.employeeId}
-            onChange={(value) =>
-              update('employeeId', value)
-            }
+            onChange={(value) => update('employeeId', value)}
           />
 
           {/* Upgraded Department Selector Primitive with Preloaded Scope */}
@@ -255,16 +238,13 @@ function EmployeeEditor({
             className="sm:col-span-2 pt-1 text-sm font-medium"
             label="Eligible for corporate rides"
             checked={form.isActive}
-            onChange={(checked) =>
-              update('isActive', checked)
-            }
+            onChange={(checked) => update('isActive', checked)}
           />
         </div>
 
         {mutation.error ? (
           <p className="text-xs text-red-700">
-            Failed to save employee:{' '}
-            {mutation.error.message}
+            Failed to save employee: {mutation.error.message}
           </p>
         ) : null}
 
@@ -281,9 +261,7 @@ function EmployeeEditor({
             className="btn-primary"
             disabled={mutation.isPending}
           >
-            {mutation.isPending
-              ? 'Saving...'
-              : 'Save employee'}
+            {mutation.isPending ? 'Saving...' : 'Save employee'}
           </button>
         </div>
       </form>
@@ -297,8 +275,7 @@ export default function CorporateAdminEmployeesPage() {
   const initialUserId = searchParams.get('userId') ?? undefined;
   const queryClient = useQueryClient();
   const uploadRef = useRef<HTMLInputElement>(null);
-  const [helpTopic, setHelpTopic] =
-    useState<CorporateHelpTopic | null>(null);
+  const [helpTopic, setHelpTopic] = useState<CorporateHelpTopic | null>(null);
 
   const [filters, setFilters] = useState<EmployeeFilters>({
     page: 1,
@@ -322,20 +299,14 @@ export default function CorporateAdminEmployeesPage() {
   });
 
   const employeesQuery = useQuery({
-    queryKey:
-      adminQueryKeys.corporateAdmin.employees(filters),
+    queryKey: adminQueryKeys.corporateAdmin.employees(filters),
     queryFn: () => getCorporateAdminEmployees(filters),
     staleTime: adminPollingTiers.standard,
   });
 
   const importsQuery = useQuery({
-    queryKey: [
-      'corporateAdmin',
-      'imports',
-      overviewQuery.data?.companyId,
-    ],
-    queryFn: () =>
-      getCsvImportHistory(overviewQuery.data!.companyId),
+    queryKey: ['corporateAdmin', 'imports', overviewQuery.data?.companyId],
+    queryFn: () => getCsvImportHistory(overviewQuery.data!.companyId),
     enabled: Boolean(overviewQuery.data?.companyId),
     staleTime: adminPollingTiers.slow,
   });
@@ -355,14 +326,8 @@ export default function CorporateAdminEmployeesPage() {
   const uploadMutation = useMutation({
     mutationFn: async (file: File) =>
       file.name.toLowerCase().endsWith('.xlsx')
-        ? uploadCorporateXlsx(
-            overviewQuery.data!.companyId,
-            file,
-          )
-        : uploadCorporateCsv(
-            overviewQuery.data!.companyId,
-            file,
-          ),
+        ? uploadCorporateXlsx(overviewQuery.data!.companyId, file)
+        : uploadCorporateCsv(overviewQuery.data!.companyId, file),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ['corporateAdmin'],
@@ -393,39 +358,31 @@ export default function CorporateAdminEmployeesPage() {
               type="button"
               className="btn-secondary"
               onClick={() =>
-                void downloadCorporateAdminEmployeesExport(
-                  filters,
-                )
+                void downloadCorporateAdminEmployeesExport(filters)
               }
             >
-              <DownloadOutlinedIcon sx={{ fontSize: 12 }} />{' '}
-              Export CSV
+              <DownloadOutlinedIcon sx={{ fontSize: 12 }} /> Export CSV
             </button>
             <button
               type="button"
               className="btn-secondary"
               onClick={() => void downloadCsvTemplate()}
             >
-              <DownloadOutlinedIcon sx={{ fontSize: 12 }} />{' '}
-              CSV template
+              <DownloadOutlinedIcon sx={{ fontSize: 12 }} /> CSV template
             </button>
             <button
               type="button"
               className="btn-secondary"
               onClick={() => uploadRef.current?.click()}
             >
-              <CloudUploadOutlinedIcon
-                sx={{ fontSize: 12 }}
-              />{' '}
-              Import roster
+              <CloudUploadOutlinedIcon sx={{ fontSize: 12 }} /> Import roster
             </button>
             <button
               type="button"
               className="btn-primary"
               onClick={() => setEditingEmployee(null)}
             >
-              <AddOutlinedIcon sx={{ fontSize: 12 }} /> Add
-              employee
+              <AddOutlinedIcon sx={{ fontSize: 12 }} /> Add employee
             </button>
             <HiddenFileInput
               ref={uploadRef}
@@ -439,9 +396,7 @@ export default function CorporateAdminEmployeesPage() {
       <MetricsGrid>
         <MetricCard
           label="Employees"
-          value={(
-            employeesQuery.data?.total ?? 0
-          ).toLocaleString()}
+          value={(employeesQuery.data?.total ?? 0).toLocaleString()}
           note="matching current filters"
         />
         <MetricCard
@@ -460,21 +415,31 @@ export default function CorporateAdminEmployeesPage() {
         />
         <MetricCard
           label="Recent imports"
-          value={(
-            importsQuery.data?.length ?? 0
-          ).toLocaleString()}
+          value={(importsQuery.data?.length ?? 0).toLocaleString()}
           note={
-            uploadMutation.isPending
-              ? 'Importing roster...'
-              : 'last 50 imports'
+            uploadMutation.isPending ? 'Importing roster...' : 'last 50 imports'
           }
         />
       </MetricsGrid>
 
       <DataCard>
-        {filters.userId ? <Link to="/company-employees" className="mb-3 inline-block text-sm text-blue-600 underline dark:text-blue-400"
-          onClick={() => { setFilters((current) => ({ ...current, userId: undefined, page: 1 })); setSearchInput(''); }}>Show all employees</Link> : null}
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_200px_160px_160px]">
+        {filters.userId ? (
+          <Link
+            to="/company-employees"
+            className="mb-3 inline-block text-sm text-blue-600 underline dark:text-blue-400"
+            onClick={() => {
+              setFilters((current) => ({
+                ...current,
+                userId: undefined,
+                page: 1,
+              }));
+              setSearchInput('');
+            }}
+          >
+            Show all employees
+          </Link>
+        ) : null}
+        <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_200px_160px_160px]">
           <TextInputField
             label="Search"
             value={searchInput}
@@ -499,18 +464,12 @@ export default function CorporateAdminEmployeesPage() {
                 label: dept,
               })),
             ]}
-            onChange={(val) =>
-              setFilter({ department: val || undefined })
-            }
+            onChange={(val) => setFilter({ department: val || undefined })}
           />
 
           <DataSelector
             label="Account"
-            value={
-              filters.isMatched == null
-                ? ''
-                : String(filters.isMatched)
-            }
+            value={filters.isMatched == null ? '' : String(filters.isMatched)}
             options={[
               { value: '', label: 'All accounts' },
               { value: 'true', label: 'Linked' },
@@ -518,19 +477,14 @@ export default function CorporateAdminEmployeesPage() {
             ]}
             onChange={(val) =>
               setFilter({
-                isMatched:
-                  val === '' ? undefined : val === 'true',
+                isMatched: val === '' ? undefined : val === 'true',
               })
             }
           />
 
           <DataSelector
             label="Eligibility"
-            value={
-              filters.isActive == null
-                ? ''
-                : String(filters.isActive)
-            }
+            value={filters.isActive == null ? '' : String(filters.isActive)}
             options={[
               { value: '', label: 'All statuses' },
               { value: 'true', label: 'Eligible' },
@@ -538,8 +492,7 @@ export default function CorporateAdminEmployeesPage() {
             ]}
             onChange={(val) =>
               setFilter({
-                isActive:
-                  val === '' ? undefined : val === 'true',
+                isActive: val === '' ? undefined : val === 'true',
               })
             }
           />
@@ -547,18 +500,15 @@ export default function CorporateAdminEmployeesPage() {
 
         {uploadMutation.error ? (
           <p className="mt-3 text-xs text-red-700">
-            Roster import failed:{' '}
-            {uploadMutation.error.message}
+            Roster import failed: {uploadMutation.error.message}
           </p>
         ) : null}
 
         <p className="mt-3 text-xs text-muted-foreground">
-          Set{' '}
-          <span className="font-mono">linking_method</span>{' '}
-          to <span className="font-mono">phone</span> or{' '}
-          <span className="font-mono">email</span> per
-          imported row. Older files default to phone;
-          email-linked rows may leave phone blank.
+          Set <span className="font-mono">linking_method</span> to{' '}
+          <span className="font-mono">phone</span> or{' '}
+          <span className="font-mono">email</span> per imported row. Older files
+          default to phone; email-linked rows may leave phone blank.
         </p>
 
         {employeesQuery.isLoading ? (
@@ -577,33 +527,21 @@ export default function CorporateAdminEmployeesPage() {
             <StandardTable className="w-full min-w-[1060px] text-sm">
               <StandardTableHead>
                 <tr>
-                  <StandardHeadCell>
-                    Employee
-                  </StandardHeadCell>
-                  <StandardHeadCell>
-                    Department
-                  </StandardHeadCell>
+                  <StandardHeadCell>Employee</StandardHeadCell>
+                  <StandardHeadCell>Department</StandardHeadCell>
                   <StandardHeadCell className="w-[260px]">
                     Contact
                   </StandardHeadCell>
-                  <StandardHeadCell>
-                    Link by
-                  </StandardHeadCell>
-                  <StandardHeadCell>
-                    Account
-                  </StandardHeadCell>
+                  <StandardHeadCell>Link by</StandardHeadCell>
+                  <StandardHeadCell>Account</StandardHeadCell>
                   <StandardHeadCell className="text-right">
                     Rides
                   </StandardHeadCell>
                   <StandardHeadCell className="text-right">
                     Spend
                   </StandardHeadCell>
-                  <StandardHeadCell>
-                    Eligibility
-                  </StandardHeadCell>
-                  <StandardHeadCell
-                    className={TABLE_STYLE_ROW_ACTIONS}
-                  >
+                  <StandardHeadCell>Eligibility</StandardHeadCell>
+                  <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                     Actions
                   </StandardHeadCell>
                 </tr>
@@ -615,16 +553,14 @@ export default function CorporateAdminEmployeesPage() {
                     className="hover:bg-muted/40 transition-colors"
                   >
                     <td className="px-4 py-2">
-                      <p className="text-xs font-semibold">
-                        {employee.firstName}{' '}
-                        {employee.lastName}
+                      <p className="text-xs font-medium">
+                        {employee.firstName} {employee.lastName}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {employee.employeeId ??
-                          'No employee ID'}
+                        {employee.employeeId ?? 'No employee ID'}
                       </p>
                     </td>
-                    <td className="px-4 py-2 text-xs font-semibold">
+                    <td className="px-4 py-2 text-xs font-medium">
                       {employee.department ?? 'Unassigned'}
                     </td>
                     <td className="px-4 py-2">
@@ -639,9 +575,7 @@ export default function CorporateAdminEmployeesPage() {
                     <td className="px-4 py-2">
                       <StatusPill
                         status={toTitleCase(
-                          employee.isLinked
-                            ? 'linked'
-                            : 'unlinked',
+                          employee.isLinked ? 'linked' : 'unlinked',
                         )}
                       />
                     </td>
@@ -653,11 +587,7 @@ export default function CorporateAdminEmployeesPage() {
                     </td>
                     <td className="px-4 py-2">
                       <StatusPill
-                        status={
-                          employee.isActive
-                            ? 'eligible'
-                            : 'inactive'
-                        }
+                        status={employee.isActive ? 'eligible' : 'inactive'}
                       />
                     </td>
                     <td className="px-4 py-2 text-right">
@@ -665,13 +595,9 @@ export default function CorporateAdminEmployeesPage() {
                         type="button"
                         className="admin-icon-button"
                         aria-label={`Edit ${employee.firstName} ${employee.lastName}`}
-                        onClick={() =>
-                          setEditingEmployee(employee)
-                        }
+                        onClick={() => setEditingEmployee(employee)}
                       >
-                        <EditOutlinedIcon
-                          sx={{ fontSize: 12 }}
-                        />
+                        <EditOutlinedIcon sx={{ fontSize: 12 }} />
                       </button>
                     </td>
                   </tr>
@@ -685,10 +611,7 @@ export default function CorporateAdminEmployeesPage() {
           page={filters.page}
           totalPages={employeesQuery.data?.totalPages ?? 1}
           canPrev={filters.page > 1}
-          canNext={
-            filters.page <
-            (employeesQuery.data?.totalPages ?? 1)
-          }
+          canNext={filters.page < (employeesQuery.data?.totalPages ?? 1)}
           onPrev={() =>
             setFilters((current) => ({
               ...current,
@@ -702,21 +625,16 @@ export default function CorporateAdminEmployeesPage() {
             }))
           }
           pageSize={filters.pageSize}
-          onPageSizeChange={(pageSize) =>
-            setFilter({ pageSize })
-          }
+          onPageSizeChange={(pageSize) => setFilter({ pageSize })}
           totalCount={employeesQuery.data?.total ?? 0}
         />
       </DataCard>
 
       <DataCard className="border-t border-border -mx-5 px-5 pt-5">
         <div>
-          <h2 className="text-sm font-semibold">
-            Roster import history
-          </h2>
+          <h2 className="text-sm font-medium">Roster import history</h2>
           <p className="mt-0 text-xs text-foreground">
-            Most recent CSV and XLSX employee roster
-            uploads.
+            Most recent CSV and XLSX employee roster uploads.
           </p>
         </div>
         {importsQuery.isLoading ? (
@@ -735,12 +653,9 @@ export default function CorporateAdminEmployeesPage() {
                 className="grid gap-2 p-3 items-center text-xs sm:grid-cols-[minmax(0,1fr)_120px_160px_100px]"
               >
                 <div>
-                  <p className="font-medium text-foreground">
-                    {item.filename}
-                  </p>
+                  <p className="font-medium text-foreground">{item.filename}</p>
                   <p className="text-muted-foreground">
-                    {item.successfulRows} successful ·{' '}
-                    {item.failedRows} failed
+                    {item.successfulRows} successful · {item.failedRows} failed
                   </p>
                 </div>
                 <StatusPill
@@ -759,8 +674,7 @@ export default function CorporateAdminEmployeesPage() {
         )}
       </DataCard>
 
-      {editingEmployee !== undefined &&
-      overviewQuery.data ? (
+      {editingEmployee !== undefined && overviewQuery.data ? (
         <EmployeeEditor
           employee={editingEmployee ?? undefined}
           companyId={overviewQuery.data.companyId}

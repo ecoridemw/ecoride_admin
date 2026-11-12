@@ -19,14 +19,8 @@ import {
   type AnalyticsGraph as GraphDefinition,
   type AnalyticsRow,
 } from '../analytics-api';
-import {
-  adminQueryKeys,
-  shouldRetryAdminQuery,
-} from '../utils/admin-query';
-import {
-  analyticsCell,
-  analyticsScope,
-} from '../utils/analytics';
+import { adminQueryKeys, shouldRetryAdminQuery } from '../utils/admin-query';
+import { analyticsCell, analyticsScope } from '../utils/analytics';
 import { formatDate } from '../utils/formatters';
 import { StandardColumnTable } from './standard-column-table';
 
@@ -56,10 +50,7 @@ export function AnalyticsGraphView({
   const id = useId();
   const [showTable, setShowTable] = useState(false);
   const query = useQuery({
-    queryKey: adminQueryKeys.analytics.graph(
-      execution,
-      graph.key,
-    ),
+    queryKey: adminQueryKeys.analytics.graph(execution, graph.key),
     queryFn: ({ signal }) =>
       queryAnalyticsGraph(
         execution.draftId,
@@ -71,21 +62,15 @@ export function AnalyticsGraphView({
     retry: shouldRetryAdminQuery,
   });
   const groupings = graph.groupings ?? definition.groupings;
-  const groups = new Set(
-    groupings.map((group) => group.key),
-  );
+  const groups = new Set(groupings.map((group) => group.key));
   const columns = query.data?.columns ?? [];
-  const measures = columns.filter(
-    (column) => !groups.has(column.key),
-  );
+  const measures = columns.filter((column) => !groups.has(column.key));
   const rows = query.data?.rows ?? [];
   const data = rows.map((row) => ({
     ...row,
     _label: columns
       .filter((column) => groups.has(column.key))
-      .map((column) =>
-        analyticsCell(row[column.key], column),
-      )
+      .map((column) => analyticsCell(row[column.key], column))
       .join(' · '),
   }));
   const colours = [
@@ -105,13 +90,11 @@ export function AnalyticsGraphView({
         <div className="min-w-0">
           <h3
             id={id}
-            className="break-words text-sm font-semibold"
+            className="break-words text-sm font-medium"
           >
             {graph.title || 'Untitled graph'}
           </h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {scope}
-          </p>
+          <p className="mt-1 text-xs text-muted-foreground">{scope}</p>
           {query.data && (
             <p className="text-xs text-muted-foreground">
               {query.data.total.toLocaleString()} groups ·{' '}
@@ -162,8 +145,7 @@ export function AnalyticsGraphView({
         </p>
       ) : !rows.length ? (
         <p className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground">
-          No matching graph data. Adjust this graph’s period
-          or groupings.
+          No matching graph data. Adjust this graph’s period or groupings.
         </p>
       ) : (
         <>
@@ -217,10 +199,8 @@ export function AnalyticsGraphView({
                   }}
                   width={70}
                   domain={[
-                    (minimum: number) =>
-                      Math.min(0, minimum),
-                    (maximum: number) =>
-                      Math.max(0, maximum),
+                    (minimum: number) => Math.min(0, minimum),
+                    (maximum: number) => Math.max(0, maximum),
                   ]}
                 />
                 <Tooltip
@@ -247,14 +227,10 @@ export function AnalyticsGraphView({
                       type="linear"
                       dataKey={column.key}
                       name={column.label}
-                      stroke={
-                        colours[index % colours.length]
-                      }
+                      stroke={colours[index % colours.length]}
                       fill={colours[index % colours.length]}
                       fillOpacity={0.12}
-                      strokeDasharray={
-                        index >= 2 ? '4 3' : undefined
-                      }
+                      strokeDasharray={index >= 2 ? '4 3' : undefined}
                       connectNulls={false}
                       isAnimationActive={false}
                     />
@@ -264,13 +240,9 @@ export function AnalyticsGraphView({
                       type="linear"
                       dataKey={column.key}
                       name={column.label}
-                      stroke={
-                        colours[index % colours.length]
-                      }
+                      stroke={colours[index % colours.length]}
                       strokeWidth={2}
-                      strokeDasharray={
-                        index >= 2 ? '4 3' : undefined
-                      }
+                      strokeDasharray={index >= 2 ? '4 3' : undefined}
                       connectNulls={false}
                       isAnimationActive={false}
                     />
@@ -284,13 +256,9 @@ export function AnalyticsGraphView({
               type="button"
               className="btn-secondary"
               aria-expanded={showTable}
-              onClick={() =>
-                setShowTable((current) => !current)
-              }
+              onClick={() => setShowTable((current) => !current)}
             >
-              {showTable
-                ? 'Hide graph data'
-                : 'Show graph data table'}
+              {showTable ? 'Hide graph data' : 'Show graph data table'}
             </button>
             <button
               type="button"
@@ -328,12 +296,8 @@ export function AnalyticsGraphView({
                 ),
               }))}
               rows={rows}
-              visibleKeys={columns.map(
-                (column) => column.key,
-              )}
-              rowKey={(row, index) =>
-                String(row._row_key ?? index)
-              }
+              visibleKeys={columns.map((column) => column.key)}
+              rowKey={(row, index) => String(row._row_key ?? index)}
               sortMode="none"
               className="w-full min-w-[480px] text-sm"
             />

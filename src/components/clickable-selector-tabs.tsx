@@ -1,14 +1,10 @@
 import type { ReactNode } from 'react';
 
-function joinClasses(
-  ...classes: Array<string | false | null | undefined>
-) {
+function joinClasses(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
 }
 
-export interface ClickableSelectorTabItem<
-  Value extends string = string,
-> {
+export interface ClickableSelectorTabItem<Value extends string = string> {
   value: Value;
   label: string;
   count?: number;
@@ -64,18 +60,13 @@ export function ClickableSelectorTab<Value extends string>({
                 onClick={() => onChange(item.value)}
                 onKeyDown={(event) => {
                   if (
-                    ![
-                      'ArrowLeft',
-                      'ArrowRight',
-                      'Home',
-                      'End',
-                    ].includes(event.key)
+                    !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
+                      event.key,
+                    )
                   )
                     return;
                   event.preventDefault();
-                  const enabled = items.filter(
-                    (entry) => !entry.disabled,
-                  );
+                  const enabled = items.filter((entry) => !entry.disabled);
                   const index = enabled.findIndex(
                     (entry) => entry.value === item.value,
                   );
@@ -85,9 +76,7 @@ export function ClickableSelectorTab<Value extends string>({
                       : event.key === 'End'
                         ? enabled.length - 1
                         : (index +
-                            (event.key === 'ArrowRight'
-                              ? 1
-                              : -1) +
+                            (event.key === 'ArrowRight' ? 1 : -1) +
                             enabled.length) %
                           enabled.length;
                   const next = enabled[nextIndex];

@@ -40,14 +40,11 @@ type TableSortContextValue = {
   toggleColumn: (column: number, key?: string) => void;
 };
 
-const TableSortContext =
-  createContext<TableSortContextValue | null>(null);
+const TableSortContext = createContext<TableSortContextValue | null>(null);
 
 function textContent(node: ReactNode): string {
-  if (typeof node === 'string' || typeof node === 'number')
-    return String(node);
-  if (Array.isArray(node))
-    return node.map(textContent).join(' ');
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textContent).join(' ');
   if (isValidElement<{ children?: ReactNode }>(node))
     return textContent(node.props.children);
   return '';
@@ -57,8 +54,7 @@ function sortableRowValue(
   row: ReactNode,
   column: number,
 ): TableSortValue | null {
-  if (!isValidElement<{ children?: ReactNode }>(row))
-    return null;
+  if (!isValidElement<{ children?: ReactNode }>(row)) return null;
 
   // Some tables use a row component for touch interactions, while expandable
   // tables group a primary row and its detail row in a Fragment. Sort the
@@ -67,19 +63,13 @@ function sortableRowValue(
     row.type === Fragment
       ? Children.toArray(row.props.children).find(
           (child) =>
-            isValidElement<{ children?: ReactNode }>(
-              child,
-            ) && child.type === 'tr',
+            isValidElement<{ children?: ReactNode }>(child) &&
+            child.type === 'tr',
         )
       : row;
-  if (
-    !isValidElement<{ children?: ReactNode }>(sortableRow)
-  )
-    return null;
+  if (!isValidElement<{ children?: ReactNode }>(sortableRow)) return null;
 
-  const cells = Children.toArray(
-    sortableRow.props.children,
-  );
+  const cells = Children.toArray(sortableRow.props.children);
   const cell = cells[column];
   if (
     !isValidElement<{
@@ -109,8 +99,7 @@ function sortTableRows(
     index,
     value: sortableRowValue(row, column),
   }));
-  if (sortableRows.some(({ value }) => value === null))
-    return children;
+  if (sortableRows.some(({ value }) => value === null)) return children;
 
   return sortableRows
     .sort((left, right) => {
@@ -119,16 +108,13 @@ function sortTableRows(
         right.value!,
         direction,
       );
-      return comparison === 0
-        ? left.index - right.index
-        : comparison;
+      return comparison === 0 ? left.index - right.index : comparison;
     })
     .map(({ row }) => row);
 }
 
 const AlignmentMap = {
-  center:
-    'w-full items-center justify-center text-center sm:justify-center',
+  center: 'w-full items-center justify-center text-center sm:justify-center',
   left: 'items-start justify-start sm:justify-between',
   right: 'items-end justify-end sm:justify-between',
 };
@@ -206,18 +192,14 @@ export function PageHeader({
           : 'sm:flex-row sm:justify-between'
       } ${AlignmentMap[align]}`}
     >
-      <div
-        className={`min-w-0 ${isCentered ? 'w-full' : ''} ${textAlignment}`}
-      >
+      <div className={`min-w-0 ${isCentered ? 'w-full' : ''} ${textAlignment}`}>
         <h1
-          className={`text-base font-semibold tracking-tight ${titleProps?.className || ''}`}
+          className={`text-base font-medium tracking-tight ${titleProps?.className || ''}`}
         >
           {title}
         </h1>
         {subtitle ? (
-          <div
-            className={`${microProps?.className || 'text-xs'}`}
-          >
+          <div className={`${microProps?.className || 'text-xs'}`}>
             {subtitle}
           </div>
         ) : null}
@@ -284,9 +266,7 @@ export function MetricCard({
   note?: ReactNode;
   icon?: ReactNode;
   link?: string;
-  onClick?: MouseEventHandler<
-    HTMLButtonElement | HTMLDivElement
-  >;
+  onClick?: MouseEventHandler<HTMLButtonElement | HTMLDivElement>;
 }) {
   const content = (
     <div
@@ -295,14 +275,10 @@ export function MetricCard({
       {/* <div className="mb-1 flex items-center gap-2 text-muted-foreground">
         {icon ? <span className="text-primary">{icon}</span> : null}
       </div> */}
-      <span className="text-xl font-semibold text-foreground">
-        {value}
-      </span>
+      <span className="text-xl font-medium text-foreground">{value}</span>
       <span className="text-xs">{label}</span>
       {note ? (
-        <div className="mt-0.5 text-xs text-muted-foreground">
-          {note}
-        </div>
+        <div className="mt-0.5 text-xs text-muted-foreground">{note}</div>
       ) : null}
     </div>
   );
@@ -353,11 +329,7 @@ export function DataCard({
   );
 }
 
-export function DataCardHeader({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export function DataCardHeader({ children }: { children: ReactNode }) {
   return (
     <div
       data-tour="page-filters"
@@ -381,7 +353,7 @@ export function TableSurface({
     <div
       id={id}
       data-tour="page-table"
-      className={`admin-table-surface overflow-x-auto rounded-md border border-border ${className}`}
+      className={`admin-table-surface overflow-x-auto overscroll-x-contain rounded-md border border-border ${className}`}
     >
       {children}
     </div>
@@ -404,14 +376,10 @@ export function StandardTable({
     const thead = Children.toArray(children).find(
       (child) =>
         isValidElement<{ children?: ReactNode }>(child) &&
-        (child.type === 'thead' ||
-          child.type === StandardTableHead),
+        (child.type === 'thead' || child.type === StandardTableHead),
     );
     return (
-      textContent(thead)
-        .replace(/\s+/g, ' ')
-        .trim()
-        .toLowerCase() || 'table'
+      textContent(thead).replace(/\s+/g, ' ').trim().toLowerCase() || 'table'
     );
   }, [children]);
   const storageKey = `admin-table-sort:${window.location.pathname}:${id ?? headerSignature}`;
@@ -425,10 +393,8 @@ export function StandardTable({
       } | null;
       if (
         parsed &&
-        (typeof parsed.column === 'number' ||
-          parsed.column === null) &&
-        (parsed.direction === 'ascending' ||
-          parsed.direction === 'descending')
+        (typeof parsed.column === 'number' || parsed.column === null) &&
+        (parsed.direction === 'ascending' || parsed.direction === 'descending')
       ) {
         return {
           column: parsed.column,
@@ -440,20 +406,18 @@ export function StandardTable({
     }
     return null;
   }, [storageKey]);
-  const [sortColumn, setSortColumn] = useState<
-    number | null
-  >(() => storedSort?.column ?? null);
-  const [sortDirection, setSortDirection] =
-    useState<SortDirection>(
-      () => storedSort?.direction ?? 'ascending',
-    );
+  const [sortColumn, setSortColumn] = useState<number | null>(
+    () => storedSort?.column ?? null,
+  );
+  const [sortDirection, setSortDirection] = useState<SortDirection>(
+    () => storedSort?.direction ?? 'ascending',
+  );
   useEffect(() => {
     setSortColumn(storedSort?.column ?? null);
     setSortDirection(storedSort?.direction ?? 'ascending');
   }, [storageKey, storedSort]);
   useEffect(() => {
-    if (sortMode !== 'client' || sortColumn === null)
-      return;
+    if (sortMode !== 'client' || sortColumn === null) return;
     try {
       sessionStorage.setItem(
         storageKey,
@@ -472,20 +436,14 @@ export function StandardTable({
         if (
           sortMode !== 'client' ||
           sortColumn === null ||
-          !isValidElement<{ children?: ReactNode }>(
-            child,
-          ) ||
+          !isValidElement<{ children?: ReactNode }>(child) ||
           child.type !== 'tbody'
         )
           return child;
         return cloneElement(
           child,
           undefined,
-          sortTableRows(
-            child.props.children,
-            sortColumn,
-            sortDirection,
-          ),
+          sortTableRows(child.props.children, sortColumn, sortDirection),
         );
       }),
     [children, sortColumn, sortDirection, sortMode],
@@ -497,8 +455,7 @@ export function StandardTable({
         onSortChange?.({
           key,
           direction:
-            sort?.key === key &&
-            sort.direction === 'ascending'
+            sort?.key === key && sort.direction === 'ascending'
               ? 'descending'
               : 'ascending',
         });
@@ -506,9 +463,7 @@ export function StandardTable({
     }
     if (sortColumn === column) {
       setSortDirection((current) =>
-        current === 'ascending'
-          ? 'descending'
-          : 'ascending',
+        current === 'ascending' ? 'descending' : 'ascending',
       );
       return;
     }
@@ -536,11 +491,7 @@ export function StandardTable({
   );
 }
 
-export function StandardTableHead({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export function StandardTableHead({ children }: { children: ReactNode }) {
   return (
     <thead className="sticky top-0 z-10 bg-muted-fg-bg-color text-foreground border-b border-border">
       {children}
@@ -652,12 +603,11 @@ export function DataPagination({
   const menu = useDropdownMenu();
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground">
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground">
       <div>
         {summary ? (
           summary
-        ) : totalCount !== undefined &&
-          pageSize !== undefined ? (
+        ) : totalCount !== undefined && pageSize !== undefined ? (
           <p>
             Showing{' '}
             <span className="font-medium text-foreground">
@@ -667,19 +617,12 @@ export function DataPagination({
             <span className="font-medium text-foreground">
               {Math.min(page * pageSize, totalCount)}
             </span>{' '}
-            of{' '}
-            <span className="font-medium text-foreground">
-              {totalCount}
-            </span>{' '}
+            of <span className="font-medium text-foreground">{totalCount}</span>{' '}
             entries
           </p>
         ) : (
           <p>
-            Page{' '}
-            <span className="font-medium text-foreground">
-              {page}
-            </span>{' '}
-            of{' '}
+            Page <span className="font-medium text-foreground">{page}</span> of{' '}
             <span className="font-medium text-foreground">
               {Math.max(totalPages, 1)}
             </span>
@@ -716,7 +659,7 @@ export function DataPagination({
             </button>
 
             {menu.isOpen && (
-              <div className="absolute bottom-full right-0 z-30 mb-1 min-w-[70px] rounded-md border border-border bg-white p-1 shadow-lg dark:bg-slate-950">
+              <div className="admin-popover-enter absolute bottom-full right-0 z-30 mb-1 min-w-[70px] rounded-md border border-border bg-white p-1 shadow-lg dark:bg-slate-950">
                 {pageSizeOptions.map((option) => (
                   <button
                     key={option}
@@ -725,9 +668,9 @@ export function DataPagination({
                       onPageSizeChange(option);
                       menu.closeMenu();
                     }}
-                    className={`flex w-full items-center justify-center rounded px-2 py-0.5 text-center text-xs hover:bg-muted font-medium ${
+                    className={`admin-touch-target flex w-full items-center justify-center rounded px-2 py-0.5 text-center text-xs hover:bg-muted font-medium ${
                       option === pageSize
-                        ? 'bg-primary/10 text-primary font-semibold'
+                        ? 'bg-primary/10 text-primary font-medium'
                         : 'text-foreground'
                     }`}
                   >
@@ -744,7 +687,7 @@ export function DataPagination({
             type="button"
             onClick={onPrev}
             disabled={!canPrev}
-            className="rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
+            className="admin-touch-target rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
           >
             Previous
           </button>
@@ -752,7 +695,7 @@ export function DataPagination({
             type="button"
             onClick={onNext}
             disabled={!canNext}
-            className="rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
+            className="admin-touch-target rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
           >
             Next
           </button>

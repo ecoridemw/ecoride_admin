@@ -2,45 +2,35 @@ import { AdminSidePanel } from './admin-side-panel';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
 import { FieldHelpButton } from './field-help-button';
 import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+  AdminMessageWidgetEditor,
+  createWidgetDraft,
+  validateWidgetDraft,
+  widgetDraftToRequest,
+  type WidgetDraft,
+} from './admin-message-widget-editor';
 import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+  RiderWidgetDialogPreview,
+  widgetButtonText,
+} from './rider-widget-dialog-preview';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createAdminMessageCampaign,
   getAdminMessageRecipients,
   getAdminMessageRoutes,
   type AdminMessageAppRoute,
   type AdminMessageRecipient,
+  type AdminMessageRiderActionType,
   type CreateAdminMessageCampaignRequest,
 } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
 import { createRequestId } from '../utils/request-id';
-import {
-  InputControl,
-  TextAreaControl,
-} from './form-controls';
-import {
-  MetricCard,
-  MetricsGrid,
-  PageHeader,
-} from './data-page-primitives';
-import {
-  SelectorMenu,
-  type SelectorMenuOption,
-} from './selector-menu';
+import { InputControl, TextAreaControl } from './form-controls';
+import { MetricCard, MetricsGrid, PageHeader } from './data-page-primitives';
+import { SelectorMenu, type SelectorMenuOption } from './selector-menu';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { toTitleCase } from '@/utils/input-formatters';
-import {
-  PANEL_BOTTOM_STYLE,
-  ERROR_CARD,
-} from './shared-classes-2';
+import { PANEL_BOTTOM_STYLE, ERROR_CARD, CARDS_1, CARD_TITLE_1 } from './shared-classes-2';
 
 type Audience = 'driver' | 'rider';
 type Channel = 'push' | 'sms' | 'email';
@@ -53,10 +43,7 @@ const CHANNELS: Array<{ value: Channel; label: string }> = [
 ];
 
 function recipientKey(
-  recipient: Pick<
-    AdminMessageRecipient,
-    'audience' | 'userId'
-  >,
+  recipient: Pick<AdminMessageRecipient, 'audience' | 'userId'>,
 ) {
   return `${recipient.audience}:${recipient.userId}`;
 }
@@ -79,22 +66,15 @@ function describeRoute(route: AdminMessageAppRoute) {
     route.group,
     route.path,
     back,
-    route.requiresActiveRide
-      ? 'Needs an active ride'
-      : null,
+    route.requiresActiveRide ? 'Needs an active ride' : null,
   ]
     .filter(Boolean)
     .join(' · ');
 }
 
-function routeLabel(
-  routes: AdminMessageAppRoute[] | undefined,
-  path: string,
-) {
+function routeLabel(routes: AdminMessageAppRoute[] | undefined, path: string) {
   const route = routes?.find((item) => item.path === path);
-  return route
-    ? `${route.label} (${route.path})`
-    : DEFAULT_ROUTE_LABEL;
+  return route ? `${route.label} (${route.path})` : DEFAULT_ROUTE_LABEL;
 }
 
 /** Picks the app page a push notification opens, from the API route catalog. */
@@ -104,23 +84,30 @@ function AppRoutePicker({
   value,
   onChange,
   disabled,
+  label = APP_LABELS[audience],
+  includeDefault = true,
 }: {
   audience: Audience;
   routes: AdminMessageAppRoute[];
   value: string;
   onChange: (path: string) => void;
   disabled: boolean;
+  label?: string;
+  /** False when a page must be chosen (the widget route button). */
+  includeDefault?: boolean;
 }) {
   const menu = useDropdownMenu();
-  const selected = routes.find(
-    (route) => route.path === value,
-  );
+  const selected = routes.find((route) => route.path === value);
   const options: SelectorMenuOption[] = [
-    {
-      value: '',
-      label: DEFAULT_ROUTE_LABEL,
-      description: 'Opens the home page, as before',
-    },
+    ...(includeDefault
+      ? [
+          {
+            value: '',
+            label: DEFAULT_ROUTE_LABEL,
+            description: 'Opens the home page, as before',
+          },
+        ]
+      : []),
     ...routes.map((route) => ({
       value: route.path,
       label: route.label,
@@ -131,12 +118,16 @@ function AppRoutePicker({
   return (
     <div>
       <span className="mb-1 block text-xs font-medium text-foreground">
-        {APP_LABELS[audience]}
+        {label}
       </span>
       <SelectorMenu
         menuRef={menu.menuRef}
         isOpen={menu.isOpen}
-        selectedLabel={routeLabel(routes, value)}
+        selectedLabel={
+          !includeDefault && !value
+            ? 'Choose a page'
+            : routeLabel(routes, value)
+        }
         selectedValue={value}
         options={options}
         onToggle={menu.toggleMenu}
@@ -146,7 +137,7 @@ function AppRoutePicker({
         }}
         showDescriptions
         disabled={disabled}
-        ariaLabel={`${APP_LABELS[audience]} page`}
+        ariaLabel={`${label} page`}
         searchPlaceholder="Search pages or routes"
         menuClassName="max-h-72 !overflow-y-auto"
       />
@@ -157,18 +148,15 @@ function AppRoutePicker({
       ) : null}
       {selected?.requiresActiveRide ? (
         <span className="mt-1 block text-[11px] text-amber-700">
-          Only useful for recipients who are on a ride when
-          they open the notification.
+          Only useful for recipients who are on a ride when they open the
+          notification.
         </span>
       ) : null}
     </div>
   );
 }
 
-function channelAvailable(
-  recipient: AdminMessageRecipient,
-  channel: Channel,
-) {
+function channelAvailable(recipient: AdminMessageRecipient, channel: Channel) {
   if (channel === 'push') return recipient.hasPushDevice;
   if (channel === 'sms') return recipient.hasSmsDestination;
   return recipient.hasEmailDestination;
@@ -182,35 +170,34 @@ export function SendCustomMessageDialog({
   onSuccess?: (message: string) => void;
 }) {
   const queryClient = useQueryClient();
-  const [audience, setAudience] =
-    useState<Audience>('driver');
+  const [audience, setAudience] = useState<Audience>('driver');
   const [search, setSearch] = useState('');
-  const [includeInactive, setIncludeInactive] =
-    useState(false);
+  const [includeInactive, setIncludeInactive] = useState(false);
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<
-    Map<string, AdminMessageRecipient>
-  >(new Map());
-  const [channels, setChannels] = useState<Set<Channel>>(
-    new Set(['push']),
+  const [selected, setSelected] = useState<Map<string, AdminMessageRecipient>>(
+    new Map(),
   );
-  const [contextRoutes, setContextRoutes] = useState<
-    Record<Audience, string>
-  >({ driver: '', rider: '' });
-  const [riderActionType, setRiderActionType] = useState<
-    'route' | 'url'
-  >('route');
-  const [riderExternalUrl, setRiderExternalUrl] =
-    useState('');
+  const [channels, setChannels] = useState<Set<Channel>>(new Set(['push']));
+  const [contextRoutes, setContextRoutes] = useState<Record<Audience, string>>({
+    driver: '',
+    rider: '',
+  });
+  const [riderActionType, setRiderActionType] =
+    useState<AdminMessageRiderActionType>('route');
+  const [widgetDraft, setWidgetDraft] =
+    useState<WidgetDraft>(createWidgetDraft);
+  const [widgetUploading, setWidgetUploading] = useState(false);
+  const handleWidgetUploading = useCallback(
+    (uploading: boolean) => setWidgetUploading(uploading),
+    [],
+  );
+  const [riderExternalUrl, setRiderExternalUrl] = useState('');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [confirming, setConfirming] = useState(false);
-  const [acknowledgeInactive, setAcknowledgeInactive] =
-    useState(false);
+  const [acknowledgeInactive, setAcknowledgeInactive] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const sendPlan = useRef<
-    CreateAdminMessageCampaignRequest[] | null
-  >(null);
+  const sendPlan = useRef<CreateAdminMessageCampaignRequest[] | null>(null);
   const queuedBatches = useRef(0);
   const [sendProgress, setSendProgress] = useState<{
     queued: number;
@@ -241,10 +228,7 @@ export function SendCustomMessageDialog({
   });
   const recipients = recipientsQuery.data?.items ?? [];
   const totalRecipients = recipientsQuery.data?.total ?? 0;
-  const totalPages = Math.max(
-    1,
-    Math.ceil(totalRecipients / 50),
-  );
+  const totalPages = Math.max(1, Math.ceil(totalRecipients / 50));
   const selectionScope = JSON.stringify([
     audience,
     search.trim(),
@@ -256,25 +240,16 @@ export function SendCustomMessageDialog({
     allMatching.keys.length === totalRecipients
       ? allMatching.keys.every((key) => selected.has(key))
       : totalRecipients === recipients.length &&
-        recipients.every((recipient) =>
-          selected.has(recipientKey(recipient)),
-        ));
-  const isIndeterminate =
-    selected.size > 0 && !isAllSelected;
+        recipients.every((recipient) => selected.has(recipientKey(recipient))));
+  const isIndeterminate = selected.size > 0 && !isAllSelected;
 
   useEffect(() => {
     if (selectAllRef.current) {
       selectAllRef.current.indeterminate = isIndeterminate;
     }
   }, [isIndeterminate]);
-  const selectedRecipients = useMemo(
-    () => [...selected.values()],
-    [selected],
-  );
-  const selectedChannels = useMemo(
-    () => [...channels],
-    [channels],
-  );
+  const selectedRecipients = useMemo(() => [...selected.values()], [selected]);
+  const selectedChannels = useMemo(() => [...channels], [channels]);
   const pushSelected = channels.has('push');
   const routesQuery = useQuery({
     queryKey: adminQueryKeys.messages.routes,
@@ -286,22 +261,46 @@ export function SendCustomMessageDialog({
   const routeAudiences = useMemo(
     () =>
       (['rider', 'driver'] as const).filter((app) =>
-        selectedRecipients.some(
-          (recipient) => recipient.audience === app,
-        ),
+        selectedRecipients.some((recipient) => recipient.audience === app),
       ),
     [selectedRecipients],
   );
+  const riderWidgetEnabled = routesQuery.data?.riderWidgetEnabled === true;
+  // A widget tab chosen before the flag was turned off falls back to a route.
+  const riderAction: AdminMessageRiderActionType =
+    riderActionType === 'widget' && !riderWidgetEnabled
+      ? 'route'
+      : riderActionType;
+  const widgetActive =
+    pushSelected &&
+    routeAudiences.includes('rider') &&
+    riderAction === 'widget';
+  const widgetValidation = useMemo(
+    () => validateWidgetDraft(widgetDraft),
+    [widgetDraft],
+  );
+  const widgetRequest = useMemo(
+    () => widgetDraftToRequest(widgetDraft),
+    [widgetDraft],
+  );
+  const widgetBlocked =
+    widgetActive && (!widgetValidation.valid || widgetUploading);
+  // Widget buttons cannot open the store action or active-ride pages (the dialog never shows mid-ride).
+  const widgetButtonRoutes = useMemo(
+    () =>
+      (routesQuery.data?.rider ?? []).filter(
+        (route) => route.path !== '/update-app' && !route.requiresActiveRide,
+      ),
+    [routesQuery.data],
+  );
   const effectiveRoute = (app: Audience) =>
     pushSelected && routeAudiences.includes(app)
-      ? app === 'rider' && riderActionType === 'url'
+      ? app === 'rider' && riderAction !== 'route'
         ? ''
         : contextRoutes[app]
       : '';
   const effectiveRiderUrl =
-    pushSelected &&
-    routeAudiences.includes('rider') &&
-    riderActionType === 'url'
+    pushSelected && routeAudiences.includes('rider') && riderAction === 'url'
       ? riderExternalUrl.trim()
       : undefined;
   const riderUrlError = (() => {
@@ -330,8 +329,7 @@ export function SendCustomMessageDialog({
         selectedChannels.map((channel) => [
           channel,
           selectedRecipients.filter(
-            (recipient) =>
-              !channelAvailable(recipient, channel),
+            (recipient) => !channelAvailable(recipient, channel),
           ).length,
         ]),
       ) as Record<Channel, number>,
@@ -345,26 +343,20 @@ export function SendCustomMessageDialog({
           title: title.trim(),
           body: body.trim(),
           channels: selectedChannels,
-          recipients: selectedRecipients.map(
-            (recipient) => ({
-              userId: recipient.userId,
-              audience: recipient.audience,
-            }),
-          ),
-          acknowledgeInactiveRecipients:
-            acknowledgeInactive,
-          riderContextRoute:
-            effectiveRoute('rider') || undefined,
+          recipients: selectedRecipients.map((recipient) => ({
+            userId: recipient.userId,
+            audience: recipient.audience,
+          })),
+          acknowledgeInactiveRecipients: acknowledgeInactive,
+          riderContextRoute: effectiveRoute('rider') || undefined,
           riderExternalUrl: effectiveRiderUrl,
-          driverContextRoute:
-            effectiveRoute('driver') || undefined,
+          driverContextRoute: effectiveRoute('driver') || undefined,
+          riderActionType: widgetActive ? ('widget' as const) : undefined,
+          riderWidget: widgetActive ? widgetRequest : undefined,
         };
         sendPlan.current = Array.from(
           {
-            length: Math.ceil(
-              request.recipients.length /
-                CAMPAIGN_BATCH_SIZE,
-            ),
+            length: Math.ceil(request.recipients.length / CAMPAIGN_BATCH_SIZE),
           },
           (_, index) => {
             const recipients = request.recipients.slice(
@@ -376,20 +368,27 @@ export function SendCustomMessageDialog({
               clientRequestId: createRequestId(),
               recipients,
               riderContextRoute: recipients.some(
-                (recipient) =>
-                  recipient.audience === 'rider',
+                (recipient) => recipient.audience === 'rider',
               )
                 ? request.riderContextRoute
                 : undefined,
               riderExternalUrl: recipients.some(
-                (recipient) =>
-                  recipient.audience === 'rider',
+                (recipient) => recipient.audience === 'rider',
               )
                 ? request.riderExternalUrl
                 : undefined,
+              riderActionType: recipients.some(
+                (recipient) => recipient.audience === 'rider',
+              )
+                ? request.riderActionType
+                : undefined,
+              riderWidget: recipients.some(
+                (recipient) => recipient.audience === 'rider',
+              )
+                ? request.riderWidget
+                : undefined,
               driverContextRoute: recipients.some(
-                (recipient) =>
-                  recipient.audience === 'driver',
+                (recipient) => recipient.audience === 'driver',
               )
                 ? request.driverContextRoute
                 : undefined,
@@ -405,14 +404,11 @@ export function SendCustomMessageDialog({
       });
       while (queuedBatches.current < batches.length) {
         const batch = batches[queuedBatches.current];
-        const campaign =
-          await createAdminMessageCampaign(batch);
+        const campaign = await createAdminMessageCampaign(batch);
         if (campaign.status === 'failed_to_queue') {
           // This explicit state confirms that no dispatch was queued for this request.
           batch.clientRequestId = createRequestId();
-          throw new Error(
-            'Message delivery is temporarily unavailable.',
-          );
+          throw new Error('Message delivery is temporarily unavailable.');
         }
         queuedBatches.current++;
         setSendProgress({
@@ -496,9 +492,7 @@ export function SendCustomMessageDialog({
     setIsLoadingAll(true);
     try {
       const fetchPageSize = 500;
-      const pagesCount = Math.ceil(
-        totalRecipients / fetchPageSize,
-      );
+      const pagesCount = Math.ceil(totalRecipients / fetchPageSize);
       const next = new Map(selected);
       const matchingKeys: string[] = [];
       for (let p = 1; p <= pagesCount; p++) {
@@ -521,9 +515,7 @@ export function SendCustomMessageDialog({
       setSelected(next);
     } catch (err: unknown) {
       const message =
-        err instanceof Error
-          ? err.message
-          : 'Unable to select all recipients.';
+        err instanceof Error ? err.message : 'Unable to select all recipients.';
       setErrorMessage(message);
     } finally {
       setIsLoadingAll(false);
@@ -535,10 +527,9 @@ export function SendCustomMessageDialog({
     selectedRecipients.length > 0 &&
     selectedChannels.length > 0 &&
     title.trim() &&
-    body.trim();
-  const canSend =
-    canReview &&
-    (inactiveCount === 0 || acknowledgeInactive);
+    body.trim() &&
+    !widgetBlocked;
+  const canSend = canReview && (inactiveCount === 0 || acknowledgeInactive);
 
   return (
     <AdminSidePanel
@@ -552,19 +543,17 @@ export function SendCustomMessageDialog({
 
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="">
+        <div className="pb-2 border-b border-border -mx-4 px-4">
           <PageHeader
             title={
-              confirming
-                ? 'Confirm Custom Message'
-                : 'Compose Custom Message'
+              confirming ? 'Confirm Custom Message' : 'Compose Custom Message'
             }
             subtitle="Send one shared message to selected drivers and
               riders using their contact details on file."
           />
           {/* <h3
             id="custom-message-title"
-            className="text-base font-semibold text-foreground"
+            className="text-base font-medium text-foreground"
           >
             {confirming
               ? 'Confirm Custom Message'
@@ -576,18 +565,16 @@ export function SendCustomMessageDialog({
           </p> */}
         </div>
 
-        {errorMessage ? (
-          <div className={ERROR_CARD}>{errorMessage}</div>
-        ) : null}
+        {errorMessage ? <div className={ERROR_CARD}>{errorMessage}</div> : null}
 
         {!confirming ? (
           <>
             <fieldset
               disabled={isLoadingAll}
-              className="grid min-w-0 gap-5 lg:grid-cols-[1.15fr_0.85fr]"
+              className="grid min-w-0 gap-5 lg:grid-cols-[1.2fr_0.8fr]"
             >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-3">
+              <div className="space-y-4 pr-5 border-r border-border py-4 -my-4">
+                <div className="flex items-center justify-between gap-2">
                   <ClickableSelectorTab<Audience>
                     ariaLabel="Message recipients"
                     items={[
@@ -600,7 +587,7 @@ export function SendCustomMessageDialog({
                       setPage(1);
                     }}
                   />
-                  <span className="text-xs font-semibold text-foreground">
+                  <span className="text-xs font-medium text-foreground">
                     {selected.size} selected
                   </span>
                 </div>
@@ -626,10 +613,7 @@ export function SendCustomMessageDialog({
                         ref={selectAllRef}
                         type="checkbox"
                         checked={isAllSelected}
-                        disabled={
-                          isLoadingAll ||
-                          totalRecipients === 0
-                        }
+                        disabled={isLoadingAll || totalRecipients === 0}
                         onChange={handleToggleSelectAll}
                       />
                       <span>
@@ -641,9 +625,7 @@ export function SendCustomMessageDialog({
                     {selected.size > 0 && (
                       <button
                         type="button"
-                        onClick={() =>
-                          setSelected(new Map())
-                        }
+                        onClick={() => setSelected(new Map())}
                         className="text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
                       >
                         Clear
@@ -656,9 +638,7 @@ export function SendCustomMessageDialog({
                       type="checkbox"
                       checked={includeInactive}
                       onChange={(event) => {
-                        setIncludeInactive(
-                          event.target.checked,
-                        );
+                        setIncludeInactive(event.target.checked);
                         setPage(1);
                       }}
                     />
@@ -666,7 +646,7 @@ export function SendCustomMessageDialog({
                   </label>
                 </div>
 
-                <div className="max-h-[330px] space-y-2 overflow-y-auto rounded-md border border-border p-2">
+                <div className="max-h-[330px] space-y-0 overflow-y-auto rounded-md border border-border p-0">
                   {recipientsQuery.isLoading ? (
                     <p className="p-4 text-xs text-muted-foreground">
                       Loading recipients...
@@ -685,21 +665,18 @@ export function SendCustomMessageDialog({
                       return (
                         <label
                           key={key}
-                          className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 hover:bg-muted/40"
+                          className="flex cursor-pointer items-center gap-2 px-2 border-y hover:bg-muted/40"
                         >
                           <InputControl
                             type="checkbox"
                             checked={selected.has(key)}
                             onChange={(event) =>
-                              toggleRecipient(
-                                recipient,
-                                event.target.checked,
-                              )
+                              toggleRecipient(recipient, event.target.checked)
                             }
                           />
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-2">
-                              <span className="truncate text-xs font-semibold text-foreground">
+                              <span className="truncate text-xs font-medium text-foreground">
                                 {recipient.fullName}
                               </span>
                               {!recipient.isActive ? (
@@ -709,10 +686,7 @@ export function SendCustomMessageDialog({
                               ) : null}
                               {recipient.driverStatus ? (
                                 <span className="badge badge-gray capitalize">
-                                  {recipient.driverStatus.replace(
-                                    /_/g,
-                                    ' ',
-                                  )}
+                                  {recipient.driverStatus.replace(/_/g, ' ')}
                                 </span>
                               ) : null}
                             </span>
@@ -721,12 +695,8 @@ export function SendCustomMessageDialog({
                               {recipient.hasPushDevice
                                 ? 'available'
                                 : 'unavailable'}{' '}
-                              · SMS{' '}
-                              {recipient.maskedPhone ??
-                                'unavailable'}{' '}
-                              · Email{' '}
-                              {recipient.maskedEmail ??
-                                'unavailable'}
+                              · SMS {recipient.maskedPhone ?? 'unavailable'} ·
+                              Email {recipient.maskedEmail ?? 'unavailable'}
                             </span>
                           </span>
                         </label>
@@ -741,9 +711,7 @@ export function SendCustomMessageDialog({
                     className="btn-secondary"
                     disabled={page <= 1}
                     onClick={() =>
-                      setPage((current) =>
-                        Math.max(1, current - 1),
-                      )
+                      setPage((current) => Math.max(1, current - 1))
                     }
                   >
                     Previous
@@ -756,9 +724,7 @@ export function SendCustomMessageDialog({
                     className="btn-secondary"
                     disabled={page >= totalPages}
                     onClick={() =>
-                      setPage((current) =>
-                        Math.min(totalPages, current + 1),
-                      )
+                      setPage((current) => Math.min(totalPages, current + 1))
                     }
                   >
                     Next
@@ -779,16 +745,12 @@ export function SendCustomMessageDialog({
                       >
                         <InputControl
                           type="checkbox"
-                          checked={channels.has(
-                            channel.value,
-                          )}
+                          checked={channels.has(channel.value)}
                           onChange={(event) =>
                             setChannels((current) => {
                               const next = new Set(current);
-                              if (event.target.checked)
-                                next.add(channel.value);
-                              else
-                                next.delete(channel.value);
+                              if (event.target.checked) next.add(channel.value);
+                              else next.delete(channel.value);
                               return next;
                             })
                           }
@@ -812,14 +774,13 @@ export function SendCustomMessageDialog({
                     </div>
                     {routesQuery.isError ? (
                       <p className="text-xs text-red-600">
-                        Unable to load app pages. URL
-                        destinations remain available.
+                        Unable to load app pages. URL destinations remain
+                        available.
                       </p>
                     ) : null}
                     {routeAudiences.length === 0 ? (
                       <p className="text-[11px] text-muted-foreground">
-                        Select recipients to choose the page
-                        each app opens.
+                        Select recipients to choose the page each app opens.
                       </p>
                     ) : (
                       routeAudiences.map((app) => (
@@ -839,13 +800,25 @@ export function SendCustomMessageDialog({
                                   value: 'url',
                                   label: 'HTTPS URL',
                                 },
+                                ...(riderWidgetEnabled
+                                  ? [
+                                      {
+                                        value: 'widget' as const,
+                                        label: 'Widget',
+                                      },
+                                    ]
+                                  : []),
                               ]}
-                              activeValue={riderActionType}
+                              activeValue={riderAction}
                               onChange={setRiderActionType}
                             />
                           ) : null}
-                          {app === 'rider' &&
-                          riderActionType === 'url' ? (
+                          {app === 'rider' && riderAction === 'widget' ? (
+                            <p className="text-[11px] text-muted-foreground">
+                              Opens a dialog in the rider app for 12 hours after
+                              sending. Build it below.
+                            </p>
+                          ) : app === 'rider' && riderAction === 'url' ? (
                             <label className="block text-xs font-medium text-foreground">
                               Rider HTTPS URL
                               <InputControl
@@ -855,13 +828,9 @@ export function SendCustomMessageDialog({
                                 placeholder="https://example.com/offer"
                                 value={riderExternalUrl}
                                 onChange={(event) =>
-                                  setRiderExternalUrl(
-                                    event.target.value,
-                                  )
+                                  setRiderExternalUrl(event.target.value)
                                 }
-                                aria-invalid={Boolean(
-                                  riderUrlError,
-                                )}
+                                aria-invalid={Boolean(riderUrlError)}
                                 aria-describedby="rider-url-feedback"
                               />
                               <span
@@ -875,22 +844,16 @@ export function SendCustomMessageDialog({
                           ) : (
                             <AppRoutePicker
                               audience={app}
-                              routes={
-                                routesQuery.data?.[app] ??
-                                []
-                              }
+                              routes={routesQuery.data?.[app] ?? []}
                               value={contextRoutes[app]}
                               onChange={(path) =>
-                                setContextRoutes(
-                                  (current) => ({
-                                    ...current,
-                                    [app]: path,
-                                  }),
-                                )
+                                setContextRoutes((current) => ({
+                                  ...current,
+                                  [app]: path,
+                                }))
                               }
                               disabled={
-                                routesQuery.isLoading ||
-                                routesQuery.isError
+                                routesQuery.isLoading || routesQuery.isError
                               }
                             />
                           )}
@@ -907,9 +870,7 @@ export function SendCustomMessageDialog({
                   <InputControl
                     value={title}
                     maxLength={120}
-                    onChange={(event) =>
-                      setTitle(event.target.value)
-                    }
+                    onChange={(event) => setTitle(event.target.value)}
                     className="w-full text-xs"
                     placeholder="Important update"
                   />
@@ -926,46 +887,33 @@ export function SendCustomMessageDialog({
                     value={body}
                     maxLength={1000}
                     rows={9}
-                    onChange={(event) =>
-                      setBody(event.target.value)
-                    }
+                    onChange={(event) => setBody(event.target.value)}
                     className="w-full text-xs"
                     placeholder="Write the message recipients should receive..."
                   />
                   <span className="mt-1 flex justify-between text-[11px] text-muted-foreground">
                     <span>
-                      Use {'{FirstName}'} to personalize
-                      each delivery.
+                      Use {'{FirstName}'} to personalize each delivery.
                     </span>
                     <span>{body.length}/1000</span>
                   </span>
                 </label>
 
-                <div className="admin-panel-muted space-y-1 p-3 text-xs">
-                  <p className="font-semibold text-foreground">
+                <div className={CARDS_1}>
+                  <h3 className={CARD_TITLE_1}>
                     Delivery preview
-                  </p>
-                  <p className="text-muted-foreground">
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
                     {selectedRecipients.length} recipient
-                    {selectedRecipients.length === 1
-                      ? ''
-                      : 's'}{' '}
-                    · {selectedChannels.length} channel
-                    {selectedChannels.length === 1
-                      ? ''
-                      : 's'}{' '}
-                    ·{' '}
-                    {selectedRecipients.length *
-                      selectedChannels.length}{' '}
+                    {selectedRecipients.length === 1 ? '' : 's'} ·{' '}
+                    {selectedChannels.length} channel
+                    {selectedChannels.length === 1 ? '' : 's'} ·{' '}
+                    {selectedRecipients.length * selectedChannels.length}{' '}
                     delivery attempts
                   </p>
-                  <p className="text-muted-foreground">
-                    {Math.ceil(
-                      selectedRecipients.length /
-                        CAMPAIGN_BATCH_SIZE,
-                    )}{' '}
-                    batches of up to {CAMPAIGN_BATCH_SIZE}{' '}
-                    recipients
+                  <p className="text-xs text-muted-foreground">
+                    {Math.ceil(selectedRecipients.length / CAMPAIGN_BATCH_SIZE)}{' '}
+                    batches of up to {CAMPAIGN_BATCH_SIZE} recipients
                   </p>
                   {selectedChannels.map((channel) =>
                     unavailableCounts[channel] > 0 ? (
@@ -973,20 +921,69 @@ export function SendCustomMessageDialog({
                         key={channel}
                         className="text-amber-700"
                       >
-                        {unavailableCounts[channel]}{' '}
-                        recipient
-                        {unavailableCounts[channel] === 1
-                          ? ''
-                          : 's'}{' '}
-                        cannot receive{' '}
-                        {channel.toUpperCase()} and will be
-                        recorded as skipped.
+                        {unavailableCounts[channel]} recipient
+                        {unavailableCounts[channel] === 1 ? '' : 's'} cannot
+                        receive {channel.toUpperCase()} and will be recorded as
+                        skipped.
                       </p>
                     ) : null,
                   )}
                 </div>
               </div>
             </fieldset>
+            {widgetActive ? (
+              <section
+                aria-labelledby="rider-widget-heading"
+                className="grid min-w-0 gap-5 border-t border-border pt-4 -ml-4 pl-4 lg:grid-cols-[1.2fr_0.8fr]"
+              >
+                <div className="min-w-0 space-y-3 border-r border-border pr-4 py-4 -my-4">
+                  <div className="flex items-center gap-2">
+                    <p
+                      id="rider-widget-heading"
+                      className="text-sm font-medium text-foreground"
+                    >
+                      Rider widget
+                    </p>
+                    <FieldHelpButton
+                      title="Rider widget"
+                      description="Riders on a current app see this dialog when the notification arrives, when they tap it, or the next time they open the app, for 12 hours. It waits until any active ride and its post-ride screens are finished. The title above is the dialog title."
+                    />
+                  </div>
+                  <AdminMessageWidgetEditor
+                    draft={widgetDraft}
+                    onChange={setWidgetDraft}
+                    validation={widgetValidation}
+                    onUploadingChange={handleWidgetUploading}
+                    routePicker={
+                      <AppRoutePicker
+                        audience="rider"
+                        label="Page the button opens"
+                        includeDefault={false}
+                        routes={widgetButtonRoutes}
+                        value={widgetDraft.route}
+                        onChange={(route) =>
+                          setWidgetDraft((current) => ({
+                            ...current,
+                            route,
+                          }))
+                        }
+                        disabled={routesQuery.isLoading || routesQuery.isError}
+                      />
+                    }
+                  />
+                </div>
+                <div className="min-w-0 lg:sticky lg:top-0 lg:self-start">
+                  <p className="mb-2 text-sm font-medium text-foreground">
+                    Live preview
+                  </p>
+                  <RiderWidgetDialogPreview
+                    title={title}
+                    body={body}
+                    widget={widgetRequest}
+                  />
+                </div>
+              </section>
+            ) : null}
           </>
         ) : (
           <div className="space-y-4">
@@ -1006,17 +1003,12 @@ export function SendCustomMessageDialog({
               />
               <MetricCard
                 label="Channels"
-                value={toTitleCase(
-                  selectedChannels.join(', '),
-                )}
+                value={toTitleCase(selectedChannels.join(', '))}
                 note="External payments into Ecoride"
               />
               <MetricCard
                 label="Attempts"
-                value={
-                  selectedRecipients.length *
-                  selectedChannels.length
-                }
+                value={selectedRecipients.length * selectedChannels.length}
                 note="Payout batches, withdrawals and external refunds"
               />
               <MetricCard
@@ -1026,13 +1018,13 @@ export function SendCustomMessageDialog({
               />
             </MetricsGrid>
 
-            {/* <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+            {/* <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
     
               <div className="admin-panel-muted p-3">
                 <p className="text-[10px] uppercase text-muted-foreground">
                   Recipients
                 </p>
-                <p className="font-semibold text-foreground">
+                <p className="font-medium text-foreground">
                   {selectedRecipients.length}
                 </p>
               </div>
@@ -1040,7 +1032,7 @@ export function SendCustomMessageDialog({
                 <p className="text-[10px] uppercase text-muted-foreground">
                   Channels
                 </p>
-                <p className="font-semibold uppercase text-foreground">
+                <p className="font-medium uppercase text-foreground">
                   {selectedChannels.join(', ')}
                 </p>
               </div>
@@ -1048,7 +1040,7 @@ export function SendCustomMessageDialog({
                 <p className="text-[10px] uppercase text-muted-foreground">
                   Attempts
                 </p>
-                <p className="font-semibold text-foreground">
+                <p className="font-medium text-foreground">
                   {selectedRecipients.length *
                     selectedChannels.length}
                 </p>
@@ -1057,36 +1049,34 @@ export function SendCustomMessageDialog({
                 <p className="text-[10px] uppercase text-muted-foreground">
                   Inactive
                 </p>
-                <p className="font-semibold text-foreground">
+                <p className="font-medium text-foreground">
                   {inactiveCount}
                 </p>
               </div>
             </div> */}
             <div className="rounded-md border border-border bg-muted p-4">
-              <p className="text-sm font-semibold text-foreground">
-                {title}
-              </p>
+              <p className="text-sm font-medium text-foreground">{title}</p>
               <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">
                 {body}
               </p>
             </div>
             {pushSelected && routeAudiences.length > 0 ? (
               <div className="admin-panel-muted space-y-1 p-3 text-xs">
-                <p className="font-semibold text-foreground">
-                  Push opens
-                </p>
+                <p className="font-medium text-foreground">Push opens</p>
                 {routeAudiences.map((app) => (
                   <p
                     key={app}
                     className="text-muted-foreground"
                   >
                     {APP_LABELS[app]}:{' '}
-                    {app === 'rider' && effectiveRiderUrl
-                      ? effectiveRiderUrl
-                      : routeLabel(
-                          routesQuery.data?.[app],
-                          effectiveRoute(app),
-                        )}
+                    {app === 'rider' && widgetActive
+                      ? `Widget dialog (${widgetRequest.blocks.length} block${widgetRequest.blocks.length === 1 ? '' : 's'}) · button “${widgetButtonText(widgetRequest.primaryAction)}”${widgetRequest.primaryAction.kind === 'route' ? ` opens ${routeLabel(routesQuery.data?.rider, widgetRequest.primaryAction.route ?? '')}` : ''} · expires 12 hours after sending`
+                      : app === 'rider' && effectiveRiderUrl
+                        ? effectiveRiderUrl
+                        : routeLabel(
+                            routesQuery.data?.[app],
+                            effectiveRoute(app),
+                          )}
                   </p>
                 ))}
               </div>
@@ -1097,15 +1087,11 @@ export function SendCustomMessageDialog({
                   type="checkbox"
                   checked={acknowledgeInactive}
                   onChange={(event) =>
-                    setAcknowledgeInactive(
-                      event.target.checked,
-                    )
+                    setAcknowledgeInactive(event.target.checked)
                   }
                 />
-                I understand that {inactiveCount} inactive
-                account
-                {inactiveCount === 1 ? '' : 's'} are
-                included in this campaign.
+                I understand that {inactiveCount} inactive account
+                {inactiveCount === 1 ? '' : 's'} are included in this campaign.
               </label>
             ) : null}
           </div>
@@ -1119,6 +1105,7 @@ export function SendCustomMessageDialog({
               disabled={
                 !canSend ||
                 Boolean(riderUrlError) ||
+                widgetBlocked ||
                 sendMutation.isPending
               }
               onClick={() => sendMutation.mutate()}
@@ -1133,9 +1120,7 @@ export function SendCustomMessageDialog({
             <button
               type="button"
               className="btn-blue"
-              disabled={
-                !canReview || Boolean(riderUrlError)
-              }
+              disabled={!canReview || Boolean(riderUrlError)}
               onClick={() => {
                 setErrorMessage('');
                 setConfirming(true);
@@ -1149,16 +1134,10 @@ export function SendCustomMessageDialog({
             className="btn-outline"
             disabled={sendMutation.isPending}
             onClick={() =>
-              confirming && !sendProgress
-                ? setConfirming(false)
-                : onClose()
+              confirming && !sendProgress ? setConfirming(false) : onClose()
             }
           >
-            {sendProgress
-              ? 'Close'
-              : confirming
-                ? 'Back'
-                : 'Cancel'}
+            {sendProgress ? 'Close' : confirming ? 'Back' : 'Cancel'}
           </button>
         </div>
       </section>

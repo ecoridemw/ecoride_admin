@@ -18,24 +18,14 @@ import { FareDisputeActors } from '../../components/fare-dispute-actors';
 import { FareDisputeDriverPayouts } from '../../components/fare-dispute-driver-payouts';
 import { FareDisputeEvidence } from '../../components/fare-dispute-evidence';
 import { useAuth } from '../../context/auth-context';
-import {
-  hasAdminTier,
-  hasAnyAdminTier,
-} from '../../utils/admin-access';
+import { hasAdminTier, hasAnyAdminTier } from '../../utils/admin-access';
 import { adminPollingTiers } from '../../utils/admin-query';
-import {
-  formatDate,
-  formatMoney,
-  formatStatus,
-} from '../../utils/formatters';
+import { formatDate, formatMoney, formatStatus } from '../../utils/formatters';
 
 export default function FareDisputeDetailPage() {
   const { caseId = '' } = useParams();
   const { user } = useAuth();
-  const allowed = hasAnyAdminTier(user, [
-    'admin',
-    'super_admin',
-  ]);
+  const allowed = hasAnyAdminTier(user, ['admin', 'super_admin']);
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
   const [, setReviewGuard] = useState<CaseReviewGuard>();
   const updateReviewGuard = useCallback(
@@ -59,14 +49,20 @@ export default function FareDisputeDetailPage() {
   }
   if (detail.isLoading) {
     return (
-      <p role="status" className="text-sm text-muted-foreground">
+      <p
+        role="status"
+        className="text-sm text-muted-foreground"
+      >
         Loading dispute…
       </p>
     );
   }
   if (detail.isError || !item) {
     return (
-      <p role="alert" className="text-sm text-red-700">
+      <p
+        role="alert"
+        className="text-sm text-red-700"
+      >
         This dispute could not be loaded.{' '}
         <button
           type="button"
@@ -98,32 +94,25 @@ export default function FareDisputeDetailPage() {
         title={`Fare dispute CR-${item.caseNumber}`}
         subtitle={item.summary}
         right={
-          <span className="badge badge-blue">
-            {formatStatus(item.status)}
-          </span>
+          <span className="badge badge-blue">{formatStatus(item.status)}</span>
         }
       />
 
       <section
         data-tour="page-data"
         aria-label="Dispute summary"
-        className="-mx-5 grid gap-3 border-y border-border px-5 py-4 sm:grid-cols-2 xl:grid-cols-4"
+        className="-mx-5 grid gap-2 border-y border-border px-5 py-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         <DetailItem
           label="Complaint type"
-          value={formatStatus(
-            item.fareDispute?.complaintType ?? '',
-          )}
+          value={formatStatus(item.fareDispute?.complaintType ?? '')}
         />
         <DetailItem
           label="Rider-reported amount"
           value={
             item.fareDispute?.reportedAmount == null
               ? '—'
-              : formatMoney(
-                  item.fareDispute.reportedAmount,
-                  item.currency,
-                )
+              : formatMoney(item.fareDispute.reportedAmount, item.currency)
           }
         />
         <DetailItem
@@ -143,7 +132,7 @@ export default function FareDisputeDetailPage() {
       >
         <h2
           id="fare-dispute-actors-title"
-          className="mb-2 text-sm font-semibold text-foreground"
+          className="mb-2 text-sm font-medium text-foreground"
         >
           People on this dispute
         </h2>
@@ -191,7 +180,7 @@ export default function FareDisputeDetailPage() {
       >
         <h2
           id="fare-dispute-audit-title"
-          className="text-sm font-semibold text-foreground"
+          className="text-sm font-medium text-foreground"
         >
           Audit timeline
         </h2>
@@ -199,18 +188,10 @@ export default function FareDisputeDetailPage() {
           <StandardTable className="w-full min-w-[760px] table-fixed text-xs">
             <StandardTableHead>
               <tr>
-                <StandardHeadCell className="w-44">
-                  When
-                </StandardHeadCell>
-                <StandardHeadCell className="w-48">
-                  Event
-                </StandardHeadCell>
-                <StandardHeadCell className="w-40">
-                  By
-                </StandardHeadCell>
-                <StandardHeadCell sortable={false}>
-                  Note
-                </StandardHeadCell>
+                <StandardHeadCell className="w-44">When</StandardHeadCell>
+                <StandardHeadCell className="w-48">Event</StandardHeadCell>
+                <StandardHeadCell className="w-40">By</StandardHeadCell>
+                <StandardHeadCell sortable={false}>Note</StandardHeadCell>
               </tr>
             </StandardTableHead>
             <tbody>
@@ -231,9 +212,7 @@ export default function FareDisputeDetailPage() {
                   </td>
                   <td className="px-4 py-2">
                     {event.actorName ??
-                      (event.actorType === 'system'
-                        ? 'System'
-                        : '—')}
+                      (event.actorType === 'system' ? 'System' : '—')}
                   </td>
                   <td className="whitespace-pre-wrap break-words px-4 py-2">
                     {event.note ?? '—'}
