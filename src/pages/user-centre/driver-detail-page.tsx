@@ -3,6 +3,7 @@ import { PayoutAccountNumber } from '../../components/payout-account-number';
 import { formatMK, formatRegistrationOrigin } from '../../utils/formatters';
 import { DriverActivityDrawer } from '../../components/driver-activity-drawer';
 import { SuspendDriverDialog } from '../../components/suspend-driver-dialog';
+import { RevokeAndBlockDriverDialog } from '../../components/revoke-and-block-driver-dialog';
 import type {
   DriverPerformanceMetric,
   DriverPerformancePeriod,
@@ -688,6 +689,7 @@ export default function DriverDetailPage() {
   const [showLicensePortal, setShowLicensePortal] = useState(false);
   const [showDisbursementDialog, setShowDisbursementDialog] = useState(false);
   const [showRestrictDialog, setShowRestrictDialog] = useState(false);
+  const [showRevokeBlockDialog, setShowRevokeBlockDialog] = useState(false);
   const [showSmsDialog, setShowSmsDialog] = useState(false);
   const [showPendingVehiclePanel, setShowPendingVehiclePanel] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -1263,42 +1265,37 @@ export default function DriverDetailPage() {
           >
             View Live Map
           </button>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => {
-              setActivityView({
-                metric: 'activity',
-                period: 'all',
-              });
-            }}
-          >
-            View Activity
-          </button>
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={!id || isDownloadingReport}
-            onClick={async () => {
-              if (!id) return;
-              try {
-                setIsDownloadingReport(true);
-                await downloadDriverReportPdf(id, driver.fullName);
-              } finally {
-                setIsDownloadingReport(false);
-              }
-            }}
-          >
-            {isDownloadingReport ? 'Downloading…' : 'Download PDF'}
-          </button>
-          {driver.approvalStatus === 'approved' && !isEditing && (
-            <button
-              onClick={startEditing}
-              className="btn-secondary"
-            >
-              Edit
-            </button>
-          )}
+          <RowActionsMenu
+            triggerLabel="View More Details"
+            ariaLabel="View More Details"
+            triggerClassName="btn-secondary inline-flex items-center gap-2"
+            items={[
+              {
+                label: 'View Activity',
+                onSelect: () =>
+                  setActivityView({
+                    metric: 'activity',
+                    period: 'all',
+                  }),
+              },
+              {
+                label: isDownloadingReport ? 'Downloading…' : 'Download PDF',
+                disabled: !id || isDownloadingReport,
+                onSelect: async () => {
+                  if (!id) return;
+                  try {
+                    setIsDownloadingReport(true);
+                    await downloadDriverReportPdf(id, driver.fullName);
+                  } finally {
+                    setIsDownloadingReport(false);
+                  }
+                },
+              },
+              ...(driver.approvalStatus === 'approved' && !isEditing
+                ? [{ label: 'Edit', onSelect: startEditing }]
+                : []),
+            ]}
+          />
 
           {driver.approvalStatus === 'rejected' &&
             (isSuperAdmin ||
@@ -1408,6 +1405,9 @@ export default function DriverDetailPage() {
           ) : null} */}
 
           <RowActionsMenu
+            triggerLabel="Destructive Actions"
+            ariaLabel="Destructive Actions"
+            triggerClassName="btn-secondary inline-flex items-center gap-2"
             items={[
               {
                 label: sendOfflineMutation.isPending
@@ -1436,6 +1436,52 @@ export default function DriverDetailPage() {
                 onSelect: () => activateMutation.mutate(),
                 disabled: activateMutation.isPending,
               },
+              {
+                label: corporateEnrollmentMutation.isPending
+                  ? 'Updating Corporate Enrolment...'
+                  : driver.isCorporateDriver
+                    ? 'Disable Corporate Enrolment'
+                    : 'Enable Corporate Enrolment',
+                tone: driver.isCorporateDriver ? 'danger' : 'default',
+                disabled:
+                  corporateEnrollmentMutation.isPending ||
+                  driver.approvalStatus !== 'approved',
+                onSelect: () => {
+                  const enableCorporate = !driver.isCorporateDriver;
+                  const action = enableCorporate ? 'enable' : 'disable';
+                  const effect = enableCorporate
+                    ? 'This driver will become eligible to receive corporate ride requests.'
+                    : 'This driver will stop receiving corporate ride requests. Existing company assignment records will remain available.';
+
+                  if (
+                    confirm(
+                      `Are you sure you want to ${action} corporate enrolment for ${driver.fullName}? ${effect}`,
+                    )
+                  ) {
+                    corporateEnrollmentMutation.mutate(enableCorporate);
+                  }
+                },
+              },
+              {
+                label: driver.isAccessRestricted
+                  ? 'Lift Access Restriction'
+                  : 'Restrict Access / Block',
+                tone: driver.isAccessRestricted ? 'default' : 'danger',
+                onSelect: () => setShowRestrictDialog(true),
+              },
+              ...(isSuperAdmin
+                ? [
+                    {
+                      label: driver.signInBlock
+                        ? 'Lift Sign-in Block'
+                        : 'Revoke & Block',
+                      tone: driver.signInBlock
+                        ? ('default' as const)
+                        : ('danger' as const),
+                      onSelect: () => setShowRevokeBlockDialog(true),
+                    },
+                  ]
+                : []),
             ]}
           />
         </div>
@@ -2356,62 +2402,46 @@ export default function DriverDetailPage() {
                   </div>
                 </>
               )}
+              {driver.signInBlock && (
+                <>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      Driver Sign-in Block
+                    </dt>
+                    <dd className="mt-1">
+                      <span className="badge badge-red">Revoked & Blocked</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      Block Reason
+                    </dt>
+                    <dd className="font-medium text-red-700">
+                      {driver.signInBlock.reason || '—'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      Blocked Since
+                    </dt>
+                    <dd className="text-foreground">
+                      {formatDate(driver.signInBlock.blockedAt)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      Block Expiry / Duration
+                    </dt>
+                    <dd className="text-foreground">
+                      {driver.signInBlock.blockedUntil
+                        ? formatDate(driver.signInBlock.blockedUntil)
+                        : 'Indefinite (Until manually lifted)'}
+                    </dd>
+                  </div>
+                </>
+              )}
             </dl>
 
-            <div className="flex flex-row gap-2 pt-3">
-              <button
-                type="button"
-                className={
-                  driver.isCorporateDriver
-                    ? 'btn-danger w-auto text-xs'
-                    : 'btn-green w-auto text-xs'
-                }
-                disabled={
-                  corporateEnrollmentMutation.isPending ||
-                  driver.approvalStatus !== 'approved'
-                }
-                onClick={() => {
-                  const enableCorporate = !driver.isCorporateDriver;
-                  const action = enableCorporate ? 'enable' : 'disable';
-                  const effect = enableCorporate
-                    ? 'This driver will become eligible to receive corporate ride requests.'
-                    : 'This driver will stop receiving corporate ride requests. Existing company assignment records will remain available.';
-
-                  if (
-                    confirm(
-                      `Are you sure you want to ${action} corporate enrolment for ${driver.fullName}? ${effect}`,
-                    )
-                  ) {
-                    corporateEnrollmentMutation.mutate(enableCorporate);
-                  }
-                }}
-              >
-                {corporateEnrollmentMutation.isPending
-                  ? 'Updating Corporate Enrolment...'
-                  : driver.isCorporateDriver
-                    ? 'Disable Corporate Enrolment'
-                    : 'Enable Corporate Enrolment'}
-              </button>
-              {/* {driver.approvalStatus !== 'approved' ? (
-              <p className="text-center text-[11px] text-muted-foreground">
-                Corporate enrolment can be changed after the
-                driver profile is approved.
-              </p>
-            ) : null} */}
-              <button
-                type="button"
-                className={
-                  driver.isAccessRestricted
-                    ? 'btn-green w-auto text-xs'
-                    : 'btn-danger w-auto text-xs'
-                }
-                onClick={() => setShowRestrictDialog(true)}
-              >
-                {driver.isAccessRestricted
-                  ? 'Lift Access Restriction'
-                  : 'Restrict Access / Block'}
-              </button>
-            </div>
           </div>
         </div>
       </div>
@@ -2516,6 +2546,15 @@ export default function DriverDetailPage() {
             isCurrentlyRestricted={driver.isAccessRestricted}
             existingReason={driver.restrictionReason}
             onClose={() => setShowRestrictDialog(false)}
+            onSuccess={(msg) => setToastMsg(msg)}
+          />
+        )}
+        {isSuperAdmin && showRevokeBlockDialog && (
+          <RevokeAndBlockDriverDialog
+            driverId={driver.id}
+            driverName={driver.fullName}
+            activeBlock={driver.signInBlock}
+            onClose={() => setShowRevokeBlockDialog(false)}
             onSuccess={(msg) => setToastMsg(msg)}
           />
         )}

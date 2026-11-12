@@ -34,6 +34,11 @@ import type {
 } from './types';
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import type {
+  DriverRevokeAndBlockPreview,
+  RevokeAndBlockDriverRequest,
+  RevokeAndBlockTermsRequest,
+} from './types';
+import type {
   AdminPasswordResetRequest,
   AdminLoginChallenge,
   AdminUsersListResponse,
@@ -2190,6 +2195,91 @@ export async function registerDriver(
   return response.data;
 }
 
+/** Normalizes an API field key ("Vehicle.LicensePlate", "$.vehicle.year") to the request's camelCase path. */
+function toRequestFieldPath(key: string): string {
+  return key
+    .replace(/^\$\.?/, '')
+    .split('.')
+    .filter(Boolean)
+    .map((segment) => segment.charAt(0).toLowerCase() + segment.slice(1))
+    .join('.');
+}
+
+export interface DriverRegistrationErrorDetails {
+  message: string;
+  /** Messages keyed by request field path, e.g. `licenseNumber` or `vehicle.licensePlate`. */
+  fieldErrors: Record<string, string>;
+}
+
+/**
+ * Reads a failed driver registration. Only validation responses (400/409) supply user-facing detail:
+ * the API's `error` message and its `errors` map, or ASP.NET model-state errors. Other failures use a
+ * stable message, never a raw exception.
+ */
+export function driverRegistrationError(
+  error: unknown,
+  fallback = 'The driver could not be registered. Please try again.',
+): DriverRegistrationErrorDetails {
+  if (!axios.isAxiosError(error)) return { message: fallback, fieldErrors: {} };
+  const status = error.response?.status;
+  if (status === 403)
+    return {
+      message: 'You do not have permission to register drivers.',
+      fieldErrors: {},
+    };
+  if (status !== 400 && status !== 409)
+    return { message: fallback, fieldErrors: {} };
+
+  const data: unknown = error.response?.data;
+  const fieldErrors: Record<string, string> = {};
+  let message: string | null = null;
+  if (data && typeof data === 'object') {
+    const record = data as Record<string, unknown>;
+    const errors = record.errors;
+    if (errors && typeof errors === 'object') {
+      for (const [key, value] of Object.entries(errors)) {
+        const first = Array.isArray(value) ? value[0] : value;
+        if (typeof first === 'string' && first.trim())
+          fieldErrors[toRequestFieldPath(key)] = first.trim();
+      }
+    }
+    const candidate = record.error ?? record.message;
+    if (typeof candidate === 'string' && candidate.trim())
+      message = candidate.trim();
+  }
+  return {
+    message:
+      message ??
+      (Object.keys(fieldErrors).length
+        ? 'Check the highlighted fields and try again.'
+        : 'Check the registration details and try again.'),
+    fieldErrors,
+  };
+}
+
+/** Upload a registered driver's profile picture on their behalf. */
+export async function uploadAdminDriverProfilePicture(
+  driverId: string,
+  file: File,
+): Promise<{ url: string; hash: string }> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response = await api.post<{
+    url: string;
+    hash: string;
+  }>(
+    `/admin/drivers/${encodeURIComponent(driverId)}/profile-picture`,
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    },
+  );
+  return response.data;
+}
+
 export async function uploadDriverLicense(
   driverId: string,
   file: File,
@@ -2311,6 +2401,50 @@ export async function liftDriverRestriction(
 ): Promise<Driver> {
   const response = await api.post<Driver>(
     `/admin/drivers/${id}/lift-restriction`,
+    { notes },
+  );
+  return response.data;
+}
+
+export async function previewDriverRevokeAndBlock(
+  id: string,
+  terms: RevokeAndBlockTermsRequest,
+): Promise<DriverRevokeAndBlockPreview> {
+  const response = await api.post<DriverRevokeAndBlockPreview>(
+    `/admin/drivers/${encodeURIComponent(id)}/revoke-and-block/preview`,
+    terms,
+  );
+  return response.data;
+}
+
+export async function requestDriverRevokeAndBlockOtp(
+  id: string,
+  terms: RevokeAndBlockTermsRequest,
+): Promise<WalletAllocationOtp> {
+  const response = await api.post<WalletAllocationOtp>(
+    `/admin/drivers/${encodeURIComponent(id)}/revoke-and-block/otp`,
+    terms,
+  );
+  return response.data;
+}
+
+export async function revokeAndBlockDriver(
+  id: string,
+  request: RevokeAndBlockDriverRequest,
+): Promise<Driver> {
+  const response = await api.post<Driver>(
+    `/admin/drivers/${encodeURIComponent(id)}/revoke-and-block`,
+    request,
+  );
+  return response.data;
+}
+
+export async function liftDriverRevokeAndBlock(
+  id: string,
+  notes?: string,
+): Promise<Driver> {
+  const response = await api.post<Driver>(
+    `/admin/drivers/${encodeURIComponent(id)}/revoke-and-block/lift`,
     { notes },
   );
   return response.data;

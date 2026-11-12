@@ -26,6 +26,9 @@ import { ActualDropoffDetails } from '../../components/actual-dropoff-details';
 import { DetailItem } from '../../components/detail-item';
 import { RouteSnapshotImage } from '../../components/route-snapshot-image';
 import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dialog';
+import { PendingRideBookingDialog } from '../../components/pending-ride-booking-dialog';
+import { PendingRideBookingsSection } from '../../components/pending-ride-bookings-section';
+import { getPendingBookings } from '../../admin-bookings-api';
 import { InputControl } from '../../components/form-controls';
 import {
   RIDE_LIVE_STATUSES,
@@ -1645,6 +1648,7 @@ export default function RidesActivityPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const canDeleteRides = hasAdminTier(user, 'super_admin');
+  const canApproveBookings = hasAdminTier(user, 'super_admin');
   const canCompleteRides = hasAnyAdminTier(user, ['admin', 'super_admin']);
   const [searchParams, setSearchParams] = useSearchParams();
   const scope = searchParams.get('scope') || 'normal'; // normal or corporate
@@ -1668,16 +1672,46 @@ export default function RidesActivityPage() {
     from: '',
     to: '',
   });
-  const [activityView, setActivityView] = useState<'activity' | 'funnel'>(
-    'activity',
+  const [activityView, setActivityView] = useState<
+    'activity' | 'funnel' | 'pending-bookings'
+  >(() =>
+    searchParams.get('view') === 'pending-bookings'
+      ? 'pending-bookings'
+      : 'activity',
   );
+  // An approval link opened on this page selects the Pending Ride Bookings tab.
+  const urlView = searchParams.get('view');
+  const [seenUrlView, setSeenUrlView] = useState(urlView);
+  if (urlView !== seenUrlView) {
+    setSeenUrlView(urlView);
+    if (urlView === 'pending-bookings') setActivityView('pending-bookings');
+  }
   const [funnelStage, setFunnelStage] = useState('all');
   const [scheduleFilter, setScheduleFilter] = useState<
     'all' | 'instant' | 'scheduled'
   >('all');
   const scheduleMenu = useDropdownMenu();
   const showFunnel = activityView === 'funnel' && canCompleteRides;
-  const [expandedActivityId, setExpandedActivityId] = useState<string | null>(
+  const showPending =
+    activityView === 'pending-bookings' && canApproveBookings;
+  const pendingBookingId = showPending ? searchParams.get('bookingId') : null;
+  const pendingBookings = useQuery({
+    queryKey: ['adminPendingRideBookings'],
+    queryFn: ({ signal }) => getPendingBookings(signal),
+    enabled: canApproveBookings,
+    refetchInterval: adminPollingTiers.frequent,
+  });
+  const openPendingBooking = (bookingId: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('view', 'pending-bookings');
+    next.set('bookingId', bookingId);
+    setSearchParams(next);
+  };
+  const closePendingBooking = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('bookingId');
+    setSearchParams(next, { replace: true });
+  };  const [expandedActivityId, setExpandedActivityId] = useState<string | null>(
     null,
   );
   const selectedRiderId = searchParams.get('riderId');
@@ -1810,7 +1844,8 @@ export default function RidesActivityPage() {
         },
         signal,
       ),
-    enabled: !bounds.error && (!showFunnel || funnelQuery.isSuccess),
+    enabled:
+      !bounds.error && !showPending && (!showFunnel || funnelQuery.isSuccess),
     refetchInterval: adminPollingTiers.realtime,
   });
 
@@ -1886,7 +1921,7 @@ export default function RidesActivityPage() {
         completedCount,
       };
     },
-    enabled: !bounds.error && !showFunnel,
+    enabled: !bounds.error && !showFunnel && !showPending,
     refetchInterval: adminPollingTiers.realtime,
   });
   const periodMetrics =
@@ -1998,13 +2033,31 @@ export default function RidesActivityPage() {
           <ScrollableTabNav
             className="px-5"
             ariaLabel="Ride reporting views"
-            activeValue={activityView}
+            activeValue={
+              activityView === 'pending-bookings' && !canApproveBookings
+                ? 'activity'
+                : activityView
+            }
             items={[
               { value: 'activity', label: 'Activity' },
               { value: 'funnel', label: 'Request funnel' },
+              ...(canApproveBookings
+                ? [
+                    {
+                      value: 'pending-bookings' as const,
+                      label: 'Pending Ride Bookings',
+                      count: pendingBookings.data?.pendingCount,
+                    },
+                  ]
+                : []),
             ]}
             onChange={(value) => {
               setActivityView(value);
+              const next = new URLSearchParams(searchParams);
+              next.delete('bookingId');
+              if (value === 'pending-bookings') next.set('view', value);
+              else next.delete('view');
+              setSearchParams(next, { replace: true });
               setPage(1);
               setExpandedActivityId(null);
             }}
@@ -2019,6 +2072,13 @@ export default function RidesActivityPage() {
             setBookingOpen(false);
             setViewBookingId(undefined);
           }}
+        />
+      )}
+      {pendingBookingId && (
+        <PendingRideBookingDialog
+          key={pendingBookingId}
+          bookingId={pendingBookingId}
+          onClose={closePendingBooking}
         />
       )}
       {paymentInvestigation && (
@@ -2057,9 +2117,11 @@ export default function RidesActivityPage() {
           scope === 'corporate' ? 'Corporate Rides' : 'Normal & Fast Rides'
         }
         subtitle={
-          showFunnel
-            ? 'Distinct ride requests and their recorded service and payment outcomes.'
-            : 'Ride requests and estimates in the selected Malawi business period.'
+          showPending
+            ? 'Ride bookings with a special reward, waiting for a super administrator.'
+            : showFunnel
+              ? 'Distinct ride requests and their recorded service and payment outcomes.'
+              : 'Ride requests and estimates in the selected Malawi business period.'
         }
       />
 
@@ -2073,6 +2135,7 @@ export default function RidesActivityPage() {
       ) : null}
 
       {!showFunnel &&
+        !showPending &&
         (isCorporateScope ? (
           <MetricsGrid>{metricCards}</MetricsGrid>
         ) : (
@@ -2088,299 +2151,436 @@ export default function RidesActivityPage() {
         </p>
       )}
 
-      <DataCard>
-        <DataCardHeader>
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[180px_180px_180px_180px_minmax(0,1fr)_auto] lg:items-end">
-            <SelectorMenu
-              menuRef={statusMenu.menuRef}
-              disabled={showFunnel}
-              isOpen={statusMenu.isOpen}
-              selectedLabel={
-                availableStatusOptions.find(
-                  (option) => option.value === effectiveStatus,
-                )?.label ?? 'All statuses'
-              }
-              options={availableStatusOptions}
-              onToggle={statusMenu.toggleMenu}
-              onSelect={(value) => {
-                setStatus(value as RideStatusFilter);
-                setPage(1);
-                setExpandedActivityId(null);
-                statusMenu.closeMenu();
-              }}
-              wrapperClassName="w-full"
-            />
+      {showPending ? (
+        <PendingRideBookingsSection
+          query={pendingBookings}
+          onOpen={openPendingBooking}
+        />
+      ) : (
+        <DataCard>
+          <DataCardHeader>
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[180px_180px_180px_180px_minmax(0,1fr)_auto] lg:items-end">
+              <SelectorMenu
+                menuRef={statusMenu.menuRef}
+                disabled={showFunnel}
+                isOpen={statusMenu.isOpen}
+                selectedLabel={
+                  availableStatusOptions.find(
+                    (option) => option.value === effectiveStatus,
+                  )?.label ?? 'All statuses'
+                }
+                options={availableStatusOptions}
+                onToggle={statusMenu.toggleMenu}
+                onSelect={(value) => {
+                  setStatus(value as RideStatusFilter);
+                  setPage(1);
+                  setExpandedActivityId(null);
+                  statusMenu.closeMenu();
+                }}
+                wrapperClassName="w-full"
+              />
 
-            <SelectorMenu
-              menuRef={paymentMenu.menuRef}
-              isOpen={paymentMenu.isOpen}
-              ariaLabel="Filter by payment method"
-              selectedValue={paymentMethod}
-              selectedLabel={
-                paymentMethodOptions.find(
-                  (option) => option.value === paymentMethod,
-                )?.label ?? 'All payment methods'
-              }
-              options={paymentMethodOptions}
-              onToggle={paymentMenu.toggleMenu}
-              onSelect={(value) => {
-                setPaymentMethod(value as PaymentMethodFilter);
-                setPage(1);
-                setExpandedActivityId(null);
-                paymentMenu.closeMenu();
-              }}
-              wrapperClassName="w-full"
-            />
-            <SelectorMenu
-              menuRef={cityMenu.menuRef}
-              isOpen={cityMenu.isOpen}
-              ariaLabel="Filter by city"
-              selectedValue={city}
-              selectedLabel={city || 'All cities'}
-              options={cityOptions}
-              menuClassName="max-h-72 overflow-y-auto"
-              showDescriptions
-              onToggle={cityMenu.toggleMenu}
-              onSelect={(value) => {
-                setCity(value);
-                setPage(1);
-                setExpandedActivityId(null);
-                cityMenu.closeMenu();
-              }}
-              wrapperClassName="w-full"
-            />
-            <SelectorMenu
-              menuRef={cityAddressMenu.menuRef}
-              isOpen={cityAddressMenu.isOpen}
-              ariaLabel="City address to match"
-              selectedValue={cityAddress}
-              selectedLabel={
-                cityAddressOptions.find(
-                  (option) => option.value === cityAddress,
-                )?.label ?? 'City in pickup'
-              }
-              options={cityAddressOptions}
-              disabled={!city}
-              onToggle={cityAddressMenu.toggleMenu}
-              onSelect={(value) => {
-                setCityAddress(value as CityAddressFilter);
-                setPage(1);
-                setExpandedActivityId(null);
-                cityAddressMenu.closeMenu();
-              }}
-              wrapperClassName="w-full"
-            />
+              <SelectorMenu
+                menuRef={paymentMenu.menuRef}
+                isOpen={paymentMenu.isOpen}
+                ariaLabel="Filter by payment method"
+                selectedValue={paymentMethod}
+                selectedLabel={
+                  paymentMethodOptions.find(
+                    (option) => option.value === paymentMethod,
+                  )?.label ?? 'All payment methods'
+                }
+                options={paymentMethodOptions}
+                onToggle={paymentMenu.toggleMenu}
+                onSelect={(value) => {
+                  setPaymentMethod(value as PaymentMethodFilter);
+                  setPage(1);
+                  setExpandedActivityId(null);
+                  paymentMenu.closeMenu();
+                }}
+                wrapperClassName="w-full"
+              />
+              <SelectorMenu
+                menuRef={cityMenu.menuRef}
+                isOpen={cityMenu.isOpen}
+                ariaLabel="Filter by city"
+                selectedValue={city}
+                selectedLabel={city || 'All cities'}
+                options={cityOptions}
+                menuClassName="max-h-72 overflow-y-auto"
+                showDescriptions
+                onToggle={cityMenu.toggleMenu}
+                onSelect={(value) => {
+                  setCity(value);
+                  setPage(1);
+                  setExpandedActivityId(null);
+                  cityMenu.closeMenu();
+                }}
+                wrapperClassName="w-full"
+              />
+              <SelectorMenu
+                menuRef={cityAddressMenu.menuRef}
+                isOpen={cityAddressMenu.isOpen}
+                ariaLabel="City address to match"
+                selectedValue={cityAddress}
+                selectedLabel={
+                  cityAddressOptions.find(
+                    (option) => option.value === cityAddress,
+                  )?.label ?? 'City in pickup'
+                }
+                options={cityAddressOptions}
+                disabled={!city}
+                onToggle={cityAddressMenu.toggleMenu}
+                onSelect={(value) => {
+                  setCityAddress(value as CityAddressFilter);
+                  setPage(1);
+                  setExpandedActivityId(null);
+                  cityAddressMenu.closeMenu();
+                }}
+                wrapperClassName="w-full"
+              />
 
-            <div className="relative">
-              {/* <SearchOutlinedIcon sx={{ fontSize: 16 }} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /> */}
-              <InputControl
-                type="text"
-                value={searchTerm}
-                onChange={(event) => {
-                  setSearchTerm(event.target.value);
+              <div className="relative">
+                {/* <SearchOutlinedIcon sx={{ fontSize: 16 }} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /> */}
+                <InputControl
+                  type="text"
+                  value={searchTerm}
+                  onChange={(event) => {
+                    setSearchTerm(event.target.value);
+                    setPage(1);
+                    setExpandedActivityId(null);
+                  }}
+                  placeholder="Search rider, driver, destination, user ID, or driver ID"
+                  className="input-corporate rounded-full"
+                  style={{ paddingLeft: '2.6rem' }}
+                />
+                <EcorideSearchIcon
+                  sx={{ fontSize: 16 }}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setStatus('all');
+                  setPaymentMethod('all');
+                  setCity('');
+                  setCityAddress('pickup');
+                  setScheduleFilter('all');
+                  setFunnelStage('all');
+                  setSearchTerm('');
+                  setPeriod({
+                    preset: 'month',
+                    from: '',
+                    to: '',
+                  });
                   setPage(1);
                   setExpandedActivityId(null);
                 }}
-                placeholder="Search rider, driver, destination, user ID, or driver ID"
-                className="input-corporate rounded-full"
-                style={{ paddingLeft: '2.6rem' }}
-              />
-              <EcorideSearchIcon
-                sx={{ fontSize: 16 }}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-              />
+                className="h-9 rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground hover:bg-muted"
+              >
+                Reset
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setStatus('all');
-                setPaymentMethod('all');
-                setCity('');
-                setCityAddress('pickup');
-                setScheduleFilter('all');
-                setFunnelStage('all');
-                setSearchTerm('');
-                setPeriod({
-                  preset: 'month',
-                  from: '',
-                  to: '',
-                });
+            <AdminPeriodSelector
+              label={showFunnel ? 'Ride requests' : 'Ride activity'}
+              value={period}
+              onChange={(next) => {
+                setPeriod(next);
                 setPage(1);
                 setExpandedActivityId(null);
               }}
-              className="h-9 rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground hover:bg-muted"
-            >
-              Reset
-            </button>
-          </div>
+            />
+            {showFunnel && (
+              <SelectorMenu
+                {...scheduleMenu}
+                onToggle={scheduleMenu.toggleMenu}
+                ariaLabel="Filter request scheduling"
+                selectedLabel={
+                  scheduleFilter === 'all'
+                    ? 'Instant and scheduled requests'
+                    : scheduleFilter === 'instant'
+                      ? 'Instant requests'
+                      : 'Scheduled requests'
+                }
+                options={[
+                  {
+                    value: 'all',
+                    label: 'Instant and scheduled requests',
+                  },
+                  {
+                    value: 'instant',
+                    label: 'Instant requests',
+                  },
+                  {
+                    value: 'scheduled',
+                    label: 'Scheduled requests',
+                  },
+                ]}
+                onSelect={(value) => {
+                  setScheduleFilter(value as typeof scheduleFilter);
+                  setPage(1);
+                  setExpandedActivityId(null);
+                  scheduleMenu.closeMenu();
+                }}
+              />
+            )}
+          </DataCardHeader>
 
-          <AdminPeriodSelector
-            label={showFunnel ? 'Ride requests' : 'Ride activity'}
-            value={period}
-            onChange={(next) => {
-              setPeriod(next);
-              setPage(1);
-              setExpandedActivityId(null);
-            }}
-          />
           {showFunnel && (
-            <SelectorMenu
-              {...scheduleMenu}
-              onToggle={scheduleMenu.toggleMenu}
-              ariaLabel="Filter request scheduling"
-              selectedLabel={
-                scheduleFilter === 'all'
-                  ? 'Instant and scheduled requests'
-                  : scheduleFilter === 'instant'
-                    ? 'Instant requests'
-                    : 'Scheduled requests'
-              }
-              options={[
-                {
-                  value: 'all',
-                  label: 'Instant and scheduled requests',
-                },
-                {
-                  value: 'instant',
-                  label: 'Instant requests',
-                },
-                {
-                  value: 'scheduled',
-                  label: 'Scheduled requests',
-                },
-              ]}
-              onSelect={(value) => {
-                setScheduleFilter(value as typeof scheduleFilter);
+            <RideFunnelSection
+              query={funnelQuery}
+              invalidPeriod={bounds.error}
+              stage={funnelStage}
+              onStageChange={(stage) => {
+                setFunnelStage(stage);
                 setPage(1);
                 setExpandedActivityId(null);
-                scheduleMenu.closeMenu();
               }}
             />
           )}
-        </DataCardHeader>
 
-        {showFunnel && (
-          <RideFunnelSection
-            query={funnelQuery}
-            invalidPeriod={bounds.error}
-            stage={funnelStage}
-            onStageChange={(stage) => {
-              setFunnelStage(stage);
-              setPage(1);
-              setExpandedActivityId(null);
-            }}
-          />
-        )}
+          {bounds.error ||
+          (showFunnel && !funnelQuery.isSuccess) ? null : query.isLoading ? (
+            <div className="p-6 text-xs text-muted-foreground">
+              Loading rides activity...
+            </div>
+          ) : query.isError ? (
+            <div className="p-6 text-xs text-red-600">
+              Failed to load rides activity.
+            </div>
+          ) : displayedActivity.length === 0 ? (
+            <div className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground">
+              No ride activity found for this filter set.
+            </div>
+          ) : (
+            <TableSurface id="table-rides-activity-log">
+              <StandardTable
+                sortMode="server"
+                sort={sort}
+                onSortChange={(next) => {
+                  setSort(next);
+                  setPage(1);
+                  setExpandedActivityId(null);
+                }}
+              >
+                <StandardTableHead>
+                  <tr>
+                    <StandardHeadCell
+                      sortKey="rider"
+                      className="w-[136px]"
+                    >
+                      Rider Name
+                    </StandardHeadCell>
+                    <StandardHeadCell
+                      sortKey="driver"
+                      className="w-[136px]"
+                    >
+                      Driver Name
+                    </StandardHeadCell>
+                    <StandardHeadCell
+                      sortKey="status"
+                      className="w-[148px]"
+                    >
+                      Status
+                    </StandardHeadCell>
+                    <StandardHeadCell
+                      sortKey="activity"
+                      className="w-[120px]"
+                    >
+                      Initiated At
+                    </StandardHeadCell>
+                    <StandardHeadCell
+                      sortKey="accepted"
+                      className="w-[120px]"
+                    >
+                      Accepted At
+                    </StandardHeadCell>
+                    <StandardHeadCell
+                      sortKey="cancelled"
+                      className="w-[120px]"
+                    >
+                      Pickup At
+                    </StandardHeadCell>
+                    <StandardHeadCell
+                      sortKey="cancelled"
+                      className="w-[120px]"
+                    >
+                      Finalised At
+                    </StandardHeadCell>
+                    <StandardHeadCell
+                      sortKey="ride_type"
+                      className="w-[102px]"
+                    >
+                      Ride Type
+                    </StandardHeadCell>
+                    <StandardHeadCell
+                      sortKey="fare"
+                      className="w-[136px]"
+                    >
+                      Fare / Payment Method
+                    </StandardHeadCell>
+                    <StandardHeadCell
+                      sortKey="distance"
+                      className="w-[102px]"
+                    >
+                      Distance / ETA
+                    </StandardHeadCell>
+                    {/* <StandardHeadCell sortKey="eta" className="w-[90px]">
+                      ETA
+                    </StandardHeadCell> */}
+                    <StandardHeadCell
+                      sortable={false}
+                      className={TABLE_STYLE_ROW_ACTIONS}
+                    >
+                      Actions
+                    </StandardHeadCell>
+                  </tr>
+                </StandardTableHead>
+                <tbody className="divide-y divide-border">
+                  {displayedActivity.map((item) => {
+                    const entityId =
+                      item.activityType === 'ride'
+                        ? item.ride.id
+                        : item.estimate.id;
+                    const activityId = `${item.activityType}:${entityId}`;
+                    const isExpanded = expandedActivityId === activityId;
 
-        {bounds.error ||
-        (showFunnel && !funnelQuery.isSuccess) ? null : query.isLoading ? (
-          <div className="p-6 text-xs text-muted-foreground">
-            Loading rides activity...
-          </div>
-        ) : query.isError ? (
-          <div className="p-6 text-xs text-red-600">
-            Failed to load rides activity.
-          </div>
-        ) : displayedActivity.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground">
-            No ride activity found for this filter set.
-          </div>
-        ) : (
-          <TableSurface id="table-rides-activity-log">
-            <StandardTable
-              sortMode="server"
-              sort={sort}
-              onSortChange={(next) => {
-                setSort(next);
-                setPage(1);
-                setExpandedActivityId(null);
-              }}
-            >
-              <StandardTableHead>
-                <tr>
-                  <StandardHeadCell
-                    sortKey="rider"
-                    className="w-[136px]"
-                  >
-                    Rider Name
-                  </StandardHeadCell>
-                  <StandardHeadCell
-                    sortKey="driver"
-                    className="w-[136px]"
-                  >
-                    Driver Name
-                  </StandardHeadCell>
-                  <StandardHeadCell
-                    sortKey="status"
-                    className="w-[148px]"
-                  >
-                    Status
-                  </StandardHeadCell>
-                  <StandardHeadCell
-                    sortKey="activity"
-                    className="w-[120px]"
-                  >
-                    Initiated At
-                  </StandardHeadCell>
-                  <StandardHeadCell
-                    sortKey="accepted"
-                    className="w-[120px]"
-                  >
-                    Accepted At
-                  </StandardHeadCell>
-                  <StandardHeadCell
-                    sortKey="cancelled"
-                    className="w-[120px]"
-                  >
-                    Pickup At
-                  </StandardHeadCell>
-                  <StandardHeadCell
-                    sortKey="cancelled"
-                    className="w-[120px]"
-                  >
-                    Finalised At
-                  </StandardHeadCell>
-                  <StandardHeadCell
-                    sortKey="ride_type"
-                    className="w-[102px]"
-                  >
-                    Ride Type
-                  </StandardHeadCell>
-                  <StandardHeadCell
-                    sortKey="fare"
-                    className="w-[136px]"
-                  >
-                    Fare / Payment Method
-                  </StandardHeadCell>
-                  <StandardHeadCell
-                    sortKey="distance"
-                    className="w-[102px]"
-                  >
-                    Distance / ETA
-                  </StandardHeadCell>
-                  {/* <StandardHeadCell sortKey="eta" className="w-[90px]">
-                    ETA
-                  </StandardHeadCell> */}
-                  <StandardHeadCell
-                    sortable={false}
-                    className={TABLE_STYLE_ROW_ACTIONS}
-                  >
-                    Actions
-                  </StandardHeadCell>
-                </tr>
-              </StandardTableHead>
-              <tbody className="divide-y divide-border">
-                {displayedActivity.map((item) => {
-                  const entityId =
-                    item.activityType === 'ride'
-                      ? item.ride.id
-                      : item.estimate.id;
-                  const activityId = `${item.activityType}:${entityId}`;
-                  const isExpanded = expandedActivityId === activityId;
+                    if (item.activityType === 'estimate') {
+                      const estimate = item.estimate;
+                      return (
+                        <Fragment key={activityId}>
+                          <tr
+                            className="cursor-pointer text-xs hover:bg-muted/40"
+                            onClick={() =>
+                              setExpandedActivityId((current) =>
+                                current === activityId ? null : activityId,
+                              )
+                            }
+                          >
+                            <td className="px-4 py-2 text-foreground">
+                              {estimate.riderId ? (
+                                <button
+                                  type="button"
+                                  className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    handleSelectRider(estimate.riderId);
+                                  }}
+                                >
+                                  {estimate.riderName || 'Unknown rider'}
+                                </button>
+                              ) : (
+                                estimate.riderName || 'Unknown rider'
+                              )}
+                            </td>
+                            <td className="px-4 py-2 text-muted-foreground">
+                              {estimate.nearbyDrivers?.length
+                                ? `${estimate.nearbyDrivers.length} nearby`
+                                : '—'}
+                            </td>
+                            <td className="px-4 py-2">
+                              <EstimateStatusBadges estimate={estimate} />
+                            </td>
+                            <td
+                              data-sort-type="date"
+                              data-sort-value={item.occurredAt ?? ''}
+                              className="px-4 py-2 font-mono text-xs text-muted-foreground"
+                            >
+                              {formatDate(item.occurredAt)}
+                            </td>
+                            <td className="px-4 py-2 text-muted-foreground">—</td>
+                            <td className="px-4 py-2 text-muted-foreground">—</td>
+                            <td className="px-4 py-2 text-muted-foreground">—</td>
+                            <td className="px-4 py-2 text-muted-foreground">
+                              Ecoride Fast
+                            </td>
+                            <td className="px-4 py-2 font-medium text-foreground">
+                              {formatMoney(estimate.ecorideFastFare)}
+                            </td>
+                            <td className="px-4 py-2 text-foreground">
+                              {formatDistance(
+                                estimate.estimatedDistanceMeters,
+                                2,
+                              )}
+                            </td>
+                            {/* <td className="px-4 py-2 text-muted-foreground">—</td> */}
+                            <td className="sticky-actions-cell px-4 py-2 text-right">
+                              <RowActionsMenu
+                                items={[
+                                  {
+                                    label:
+                                      isExpanded && !logOnly
+                                        ? 'Hide Details'
+                                        : 'View Details',
+                                    onSelect: () =>
+                                      setExpandedActivityId((current) =>
+                                        current === activityId
+                                          ? null
+                                          : activityId,
+                                      ),
+                                  },
+                                ]}
+                              />
+                            </td>
+                          </tr>
+                          {isExpanded ? (
+                            <tr className="bg-muted/30">
+                              <td
+                                className="p-0 text-xs text-muted-foreground"
+                                colSpan={10}
+                              >
+                                <EstimateDetailsPanel estimate={estimate} />
+                              </td>
+                            </tr>
+                          ) : null}
+                        </Fragment>
+                      );
+                    }
 
-                  if (item.activityType === 'estimate') {
-                    const estimate = item.estimate;
+                    const ride = item.ride;
+                    const driver = resolvedDriver(ride);
+                    const completionOutcome = getCompletionOutcome(ride);
+                    const canCompleteRide =
+                      canCompleteRides &&
+                      Boolean(ride.driverId) &&
+                      [
+                        'accepted',
+                        'driver_arriving',
+                        'driver_en_route',
+                        'in_progress',
+                        'awaiting_payment',
+                        'awaiting_additional_payment',
+                        'driver_arrived',
+                      ].includes(ride.status.toLowerCase());
+                    const displayedStatus =
+                      completionOutcome === 'ended_early'
+                        ? 'Ended Early'
+                        : formatStatus(ride.status);
+                    const rideTerminatedAt =
+                      ride.status == 'completed' ||
+                      completionOutcome == 'ended_early'
+                        ? ride.dropoffTime
+                        : ride.cancelledAt;
+                    const ridePickupAt =
+                      [
+                        'in_progress',
+                        'awaiting_payment',
+                        'awaiting_additional_payment',
+                        'driver_arrived',
+                        'completed',
+                      ].includes(ride.status.toLowerCase()) ||
+                      completionOutcome == 'ended_early'
+                        ? ride.pickupTime
+                        : '-';
+                    const actualEtaMinutes =
+                      ride.status == 'completed' ||
+                      completionOutcome == 'ended_early'
+                        ? formatDuration(ride.actualDurationSeconds)
+                        : formatDuration(ride.estimatedDurationSeconds);
+
                     return (
                       <Fragment key={activityId}>
                         <tr
@@ -2392,28 +2592,44 @@ export default function RidesActivityPage() {
                           }
                         >
                           <td className="px-4 py-2 text-foreground">
-                            {estimate.riderId ? (
-                              <button
-                                type="button"
-                                className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  handleSelectRider(estimate.riderId);
-                                }}
-                              >
-                                {estimate.riderName || 'Unknown rider'}
-                              </button>
-                            ) : (
-                              estimate.riderName || 'Unknown rider'
-                            )}
+                            <button
+                              type="button"
+                              className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleSelectRider(ride.riderId);
+                              }}
+                            >
+                              {ride.riderName || 'Unknown rider'}
+                            </button>
                           </td>
                           <td className="px-4 py-2 text-muted-foreground">
-                            {estimate.nearbyDrivers?.length
-                              ? `${estimate.nearbyDrivers.length} nearby`
-                              : '—'}
+                            {driver.id && driver.name ? (
+                              <Link
+                                to={`/drivers/${driver.id}`}
+                                className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                                onClick={(event) => event.stopPropagation()}
+                              >
+                                {driver.name}
+                              </Link>
+                            ) : (
+                              '—'
+                            )}
+                            {driver.isPrevious ? (
+                              <span className="mt-0.5 block text-[10px] text-amber-700">
+                                Previous assignment
+                              </span>
+                            ) : null}
                           </td>
                           <td className="px-4 py-2">
-                            <EstimateStatusBadges estimate={estimate} />
+                            <RideLiveStatusCell
+                              rideId={ride.id}
+                              status={ride.status ?? ''}
+                              label={displayedStatus}
+                              pillClassName={statusPill(ride.status)}
+                              liveRideIds={liveRideIds}
+                              enabled={canCompleteRides}
+                            />
                           </td>
                           <td
                             data-sort-type="date"
@@ -2422,37 +2638,277 @@ export default function RidesActivityPage() {
                           >
                             {formatDate(item.occurredAt)}
                           </td>
-                          <td className="px-4 py-2 text-muted-foreground">—</td>
-                          <td className="px-4 py-2 text-muted-foreground">—</td>
-                          <td className="px-4 py-2 text-muted-foreground">—</td>
-                          <td className="px-4 py-2 text-muted-foreground">
-                            Ecoride Fast
+                          <td
+                            data-sort-type="date"
+                            data-sort-value={ride.acceptedAt ?? ''}
+                            className="px-4 py-2 font-mono text-xs text-muted-foreground"
+                          >
+                            {formatDate(ride.acceptedAt)}
                           </td>
-                          <td className="px-4 py-2 font-medium text-foreground">
-                            {formatMoney(estimate.ecorideFastFare)}
+                          <td
+                            data-sort-type="date"
+                            data-sort-value={ridePickupAt ?? ''}
+                            className="px-4 py-2 font-mono text-xs text-muted-foreground"
+                          >
+                            {formatDate(ridePickupAt)}
+                          </td>
+                          <td
+                            data-sort-type="date"
+                            data-sort-value={rideTerminatedAt ?? ''}
+                            className="px-4 py-2 font-mono text-xs text-muted-foreground"
+                          >
+                            {formatDate(rideTerminatedAt)}
+                          </td>
+                          <td className="px-4 py-2 text-muted-foreground">
+                            {formatRideType(ride.rideType)}
                           </td>
                           <td className="px-4 py-2 text-foreground">
-                            {formatDistance(
-                              estimate.estimatedDistanceMeters,
-                              2,
-                            )}
+                            <p className="text-xs mb-1 font-medium">
+                              {formatMK(getRideFare(ride))}
+                            </p>
+                            <p className={statusPill(ride.paymentStatus)}>
+                              {getPaymentTypeLabel(ride)}
+                            </p>
                           </td>
-                          {/* <td className="px-4 py-2 text-muted-foreground">—</td> */}
+                          <td className="px-4 py-2 text-foreground">
+                            <p className="text-xs font-medium">
+                              {ride.actualDistanceMeters == null
+                                ? formatDistance(ride.estimatedDistanceMeters, 2)
+                                : formatDistance(ride.actualDistanceMeters, 2)}
+
+                              <RideLiveDistanceDelta
+                                rideId={ride.id}
+                                status={ride.status ?? ''}
+                                estimatedDistanceMeters={
+                                  ride.estimatedDistanceMeters
+                                }
+                                actualDistanceMeters={ride.actualDistanceMeters}
+                                liveRideIds={liveRideIds}
+                                enabled={canCompleteRides}
+                              />
+                            </p>
+                            <p className="text-xs">
+                              {ride.etaMinutes == null ? '—' : actualEtaMinutes}
+                            </p>
+                          </td>
+                          {/* <td className="px-4 py-2 text-muted-foreground">
+                          </td> */}
                           <td className="sticky-actions-cell px-4 py-2 text-right">
                             <RowActionsMenu
                               items={[
                                 {
                                   label:
-                                    isExpanded && !logOnly
+                                    isExpanded && !logOnly && !speedLogOnly
                                       ? 'Hide Details'
                                       : 'View Details',
-                                  onSelect: () =>
+                                  onSelect: () => {
+                                    setLogOnly(false);
+                                    setSpeedLogOnly(false);
                                     setExpandedActivityId((current) =>
-                                      current === activityId
+                                      current === activityId &&
+                                      !logOnly &&
+                                      !speedLogOnly
                                         ? null
                                         : activityId,
-                                    ),
+                                    );
+                                  },
                                 },
+                                {
+                                  label:
+                                    isExpanded && logOnly
+                                      ? 'Hide Ride Log'
+                                      : 'View Ride Log',
+                                  onSelect: () => {
+                                    setLogOnly(true);
+                                    setSpeedLogOnly(false);
+                                    setExpandedActivityId((current) =>
+                                      current === activityId && logOnly
+                                        ? null
+                                        : activityId,
+                                    );
+                                  },
+                                },
+                                {
+                                  label:
+                                    isExpanded && speedLogOnly
+                                      ? 'Hide Speed Log'
+                                      : 'View Speed Log',
+                                  onSelect: () => {
+                                    setLogOnly(false);
+                                    setSpeedLogOnly(true);
+                                    setExpandedActivityId((current) =>
+                                      current === activityId && speedLogOnly
+                                        ? null
+                                        : activityId,
+                                    );
+                                  },
+                                },
+                                ...(canCompleteRides &&
+                                ride.driverId &&
+                                [
+                                  'accepted',
+                                  'driver_arriving',
+                                  'driver_arrived',
+                                  'in_progress',
+                                ].includes(ride.status.toLowerCase())
+                                  ? [
+                                      {
+                                        label:
+                                          openingDriverTrackingId === ride.id
+                                            ? 'Opening driver tracking…'
+                                            : 'Open driver tracking ↗',
+                                        disabled:
+                                          openingDriverTrackingId !== null,
+                                        onSelect: () => {
+                                          void openDriverTracking(
+                                            ride.driverId?.toString() || '',
+                                          );
+                                        },
+                                      },
+                                    ]
+                                  : []),
+                                ...(canCompleteRides &&
+                                ride.driverId &&
+                                [
+                                  'accepted',
+                                  'driver_arriving',
+                                  'driver_arrived',
+                                  'in_progress',
+                                ].includes(ride.status.toLowerCase())
+                                  ? [
+                                      {
+                                        label:
+                                          openingTrackingId === ride.id
+                                            ? 'Opening live ride tracking…'
+                                            : 'Open live ride tracking ↗',
+                                        disabled: openingTrackingId !== null,
+                                        onSelect: () => {
+                                          void openTracking(ride.id);
+                                        },
+                                      },
+                                    ]
+                                  : []),
+                                ...(canCompleteRides
+                                  ? [
+                                      {
+                                        label: 'Open fare dispute',
+                                        onSelect: () =>
+                                          navigate(
+                                            `/fare-disputes/new?rideId=${encodeURIComponent(ride.id)}`,
+                                          ),
+                                      },
+                                    ]
+                                  : []),
+                                ...(canCompleteRides && ride.paymentId
+                                  ? [
+                                      {
+                                        label: 'Investigate payment',
+                                        onSelect: () =>
+                                          setPaymentInvestigation({
+                                            paymentId: ride.paymentId!,
+                                            rideId: ride.id,
+                                          }),
+                                      },
+                                    ]
+                                  : []),
+                                ...(ride.adminBookingId && canCompleteRides
+                                  ? [
+                                      {
+                                        label: 'Booking and SMS links',
+                                        onSelect: () =>
+                                          setViewBookingId(ride.adminBookingId!),
+                                      },
+                                    ]
+                                  : []),
+                                ...(canCompleteRide
+                                  ? [
+                                      {
+                                        label: 'Complete ride',
+                                        onSelect: () => {
+                                          setDeletionNotice('');
+                                          setRidePendingCompletion(ride);
+                                        },
+                                      },
+                                    ]
+                                  : []),
+                                ...(canCompleteRides &&
+                                canCorrectCashOvercharge(ride)
+                                  ? [
+                                      {
+                                        label: 'Correct cash overcharge',
+                                        onSelect: () => {
+                                          setDeletionNotice('');
+                                          setRidePendingCashCorrection(ride);
+                                        },
+                                      },
+                                    ]
+                                  : []),
+                                ...(canCompleteRides
+                                  ? [
+                                      {
+                                        label: 'Reassign ride',
+                                        disabled: !canReassignRide(
+                                          ride.status,
+                                          ride.pickupTime,
+                                          ride.dropoffTime,
+                                        ),
+                                        onSelect: () => {
+                                          setDeletionNotice('');
+                                          setDispatchMode('reassign');
+                                          setRidePendingReassignment(ride);
+                                        },
+                                      },
+                                      {
+                                        label: 'Re-Dispatch Ride',
+                                        disabled: !canReassignRide(
+                                          ride.status,
+                                          ride.pickupTime,
+                                          ride.dropoffTime,
+                                        ),
+                                        onSelect: () => {
+                                          setDeletionNotice('');
+                                          setDispatchMode('redispatch');
+                                          setRidePendingReassignment(ride);
+                                        },
+                                      },
+                                    ]
+                                  : []),
+                                ...(canCompleteRides
+                                  ? [
+                                      ...(canChargeCancellationRating(ride)
+                                        ? [
+                                            {
+                                              label: 'Charge cancellation rating',
+                                              onSelect: () => {
+                                                setDeletionNotice('');
+                                                setRidePendingRatingCharge(ride);
+                                              },
+                                            },
+                                          ]
+                                        : []),
+                                      {
+                                        label: 'Cancel ride',
+                                        tone: 'danger' as const,
+                                        disabled: !canCancelRide(ride.status),
+                                        onSelect: () => {
+                                          setDeletionNotice('');
+                                          setRidePendingCancellation(ride);
+                                        },
+                                      },
+                                    ]
+                                  : []),
+                                ...(canDeleteRides
+                                  ? [
+                                      {
+                                        label: 'Delete ride',
+                                        tone: 'danger' as const,
+                                        onSelect: () => {
+                                          setDeletionNotice('');
+                                          setRidePendingDeletion(ride);
+                                        },
+                                      },
+                                    ]
+                                  : []),
                               ]}
                             />
                           </td>
@@ -2463,432 +2919,46 @@ export default function RidesActivityPage() {
                               className="p-0 text-xs text-muted-foreground"
                               colSpan={10}
                             >
-                              <EstimateDetailsPanel estimate={estimate} />
+                              <RideDetailsPanel
+                                ride={ride}
+                                logOnly={logOnly}
+                                speedLogOnly={speedLogOnly}
+                              />
                             </td>
                           </tr>
                         ) : null}
                       </Fragment>
                     );
-                  }
+                  })}
+                </tbody>
+              </StandardTable>
+            </TableSurface>
+          )}
 
-                  const ride = item.ride;
-                  const driver = resolvedDriver(ride);
-                  const completionOutcome = getCompletionOutcome(ride);
-                  const canCompleteRide =
-                    canCompleteRides &&
-                    Boolean(ride.driverId) &&
-                    [
-                      'accepted',
-                      'driver_arriving',
-                      'driver_en_route',
-                      'in_progress',
-                      'awaiting_payment',
-                      'awaiting_additional_payment',
-                      'driver_arrived',
-                    ].includes(ride.status.toLowerCase());
-                  const displayedStatus =
-                    completionOutcome === 'ended_early'
-                      ? 'Ended Early'
-                      : formatStatus(ride.status);
-                  const rideTerminatedAt =
-                    ride.status == 'completed' ||
-                    completionOutcome == 'ended_early'
-                      ? ride.dropoffTime
-                      : ride.cancelledAt;
-                  const ridePickupAt =
-                    [
-                      'in_progress',
-                      'awaiting_payment',
-                      'awaiting_additional_payment',
-                      'driver_arrived',
-                      'completed',
-                    ].includes(ride.status.toLowerCase()) ||
-                    completionOutcome == 'ended_early'
-                      ? ride.pickupTime
-                      : '-';
-                  const actualEtaMinutes =
-                    ride.status == 'completed' ||
-                    completionOutcome == 'ended_early'
-                      ? formatDuration(ride.actualDurationSeconds)
-                      : formatDuration(ride.estimatedDurationSeconds);
-
-                  return (
-                    <Fragment key={activityId}>
-                      <tr
-                        className="cursor-pointer text-xs hover:bg-muted/40"
-                        onClick={() =>
-                          setExpandedActivityId((current) =>
-                            current === activityId ? null : activityId,
-                          )
-                        }
-                      >
-                        <td className="px-4 py-2 text-foreground">
-                          <button
-                            type="button"
-                            className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              handleSelectRider(ride.riderId);
-                            }}
-                          >
-                            {ride.riderName || 'Unknown rider'}
-                          </button>
-                        </td>
-                        <td className="px-4 py-2 text-muted-foreground">
-                          {driver.id && driver.name ? (
-                            <Link
-                              to={`/drivers/${driver.id}`}
-                              className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                              onClick={(event) => event.stopPropagation()}
-                            >
-                              {driver.name}
-                            </Link>
-                          ) : (
-                            '—'
-                          )}
-                          {driver.isPrevious ? (
-                            <span className="mt-0.5 block text-[10px] text-amber-700">
-                              Previous assignment
-                            </span>
-                          ) : null}
-                        </td>
-                        <td className="px-4 py-2">
-                          <RideLiveStatusCell
-                            rideId={ride.id}
-                            status={ride.status ?? ''}
-                            label={displayedStatus}
-                            pillClassName={statusPill(ride.status)}
-                            liveRideIds={liveRideIds}
-                            enabled={canCompleteRides}
-                          />
-                        </td>
-                        <td
-                          data-sort-type="date"
-                          data-sort-value={item.occurredAt ?? ''}
-                          className="px-4 py-2 font-mono text-xs text-muted-foreground"
-                        >
-                          {formatDate(item.occurredAt)}
-                        </td>
-                        <td
-                          data-sort-type="date"
-                          data-sort-value={ride.acceptedAt ?? ''}
-                          className="px-4 py-2 font-mono text-xs text-muted-foreground"
-                        >
-                          {formatDate(ride.acceptedAt)}
-                        </td>
-                        <td
-                          data-sort-type="date"
-                          data-sort-value={ridePickupAt ?? ''}
-                          className="px-4 py-2 font-mono text-xs text-muted-foreground"
-                        >
-                          {formatDate(ridePickupAt)}
-                        </td>
-                        <td
-                          data-sort-type="date"
-                          data-sort-value={rideTerminatedAt ?? ''}
-                          className="px-4 py-2 font-mono text-xs text-muted-foreground"
-                        >
-                          {formatDate(rideTerminatedAt)}
-                        </td>
-                        <td className="px-4 py-2 text-muted-foreground">
-                          {formatRideType(ride.rideType)}
-                        </td>
-                        <td className="px-4 py-2 text-foreground">
-                          <p className="text-xs mb-1 font-medium">
-                            {formatMK(getRideFare(ride))}
-                          </p>
-                          <p className={statusPill(ride.paymentStatus)}>
-                            {getPaymentTypeLabel(ride)}
-                          </p>
-                        </td>
-                        <td className="px-4 py-2 text-foreground">
-                          <p className="text-xs font-medium">
-                            {ride.actualDistanceMeters == null
-                              ? formatDistance(ride.estimatedDistanceMeters, 2)
-                              : formatDistance(ride.actualDistanceMeters, 2)}
-
-                            <RideLiveDistanceDelta
-                              rideId={ride.id}
-                              status={ride.status ?? ''}
-                              estimatedDistanceMeters={
-                                ride.estimatedDistanceMeters
-                              }
-                              actualDistanceMeters={ride.actualDistanceMeters}
-                              liveRideIds={liveRideIds}
-                              enabled={canCompleteRides}
-                            />
-                          </p>
-                          <p className="text-xs">
-                            {ride.etaMinutes == null ? '—' : actualEtaMinutes}
-                          </p>
-                        </td>
-                        {/* <td className="px-4 py-2 text-muted-foreground">
-                        </td> */}
-                        <td className="sticky-actions-cell px-4 py-2 text-right">
-                          <RowActionsMenu
-                            items={[
-                              {
-                                label:
-                                  isExpanded && !logOnly && !speedLogOnly
-                                    ? 'Hide Details'
-                                    : 'View Details',
-                                onSelect: () => {
-                                  setLogOnly(false);
-                                  setSpeedLogOnly(false);
-                                  setExpandedActivityId((current) =>
-                                    current === activityId &&
-                                    !logOnly &&
-                                    !speedLogOnly
-                                      ? null
-                                      : activityId,
-                                  );
-                                },
-                              },
-                              {
-                                label:
-                                  isExpanded && logOnly
-                                    ? 'Hide Ride Log'
-                                    : 'View Ride Log',
-                                onSelect: () => {
-                                  setLogOnly(true);
-                                  setSpeedLogOnly(false);
-                                  setExpandedActivityId((current) =>
-                                    current === activityId && logOnly
-                                      ? null
-                                      : activityId,
-                                  );
-                                },
-                              },
-                              {
-                                label:
-                                  isExpanded && speedLogOnly
-                                    ? 'Hide Speed Log'
-                                    : 'View Speed Log',
-                                onSelect: () => {
-                                  setLogOnly(false);
-                                  setSpeedLogOnly(true);
-                                  setExpandedActivityId((current) =>
-                                    current === activityId && speedLogOnly
-                                      ? null
-                                      : activityId,
-                                  );
-                                },
-                              },
-                              ...(canCompleteRides &&
-                              ride.driverId &&
-                              [
-                                'accepted',
-                                'driver_arriving',
-                                'driver_arrived',
-                                'in_progress',
-                              ].includes(ride.status.toLowerCase())
-                                ? [
-                                    {
-                                      label:
-                                        openingDriverTrackingId === ride.id
-                                          ? 'Opening driver tracking…'
-                                          : 'Open driver tracking ↗',
-                                      disabled:
-                                        openingDriverTrackingId !== null,
-                                      onSelect: () => {
-                                        void openDriverTracking(
-                                          ride.driverId?.toString() || '',
-                                        );
-                                      },
-                                    },
-                                  ]
-                                : []),
-                              ...(canCompleteRides &&
-                              ride.driverId &&
-                              [
-                                'accepted',
-                                'driver_arriving',
-                                'driver_arrived',
-                                'in_progress',
-                              ].includes(ride.status.toLowerCase())
-                                ? [
-                                    {
-                                      label:
-                                        openingTrackingId === ride.id
-                                          ? 'Opening live ride tracking…'
-                                          : 'Open live ride tracking ↗',
-                                      disabled: openingTrackingId !== null,
-                                      onSelect: () => {
-                                        void openTracking(ride.id);
-                                      },
-                                    },
-                                  ]
-                                : []),
-                              ...(canCompleteRides
-                                ? [
-                                    {
-                                      label: 'Open fare dispute',
-                                      onSelect: () =>
-                                        navigate(
-                                          `/fare-disputes/new?rideId=${encodeURIComponent(ride.id)}`,
-                                        ),
-                                    },
-                                  ]
-                                : []),
-                              ...(canCompleteRides && ride.paymentId
-                                ? [
-                                    {
-                                      label: 'Investigate payment',
-                                      onSelect: () =>
-                                        setPaymentInvestigation({
-                                          paymentId: ride.paymentId!,
-                                          rideId: ride.id,
-                                        }),
-                                    },
-                                  ]
-                                : []),
-                              ...(ride.adminBookingId && canCompleteRides
-                                ? [
-                                    {
-                                      label: 'Booking and SMS links',
-                                      onSelect: () =>
-                                        setViewBookingId(ride.adminBookingId!),
-                                    },
-                                  ]
-                                : []),
-                              ...(canCompleteRide
-                                ? [
-                                    {
-                                      label: 'Complete ride',
-                                      onSelect: () => {
-                                        setDeletionNotice('');
-                                        setRidePendingCompletion(ride);
-                                      },
-                                    },
-                                  ]
-                                : []),
-                              ...(canCompleteRides &&
-                              canCorrectCashOvercharge(ride)
-                                ? [
-                                    {
-                                      label: 'Correct cash overcharge',
-                                      onSelect: () => {
-                                        setDeletionNotice('');
-                                        setRidePendingCashCorrection(ride);
-                                      },
-                                    },
-                                  ]
-                                : []),
-                              ...(canCompleteRides
-                                ? [
-                                    {
-                                      label: 'Reassign ride',
-                                      disabled: !canReassignRide(
-                                        ride.status,
-                                        ride.pickupTime,
-                                        ride.dropoffTime,
-                                      ),
-                                      onSelect: () => {
-                                        setDeletionNotice('');
-                                        setDispatchMode('reassign');
-                                        setRidePendingReassignment(ride);
-                                      },
-                                    },
-                                    {
-                                      label: 'Re-Dispatch Ride',
-                                      disabled: !canReassignRide(
-                                        ride.status,
-                                        ride.pickupTime,
-                                        ride.dropoffTime,
-                                      ),
-                                      onSelect: () => {
-                                        setDeletionNotice('');
-                                        setDispatchMode('redispatch');
-                                        setRidePendingReassignment(ride);
-                                      },
-                                    },
-                                  ]
-                                : []),
-                              ...(canCompleteRides
-                                ? [
-                                    ...(canChargeCancellationRating(ride)
-                                      ? [
-                                          {
-                                            label: 'Charge cancellation rating',
-                                            onSelect: () => {
-                                              setDeletionNotice('');
-                                              setRidePendingRatingCharge(ride);
-                                            },
-                                          },
-                                        ]
-                                      : []),
-                                    {
-                                      label: 'Cancel ride',
-                                      tone: 'danger' as const,
-                                      disabled: !canCancelRide(ride.status),
-                                      onSelect: () => {
-                                        setDeletionNotice('');
-                                        setRidePendingCancellation(ride);
-                                      },
-                                    },
-                                  ]
-                                : []),
-                              ...(canDeleteRides
-                                ? [
-                                    {
-                                      label: 'Delete ride',
-                                      tone: 'danger' as const,
-                                      onSelect: () => {
-                                        setDeletionNotice('');
-                                        setRidePendingDeletion(ride);
-                                      },
-                                    },
-                                  ]
-                                : []),
-                            ]}
-                          />
-                        </td>
-                      </tr>
-                      {isExpanded ? (
-                        <tr className="bg-muted/30">
-                          <td
-                            className="p-0 text-xs text-muted-foreground"
-                            colSpan={10}
-                          >
-                            <RideDetailsPanel
-                              ride={ride}
-                              logOnly={logOnly}
-                              speedLogOnly={speedLogOnly}
-                            />
-                          </td>
-                        </tr>
-                      ) : null}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </StandardTable>
-          </TableSurface>
-        )}
-
-        <DataPagination
-          page={page}
-          totalPages={totalPages}
-          canPrev={page > 1}
-          canNext={page < totalPages}
-          onPrev={() => {
-            setPage((current) => Math.max(1, current - 1));
-            setExpandedActivityId(null);
-          }}
-          onNext={() => {
-            setPage((current) => Math.min(totalPages, current + 1));
-            setExpandedActivityId(null);
-          }}
-          pageSize={pageSize}
-          onPageSizeChange={(size) => {
-            setPageSize(size);
-            setPage(1);
-            setExpandedActivityId(null);
-          }}
-          pageSizeOptions={[10, 20, 50, 100]}
-          totalCount={totalCount}
-        />
-      </DataCard>
+          <DataPagination
+            page={page}
+            totalPages={totalPages}
+            canPrev={page > 1}
+            canNext={page < totalPages}
+            onPrev={() => {
+              setPage((current) => Math.max(1, current - 1));
+              setExpandedActivityId(null);
+            }}
+            onNext={() => {
+              setPage((current) => Math.min(totalPages, current + 1));
+              setExpandedActivityId(null);
+            }}
+            pageSize={pageSize}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+              setExpandedActivityId(null);
+            }}
+            pageSizeOptions={[10, 20, 50, 100]}
+            totalCount={totalCount}
+          />
+        </DataCard>
+      )}
 
       {ridePendingReassignment && (
         <RideReassignmentDialog
