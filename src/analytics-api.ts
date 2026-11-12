@@ -39,12 +39,21 @@ export type AnalyticsNormalization = {
   denominator?: string | null;
   timeUnit?: AnalyticsTimeUnit | null;
 };
+/** Arguments of a typed aggregation. Which ones apply is advertised by the catalogue. */
+export type AnalyticsAggregationArgs = {
+  from?: string | null;
+  to?: string | null;
+  match?: string | null;
+  value?: string | null;
+  caseSensitive?: boolean | null;
+};
 export type AnalyticsColumn = {
   key: string;
   field: string;
   aggregation: string;
   label?: string | null;
   normalize?: AnalyticsNormalization | null;
+  aggregationArgs?: AnalyticsAggregationArgs | null;
 };
 export type AnalyticsGrouping = {
   key: string;
@@ -65,6 +74,7 @@ export type AnalyticsFilter = {
   operator?: string | null;
   value?: string | null;
   values?: string[] | null;
+  caseSensitive?: boolean | null;
 };
 export type AnalyticsGraph = {
   key: string;
@@ -85,6 +95,8 @@ export type AnalyticsDefinition = {
   relatedSource?: string | null;
   period: AnalyticsPeriod;
   rideDateBasis: 'outcome' | 'request' | 'completion' | 'cancellation';
+  /** Date field the period applies to. Absent or `activity_at` keeps the original behaviour. */
+  periodField?: string | null;
   includeZeroActivity: boolean;
   columns: AnalyticsColumn[];
   groupings: AnalyticsGrouping[];
@@ -108,6 +120,37 @@ export type AnalyticsField = {
   aggregations: string[];
   grains: AnalyticsGrain[];
   relatedSources?: string[] | null;
+  /** Complete advertised set, legacy and typed. Absent on an API without typed aggregations. */
+  aggregationOptions?: AnalyticsAggregationOption[] | null;
+  filterOperators?: AnalyticsFilterOperator[] | null;
+  usesRideDateBasis?: boolean | null;
+};
+/** One argument of an aggregation or filter operator. `name` is the JSON property to send. */
+export type AnalyticsArgument = {
+  name: string;
+  dataType: string;
+  required: boolean;
+  description: string;
+  maxLength?: number | null;
+  maxLengthByOption?: Record<string, number> | null;
+  options?: string[] | null;
+  default?: string | null;
+  minItems?: number | null;
+  maxItems?: number | null;
+};
+export type AnalyticsAggregationOption = {
+  key: string;
+  label: string;
+  description: string;
+  outputDataType: AnalyticsDataType;
+  outputUnit?: string | null;
+  arguments: AnalyticsArgument[];
+};
+export type AnalyticsFilterOperator = {
+  key: string;
+  label: string;
+  description: string;
+  arguments: AnalyticsArgument[];
 };
 export type AnalyticsDataset = {
   key: AnalyticsDatasetKey;
@@ -115,6 +158,8 @@ export type AnalyticsDataset = {
   description: string;
   relatedSources: string[];
   fields: AnalyticsField[];
+  /** Date fields the period can be applied to. Absent on an API without the date basis. */
+  periodFields?: string[] | null;
 };
 export type AnalyticsLimits = {
   maxExportRows: number;

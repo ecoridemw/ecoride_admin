@@ -6,11 +6,16 @@ import type {
 } from '../analytics-api';
 import { useAdminDialog } from '../context/admin-dialog-context';
 import {
+  ANALYTICS_ACTIVITY_PERIOD_FIELD,
+  analyticsColumnOutputType,
   analyticsFieldOptions,
   analyticsKey,
+  analyticsOperatorsForType,
   analyticsOutputKeys,
+  analyticsPeriodFieldWarning,
   analyticsPeriodFromSelection,
   analyticsPeriodToSelection,
+  analyticsUsesRideDateBasis,
   visibleAnalyticsKeys,
 } from '../utils/analytics';
 import { AdminSidePanel } from './admin-side-panel';
@@ -59,6 +64,15 @@ export function AnalyticsReportEditor({
   const dataset = catalogue.datasets.find((d) => d.key === value.dataset);
   const fields = analyticsFieldOptions(catalogue, value);
   const allFields = dataset?.fields ?? [];
+  // Date basis choices come from the catalogue; an API without periodFields keeps the original controls.
+  const periodFields = (dataset?.periodFields ?? []).filter((key) =>
+    allFields.some((f) => f.key === key),
+  );
+  const periodField = value.periodField || ANALYTICS_ACTIVITY_PERIOD_FIELD;
+  const periodFieldLabel =
+    allFields.find((f) => f.key === periodField)?.label ?? periodField;
+  const showDateBasis = periodFields.length > 1;
+  const showRideDateBasis = analyticsUsesRideDateBasis(value, allFields);
   const changeGrain = (
     grain: AnalyticsDefinition['grain'],
     relatedSource: string | null = null,
@@ -137,8 +151,10 @@ export function AnalyticsReportEditor({
     return (
       value.formulas.some((f) => f.key === output.key && f.level === 'group') ||
       (!!column &&
-        (allFields.find((f) => f.key === column.field)?.dataType === 'number' ||
-          ['count', 'distinct_count'].includes(column.aggregation) ||
+        (analyticsColumnOutputType(
+          column,
+          allFields.find((f) => f.key === column.field),
+        ) === 'number' ||
           value.formulas.some((f) => f.key === column.field)))
     );
   });
@@ -249,7 +265,39 @@ export function AnalyticsReportEditor({
                   }
                 />
               )}
-              {value.dataset !== 'rewards' && (
+              {showDateBasis && (
+                <div className="space-y-1">
+                  <DataSelector
+                    label="Date basis"
+                    value={periodField}
+                    options={periodFields.map((key) => ({
+                      value: key,
+                      label:
+                        key === ANALYTICS_ACTIVITY_PERIOD_FIELD
+                          ? `${allFields.find((f) => f.key === key)?.label ?? 'Activity date'} (default)`
+                          : (allFields.find((f) => f.key === key)?.label ??
+                            key),
+                    }))}
+                    onChange={(key) => {
+                      if (!periodFields.includes(key)) return;
+                      setValue({
+                        ...value,
+                        periodField:
+                          key === ANALYTICS_ACTIVITY_PERIOD_FIELD ? null : key,
+                      });
+                    }}
+                  />
+                  {periodField !== ANALYTICS_ACTIVITY_PERIOD_FIELD && (
+                    <p
+                      role="status"
+                      className="text-xs text-muted-foreground"
+                    >
+                      {analyticsPeriodFieldWarning(periodFieldLabel)}
+                    </p>
+                  )}
+                </div>
+              )}
+              {showRideDateBasis && (
                 <DataSelector
                   label="Ride date basis"
                   value={value.rideDateBasis}
@@ -293,7 +341,7 @@ export function AnalyticsReportEditor({
                 Period and date basis
                 <FieldHelpButton
                   title="Period and date basis"
-                  description="The selected period filters activity. Joining dates are separate filters. Financial measures retain their documented financial dates."
+                  description={`The selected period filters activity. ${showDateBasis ? 'Choose a date basis to apply it to another date, such as the joined date, instead. ' : 'Joining dates are separate filters. '}Financial measures retain their documented financial dates.`}
                 />
               </div>
               {value.grain === 'entity' && (
@@ -392,17 +440,19 @@ export function AnalyticsReportEditor({
                     const grouping = value.groupings.find(
                       (g) => g.key === output.key,
                     );
+                    const dataType = grouping
+                      ? (allFields.find((f) => f.key === grouping.field)
+                          ?.dataType ?? 'string')
+                      : column
+                        ? analyticsColumnOutputType(column, field)
+                        : ('number' as const);
                     return {
                       ...output,
-                      dataType: grouping
-                        ? (allFields.find((f) => f.key === grouping.field)
-                            ?.dataType ?? 'string')
-                        : column &&
-                            ['count', 'distinct_count'].includes(
-                              column.aggregation,
-                            )
-                          ? ('number' as const)
-                          : (field?.dataType ?? ('number' as const)),
+                      dataType,
+                      filterOperators: analyticsOperatorsForType(
+                        allFields,
+                        dataType,
+                      ),
                     };
                   })}
                   onChange={(resultFilter) =>
@@ -666,6 +716,12 @@ export function AnalyticsGraphEditor({
                   fields={outputs.map((output) => ({
                     ...output,
                     dataType: 'number',
+                    filterOperators: analyticsOperatorsForType(
+                      catalogue.datasets.find(
+                        (d) => d.key === definition.dataset,
+                      )?.fields ?? [],
+                      'number',
+                    ),
                   }))}
                   onChange={(resultFilter) =>
                     setValue({ ...value, resultFilter })
