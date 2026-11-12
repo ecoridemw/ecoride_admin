@@ -25,12 +25,20 @@ Repository conventions take precedence over generic React conventions unless the
 
 ## Admin release versioning
 
-- Starting with `1.0.1.0`, admin release versions use exactly four single-digit numeric components: `<0-9>.<0-9>.<0-9>.<0-9>`.
-- Validate new release identities with `^[0-9]\.[0-9]\.[0-9]\.[0-9]$`. Each component is one digit from `0` through `9`; do not use multi-digit components, prefixes, or prerelease/build suffixes in the version value.
-- For a sequential increment, advance the rightmost digit and carry left when it exceeds `9`: `1.0.1.8` → `1.0.1.9` → `1.0.2.0`, and `1.0.9.9` → `1.1.0.0`. Do not wrap `9.9.9.9`; request a new versioning policy if that limit is reached.
-- Use the explicitly requested release version for `.commits/<version>.txt` and release references. This is the admin product release scheme, not npm's three-component package version scheme.
-- Historical versions such as `1.0.0.54` remain unchanged. Do not rename old notes/tags or reinterpret their digits to fit the new scheme.
-- Creating release notes does not authorize changing runtime/package version metadata, committing, tagging, pushing, or publishing. Perform those actions only when explicitly requested.
+- Admin versions follow the Ecoride API scheme: `<major>.<minor>.<build>` with one, two and three digits, zero-padded. Validate with `^[0-9]\.[0-9]{2}\.[0-9]{3}$`. No prefixes and no prerelease or build suffixes.
+- Migration point: the last four-digit release is `1.0.4.7`; the next build, which would have been `1.0.4.8`, is `1.04.008`. The old `<breaking>.<major>.<minor>.<build>` scheme (`^[0-9]\.[0-9]\.[0-9]\.[0-9]$`) ends there. Do not create new four-component versions.
+- The first version under this scheme is `1.04.008`. Increment the build for every build attempt: `1.04.008` → `1.04.009`. The build runs from `000` to `099` and rolls over into the minor at 100: `1.04.099` → `1.05.000`. A major bump resets both: `1.99.099` → `2.00.000`. Do not wrap `9.99.099`; request a new versioning policy at that limit.
+- Historical versions and tags such as `1.0.0.54` and `1.0.4.7` remain unchanged. Do not rename old notes or tags, or reinterpret their digits.
+- This is the admin product release scheme, not npm's three-component package version in `package.json`.
+
+### Commit notes
+
+- Every build attempt gets a note at `.commits/<version>.md`, written with the `create-commit-notes-markdown` skill. The API repository's `.commits/` notes are the reference for structure.
+- Builds do not have to be committed one by one. Several build attempts may land together in one commit once the work succeeds, so a final commit may jump from a low build number to a higher one. Keep the note for each build in that range.
+- Major and minor versions (`2.00.000`, `1.05.000`) get full notes: source baseline, version progression, changes, compatibility, validation actually run, rollout.
+- Build versions (`1.04.009`) get mini notes: date and status, baseline and scope, changes, acceptance evidence, rollout. Keep each section to a few lines and link issues, pull requests and CI runs instead of restating them.
+- Tags only for build versions. Create a GitHub Release only for a major or minor version.
+- Creating notes does not authorize changing runtime or package version metadata, committing, tagging, pushing, or publishing. Perform those actions only when explicitly requested.
 
 ## Discover the repository before editing
 
