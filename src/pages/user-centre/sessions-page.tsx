@@ -1,0 +1,461 @@
+import {
+  useEffect,
+  useId,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
+import {
+  AdminSidePanel,
+  DataCard,
+  DataCardHeader,
+  DataPagination,
+  InputControl,
+  PageHeader,
+  ResponsiveDataSurface,
+  ScrollableTabNav,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  TableSurface,
+  type ScrollableTabNavItem,
+} from '../../components';
+import {
+  getAdminSessionApiErrors,
+  getAdminSessionCounts,
+  getAdminSessions,
+  type AdminSession,
+  type AdminSessionView,
+} from '../../admin-sessions-api';
+import { adminPollingTiers } from '../../utils/admin-query';
+import { formatDate, formatStatus } from '../../utils/formatters';
+
+const views: AdminSessionView[] = ['all', 'rider', 'driver', 'admin'];
+const appLabels: Record<string, string> = {
+  rider: 'Rider app',
+  driver: 'Driver app',
+  admin: 'Admin portal',
+};
+const rowTapIgnoredTargets =
+  'button, a, input, select, textarea, label, [role="button"], [role="menu"]';
+
+const sessionsQueryKey = ['adminSessions'] as const;
+
+function appLabel(appSource: string) {
+  return appLabels[appSource] ?? formatStatus(appSource);
+}
+
+function userLink(session: AdminSession): string | null {
+  if (session.userKind === 'rider')
+    return `/riders?riderId=${encodeURIComponent(session.userId)}`;
+  if (session.userKind === 'driver' && session.driverId)
+    return `/drivers/${encodeURIComponent(session.driverId)}`;
+  if (session.userKind === 'admin') return '/super-admin';
+  return null;
+}
+
+export default function SessionsPage() {
+  const [params, setParams] = useSearchParams();
+  const viewParam = params.get('view');
+  const view: AdminSessionView = views.includes(viewParam as AdminSessionView)
+    ? (viewParam as AdminSessionView)
+    : 'all';
+  const parsedPage = Number(params.get('page'));
+  const page =
+    Number.isSafeInteger(parsedPage) &&
+    parsedPage > 0 &&
+    parsedPage <= 2147483647
+      ? parsedPage
+      : 1;
+  const pageSize = 25;
+  const search = params.get('search') ?? '';
+  const [selected, setSelected] = useState<AdminSession | null>(null);
+
+  function update(values: Record<string, string>) {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(values)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    setParams(next, { replace: true });
+  }
+
+  const counts = useQuery({
+    queryKey: [...sessionsQueryKey, 'counts'],
+    queryFn: ({ signal }) => getAdminSessionCounts(signal),
+    refetchInterval: adminPollingTiers.standard,
+    staleTime: adminPollingTiers.standard,
+  });
+  const query = useQuery({
+    queryKey: [...sessionsQueryKey, { view, search, page, pageSize }],
+    queryFn: ({ signal }) =>
+      getAdminSessions(
+        {
+          appSource: view === 'all' ? undefined : view,
+          search,
+          page,
+          pageSize,
+        },
+        signal,
+      ),
+    placeholderData: keepPreviousData,
+  });
+  const data = query.data;
+  const totalPages = data ? Math.ceil(data.totalCount / data.pageSize) : 0;
+  useEffect(() => {
+    if (data && !query.isPlaceholderData && page > Math.max(1, totalPages)) {
+      const next = new URLSearchParams(params);
+      next.set('page', String(Math.max(1, totalPages)));
+      setParams(next, { replace: true });
+    }
+  }, [data, page, params, query.isPlaceholderData, setParams, totalPages]);
+
+  const tabs: ScrollableTabNavItem<AdminSessionView>[] = [
+    { value: 'all', label: 'All', count: counts.data?.total },
+    { value: 'rider', label: 'Rider', count: counts.data?.rider },
+    { value: 'driver', label: 'Driver', count: counts.data?.driver },
+    { value: 'admin', label: 'Admin', count: counts.data?.admin },
+  ];
+
+  const identity = (session: AdminSession) => {
+    const to = userLink(session);
+    return (
+      <div className="min-w-0">
+        {to ? (
+          <Link
+            className="truncate font-medium text-blue-600 underline underline-offset-2 dark:text-blue-400"
+            to={to}
+          >
+            {session.userName}
+          </Link>
+        ) : (
+          <span className="truncate font-medium text-foreground">
+            {session.userName}
+          </span>
+        )}
+        {session.userKind === 'driver_no_profile' && (
+          <p className="text-muted-foreground">No driver profile</p>
+        )}
+      </div>
+    );
+  };
+  const rowTap = (session: AdminSession) => ({
+    tabIndex: 0,
+    'aria-label': `View API errors for ${session.userName}`,
+    onClick: (event: MouseEvent) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest(rowTapIgnoredTargets)
+      )
+        return;
+      setSelected(session);
+    },
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.target !== event.currentTarget) return;
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        setSelected(session);
+      }
+    },
+  });
+  const unavailable = query.isPending || query.isError || !data?.items.length;
+
+  return (
+    <div className="space-y-4">
+      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+        <ScrollableTabNav
+          className="px-5"
+          items={tabs}
+          activeValue={view}
+          onChange={(nextView) => update({ view: nextView, page: '1' })}
+        />
+      </div>
+      <PageHeader
+        title="Session Table"
+        subtitle="Active sessions across the rider, driver and admin apps"
+      />
+      <DataCard>
+        <DataCardHeader>
+          <InputControl
+            aria-label="Search sessions"
+            placeholder="Search by name, email, phone, user id or session id"
+            value={search}
+            maxLength={200}
+            onChange={(event) =>
+              update({ search: event.target.value, page: '1' })
+            }
+            onClear={() => update({ search: '', page: '1' })}
+          />
+        </DataCardHeader>
+        {unavailable ? (
+          <div
+            className="py-8 text-center text-sm text-muted-foreground"
+            role={query.isError ? 'alert' : 'status'}
+          >
+            {query.isPending ? (
+              'Loading sessions…'
+            ) : query.isError ? (
+              <>
+                <p>Could not load sessions.</p>
+                <button
+                  className="btn-secondary mt-2"
+                  onClick={() => void query.refetch()}
+                >
+                  Retry
+                </button>
+              </>
+            ) : (
+              'No sessions match this search.'
+            )}
+          </div>
+        ) : (
+          <ResponsiveDataSurface
+            mobile={data.items.map((session) => (
+              <div
+                key={session.sessionId}
+                className="cursor-pointer space-y-3 p-4 text-xs"
+                {...rowTap(session)}
+              >
+                <div>
+                  <p className="text-muted-foreground">User name</p>
+                  {identity(session)}
+                </div>
+                <div>
+                  <p className="text-muted-foreground">User id</p>
+                  <p className="break-all">{session.userId}</p>
+                </div>
+                {session.driverId && (
+                  <div>
+                    <p className="text-muted-foreground">Driver id</p>
+                    <p className="break-all">{session.driverId}</p>
+                  </div>
+                )}
+                <div>
+                  <p className="text-muted-foreground">App</p>
+                  <p>
+                    {appLabel(session.appSource)}
+                    {session.appVersion ? ` · ${session.appVersion}` : ''}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Device</p>
+                  <p>{session.device ?? '—'}</p>
+                </div>
+                <p className="text-muted-foreground">
+                  Last refreshed {formatDate(session.lastActiveAt)}
+                </p>
+              </div>
+            ))}
+            desktop={
+              <TableSurface>
+                <StandardTable
+                  id="admin-sessions"
+                  sortMode="server"
+                >
+                  <StandardTableHead>
+                    <tr>
+                      <StandardHeadCell className="text-left">
+                        User name
+                      </StandardHeadCell>
+                      <StandardHeadCell className="text-left">
+                        User id
+                      </StandardHeadCell>
+                      <StandardHeadCell className="text-left">
+                        Driver id
+                      </StandardHeadCell>
+                      <StandardHeadCell className="text-left">
+                        App
+                      </StandardHeadCell>
+                      <StandardHeadCell className="text-left">
+                        App version
+                      </StandardHeadCell>
+                      <StandardHeadCell className="text-left">
+                        Device
+                      </StandardHeadCell>
+                      <StandardHeadCell className="text-left">
+                        Last refreshed
+                      </StandardHeadCell>
+                    </tr>
+                  </StandardTableHead>
+                  <tbody>
+                    {data.items.map((session) => (
+                      <tr
+                        key={session.sessionId}
+                        className="cursor-pointer border-t border-border text-xs hover:bg-muted/40"
+                        {...rowTap(session)}
+                      >
+                        <td className="px-4 py-2">{identity(session)}</td>
+                        <td className="break-all px-4 py-2">
+                          {session.userId}
+                        </td>
+                        <td className="break-all px-4 py-2">
+                          {session.driverId ?? '—'}
+                        </td>
+                        <td className="px-4 py-2">
+                          {appLabel(session.appSource)}
+                        </td>
+                        <td className="px-4 py-2">
+                          {session.appVersion ?? '—'}
+                        </td>
+                        <td className="px-4 py-2">{session.device ?? '—'}</td>
+                        <td className="px-4 py-2">
+                          {formatDate(session.lastActiveAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </StandardTable>
+              </TableSurface>
+            }
+          />
+        )}
+        <DataPagination
+          page={page}
+          totalPages={totalPages}
+          canPrev={page > 1 && !query.isFetching}
+          canNext={page < totalPages && !query.isFetching}
+          onPrev={() => update({ page: String(page - 1) })}
+          onNext={() => update({ page: String(page + 1) })}
+          summary={`${data?.totalCount ?? '—'} sessions`}
+        />
+      </DataCard>
+      {selected && (
+        <SessionApiErrorsPanel
+          session={selected}
+          onClose={() => setSelected(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+function SessionApiErrorsPanel({
+  session,
+  onClose,
+}: {
+  session: AdminSession;
+  onClose: () => void;
+}) {
+  const titleId = useId();
+  const errors = useQuery({
+    queryKey: [...sessionsQueryKey, 'apiErrors', session.sessionId],
+    queryFn: ({ signal }) =>
+      getAdminSessionApiErrors(session.sessionId, signal),
+    staleTime: 30_000,
+  });
+  return (
+    <AdminSidePanel
+      labelledBy={titleId}
+      size="lg"
+      onClose={onClose}
+    >
+      <div className="space-y-4 p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h2
+              id={titleId}
+              className="text-base font-medium text-foreground"
+            >
+              API errors
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {session.userName} · {appLabel(session.appSource)}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="admin-icon-button"
+            onClick={onClose}
+            aria-label="Close API errors"
+          >
+            <CloseOutlinedIcon sx={{ fontSize: 18 }} />
+          </button>
+        </div>
+        {errors.isPending ? (
+          <p
+            role="status"
+            className="py-8 text-center text-sm text-muted-foreground"
+          >
+            Loading API errors…
+          </p>
+        ) : errors.isError ? (
+          <div
+            role="alert"
+            className="py-8 text-center text-sm text-muted-foreground"
+          >
+            <p>Could not load API errors.</p>
+            <button
+              className="btn-secondary mt-2"
+              onClick={() => void errors.refetch()}
+            >
+              Retry
+            </button>
+          </div>
+        ) : !errors.data.length ? (
+          <p
+            role="status"
+            className="py-8 text-center text-sm text-muted-foreground"
+          >
+            No API errors recorded for this user.
+          </p>
+        ) : (
+          <TableSurface>
+            <StandardTable
+              id="admin-session-api-errors"
+              className="w-full min-w-[640px] table-fixed text-sm"
+              sortMode="server"
+            >
+              <StandardTableHead>
+                <tr>
+                  <StandardHeadCell className="w-[160px] text-left">
+                    Time
+                  </StandardHeadCell>
+                  <StandardHeadCell className="w-[200px] text-left">
+                    Request
+                  </StandardHeadCell>
+                  <StandardHeadCell className="text-left">
+                    Error
+                  </StandardHeadCell>
+                </tr>
+              </StandardTableHead>
+              <tbody>
+                {errors.data.map((error) => (
+                  <tr
+                    key={error.messageId}
+                    className="border-t border-border align-top text-xs"
+                  >
+                    <td className="px-4 py-2">{formatDate(error.createdAt)}</td>
+                    <td className="break-words px-4 py-2">
+                      <p className="font-medium text-foreground">
+                        {[error.httpMethod, error.httpStatus]
+                          .filter(Boolean)
+                          .join(' ') || '—'}
+                      </p>
+                      <p className="break-all text-muted-foreground">
+                        {error.endpoint ?? '—'}
+                      </p>
+                    </td>
+                    <td className="break-words px-4 py-2">
+                      <p className="font-medium text-foreground">
+                        {error.title}
+                      </p>
+                      <p className="text-muted-foreground">{error.message}</p>
+                      {error.traceId && (
+                        <p className="break-all text-muted-foreground">
+                          Trace {error.traceId}
+                        </p>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </StandardTable>
+          </TableSurface>
+        )}
+      </div>
+    </AdminSidePanel>
+  );
+}
