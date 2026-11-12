@@ -69,6 +69,7 @@ import {
 import {
   prepareDriverDocumentImageSource,
   formatDocumentBytes,
+  DRIVER_DOCUMENT_PRESETS,
   type DocumentImageSource,
   type ProcessedDocumentImage,
   type DriverDocumentCropPresetKey,
@@ -1132,7 +1133,7 @@ export default function RegisterDriverPage() {
     if (field === 'insurance') setInsuranceUploadError('');
     if (field === 'profilePicture') setProfilePictureUploadError('');
 
-    // 10MB limit (matches backend limit)
+    // 10MB source limit. Images are cropped and compressed to the 2MB stored size before upload.
     if (file.size > 10 * 1024 * 1024) {
       const errorMsg = 'File size must be less than 10MB';
       if (field === 'license') setLicenseUploadError(errorMsg);
@@ -1152,6 +1153,16 @@ export default function RegisterDriverPage() {
         setProfilePictureUploadError(
           'Profile picture must be an image file (JPEG, PNG, WebP).',
         );
+        if (inputRef.current) inputRef.current.value = '';
+        return;
+      }
+      // A PDF cannot be compressed here or by the API, so it must already fit the stored size.
+      const pdfMaxBytes = DRIVER_DOCUMENT_PRESETS[field].maxBytes;
+      if (file.size > pdfMaxBytes) {
+        const errorMsg = `PDF files must be ${formatDocumentBytes(pdfMaxBytes)} or smaller because they cannot be compressed. Choose an image instead; images are compressed automatically.`;
+        if (field === 'license') setLicenseUploadError(errorMsg);
+        if (field === 'cof') setCofUploadError(errorMsg);
+        if (field === 'insurance') setInsuranceUploadError(errorMsg);
         if (inputRef.current) inputRef.current.value = '';
         return;
       }
@@ -1671,7 +1682,7 @@ export default function RegisterDriverPage() {
                   </button>
                   <div className="flex items-center gap-2">
                     <span className={TIP_CLASS}>
-                      JPEG, PNG, WebP · max 10MB
+                      JPEG, PNG, WebP · compressed to 2MB
                     </span>
                     <FieldHelpButton
                       title="Profile picture upload"
@@ -2088,7 +2099,7 @@ export default function RegisterDriverPage() {
                     </label>
                     <div className="flex items-center gap-2">
                       <span className={TIP_CLASS}>
-                        JPEG, PNG, WebP, GIF, PDF · max 10MB
+                        JPEG, PNG, WebP, GIF · compressed to 2MB · PDF max 2MB
                       </span>
                       <FieldHelpButton
                         title="License scan upload"
@@ -2673,7 +2684,7 @@ export default function RegisterDriverPage() {
                           </button>
                           <div className="flex items-center gap-2">
                             <span className={TIP_CLASS}>
-                              JPEG, PNG, WebP, GIF, PDF · max 10MB
+                              JPEG, PNG, WebP, GIF · compressed to 2MB · PDF max 2MB
                             </span>
                             <FieldHelpButton
                               title="COF document upload"
@@ -2914,7 +2925,7 @@ export default function RegisterDriverPage() {
                           </button>
                           <div className="flex items-center gap-2">
                             <span className={TIP_CLASS}>
-                              JPEG, PNG, WebP, GIF, PDF · max 10MB
+                              JPEG, PNG, WebP, GIF · compressed to 2MB · PDF max 2MB
                             </span>
                             <FieldHelpButton
                               title="Insurance badge upload"
