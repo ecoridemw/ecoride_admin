@@ -5,23 +5,37 @@ import {
   useState,
   type FocusEvent,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
 } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckboxField, TextInputField } from './form-controls';
+import { CheckboxField, TextAreaField, TextInputField } from './form-controls';
+import { CoordinateLink } from './coordinate-link';
+import { RouteSnapshotImage } from './route-snapshot-image';
 import { DataSelector } from './data-selector';
 import { DateInputField } from './date-controls';
 import { PageHeader } from './data-page-primitives';
 import { StatusPill } from './status-pill';
 import { DetailItem } from './detail-item';
 import { getPaymentTypeLabel } from './ride-fare-evidence';
-import { formatMK, formatMoney } from '../utils/formatters';
-import { getRideFare } from '../utils/ride-fare';
 import {
+  formatDate,
+  formatMK,
+  formatMKDecimal,
+  formatMoney,
+} from '../utils/formatters';
+import { getRideFare } from '../utils/ride-fare';
+import { useAuth } from '../context/auth-context';
+import { hasAdminTier } from '../utils/admin-access';
+import { getSystemConfiguration, type SystemConfiguration } from '../api';
+import {
+  BOOKING_REWARD_MAX_CONFIG_KEY,
   createAdminBooking,
   estimateAdminBooking,
   getAdminBooking,
   getBookingPlace,
+  getBookingQuoteRouteImage,
   resendBookingInvitation,
+  revokeBookingReward,
   searchBookingDrivers,
   searchBookingPlaces,
   searchBookingRiders,
@@ -30,6 +44,8 @@ import {
   type BookingQuotePricing,
   type BookingRequest,
   type BookingResult,
+  type BookingRewardStatus,
+  type BookingRoutePlaces,
 } from '../admin-bookings-api';
 import { 
   PANEL_BOTTOM_STYLE,
@@ -85,7 +101,7 @@ function useSearchResults() {
   };
 }
 
-function operationError(error: unknown) {
+export function operationError(error: unknown) {
   const failure = error as {
     response?: {
       status?: number;
@@ -184,6 +200,297 @@ export function BookingFareSummary({
           />
         </div>
       ) : null}
+    </div>
+  );
+}
+
+export function formatRewardAmount(amount: number) {
+  return Number.isInteger(amount) ? formatMK(amount) : formatMKDecimal(amount);
+}
+
+/** The configured per-booking reward maximum, when the portal can read it. */
+function rewardCapFromConfig(config?: SystemConfiguration): number | undefined {
+  const raw = config?.effectiveValue ?? (config?.isActive ? config.value : '');
+  const cap = Number(raw);
+  return raw?.trim() && Number.isFinite(cap) ? cap : undefined;
+}
+
+/** Field message for a reward amount, or an empty string when it is valid. */
+export function rewardAmountError(input: string, cap?: number) {
+  const text = input.trim();
+  if (!text) return 'Enter the reward amount in MWK.';
+  if (!/^\d+(\.\d+)?$/.test(text))
+    return 'Enter a valid amount in MWK, for example 5000 or 5000.50.';
+  if (/\.\d{3,}$/.test(text)) return 'Use at most two decimal places.';
+  const amount = Number(text);
+  if (!(amount > 0)) return 'The reward must be more than zero.';
+  if (cap !== undefined && cap <= 0) return 'Special rewards are turned off.';
+  if (cap !== undefined && amount > cap)
+    return `The reward cannot be more than ${formatMK(cap)}.`;
+  return '';
+}
+
+/**
+ * Fetches an authenticated route image as a blob and exposes it as an object URL, the way the
+ * admin document portal loads its private PDFs. The panel works without it.
+ */
+export function useBookingRouteImage(
+  queryKey: readonly unknown[],
+  load: (signal: AbortSignal) => Promise<Blob>,
+  enabled: boolean,
+) {
+  const query = useQuery({
+    queryKey,
+    queryFn: ({ signal }) => load(signal),
+    enabled,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: 'always',
+  });
+  const blob = query.data ?? null;
+  const [objectUrl, setObjectUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!blob) return;
+    const url = window.URL.createObjectURL(blob);
+    setObjectUrl(url);
+    return () => {
+      window.URL.revokeObjectURL(url);
+      setObjectUrl(null);
+    };
+  }, [blob]);
+  const failureStatus = (
+    query.error as { response?: { status?: number } } | null
+  )?.response?.status;
+  return {
+    status: query.isError
+      ? ('unavailable' as const)
+      : objectUrl
+        ? ('loaded' as const)
+        : ('loading' as const),
+    objectUrl,
+    notAvailable: failureStatus === 503,
+    retry: () => void query.refetch(),
+    retrying: query.isFetching,
+  };
+}
+
+function BookingRouteImage({
+  image,
+}: {
+  image: ReturnType<typeof useBookingRouteImage>;
+}) {
+  if (image.status === 'loaded' && image.objectUrl)
+    return (
+      <RouteSnapshotImage
+        src={image.objectUrl}
+        className="max-h-72 w-full bg-muted object-contain"
+      />
+    );
+  if (image.status === 'unavailable')
+    return (
+      <p
+        className="text-xs text-muted-foreground"
+        role="status"
+      >
+        {image.notAvailable
+          ? 'The route image is not available right now.'
+          : 'The route image could not be loaded.'}{' '}
+        The booking can still be reviewed without it.{' '}
+        <button
+          type="button"
+          className="btn-secondary"
+          disabled={image.retrying}
+          onClick={image.retry}
+        >
+          {image.retrying ? 'Retrying…' : 'Retry route image'}
+        </button>
+      </p>
+    );
+  return (
+    <p
+      className="flex h-40 w-full items-center justify-center bg-muted text-xs text-muted-foreground"
+      role="status"
+    >
+      Loading route image…
+    </p>
+  );
+}
+
+/**
+ * Review content shared by the booking form's review step and the approval dialog: route image,
+ * places with coordinates, the reward line and the fare. Sections are separated by dividers.
+ */
+export function BookingReviewDetails({
+  image,
+  places,
+  summary,
+  reward,
+  children,
+}: {
+  image: ReturnType<typeof useBookingRouteImage>;
+  places: BookingRoutePlaces;
+  summary: ReactNode;
+  reward?: { amountMwk: number; removeIfNotHonored: boolean; note: string };
+  children?: ReactNode;
+}) {
+  const rows = [
+    { key: 'pickup', label: 'Pickup', point: places.pickup },
+    ...places.stops.map((point, index) => ({
+      key: `stop-${index}`,
+      label: `Stop ${index + 1}`,
+      point,
+    })),
+    { key: 'dropoff', label: 'Drop-off', point: places.dropoff },
+  ];
+  return (
+    <div className="divide-y divide-border text-sm">
+      <div className="pb-4">
+        <BookingRouteImage image={image} />
+      </div>
+      <div className="space-y-1 py-4">{summary}</div>
+      <div className="space-y-2 py-4">
+        <p className="text-sm font-medium text-foreground">Route</p>
+        {rows.map(({ key, label, point }) => (
+          <DetailItem
+            key={key}
+            label={label}
+            value={
+              <>
+                {point.label || 'Unnamed place'} (
+                <CoordinateLink
+                  latitude={point.latitude}
+                  longitude={point.longitude}
+                />
+                )
+              </>
+            }
+          />
+        ))}
+      </div>
+      {reward && (
+        <div className="space-y-1 py-4">
+          <p className="text-sm font-medium text-foreground">Special reward</p>
+          <p>
+            <strong>{formatRewardAmount(reward.amountMwk)}</strong> for the
+            lead rider
+          </p>
+          <p className="text-xs text-muted-foreground">{reward.note}</p>
+          <p className="text-xs text-muted-foreground">
+            {reward.removeIfNotHonored
+              ? 'If the ride is cancelled, the unused part of this reward is removed.'
+              : 'If the ride is cancelled, the reward stays with the rider. A super administrator can still remove it later.'}
+          </p>
+        </div>
+      )}
+      {children && <div className="space-y-3 pt-4">{children}</div>}
+    </div>
+  );
+}
+
+/** Reward state on a booked ride, with the super-administrator removal action when it applies. */
+function BookingRewardResult({
+  reward,
+  canRevoke,
+  revoking,
+  reason,
+  busy,
+  onReasonChange,
+  onStartRevoke,
+  onCancelRevoke,
+  onConfirmRevoke,
+}: {
+  reward: BookingRewardStatus;
+  canRevoke: boolean;
+  revoking: boolean;
+  reason: string;
+  busy: boolean;
+  onReasonChange: (reason: string) => void;
+  onStartRevoke: () => void;
+  onCancelRevoke: () => void;
+  onConfirmRevoke: () => void;
+}) {
+  const reasonInvalid = reason.trim().length < 3;
+  return (
+    <div className="space-y-3 border-t border-border pt-4">
+      <p className="text-sm font-medium text-foreground">Special reward</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <DetailItem
+          label="Amount"
+          value={formatRewardAmount(reward.amountMwk)}
+        />
+        <DetailItem
+          label="Status"
+          value={<StatusPill status={reward.state} />}
+        />
+        {reward.appliedToRideMwk != null && reward.appliedToRideMwk > 0 && (
+          <DetailItem
+            label="Applied to this ride"
+            value={formatRewardAmount(reward.appliedToRideMwk)}
+          />
+        )}
+        {reward.revokedMwk != null && reward.revokedMwk > 0 && (
+          <DetailItem
+            label="Removed"
+            value={formatRewardAmount(reward.revokedMwk)}
+          />
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {reward.removeIfNotHonored
+          ? 'Removed automatically if the ride is cancelled.'
+          : 'Stays with the rider if the ride is cancelled.'}
+      </p>
+      {canRevoke &&
+        (revoking ? (
+          <div className="space-y-2">
+            <TextAreaField
+              label="Reason for removing the reward (required)"
+              value={reason}
+              onChange={onReasonChange}
+              rows={3}
+              maxLength={500}
+              required
+              disabled={busy}
+              placeholder="Why the unused reward credit is being removed"
+            />
+            {reasonInvalid && reason.length > 0 && (
+              <p
+                className="text-xs text-red-700"
+                role="alert"
+              >
+                Give a reason of 3 to 500 characters.
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={busy}
+                onClick={onCancelRevoke}
+              >
+                Keep reward
+              </button>
+              <button
+                type="button"
+                className="btn-danger"
+                disabled={busy || reasonInvalid}
+                onClick={onConfirmRevoke}
+              >
+                {busy ? 'Removing reward…' : 'Confirm removal'}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={busy}
+            onClick={onStartRevoke}
+          >
+            Remove special reward
+          </button>
+        ))}
     </div>
   );
 }
@@ -479,6 +786,8 @@ export function AdminRideBookingDialog({
   initialLeadPassenger?: BookingPassenger;
 }) {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const isSuperAdmin = hasAdminTier(user, 'super_admin');
   const [kind, setKind] = useState<BookingRequest['kind']>(
     corporateOnly ? 'corporate' : 'individual',
   );
@@ -503,12 +812,19 @@ export function AdminRideBookingDialog({
   const [purpose, setPurpose] = useState('');
   const [costCentre, setCostCentre] = useState('');
   const [applyWallet, setApplyWallet] = useState(false);
+  const [rewardOn, setRewardOn] = useState(false);
+  const [rewardAmount, setRewardAmount] = useState('');
+  const [rewardRemove, setRewardRemove] = useState(false);
+  const [revoking, setRevoking] = useState(false);
+  const [revokeReason, setRevokeReason] = useState('');
   const [error, setError] = useState('');
   const [validating, setValidating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [review, setReview] = useState<BookingRequest>();
   // The reviewed quote's pricing, kept apart from the request that is submitted.
   const [quote, setQuote] = useState<BookingQuotePricing>();
+  // Places as the quote returned them; the review falls back to the request's own places.
+  const [quotedPlaces, setQuotedPlaces] = useState<BookingRoutePlaces>();
   const [result, setResult] = useState<BookingResult>();
   // Once submitted, retain the exact payload/key across ambiguous network failures.
   const [submitted, setSubmitted] = useState(false);
@@ -543,6 +859,46 @@ export function AdminRideBookingDialog({
     refetchInterval: 5000,
   });
   const current = booking.data ?? result;
+  // Not offered on corporate bookings. The cap is read only while a reward is being prepared.
+  const rewardActive = kind !== 'corporate' && rewardOn;
+  const rewardCap = useQuery({
+    queryKey: ['systemConfig', BOOKING_REWARD_MAX_CONFIG_KEY],
+    queryFn: () => getSystemConfiguration(BOOKING_REWARD_MAX_CONFIG_KEY),
+    enabled: rewardActive,
+  });
+  const rewardError = rewardActive
+    ? rewardAmountError(rewardAmount, rewardCapFromConfig(rewardCap.data))
+    : '';
+  const showRewardError =
+    rewardActive &&
+    !!rewardError &&
+    (validating || rewardAmount.trim() !== '');
+  // A rider with an account has the reward credited at booking, and it funds this ride from their wallet.
+  const walletForced = rewardActive && !!lead.userId;
+  const awaitingApproval = !!review?.preparedReward && !isSuperAdmin;
+  const routeImage = useBookingRouteImage(
+    ['adminBookingQuoteRouteImage', review?.idempotencyKey],
+    (signal) => getBookingQuoteRouteImage(review!, signal),
+    !!review && !current,
+  );
+  const reviewPlaces: BookingRoutePlaces | undefined = (review &&
+    quotedPlaces) ?? (review && {
+    pickup: {
+      label: review.ride.origin.name ?? review.ride.origin.address,
+      latitude: review.ride.origin.latitude,
+      longitude: review.ride.origin.longitude,
+    },
+    stops: review.ride.stops.map((stop) => ({
+      label: stop.name ?? stop.address,
+      latitude: stop.latitude,
+      longitude: stop.longitude,
+    })),
+    dropoff: {
+      label: review.ride.destination.name ?? review.ride.destination.address,
+      latitude: review.ride.destination.latitude,
+      longitude: review.ride.destination.longitude,
+    },
+  });
 
   const estimate = async () => {
     setValidating(true);
@@ -564,6 +920,10 @@ export function AdminRideBookingDialog({
       setError('');
       return;
     }
+    if (rewardActive && rewardError) {
+      setError('');
+      return;
+    }
     const request: BookingRequest = {
       idempotencyKey: createClientUuid(),
       kind,
@@ -581,8 +941,16 @@ export function AdminRideBookingDialog({
         scheduledAt: schedule ? new Date(schedule).toISOString() : undefined,
         corporateRidePurpose: purpose || undefined,
         corporateCostCentreCode: costCentre || undefined,
-        autoApplyRideHubBalance: applyWallet,
+        autoApplyRideHubBalance: applyWallet || walletForced,
       },
+      ...(rewardActive
+        ? {
+            preparedReward: {
+              amountMwk: Number(rewardAmount.trim()),
+              removeIfNotHonored: rewardRemove,
+            },
+          }
+        : {}),
     };
     setBusy(true);
     setError('');
@@ -595,6 +963,7 @@ export function AdminRideBookingDialog({
       if (fare === undefined || !Number.isFinite(fare))
         throw new Error('Quote unavailable');
       setQuote(pricing);
+      setQuotedPlaces(quote.places ?? undefined);
       setReview({ ...request, maximumFare: fare });
     } catch (failure) {
       setError(operationError(failure));
@@ -635,6 +1004,27 @@ export function AdminRideBookingDialog({
         invitationId,
       );
       queryClient.setQueryData(['adminBooking', current.bookingId], updated);
+    } catch (failure) {
+      setError(operationError(failure));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const revoke = async () => {
+    if (!current || busy || revokeReason.trim().length < 3) return;
+    setBusy(true);
+    setError('');
+    try {
+      const updated = await revokeBookingReward(
+        current.bookingId,
+        revokeReason.trim(),
+      );
+      queryClient.setQueryData(['adminBooking', current.bookingId], updated);
+      setRevoking(false);
+      setRevokeReason('');
+      void queryClient.invalidateQueries({
+        queryKey: ['adminRidesActivity'],
+      });
     } catch (failure) {
       setError(operationError(failure));
     } finally {
@@ -699,90 +1089,156 @@ export function AdminRideBookingDialog({
           </p> */}
         </div>
         {current ? (
-          <>
-            <p
-              className="text-sm"
-              role="status"
-            >
-              Ride booked · <StatusPill status={current.status} />
-            </p>
-            <BookingFareSummary
-              label="Fare"
-              paymentType={current.paymentType}
-              corporateUserId={current.corporateUserId}
-              fullFare={getRideFare(current)}
-              walletApplied={current.walletApplied ?? 0}
-              promoDiscount={current.promoDiscount ?? 0}
-              payable={current.fare}
-            />
-            <p className="text-xs text-muted-foreground">
-              Ride reference: {current.rideId}
-            </p>
-            {current.paymentType === 'mobile_money' && (
-              <p className="text-sm text-muted-foreground">
-                The lead rider completes the existing mobile money payment flow
-                in the app.
-              </p>
-            )}
-            {current.invitations.map((invitation) => (
-              <div
-                key={invitation.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 p-4"
+          current.status === 'pending_approval' ||
+          current.status === 'rejected' ? (
+            <>
+              <p
+                className="text-sm"
+                role="status"
               >
-                <div className="space-y-1 text-sm">
-                  <p>
-                    {invitation.name}
-                    {invitation.isLead ? ' · Lead rider' : ''} ·{' '}
-                    {invitation.maskedPhone}
-                  </p>
-                  <StatusPill status={invitation.deliveryStatus} />
-                </div>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  disabled={
-                    busy ||
-                    ['completed', 'cancelled'].includes(current.status) ||
-                    invitation.deliveryStatus === 'claimed'
-                  }
-                  onClick={() => void resend(invitation.id)}
-                >
-                  Resend SMS link
-                </button>
-              </div>
-            ))}
-            {booking.isError && (
-              <p className="text-xs text-muted-foreground">
-                Updates are delayed. Last received booking details are shown.
+                {current.status === 'rejected'
+                  ? 'Booking rejected'
+                  : 'Booking sent for approval'}{' '}
+                · <StatusPill status={current.status} />
               </p>
-            )}
-          </>
+              <p className="text-sm text-muted-foreground">
+                {current.status === 'rejected'
+                  ? 'A super administrator rejected this booking. No ride was created and no SMS was sent.'
+                  : 'This booking is pending a super administrator’s approval. No ride is created and no SMS is sent until it is approved.'}
+              </p>
+              {current.preparedReward && (
+                <DetailItem
+                  label="Special reward"
+                  value={formatRewardAmount(current.preparedReward.amountMwk)}
+                />
+              )}
+              <p className="text-xs text-muted-foreground">
+                Booking reference: {current.bookingId}
+              </p>
+              {booking.isError && (
+                <p className="text-xs text-muted-foreground">
+                  Updates are delayed. Last received booking details are shown.
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <p
+                className="text-sm"
+                role="status"
+              >
+                Ride booked · <StatusPill status={current.status} />
+              </p>
+              <BookingFareSummary
+                label="Fare"
+                paymentType={current.paymentType}
+                corporateUserId={current.corporateUserId}
+                fullFare={getRideFare(current)}
+                walletApplied={current.walletApplied ?? 0}
+                promoDiscount={current.promoDiscount ?? 0}
+                payable={current.fare}
+              />
+              {current.preparedReward && (
+                <BookingRewardResult
+                  reward={current.preparedReward}
+                  canRevoke={
+                    isSuperAdmin &&
+                    current.status === 'cancelled' &&
+                    current.preparedReward.state === 'credited'
+                  }
+                  revoking={revoking}
+                  reason={revokeReason}
+                  busy={busy}
+                  onReasonChange={setRevokeReason}
+                  onStartRevoke={() => setRevoking(true)}
+                  onCancelRevoke={() => {
+                    setRevoking(false);
+                    setRevokeReason('');
+                  }}
+                  onConfirmRevoke={() => void revoke()}
+                />
+              )}
+              <p className="text-xs text-muted-foreground">
+                Ride reference: {current.rideId}
+              </p>
+              {current.paymentType === 'mobile_money' && (
+                <p className="text-sm text-muted-foreground">
+                  The lead rider completes the existing mobile money payment flow
+                  in the app.
+                </p>
+              )}
+              {current.invitations.map((invitation) => (
+                <div
+                  key={invitation.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 p-4"
+                >
+                  <div className="space-y-1 text-sm">
+                    <p>
+                      {invitation.name}
+                      {invitation.isLead ? ' · Lead rider' : ''} ·{' '}
+                      {invitation.maskedPhone}
+                    </p>
+                    <StatusPill status={invitation.deliveryStatus} />
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={
+                      busy ||
+                      ['completed', 'cancelled'].includes(current.status) ||
+                      invitation.deliveryStatus === 'claimed'
+                    }
+                    onClick={() => void resend(invitation.id)}
+                  >
+                    Resend SMS link
+                  </button>
+                </div>
+              ))}
+              {booking.isError && (
+                <p className="text-xs text-muted-foreground">
+                  Updates are delayed. Last received booking details are shown.
+                </p>
+              )}
+            </>
+          )
         ) : bookingId ? (
           <p role="status">
             {booking.isError
               ? 'Could not load this booking.'
               : 'Loading booking…'}
           </p>
-        ) : review ? (
-          <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4 text-sm">
-            <p>
-              {review.kind} · {review.passengers.length + 1} passenger(s) ·
-              Lead: {review.leadPassenger.name || review.leadPassenger.phone}
-            </p>
-            <p>
-              {review.ride.origin.address} → {review.ride.destination.address}
-            </p>
-            {review.ride.stops.map((stop, i) => (
-              <p key={i}>
-                Stop {i + 1}: {stop.address}
-              </p>
-            ))}
-            <p>
-              Pickup:{' '}
-              {review.ride.scheduledAt
-                ? new Date(review.ride.scheduledAt).toLocaleString()
-                : 'Now'}
-            </p>
+        ) : review && reviewPlaces ? (
+          <BookingReviewDetails
+            image={routeImage}
+            places={reviewPlaces}
+            summary={
+              <>
+                <p>
+                  {review.kind} · {review.passengers.length + 1} passenger(s) ·
+                  Lead: {review.leadPassenger.name || review.leadPassenger.phone}
+                </p>
+                <p>
+                  Pickup time:{' '}
+                  {review.ride.scheduledAt
+                    ? formatDate(review.ride.scheduledAt)
+                    : 'Now'}
+                </p>
+              </>
+            }
+            reward={
+              review.preparedReward
+                ? {
+                    amountMwk: review.preparedReward.amountMwk,
+                    removeIfNotHonored: review.preparedReward.removeIfNotHonored,
+                    note: review.leadPassenger.userId
+                      ? review.ride.paymentType === 'cash'
+                        ? 'Credited to the lead rider now and applied to this ride. The estimated fare below is before the reward.'
+                        : 'Credited to the lead rider’s wallet now. It is applied only to cash rides, so it stays in the wallet for later rides.'
+                      : 'Credited to the lead rider’s wallet when they open the booking link and confirm the booking, then applied to this ride’s fare. The estimated fare below is before the reward.',
+                  }
+                : undefined
+            }
+          >
             <BookingFareSummary
               label="Estimated fare"
               paymentType={review.ride.paymentType}
@@ -801,12 +1257,21 @@ export function AdminRideBookingDialog({
                 ? 'Selected driver receives the first offer; matching can fall back to another eligible driver.'
                 : 'Ecoride finds an eligible driver.'}
             </p>
+            {awaitingApproval && (
+              <p
+                className="text-xs text-foreground"
+                role="status"
+              >
+                A super administrator must approve this booking before the ride
+                is created. No SMS is sent until then.
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">
               Every passenger receives an SMS link. New accounts require the
               recipient to confirm setup. Additional trip charges follow the
               existing fare rules.
             </p>
-          </div>
+          </BookingReviewDetails>
         ) : (
           <fieldset
             disabled={busy}
@@ -1015,6 +1480,59 @@ export function AdminRideBookingDialog({
                       ]
                 }
               />
+              {kind !== 'corporate' && (
+                <div className="space-y-3 border-t border-border pt-4">
+                  <CheckboxField
+                    label="Prepare special reward"
+                    checked={rewardOn}
+                    onChange={setRewardOn}
+                  />
+                  {rewardOn && (
+                    <>
+                      <TextInputField
+                        label="Reward amount (MWK)"
+                        value={rewardAmount}
+                        onChange={setRewardAmount}
+                        inputMode="decimal"
+                        placeholder="e.g. 5000"
+                        maxLength={12}
+                        required
+                      />
+                      {showRewardError && (
+                        <p
+                          className="text-xs text-red-700"
+                          role="alert"
+                        >
+                          {rewardError}
+                        </p>
+                      )}
+                      <CheckboxField
+                        label="Remove special reward if not honored"
+                        checked={rewardRemove}
+                        onChange={setRewardRemove}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        {rewardRemove
+                          ? 'If the ride is cancelled, the unused part of the reward is taken back.'
+                          : 'The reward stays with the rider if the ride is cancelled. A super administrator can still remove it later.'}
+                      </p>
+                      {!lead.userId && (
+                        <p className="text-xs text-muted-foreground">
+                          If this phone number has no Ecoride account, the
+                          reward is credited when the rider opens the booking
+                          link and confirms their details.
+                        </p>
+                      )}
+                      {!isSuperAdmin && (
+                        <p className="text-xs text-muted-foreground">
+                          A super administrator approves bookings with a reward
+                          before the ride is created.
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
               <div
                 {...driverResults.boundaryProps}
                 className={CARDS_1}
@@ -1085,11 +1603,21 @@ export function AdminRideBookingDialog({
                 </p>
               )}
               {kind !== 'corporate' && lead.userId && (
-                <CheckboxField
-                  label="Apply the lead rider’s available RideHub balance"
-                  checked={applyWallet}
-                  onChange={setApplyWallet}
-                />
+                <>
+                  <CheckboxField
+                    label="Apply the lead rider’s available RideHub balance"
+                    checked={applyWallet || walletForced}
+                    disabled={walletForced}
+                    onChange={setApplyWallet}
+                  />
+                  {walletForced && (
+                    <p className="text-xs text-muted-foreground">
+                      {payment === 'cash'
+                        ? 'The special reward is applied to this ride.'
+                        : 'The special reward is credited to the rider’s wallet. It is applied only to cash rides.'}
+                    </p>
+                  )}
+                </>
               )}
               {kind === 'corporate' && (
                 <>
@@ -1135,6 +1663,7 @@ export function AdminRideBookingDialog({
               onClick={() => {
                 setReview(undefined);
                 setQuote(undefined);
+                setQuotedPlaces(undefined);
                 setError('');
               }}
             >
@@ -1153,7 +1682,9 @@ export function AdminRideBookingDialog({
                 : review
                   ? submitted
                     ? 'Retry booking safely'
-                    : 'Confirm booking'
+                    : awaitingApproval
+                      ? 'Send for approval'
+                      : 'Confirm booking'
                   : 'Review fare and booking'}
             </button>
           )}
