@@ -10,7 +10,11 @@ import LoginPage from './pages/root/login-page';
 import ForgotPasswordPage from './pages/root/forgot-password-page';
 import AdminCredentialResetPage from './pages/root/admin-credential-reset-page';
 // import CorporateAdminWorkforcePage from './pages/corporate/corporate-admin-workforce-page';
-import { getPrimaryAdminRole, hasAnyAdminTier } from './utils/admin-access';
+import {
+  getPrimaryAdminRole,
+  hasAdminTier,
+  hasAnyAdminTier,
+} from './utils/admin-access';
 import {
   isCorporatePortal,
   isExpectedCorporateHost,
@@ -27,6 +31,7 @@ const CalendarPage = lazy(() => import('./pages/rides/calendar-page'));
 const DriversPage = lazy(() => import('./pages/user-centre/drivers-page'));
 const RidersPage = lazy(() => import('./pages/user-centre/riders-page'));
 const RelationsPage = lazy(() => import('./pages/user-centre/relations-page'));
+const SessionsPage = lazy(() => import('./pages/user-centre/sessions-page'));
 const DeactivatedDriversPage = lazy(
   () => import('./pages/user-centre/deactivated-drivers-page'),
 );
@@ -189,6 +194,18 @@ function AdminTierRoute({ children }: { children: React.ReactNode }) {
   );
 }
 
+function SuperAdminRoute({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  return !isCorporatePortal && hasAdminTier(user, 'super_admin') ? (
+    children
+  ) : (
+    <Navigate
+      to="/"
+      replace
+    />
+  );
+}
+
 function GrantAdminRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const role = getPrimaryAdminRole(user);
@@ -328,6 +345,14 @@ function AppRoutes() {
             <AdminTierRoute>
               <RelationsPage />
             </AdminTierRoute>
+          }
+        />
+        <Route
+          path="sessions"
+          element={
+            <SuperAdminRoute>
+              <SessionsPage />
+            </SuperAdminRoute>
           }
         />
         <Route

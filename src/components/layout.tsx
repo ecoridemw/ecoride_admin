@@ -48,6 +48,7 @@ import BusinessRoundedIcon from '@mui/icons-material/BusinessRounded';
 import SettingsSuggestRoundedIcon from '@mui/icons-material/SettingsSuggestRounded';
 import MailOutlineRoundedIcon from '@mui/icons-material/MailOutlineRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
+import DevicesRoundedIcon from '@mui/icons-material/DevicesRounded';
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
@@ -662,6 +663,17 @@ export default function Layout() {
                       >
                         {renderNavIcon(Groups2Rounded)}
                         {!isCollapsed && <span>Relations</span>}
+                      </SidebarNavLink>
+                    )}
+                    {isSuperAdmin && (
+                      <SidebarNavLink
+                        to="/sessions"
+                        collapsed={isCollapsed}
+                        badge={shellSummary?.activeSessions ?? undefined}
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        {renderNavIcon(DevicesRoundedIcon)}
+                        {!isCollapsed && <span>Session Table</span>}
                       </SidebarNavLink>
                     )}
                     <SidebarNavLink

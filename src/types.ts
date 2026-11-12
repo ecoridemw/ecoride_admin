@@ -1072,6 +1072,8 @@ export interface AdminShellSummary {
   totalDrivers: number;
   totalRiders: number;
   totalAdminUsers?: number | null;
+  /** Unexpired login sessions across all apps; super admins only (null otherwise). */
+  activeSessions?: number | null;
   totalSystemConfigurations?: number;
   totalTransactions: number;
   totalDriverPayments?: number;
