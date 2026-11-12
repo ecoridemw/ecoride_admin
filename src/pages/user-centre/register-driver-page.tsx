@@ -17,8 +17,9 @@ import {
   uploadDriverLicense,
   getInsuranceCompanies,
   uploadVehicleComplianceDocument,
-  uploadAdminProfilePicture,
+  uploadAdminDriverProfilePicture,
   sendDriverAppUpdateSms,
+  driverRegistrationError,
 } from '../../api';
 import { DateInputField, PageHeader } from '../../components';
 import { SelectorMenu } from '../../components/selector-menu';
@@ -60,6 +61,26 @@ const DRIVER_REGISTRATION_DRAFT_KEY = 'ecoride_draft_driver_registration';
 const DRIVER_REGISTRATION_DRAFT_VERSION = 1;
 const CARD_CLASS = '-mx-5 border-t border-border px-5 pt-4 pb-5';
 const TIP_CLASS = 'mt-1 text-[11px] text-muted-foreground';
+const FIELD_ERROR_CLASS = 'mt-1.5 text-xs text-red-600 font-medium';
+// API field paths shown beside their inputs; any other field error is listed in the page error.
+const PLACED_FIELD_ERRORS = new Set([
+  'firstName',
+  'lastName',
+  'email',
+  'phone',
+  'nationalId',
+  'password',
+  'licenseNumber',
+  'licenseExpiry',
+  'vehicle.make',
+  'vehicle.model',
+  'vehicle.year',
+  'vehicle.color',
+  'vehicle.licensePlate',
+  'vehicle.licensePlateColor',
+  'vehicle.vehicleType',
+  'vehicle.capacity',
+]);
 
 export interface DriverRegistrationDraft {
   version: number;
@@ -248,6 +269,7 @@ export default function RegisterDriverPage() {
     initialDraft ? 'Draft restored' : '',
   );
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [includeVehicle, setIncludeVehicle] = useState(
     () => initialDraft?.includeVehicle ?? true,
   );
@@ -421,15 +443,17 @@ export default function RegisterDriverPage() {
   const mutation = useMutation({
     mutationFn: async (data: RegisterDriverRequest) => {
       const driver = await registerDriver(data);
+      // Uploads are non-blocking because the driver is already registered, but every failure is shown.
+      const uploadFailures: string[] = [];
+      const uploadFailure = (label: string, err: unknown) =>
+        `${label}: ${driverRegistrationError(err, 'the upload failed.').message}`;
 
       // Upload profile picture if provided (nullable)
       if (profilePictureFile) {
         try {
-          const targetUserId = driver.userId || driver.id;
-          await uploadAdminProfilePicture(targetUserId, profilePictureFile);
+          await uploadAdminDriverProfilePicture(driver.id, profilePictureFile);
         } catch (err) {
-          console.error('Profile picture upload failed:', err);
-          // Non-blocking
+          uploadFailures.push(uploadFailure('Profile picture', err));
         }
       }
 
@@ -438,8 +462,7 @@ export default function RegisterDriverPage() {
         try {
           await uploadDriverLicense(driver.id, licenseFile);
         } catch (err) {
-          console.error('License upload failed:', err);
-          // Non-blocking - driver is already registered
+          uploadFailures.push(uploadFailure('License document', err));
         }
       }
 
@@ -452,8 +475,6 @@ export default function RegisterDriverPage() {
             'Compliance upload skipped: no vehicle returned on driver registration response',
           );
         } else {
-          const uploadFailures: string[] = [];
-
           if (cofFile && cofData.cofNumber && cofData.cofExpiryDate) {
             try {
               await uploadVehicleComplianceDocument(vehicleId, {
@@ -463,8 +484,7 @@ export default function RegisterDriverPage() {
                 cofExpiryDate: cofData.cofExpiryDate,
               });
             } catch (err) {
-              console.error('COF upload failed:', err);
-              uploadFailures.push('COF upload failed');
+              uploadFailures.push(uploadFailure('COF', err));
             }
           }
 
@@ -483,20 +503,19 @@ export default function RegisterDriverPage() {
                 insuranceExpiryDate: insuranceData.insuranceExpiryDate,
               });
             } catch (err) {
-              console.error('Insurance upload failed:', err);
-              uploadFailures.push('Insurance upload failed');
+              uploadFailures.push(uploadFailure('Insurance', err));
             }
           }
-
-          if (uploadFailures.length > 0) {
-            // Non-blocking, but visible to the admin
-            await dialog.alert(
-              `Driver registered, but some compliance uploads failed. You can retry from the driver details page.\n\n- ${uploadFailures.join(
-                '\n- ',
-              )}`,
-            );
-          }
         }
+      }
+
+      if (uploadFailures.length > 0) {
+        // Non-blocking, but visible to the admin
+        await dialog.alert(
+          `Driver registered, but some document uploads failed. You can retry from the driver details page.\n\n- ${uploadFailures.join(
+            '\n- ',
+          )}`,
+        );
       }
 
       // Send welcome notification to driver if selected
@@ -521,7 +540,12 @@ export default function RegisterDriverPage() {
       navigate(`/drivers/${driver.id}`);
     },
     onError: (err: Error) => {
-      setError(err.message || 'Failed to register driver');
+      const details = driverRegistrationError(err);
+      const unplaced = Object.entries(details.fieldErrors)
+        .filter(([field]) => !PLACED_FIELD_ERRORS.has(field))
+        .map(([, message]) => message);
+      setFieldErrors(details.fieldErrors);
+      setError([details.message, ...unplaced].join('\n'));
     },
   });
 
@@ -625,6 +649,7 @@ export default function RegisterDriverPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setFieldErrors({});
 
     if (!notifyViaPhone && !notifyViaEmail) {
       setError(
@@ -921,7 +946,26 @@ export default function RegisterDriverPage() {
           [field]: value,
         }) as RegisterDriverRequest,
     );
+    clearFieldError(field);
   };
+
+  const clearFieldError = (field: string) =>
+    setFieldErrors((prev) => {
+      if (!(field in prev)) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+
+  const renderFieldError = (field: string) =>
+    fieldErrors[field] ? (
+      <p
+        role="alert"
+        className={FIELD_ERROR_CLASS}
+      >
+        {fieldErrors[field]}
+      </p>
+    ) : null;
 
   const updateVehicleField = (
     field: keyof VehicleRequest,
@@ -934,11 +978,14 @@ export default function RegisterDriverPage() {
         [field]: value,
       },
     }));
+    clearFieldError(`vehicle.${field}`);
   };
 
   // Handle make selection
   const handleMakeChange = (makeValue: string) => {
     setSelectedMake(makeValue);
+    clearFieldError('vehicle.make');
+    clearFieldError('vehicle.model');
 
     // Update make + reset model in one state update
     setFormData((prev) => ({
@@ -953,6 +1000,7 @@ export default function RegisterDriverPage() {
 
   // Handle model selection - auto-populate vehicle type and capacity
   const handleModelChange = (modelValue: string) => {
+    clearFieldError('vehicle.model');
     setFormData((prev) => {
       const nextVehicle: VehicleRequest = {
         ...(prev.vehicle ?? ({} as VehicleRequest)),
@@ -1049,7 +1097,7 @@ export default function RegisterDriverPage() {
 
       {error && (
         <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
-          <p className="text-xs text-red-600">{error}</p>
+          <p className="text-xs text-red-600 whitespace-pre-line">{error}</p>
         </div>
       )}
 
@@ -1260,6 +1308,7 @@ export default function RegisterDriverPage() {
                 className="input"
                 placeholder="John"
               />
+              {renderFieldError('firstName')}
             </div>
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">
@@ -1277,6 +1326,7 @@ export default function RegisterDriverPage() {
                 className="input"
                 placeholder="Doe"
               />
+              {renderFieldError('lastName')}
             </div>
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">
@@ -1294,6 +1344,7 @@ export default function RegisterDriverPage() {
                 className="input"
                 placeholder="driver@example.com"
               />
+              {renderFieldError('email')}
             </div>
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">
@@ -1309,6 +1360,7 @@ export default function RegisterDriverPage() {
               <p className={TIP_CLASS}>
                 Choose a country, then enter the phone number
               </p>
+              {renderFieldError('phone')}
             </div>
 
             <div>
@@ -1327,6 +1379,7 @@ export default function RegisterDriverPage() {
                 className="input"
                 placeholder="e.g., AB123456"
               />
+              {renderFieldError('nationalId')}
             </div>
             <div className="">
               <label className="block text-xs font-medium text-foreground mb-1">
@@ -1433,6 +1486,7 @@ export default function RegisterDriverPage() {
                 The driver will use this password to log in. A welcome email
                 with credentials will be sent automatically.
               </p>
+              {renderFieldError('password')}
             </div>
             <div className="md:col-span-2">
               <label className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50">
@@ -1480,16 +1534,20 @@ export default function RegisterDriverPage() {
                   className="input"
                   placeholder="DL1234567890"
                 />
+                {renderFieldError('licenseNumber')}
               </div>
-              <DateInputField
-                id="licenseExpiry"
-                label="License Expiry Date *"
-                required
-                value={formData.licenseExpiry}
-                onChange={(value) => updateField('licenseExpiry', value)}
-                inputClassName="input"
-                min={new Date().toISOString().split('T')[0]}
-              />
+              <div>
+                <DateInputField
+                  id="licenseExpiry"
+                  label="License Expiry Date *"
+                  required
+                  value={formData.licenseExpiry}
+                  onChange={(value) => updateField('licenseExpiry', value)}
+                  inputClassName="input"
+                  min={new Date().toISOString().split('T')[0]}
+                />
+                {renderFieldError('licenseExpiry')}
+              </div>
               <div className="md:col-span-2">
                 <label className="block text-xs font-medium text-foreground mb-1">
                   License Document Scan (Optional)
@@ -1798,6 +1856,7 @@ export default function RegisterDriverPage() {
                     Retry car assets
                   </button>
                 )}
+                {renderFieldError('vehicle.make')}
               </div>
 
               {/* Model Dropdown */}
@@ -1824,6 +1883,7 @@ export default function RegisterDriverPage() {
                 {!selectedMake && (
                   <p className={TIP_CLASS}>Select a make first to see models</p>
                 )}
+                {renderFieldError('vehicle.model')}
               </div>
 
               {/* Year */}
@@ -1846,6 +1906,7 @@ export default function RegisterDriverPage() {
                   min={2000}
                   max={new Date().getFullYear() + 1}
                 />
+                {renderFieldError('vehicle.year')}
               </div>
 
               {/* Color Dropdown */}
@@ -1868,6 +1929,7 @@ export default function RegisterDriverPage() {
                   }}
                   wrapperClassName="w-full"
                 />
+                {renderFieldError('vehicle.color')}
               </div>
 
               {/* License Plate */}
@@ -1890,6 +1952,7 @@ export default function RegisterDriverPage() {
                   className="input"
                   placeholder="ABC 123 GP"
                 />
+                {renderFieldError('vehicle.licensePlate')}
               </div>
 
               {/* License Plate Color */}
@@ -1915,6 +1978,7 @@ export default function RegisterDriverPage() {
                   }}
                   wrapperClassName="w-full"
                 />
+                {renderFieldError('vehicle.licensePlateColor')}
               </div>
 
               {/* Vehicle Type */}
@@ -1945,6 +2009,7 @@ export default function RegisterDriverPage() {
                     Auto-selected based on model
                   </p>
                 )}
+                {renderFieldError('vehicle.vehicleType')}
               </div>
 
               {/* Passenger Capacity */}
@@ -1972,6 +2037,7 @@ export default function RegisterDriverPage() {
                     Auto-selected based on model
                   </p>
                 )}
+                {renderFieldError('vehicle.capacity')}
               </div>
             </div>
           )}
