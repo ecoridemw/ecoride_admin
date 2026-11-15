@@ -482,7 +482,7 @@ export default function HotspotHeatmap({
         <div className="admin-filter-rows bg-muted/40 pb-1">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {/* Metric Type */}
-            <div>
+            <div className="max-sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-foreground">
                 Metric
               </label>
@@ -502,7 +502,7 @@ export default function HotspotHeatmap({
             </div>
 
             {/* Resolution */}
-            <div>
+            <div className="max-sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-foreground">
                 Resolution
               </label>
@@ -737,7 +737,7 @@ export default function HotspotHeatmap({
       {/* Map Container */}
       {/* Compact fills the rest of its grid cell so the map meets the section's bottom edge. */}
       <div
-        className={`relative ${isCompact ? 'min-h-[480px] flex-1' : 'h-[540px]'}`}
+        className={`relative ${isCompact ? 'min-h-[480px] flex-1' : 'h-[540px] max-sm:h-[420px]'}`}
       >
         {/* Loading overlay */}
         {!isCompact && isLoading && !data && (
