@@ -19,7 +19,7 @@ export function CoordinateLink({
   const coordinates = `${latitude},${longitude}`;
   return (
     <a
-      className="text-blue-600 underline underline-offset-2 dark:text-blue-400"
+      className="text-blue-600 underline underline-offset-2 dark:text-blue-400 max-sm:-my-3 max-sm:inline-block max-sm:py-3"
       href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coordinates)}`}
       target="_blank"
       rel="noopener noreferrer"

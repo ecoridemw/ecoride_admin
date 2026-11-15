@@ -203,7 +203,7 @@ export function RowActionsMenu({
                 role="menuitem"
                 disabled={action.disabled}
                 onClick={(event) => handleActionClick(event, action)}
-                className={`admin-touch-target block w-full rounded-sm px-3 py-2 text-left text-xs hover:bg-muted ${
+                className={`admin-touch-target block w-full rounded-sm px-3 py-2 max-sm:min-h-11 text-left text-xs hover:bg-muted ${
                   action.tone === 'danger'
                     ? 'text-red-600 hover:text-red-700'
                     : 'text-foreground'

@@ -1,15 +1,21 @@
-export const SUBTITLE_STYLE_3 = 'text-sm font-medium text-foreground';
-export const SUBTITLE_STYLE_2 = 'text-base font-medium text-foreground';
-export const SUBTITLE_STYLE_4_SUPER = 'text-xl font-medium text-foreground';
-export const TITLE_STYLE_1 = 'text-lg font-medium text-foreground';
+export const SUBTITLE_STYLE_3 = 'text-sm max-sm:text-xs font-medium text-foreground';
+export const SUBTITLE_STYLE_2 = 'text-base max-sm:text-xs font-medium text-foreground';
+export const SUBTITLE_STYLE_4_SUPER = 'text-xl max-sm:text-base font-medium text-foreground';
+export const TITLE_STYLE_1 = 'text-lg max-sm:text-base font-medium text-foreground';
 export const PANEL_BOTTOM_STYLE =
   'flex justify-end gap-2 bg-muted border-y border-border py-4 px-4 -mx-4';
 export const GRID_STYLE_PROMOS =
-  'grid grid-cols-2 gap-2 pt-4 pb-2 border-t border-border px-4 -mx-4';
+  'grid grid-cols-1 gap-2 sm:grid-cols-2 pt-4 pb-2 border-t border-border px-4 -mx-4';
 export const GRID_STYLE_PROMOS_NO_BORDER =
-  'grid grid-cols-2 gap-2 pt-0 pb-0 px-4 -mx-4';
+  'grid grid-cols-1 gap-2 sm:grid-cols-2 pt-0 pb-0 px-4 -mx-4';
 export const GRID_STYLE_PROMOS_2 =
-  'grid grid-cols-2 gap-2 pt-4 pb-2 border-t border-border px-5 -mx-5';
+  'grid grid-cols-1 gap-2 sm:grid-cols-2 pt-4 pb-2 border-t border-border px-gutter -mx-gutter';
+// Full-bleed page blocks. `gutter` is the page gutter (16px on phones, 20px from `sm`),
+// so these replace the inline `-mx-5 px-5` pairs that overflowed the 16px phone gutter.
+export const PAGE_BLEED_X = '-mx-gutter px-gutter';
+export const PAGE_TAB_WRAPPER =
+  'mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-gutter pb-5';
+export const PAGE_TAB_NAV = 'px-gutter';
 export const LINK_STYLE_1 =
   'text-xs font-medium underline text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300';
 export const ERROR_CARD =
@@ -20,7 +26,7 @@ export const CARDS_1 =
   'space-y-4 rounded-lg border border-border bg-muted/40 p-4';
 export const CARDS_2 =
   'pl-4 space-y-4 py-4 -my-4';
-export const CARD_TITLE_1 = 'text-sm z-10 bg-muted-fg-bg-color text-foreground font-medium rounded-t-md -mx-4 -mt-4 px-4 pt-3 pb-2 -mb-2';
+export const CARD_TITLE_1 = 'text-sm max-sm:text-xs z-10 bg-muted-fg-bg-color text-foreground font-medium rounded-t-md -mx-4 -mt-4 px-4 pt-3 pb-2 -mb-2';
 
 // Border
 export type BorderPosition = 'l' | 'r' | 'b' | 't';

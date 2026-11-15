@@ -73,7 +73,7 @@ export function StandardColumnTable<Row>({
                 {selected.map((column) => (
                   <td
                     key={column.key}
-                    className={`px-4 py-2 text-sm ${column.cellClassName ?? ''}`}
+                    className={`px-4 py-2 text-sm max-sm:text-xs ${column.cellClassName ?? ''}`}
                   >
                     {column.render(row)}
                   </td>
@@ -129,10 +129,10 @@ export function StandardColumnPicker({
           size="sm"
           onClose={() => setOpen(false)}
         >
-          <div className="flex min-h-full flex-col p-6">
+          <div className="flex min-h-full flex-col p-6 max-sm:p-4">
             <h2
               id={titleId}
-              className="text-lg font-medium text-foreground"
+              className="text-lg max-sm:text-base font-medium text-foreground"
             >
               Visible columns
             </h2>
@@ -144,7 +144,7 @@ export function StandardColumnPicker({
               {columns.map((column) => (
                 <label
                   key={column.key}
-                  className="flex items-center gap-2 text-sm text-foreground"
+                  className="flex items-center gap-2 text-sm max-sm:text-xs text-foreground"
                 >
                   <InputControl
                     type="checkbox"

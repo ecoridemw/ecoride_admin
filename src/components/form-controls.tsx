@@ -90,7 +90,7 @@ export const InputControl = forwardRef<
             onClear?.();
           }}
           className={joinClasses(
-            'absolute top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors',
+            'absolute top-1/2 -translate-y-1/2 rounded-full p-0.5 max-sm:p-3 max-sm:-mx-[10px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors',
             helpText
               ? hasNativeTrailingControl
                 ? 'right-14'
@@ -246,7 +246,7 @@ export function TextInputField({
               onChange('');
               onClear?.();
             }}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 max-sm:p-[15px] max-sm:-mx-[13px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             title="Clear text"
             onMouseDown={(event) => event.preventDefault()}
             tabIndex={-1}
@@ -393,7 +393,7 @@ export function CheckboxField({
   return (
     <label
       className={joinClasses(
-        'flex cursor-pointer items-center gap-2 text-xs text-foreground',
+        'flex cursor-pointer items-center gap-2 text-xs text-foreground max-sm:min-h-11',
         disabled && 'cursor-not-allowed opacity-60',
         className,
       )}
@@ -514,7 +514,7 @@ export const SearchInputControl = forwardRef<
               e.stopPropagation();
               handleClear();
             }}
-            className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="rounded-full p-1 max-sm:p-3.5 max-sm:-mx-2.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             title="Clear search"
             tabIndex={-1}
           >

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useScrollFade } from '../hooks/use-scroll-fade';
 
 function joinClasses(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
@@ -31,15 +32,20 @@ export function ClickableSelectorTab<Value extends string>({
   showZeroCount?: boolean;
   ariaLabel?: string;
 }) {
+  const { ref: scrollerRef, fadeProps } = useScrollFade();
   return (
     <div
       data-tour="page-tabs"
       className={joinClasses('min-w-0', className)}
     >
-      <div className="admin-hide-scrollbar overflow-x-auto overscroll-x-contain">
+      <div
+        ref={scrollerRef}
+        {...fadeProps}
+        className="admin-hide-scrollbar admin-scroll-fade overflow-x-auto overscroll-x-contain"
+      >
         <div
           className={joinClasses(
-            'inline-flex items-center border border-border bg-muted rounded-[16px] p-1 mb-1',
+            'inline-flex items-center border border-border bg-muted rounded-[16px] p-1 max-sm:p-0.5 mb-1',
             tabsClassName,
           )}
           role="tablist"
@@ -90,8 +96,8 @@ export function ClickableSelectorTab<Value extends string>({
                 }}
                 className={
                   isActive
-                    ? 'justify-between gap-2 rounded-[20px] px-2 py-0.5 text-left text-xs font-medium bg-[#FF0000] text-white'
-                    : 'justify-between gap-2 rounded-[20px] px-2 py-0.5 text-left text-xs font-medium text-gray-700 hover:var(--status-danger-bg) bg-muted transition-colors'
+                    ? 'justify-between gap-2 rounded-[20px] px-2 py-0.5 max-sm:min-h-11 max-sm:whitespace-nowrap max-sm:px-3 text-left text-xs font-medium bg-[#FF0000] text-white'
+                    : 'justify-between gap-2 rounded-[20px] px-2 py-0.5 max-sm:min-h-11 max-sm:whitespace-nowrap max-sm:px-3 text-left text-xs font-medium text-gray-700 hover:var(--status-danger-bg) bg-muted transition-colors'
                 }
               >
                 <span>{item.label}</span>
