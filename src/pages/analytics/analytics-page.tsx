@@ -47,13 +47,19 @@ import {
   MetricCard,
   MetricsGrid,
   PageHeader,
+  ResponsiveDataSurface,
   ScrollableTabNav,
   StandardColumnPicker,
   StandardColumnTable,
+  type StandardColumn,
   StatusPill,
   TextInputField,
 } from '../../components';
 import { CreationDrafts } from '../../components/creation-drafts';
+import {
+  PAGE_TAB_NAV,
+  PAGE_TAB_WRAPPER,
+} from '../../components/shared-classes-2';
 import {
   AnalyticsGraphView,
   type AnalyticsExecution,
@@ -234,6 +240,16 @@ export default function AnalyticsPage() {
   }, [presetKey, presetQuery.data, presetQuery.error, operationBusy]);
   const outputKeys = visibleAnalyticsKeys(definition);
   const result = execution ? preview.data : undefined;
+  // Same column choice as StandardColumnTable, so the phone rows show what the table shows.
+  const previewColumns = result
+    ? (() => {
+        const visible = outputKeys.flatMap((key) => {
+          const column = result.columns.find((item) => item.key === key);
+          return column ? [column] : [];
+        });
+        return visible.length ? visible : result.columns.slice(0, 1);
+      })()
+    : [];
   const run = async (action: () => Promise<void>): Promise<boolean> => {
     if (working.current) return false;
     working.current = true;
@@ -481,11 +497,108 @@ export default function AnalyticsPage() {
       );
   };
 
+  const exportColumns: StandardColumn<AnalyticsExport>[] = [
+    {
+      key: 'title',
+      label: 'Report',
+      render: (job) => (
+        <div>
+          <p className="font-medium">{job.title}</p>
+          <p className="text-xs text-muted-foreground">
+            {job.format.toUpperCase()} · revision {job.revision}
+            {job.graphKey ? ' · graph data' : ''}
+          </p>
+          {job.error && (
+            <p className="mt-1 text-xs text-destructive">{job.error}</p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      render: (job) => (
+        <StatusPill
+          status={job.status}
+          tone={
+            job.status === 'ready'
+              ? 'success'
+              : job.status === 'running' || job.status === 'queued'
+                ? 'info'
+                : undefined
+          }
+        />
+      ),
+    },
+    {
+      key: 'progress',
+      label: 'Rows',
+      render: (job) => (
+        <span className="tabular-nums">
+          {job.rowsWritten.toLocaleString()}
+          {job.totalRows == null ? '' : ` / ${job.totalRows.toLocaleString()}`}
+        </span>
+      ),
+    },
+    {
+      key: 'generated',
+      label: 'Snapshot / Created',
+      render: (job) => (
+        <span className="text-xs">
+          {formatDate(job.snapshotAt || job.createdAt)}
+        </span>
+      ),
+    },
+    {
+      key: 'retention',
+      label: 'Availability',
+      render: (job) => (
+        <div className="text-xs">
+          {job.status === 'expired'
+            ? `Expired${job.expiredAt ? ` ${formatDate(job.expiredAt)}` : ''}`
+            : job.status === 'failed'
+              ? 'Unavailable'
+              : job.persistenceMode === 'permanent'
+                ? 'Kept indefinitely'
+                : job.effectiveExpiresAt
+                  ? `Until ${formatDate(job.effectiveExpiresAt)}`
+                  : 'Expiry set after generation'}
+          {!!job.warnings?.length && (
+            <details className="mt-1">
+              <summary className="cursor-pointer text-muted-foreground">
+                Notes
+              </summary>
+              <ul>
+                {job.warnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'actions',
+      label: 'Actions',
+      render: (job) => (
+        <button
+          type="button"
+          className="btn-secondary"
+          disabled={busy || job.status !== 'ready'}
+          onClick={() => void run(() => downloadAnalyticsExport(job.id))}
+        >
+          Download
+        </button>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-4">
-      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+      <div className={PAGE_TAB_WRAPPER}>
         <ScrollableTabNav
-          className="px-5"
+          className={PAGE_TAB_NAV}
           items={tabs}
           activeValue={tab}
           onChange={setTab}
@@ -537,7 +650,7 @@ export default function AnalyticsPage() {
       {notice && (
         <div
           role="status"
-          className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800"
+          className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
         >
           {notice}
         </div>
@@ -635,7 +748,7 @@ export default function AnalyticsPage() {
               <DataCardHeader>
                 <fieldset
                   disabled={busy}
-                  className="grid grid-cols-1 items-end gap-2 md:grid-cols-2 xl:grid-cols-[180px_minmax(180px,1fr)_auto_auto]"
+                  className="grid grid-cols-1 items-end gap-2 max-sm:min-w-0 md:grid-cols-2 xl:grid-cols-[180px_minmax(180px,1fr)_auto_auto]"
                 >
                   <DataSelector
                     label="Data source"
@@ -677,7 +790,10 @@ export default function AnalyticsPage() {
                     {busy ? 'Saving…' : 'Generate preview'}
                   </button>
                 </fieldset>
-                <fieldset disabled={busy}>
+                <fieldset
+                  disabled={busy}
+                  className="max-sm:min-w-0"
+                >
                   <AdminPeriodSelector
                     label="Analytics activity"
                     value={analyticsPeriodToSelection(definition.period)}
@@ -776,7 +892,7 @@ export default function AnalyticsPage() {
                 </p>
               </DataCardHeader>
               {!execution ? (
-                <div className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground">
+                <div className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:p-0 max-sm:py-4">
                   Configure fields, filters or calculations, then generate a
                   preview. Each request saves the report definition for other
                   platform administrators.
@@ -817,63 +933,116 @@ export default function AnalyticsPage() {
                         ))}
                       </ul>
                     )}
-                    <StandardColumnTable<AnalyticsRow>
-                      id="table-analytics-preview"
-                      columns={result.columns.map((column) => ({
-                        key: column.key,
-                        label: `${column.label}${column.unit ? ` (${column.unit})` : ''}`,
-                        headerClassName:
-                          column.dataType === 'number' ? 'text-right' : '',
-                        cellClassName:
-                          column.dataType === 'number'
-                            ? 'text-right tabular-nums'
-                            : '',
-                        render: (row) => (
-                          <span
-                            title={
-                              row[column.key] == null
-                                ? (column.nullReason ?? undefined)
-                                : undefined
-                            }
-                          >
-                            {analyticsCell(row[column.key], column)}
-                          </span>
-                        ),
-                      }))}
-                      rows={result.rows}
-                      visibleKeys={outputKeys}
-                      rowKey={(row, index) =>
-                        String(row._row_key ?? `${page}:${index}`)
-                      }
-                      sort={
-                        definition.sort[0]
-                          ? {
-                              key: definition.sort[0].key,
-                              direction:
-                                definition.sort[0].direction === 'asc'
-                                  ? 'ascending'
-                                  : 'descending',
-                            }
-                          : undefined
-                      }
-                      onSortChange={(sort) =>
-                        void save(
-                          {
-                            ...definition,
-                            sort: [
-                              {
-                                key: sort.key,
-                                direction:
-                                  sort.direction === 'ascending'
-                                    ? 'asc'
-                                    : 'desc',
-                              },
-                            ],
-                          },
-                          true,
+                    <ResponsiveDataSurface
+                      mobile={
+                        result.rows.length ? (
+                          result.rows.map((row, index) => {
+                            const [first, ...others] = previewColumns;
+                            return (
+                              <div
+                                key={String(row._row_key ?? `${page}:${index}`)}
+                                className="admin-mobile-data-card"
+                              >
+                                <p className="admin-mobile-stat-label">
+                                  {first.label}
+                                  {first.unit ? ` (${first.unit})` : ''}
+                                </p>
+                                <p className="admin-mobile-stat-value break-words font-medium">
+                                  {analyticsCell(row[first.key], first)}
+                                </p>
+                                {others.length > 0 && (
+                                  <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3">
+                                    {others.map((column) => (
+                                      <div
+                                        key={column.key}
+                                        className="min-w-0"
+                                      >
+                                        <p className="admin-mobile-stat-label">
+                                          {column.label}
+                                          {column.unit
+                                            ? ` (${column.unit})`
+                                            : ''}
+                                        </p>
+                                        <p className="admin-mobile-stat-value break-words">
+                                          {analyticsCell(
+                                            row[column.key],
+                                            column,
+                                          )}
+                                        </p>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })
+                        ) : (
+                          <p className="py-4 text-center text-xs text-muted-foreground">
+                            No matching data. Adjust the period, filters or
+                            zero-activity setting.
+                          </p>
                         )
                       }
-                      emptyMessage="No matching data. Adjust the period, filters or zero-activity setting."
+                      desktop={
+                        <StandardColumnTable<AnalyticsRow>
+                          id="table-analytics-preview"
+                          columns={result.columns.map((column) => ({
+                            key: column.key,
+                            label: `${column.label}${column.unit ? ` (${column.unit})` : ''}`,
+                            headerClassName:
+                              column.dataType === 'number' ? 'text-right' : '',
+                            cellClassName:
+                              column.dataType === 'number'
+                                ? 'text-right tabular-nums'
+                                : '',
+                            render: (row) => (
+                              <span
+                                title={
+                                  row[column.key] == null
+                                    ? (column.nullReason ?? undefined)
+                                    : undefined
+                                }
+                              >
+                                {analyticsCell(row[column.key], column)}
+                              </span>
+                            ),
+                          }))}
+                          rows={result.rows}
+                          visibleKeys={outputKeys}
+                          rowKey={(row, index) =>
+                            String(row._row_key ?? `${page}:${index}`)
+                          }
+                          sort={
+                            definition.sort[0]
+                              ? {
+                                  key: definition.sort[0].key,
+                                  direction:
+                                    definition.sort[0].direction === 'asc'
+                                      ? 'ascending'
+                                      : 'descending',
+                                }
+                              : undefined
+                          }
+                          onSortChange={(sort) =>
+                            void save(
+                              {
+                                ...definition,
+                                sort: [
+                                  {
+                                    key: sort.key,
+                                    direction:
+                                      sort.direction === 'ascending'
+                                        ? 'asc'
+                                        : 'desc',
+                                  },
+                                ],
+                              },
+                              true,
+                            )
+                          }
+                          emptyMessage="No matching data. Adjust the period, filters or zero-activity setting."
+                        />
+                      }
                     />
                     <DataPagination
                       page={page}
@@ -922,13 +1091,15 @@ export default function AnalyticsPage() {
               )}
               {!execution && definition.graphs.length > 0 && (
                 <div className="space-y-2">
-                  <h3 className="text-sm font-medium">Configured graphs</h3>
+                  <h3 className="text-sm max-sm:text-xs font-medium">
+                    Configured graphs
+                  </h3>
                   {definition.graphs.map((graph) => (
                     <div
                       key={graph.key}
                       className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2"
                     >
-                      <span className="text-sm">
+                      <span className="text-sm max-sm:text-xs">
                         {graph.title} ·{' '}
                         {graph.width === 'full' ? 'Full width' : 'Half width'}
                       </span>
@@ -979,124 +1150,68 @@ export default function AnalyticsPage() {
             </p>
           ) : (
             <>
-              <StandardColumnTable<AnalyticsExport>
-                className="[&_th]:text-left"
-                rows={exportsQuery.data.items}
-                visibleKeys={[
-                  'title',
-                  'status',
-                  'progress',
-                  'generated',
-                  'retention',
-                  'actions',
-                ]}
-                rowKey={(job) => job.id}
-                sortMode="none"
-                id="table-analytics-exports"
-                emptyMessage="No exports yet. Generate CSV or XLSX from a saved analytics report."
-                columns={[
-                  {
-                    key: 'title',
-                    label: 'Report',
-                    render: (job) => (
-                      <div>
-                        <p className="font-medium">{job.title}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {job.format.toUpperCase()} · revision {job.revision}
-                          {job.graphKey ? ' · graph data' : ''}
-                        </p>
-                        {job.error && (
-                          <p className="mt-1 text-xs text-destructive">
-                            {job.error}
-                          </p>
-                        )}
-                      </div>
-                    ),
-                  },
-                  {
-                    key: 'status',
-                    label: 'Status',
-                    render: (job) => (
-                      <StatusPill
-                        status={job.status}
-                        tone={
-                          job.status === 'ready'
-                            ? 'success'
-                            : job.status === 'running' ||
-                                job.status === 'queued'
-                              ? 'info'
-                              : undefined
-                        }
-                      />
-                    ),
-                  },
-                  {
-                    key: 'progress',
-                    label: 'Rows',
-                    render: (job) => (
-                      <span className="tabular-nums">
-                        {job.rowsWritten.toLocaleString()}
-                        {job.totalRows == null
-                          ? ''
-                          : ` / ${job.totalRows.toLocaleString()}`}
-                      </span>
-                    ),
-                  },
-                  {
-                    key: 'generated',
-                    label: 'Snapshot / Created',
-                    render: (job) => (
-                      <span className="text-xs">
-                        {formatDate(job.snapshotAt || job.createdAt)}
-                      </span>
-                    ),
-                  },
-                  {
-                    key: 'retention',
-                    label: 'Availability',
-                    render: (job) => (
-                      <div className="text-xs">
-                        {job.status === 'expired'
-                          ? `Expired${job.expiredAt ? ` ${formatDate(job.expiredAt)}` : ''}`
-                          : job.status === 'failed'
-                            ? 'Unavailable'
-                            : job.persistenceMode === 'permanent'
-                              ? 'Kept indefinitely'
-                              : job.effectiveExpiresAt
-                                ? `Until ${formatDate(job.effectiveExpiresAt)}`
-                                : 'Expiry set after generation'}
-                        {!!job.warnings?.length && (
-                          <details className="mt-1">
-                            <summary className="cursor-pointer text-muted-foreground">
-                              Notes
-                            </summary>
-                            <ul>
-                              {job.warnings.map((warning) => (
-                                <li key={warning}>{warning}</li>
-                              ))}
-                            </ul>
-                          </details>
-                        )}
-                      </div>
-                    ),
-                  },
-                  {
-                    key: 'actions',
-                    label: 'Actions',
-                    render: (job) => (
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        disabled={busy || job.status !== 'ready'}
-                        onClick={() =>
-                          void run(() => downloadAnalyticsExport(job.id))
-                        }
-                      >
-                        Download
-                      </button>
-                    ),
-                  },
-                ]}
+              <ResponsiveDataSurface
+                mobile={
+                  exportsQuery.data.items.length ? (
+                    exportsQuery.data.items.map((job) => {
+                      const [first, ...others] = exportColumns.filter(
+                        (column) => column.key !== 'actions',
+                      );
+                      return (
+                        <div
+                          key={job.id}
+                          className="admin-mobile-data-card"
+                        >
+                          <div className="text-xs">{first.render(job)}</div>
+                          <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3">
+                            {others.map((column) => (
+                              <div
+                                key={column.key}
+                                className="min-w-0"
+                              >
+                                <p className="admin-mobile-stat-label">
+                                  {column.label}
+                                </p>
+                                <div className="admin-mobile-stat-value break-words">
+                                  {column.render(job)}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="mt-3">
+                            {exportColumns
+                              .find((column) => column.key === 'actions')
+                              ?.render(job)}
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <p className="py-4 text-center text-xs text-muted-foreground">
+                      No exports yet. Generate CSV or XLSX from a saved
+                      analytics report.
+                    </p>
+                  )
+                }
+                desktop={
+                  <StandardColumnTable<AnalyticsExport>
+                    className="[&_th]:text-left"
+                    rows={exportsQuery.data.items}
+                    visibleKeys={[
+                      'title',
+                      'status',
+                      'progress',
+                      'generated',
+                      'retention',
+                      'actions',
+                    ]}
+                    rowKey={(job) => job.id}
+                    sortMode="none"
+                    id="table-analytics-exports"
+                    emptyMessage="No exports yet. Generate CSV or XLSX from a saved analytics report."
+                    columns={exportColumns}
+                  />
+                }
               />
               <DataPagination
                 page={exportsPage}
