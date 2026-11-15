@@ -207,7 +207,7 @@ export function PageHeader({
       {right ? (
         <div
           data-tour="page-primary-action"
-          className="min-w-0 max-w-full max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-2 max-sm:[&>.flex]:flex-wrap max-sm:[&>.inline-flex]:flex-wrap max-sm:[&>*]:min-w-0 max-sm:[&>*]:max-w-full"
+          className="min-w-0 max-w-full max-sm:w-full max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-2 max-sm:[&>.flex]:flex-wrap max-sm:[&>.inline-flex]:flex-wrap max-sm:[&>*]:min-w-0 max-sm:[&>*]:max-w-full"
         >
           {right}
         </div>
