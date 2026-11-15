@@ -1713,12 +1713,14 @@ html.dark .sticky-actions-cell {
   .tab-control,
   .selector-trigger,
   .selector-option,
+  .admin-icon-button,
   .admin-touch-target {
     min-height: 2.75rem;
   }
 
   .btn-clear,
-  .btn-secondary-round {
+  .btn-secondary-round,
+  .admin-icon-button {
     min-width: 2.75rem;
   }
 }
