@@ -119,12 +119,12 @@ export function RiderDetailsDialog({
           ref={dialogRef}
           className="relative z-10 flex w-full flex-col overflow-hidden bg-card text-card-foreground min-h-full"
         >
-          <div className="flex items-center justify-between gap-4 px-6 mt-5">
-            <div className="flex flex-row items-center justify-start gap-2">
+          <div className="mt-4 flex items-start justify-between gap-2 px-4 sm:mt-5 sm:items-center sm:gap-4 sm:px-6">
+            <div className="flex min-w-0 flex-row items-center justify-start gap-2">
               {riderQuery.data?.profilePictureUrl ? (
                 <button
                   type="button"
-                  className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full"
+                  className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full sm:h-24 sm:w-24"
                   onClick={() =>
                     setProfilePicture({
                       url: riderQuery.data?.profilePictureUrl,
@@ -136,33 +136,33 @@ export function RiderDetailsDialog({
                   <img
                     src={riderQuery.data?.profilePictureUrl}
                     alt=""
-                    className="h-24 w-24 rounded-full object-cover"
+                    className="h-16 w-16 rounded-full object-cover sm:h-24 sm:w-24"
                   />
                 </button>
               ) : (
                 <button
                   type="button"
-                  className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground"
+                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted sm:h-24 sm:w-24 text-xs font-medium text-muted-foreground"
                   onClick={() => handleSelectRider(riderQuery.data?.id ?? null)}
                   aria-label={`View ${riderQuery.data?.fullName}`}
                 >
                   {getInitials(riderQuery.data?.fullName)}
                 </button>
               )}
-              <div>
+              <div className="min-w-0">
                 <h2
                   id="rider-details-title"
                   className={TITLE_STYLE_1}
                 >
                   {riderQuery.data?.fullName ?? 'Loading rider...'}
                 </h2>
-                <div className="mt-0 flex flex-col items-start gap-1 text-xs text-muted-foreground">
+                <div className="mt-0 flex flex-col items-start gap-1 text-xs text-muted-foreground max-sm:[&_span]:[overflow-wrap:anywhere]">
                   {/* user id */}
                   <div className="flex flex-row items-start gap-1">
                     {riderQuery.data?.id && <span>{riderQuery.data?.id}</span>}
                   </div>
                   {/* user email and phone number */}
-                  <div className="flex flex-row items-start gap-1">
+                  <div className="flex flex-row items-start gap-1 max-sm:flex-wrap max-sm:gap-y-0">
                     {riderQuery.data?.email && (
                       <span>
                         {formatContactValue(riderQuery.data?.email, '-')}
@@ -229,7 +229,7 @@ export function RiderDetailsDialog({
             <button
               ref={closeButtonRef}
               type="button"
-              className="admin-icon-button"
+              className="admin-icon-button max-sm:h-11 max-sm:w-11"
               onClick={handleClose}
               aria-label="Close rider details"
             >
@@ -239,19 +239,19 @@ export function RiderDetailsDialog({
 
           <div className="flex-1 overflow-y-auto">
             {riderQuery.isLoading ? (
-              <div className="p-5 text-sm text-muted-foreground">
+              <div className="p-4 text-sm text-muted-foreground max-sm:text-xs sm:p-5">
                 Loading rider details...
               </div>
             ) : riderQuery.isError ? (
               <div
-                className="p-5 text-sm text-destructive"
+                className="p-4 text-sm text-destructive max-sm:text-xs sm:p-5"
                 role="alert"
               >
                 Failed to load rider details.
               </div>
             ) : riderQuery.data ? (
               <>
-                <div className="p-5">
+                <div className="p-4 sm:p-5">
                   <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <span>
                       Joined:{' '}

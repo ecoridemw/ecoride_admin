@@ -54,6 +54,13 @@ import {
   CARD_TITLE_1
 } from './shared-classes-2';
 
+// Phones: grouping boxes become plain sections with a divider heading, and the three
+// columns stack into one. From `sm` up these resolve to the shared classes unchanged.
+const BOOKING_CARD = `${CARDS_1} max-sm:space-y-3 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0`;
+const BOOKING_CARD_TITLE = `${CARD_TITLE_1} max-sm:mx-0 max-sm:mt-0 max-sm:mb-0 max-sm:rounded-none max-sm:border-b max-sm:border-border max-sm:bg-transparent max-sm:px-0 max-sm:pt-0 max-sm:pb-2`;
+const BOOKING_COLUMN = `${CARDS_2} max-sm:my-0 max-sm:py-0 max-sm:pl-0`;
+
+
 function useDebounced(value: string) {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
@@ -344,13 +351,13 @@ export function BookingReviewDetails({
     { key: 'dropoff', label: 'Drop-off', point: places.dropoff },
   ];
   return (
-    <div className="divide-y divide-border text-sm">
+    <div className="divide-y divide-border text-sm max-sm:text-xs">
       <div className="pb-4">
         <BookingRouteImage image={image} />
       </div>
       <div className="space-y-1 py-4">{summary}</div>
       <div className="space-y-2 py-4">
-        <p className="text-sm font-medium text-foreground">Route</p>
+        <p className="text-sm max-sm:text-xs font-medium text-foreground">Route</p>
         {rows.map(({ key, label, point }) => (
           <DetailItem
             key={key}
@@ -370,7 +377,7 @@ export function BookingReviewDetails({
       </div>
       {reward && (
         <div className="space-y-1 py-4">
-          <p className="text-sm font-medium text-foreground">Special reward</p>
+          <p className="text-sm max-sm:text-xs font-medium text-foreground">Special reward</p>
           <p>
             <strong>{formatRewardAmount(reward.amountMwk)}</strong> for the
             lead rider
@@ -413,7 +420,7 @@ function BookingRewardResult({
   const reasonInvalid = reason.trim().length < 3;
   return (
     <div className="space-y-3 border-t border-border pt-4">
-      <p className="text-sm font-medium text-foreground">Special reward</p>
+      <p className="text-sm max-sm:text-xs font-medium text-foreground">Special reward</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <DetailItem
           label="Amount"
@@ -520,8 +527,8 @@ function PassengerField({
     (rider) => !corporateOnly || rider.isCorporate,
   );
   return (
-    <div className={CARDS_1}>
-      <h3 className={CARD_TITLE_1}>
+    <div className={BOOKING_CARD}>
+      <h3 className={BOOKING_CARD_TITLE}>
         {label}
       </h3>
       <div
@@ -586,7 +593,7 @@ function PassengerField({
         )}
       </div>
       {value.userId ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm max-sm:text-xs">
           <span>
             {value.name}
             {value.phone ? ` · ${value.phone}` : ''}
@@ -1083,7 +1090,7 @@ export function AdminRideBookingDialog({
                 ? 'Review booking'
                 : 'Book a ride'}
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm max-sm:text-xs text-muted-foreground">
             One ride with a lead rider. Drivers receive an offer and confirm
             availability.
           </p> */}
@@ -1093,7 +1100,7 @@ export function AdminRideBookingDialog({
           current.status === 'rejected' ? (
             <>
               <p
-                className="text-sm"
+                className="text-sm max-sm:text-xs"
                 role="status"
               >
                 {current.status === 'rejected'
@@ -1101,7 +1108,7 @@ export function AdminRideBookingDialog({
                   : 'Booking sent for approval'}{' '}
                 · <StatusPill status={current.status} />
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm max-sm:text-xs text-muted-foreground">
                 {current.status === 'rejected'
                   ? 'A super administrator rejected this booking. No ride was created and no SMS was sent.'
                   : 'This booking is pending a super administrator’s approval. No ride is created and no SMS is sent until it is approved.'}
@@ -1124,7 +1131,7 @@ export function AdminRideBookingDialog({
           ) : (
             <>
               <p
-                className="text-sm"
+                className="text-sm max-sm:text-xs"
                 role="status"
               >
                 Ride booked · <StatusPill status={current.status} />
@@ -1162,7 +1169,7 @@ export function AdminRideBookingDialog({
                 Ride reference: {current.rideId}
               </p>
               {current.paymentType === 'mobile_money' && (
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm max-sm:text-xs text-muted-foreground">
                   The lead rider completes the existing mobile money payment flow
                   in the app.
                 </p>
@@ -1170,9 +1177,9 @@ export function AdminRideBookingDialog({
               {current.invitations.map((invitation) => (
                 <div
                   key={invitation.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 p-4"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 p-4 max-sm:rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0"
                 >
-                  <div className="space-y-1 text-sm">
+                  <div className="space-y-1 text-sm max-sm:text-xs">
                     <p>
                       {invitation.name}
                       {invitation.isLead ? ' · Lead rider' : ''} ·{' '}
@@ -1275,7 +1282,7 @@ export function AdminRideBookingDialog({
         ) : (
           <fieldset
             disabled={busy}
-            className="grid grid-cols-3 gap-4 divide-x divide-border"
+            className="grid grid-cols-1 gap-4 divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0 max-sm:[&>*+*]:pt-4"
           >
             <div className="space-y-4 py-4 -my-4">
               <DataSelector
@@ -1362,9 +1369,9 @@ export function AdminRideBookingDialog({
                 </button>
               )}
             </div>
-            <div className={CARDS_2}>
-              <div className={CARDS_1}>
-                <h3 className={CARD_TITLE_1}>
+            <div className={BOOKING_COLUMN}>
+              <div className={BOOKING_CARD}>
+                <h3 className={BOOKING_CARD_TITLE}>
                   Location
                 </h3>
                 <LocationField
@@ -1440,7 +1447,7 @@ export function AdminRideBookingDialog({
                   </p>
                 )}
             </div>
-            <div className={CARDS_2}>
+            <div className={BOOKING_COLUMN}>
               {kind !== 'corporate' && (
                 <DataSelector
                   label="Ride type"
@@ -1535,9 +1542,9 @@ export function AdminRideBookingDialog({
               )}
               <div
                 {...driverResults.boundaryProps}
-                className={CARDS_1}
+                className={BOOKING_CARD}
               >
-                <h3 className={CARD_TITLE_1}>
+                <h3 className={BOOKING_CARD_TITLE}>
                   Driver selection
                 </h3>
                 <TextInputField
@@ -1640,13 +1647,13 @@ export function AdminRideBookingDialog({
         )}
         {error && (
           <p
-            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 max-sm:rounded-none max-sm:bg-transparent max-sm:px-0 max-sm:text-xs"
             role="alert"
           >
             {error}
           </p>
         )}
-        <div className={PANEL_BOTTOM_STYLE}>
+        <div className={`${PANEL_BOTTOM_STYLE} max-sm:sticky max-sm:bottom-[-1rem] max-sm:z-10 max-sm:flex-wrap`}>
           <button
             type="button"
             className="btn-secondary"
