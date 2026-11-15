@@ -30,10 +30,12 @@ import {
   ProfilePicturePortal,
   RowActionsMenu,
   DataCard,
+  DataCardHeader,
   MetricsGrid,
   MetricCard,
   ScrollableTabNav,
   SelectorMenu,
+  ResponsiveDataSurface,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
@@ -56,7 +58,11 @@ import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMK } from '../../utils/formatters';
 import { isDriverVersionOutdated } from '../../utils/version-utils';
 import { EcorideSearchIcon } from '@/icons-barrel';
-import { LINK_STYLE_1 } from '../../components/shared-classes-2';
+import {
+  LINK_STYLE_1,
+  PAGE_TAB_NAV,
+  PAGE_TAB_WRAPPER,
+} from '../../components/shared-classes-2';
 
 const driverStatusFilterOptions = [
   { value: '', label: 'All statuses' },
@@ -180,12 +186,17 @@ function useDebouncedValue<T>(value: T, delayMs: number = 300): T {
 const LIVE_OVERVIEW_STORAGE_KEY = 'ecoride-admin:drivers:live-overview-open';
 const LIVE_OVERVIEW_ID = 'drivers-live-overview';
 
+const PHONE_MEDIA_QUERY = '(max-width: 639px)';
+
 function readLiveOverviewOpen(): boolean {
   try {
-    return window.localStorage.getItem(LIVE_OVERVIEW_STORAGE_KEY) !== 'false';
+    const stored = window.localStorage.getItem(LIVE_OVERVIEW_STORAGE_KEY);
+    if (stored !== null) return stored !== 'false';
   } catch {
-    return true;
+    // Storage can be blocked; fall through to the device default.
   }
+  // Phones start on the driver list; the map and leaderboard open on request.
+  return !window.matchMedia(PHONE_MEDIA_QUERY).matches;
 }
 
 /**
@@ -198,7 +209,7 @@ function DriversLiveOverview() {
     <section
       id={LIVE_OVERVIEW_ID}
       aria-label="Live map and driver leaderboard"
-      className="-mx-5 grid border-t border-border lg:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]"
+      className="-mx-gutter grid border-t border-border lg:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]"
     >
       <div className="flex min-w-0 flex-col border-b border-border lg:border-b-0 lg:border-r -mb-4">
         <HotspotHeatmap
@@ -259,7 +270,7 @@ export default function DriversPage() {
     ListDriversQuery & { approvalStatus?: string }
   >({
     page: 1,
-    pageSize: 100,
+    pageSize: window.matchMedia(PHONE_MEDIA_QUERY).matches ? 20 : 100,
     sortBy: 'performance',
     sortOrder: 'desc',
     isActive: true,
@@ -600,20 +611,120 @@ export default function DriversPage() {
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-        <p className="text-sm text-red-500">Failed to load drivers</p>
+      <div className="rounded-lg border border-red-200 bg-red-50 p-4 max-sm:rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+        <p
+          className="text-sm text-red-500 max-sm:text-xs"
+          role="alert"
+        >
+          Failed to load drivers
+        </p>
       </div>
     );
   }
+
+  const renderRowActions = (driver: DriverSummary) => (
+    <RowActionsMenu
+      open={openActionsDriverId === driver.id}
+      onOpenChange={(open) =>
+        setOpenActionsDriverId((current) =>
+          open ? driver.id : current === driver.id ? null : current,
+        )
+      }
+      items={[
+        {
+          label: 'View Details',
+          onSelect: () => navigate(`/drivers/${driver.id}`),
+        },
+        {
+          label: 'View Live Map',
+          onSelect: () =>
+            navigate(`/drivers/${encodeURIComponent(driver.id)}/live-tracking`),
+        },
+        {
+          label: driver.isAccessRestricted
+            ? 'Lift Restriction'
+            : 'Restrict Access / Deactivate',
+          onSelect: () => setRestrictTarget(driver),
+        },
+        ...(isSuperAdmin && driver.approvalStatus === 'approved'
+          ? [
+              {
+                label:
+                  driver.suspendedUntil &&
+                  new Date(driver.suspendedUntil).getTime() > Date.now()
+                    ? `Suspended until ${formatDate(driver.suspendedUntil)}`
+                    : 'Temporarily Suspend',
+                disabled: Boolean(
+                  driver.suspendedUntil &&
+                  new Date(driver.suspendedUntil).getTime() > Date.now(),
+                ),
+                onSelect: () => setSuspendTarget(driver),
+              },
+            ]
+          : []),
+        {
+          label: 'Send Update SMS',
+          onSelect: () => setSmsTarget(driver),
+        },
+        ...(canTriggerDisbursement
+          ? [
+              {
+                label: 'Trigger Disbursement',
+                onSelect: () => openDisbursement(driver),
+              },
+            ]
+          : []),
+        ...(isSuperAdmin &&
+        driver.status.toLowerCase() === 'on_trip' &&
+        !driver.inProgressRideId
+          ? [
+              {
+                label: 'Return Online (stale On Trip)',
+                disabled: releaseStaleOnTripMutation.isPending,
+                onSelect: async () => {
+                  if (
+                    await dialog.confirm(
+                      'This driver has no linked in-progress ride. Return them Online?',
+                    )
+                  ) {
+                    releaseStaleOnTripMutation.mutate(driver.id);
+                  }
+                },
+              },
+            ]
+          : []),
+        driver.isActive
+          ? {
+              label: 'Send Offline',
+              tone: 'danger',
+              disabled: !isSuperAdmin || sendOfflineMutation.isPending,
+              onSelect: async () => {
+                if (
+                  await dialog.confirm(
+                    'Send this driver offline? Their account stays active; the selected presence policy controls returning online.',
+                  )
+                )
+                  sendOfflineMutation.mutate(driver.id);
+              },
+            }
+          : {
+              label: 'Activate Driver',
+              disabled: activateMutation.isPending,
+              onSelect: () => activateMutation.mutate(driver.id),
+            },
+      ]}
+      // triggerClassName="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+    />
+  );
 
   const driversOnTrip = stats?.onTripDrivers ?? 0;
   const onlineDrivers = stats?.onlineDrivers ?? 0;
 
   return (
     <div className="space-y-4">
-      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+      <div className={PAGE_TAB_WRAPPER}>
         <ScrollableTabNav
-          className="px-5"
+          className={PAGE_TAB_NAV}
           items={tabs}
           activeValue={view}
           onChange={(nextView) => {
@@ -657,7 +768,7 @@ export default function DriversPage() {
 
       {driverAppVersionPolicyError ? (
         <div
-          className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800"
+          className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
           role="status"
         >
           Driver app-version policy is unavailable. Version compliance labels
@@ -672,197 +783,210 @@ export default function DriversPage() {
           icon={<SupervisorAccountOutlinedIcon sx={{ fontSize: 16 }} />}
           label="Total Active Drivers"
           value={stats?.activeDrivers ?? 0}
-          note="currently verified and enabled"
+          note={
+            <span className="max-sm:hidden">
+              currently verified and enabled
+            </span>
+          }
         />
         <MetricCard
           icon={<OnlinePredictionOutlinedIcon sx={{ fontSize: 16 }} />}
           label="Online Drivers"
           value={onlineDrivers}
-          note="currently available for rides"
+          note={
+            <span className="max-sm:hidden">currently available for rides</span>
+          }
         />
         <MetricCard
           icon={<LocalTaxiOutlinedIcon sx={{ fontSize: 16 }} />}
           label="Drivers On Trip"
           value={driversOnTrip}
-          note="in-progress rides right now"
+          note={
+            <span className="max-sm:hidden">in-progress rides right now</span>
+          }
         />
         <MetricCard
           icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
           label="Flagged Accounts"
           value={flaggedAccountsCount}
-          note="KYC + expiring license risks"
+          note={
+            <span className="max-sm:hidden">KYC + expiring license risks</span>
+          }
         />
       </MetricsGrid>
 
       <DataCard>
-        <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_135px_135px_135px_240px_180px]">
-          <form
-            onSubmit={onSearch}
-            className="relative"
-          >
-            <InputControl
-              type="text"
-              value={searchInput}
-              onChange={(event) => {
-                const nextValue = event.target.value;
-                setSearchInput(nextValue);
-                if (!nextValue.trim()) {
-                  setQuery((prev) =>
-                    prev.search
-                      ? {
-                          ...prev,
-                          search: undefined,
-                          page: 1,
-                        }
-                      : prev,
-                  );
-                }
-              }}
-              placeholder="Search name, email, phone, license, driver ID, or user ID"
-              className="input-corporate rounded-full pr-8"
-              style={{ paddingLeft: '2.6rem' }}
-            />
-            <EcorideSearchIcon
-              sx={{ fontSize: 16 }}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-            />
-            {searchInput ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchInput('');
-                  setQuery((prev) => ({
-                    ...prev,
-                    search: undefined,
-                    page: 1,
-                  }));
+        <DataCardHeader>
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_135px_135px_135px_240px_180px]">
+            <form
+              onSubmit={onSearch}
+              className="relative"
+            >
+              <InputControl
+                type="text"
+                value={searchInput}
+                onChange={(event) => {
+                  const nextValue = event.target.value;
+                  setSearchInput(nextValue);
+                  if (!nextValue.trim()) {
+                    setQuery((prev) =>
+                      prev.search
+                        ? {
+                            ...prev,
+                            search: undefined,
+                            page: 1,
+                          }
+                        : prev,
+                    );
+                  }
                 }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                title="Clear search"
-                aria-label="Clear search"
-              >
-                <ClearOutlinedIcon sx={{ fontSize: 16 }} />
-              </button>
-            ) : null}
-          </form>
+                placeholder="Search name, email, phone, license, driver ID, or user ID"
+                className="input-corporate rounded-full pr-8"
+                style={{ paddingLeft: '2.6rem' }}
+              />
+              <EcorideSearchIcon
+                sx={{ fontSize: 16 }}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+              />
+              {searchInput ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput('');
+                    setQuery((prev) => ({
+                      ...prev,
+                      search: undefined,
+                      page: 1,
+                    }));
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  title="Clear search"
+                  aria-label="Clear search"
+                >
+                  <ClearOutlinedIcon sx={{ fontSize: 16 }} />
+                </button>
+              ) : null}
+            </form>
 
-          <SelectorMenu
-            menuRef={statusMenu.menuRef}
-            isOpen={statusMenu.isOpen}
-            selectedLabel={
-              driverStatusFilterOptions.find(
-                (option) => option.value === statusValue,
-              )?.label ?? 'All statuses'
-            }
-            options={driverStatusFilterOptions}
-            onToggle={statusMenu.toggleMenu}
-            onSelect={(value) => {
-              setQuery((prev) => ({
-                ...prev,
-                status: value || undefined,
-                page: 1,
-              }));
-              statusMenu.closeMenu();
-            }}
-            wrapperClassName="w-full"
-          />
+            <SelectorMenu
+              menuRef={statusMenu.menuRef}
+              isOpen={statusMenu.isOpen}
+              selectedLabel={
+                driverStatusFilterOptions.find(
+                  (option) => option.value === statusValue,
+                )?.label ?? 'All statuses'
+              }
+              options={driverStatusFilterOptions}
+              onToggle={statusMenu.toggleMenu}
+              onSelect={(value) => {
+                setQuery((prev) => ({
+                  ...prev,
+                  status: value || undefined,
+                  page: 1,
+                }));
+                statusMenu.closeMenu();
+              }}
+              wrapperClassName="w-full"
+            />
 
-          <SelectorMenu
-            menuRef={sortMenu.menuRef}
-            isOpen={sortMenu.isOpen}
-            selectedLabel={
-              driverSortOptions.find((option) => option.value === sortValue)
-                ?.label ?? 'Rating (Trips)'
-            }
-            options={driverSortOptions}
-            onToggle={sortMenu.toggleMenu}
-            onSelect={(value) => {
-              const nextSort = value;
-              const preferredSortOrder: Record<string, 'asc' | 'desc'> = {
-                created_at: 'desc',
-                name: 'asc',
-                app_version: 'desc',
-                performance: 'desc',
-                trips: 'desc',
-                vehicles: 'desc',
-              };
-              setQuery((prev) => ({
-                ...prev,
-                sortBy: nextSort,
-                sortOrder: preferredSortOrder[nextSort] ?? 'desc',
-                page: 1,
-              }));
-              sortMenu.closeMenu();
-            }}
-            wrapperClassName="w-full"
-          />
+            <SelectorMenu
+              menuRef={sortMenu.menuRef}
+              isOpen={sortMenu.isOpen}
+              selectedLabel={
+                driverSortOptions.find((option) => option.value === sortValue)
+                  ?.label ?? 'Rating (Trips)'
+              }
+              options={driverSortOptions}
+              onToggle={sortMenu.toggleMenu}
+              onSelect={(value) => {
+                const nextSort = value;
+                const preferredSortOrder: Record<string, 'asc' | 'desc'> = {
+                  created_at: 'desc',
+                  name: 'asc',
+                  app_version: 'desc',
+                  performance: 'desc',
+                  trips: 'desc',
+                  vehicles: 'desc',
+                };
+                setQuery((prev) => ({
+                  ...prev,
+                  sortBy: nextSort,
+                  sortOrder: preferredSortOrder[nextSort] ?? 'desc',
+                  page: 1,
+                }));
+                sortMenu.closeMenu();
+              }}
+              wrapperClassName="w-full"
+            />
 
-          <SelectorMenu
-            menuRef={corporateMenu.menuRef}
-            isOpen={corporateMenu.isOpen}
-            selectedLabel={
-              corporateFilterOptions.find(
-                (option) => option.value === corporateValue,
-              )?.label ?? 'All drivers'
-            }
-            options={corporateFilterOptions}
-            onToggle={corporateMenu.toggleMenu}
-            onSelect={(value) => {
-              setQuery((prev) => ({
-                ...prev,
-                isCorporateDriver: value === '' ? undefined : value === 'true',
-                page: 1,
-              }));
-              corporateMenu.closeMenu();
-            }}
-            wrapperClassName="w-full"
-          />
+            <SelectorMenu
+              menuRef={corporateMenu.menuRef}
+              isOpen={corporateMenu.isOpen}
+              selectedLabel={
+                corporateFilterOptions.find(
+                  (option) => option.value === corporateValue,
+                )?.label ?? 'All drivers'
+              }
+              options={corporateFilterOptions}
+              onToggle={corporateMenu.toggleMenu}
+              onSelect={(value) => {
+                setQuery((prev) => ({
+                  ...prev,
+                  isCorporateDriver:
+                    value === '' ? undefined : value === 'true',
+                  page: 1,
+                }));
+                corporateMenu.closeMenu();
+              }}
+              wrapperClassName="w-full"
+            />
 
-          <SelectorMenu
-            menuRef={versionMenu.menuRef}
-            isOpen={versionMenu.isOpen}
-            selectedLabel={
-              versionComplianceFilterOptions.find(
-                (option) => option.value === (query.versionStatus || 'all'),
-              )?.label ?? 'All App Versions'
-            }
-            options={versionComplianceFilterOptions}
-            onToggle={versionMenu.toggleMenu}
-            onSelect={(value) => {
-              setQuery((prev) => ({
-                ...prev,
-                versionStatus: value as 'all' | 'outdated' | 'up_to_date',
-                page: 1,
-              }));
-              versionMenu.closeMenu();
-            }}
-            wrapperClassName="w-full"
-          />
+            <SelectorMenu
+              menuRef={versionMenu.menuRef}
+              isOpen={versionMenu.isOpen}
+              selectedLabel={
+                versionComplianceFilterOptions.find(
+                  (option) => option.value === (query.versionStatus || 'all'),
+                )?.label ?? 'All App Versions'
+              }
+              options={versionComplianceFilterOptions}
+              onToggle={versionMenu.toggleMenu}
+              onSelect={(value) => {
+                setQuery((prev) => ({
+                  ...prev,
+                  versionStatus: value as 'all' | 'outdated' | 'up_to_date',
+                  page: 1,
+                }));
+                versionMenu.closeMenu();
+              }}
+              wrapperClassName="w-full"
+            />
 
-          <SelectorMenu
-            menuRef={platformMenu.menuRef}
-            isOpen={platformMenu.isOpen}
-            selectedLabel={
-              platformFilterOptions.find(
-                (option) => option.value === (query.platform ?? ''),
-              )?.label ?? 'All Platforms'
-            }
-            options={platformFilterOptions}
-            onToggle={platformMenu.toggleMenu}
-            onSelect={(value) => {
-              setQuery((prev) => ({
-                ...prev,
-                platform: value || undefined,
-                page: 1,
-              }));
-              platformMenu.closeMenu();
-            }}
-            wrapperClassName="w-full"
-          />
-        </div>
+            <SelectorMenu
+              menuRef={platformMenu.menuRef}
+              isOpen={platformMenu.isOpen}
+              selectedLabel={
+                platformFilterOptions.find(
+                  (option) => option.value === (query.platform ?? ''),
+                )?.label ?? 'All Platforms'
+              }
+              options={platformFilterOptions}
+              onToggle={platformMenu.toggleMenu}
+              onSelect={(value) => {
+                setQuery((prev) => ({
+                  ...prev,
+                  platform: value || undefined,
+                  page: 1,
+                }));
+                platformMenu.closeMenu();
+              }}
+              wrapperClassName="w-full"
+            />
+          </div>
+        </DataCardHeader>
 
         {selectedDriverIds.size > 0 && (
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/90 dark:border-blue-700 dark:bg-blue-50/5 p-3 text-xs text-blue-900 shadow-sm backdrop-blur-sm">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/90 dark:border-blue-700 dark:bg-blue-50/5 p-3 text-xs text-blue-900 shadow-sm backdrop-blur-sm max-sm:rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 max-sm:shadow-none max-sm:backdrop-blur-none">
             <div className="flex items-center gap-2">
               <span className="text-foreground">
                 {selectedDriverIds.size} driver
@@ -870,7 +994,7 @@ export default function DriversPage() {
               </span>
               <button
                 type="button"
-                className="text-xs text-blue-700 underline"
+                className="text-xs text-blue-700 underline max-sm:min-h-11"
                 onClick={() => setSelectedDriversById(new Map())}
               >
                 Clear selection
@@ -891,164 +1015,45 @@ export default function DriversPage() {
         )}
 
         {isLoading ? (
-          <div className="flex h-44 items-center justify-center rounded-md border border-border bg-background">
+          <div className="flex h-44 items-center justify-center rounded-md border border-border bg-background max-sm:rounded-none max-sm:border-x-0">
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted border-t-primary" />
           </div>
         ) : (
           <>
-            <TableSurface id="table-drivers-directory">
-              <StandardTable
-                sortMode="server"
-                sort={{
-                  key: query.sortBy ?? 'performance',
-                  direction:
-                    query.sortOrder === 'asc' ? 'ascending' : 'descending',
-                }}
-                onSortChange={(next) =>
-                  setQuery((current) => ({
-                    ...current,
-                    sortBy: next.key,
-                    sortOrder: next.direction === 'ascending' ? 'asc' : 'desc',
-                    page: 1,
-                  }))
-                }
-              >
-                <StandardTableHead>
-                  <tr>
-                    <StandardHeadCell className="w-[40px] px-2 text-center">
-                      <InputControl
-                        type="checkbox"
-                        aria-label="Select all drivers"
-                        checked={
-                          displayedDrivers.length > 0 &&
-                          displayedDrivers.every((driver) =>
-                            selectedDriverIds.has(driver.id),
-                          )
-                        }
-                        onChange={(e) => {
-                          setSelectedDriversById((current) => {
-                            const next = new Map(current);
-                            displayedDrivers.forEach((driver) => {
-                              if (e.target.checked) next.set(driver.id, driver);
-                              else next.delete(driver.id);
-                            });
-                            return next;
-                          });
-                        }}
-                        className="h-4 w-4 rounded border-border text-primary"
-                      />
-                    </StandardHeadCell>
-                    <StandardHeadCell
-                      className="w-[200px] cursor-pointer select-none hover:text-foreground"
-                      sortKey="name"
-                    >
-                      <span className="inline-flex items-center gap-1">
-                        Driver
-                        {/* <span className="text-[10px]">
-                          {query.sortBy === 'name'
-                            ? query.sortOrder === 'asc'
-                              ? '▲'
-                              : '▼'
-                            : '↕'}
-                        </span> */}
-                      </span>
-                    </StandardHeadCell>
-                    <StandardHeadCell className="w-[90px] text-left">
-                      Status
-                    </StandardHeadCell>
-                    <StandardHeadCell
-                      className="w-[120px] cursor-pointer select-none hover:text-foreground"
-                      sortKey="app_version"
-                    >
-                      <span className="inline-flex items-center gap-1">
-                        App Version
-                        {/* <span className="text-[10px]">
-                          {query.sortBy === 'app_version'
-                            ? query.sortOrder === 'desc'
-                              ? '▼'
-                              : '▲'
-                            : '↕'}
-                        </span> */}
-                      </span>
-                    </StandardHeadCell>
-                    <StandardHeadCell className="w-[102px] text-left">
-                      Access Status
-                    </StandardHeadCell>
-                    <StandardHeadCell className="w-[90px] text-left cursor-pointer select-none">
-                      Driver Type
-                    </StandardHeadCell>
-                    {/* <StandardHeadCell className="w-[54px]" sortKey="vehicles"> */}
-                    {/* <span className="inline-flex items-center justify-end gap-1 w-full whitespace-nowrap"> */}
-                    {/* Vehicles */}
-                    {/* <span className="text-[10px]">
-                          {query.sortBy === 'vehicles'
-                            ? query.sortOrder === 'desc'
-                              ? '▼'
-                              : '▲'
-                            : '↕'}
-                        </span> */}
-                    {/* </span> */}
-                    {/* </StandardHeadCell> */}
-                    <StandardHeadCell
-                      className="w-[110px] text-right cursor-pointer select-none hover:text-foreground"
-                      sortKey="performance"
-                    >
-                      <span className="inline-flex items-center justify-end gap-1 w-full">
-                        Rating (Trips)
-                        {/* <span className="text-[10px]">
-                          {query.sortBy === 'performance' ||
-                          query.sortBy === 'trips'
-                            ? query.sortOrder === 'desc'
-                              ? '▼'
-                              : '▲'
-                            : '↕'}
-                        </span> */}
-                      </span>
-                    </StandardHeadCell>
-                    <StandardHeadCell
-                      sortKey="earnings"
-                      className="w-[120px] text-right"
-                    >
-                      Earnings
-                    </StandardHeadCell>
-                    <StandardHeadCell className="w-[132px] text-left">
-                      Financial Position
-                    </StandardHeadCell>
-                    <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
-                      Actions
-                    </StandardHeadCell>
-                  </tr>
-                </StandardTableHead>
-                <tbody className="divide-y divide-border">
-                  {displayedDrivers.map((driver) => (
-                    <LongPressTableRow
-                      key={driver.id}
-                      className="cursor-pointer hover:bg-muted/40"
-                      tabIndex={0}
-                      aria-label={`View ${driver.fullName}'s activity`}
-                      onClick={(event) => {
-                        if (
-                          event.target instanceof Element &&
-                          event.target.closest(
-                            'button, a, input, select, textarea, label, [role="button"], [role="menu"]',
-                          )
+            <ResponsiveDataSurface
+              id="table-drivers-directory"
+              mobile={displayedDrivers.map((driver) => {
+                const position = driverFinancialPosition(driver);
+                const initials = driver.fullName
+                  .split(' ')
+                  .map((part) => part[0])
+                  .join('');
+                return (
+                  <div
+                    key={driver.id}
+                    className="admin-mobile-data-card cursor-pointer"
+                    tabIndex={0}
+                    aria-label={`View ${driver.fullName}'s activity`}
+                    onClick={(event) => {
+                      if (
+                        event.target instanceof Element &&
+                        event.target.closest(
+                          'button, a, input, select, textarea, label, [role="button"], [role="menu"]',
                         )
-                          return;
+                      )
+                        return;
+                      setActivityDriver(driver);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.target !== event.currentTarget) return;
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
                         setActivityDriver(driver);
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.target !== event.currentTarget) return;
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault();
-                          setActivityDriver(driver);
-                        }
-                      }}
-                      onLongPress={() => setOpenActionsDriverId(driver.id)}
-                    >
-                      <td
-                        className="w-[40px] px-2 text-center"
-                        onClick={(e) => e.stopPropagation()}
-                      >
+                      }
+                    }}
+                  >
+                    <div className="flex items-start gap-2">
+                      <label className="-ml-3.5 flex min-h-11 min-w-11 shrink-0 items-center justify-center">
                         <InputControl
                           type="checkbox"
                           aria-label={`Select ${driver.fullName}`}
@@ -1063,106 +1068,92 @@ export default function DriversPage() {
                           }}
                           className="h-4 w-4 rounded border-border text-primary"
                         />
-                      </td>
-                      <td className="px-4 py-2">
-                        <div className="flex items-center gap-2">
-                          {driver.profilePictureUrl ? (
-                            <button
-                              type="button"
-                              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full"
-                              onClick={() =>
-                                setProfilePicture({
-                                  url: driver.profilePictureUrl!,
-                                  name: driver.fullName,
-                                })
-                              }
-                              aria-label={`View ${driver.fullName}'s profile picture`}
-                            >
-                              <img
-                                src={driver.profilePictureUrl}
-                                alt=""
-                                className="h-10 w-10 rounded-full object-cover"
-                              />
-                            </button>
-                          ) : (
-                            <Link
-                              to={`/drivers/${driver.id}`}
-                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground"
-                              aria-label={`View ${driver.fullName}`}
-                            >
-                              <span className="text-xs font-medium text-muted-foreground hover:underline">
-                                {driver.fullName
-                                  .split(' ')
-                                  .map((part) => part[0])
-                                  .join('')}
-                              </span>
-                            </Link>
-                          )}
-                          <div className="min-w-0">
-                            <Link
-                              to={`/drivers/${driver.id}`}
-                              className={`block truncate ${LINK_STYLE_1}`}
-                            >
-                              {driver.fullName}
-                            </Link>
-                            <ContactCell
-                              email={driver.email}
-                              phone={driver.phone}
-                              primaryClassName="truncate text-xs text-muted-foreground"
-                              secondaryClassName="truncate text-xs text-muted-foreground"
-                              fallbackText="-"
-                            />
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-2 justify-items-end">
-                        <span
-                          className={`badge ${driver.isActive ? getStatusBadge(driver.status) : 'badge-red'}`}
+                      </label>
+                      {driver.profilePictureUrl ? (
+                        <button
+                          type="button"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full"
+                          onClick={() =>
+                            setProfilePicture({
+                              url: driver.profilePictureUrl!,
+                              name: driver.fullName,
+                            })
+                          }
+                          aria-label={`View ${driver.fullName}'s profile picture`}
                         >
-                          {driver.isActive
-                            ? titleCase(driver.status)
-                            : 'Inactive'}
+                          <img
+                            src={driver.profilePictureUrl}
+                            alt=""
+                            className="h-11 w-11 rounded-full object-cover"
+                          />
+                        </button>
+                      ) : (
+                        <Link
+                          to={`/drivers/${driver.id}`}
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted admin-text-caption"
+                          aria-label={`View ${driver.fullName}`}
+                        >
+                          {initials}
+                        </Link>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          to={`/drivers/${driver.id}`}
+                          className={`-my-3.5 block break-words py-3.5 ${LINK_STYLE_1}`}
+                        >
+                          {driver.fullName}
+                        </Link>
+                        <ContactCell
+                          email={driver.email}
+                          phone={driver.phone}
+                          primaryClassName="break-all admin-text-caption"
+                          secondaryClassName="break-all admin-text-caption"
+                          fallbackText="-"
+                        />
+                      </div>
+                      {renderRowActions(driver)}
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <span
+                        className={`badge ${driver.isActive ? getStatusBadge(driver.status) : 'badge-red'}`}
+                      >
+                        {driver.isActive
+                          ? titleCase(driver.status)
+                          : 'Inactive'}
+                      </span>
+                      {driver.isAccessRestricted ? (
+                        <span
+                          className="badge badge-red"
+                          title={driver.restrictionReason || 'Restricted'}
+                        >
+                          🔒 Restricted
                         </span>
-                      </td>
-                      {/* App Version Cell */}
-                      <td className="px-4 py-2">
+                      ) : (
+                        <span className="badge badge-green">Unrestricted</span>
+                      )}
+                      <span
+                        className={`badge ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}
+                      >
+                        {driver.isCorporateDriver ? 'Corporate' : 'Individual'}
+                      </span>
+                      <span className={`badge ${position.className}`}>
+                        {position.label}
+                      </span>
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3">
+                      <div className="min-w-0">
+                        <p className="admin-mobile-stat-label">App version</p>
                         <DriverPlatformValue
                           platform={driver.platform}
                           appVersion={driver.appVersion}
                           referenceVersion={currentDriverAppVersion}
                         />
-                      </td>
-                      {/* Access Status Cell */}
-                      <td className="px-4 py-2">
-                        {driver.isAccessRestricted ? (
-                          <span
-                            className="badge badge-red"
-                            title={driver.restrictionReason || 'Restricted'}
-                          >
-                            🔒 Restricted
-                          </span>
-                        ) : (
-                          <span className="badge badge-green">
-                            Unrestricted
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-2 justify-items-end">
-                        <span
-                          className={`badge ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}
-                        >
-                          {driver.isCorporateDriver
-                            ? 'Corporate'
-                            : 'Individual'}
-                        </span>
-                      </td>
-                      {/* Vehicle Count */}
-                      {/* <td className="px-4 py-2 text-right text-xs text-foreground">
-                        {driver.vehicleCount}
-                      </td> */}
-                      {/* Rating (Trips) */}
-                      <td className="px-4 py-2 text-right text-xs">
-                        <div className="inline-flex items-center justify-end gap-1 font-medium">
+                      </div>
+                      <div className="min-w-0">
+                        <p className="admin-mobile-stat-label">
+                          Rating (Trips)
+                        </p>
+                        <div className="inline-flex items-center gap-1 font-medium">
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                             ★ {driver.rating.toFixed(2)}
                           </span>
@@ -1170,144 +1161,329 @@ export default function DriversPage() {
                             {driver.totalTrips}
                           </span>
                         </div>
-                      </td>
-                      {/* Total earnings */}
-                      <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
-                        {driver.totalEarnings != null
-                          ? formatMK(driver.totalEarnings)
-                          : '—'}
-                      </td>
-                      <td className="px-4 py-2">
-                        {(() => {
-                          const position = driverFinancialPosition(driver);
-                          return (
-                            <span className={`badge ${position.className}`}>
-                              {position.label}
-                            </span>
-                          );
-                        })()}
-                      </td>
-                      {/* Vehicle count */}
-                      <td className="sticky-actions-cell px-4 py-2 text-right">
-                        <RowActionsMenu
-                          open={openActionsDriverId === driver.id}
-                          onOpenChange={(open) =>
-                            setOpenActionsDriverId((current) =>
-                              open
-                                ? driver.id
-                                : current === driver.id
-                                  ? null
-                                  : current,
+                      </div>
+                      <div className="min-w-0">
+                        <p className="admin-mobile-stat-label">Earnings</p>
+                        <p className="admin-mobile-stat-value font-medium">
+                          {driver.totalEarnings != null
+                            ? formatMK(driver.totalEarnings)
+                            : '—'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              desktop={
+                <TableSurface>
+                  <StandardTable
+                    sortMode="server"
+                    sort={{
+                      key: query.sortBy ?? 'performance',
+                      direction:
+                        query.sortOrder === 'asc' ? 'ascending' : 'descending',
+                    }}
+                    onSortChange={(next) =>
+                      setQuery((current) => ({
+                        ...current,
+                        sortBy: next.key,
+                        sortOrder:
+                          next.direction === 'ascending' ? 'asc' : 'desc',
+                        page: 1,
+                      }))
+                    }
+                  >
+                    <StandardTableHead>
+                      <tr>
+                        <StandardHeadCell className="w-[40px] px-2 text-center">
+                          <InputControl
+                            type="checkbox"
+                            aria-label="Select all drivers"
+                            checked={
+                              displayedDrivers.length > 0 &&
+                              displayedDrivers.every((driver) =>
+                                selectedDriverIds.has(driver.id),
+                              )
+                            }
+                            onChange={(e) => {
+                              setSelectedDriversById((current) => {
+                                const next = new Map(current);
+                                displayedDrivers.forEach((driver) => {
+                                  if (e.target.checked)
+                                    next.set(driver.id, driver);
+                                  else next.delete(driver.id);
+                                });
+                                return next;
+                              });
+                            }}
+                            className="h-4 w-4 rounded border-border text-primary"
+                          />
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          className="w-[200px] cursor-pointer select-none hover:text-foreground"
+                          sortKey="name"
+                        >
+                          <span className="inline-flex items-center gap-1">
+                            Driver
+                            {/* <span className="text-[10px]">
+                          {query.sortBy === 'name'
+                            ? query.sortOrder === 'asc'
+                              ? '▲'
+                              : '▼'
+                            : '↕'}
+                        </span> */}
+                          </span>
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[90px] text-left">
+                          Status
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          className="w-[120px] cursor-pointer select-none hover:text-foreground"
+                          sortKey="app_version"
+                        >
+                          <span className="inline-flex items-center gap-1">
+                            App Version
+                            {/* <span className="text-[10px]">
+                          {query.sortBy === 'app_version'
+                            ? query.sortOrder === 'desc'
+                              ? '▼'
+                              : '▲'
+                            : '↕'}
+                        </span> */}
+                          </span>
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[102px] text-left">
+                          Access Status
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[90px] text-left cursor-pointer select-none">
+                          Driver Type
+                        </StandardHeadCell>
+                        {/* <StandardHeadCell className="w-[54px]" sortKey="vehicles"> */}
+                        {/* <span className="inline-flex items-center justify-end gap-1 w-full whitespace-nowrap"> */}
+                        {/* Vehicles */}
+                        {/* <span className="text-[10px]">
+                          {query.sortBy === 'vehicles'
+                            ? query.sortOrder === 'desc'
+                              ? '▼'
+                              : '▲'
+                            : '↕'}
+                        </span> */}
+                        {/* </span> */}
+                        {/* </StandardHeadCell> */}
+                        <StandardHeadCell
+                          className="w-[110px] text-right cursor-pointer select-none hover:text-foreground"
+                          sortKey="performance"
+                        >
+                          <span className="inline-flex items-center justify-end gap-1 w-full">
+                            Rating (Trips)
+                            {/* <span className="text-[10px]">
+                          {query.sortBy === 'performance' ||
+                          query.sortBy === 'trips'
+                            ? query.sortOrder === 'desc'
+                              ? '▼'
+                              : '▲'
+                            : '↕'}
+                        </span> */}
+                          </span>
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          sortKey="earnings"
+                          className="w-[120px] text-right"
+                        >
+                          Earnings
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[132px] text-left">
+                          Financial Position
+                        </StandardHeadCell>
+                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                          Actions
+                        </StandardHeadCell>
+                      </tr>
+                    </StandardTableHead>
+                    <tbody className="divide-y divide-border">
+                      {displayedDrivers.map((driver) => (
+                        <LongPressTableRow
+                          key={driver.id}
+                          className="cursor-pointer hover:bg-muted/40"
+                          tabIndex={0}
+                          aria-label={`View ${driver.fullName}'s activity`}
+                          onClick={(event) => {
+                            if (
+                              event.target instanceof Element &&
+                              event.target.closest(
+                                'button, a, input, select, textarea, label, [role="button"], [role="menu"]',
+                              )
                             )
-                          }
-                          items={[
-                            {
-                              label: 'View Details',
-                              onSelect: () => navigate(`/drivers/${driver.id}`),
-                            },
-                            {
-                              label: 'View Live Map',
-                              onSelect: () =>
-                                navigate(
-                                  `/drivers/${encodeURIComponent(driver.id)}/live-tracking`,
-                                ),
-                            },
-                            {
-                              label: driver.isAccessRestricted
-                                ? 'Lift Restriction'
-                                : 'Restrict Access / Deactivate',
-                              onSelect: () => setRestrictTarget(driver),
-                            },
-                            ...(isSuperAdmin &&
-                            driver.approvalStatus === 'approved'
-                              ? [
-                                  {
-                                    label:
-                                      driver.suspendedUntil &&
-                                      new Date(
-                                        driver.suspendedUntil,
-                                      ).getTime() > Date.now()
-                                        ? `Suspended until ${formatDate(driver.suspendedUntil)}`
-                                        : 'Temporarily Suspend',
-                                    disabled: Boolean(
-                                      driver.suspendedUntil &&
-                                      new Date(
-                                        driver.suspendedUntil,
-                                      ).getTime() > Date.now(),
-                                    ),
-                                    onSelect: () => setSuspendTarget(driver),
-                                  },
-                                ]
-                              : []),
-                            {
-                              label: 'Send Update SMS',
-                              onSelect: () => setSmsTarget(driver),
-                            },
-                            ...(canTriggerDisbursement
-                              ? [
-                                  {
-                                    label: 'Trigger Disbursement',
-                                    onSelect: () => openDisbursement(driver),
-                                  },
-                                ]
-                              : []),
-                            ...(isSuperAdmin &&
-                            driver.status.toLowerCase() === 'on_trip' &&
-                            !driver.inProgressRideId
-                              ? [
-                                  {
-                                    label: 'Return Online (stale On Trip)',
-                                    disabled:
-                                      releaseStaleOnTripMutation.isPending,
-                                    onSelect: async () => {
-                                      if (
-                                        await dialog.confirm(
-                                          'This driver has no linked in-progress ride. Return them Online?',
-                                        )
-                                      ) {
-                                        releaseStaleOnTripMutation.mutate(
-                                          driver.id,
-                                        );
-                                      }
-                                    },
-                                  },
-                                ]
-                              : []),
-                            driver.isActive
-                              ? {
-                                  label: 'Send Offline',
-                                  tone: 'danger',
-                                  disabled:
-                                    !isSuperAdmin ||
-                                    sendOfflineMutation.isPending,
-                                  onSelect: async () => {
-                                    if (
-                                      await dialog.confirm(
-                                        'Send this driver offline? Their account stays active; the selected presence policy controls returning online.',
-                                      )
-                                    )
-                                      sendOfflineMutation.mutate(driver.id);
-                                  },
-                                }
-                              : {
-                                  label: 'Activate Driver',
-                                  disabled: activateMutation.isPending,
-                                  onSelect: () =>
-                                    activateMutation.mutate(driver.id),
-                                },
-                          ]}
-                          // triggerClassName="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
-                        />
-                      </td>
-                    </LongPressTableRow>
-                  ))}
-                </tbody>
-              </StandardTable>
-            </TableSurface>
+                              return;
+                            setActivityDriver(driver);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.target !== event.currentTarget) return;
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              setActivityDriver(driver);
+                            }
+                          }}
+                          onLongPress={() => setOpenActionsDriverId(driver.id)}
+                        >
+                          <td
+                            className="w-[40px] px-2 text-center"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <InputControl
+                              type="checkbox"
+                              aria-label={`Select ${driver.fullName}`}
+                              checked={selectedDriverIds.has(driver.id)}
+                              onChange={(e) => {
+                                setSelectedDriversById((current) => {
+                                  const next = new Map(current);
+                                  if (e.target.checked)
+                                    next.set(driver.id, driver);
+                                  else next.delete(driver.id);
+                                  return next;
+                                });
+                              }}
+                              className="h-4 w-4 rounded border-border text-primary"
+                            />
+                          </td>
+                          <td className="px-4 py-2">
+                            <div className="flex items-center gap-2">
+                              {driver.profilePictureUrl ? (
+                                <button
+                                  type="button"
+                                  className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full"
+                                  onClick={() =>
+                                    setProfilePicture({
+                                      url: driver.profilePictureUrl!,
+                                      name: driver.fullName,
+                                    })
+                                  }
+                                  aria-label={`View ${driver.fullName}'s profile picture`}
+                                >
+                                  <img
+                                    src={driver.profilePictureUrl}
+                                    alt=""
+                                    className="h-10 w-10 rounded-full object-cover"
+                                  />
+                                </button>
+                              ) : (
+                                <Link
+                                  to={`/drivers/${driver.id}`}
+                                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground"
+                                  aria-label={`View ${driver.fullName}`}
+                                >
+                                  <span className="text-xs font-medium text-muted-foreground hover:underline">
+                                    {driver.fullName
+                                      .split(' ')
+                                      .map((part) => part[0])
+                                      .join('')}
+                                  </span>
+                                </Link>
+                              )}
+                              <div className="min-w-0">
+                                <Link
+                                  to={`/drivers/${driver.id}`}
+                                  className={`block truncate ${LINK_STYLE_1}`}
+                                >
+                                  {driver.fullName}
+                                </Link>
+                                <ContactCell
+                                  email={driver.email}
+                                  phone={driver.phone}
+                                  primaryClassName="truncate text-xs text-muted-foreground"
+                                  secondaryClassName="truncate text-xs text-muted-foreground"
+                                  fallbackText="-"
+                                />
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-2 justify-items-end">
+                            <span
+                              className={`badge ${driver.isActive ? getStatusBadge(driver.status) : 'badge-red'}`}
+                            >
+                              {driver.isActive
+                                ? titleCase(driver.status)
+                                : 'Inactive'}
+                            </span>
+                          </td>
+                          {/* App Version Cell */}
+                          <td className="px-4 py-2">
+                            <DriverPlatformValue
+                              platform={driver.platform}
+                              appVersion={driver.appVersion}
+                              referenceVersion={currentDriverAppVersion}
+                            />
+                          </td>
+                          {/* Access Status Cell */}
+                          <td className="px-4 py-2">
+                            {driver.isAccessRestricted ? (
+                              <span
+                                className="badge badge-red"
+                                title={driver.restrictionReason || 'Restricted'}
+                              >
+                                🔒 Restricted
+                              </span>
+                            ) : (
+                              <span className="badge badge-green">
+                                Unrestricted
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-2 justify-items-end">
+                            <span
+                              className={`badge ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}
+                            >
+                              {driver.isCorporateDriver
+                                ? 'Corporate'
+                                : 'Individual'}
+                            </span>
+                          </td>
+                          {/* Vehicle Count */}
+                          {/* <td className="px-4 py-2 text-right text-xs text-foreground">
+                        {driver.vehicleCount}
+                      </td> */}
+                          {/* Rating (Trips) */}
+                          <td className="px-4 py-2 text-right text-xs">
+                            <div className="inline-flex items-center justify-end gap-1 font-medium">
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                ★ {driver.rating.toFixed(2)}
+                              </span>
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
+                                {driver.totalTrips}
+                              </span>
+                            </div>
+                          </td>
+                          {/* Total earnings */}
+                          <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
+                            {driver.totalEarnings != null
+                              ? formatMK(driver.totalEarnings)
+                              : '—'}
+                          </td>
+                          <td className="px-4 py-2">
+                            {(() => {
+                              const position = driverFinancialPosition(driver);
+                              return (
+                                <span className={`badge ${position.className}`}>
+                                  {position.label}
+                                </span>
+                              );
+                            })()}
+                          </td>
+                          {/* Vehicle count */}
+                          <td className="sticky-actions-cell px-4 py-2 text-right">
+                            {renderRowActions(driver)}
+                          </td>
+                        </LongPressTableRow>
+                      ))}
+                    </tbody>
+                  </StandardTable>
+                </TableSurface>
+              }
+            />
 
             {/* HNo drivers */}
             {displayedDrivers.length === 0 ? (
-              <div className="rounded-md border border-dashed border-border p-10 text-center">
+              <div className="rounded-md border border-dashed border-border p-10 text-center max-sm:rounded-none max-sm:border-x-0 max-sm:px-0">
                 <p className="text-sm font-medium text-foreground">
                   No drivers found
                 </p>
@@ -1418,11 +1594,12 @@ export default function DriversPage() {
         />
       ) : null}
       {toastMsg && (
-        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-medium text-emerald-200 shadow-xl backdrop-blur-md">
+        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-medium text-emerald-200 shadow-xl backdrop-blur-md max-sm:inset-x-0 max-sm:bottom-0 max-sm:right-0 max-sm:justify-between max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-gutter max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] max-sm:shadow-none">
           <span>✓ {toastMsg}</span>
           <button
             type="button"
-            className="text-emerald-400 hover:text-white"
+            className="text-emerald-400 hover:text-white max-sm:min-h-11 max-sm:min-w-11"
+            aria-label="Dismiss message"
             onClick={() => setToastMsg(null)}
           >
             ✕
@@ -1430,11 +1607,12 @@ export default function DriversPage() {
         </div>
       )}
       {statusActionError && (
-        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-red-300 bg-red-950/90 px-4 py-3 text-xs font-medium text-red-200 shadow-xl backdrop-blur-md">
+        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-red-300 bg-red-950/90 px-4 py-3 text-xs font-medium text-red-200 shadow-xl backdrop-blur-md max-sm:inset-x-0 max-sm:bottom-0 max-sm:right-0 max-sm:justify-between max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-gutter max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] max-sm:shadow-none">
           <span>{statusActionError}</span>
           <button
             type="button"
-            className="text-red-300 hover:text-white"
+            className="text-red-300 hover:text-white max-sm:min-h-11 max-sm:min-w-11"
+            aria-label="Dismiss message"
             onClick={() => setStatusActionError(null)}
           >
             ✕
@@ -1516,16 +1694,16 @@ function DriverPlatformValue({
       </div>
       {appVersion && referenceVersion ? (
         isOutdated ? (
-          <span className="text-[10px] font-medium text-red-600">
+          <span className="text-[10px] max-sm:text-[11px] font-medium text-red-600">
             Outdated (&lt; v{referenceVersion})
           </span>
         ) : (
-          <span className="text-[10px] font-medium text-emerald-600">
+          <span className="text-[10px] max-sm:text-[11px] font-medium text-emerald-600">
             Current
           </span>
         )
       ) : appVersion ? (
-        <span className="text-[10px] font-medium text-muted-foreground">
+        <span className="text-[10px] max-sm:text-[11px] font-medium text-muted-foreground">
           Policy unavailable
         </span>
       ) : null}
