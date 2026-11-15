@@ -110,7 +110,9 @@ export default function ReferralsPage() {
     phone?: string | null,
   ) => (
     <div>
-      <div className="font-medium text-foreground">{name || '—'}</div>
+      <div className="font-medium text-foreground max-sm:text-xs">
+        {name || '—'}
+      </div>
       <div className="text-xs text-muted-foreground">
         {handle || phone || '—'}
       </div>
@@ -168,8 +170,8 @@ export default function ReferralsPage() {
       <DataCard>
         <DataCardHeader>
           <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_220px_176px_176px] lg:items-end">
-              <div className="relative w-full">
+            <div className="grid grid-cols-1 gap-2 max-sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_220px_176px_176px] lg:items-end">
+              <div className="relative w-full max-sm:col-span-2">
                 <InputControl
                   className="input-corporate rounded-full"
                   style={{ paddingLeft: '2.6rem' }}
@@ -196,7 +198,7 @@ export default function ReferralsPage() {
                 }
                 options={statusOptions}
                 onToggle={statusMenu.toggleMenu}
-                wrapperClassName="w-full"
+                wrapperClassName="w-full max-sm:col-span-2"
                 onSelect={(value) => {
                   setStatus(value);
                   setPage(1);
@@ -288,7 +290,20 @@ export default function ReferralsPage() {
                       Referred by {item.referrerName}
                     </p>
                   </div>
-                  {badge(item)}
+                  <div
+                    className="flex shrink-0 items-center gap-2"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    {badge(item)}
+                    <RowActionsMenu
+                      items={[
+                        {
+                          label: 'View details',
+                          onSelect: () => setSelected(item),
+                        },
+                      ]}
+                    />
+                  </div>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   {[
@@ -306,16 +321,6 @@ export default function ReferralsPage() {
                       <p className="admin-mobile-stat-value">{value}</p>
                     </div>
                   ))}
-                </div>
-                <div className="mt-4 flex items-center justify-end border-t border-gray-700 pt-3">
-                  <RowActionsMenu
-                    items={[
-                      {
-                        label: 'View details',
-                        onSelect: () => setSelected(item),
-                      },
-                    ]}
-                  />
                 </div>
               </div>
             ))}
@@ -471,31 +476,33 @@ export default function ReferralsPage() {
         >
           <div className="relative w-full overflow-y-auto bg-card p-4 min-h-full">
             {/* <div className="border-b border-border mb-4"> */}
-            <PageHeader
-              title="Referral Details"
-              subtitle={
-                <div className="flex items-center gap-2">
-                  <p className="text-xs text-muted-foreground">
-                    View referral details
-                  </p>
-                  {/* {editing === 'new' && draftStatus && (
+            <div className="relative max-sm:[&_h1]:pr-12">
+              <PageHeader
+                title="Referral Details"
+                subtitle={
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs text-muted-foreground">
+                      View referral details
+                    </p>
+                    {/* {editing === 'new' && draftStatus && (
                       <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
                         {draftStatus}
                       </span>
                     )} */}
-                </div>
-              }
-              right={
-                <button
-                  type="button"
-                  className="btn-secondary-round transition"
-                  aria-label="Close"
-                  onClick={() => setSelected(null)}
-                >
-                  <EcorideCloseIcon sx={{ fontSize: 20 }} />
-                </button>
-              }
-            />
+                  </div>
+                }
+                right={
+                  <button
+                    type="button"
+                    className="btn-secondary-round transition max-sm:absolute max-sm:right-0 max-sm:top-0"
+                    aria-label="Close"
+                    onClick={() => setSelected(null)}
+                  >
+                    <EcorideCloseIcon sx={{ fontSize: 20 }} />
+                  </button>
+                }
+              />
+            </div>
 
             {/* <h3
                 id={panelTitleId}
@@ -512,7 +519,7 @@ export default function ReferralsPage() {
                 <EcorideCloseIcon sx={{ fontSize: 20 }} />
               </button> */}
             {/* </div> */}
-            <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2 border-t border-border mt-4 mb-4 -mx-4 px-4 pt-4">
+            <dl className="grid grid-cols-1 gap-2 max-sm:grid-cols-2 sm:grid-cols-2 border-t border-border mt-4 mb-4 -mx-4 px-4 pt-4">
               {[
                 ['Referral Code', selected.code],
                 ['Code Status', selected.codeIsActive ? 'Active' : 'Inactive'],
@@ -547,13 +554,15 @@ export default function ReferralsPage() {
                   <dt className="text-xs text-muted-foreground mb-1">
                     {label}
                   </dt>
-                  <dd className="text-sm text-foreground break-words">
+                  <dd className="text-sm text-foreground break-words max-sm:text-xs">
                     {value || '—'}
                   </dd>
                 </div>
               ))}
             </dl>
-            <div className={PANEL_BOTTOM_STYLE}>
+            <div
+              className={`${PANEL_BOTTOM_STYLE} max-sm:sticky max-sm:bottom-[-1rem] max-sm:z-10 max-sm:flex-wrap`}
+            >
               <button
                 type="button"
                 className="btn-secondary"
