@@ -137,31 +137,31 @@ export default function DriverLiveTrackingPage() {
 
   return (
     <section
-      className="-m-4 flex h-[calc(100dvh-4.8rem)] min-h-[640px] flex-col overflow-hidden bg-background lg:-m-5"
+      className="-m-4 flex h-[calc(100dvh-4.8rem)] min-h-[640px] flex-col overflow-hidden bg-background max-sm:h-auto max-sm:min-h-0 max-sm:overflow-visible lg:-m-5"
       data-tour="page-content"
     >
       <header
-        className="z-30 flex flex-col gap-2 border-b border-border bg-card px-4 py-3 text-card-foreground lg:flex-row lg:items-center lg:justify-between lg:px-5"
+        className="z-30 flex flex-col gap-2 border-b border-border bg-card px-gutter py-3 text-card-foreground sm:px-4 lg:flex-row lg:items-center lg:justify-between lg:px-5"
         data-tour="page-header"
       >
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <Link
               to="/"
-              className="font-medium text-foreground hover:underline"
+              className="font-medium text-foreground hover:underline max-sm:-my-3.5 max-sm:py-3.5"
             >
               Hotspot map
             </Link>
             <span aria-hidden="true">/</span>
             <Link
               to={`/drivers/${driverId}`}
-              className="font-medium text-foreground hover:underline"
+              className="font-medium text-foreground hover:underline max-sm:-my-3.5 max-sm:py-3.5"
             >
               Driver profile
             </Link>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <h1 className="truncate text-lg font-medium text-foreground">
+            <h1 className="truncate text-lg font-medium text-foreground max-sm:text-base">
               {snapshot.driver.displayName}
             </h1>
             <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
@@ -226,10 +226,10 @@ export default function DriverLiveTrackingPage() {
         </div>
       </header>
 
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1 max-sm:flex-none">
         <div
           id="driver-live-tracking-map"
-          className="absolute inset-0"
+          className="absolute inset-0 max-sm:relative max-sm:inset-auto max-sm:h-[50dvh] max-sm:min-h-64"
           data-tour="page-data"
         >
           <DriverTrackingMap
@@ -243,7 +243,7 @@ export default function DriverLiveTrackingPage() {
 
         <aside
           id="driver-live-tracking-state"
-          className="absolute right-5 top-5 z-[1000] max-h-[calc(100%-1.5rem)] w-[min(360px,calc(100%-1.5rem))] overflow-y-auto rounded-xl border border-border bg-card/95 p-4 text-card-foreground shadow-xl backdrop-blur-sm"
+          className="absolute right-5 top-5 z-[1000] max-h-[calc(100%-1.5rem)] w-[min(360px,calc(100%-1.5rem))] overflow-y-auto rounded-xl border border-border bg-card/95 p-4 text-card-foreground shadow-xl backdrop-blur-sm max-sm:static max-sm:max-h-none max-sm:w-auto max-sm:overflow-visible max-sm:!rounded-none max-sm:border-0 max-sm:border-t max-sm:bg-card max-sm:px-gutter max-sm:shadow-none max-sm:backdrop-blur-none"
         >
           {/* <div className="flex items-start justify-between gap-2">
             <div>
@@ -307,7 +307,7 @@ export default function DriverLiveTrackingPage() {
 
           {!snapshot.location && (
             <p
-              className="mt-4 rounded-md border border-border bg-muted p-3 text-xs text-muted-foreground"
+              className="mt-4 rounded-md border border-border bg-muted p-3 text-xs text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
               role="status"
             >
               This driver has no valid location fix yet. The map will update
@@ -322,7 +322,7 @@ export default function DriverLiveTrackingPage() {
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     Active ride
                   </p>
-                  <p className="mt-1 font-medium text-foreground">
+                  <p className="mt-1 font-medium text-foreground max-sm:text-xs">
                     {formatStatus(activeRide.status)}
                   </p>
                 </div>
@@ -398,7 +398,7 @@ export default function DriverLiveTrackingPage() {
 
           {tracking.subscriptionError && (
             <p
-              className="mt-4 rounded-md border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive"
+              className="mt-4 rounded-md border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
               role="alert"
             >
               {tracking.subscriptionError}

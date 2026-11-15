@@ -226,10 +226,10 @@ export function TargetedDisbursementDialog({
         closeDisabled={busy}
       >
         <div
-          className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full"
+          className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full max-sm:flex max-sm:flex-col"
           onClick={(event) => event.stopPropagation()}
         >
-          <div className="border-b border-border p-5">
+          <div className="border-b border-border p-5 max-sm:!px-gutter">
             <h3
               id={panelTitleId + '-1'}
               className="text-base font-medium text-foreground"
@@ -244,36 +244,36 @@ export function TargetedDisbursementDialog({
             </p>
           </div>
 
-          <div className="space-y-4 p-5">
+          <div className="space-y-4 p-5 max-sm:!px-gutter">
             <div className="grid grid-cols-2 gap-2">
-              <div className="admin-panel-muted p-3">
+              <div className="admin-panel-muted p-3 max-sm:!rounded-none max-sm:!border-0 max-sm:!bg-transparent max-sm:!p-0">
                 <div className="text-xs uppercase tracking-wider text-muted-foreground">
                   Selected drivers
                 </div>
-                <div className="mt-1 text-xl font-medium text-foreground">
+                <div className="mt-1 text-xl font-medium text-foreground max-sm:text-base">
                   {drivers.length}
                 </div>
               </div>
-              <div className="admin-panel-muted p-3">
+              <div className="admin-panel-muted p-3 max-sm:!rounded-none max-sm:!border-0 max-sm:!bg-transparent max-sm:!p-0">
                 <div className="text-xs uppercase tracking-wider text-muted-foreground">
                   Current mature total
                 </div>
-                <div className="mt-1 text-xl font-medium text-foreground">
+                <div className="mt-1 text-xl font-medium text-foreground max-sm:text-base">
                   {formatMoney(total)}
                 </div>
               </div>
             </div>
 
-            <div className="max-h-64 divide-y divide-border overflow-y-auto rounded-md border border-border">
+            <div className="max-h-64 divide-y divide-border overflow-y-auto rounded-md border border-border max-sm:!rounded-none max-sm:border-x-0">
               {drivers.map((driver) => (
                 <div
                   key={driver.driverId}
-                  className="flex items-start justify-between gap-4 px-3 py-3"
+                  className="flex items-start justify-between gap-4 px-3 py-3 max-sm:px-0"
                 >
                   <div className="min-w-0">
                     <Link
                       to={`/drivers/${driver.driverId}`}
-                      className="block truncate text-sm font-medium text-foreground hover:text-blue-700 hover:underline"
+                      className="block truncate text-sm font-medium text-foreground hover:text-blue-700 hover:underline max-sm:text-xs"
                       onClick={(event) => event.stopPropagation()}
                     >
                       {driver.driverName}
@@ -291,7 +291,7 @@ export function TargetedDisbursementDialog({
                       </div>
                     ) : null}
                   </div>
-                  <div className="shrink-0 text-right text-sm font-medium text-foreground">
+                  <div className="shrink-0 text-right text-sm font-medium text-foreground max-sm:text-xs">
                     {formatMoney(driver.matureAvailableBalance)}
                   </div>
                 </div>
@@ -299,16 +299,14 @@ export function TargetedDisbursementDialog({
             </div>
 
             {warnings.length > 0 ? (
-              <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+              <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
                 <span className="font-medium">
                   Payout eligibility and holds:
                 </span>
                 <ul className="mt-1 space-y-2">
                   {warnings.map((warning, index) => (
                     <li key={`${warning.driverId}-${index}`}>
-                      <span className="font-medium">
-                        {warning.driverName}:
-                      </span>{' '}
+                      <span className="font-medium">{warning.driverName}:</span>{' '}
                       {warning.message}
                     </li>
                   ))}
@@ -317,8 +315,8 @@ export function TargetedDisbursementDialog({
             ) : null}
 
             {otpSent ? (
-              <div className="space-y-3 rounded-md border border-blue-200 bg-blue-50 p-4 dark:border-blue-900/50 dark:bg-blue-950/30">
-                <div className="flex items-center justify-between gap-2">
+              <div className="space-y-3 rounded-md border border-blue-200 bg-blue-50 p-4 dark:border-blue-900/50 dark:bg-blue-950/30 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+                <div className="flex items-center justify-between gap-2 max-sm:flex-wrap">
                   <p className="text-xs font-medium text-blue-950 dark:text-blue-200">
                     Enter the {OTP_LENGTH}-digit code sent to{' '}
                     <span className="font-bold">{maskedEmail}</span>.
@@ -345,13 +343,16 @@ export function TargetedDisbursementDialog({
             ) : null}
 
             {otpError ? (
-              <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
+              <div
+                role="alert"
+                className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
+              >
                 {otpError}
               </div>
             ) : null}
           </div>
 
-          <div className="flex flex-row-reverse gap-2 border-t border-border bg-gray-50 p-4 dark:bg-slate-900">
+          <div className="flex flex-row-reverse flex-wrap gap-2 border-t border-border bg-gray-50 p-4 dark:bg-slate-900 max-sm:mt-auto max-sm:px-gutter max-sm:[&>*]:flex-1">
             {!otpSent ? (
               <>
                 <button

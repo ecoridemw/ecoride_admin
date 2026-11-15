@@ -52,6 +52,7 @@ import {
   TableSurface,
 } from './data-page-primitives';
 import { InputControl } from './form-controls';
+import { ResponsiveDataSurface } from './responsive-data-surface';
 import { ScrollableTabNav } from './scrollable-tab-nav';
 import { StatusPill } from './status-pill';
 
@@ -318,7 +319,7 @@ export function VehicleDetailDialog({
         {success && (
           <p
             role="status"
-            className="rounded-md border border-green-200 bg-green-50 p-3 text-xs text-green-700"
+            className="rounded-md border border-green-200 bg-green-50 p-3 text-xs text-green-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
           >
             {success}
           </p>
@@ -326,7 +327,7 @@ export function VehicleDetailDialog({
         {mutation.isError && (
           <p
             role="alert"
-            className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+            className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
           >
             {vehicleActionError(
               mutation.error,
@@ -368,7 +369,7 @@ export function VehicleDetailDialog({
         ) : activity.isError ? (
           <div
             role="alert"
-            className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+            className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
           >
             <p>Vehicle history could not be loaded.</p>
             <button
@@ -406,7 +407,7 @@ export function VehicleDetailDialog({
                     note="Gross fares, before fees or adjustments"
                   />
                 </div>
-                <dl className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-card p-4 text-xs sm:grid-cols-2">
+                <dl className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-card p-4 text-xs sm:grid-cols-2 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
                   {[
                     ['Status', vehicle.isActive ? 'Active' : 'Inactive'],
                     ['Capacity', `${vehicle.capacity} passengers`],
@@ -469,71 +470,123 @@ export function VehicleDetailDialog({
                   {data.rides.totalCount} rides recorded for this vehicle
                 </p>
                 {data.rides.items.length ? (
-                  <TableSurface id="table-vehicle-rides">
-                    <StandardTable className="w-full min-w-[600px] text-xs">
-                      <caption className="sr-only">
-                        Vehicle ride history
-                      </caption>
-                      <StandardTableHead>
-                        <tr>
-                          <StandardHeadCell className="w-[38%]">
-                            Ride / requested
-                          </StandardHeadCell>
-                          <StandardHeadCell className="w-[22%]">
-                            Status
-                          </StandardHeadCell>
-                          <StandardHeadCell className="w-[20%] text-right">
-                            Distance
-                          </StandardHeadCell>
-                          <StandardHeadCell className="w-[20%] text-right">
-                            Fare
-                          </StandardHeadCell>
-                        </tr>
-                      </StandardTableHead>
-                      <tbody className="divide-y divide-border">
-                        {data.rides.items.map((ride) => (
-                          <tr
-                            key={ride.id}
-                            className="hover:bg-muted/40"
+                  <ResponsiveDataSurface
+                    mobile={data.rides.items.map((ride) => (
+                      <div
+                        key={ride.id}
+                        className="admin-mobile-data-card space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span
+                            className="font-mono text-xs"
+                            title={ride.id}
                           >
-                            <td
-                              data-sort-type="date"
-                              data-sort-value={ride.requestedAt ?? ''}
-                              className="px-4 py-2"
-                            >
-                              <span
-                                className="block font-mono text-xs"
-                                title={ride.id}
-                              >
-                                {ride.id.slice(0, 8)}
-                              </span>
-                              <span className="block whitespace-nowrap font-mono text-xs text-muted-foreground">
-                                {formatDate(ride.requestedAt)}
-                              </span>
-                              {ride.completedAt && (
-                                <span className="block text-xs text-muted-foreground">
-                                  Ended {formatDate(ride.completedAt)}
-                                </span>
-                              )}
-                            </td>
-                            <td className="px-4 py-2">
-                              <StatusPill status={ride.status}>
-                                {formatStatus(ride.status)}
-                              </StatusPill>
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-2 text-right">
+                            {ride.id.slice(0, 8)}
+                          </span>
+                          <StatusPill status={ride.status}>
+                            {formatStatus(ride.status)}
+                          </StatusPill>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <p className="admin-mobile-stat-label">Requested</p>
+                            <p className="admin-mobile-stat-value font-mono">
+                              {formatDate(ride.requestedAt)}
+                            </p>
+                          </div>
+                          {ride.completedAt && (
+                            <div>
+                              <p className="admin-mobile-stat-label">Ended</p>
+                              <p className="admin-mobile-stat-value font-mono">
+                                {formatDate(ride.completedAt)}
+                              </p>
+                            </div>
+                          )}
+                          <div>
+                            <p className="admin-mobile-stat-label">Distance</p>
+                            <p className="admin-mobile-stat-value">
                               {ride.actualDistanceMeters == null
                                 ? '—'
                                 : `${(ride.actualDistanceMeters / 1000).toFixed(1)} km`}
-                            </td>
-                            <td className="px-4 py-2 text-right font-medium">
+                            </p>
+                          </div>
+                          <div>
+                            <p className="admin-mobile-stat-label">Fare</p>
+                            <p className="admin-mobile-stat-value font-medium">
                               {formatMK(ride.totalFare)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </StandardTable>
-                  </TableSurface>
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                    desktop={
+                      <TableSurface id="table-vehicle-rides">
+                        <StandardTable className="w-full min-w-[600px] text-xs">
+                          <caption className="sr-only">
+                            Vehicle ride history
+                          </caption>
+                          <StandardTableHead>
+                            <tr>
+                              <StandardHeadCell className="w-[38%]">
+                                Ride / requested
+                              </StandardHeadCell>
+                              <StandardHeadCell className="w-[22%]">
+                                Status
+                              </StandardHeadCell>
+                              <StandardHeadCell className="w-[20%] text-right">
+                                Distance
+                              </StandardHeadCell>
+                              <StandardHeadCell className="w-[20%] text-right">
+                                Fare
+                              </StandardHeadCell>
+                            </tr>
+                          </StandardTableHead>
+                          <tbody className="divide-y divide-border">
+                            {data.rides.items.map((ride) => (
+                              <tr
+                                key={ride.id}
+                                className="hover:bg-muted/40"
+                              >
+                                <td
+                                  data-sort-type="date"
+                                  data-sort-value={ride.requestedAt ?? ''}
+                                  className="px-4 py-2"
+                                >
+                                  <span
+                                    className="block font-mono text-xs"
+                                    title={ride.id}
+                                  >
+                                    {ride.id.slice(0, 8)}
+                                  </span>
+                                  <span className="block whitespace-nowrap font-mono text-xs text-muted-foreground">
+                                    {formatDate(ride.requestedAt)}
+                                  </span>
+                                  {ride.completedAt && (
+                                    <span className="block text-xs text-muted-foreground">
+                                      Ended {formatDate(ride.completedAt)}
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="px-4 py-2">
+                                  <StatusPill status={ride.status}>
+                                    {formatStatus(ride.status)}
+                                  </StatusPill>
+                                </td>
+                                <td className="whitespace-nowrap px-4 py-2 text-right">
+                                  {ride.actualDistanceMeters == null
+                                    ? '—'
+                                    : `${(ride.actualDistanceMeters / 1000).toFixed(1)} km`}
+                                </td>
+                                <td className="px-4 py-2 text-right font-medium">
+                                  {formatMK(ride.totalFare)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </StandardTable>
+                      </TableSurface>
+                    }
+                  />
                 ) : (
                   <p className="text-xs text-muted-foreground">
                     No rides recorded on this page.
@@ -558,69 +611,122 @@ export function VehicleDetailDialog({
                   actions may predate audit recording.
                 </p>
                 {data.audit.items.length ? (
-                  <TableSurface id="table-vehicle-audit">
-                    <StandardTable className="w-full min-w-[600px] text-xs">
-                      <caption className="sr-only">Vehicle audit log</caption>
-                      <StandardTableHead>
-                        <tr>
-                          <StandardHeadCell className="w-[35%]">
-                            Event / recorded
-                          </StandardHeadCell>
-                          <StandardHeadCell className="w-[25%]">
-                            Actor
-                          </StandardHeadCell>
-                          <StandardHeadCell className="w-[40%]">
-                            Changes
-                          </StandardHeadCell>
-                        </tr>
-                      </StandardTableHead>
-                      <tbody className="divide-y divide-border">
-                        {data.audit.items.map((entry) => (
-                          <tr
-                            key={entry.id}
-                            className="hover:bg-muted/40"
-                          >
-                            <td
-                              data-sort-type="date"
-                              data-sort-value={entry.createdAt ?? ''}
-                              className="px-4 py-2"
-                            >
-                              <span className="block font-medium">
-                                {formatStatus(entry.action)}
-                              </span>
-                              <span className="block font-mono text-muted-foreground">
-                                {formatDate(entry.createdAt)}
-                              </span>
-                            </td>
-                            <td className="px-4 py-2 text-muted-foreground">
-                              {entry.actorName ||
-                                formatStatus(entry.actorType, 'Unknown actor')}
-                            </td>
-                            <td className="px-4 py-2">
-                              {entry.changes.length
-                                ? entry.changes.map((change) => (
-                                    <p
-                                      key={change.field}
-                                      className="break-words"
-                                    >
-                                      <span className="font-medium">
-                                        {change.field.replace(
-                                          /([a-z])([A-Z])/g,
-                                          '$1 $2',
-                                        )}
-                                        :{' '}
-                                      </span>
-                                      {change.before ?? '—'} →{' '}
-                                      {change.after ?? '—'}
-                                    </p>
-                                  ))
-                                : '—'}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </StandardTable>
-                  </TableSurface>
+                  <ResponsiveDataSurface
+                    mobile={data.audit.items.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="admin-mobile-data-card space-y-2"
+                      >
+                        <div>
+                          <p className="admin-mobile-stat-value font-medium">
+                            {formatStatus(entry.action)}
+                          </p>
+                          <p className="admin-mobile-stat-label font-mono">
+                            {formatDate(entry.createdAt)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="admin-mobile-stat-label">Actor</p>
+                          <p className="admin-mobile-stat-value">
+                            {entry.actorName ||
+                              formatStatus(entry.actorType, 'Unknown actor')}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="admin-mobile-stat-label">Changes</p>
+                          {entry.changes.length ? (
+                            entry.changes.map((change) => (
+                              <p
+                                key={change.field}
+                                className="admin-mobile-stat-value break-words"
+                              >
+                                <span className="font-medium">
+                                  {change.field.replace(
+                                    /([a-z])([A-Z])/g,
+                                    '$1 $2',
+                                  )}
+                                  :{' '}
+                                </span>
+                                {change.before ?? '—'} → {change.after ?? '—'}
+                              </p>
+                            ))
+                          ) : (
+                            <p className="admin-mobile-stat-value">—</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    desktop={
+                      <TableSurface id="table-vehicle-audit">
+                        <StandardTable className="w-full min-w-[600px] text-xs">
+                          <caption className="sr-only">
+                            Vehicle audit log
+                          </caption>
+                          <StandardTableHead>
+                            <tr>
+                              <StandardHeadCell className="w-[35%]">
+                                Event / recorded
+                              </StandardHeadCell>
+                              <StandardHeadCell className="w-[25%]">
+                                Actor
+                              </StandardHeadCell>
+                              <StandardHeadCell className="w-[40%]">
+                                Changes
+                              </StandardHeadCell>
+                            </tr>
+                          </StandardTableHead>
+                          <tbody className="divide-y divide-border">
+                            {data.audit.items.map((entry) => (
+                              <tr
+                                key={entry.id}
+                                className="hover:bg-muted/40"
+                              >
+                                <td
+                                  data-sort-type="date"
+                                  data-sort-value={entry.createdAt ?? ''}
+                                  className="px-4 py-2"
+                                >
+                                  <span className="block font-medium">
+                                    {formatStatus(entry.action)}
+                                  </span>
+                                  <span className="block font-mono text-muted-foreground">
+                                    {formatDate(entry.createdAt)}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-2 text-muted-foreground">
+                                  {entry.actorName ||
+                                    formatStatus(
+                                      entry.actorType,
+                                      'Unknown actor',
+                                    )}
+                                </td>
+                                <td className="px-4 py-2">
+                                  {entry.changes.length
+                                    ? entry.changes.map((change) => (
+                                        <p
+                                          key={change.field}
+                                          className="break-words"
+                                        >
+                                          <span className="font-medium">
+                                            {change.field.replace(
+                                              /([a-z])([A-Z])/g,
+                                              '$1 $2',
+                                            )}
+                                            :{' '}
+                                          </span>
+                                          {change.before ?? '—'} →{' '}
+                                          {change.after ?? '—'}
+                                        </p>
+                                      ))
+                                    : '—'}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </StandardTable>
+                      </TableSurface>
+                    }
+                  />
                 ) : (
                   <p className="text-xs text-muted-foreground">
                     No audit events recorded on this page.
@@ -746,7 +852,7 @@ function VehicleEditForm({
     >
       <fieldset
         disabled={busy}
-        className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2"
+        className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 max-sm:shadow-none"
       >
         <legend className="px-1 text-xs font-medium text-foreground">
           Vehicle information
@@ -980,7 +1086,7 @@ function VehicleDocumentForm({
           return (
             <section
               aria-label="Pending driver upload"
-              className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm"
+              className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 max-sm:shadow-none"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-xs font-medium text-foreground">
@@ -1077,7 +1183,7 @@ function VehicleDocumentForm({
       )}
       <fieldset
         disabled={busy}
-        className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-sm"
+        className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-sm max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 max-sm:shadow-none"
       >
         <label className="block">
           <span className={labelClassName}>Document number</span>

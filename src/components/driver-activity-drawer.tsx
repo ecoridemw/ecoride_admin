@@ -19,6 +19,7 @@ import {
   StandardTableHead,
 } from './data-page-primitives';
 import { RouteSnapshotImage } from './route-snapshot-image';
+import { ResponsiveDataSurface } from './responsive-data-surface';
 import { StatusPill } from './status-pill';
 
 const titles: Record<DriverPerformanceMetric, string> = {
@@ -109,6 +110,90 @@ export function DriverActivityDrawer({
   );
   const rate = (value?: number) =>
     value === undefined ? '—' : `${(value * 100).toFixed(1)}%`;
+  type ActivityRide = NonNullable<typeof activity.data>['rides'][number];
+  const renderRideSummary = (
+    ride: ActivityRide,
+    snapshotClassName = 'h-32 w-32 rounded-md border border-border object-cover',
+    snapshotPlaceholderClassName = 'h-32 w-32 rounded-md',
+  ) => (
+    <div className="flex items-start gap-2">
+      {ride.routeSnapshotUrl ? (
+        <RouteSnapshotImage
+          src={ride.routeSnapshotUrl}
+          className={snapshotClassName}
+        />
+      ) : (
+        <div
+          className={`flex shrink-0 items-center justify-center border border-dashed border-border bg-muted text-[11px] text-muted-foreground ${snapshotPlaceholderClassName}`}
+        >
+          No map
+        </div>
+      )}
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium">
+            {formatStatus(ride.rideType)}
+          </span>
+          <StatusPill status={ride.status} />
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Rider:{' '}
+          <Link
+            className="text-blue-600 underline dark:text-blue-400"
+            to={`/riders?riderId=${encodeURIComponent(ride.riderId)}`}
+          >
+            {ride.riderName || 'Unknown rider'}
+          </Link>
+        </p>
+        {(ride.ratings ?? []).map((rating) => (
+          <p
+            key={rating.eventId}
+            className="mt-1 text-xs text-muted-foreground"
+          >
+            {rating.direction === 'driver_to_rider'
+              ? 'Rating given'
+              : 'Rating received'}
+            : {rating.rating}/5
+            {rating.source === 'automatic' ? ' · Automatic' : ''}
+            {rating.forgiven ? ' · Forgiven' : ''}
+          </p>
+        ))}
+        {metric === 'acceptance' && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            {[
+              ride.offered && 'Offered',
+              ride.accepted && 'Accepted',
+              ride.declined && 'Declined',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        )}
+        {ride.status === 'cancelled' && (
+          <>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Cancelled by{' '}
+              {ride.cancelledBy === 'user'
+                ? 'rider'
+                : ride.cancelledBy || 'unknown'}
+            </p>
+            <p className="mt-1 text-xs">
+              {ride.cancellationReason ||
+                formatStatus(
+                  ride.cancellationReasonCode || 'Reason not recorded',
+                )}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {ride.driverAttributedCancellation
+                ? 'Driver-attributed'
+                : 'Not driver-attributed'}
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <AdminSidePanel
       labelledBy={titleId}
@@ -116,16 +201,16 @@ export function DriverActivityDrawer({
       size="full"
     >
       <div className="relative z-10 flex min-h-full w-full flex-col overflow-hidden bg-card text-card-foreground">
-        <div className="mt-5 flex items-center justify-between gap-4 px-6">
-          <div className="flex items-center gap-2">
+        <div className="mt-5 flex items-center justify-between gap-4 px-6 max-sm:mt-3 max-sm:px-gutter">
+          <div className="flex min-w-0 items-center gap-2">
             {profilePictureUrl ? (
               <img
                 src={profilePictureUrl}
                 alt=""
-                className="h-16 w-16 rounded-full object-cover"
+                className="h-16 w-16 rounded-full object-cover max-sm:h-11 max-sm:w-11"
               />
             ) : (
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground max-sm:h-11 max-sm:w-11">
                 {driverName
                   .split(' ')
                   .filter(Boolean)
@@ -134,10 +219,10 @@ export function DriverActivityDrawer({
                   .join('')}
               </div>
             )}
-            <div>
+            <div className="min-w-0">
               <h2
                 id={titleId}
-                className="text-lg font-medium text-foreground"
+                className="break-words text-lg font-medium text-foreground max-sm:text-base"
               >
                 {driverName}
               </h2>
@@ -167,7 +252,7 @@ export function DriverActivityDrawer({
           </div>
           <button
             type="button"
-            className="admin-icon-button"
+            className="admin-icon-button max-sm:!h-11 max-sm:!w-11 max-sm:shrink-0"
             onClick={onClose}
             aria-label="Close driver activity"
           >
@@ -175,7 +260,7 @@ export function DriverActivityDrawer({
           </button>
         </div>
         <div className="flex-1 overflow-y-auto">
-          <div className="p-5">
+          <div className="p-5 max-sm:px-gutter">
             {data && (
               <p className="mb-3 text-xs text-muted-foreground">
                 {formatDate(data.periodStartUtc)} –{' '}
@@ -260,7 +345,7 @@ export function DriverActivityDrawer({
               </p>
             )}
           </div>
-          <div className="px-5 pb-6">
+          <div className="px-5 pb-6 max-sm:px-gutter">
             <h3 className="mb-3 text-xs font-medium tracking-wider text-muted-foreground">
               {titles[metric]}{' '}
               {activity.data
@@ -288,170 +373,174 @@ export function DriverActivityDrawer({
                 </button>
               </div>
             ) : !activity.data.rides.length ? (
-              <div className="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
+              <div className="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground max-sm:!rounded-none max-sm:border-x-0 max-sm:px-0 max-sm:text-xs">
                 No matching rides in this period.
               </div>
             ) : (
               <>
-                <div className="admin-table-surface overflow-x-auto rounded-md border border-border">
-                  <StandardTable className="standard-data-table min-w-full table-fixed text-sm">
-                    <StandardTableHead>
-                      <tr>
-                        <StandardHeadCell className="w-[216px]">
-                          Ride Detail
-                        </StandardHeadCell>
-                        <StandardHeadCell className="w-[144px]">
-                          Timeline
-                        </StandardHeadCell>
-                        <StandardHeadCell className="w-[132px]">
-                          Route Details
-                        </StandardHeadCell>
-                        <StandardHeadCell className="w-[102px] text-right">
-                          Fare
-                        </StandardHeadCell>
-                      </tr>
-                    </StandardTableHead>
-                    <tbody className="divide-y divide-border">
-                      {activity.data.rides.map((ride) => (
-                        <Fragment key={ride.rideId}>
-                          <tr className="align-top">
-                            <td className="px-4 py-4">
-                              <div className="flex items-start gap-2">
-                                {ride.routeSnapshotUrl ? (
-                                  <RouteSnapshotImage
-                                    src={ride.routeSnapshotUrl}
-                                    className="h-32 w-32 rounded-md border border-border object-cover"
-                                  />
-                                ) : (
-                                  <div className="flex h-32 w-32 shrink-0 items-center justify-center rounded-md border border-dashed border-border bg-muted text-[11px] text-muted-foreground">
-                                    No map
-                                  </div>
-                                )}
-                                <div className="min-w-0">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-sm font-medium">
-                                      {formatStatus(ride.rideType)}
-                                    </span>
-                                    <StatusPill status={ride.status} />
-                                  </div>
-                                  <p className="mt-2 text-xs text-muted-foreground">
-                                    Rider:{' '}
-                                    <Link
-                                      className="text-blue-600 underline dark:text-blue-400"
-                                      to={`/riders?riderId=${encodeURIComponent(ride.riderId)}`}
-                                    >
-                                      {ride.riderName || 'Unknown rider'}
-                                    </Link>
-                                  </p>
-                                  {(ride.ratings ?? []).map((rating) => (
-                                    <p
-                                      key={rating.eventId}
-                                      className="mt-1 text-xs text-muted-foreground"
-                                    >
-                                      {rating.direction === 'driver_to_rider'
-                                        ? 'Rating given'
-                                        : 'Rating received'}
-                                      : {rating.rating}/5
-                                      {rating.source === 'automatic'
-                                        ? ' · Automatic'
-                                        : ''}
-                                      {rating.forgiven ? ' · Forgiven' : ''}
-                                    </p>
-                                  ))}
-                                  {metric === 'acceptance' && (
-                                    <p className="mt-1 text-xs text-muted-foreground">
-                                      {[
-                                        ride.offered && 'Offered',
-                                        ride.accepted && 'Accepted',
-                                        ride.declined && 'Declined',
-                                      ]
-                                        .filter(Boolean)
-                                        .join(' · ')}
-                                    </p>
-                                  )}
-                                  {ride.status === 'cancelled' && (
-                                    <>
-                                      <p className="mt-1 text-xs text-muted-foreground">
-                                        Cancelled by{' '}
-                                        {ride.cancelledBy === 'user'
-                                          ? 'rider'
-                                          : ride.cancelledBy || 'unknown'}
-                                      </p>
-                                      <p className="mt-1 text-xs">
-                                        {ride.cancellationReason ||
-                                          formatStatus(
-                                            ride.cancellationReasonCode ||
-                                              'Reason not recorded',
-                                          )}
-                                      </p>
-                                      <p className="mt-1 text-xs text-muted-foreground">
-                                        {ride.driverAttributedCancellation
-                                          ? 'Driver-attributed'
-                                          : 'Not driver-attributed'}
-                                      </p>
-                                    </>
-                                  )}
-                                </div>
-                              </div>
-                              <button
-                                type="button"
-                                className="btn-secondary mt-2 text-xs"
-                                aria-expanded={expandedRatings.has(ride.rideId)}
-                                onClick={() => toggleRatings(ride.rideId)}
-                              >
-                                {expandedRatings.has(ride.rideId)
-                                  ? 'Hide ratings & comments'
-                                  : 'View ratings & comments'}
-                              </button>
-                            </td>
-                            <td
-                              className="px-4 py-4 text-xs font-mono text-muted-foreground"
-                              data-sort-type="date"
-                              data-sort-value={ride.requestedAt}
-                            >
-                              <div>
-                                Requested: {formatDate(ride.requestedAt)}
-                              </div>
-                              {ride.cancelledAt && (
-                                <div className="mt-1">
-                                  Cancelled: {formatDate(ride.cancelledAt)}
-                                </div>
-                              )}
-                              {ride.completedAt && (
-                                <div className="mt-1">
-                                  Completed: {formatDate(ride.completedAt)}
-                                </div>
-                              )}
-                              {metric === 'effectiveness' && (
-                                <div className="mt-2 font-sans font-medium text-foreground">
-                                  {ride.drivenHours.toFixed(2)} h driven
-                                </div>
-                              )}
-                            </td>
-                            <td className="px-4 py-4 text-xs text-muted-foreground">
-                              <div className="break-words font-medium text-foreground">
-                                {ride.pickupLabel}
-                              </div>
-                              <div className="mt-1 break-words">
-                                to {ride.destinationLabel}
-                              </div>
-                            </td>
-                            <td className="px-4 py-4 text-right text-xs font-medium text-foreground">
-                              {ride.fare == null ? '—' : formatMoney(ride.fare)}
-                            </td>
+                <ResponsiveDataSurface
+                  mobile={activity.data.rides.map((ride) => (
+                    <div
+                      key={ride.rideId}
+                      className="admin-mobile-data-card space-y-3"
+                    >
+                      {renderRideSummary(
+                        ride,
+                        'h-16 w-16 border border-border object-cover',
+                        'h-16 w-16',
+                      )}
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <p className="admin-mobile-stat-label">Fare</p>
+                          <p className="admin-mobile-stat-value font-medium">
+                            {ride.fare == null ? '—' : formatMoney(ride.fare)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="admin-mobile-stat-label">Requested</p>
+                          <p className="admin-mobile-stat-value font-mono">
+                            {formatDate(ride.requestedAt)}
+                          </p>
+                        </div>
+                        {ride.cancelledAt && (
+                          <div>
+                            <p className="admin-mobile-stat-label">Cancelled</p>
+                            <p className="admin-mobile-stat-value font-mono">
+                              {formatDate(ride.cancelledAt)}
+                            </p>
+                          </div>
+                        )}
+                        {ride.completedAt && (
+                          <div>
+                            <p className="admin-mobile-stat-label">Completed</p>
+                            <p className="admin-mobile-stat-value font-mono">
+                              {formatDate(ride.completedAt)}
+                            </p>
+                          </div>
+                        )}
+                        {metric === 'effectiveness' && (
+                          <div>
+                            <p className="admin-mobile-stat-label">Driven</p>
+                            <p className="admin-mobile-stat-value font-medium">
+                              {ride.drivenHours.toFixed(2)} h
+                            </p>
+                          </div>
+                        )}
+                        <div className="col-span-2">
+                          <p className="admin-mobile-stat-label">Route</p>
+                          <p className="admin-mobile-stat-value break-words font-medium">
+                            {ride.pickupLabel}
+                          </p>
+                          <p className="admin-mobile-stat-value break-words">
+                            to {ride.destinationLabel}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-secondary text-xs"
+                        aria-expanded={expandedRatings.has(ride.rideId)}
+                        onClick={() => toggleRatings(ride.rideId)}
+                      >
+                        {expandedRatings.has(ride.rideId)
+                          ? 'Hide ratings & comments'
+                          : 'View ratings & comments'}
+                      </button>
+                      {expandedRatings.has(ride.rideId) && (
+                        <RideRatingDetails rideId={ride.rideId} />
+                      )}
+                    </div>
+                  ))}
+                  desktop={
+                    <div className="admin-table-surface overflow-x-auto rounded-md border border-border">
+                      <StandardTable className="standard-data-table min-w-full table-fixed text-sm">
+                        <StandardTableHead>
+                          <tr>
+                            <StandardHeadCell className="w-[216px]">
+                              Ride Detail
+                            </StandardHeadCell>
+                            <StandardHeadCell className="w-[144px]">
+                              Timeline
+                            </StandardHeadCell>
+                            <StandardHeadCell className="w-[132px]">
+                              Route Details
+                            </StandardHeadCell>
+                            <StandardHeadCell className="w-[102px] text-right">
+                              Fare
+                            </StandardHeadCell>
                           </tr>
-                          {expandedRatings.has(ride.rideId) && (
-                            <tr>
-                              <td colSpan={4}>
-                                <RideRatingDetails rideId={ride.rideId} />
-                              </td>
-                            </tr>
-                          )}
-                        </Fragment>
-                      ))}
-                    </tbody>
-                  </StandardTable>
-                </div>
+                        </StandardTableHead>
+                        <tbody className="divide-y divide-border">
+                          {activity.data.rides.map((ride) => (
+                            <Fragment key={ride.rideId}>
+                              <tr className="align-top">
+                                <td className="px-4 py-4">
+                                  {renderRideSummary(ride)}
+                                  <button
+                                    type="button"
+                                    className="btn-secondary mt-2 text-xs"
+                                    aria-expanded={expandedRatings.has(
+                                      ride.rideId,
+                                    )}
+                                    onClick={() => toggleRatings(ride.rideId)}
+                                  >
+                                    {expandedRatings.has(ride.rideId)
+                                      ? 'Hide ratings & comments'
+                                      : 'View ratings & comments'}
+                                  </button>
+                                </td>
+                                <td
+                                  className="px-4 py-4 text-xs font-mono text-muted-foreground"
+                                  data-sort-type="date"
+                                  data-sort-value={ride.requestedAt}
+                                >
+                                  <div>
+                                    Requested: {formatDate(ride.requestedAt)}
+                                  </div>
+                                  {ride.cancelledAt && (
+                                    <div className="mt-1">
+                                      Cancelled: {formatDate(ride.cancelledAt)}
+                                    </div>
+                                  )}
+                                  {ride.completedAt && (
+                                    <div className="mt-1">
+                                      Completed: {formatDate(ride.completedAt)}
+                                    </div>
+                                  )}
+                                  {metric === 'effectiveness' && (
+                                    <div className="mt-2 font-sans font-medium text-foreground">
+                                      {ride.drivenHours.toFixed(2)} h driven
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="px-4 py-4 text-xs text-muted-foreground">
+                                  <div className="break-words font-medium text-foreground">
+                                    {ride.pickupLabel}
+                                  </div>
+                                  <div className="mt-1 break-words">
+                                    to {ride.destinationLabel}
+                                  </div>
+                                </td>
+                                <td className="px-4 py-4 text-right text-xs font-medium text-foreground">
+                                  {ride.fare == null
+                                    ? '—'
+                                    : formatMoney(ride.fare)}
+                                </td>
+                              </tr>
+                              {expandedRatings.has(ride.rideId) && (
+                                <tr>
+                                  <td colSpan={4}>
+                                    <RideRatingDetails rideId={ride.rideId} />
+                                  </td>
+                                </tr>
+                              )}
+                            </Fragment>
+                          ))}
+                        </tbody>
+                      </StandardTable>
+                    </div>
+                  }
+                />
                 {activity.data.totalPages > 1 && (
                   <div className="mt-4 flex items-center justify-between gap-2 text-xs text-muted-foreground">
                     <span>

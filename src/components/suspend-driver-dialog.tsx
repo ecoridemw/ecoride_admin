@@ -46,7 +46,7 @@ export function SuspendDriverDialog({
       size="md"
     >
       <form
-        className="min-h-full bg-card text-card-foreground"
+        className="min-h-full bg-card text-card-foreground max-sm:flex max-sm:flex-col"
         onSubmit={(event) => {
           event.preventDefault();
           setSubmitted(true);
@@ -57,7 +57,7 @@ export function SuspendDriverDialog({
           <div>
             <h2
               id={titleId}
-              className="text-lg font-medium"
+              className="text-lg font-medium max-sm:text-base"
             >
               Temporarily Suspend Driver
             </h2>
@@ -65,7 +65,7 @@ export function SuspendDriverDialog({
           </div>
           <button
             type="button"
-            className="admin-icon-button"
+            className="admin-icon-button max-sm:!h-11 max-sm:!w-11"
             onClick={onClose}
             disabled={mutation.isPending}
             aria-label="Close suspension"
@@ -134,7 +134,7 @@ export function SuspendDriverDialog({
             </p>
           )}
         </div>
-        <div className="flex justify-end gap-2 border-t border-border p-5">
+        <div className="flex justify-end gap-2 border-t border-border p-5 max-sm:mt-auto max-sm:flex-wrap">
           <button
             type="button"
             className="btn-secondary"

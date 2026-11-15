@@ -292,11 +292,11 @@ export function SendDriverUpdateSmsDialog({
       size="md"
     >
       <div
-        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full max-sm:flex max-sm:flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="border-b border-border pb-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between max-sm:flex-col max-sm:items-start max-sm:gap-1">
             <h3
               id={panelTitleId + '-1'}
               className="text-base font-medium text-foreground"
@@ -315,31 +315,34 @@ export function SendDriverUpdateSmsDialog({
 
         <div className="space-y-4">
           {errorMsg ? (
-            <div className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+            <div
+              role="alert"
+              className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
+            >
               {errorMsg}
             </div>
           ) : null}
 
           {/* Intelligence summary */}
-          <div className="grid grid-cols-3 gap-2 text-xs">
-            <div className="admin-panel-muted p-2.5">
-              <div className="text-[10px] uppercase text-muted-foreground">
+          <div className="grid grid-cols-3 gap-2 text-xs max-sm:grid-cols-2">
+            <div className="admin-panel-muted p-2.5 max-sm:col-span-2 max-sm:!rounded-none max-sm:!border-0 max-sm:!bg-transparent max-sm:!p-0">
+              <div className="text-[10px] max-sm:text-[11px] uppercase text-muted-foreground">
                 Driver
               </div>
               <div className="font-medium text-foreground truncate">
                 {targetDriverName}
               </div>
             </div>
-            <div className="admin-panel-muted p-2.5">
-              <div className="text-[10px] uppercase text-muted-foreground">
+            <div className="admin-panel-muted p-2.5 max-sm:!rounded-none max-sm:!border-0 max-sm:!bg-transparent max-sm:!p-0">
+              <div className="text-[10px] max-sm:text-[11px] uppercase text-muted-foreground">
                 Current Installed
               </div>
               <div className="font-medium text-amber-600">
                 {isBulk ? 'Per driver' : formatAppVersion(currentAppVersion)}
               </div>
             </div>
-            <div className="admin-panel-muted p-2.5">
-              <div className="text-[10px] uppercase text-muted-foreground">
+            <div className="admin-panel-muted p-2.5 max-sm:!rounded-none max-sm:!border-0 max-sm:!bg-transparent max-sm:!p-0">
+              <div className="text-[10px] max-sm:text-[11px] uppercase text-muted-foreground">
                 Target Version
               </div>
               <div className="font-medium text-emerald-600">
@@ -349,7 +352,7 @@ export function SendDriverUpdateSmsDialog({
           </div>
 
           {/* Platform & Download Link detection banner */}
-          <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-900">
+          <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-900 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
             {isBulk ? (
               <>
                 <div className="font-medium">
@@ -372,7 +375,7 @@ export function SendDriverUpdateSmsDialog({
                 <div className="font-medium">
                   Detected Platform: {detectedPlatform}
                 </div>
-                <div className="mt-1 font-mono text-[11px] text-blue-800 truncate">
+                <div className="mt-1 font-mono text-[11px] text-blue-800 truncate max-sm:whitespace-normal max-sm:break-all">
                   Link:{' '}
                   <a
                     href={downloadUrl}
@@ -466,7 +469,7 @@ export function SendDriverUpdateSmsDialog({
         </div>
 
         {/* Actions */}
-        <div className="flex flex-row-reverse gap-2 border-t border-border pt-4">
+        <div className="flex flex-row-reverse gap-2 border-t border-border pt-4 max-sm:!mt-auto max-sm:[&>button]:flex-1">
           <button
             type="button"
             onClick={() => sendMutation.mutate()}
@@ -562,7 +565,7 @@ export function SendDriverUpdateSmsDialog({
               return (
                 <label
                   key={driver.id}
-                  className={`flex items-center gap-2 rounded-xl border border-border p-3 ${hasPhone ? 'cursor-pointer hover:bg-muted/40' : 'cursor-not-allowed opacity-60'}`}
+                  className={`flex items-center gap-2 rounded-xl border border-border p-3 max-sm:!rounded-none max-sm:border-x-0 max-sm:px-0 ${hasPhone ? 'cursor-pointer hover:bg-muted/40' : 'cursor-not-allowed opacity-60'}`}
                 >
                   <InputControl
                     type="checkbox"

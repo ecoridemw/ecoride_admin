@@ -198,7 +198,7 @@ export function RevokeAndBlockDriverDialog({
       size="md"
     >
       <form
-        className="min-h-full bg-card text-card-foreground"
+        className="min-h-full bg-card text-card-foreground max-sm:flex max-sm:flex-col"
         onSubmit={(event) => {
           event.preventDefault();
           if (busy) return;
@@ -220,7 +220,7 @@ export function RevokeAndBlockDriverDialog({
           <div>
             <h2
               id={titleId}
-              className="text-lg font-medium"
+              className="text-lg font-medium max-sm:text-base"
             >
               {lifting ? 'Lift Sign-in Block' : 'Revoke & Block Driver'}
             </h2>
@@ -228,7 +228,7 @@ export function RevokeAndBlockDriverDialog({
           </div>
           <button
             type="button"
-            className="admin-icon-button"
+            className="admin-icon-button max-sm:!h-11 max-sm:!w-11"
             onClick={onClose}
             disabled={busy}
             aria-label="Close revoke and block"
@@ -462,7 +462,7 @@ export function RevokeAndBlockDriverDialog({
             </p>
           )}
         </div>
-        <div className="flex justify-end gap-2 border-t border-border p-5">
+        <div className="flex justify-end gap-2 border-t border-border p-5 max-sm:mt-auto max-sm:flex-wrap">
           <button
             type="button"
             className="btn-secondary"

@@ -122,8 +122,10 @@ function isDriverOwing(balance: number | null | undefined) {
   return (balance ?? 0) <= -DRIVER_POSITION_THRESHOLD_MWK;
 }
 
-const BANNER_STYLE = 'mt-3 px-4 py-3 rounded text-xs font-medium';
-const BADGE_CARD_STYLE = 'p-4 rounded-lg min-w-0';
+const BANNER_STYLE =
+  'mt-3 px-4 py-3 rounded text-xs font-medium max-sm:!rounded-none max-sm:bg-transparent max-sm:px-0 max-sm:py-0';
+const BADGE_CARD_STYLE =
+  'p-4 rounded-lg min-w-0 max-sm:!rounded-none max-sm:!border-border max-sm:border-x-0 max-sm:border-b-0 max-sm:bg-transparent max-sm:px-0 max-sm:py-3';
 
 const plateColorLookup: Record<string, string> = {
   black: '#111827',
@@ -385,8 +387,8 @@ function DriverAppSettingsCard({ driverId }: { driverId: string }) {
   const advisory = settings?.enforcementEnabled === false;
 
   return (
-    <div className="card">
-      <h2 className="text-sm font-medium text-foreground mb-2">
+    <div className="card max-sm:!border-r-0 max-sm:!px-gutter">
+      <h2 className="text-sm font-medium text-foreground mb-2 max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
         App & Device Settings
       </h2>
       {query.isPending ? (
@@ -1083,11 +1085,11 @@ export default function DriverDetailPage() {
     <div className="mx-auto">
       {/* Multi-driver navigation bar */}
       {driverIds.length > 1 && (
-        <div className="mb-3 flex items-center gap-2 rounded-lg bg-blue-50 px-4 py-2 text-xs dark:bg-blue-950/30">
+        <div className="mb-3 flex items-center gap-2 rounded-lg bg-blue-50 px-4 py-2 text-xs dark:bg-blue-950/30 max-sm:!rounded-none max-sm:border-y max-sm:border-border max-sm:bg-transparent max-sm:px-0 max-sm:py-0">
           <button
             onClick={() => navigateToIndex(currentIndex - 1)}
             disabled={!hasPrev}
-            className="rounded p-1 text-blue-700 hover:bg-blue-100 disabled:opacity-30 dark:text-blue-300 dark:hover:bg-blue-900"
+            className="rounded p-1 text-blue-700 hover:bg-blue-100 disabled:opacity-30 dark:text-blue-300 dark:hover:bg-blue-900 max-sm:flex max-sm:min-h-11 max-sm:min-w-11 max-sm:items-center max-sm:justify-center"
             aria-label="Previous driver"
           >
             <svg
@@ -1110,7 +1112,7 @@ export default function DriverDetailPage() {
           <button
             onClick={() => navigateToIndex(currentIndex + 1)}
             disabled={!hasNext}
-            className="rounded p-1 text-blue-700 hover:bg-blue-100 disabled:opacity-30 dark:text-blue-300 dark:hover:bg-blue-900"
+            className="rounded p-1 text-blue-700 hover:bg-blue-100 disabled:opacity-30 dark:text-blue-300 dark:hover:bg-blue-900 max-sm:flex max-sm:min-h-11 max-sm:min-w-11 max-sm:items-center max-sm:justify-center"
             aria-label="Next driver"
           >
             <svg
@@ -1130,8 +1132,8 @@ export default function DriverDetailPage() {
         </div>
       )}
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between mb-4 max-sm:flex-col max-sm:items-stretch max-sm:gap-3">
+        <div className="flex min-w-0 items-center gap-2">
           {/* Back Button */}
           {/* <Link to="/drivers" className="text-foreground hover:text-muted-foreground">
             <svg className="w-8 h-8" fill="none" stroke="currentC olor" viewBox="0 0 24 24">
@@ -1139,11 +1141,11 @@ export default function DriverDetailPage() {
             </svg>
           </Link> */}
           {/* Name, Picture, Pills */}
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2 max-sm:items-start">
             {driver.profilePictureUrl ? (
               <button
                 type="button"
-                className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full"
+                className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full max-sm:h-11 max-sm:w-11"
                 onClick={() =>
                   setProfilePicture({
                     url: driver.profilePictureUrl!,
@@ -1155,13 +1157,13 @@ export default function DriverDetailPage() {
                 <img
                   src={driver.profilePictureUrl}
                   alt=""
-                  className="h-16 w-16 rounded-full object-cover"
+                  className="h-16 w-16 rounded-full object-cover max-sm:h-11 max-sm:w-11"
                 />
               </button>
             ) : (
               <Link
                 to={`/drivers/${driver.id}`}
-                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground"
+                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground max-sm:h-11 max-sm:w-11"
                 aria-label={`View ${driver.fullName}`}
               >
                 <span className="text-xs font-medium text-muted-foreground hover:underline">
@@ -1172,7 +1174,7 @@ export default function DriverDetailPage() {
                 </span>
               </Link>
             )}
-            <div>
+            <div className="min-w-0">
               <PageHeader
                 title={driver.fullName}
                 subtitle="Driver profile, verification status, and operational controls."
@@ -1244,7 +1246,7 @@ export default function DriverDetailPage() {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-sm:flex-wrap">
           {canTriggerDisbursement ? (
             <button
               type="button"
@@ -1543,7 +1545,7 @@ export default function DriverDetailPage() {
                 options={registrationCorrectionOptions}
               />
             </div>
-            <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs">
+            <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
               <p className="font-medium text-foreground">
                 Registration fee outcome
               </p>
@@ -1599,8 +1601,13 @@ export default function DriverDetailPage() {
       )}
 
       {error && (
-        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
-          <p className="text-xs text-red-600">{error}</p>
+        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
+          <p
+            className="text-xs text-red-600"
+            role="alert"
+          >
+            {error}
+          </p>
         </div>
       )}
 
@@ -1610,10 +1617,10 @@ export default function DriverDetailPage() {
         driverId={driver.id}
         onMetricClick={(metric, period) => setActivityView({ metric, period })}
       />
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-0 mb-4 -mx-5 border-t border-border">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-0 mb-4 -mx-gutter border-t border-border">
         {/* Personal Info */}
-        <div className="card">
-          <h2 className="text-sm font-medium text-foreground mb-2">
+        <div className="card max-sm:!border-r-0 max-sm:!px-gutter">
+          <h2 className="text-sm font-medium text-foreground mb-2 max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
             Personal Information
           </h2>
           {isEditing ? (
@@ -1621,7 +1628,7 @@ export default function DriverDetailPage() {
               onSubmit={handleUpdate}
               className="space-y-4"
             >
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-medium text-muted-foreground mb-1">
                     First Name
@@ -1684,7 +1691,7 @@ export default function DriverDetailPage() {
               </div>
 
               <div>
-                <label className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50">
+                <label className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
                   <InputControl
                     type="checkbox"
                     checked={Boolean(editForm.isCorporateDriver)}
@@ -1831,7 +1838,7 @@ export default function DriverDetailPage() {
                     activeCorporatePreferences.map((preference) => (
                       <div
                         key={preference.companyId}
-                        className="p-2 text-xs rounded-lg border border-blue-600 bg-blue-50/20 text-blue-600"
+                        className="p-2 text-xs rounded-lg border border-blue-600 bg-blue-50/20 text-blue-600 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0"
                       >
                         <div className="font-medium">
                           {preference.companyName}
@@ -1849,8 +1856,8 @@ export default function DriverDetailPage() {
         </div>
 
         {/* License Info */}
-        <div className="card">
-          <h2 className="text-sm font-medium text-foreground mb-2">
+        <div className="card max-sm:!border-r-0 max-sm:!px-gutter">
+          <h2 className="text-sm font-medium text-foreground mb-2 max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
             License Information
           </h2>
           {isEditing ? (
@@ -1859,7 +1866,7 @@ export default function DriverDetailPage() {
                 <span className="block text-xs font-medium text-muted-foreground mb-1">
                   Driver ID
                 </span>
-                <span className="block text-xs text-foreground font-mono select-all break-all bg-muted/40 p-2 rounded border border-border">
+                <span className="block text-xs text-foreground font-mono select-all break-all bg-muted/40 p-2 rounded border border-border max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
                   {driver.id}
                 </span>
               </div>
@@ -1867,7 +1874,7 @@ export default function DriverDetailPage() {
                 <span className="block text-xs font-medium text-muted-foreground mb-1">
                   User ID
                 </span>
-                <span className="block text-xs text-foreground font-mono select-all break-all bg-muted/40 p-2 rounded border border-border">
+                <span className="block text-xs text-foreground font-mono select-all break-all bg-muted/40 p-2 rounded border border-border max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
                   {driver.userId}
                 </span>
               </div>
@@ -1968,7 +1975,7 @@ export default function DriverDetailPage() {
                       License on file
                     </span>
                   ) : (
-                    <span className="text-muted-foreground">
+                    <span className="text-muted-foreground max-sm:text-xs">
                       No license uploaded
                     </span>
                   )}
@@ -1979,8 +1986,8 @@ export default function DriverDetailPage() {
         </div>
 
         {/* Performance Info */}
-        <div className="card">
-          <h2 className="text-sm font-medium text-foreground mb-2">
+        <div className="card max-sm:!border-r-0 max-sm:!px-gutter">
+          <h2 className="text-sm font-medium text-foreground mb-2 max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
             Performance
           </h2>
           <dl className="space-y-2">
@@ -2146,9 +2153,9 @@ export default function DriverDetailPage() {
         </div>
 
         {/* App Version & Device Intelligence */}
-        <div className="card">
+        <div className="card max-sm:!border-r-0 max-sm:!px-gutter">
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-sm font-medium text-foreground">
+            <h2 className="text-sm font-medium text-foreground max-sm:text-xs">
               App Version & Device Intelligence
             </h2>
           </div>
@@ -2230,7 +2237,7 @@ export default function DriverDetailPage() {
                   href={getAppDownloadUrlForPlatform(deviceIdentity.platform)}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-blue-600 hover:underline"
+                  className="text-blue-600 hover:underline max-sm:inline-block max-sm:py-2"
                 >
                   {getAppDownloadUrlForPlatform(deviceIdentity.platform)}
                 </a>
@@ -2259,7 +2266,7 @@ export default function DriverDetailPage() {
         <div
           className={`card ${driver.isAccessRestricted ? 'border-red-500 bg-red-50/30' : 'border-emerald-500'}`}
         >
-          <h2 className="text-sm font-medium text-foreground mb-2">
+          <h2 className="text-sm font-medium text-foreground mb-2 max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
             Account
           </h2>
           <dl className="space-y-2">
@@ -2313,7 +2320,7 @@ export default function DriverDetailPage() {
           {/* Access Restrictions & Deactivation Controls (moved unchanged into the Account card) */}
           <div className="mt-3 border-t border-border pt-3">
             <div className="flex items-center justify-between mb-2">
-              <h2 className="text-sm font-medium text-foreground">
+              <h2 className="text-sm font-medium text-foreground max-sm:text-xs">
                 Access & Arbitrary Restriction Controls
               </h2>
             </div>
@@ -2441,16 +2448,17 @@ export default function DriverDetailPage() {
                 </>
               )}
             </dl>
-
           </div>
         </div>
       </div>
 
       {/* Vehicles */}
-      <div className="card -mx-5 -my-4">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-medium text-foreground">Vehicles</h2>
-          <div className="flex items-center gap-2">
+      <div className="card -mx-gutter -my-4 max-sm:!border-r-0 max-sm:!px-gutter">
+        <div className="flex items-center justify-between mb-4 max-sm:flex-wrap max-sm:gap-2">
+          <h2 className="text-sm font-medium text-foreground max-sm:text-xs">
+            Vehicles
+          </h2>
+          <div className="flex items-center gap-2 max-sm:flex-wrap">
             {pendingVehicleRequest && (
               <button
                 type="button"
@@ -2586,11 +2594,12 @@ export default function DriverDetailPage() {
           />
         ) : null}
         {toastMsg && (
-          <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-medium text-emerald-200 shadow-xl backdrop-blur-md">
+          <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-medium text-emerald-200 shadow-xl backdrop-blur-md max-sm:inset-x-0 max-sm:bottom-0 max-sm:right-0 max-sm:justify-between max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-gutter max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] max-sm:shadow-none">
             <span>✓ {toastMsg}</span>
             <button
               type="button"
-              className="text-emerald-400 hover:text-white"
+              className="text-emerald-400 hover:text-white max-sm:min-h-11 max-sm:min-w-11"
+              aria-label="Dismiss message"
               onClick={() => setToastMsg(null)}
             >
               ✕
@@ -2748,7 +2757,7 @@ function PendingVehicleRequestPanel({
           <h3 className="text-xs font-medium text-foreground">
             Vehicle details
           </h3>
-          <dl className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-card p-4 text-xs sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-card p-4 text-xs sm:grid-cols-2 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
             {vehicleDetails.map(([label, value]) => (
               <div
                 key={label}
@@ -2775,11 +2784,9 @@ function PendingVehicleRequestPanel({
             {documents.map((document) => (
               <div
                 key={document.key}
-                className="min-w-0 space-y-2 rounded-xl border border-border bg-card p-4 text-xs"
+                className="min-w-0 space-y-2 rounded-xl border border-border bg-card p-4 text-xs max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0"
               >
-                <p className="font-medium text-foreground">
-                  {document.title}
-                </p>
+                <p className="font-medium text-foreground">{document.title}</p>
                 <dl className="space-y-1">
                   {document.rows.map(([label, value]) => (
                     <div
@@ -2833,7 +2840,7 @@ function PendingVehicleRequestPanel({
         {error && (
           <p
             role="alert"
-            className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+            className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
           >
             {error}
           </p>
@@ -3117,7 +3124,7 @@ function VehicleCard({
     <article
       ref={vehicleCardRef}
       aria-label={`Vehicle ${vehicle.licensePlate}`}
-      className="min-w-0 rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm"
+      className="min-w-0 rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:bg-transparent max-sm:px-0 max-sm:shadow-none"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
@@ -3126,7 +3133,7 @@ function VehicleCard({
             licensePlateColor={vehicle.licensePlateColor}
           />
           <div className="min-w-0">
-            <h3 className="text-sm font-medium text-foreground break-words">
+            <h3 className="text-sm font-medium text-foreground break-words max-sm:text-xs">
               {vehicle.year} {vehicle.make} {vehicle.model}
             </h3>
             <p className="text-xs text-muted-foreground">
@@ -3167,7 +3174,7 @@ function VehicleCard({
           />
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-3 -mx-4 px-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-3 -mx-4 px-4 max-sm:mx-0 max-sm:px-0">
         <div className="flex flex-wrap gap-4 text-xs">
           <span>
             <strong className="text-foreground">
@@ -3210,7 +3217,7 @@ function VehicleCard({
       {statusMutation.isError && (
         <p
           role="alert"
-          className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+          className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
         >
           {vehicleActionError(
             statusMutation.error,
@@ -4108,7 +4115,7 @@ function AddVehicleModal({
         </div>
 
         {error ? (
-          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3">
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
             <p className="text-xs text-red-600">{error}</p>
           </div>
         ) : null}
@@ -4338,7 +4345,7 @@ function AddVehicleModal({
 
             {includeComplianceDocs ? (
               <div className="space-y-6">
-                <div className="rounded-lg border border-border bg-gray-50 p-4">
+                <div className="rounded-lg border border-border bg-gray-50 p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
                   <h3 className="mb-3 flex items-center gap-2 text-md font-medium text-foreground">
                     <svg
                       className="w-5 h-5 text-blue-600"
@@ -4415,7 +4422,7 @@ function AddVehicleModal({
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-border bg-gray-50 p-4">
+                <div className="rounded-lg border border-border bg-gray-50 p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
                   <h3 className="mb-3 flex items-center gap-2 text-md font-medium text-foreground">
                     <svg
                       className="w-5 h-5 text-green-600"
@@ -4509,7 +4516,7 @@ function AddVehicleModal({
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
                   <p className="text-xs text-amber-800">
                     <strong>Note:</strong> Documents added here will require
                     admin approval before the driver can go online. Drivers must
