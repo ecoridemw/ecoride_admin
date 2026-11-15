@@ -59,7 +59,7 @@ export function DateRangeTabs<Value extends string>({
 
   return (
     <div
-      className="date-range-tabs flex min-w-0 max-w-full items-center gap-2 max-sm:flex-col max-sm:items-stretch"
+      className="date-range-tabs flex min-w-0 max-w-full items-center gap-2 max-sm:flex-col max-sm:!flex-nowrap max-sm:items-stretch"
       aria-label={label}
     >
       <div
