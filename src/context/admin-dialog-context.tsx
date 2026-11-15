@@ -96,7 +96,7 @@ function DialogPanel({
       onClose={() => finish(null)}
     >
       <form
-        className="flex min-h-full flex-col p-6"
+        className="flex min-h-full flex-col p-6 max-sm:p-gutter"
         onSubmit={(event) => {
           event.preventDefault();
           finish(request.kind === 'prompt' ? value : true);
@@ -104,12 +104,12 @@ function DialogPanel({
       >
         <h2
           id={titleId}
-          className="text-base font-medium text-foreground"
+          className="break-words text-base font-medium text-foreground"
         >
           {request.title ??
             (request.kind === 'alert' ? 'Operation update' : 'Confirm action')}
         </h2>
-        <p className="mt-3 whitespace-pre-line text-sm text-muted-foreground">
+        <p className="mt-3 whitespace-pre-line break-words text-sm max-sm:text-xs text-muted-foreground">
           {request.message}
         </p>
         {request.kind === 'prompt' && (

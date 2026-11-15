@@ -43,24 +43,20 @@ export function ActionSnackbar({
       role={tone === 'error' ? 'alert' : 'status'}
       aria-live={tone === 'error' ? 'assertive' : 'polite'}
       aria-atomic="true"
-      className={`pointer-events-none fixed left-1/2 flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 items-start gap-2 rounded-[12px] border px-4 py-3 shadow-lg ${
+      className={`pointer-events-none fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] left-1/2 flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 items-start gap-2 rounded-[12px] border px-4 py-3 shadow-lg ${
         tone === 'error'
           ? 'border-red-200 bg-red-100 text-red-600'
           : 'border-border bg-white text-foreground'
       }`}
-      style={{
-        bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))',
-        borderRadius: 12,
-        zIndex: theme.zIndex.snackbar,
-      }}
+      style={{ zIndex: theme.zIndex.snackbar }}
     >
       <Icon
         aria-hidden="true"
         className="mt-0.5 shrink-0"
-        sx={{ fontSize: 24 }}
+        sx={{ fontSize: 24, '@media (max-width: 639px)': { fontSize: 16 } }}
       />
       <div className="min-w-0 break-words">
-        <p className="text-sm font-medium">{title}</p>
+        <p className="text-sm max-sm:text-xs font-medium">{title}</p>
         <p
           className={`mt-1 text-xs ${tone === 'info' ? 'text-muted-foreground' : ''}`}
         >

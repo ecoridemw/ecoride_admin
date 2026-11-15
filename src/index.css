@@ -1866,3 +1866,42 @@ html.dark .date-input::-webkit-calendar-picker-indicator {
     }
   }
 }
+
+/* ============================================
+   PHONE FEEDBACK AND PANELS (below 640px).
+   ============================================ */
+@media (max-width: 639px) {
+  /* Action snackbar: a full-width bar on the bottom edge, not a rounded bordered box.
+     The rule sits above the .bg-white.shadow-lg radius rule by using !important. */
+  [data-action-snackbar] {
+    width: 100%;
+    max-width: none;
+    border-width: 1px 0 0 0;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    bottom: 0;
+    padding-inline: var(--page-gutter);
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Side panels: direct content wrappers sit on the page gutter. */
+  .admin-side-panel > :is(.p-4, .p-5, .p-6, .px-4, .px-5, .px-6) {
+    padding-left: var(--page-gutter);
+    padding-right: var(--page-gutter);
+  }
+
+  /* A panel header row that holds a Close button keeps the button on screen:
+     the title shrinks and wraps instead of pushing the button past the edge. */
+  .admin-side-panel :has(> button[aria-label^='Close' i]) {
+    min-width: 0;
+  }
+
+  .admin-side-panel :has(> button[aria-label^='Close' i]) > :not(button) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-side-panel button[aria-label^='Close' i] {
+    flex-shrink: 0;
+  }
+}

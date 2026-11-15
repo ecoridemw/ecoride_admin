@@ -57,6 +57,8 @@ export function AdminSidePanel({
             overflow: 'auto',
             borderLeft: '1px solid hsl(var(--border))',
             borderRadius: 0,
+            // Phones: a 4px overflow from a page-level `-mx-5` must not make the panel scroll sideways.
+            '@media (max-width: 639px)': { overflowX: 'hidden' },
             backgroundColor: 'hsl(var(--card))',
             color: 'hsl(var(--card-foreground))',
           },
