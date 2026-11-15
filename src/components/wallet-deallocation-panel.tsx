@@ -255,10 +255,10 @@ export function WalletDeallocationPanel({
         closeDisabled={busy}
       >
         <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
-          <div>
+          <div className="min-w-0">
             <h2
               id="wallet-deallocation-title"
-              className="text-lg font-medium"
+              className="text-base font-medium sm:text-lg"
             >
               {revocation || operation?.allocationId
                 ? 'Revoke reward awards'
@@ -271,7 +271,7 @@ export function WalletDeallocationPanel({
           </div>
           <button
             type="button"
-            className="admin-icon-button"
+            className="admin-icon-button admin-touch-target max-sm:w-11"
             onClick={onClose}
             disabled={busy}
             aria-label="Close deallocation panel"
@@ -304,7 +304,7 @@ export function WalletDeallocationPanel({
             >
               <fieldset
                 disabled={busy || !canAuthorize}
-                className="space-y-4"
+                className="min-w-0 space-y-4"
               >
                 {!revocation && (
                   <>
@@ -368,11 +368,11 @@ export function WalletDeallocationPanel({
                             audit to reconcile historical credit.
                           </p>
                         )}
-                        <div className="px-5 -mx-5 border-t border-border">
+                        <div className="px-gutter -mx-gutter border-t border-border">
                           {rows.map((grant) => (
                             <div
                               key={grant.id}
-                              className="space-y-2 py-4 px-5 -mx-5 text-xs border-b border-border"
+                              className="space-y-2 py-4 px-gutter -mx-gutter text-xs border-b border-border"
                             >
                               <p className="font-medium">
                                 {grant.name} ·{' '}
@@ -587,7 +587,7 @@ export function WalletDeallocationPanel({
                 operation && (
                   <>
                     <section
-                      className="space-y-2 rounded-md border border-border bg-muted/30 p-4 text-sm"
+                      className="space-y-2 rounded-md border border-border bg-muted/30 p-4 text-sm max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:text-xs"
                       aria-label="Immutable deallocation review"
                     >
                       <h3 className="font-medium">

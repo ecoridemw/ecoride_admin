@@ -29,7 +29,7 @@ export function WalletRecipientSelector({
   return (
     <fieldset
       disabled={disabled}
-      className="space-y-3"
+      className="min-w-0 space-y-3"
     >
       <TextInputField
         label="Search name, wallet handle, phone, email or user ID"
@@ -77,7 +77,7 @@ export function WalletRecipientSelector({
             {totalCount.toLocaleString()} eligible active riders. {value.length}{' '}
             selected across pages.
           </p>
-          <div className="divide-y divide-border rounded-md border border-border">
+          <div className="divide-y divide-border rounded-md border border-border max-sm:border-0">
             {audience.data?.items.map((member) => (
               <label
                 key={member.userId}

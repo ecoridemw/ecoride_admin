@@ -222,9 +222,9 @@ export function RiderImportPreview({
   return (
     <fieldset
       disabled={disabled || busy}
-      className="space-y-3 rounded-lg border border-border p-4 bg-muted/20"
+      className="min-w-0 space-y-3 rounded-lg border border-border p-4 bg-muted/20 max-sm:border-0 max-sm:bg-transparent max-sm:px-0"
     >
-      <h3 className="text-sm font-medium">Upload rider list (CSV / XLSX)</h3>
+      <h3 className="admin-text-section">Upload rider list (CSV / XLSX)</h3>
       <p className="text-xs text-muted-foreground">
         Phone is matched first. When phone is blank, email is used. Preparing an
         account does not verify it or issue credit.
@@ -334,7 +334,7 @@ export function RiderImportPreview({
             </p>
           )}
           <div
-            className="max-h-64 overflow-auto divide-y divide-border rounded-md border border-border"
+            className="max-h-64 overflow-auto divide-y divide-border rounded-md border border-border max-sm:border-0"
             role="region"
             aria-label="Imported rider review"
           >

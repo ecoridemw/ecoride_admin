@@ -66,10 +66,10 @@ import {
   TextInputField,
 } from './form-controls';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
+import { ResponsiveDataSurface } from './responsive-data-surface';
 // import { EcorideCloseIcon } from '@/icons-barrel';
 import { createRequestId } from '../utils/request-id';
 import {
-  GRID_STYLE_PROMOS,
   LINK_STYLE_1,
   PANEL_BOTTOM_STYLE,
   SUBTITLE_STYLE_2,
@@ -449,6 +449,55 @@ export function WalletAllocationPanel({
     !batch.reallocationAppliedAt &&
     new Date(batch.expiresAt).getTime() <= Date.now();
   const [searchParams, setSearchParams] = useSearchParams();
+  const recipientActions = (
+    batchId: string,
+    item: WalletAllocationRecipient,
+  ) => [
+    ...(canIssue
+      ? [
+          {
+            label: 'Approve',
+            disabled:
+              busy ||
+              expired ||
+              item.approvalStatus === 'revoked' ||
+              !['pending', 'awaiting_claim'].includes(item.status),
+            onSelect: () => selectRider(item),
+          },
+          {
+            label: 'Revoke',
+            disabled:
+              busy ||
+              item.approvalStatus === 'revoked' ||
+              item.status === 'revoked',
+            onSelect: () => {
+              selectRider(item);
+              setRevocation({
+                allocationId: batchId,
+                recipientIds: [item.id],
+              });
+            },
+          },
+        ]
+      : []),
+    {
+      label: 'View Wallet',
+      onSelect: () => setInspectedWallet(item),
+    },
+    ...(item.status === 'credited'
+      ? [
+          {
+            label: 'Inspect / deallocate unused credit',
+            disabled: busy,
+            onSelect: () =>
+              setDeallocation({
+                userId: item.userId,
+                recipientId: item.id,
+              }),
+          },
+        ]
+      : []),
+  ];
   const handleSelectRider = (id: string | null) => {
     setSelectedRiderId({
       searchParams,
@@ -514,7 +563,7 @@ export function WalletAllocationPanel({
           )}
           {!batchId && section === 'new' && (
             <form
-              className="space-y-4 px-5 -mx-5 pb-2 py-3 border-t border-border"
+              className="space-y-4 px-gutter -mx-gutter pb-2 py-3 border-t border-border"
               onSubmit={(event) => {
                 event.preventDefault();
                 preview.mutate({
@@ -542,11 +591,9 @@ export function WalletAllocationPanel({
             >
               <fieldset
                 disabled={busy}
-                className="space-y-2"
+                className="min-w-0 space-y-2"
               >
-                <legend className="mb-0 text-sm font-medium">
-                  Recipients
-                </legend>
+                <legend className="admin-text-section mb-0">Recipients</legend>
                 <ClickableSelectorTab
                   items={[
                     {
@@ -767,7 +814,7 @@ export function WalletAllocationPanel({
                             ? 'Review includes all matching riders across every page.'
                             : `${selected.length} selected across pages.`}
                         </p>
-                        <div className="divide-y divide-border rounded-md border border-border">
+                        <div className="divide-y divide-border rounded-md border border-border max-sm:border-0">
                           {audience.data.items.map((member) => (
                             <label
                               key={member.userId}
@@ -824,9 +871,9 @@ export function WalletAllocationPanel({
               </fieldset>
               <fieldset
                 disabled={busy}
-                className="space-y-2"
+                className="min-w-0 space-y-2"
               >
-                <legend className="mb-0 text-sm font-medium">
+                <legend className="admin-text-section mb-0">
                   Amount and purpose
                 </legend>
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -971,9 +1018,9 @@ export function WalletAllocationPanel({
                       aria-label="Immutable allocation review"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="text-4xl">🎉</span>
-                        <div>
-                          <h3 className="text-xl font-medium text-foreground">
+                        <span className="text-2xl sm:text-4xl">🎉</span>
+                        <div className="min-w-0">
+                          <h3 className="admin-text-metric break-words">
                             {batch.reason}
                           </h3>
                           <p className="text-xs text-muted-foreground">
@@ -991,7 +1038,7 @@ export function WalletAllocationPanel({
                         title="Allocation credit"
                         description="Ecoride ride credit cannot be withdrawn or transferred. Credited riders receive an inbox notice; push and contact delivery are tracked separately."
                       />
-                      <div className={GRID_STYLE_PROMOS}>
+                      <div className="grid grid-cols-2 gap-2 border-t border-border px-4 -mx-4 pt-4 pb-2">
                         {[
                           [
                             'Credit Per Rider',
@@ -1030,7 +1077,9 @@ export function WalletAllocationPanel({
                             <div className="text-xs text-muted-foreground">
                               {label}
                             </div>
-                            <div className="font-medium">{value}</div>
+                            <div className="text-xs font-medium sm:text-sm">
+                              {value}
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -1170,61 +1219,39 @@ export function WalletAllocationPanel({
                             </div>
                           )}
                           <div className="relative isolate">
-                            <TableSurface id="table-allocation-recipients">
-                              <StandardTable>
-                                <StandardTableHead>
-                                  <tr>
-                                    {canIssue && (
-                                      <StandardHeadCell>
-                                        Select
-                                      </StandardHeadCell>
-                                    )}
-                                    <StandardHeadCell className="w-[148px]">
-                                      Rider
-                                    </StandardHeadCell>
-                                    <StandardHeadCell>Wallet</StandardHeadCell>
-                                    <StandardHeadCell>Amount</StandardHeadCell>
-                                    <StandardHeadCell>Credit</StandardHeadCell>
-                                    <StandardHeadCell>Push</StandardHeadCell>
-                                    <StandardHeadCell>Contact</StandardHeadCell>
-                                    <StandardHeadCell className="sticky-actions-head text-right">
-                                      Actions
-                                    </StandardHeadCell>
-                                  </tr>
-                                </StandardTableHead>
-                                <tbody className="divide-y divide-border">
-                                  {recipients.data.items.map((item) => (
-                                    <tr
-                                      key={item.id}
-                                      className="hover:bg-muted/40"
-                                    >
+                            <ResponsiveDataSurface
+                              className="border-0 bg-transparent shadow-none"
+                              mobile={recipients.data.items.map((item) => (
+                                <div
+                                  key={item.id}
+                                  className="admin-mobile-data-card"
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="flex min-w-0 items-start gap-2">
                                       {canIssue && (
-                                        <td className="px-4 py-2">
-                                          <CheckboxField
-                                            label={
-                                              <span className="sr-only">
-                                                Select {item.name}
-                                              </span>
-                                            }
-                                            checked={selectedRecipients.has(
-                                              item.id,
-                                            )}
-                                            disabled={
-                                              busy ||
-                                              item.approvalStatus ===
-                                                'revoked' ||
-                                              item.status === 'revoked'
-                                            }
-                                            onChange={(checked) =>
-                                              toggleRecipient(item.id, checked)
-                                            }
-                                          />
-                                        </td>
+                                        <CheckboxField
+                                          label={
+                                            <span className="sr-only">
+                                              Select {item.name}
+                                            </span>
+                                          }
+                                          checked={selectedRecipients.has(
+                                            item.id,
+                                          )}
+                                          disabled={
+                                            busy ||
+                                            item.approvalStatus === 'revoked' ||
+                                            item.status === 'revoked'
+                                          }
+                                          onChange={(checked) =>
+                                            toggleRecipient(item.id, checked)
+                                          }
+                                        />
                                       )}
-                                      <td className="px-4 py-2 text-xs font-medium text-foreground">
+                                      <div className="min-w-0">
                                         <button
                                           type="button"
-                                          className={`text-left ${LINK_STYLE_1}`}
+                                          className={`break-words text-left ${LINK_STYLE_1}`}
                                           onClick={() =>
                                             handleSelectRider(item?.id ?? null)
                                           }
@@ -1232,23 +1259,33 @@ export function WalletAllocationPanel({
                                         >
                                           {item.name}
                                         </button>
-                                      </td>
-                                      <td className="px-4 py-2 whitespace-nowrap">
-                                        <button
-                                          type="button"
-                                          className={`font-mono ${LINK_STYLE_1}`}
-                                          aria-label={`Audit wallet ${item.walletHandle ?? item.name}`}
-                                          onClick={() =>
-                                            setInspectedWallet(item)
-                                          }
-                                        >
-                                          {item.walletHandle
-                                            ? `@${item.walletHandle}`
-                                            : 'View wallet'}
-                                        </button>
-                                      </td>
-                                      <td
-                                        className="px-4 py-2 whitespace-nowrap text-xs"
+                                        <div>
+                                          <button
+                                            type="button"
+                                            className={`break-all text-left font-mono ${LINK_STYLE_1}`}
+                                            aria-label={`Audit wallet ${item.walletHandle ?? item.name}`}
+                                            onClick={() =>
+                                              setInspectedWallet(item)
+                                            }
+                                          >
+                                            {item.walletHandle
+                                              ? `@${item.walletHandle}`
+                                              : 'View wallet'}
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <RowActionsMenu
+                                      items={recipientActions(batch.id, item)}
+                                    />
+                                  </div>
+                                  <div className="mt-3 grid grid-cols-2 gap-2">
+                                    <div className="min-w-0">
+                                      <p className="admin-mobile-stat-label">
+                                        Amount
+                                      </p>
+                                      <p
+                                        className="admin-mobile-stat-value font-medium"
                                         title={
                                           item.ledgerId
                                             ? `Ledger ${item.ledgerId}`
@@ -1256,122 +1293,247 @@ export function WalletAllocationPanel({
                                         }
                                       >
                                         {formatMoney(item.amount)}
-                                      </td>
-                                      <td className="px-4 py-2 text-xs">
-                                        <div className="flex flex-wrap items-center gap-1 whitespace-nowrap">
+                                      </p>
+                                    </div>
+                                    <div className="min-w-0">
+                                      <p className="admin-mobile-stat-label">
+                                        Push
+                                      </p>
+                                      <StatusPill status={item.pushStatus} />
+                                    </div>
+                                    <div className="min-w-0">
+                                      <p className="admin-mobile-stat-label">
+                                        Credit
+                                      </p>
+                                      <div className="flex flex-wrap items-center gap-1">
+                                        <StatusPill
+                                          status={item.status}
+                                          tone={
+                                            item.status === 'credited'
+                                              ? 'success'
+                                              : undefined
+                                          }
+                                        />
+                                        {item.approvalStatus &&
+                                          item.approvalStatus !== 'approved' &&
+                                          item.status !== 'revoked' && (
+                                            <StatusPill
+                                              status={item.approvalStatus}
+                                            />
+                                          )}
+                                      </div>
+                                      {item.failureCode && (
+                                        <p className="admin-mobile-stat-label">
+                                          {formatStatus(item.failureCode)}
+                                        </p>
+                                      )}
+                                      {item.claimExpiresAt && (
+                                        <p className="admin-mobile-stat-label">
+                                          Claim by{' '}
+                                          {formatDate(item.claimExpiresAt)}
+                                        </p>
+                                      )}
+                                    </div>
+                                    <div className="min-w-0">
+                                      <p className="admin-mobile-stat-label">
+                                        Contact
+                                      </p>
+                                      {item.contactStatus ? (
+                                        <>
                                           <StatusPill
-                                            status={item.status}
-                                            tone={
-                                              item.status === 'credited'
-                                                ? 'success'
+                                            status={item.contactStatus}
+                                          />
+                                          <span className="ml-1 text-xs text-foreground">
+                                            {formatStatus(
+                                              item.contactChannel?.toLocaleUpperCase() ??
+                                                'NOT SELECTED',
+                                              'Not selected',
+                                            )}
+                                          </span>
+                                        </>
+                                      ) : (
+                                        <p className="admin-mobile-stat-value">
+                                          —
+                                        </p>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                              desktop={
+                                <TableSurface id="table-allocation-recipients">
+                                  <StandardTable>
+                                    <StandardTableHead>
+                                      <tr>
+                                        {canIssue && (
+                                          <StandardHeadCell>
+                                            Select
+                                          </StandardHeadCell>
+                                        )}
+                                        <StandardHeadCell className="w-[148px]">
+                                          Rider
+                                        </StandardHeadCell>
+                                        <StandardHeadCell>
+                                          Wallet
+                                        </StandardHeadCell>
+                                        <StandardHeadCell>
+                                          Amount
+                                        </StandardHeadCell>
+                                        <StandardHeadCell>
+                                          Credit
+                                        </StandardHeadCell>
+                                        <StandardHeadCell>
+                                          Push
+                                        </StandardHeadCell>
+                                        <StandardHeadCell>
+                                          Contact
+                                        </StandardHeadCell>
+                                        <StandardHeadCell className="sticky-actions-head text-right">
+                                          Actions
+                                        </StandardHeadCell>
+                                      </tr>
+                                    </StandardTableHead>
+                                    <tbody className="divide-y divide-border">
+                                      {recipients.data.items.map((item) => (
+                                        <tr
+                                          key={item.id}
+                                          className="hover:bg-muted/40"
+                                        >
+                                          {canIssue && (
+                                            <td className="px-4 py-2">
+                                              <CheckboxField
+                                                label={
+                                                  <span className="sr-only">
+                                                    Select {item.name}
+                                                  </span>
+                                                }
+                                                checked={selectedRecipients.has(
+                                                  item.id,
+                                                )}
+                                                disabled={
+                                                  busy ||
+                                                  item.approvalStatus ===
+                                                    'revoked' ||
+                                                  item.status === 'revoked'
+                                                }
+                                                onChange={(checked) =>
+                                                  toggleRecipient(
+                                                    item.id,
+                                                    checked,
+                                                  )
+                                                }
+                                              />
+                                            </td>
+                                          )}
+                                          <td className="px-4 py-2 text-xs font-medium text-foreground">
+                                            <button
+                                              type="button"
+                                              className={`text-left ${LINK_STYLE_1}`}
+                                              onClick={() =>
+                                                handleSelectRider(
+                                                  item?.id ?? null,
+                                                )
+                                              }
+                                              aria-label={`View ${item.name}`}
+                                            >
+                                              {item.name}
+                                            </button>
+                                          </td>
+                                          <td className="px-4 py-2 whitespace-nowrap">
+                                            <button
+                                              type="button"
+                                              className={`font-mono ${LINK_STYLE_1}`}
+                                              aria-label={`Audit wallet ${item.walletHandle ?? item.name}`}
+                                              onClick={() =>
+                                                setInspectedWallet(item)
+                                              }
+                                            >
+                                              {item.walletHandle
+                                                ? `@${item.walletHandle}`
+                                                : 'View wallet'}
+                                            </button>
+                                          </td>
+                                          <td
+                                            className="px-4 py-2 whitespace-nowrap text-xs"
+                                            title={
+                                              item.ledgerId
+                                                ? `Ledger ${item.ledgerId}`
                                                 : undefined
                                             }
-                                          />
-                                          {item.approvalStatus &&
-                                            item.approvalStatus !==
-                                              'approved' &&
-                                            item.status !== 'revoked' && (
+                                          >
+                                            {formatMoney(item.amount)}
+                                          </td>
+                                          <td className="px-4 py-2 text-xs">
+                                            <div className="flex flex-wrap items-center gap-1 whitespace-nowrap">
                                               <StatusPill
-                                                status={item.approvalStatus}
+                                                status={item.status}
+                                                tone={
+                                                  item.status === 'credited'
+                                                    ? 'success'
+                                                    : undefined
+                                                }
                                               />
+                                              {item.approvalStatus &&
+                                                item.approvalStatus !==
+                                                  'approved' &&
+                                                item.status !== 'revoked' && (
+                                                  <StatusPill
+                                                    status={item.approvalStatus}
+                                                  />
+                                                )}
+                                            </div>
+                                            {item.failureCode && (
+                                              <p className="mt-1 text-muted-foreground">
+                                                {formatStatus(item.failureCode)}
+                                              </p>
                                             )}
-                                        </div>
-                                        {item.failureCode && (
-                                          <p className="mt-1 text-muted-foreground">
-                                            {formatStatus(item.failureCode)}
-                                          </p>
-                                        )}
-                                        {item.claimExpiresAt && (
-                                          <p className="mt-1 text-muted-foreground">
-                                            Claim by{' '}
-                                            {formatDate(item.claimExpiresAt)}
-                                          </p>
-                                        )}
-                                      </td>
-                                      <td className="px-4 py-2 text-xs">
-                                        <StatusPill status={item.pushStatus} />
-                                      </td>
-                                      <td className="px-4 py-2 text-xs">
-                                        {item.contactStatus ? (
-                                          <>
+                                            {item.claimExpiresAt && (
+                                              <p className="mt-1 text-muted-foreground">
+                                                Claim by{' '}
+                                                {formatDate(
+                                                  item.claimExpiresAt,
+                                                )}
+                                              </p>
+                                            )}
+                                          </td>
+                                          <td className="px-4 py-2 text-xs">
                                             <StatusPill
-                                              status={item.contactStatus}
+                                              status={item.pushStatus}
                                             />
-                                            <span className="mt-1 ml-1 text-foreground">
-                                              {formatStatus(
-                                                item.contactChannel?.toLocaleUpperCase() ??
-                                                  'NOT SELECTED',
-                                                'Not selected',
+                                          </td>
+                                          <td className="px-4 py-2 text-xs">
+                                            {item.contactStatus ? (
+                                              <>
+                                                <StatusPill
+                                                  status={item.contactStatus}
+                                                />
+                                                <span className="mt-1 ml-1 text-foreground">
+                                                  {formatStatus(
+                                                    item.contactChannel?.toLocaleUpperCase() ??
+                                                      'NOT SELECTED',
+                                                    'Not selected',
+                                                  )}
+                                                </span>
+                                              </>
+                                            ) : (
+                                              '—'
+                                            )}
+                                          </td>
+                                          <td className="sticky-actions-cell px-4 py-2 text-right text-xs">
+                                            <RowActionsMenu
+                                              items={recipientActions(
+                                                batch.id,
+                                                item,
                                               )}
-                                            </span>
-                                          </>
-                                        ) : (
-                                          '—'
-                                        )}
-                                      </td>
-                                      <td className="sticky-actions-cell px-4 py-2 text-right text-xs">
-                                        <RowActionsMenu
-                                          items={[
-                                            ...(canIssue
-                                              ? [
-                                                  {
-                                                    label: 'Approve',
-                                                    disabled:
-                                                      busy ||
-                                                      expired ||
-                                                      item.approvalStatus ===
-                                                        'revoked' ||
-                                                      ![
-                                                        'pending',
-                                                        'awaiting_claim',
-                                                      ].includes(item.status),
-                                                    onSelect: () =>
-                                                      selectRider(item),
-                                                  },
-                                                  {
-                                                    label: 'Revoke',
-                                                    disabled:
-                                                      busy ||
-                                                      item.approvalStatus ===
-                                                        'revoked' ||
-                                                      item.status === 'revoked',
-                                                    onSelect: () => {
-                                                      selectRider(item);
-                                                      setRevocation({
-                                                        allocationId: batch.id,
-                                                        recipientIds: [item.id],
-                                                      });
-                                                    },
-                                                  },
-                                                ]
-                                              : []),
-                                            {
-                                              label: 'View Wallet',
-                                              onSelect: () =>
-                                                setInspectedWallet(item),
-                                            },
-                                            ...(item.status === 'credited'
-                                              ? [
-                                                  {
-                                                    label:
-                                                      'Inspect / deallocate unused credit',
-                                                    disabled: busy,
-                                                    onSelect: () =>
-                                                      setDeallocation({
-                                                        userId: item.userId,
-                                                        recipientId: item.id,
-                                                      }),
-                                                  },
-                                                ]
-                                              : []),
-                                          ]}
-                                        />
-                                      </td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </StandardTable>
-                            </TableSurface>
+                                            />
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </StandardTable>
+                                </TableSurface>
+                              }
+                            />
                           </div>
                           <AllocationPagination
                             page={recipientPage}
