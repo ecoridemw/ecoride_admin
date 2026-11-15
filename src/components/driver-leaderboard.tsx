@@ -38,12 +38,12 @@ export function DriverLeaderboard() {
   return (
     <section
       aria-labelledby="driver-leaderboard-title"
-      className="flex min-w-0 flex-col gap-2 px-5 py-3"
+      className="flex min-w-0 flex-col gap-2 px-gutter py-3 sm:px-5"
     >
       <div className="flex flex-col items-start justify-between gap-2">
         <h2
           id="driver-leaderboard-title"
-          className="text-sm font-medium text-foreground"
+          className="text-sm font-medium text-foreground max-sm:text-xs"
         >
           Driver Leaderboard
         </h2>

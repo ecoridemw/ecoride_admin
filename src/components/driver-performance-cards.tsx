@@ -141,7 +141,7 @@ export function DriverPerformanceCards({
       </MetricsGridFive>
       {query.isError ? (
         <div
-          className="rounded-lg border border-red-200 bg-red-50 p-4"
+          className="rounded-lg border border-red-200 bg-red-50 p-4 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
           role="alert"
         >
           <p className="text-xs text-red-600">
