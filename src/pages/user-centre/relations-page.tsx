@@ -134,7 +134,7 @@ export default function RelationsPage() {
   ) => (
     <div className="min-w-0">
       <Link
-        className="truncate font-medium text-blue-600 underline underline-offset-2 dark:text-blue-400"
+        className="truncate font-medium text-blue-600 underline underline-offset-2 dark:text-blue-400 max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:whitespace-normal max-sm:text-xs max-sm:[overflow-wrap:anywhere]"
         to={
           kind === 'rider'
             ? `/riders?riderId=${encodeURIComponent(id)}`
@@ -146,6 +146,8 @@ export default function RelationsPage() {
       <ContactCell
         phone={phone}
         email={email}
+        primaryClassName="truncate text-xs text-muted-foreground max-sm:whitespace-normal max-sm:[overflow-wrap:anywhere]"
+        secondaryClassName="mt-1 truncate text-xs text-muted-foreground max-sm:mt-0 max-sm:whitespace-normal max-sm:[overflow-wrap:anywhere]"
       />
     </div>
   );
@@ -208,7 +210,7 @@ export default function RelationsPage() {
         </DataCardHeader>
         {unavailable ? (
           <div
-            className="py-8 text-center text-sm text-muted-foreground"
+            className="py-8 text-center text-sm max-sm:text-xs text-muted-foreground"
             role={query.isError ? 'alert' : 'status'}
           >
             {query.isPending ? (
@@ -232,35 +234,39 @@ export default function RelationsPage() {
             mobile={data.items.map((relation) => (
               <div
                 key={`${relation.status}-${relation.id}`}
-                className="space-y-3 p-4 text-xs"
+                className="admin-mobile-data-card text-xs"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <StatusPill status={relation.status} />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+                    <StatusPill status={relation.status} />
+                    <p className="admin-mobile-stat-label">
+                      {formatDate(relation.createdAt)}
+                    </p>
+                  </div>
                   {actions(relation)}
                 </div>
-                <div>
-                  <p className="text-muted-foreground">Rider</p>
-                  {identity(
-                    relation.riderName,
-                    relation.riderPhone,
-                    relation.riderEmail,
-                    relation.riderId,
-                    'rider',
-                  )}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Rider</p>
+                    {identity(
+                      relation.riderName,
+                      relation.riderPhone,
+                      relation.riderEmail,
+                      relation.riderId,
+                      'rider',
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Driver</p>
+                    {identity(
+                      relation.driverName,
+                      relation.driverPhone,
+                      relation.driverEmail,
+                      relation.driverId,
+                      'driver',
+                    )}
+                  </div>
                 </div>
-                <div>
-                  <p className="text-muted-foreground">Driver</p>
-                  {identity(
-                    relation.driverName,
-                    relation.driverPhone,
-                    relation.driverEmail,
-                    relation.driverId,
-                    'driver',
-                  )}
-                </div>
-                <p className="text-muted-foreground">
-                  {formatDate(relation.createdAt)}
-                </p>
               </div>
             ))}
             desktop={
@@ -355,10 +361,10 @@ export default function RelationsPage() {
             >
               {actionLabel(selected)}?
             </h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm max-sm:text-xs text-muted-foreground">
               {selected.riderName} · {selected.driverName}
             </p>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm max-sm:text-xs text-muted-foreground">
               {selected.status === 'active'
                 ? 'Remove this favorite relationship?'
                 : 'Cancel this pending favorite request?'}{' '}
@@ -368,7 +374,7 @@ export default function RelationsPage() {
               <div className="space-y-2">
                 <p
                   role="alert"
-                  className="text-sm text-destructive"
+                  className="text-sm max-sm:text-xs text-destructive"
                 >
                   The relationship could not be updated. Refresh Relations and
                   try again.
@@ -385,7 +391,7 @@ export default function RelationsPage() {
                 </button>
               </div>
             )}
-            <div className="flex justify-end gap-2 border-t border-border pt-4">
+            <div className="flex justify-end gap-2 border-t border-border pt-4 max-sm:[&>button]:flex-1">
               <button
                 className="btn-secondary"
                 disabled={mutation.isPending}
