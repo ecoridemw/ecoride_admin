@@ -307,7 +307,7 @@ export default function DriverLiveTrackingPage() {
 
           {!snapshot.location && (
             <p
-              className="mt-4 rounded-md border border-border bg-muted p-3 text-xs text-muted-foreground max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
+              className="mt-4 rounded-md border border-border bg-muted p-3 text-xs text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
               role="status"
             >
               This driver has no valid location fix yet. The map will update
@@ -398,7 +398,7 @@ export default function DriverLiveTrackingPage() {
 
           {tracking.subscriptionError && (
             <p
-              className="mt-4 rounded-md border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
+              className="mt-4 rounded-md border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
               role="alert"
             >
               {tracking.subscriptionError}

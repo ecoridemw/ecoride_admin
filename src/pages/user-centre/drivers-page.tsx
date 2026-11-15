@@ -611,7 +611,7 @@ export default function DriversPage() {
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-4 max-sm:rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+      <div className="rounded-lg border border-red-200 bg-red-50 p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
         <p
           className="text-sm text-red-500 max-sm:text-xs"
           role="alert"
@@ -768,7 +768,7 @@ export default function DriversPage() {
 
       {driverAppVersionPolicyError ? (
         <div
-          className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
+          className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
           role="status"
         >
           Driver app-version policy is unavailable. Version compliance labels
@@ -986,7 +986,7 @@ export default function DriversPage() {
         </DataCardHeader>
 
         {selectedDriverIds.size > 0 && (
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/90 dark:border-blue-700 dark:bg-blue-50/5 p-3 text-xs text-blue-900 shadow-sm backdrop-blur-sm max-sm:rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 max-sm:shadow-none max-sm:backdrop-blur-none">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/90 dark:border-blue-700 dark:bg-blue-50/5 p-3 text-xs text-blue-900 shadow-sm backdrop-blur-sm max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 max-sm:shadow-none max-sm:backdrop-blur-none">
             <div className="flex items-center gap-2">
               <span className="text-foreground">
                 {selectedDriverIds.size} driver
@@ -1015,7 +1015,7 @@ export default function DriversPage() {
         )}
 
         {isLoading ? (
-          <div className="flex h-44 items-center justify-center rounded-md border border-border bg-background max-sm:rounded-none max-sm:border-x-0">
+          <div className="flex h-44 items-center justify-center rounded-md border border-border bg-background max-sm:!rounded-none max-sm:border-x-0">
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted border-t-primary" />
           </div>
         ) : (
@@ -1153,7 +1153,7 @@ export default function DriversPage() {
                         <p className="admin-mobile-stat-label">
                           Rating (Trips)
                         </p>
-                        <div className="inline-flex items-center gap-1 font-medium">
+                        <div className="inline-flex items-center gap-1 text-xs font-medium">
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                             ★ {driver.rating.toFixed(2)}
                           </span>
@@ -1483,7 +1483,7 @@ export default function DriversPage() {
 
             {/* HNo drivers */}
             {displayedDrivers.length === 0 ? (
-              <div className="rounded-md border border-dashed border-border p-10 text-center max-sm:rounded-none max-sm:border-x-0 max-sm:px-0">
+              <div className="rounded-md border border-dashed border-border p-10 text-center max-sm:!rounded-none max-sm:border-x-0 max-sm:px-0">
                 <p className="text-sm font-medium text-foreground">
                   No drivers found
                 </p>
@@ -1594,7 +1594,7 @@ export default function DriversPage() {
         />
       ) : null}
       {toastMsg && (
-        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-medium text-emerald-200 shadow-xl backdrop-blur-md max-sm:inset-x-0 max-sm:bottom-0 max-sm:right-0 max-sm:justify-between max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-gutter max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] max-sm:shadow-none">
+        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-medium text-emerald-200 shadow-xl backdrop-blur-md max-sm:inset-x-0 max-sm:bottom-0 max-sm:right-0 max-sm:justify-between max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-gutter max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] max-sm:shadow-none">
           <span>✓ {toastMsg}</span>
           <button
             type="button"
@@ -1607,7 +1607,7 @@ export default function DriversPage() {
         </div>
       )}
       {statusActionError && (
-        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-red-300 bg-red-950/90 px-4 py-3 text-xs font-medium text-red-200 shadow-xl backdrop-blur-md max-sm:inset-x-0 max-sm:bottom-0 max-sm:right-0 max-sm:justify-between max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-gutter max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] max-sm:shadow-none">
+        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-red-300 bg-red-950/90 px-4 py-3 text-xs font-medium text-red-200 shadow-xl backdrop-blur-md max-sm:inset-x-0 max-sm:bottom-0 max-sm:right-0 max-sm:justify-between max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-gutter max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] max-sm:shadow-none">
           <span>{statusActionError}</span>
           <button
             type="button"
