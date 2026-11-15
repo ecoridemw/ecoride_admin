@@ -169,7 +169,9 @@ export default function AdminWalletAuditPage() {
             icon={<PeopleOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
             label="Total User Wallets"
             value={metrics?.totalUserWallets.toLocaleString() ?? '—'}
-            note="wallet handles allocated"
+            note={
+              <span className="max-sm:hidden">wallet handles allocated</span>
+            }
           />
           <MetricCard
             icon={<AccountBalanceWalletOutlinedIcon sx={{ fontSize: 16 }} />}
@@ -182,13 +184,19 @@ export default function AdminWalletAuditPage() {
                   )
                 : '—'
             }
-            note="positive RideHub balances"
+            note={
+              <span className="max-sm:hidden">positive RideHub balances</span>
+            }
           />
           <MetricCard
             icon={<CompareArrowsOutlinedIcon sx={{ fontSize: 16 }} />}
             label="Active P2P Transfers"
             value={metrics?.activeP2pTransfers.toLocaleString() ?? '—'}
-            note="completed in the last 24 hours"
+            note={
+              <span className="max-sm:hidden">
+                completed in the last 24 hours
+              </span>
+            }
           />
           <MetricCard
             icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />}
@@ -198,7 +206,11 @@ export default function AdminWalletAuditPage() {
                 ? formatMoney(metrics.totalP2pVolume, metrics.currency)
                 : '—'
             }
-            note="completed zero-fee transfers"
+            note={
+              <span className="max-sm:hidden">
+                completed zero-fee transfers
+              </span>
+            }
           />
         </MetricsGrid>
 
@@ -257,7 +269,7 @@ export default function AdminWalletAuditPage() {
                   setPage(1);
                   sortMenu.closeMenu();
                 }}
-                wrapperClassName="w-full"
+                wrapperClassName="w-full max-sm:col-span-2"
               />
             </div>
             <AdminPeriodSelector
@@ -272,46 +284,47 @@ export default function AdminWalletAuditPage() {
 
           {bounds.error ? null : walletsQuery.isLoading && !data ? (
             <div
-              className="rounded-md border border-border p-8 text-center text-xs text-muted-foreground"
+              className="rounded-md border border-border p-8 text-center text-xs text-muted-foreground max-sm:border-0 max-sm:px-0"
               role="status"
             >
               Loading wallets…
             </div>
           ) : walletsQuery.isError ? (
             <div
-              className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-700"
+              className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-700 max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:!shadow-none"
               role="alert"
             >
               Wallet search is currently unavailable.
             </div>
           ) : wallets.length === 0 ? (
-            <div className="rounded-md border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
+            <div className="rounded-md border border-dashed border-border p-8 text-center text-xs text-muted-foreground max-sm:border-0 max-sm:px-0">
               No wallets match this search.
             </div>
           ) : (
             <ResponsiveDataSurface
+              className="border-0 bg-transparent shadow-none"
               mobile={wallets.map((wallet) => (
                 <div
                   key={wallet.userId}
-                  className="block w-full border-b border-border p-4 text-left hover:bg-muted/40"
+                  className="admin-mobile-data-card"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <button
                         type="button"
                         onClick={() => setSelectedWallet(wallet)}
-                        className="font-mono text-xs font-medium text-primary hover:underline text-left block"
+                        className="admin-touch-target block text-left font-mono text-xs font-medium text-primary hover:underline max-sm:inline-flex max-sm:items-center"
                       >
                         {wallet.walletHandle}
                       </button>
-                      <p className="truncate text-xs font-medium text-foreground">
+                      <p className="break-words text-xs font-medium text-foreground">
                         {wallet.name}
                       </p>
                       <ContactCell
                         email={wallet.email}
                         phone={wallet.phone}
-                        primaryClassName="truncate text-xs text-muted-foreground"
-                        secondaryClassName="truncate text-xs text-muted-foreground"
+                        primaryClassName="break-all text-xs text-muted-foreground"
+                        secondaryClassName="break-all text-xs text-muted-foreground"
                       />
                     </div>
                     <div className="flex flex-col items-end gap-2">
@@ -347,30 +360,30 @@ export default function AdminWalletAuditPage() {
                       />
                     </div>
                   </div>
-                  <dl className="mt-3 grid grid-cols-4 gap-2 text-xs">
-                    <div>
-                      <dt className="text-muted-foreground">Total</dt>
-                      <dd className="font-medium text-foreground">
+                  <dl className="mt-3 grid grid-cols-2 gap-2">
+                    <div className="min-w-0">
+                      <dt className="admin-mobile-stat-label">Total</dt>
+                      <dd className="admin-mobile-stat-value font-medium">
                         {wallet.totalDisplayedBalance === undefined
                           ? '—'
                           : formatMoney(wallet.totalDisplayedBalance)}
                       </dd>
                     </div>
-                    <div>
-                      <dt className="text-muted-foreground">Reserved</dt>
-                      <dd className="font-medium text-amber-700 dark:text-amber-400">
+                    <div className="min-w-0">
+                      <dt className="admin-mobile-stat-label">Reserved</dt>
+                      <dd className="admin-mobile-stat-value font-medium text-amber-700 dark:text-amber-400">
                         {formatMoney(wallet.reservedBalance)}
                       </dd>
                     </div>
-                    <div>
-                      <dt className="text-muted-foreground">Spendable</dt>
-                      <dd className="font-medium text-foreground">
+                    <div className="min-w-0">
+                      <dt className="admin-mobile-stat-label">Spendable</dt>
+                      <dd className="admin-mobile-stat-value font-medium">
                         {formatMoney(wallet.availableBalance)}
                       </dd>
                     </div>
-                    <div>
-                      <dt className="text-muted-foreground">Last Activity</dt>
-                      <dd className="text-xs font-mono text-muted-foreground">
+                    <div className="min-w-0">
+                      <dt className="admin-mobile-stat-label">Last Activity</dt>
+                      <dd className="admin-mobile-stat-value font-mono">
                         {formatDate(wallet.lastTransactionAt)}
                       </dd>
                     </div>

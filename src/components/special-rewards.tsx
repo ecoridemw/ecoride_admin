@@ -85,7 +85,6 @@ import {
   SUBTITLE_STYLE_3,
   SUBTITLE_STYLE_4_SUPER,
   // GRID_STYLE_PROMOS,
-  GRID_STYLE_PROMOS_NO_BORDER,
   SUBTITLE_STYLE_2,
 } from '@/components/shared-classes-2';
 
@@ -358,10 +357,10 @@ function CampaignForm({
       closeDisabled={create.isPending || save.isPending || matching}
       size="lg"
     >
-      <header className="flex items-center justify-between border-b border-border p-4">
+      <header className="flex items-center justify-between gap-2 border-b border-border p-4">
         <h2
           id="special-reward-create-title"
-          className="text-base font-medium"
+          className="min-w-0 text-base font-medium"
         >
           {reallocationCampaign
             ? 'Reallocate unused rewards'
@@ -496,7 +495,7 @@ function CampaignForm({
       >
         <fieldset
           disabled={create.isPending || save.isPending || matching}
-          className="space-y-2"
+          className="min-w-0 space-y-2"
         >
           <ClickableSelectorTab
             items={[
@@ -721,7 +720,7 @@ function CampaignForm({
                 }}
               />
               <div className="grid gap-2 sm:grid-cols-2">
-                <fieldset className="rounded-[12px] border border-muted bg-muted px-4 pt-2 pb-4">
+                <fieldset className="min-w-0 rounded-[12px] border border-muted bg-muted px-4 pt-2 pb-4 max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
                   <legend className={SUBTITLE_STYLE_3}>Rider estimates</legend>
                   <div className="grid grid-cols-2 gap-2">
                     {(['minEstimates', 'maxEstimates'] as const).map(
@@ -748,7 +747,7 @@ function CampaignForm({
                     )}
                   </div>
                 </fieldset>
-                <fieldset className="rounded-[12px] border border-muted bg-muted px-4 pt-2 pb-4">
+                <fieldset className="min-w-0 rounded-[12px] border border-muted bg-muted px-4 pt-2 pb-4 max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
                   <legend className={SUBTITLE_STYLE_3}>
                     Rider app version
                   </legend>
@@ -905,10 +904,10 @@ function AdditionalRewardRiders({
       onClose={() => void close()}
     >
       <div className="relative w-full overflow-y-auto bg-white p-4 min-h-full">
-        <div className="flex items-center justify-between mb-4">
+        <div className="mb-4 flex items-center justify-between gap-2">
           <h3
             id="additional-reward-riders-title"
-            className="text-base font-medium text-foreground"
+            className="min-w-0 text-base font-medium text-foreground"
           >
             Add more riders
           </h3>
@@ -935,7 +934,7 @@ function AdditionalRewardRiders({
           }}
         >
           <fieldset
-            className="space-y-4"
+            className="min-w-0 space-y-4"
             disabled={review.isPending || matching}
           >
             <p className="text-xs text-muted-foreground">
@@ -986,7 +985,7 @@ function AdditionalRewardRiders({
             </fieldset>
           )}
           <fieldset
-            className="space-y-4"
+            className="min-w-0 space-y-4"
             disabled={review.isPending || matching}
           >
             <p className="text-xs">
@@ -1175,10 +1174,10 @@ function CampaignEditor({
       size="md"
     >
       <div className="relative w-full overflow-y-auto bg-white p-4 min-h-full">
-        <div className="flex items-center justify-between mb-4 -mx-4 px-4 pb-4 border-b border-border">
+        <div className="mb-4 -mx-4 flex items-center justify-between gap-2 border-b border-border px-4 pb-4">
           <h3
             id="special-reward-edit-title"
-            className="text-base font-medium text-foreground"
+            className="min-w-0 text-base font-medium text-foreground"
           >
             Edit reward
           </h3>
@@ -1225,7 +1224,7 @@ function CampaignEditor({
         >
           <fieldset
             disabled={save.isPending}
-            className="space-y-4"
+            className="min-w-0 space-y-4"
           >
             <TextInputField
               id="edit-reward-name"
@@ -1680,9 +1679,11 @@ function CampaignReview({
         {!inline && (
           <div className="my-2">
             <div className="flex items-center gap-2">
-              <span className="text-3xl">🎉</span>
-              <div>
-                <h4 className={SUBTITLE_STYLE_4_SUPER}>{campaign.name}</h4>
+              <span className="text-base sm:text-3xl">🎉</span>
+              <div className="min-w-0">
+                <h4 className={`${SUBTITLE_STYLE_4_SUPER} break-words`}>
+                  {campaign.name}
+                </h4>
                 <span className="text-xs text-muted-foreground">
                   {campaign.rewardType === 'upload'
                     ? 'Uploaded list reward'
@@ -1744,7 +1745,7 @@ function CampaignReview({
           </div>
         )}
 
-        <div className={GRID_STYLE_PROMOS_NO_BORDER}>
+        <div className="grid grid-cols-2 gap-2 px-4 -mx-4 pt-0 pb-0">
           {[
             ['Prize Per Rider', formatMoney(campaign.prize)],
             ['Original Budget', formatMoney(campaign.budget)],
@@ -1778,7 +1779,7 @@ function CampaignReview({
           ].map(([label, value]) => (
             <div key={label}>
               <div className="text-xs text-muted-foreground">{label}</div>
-              <div className="font-medium">{value}</div>
+              <div className="font-medium max-sm:text-xs">{value}</div>
             </div>
           ))}
         </div>
@@ -1866,7 +1867,7 @@ function CampaignReview({
         {canManage &&
           campaign.status !== 'stopped' &&
           (confirmAction ? (
-            <div className="space-y-2 rounded-md border border-border p-4 gap-2 bg-muted">
+            <div className="space-y-2 rounded-md border border-border p-4 gap-2 bg-muted max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
               <p className="text-xs">
                 {confirmAction === 'pause'
                   ? 'Pause this reward? Further awards and unused credited balances will be frozen until resumed.'
@@ -2139,24 +2140,30 @@ export function SpecialRewards() {
         <MetricCard
           label="Visible Rewards"
           value={visible.length}
-          note="based on current filters"
+          note={<span className="max-sm:hidden">based on current filters</span>}
         />
         <MetricCard
           label="Awards Credited"
           value={visible.reduce((sum, item) => sum + item.creditedCount, 0)}
-          note="successfully issued to riders"
+          note={
+            <span className="max-sm:hidden">successfully issued to riders</span>
+          }
         />
         <MetricCard
           label="Expired Rewards"
           value={visible.filter((item) => state(item) === 'expired').length}
-          note="past expiry date"
+          note={<span className="max-sm:hidden">past expiry date</span>}
         />
         <MetricCard
           label="Reward Budget"
           value={formatMoney(
             visible.reduce((sum, item) => sum + item.budget, 0),
           )}
-          note="original budget in current filters"
+          note={
+            <span className="max-sm:hidden">
+              original budget in current filters
+            </span>
+          }
         />
         <MetricCard
           label="Discount Impact"
@@ -2172,14 +2179,18 @@ export function SpecialRewards() {
                   ),
                 )
           }
-          note="reward credit consumed in current filters"
+          note={
+            <span className="max-sm:hidden">
+              reward credit consumed in current filters
+            </span>
+          }
         />
       </MetricsGridFive>
       <DataCard>
         <DataCardHeader>
           <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_220px_176px_176px] lg:items-end">
-              <div className="relative w-full">
+            <div className="grid grid-cols-1 gap-2 max-sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_220px_176px_176px] lg:items-end">
+              <div className="relative w-full max-sm:col-span-2">
                 <InputControl
                   type="text"
                   placeholder="Search by reward name or type..."
@@ -2193,7 +2204,7 @@ export function SpecialRewards() {
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                 />
               </div>
-              <div>
+              <div className="max-sm:col-span-2">
                 <SelectorMenu
                   menuRef={statusMenu.menuRef}
                   isOpen={statusMenu.isOpen}
@@ -2287,9 +2298,9 @@ export function SpecialRewards() {
             </button>
           </div>
         ) : visible.length === 0 ? (
-          <div className="card text-center py-12">
-            <div className="text-4xl mb-4">🎉</div>
-            <h3 className="text-lg font-medium text-foreground mb-2">
+          <div className="card text-center py-12 max-sm:border-0 max-sm:px-0">
+            <div className="mb-4 text-2xl sm:text-4xl">🎉</div>
+            <h3 className="mb-2 text-base font-medium text-foreground sm:text-lg">
               No matching rewards
             </h3>
             <p className="text-muted-foreground mb-4">
@@ -2318,53 +2329,53 @@ export function SpecialRewards() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 items-start gap-2">
-                      <span className="text-2xl">🎉</span>
+                      <span className="text-xs">🎉</span>
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-medium text-foreground">
+                        <div className="break-words text-xs font-medium text-foreground">
                           {item.name}
                         </div>
-                        <div className="mt-1 truncate text-xs text-muted-foreground">
+                        <div className="mt-1 break-words text-xs text-muted-foreground">
                           {label(item)} · {formatMoney(item.prize)} per rider
                         </div>
                       </div>
                     </div>
-                    <span className={`badge ${badge(item)}`}>
-                      {formatStatus(state(item))}
-                    </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className={`badge ${badge(item)}`}>
+                        {formatStatus(state(item))}
+                      </span>
+                      <RowActionsMenu items={actions(item)} />
+                    </div>
                   </div>
                   <div className="mt-3 grid grid-cols-2 gap-2">
-                    <div>
+                    <div className="min-w-0">
                       <p className="admin-mobile-stat-label">Awards</p>
                       <p className="admin-mobile-stat-value font-medium">
                         {item.creditedCount} credited · {item.reservedAwards}/
                         {item.maxAwards} reserved
                       </p>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="admin-mobile-stat-label">Valid Until</p>
                       <p className="admin-mobile-stat-value font-mono">
                         {formatDate(item.endsAt)}
                       </p>
                     </div>
-                  </div>
-                  <div className="mt-3">
-                    <p className="admin-mobile-stat-label">Reward Budget</p>
-                    <p className="admin-mobile-stat-value">
-                      {formatMoney(item.budget)}
-                    </p>
-                  </div>
-                  <div className="mt-3">
-                    <p className="admin-mobile-stat-label">
-                      Discount Impact · Lifetime consumed credit
-                    </p>
-                    <p className="admin-mobile-stat-value">
-                      {item.discountImpactMwk == null
-                        ? '—'
-                        : formatMoney(item.discountImpactMwk)}
-                    </p>
-                  </div>
-                  <div className="mt-4 flex items-center justify-end border-t border-gray-700 pt-3">
-                    <RowActionsMenu items={actions(item)} />
+                    <div className="min-w-0">
+                      <p className="admin-mobile-stat-label">Reward Budget</p>
+                      <p className="admin-mobile-stat-value">
+                        {formatMoney(item.budget)}
+                      </p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="admin-mobile-stat-label">
+                        Discount Impact · Lifetime consumed credit
+                      </p>
+                      <p className="admin-mobile-stat-value">
+                        {item.discountImpactMwk == null
+                          ? '—'
+                          : formatMoney(item.discountImpactMwk)}
+                      </p>
+                    </div>
                   </div>
                 </div>
                 {expandedId === item.id && !desktopLayout && inlineReview(item)}
