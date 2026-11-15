@@ -1077,7 +1077,7 @@ export function WalletAllocationPanel({
                             <div className="text-xs text-muted-foreground">
                               {label}
                             </div>
-                            <div className="text-xs font-medium sm:text-sm">
+                            <div className="font-medium max-sm:text-xs">
                               {value}
                             </div>
                           </div>

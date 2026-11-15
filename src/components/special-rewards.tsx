@@ -1779,7 +1779,7 @@ function CampaignReview({
           ].map(([label, value]) => (
             <div key={label}>
               <div className="text-xs text-muted-foreground">{label}</div>
-              <div className="text-xs font-medium sm:text-sm">{value}</div>
+              <div className="font-medium max-sm:text-xs">{value}</div>
             </div>
           ))}
         </div>
