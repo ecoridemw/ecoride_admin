@@ -142,7 +142,9 @@ export function RideAuditTimeline({
       )}
       {showRatings && query.data && (
         <div className="space-y-2">
-          <p className="text-sm font-medium text-foreground">Ride Ratings</p>
+          <p className="text-sm font-medium text-foreground max-sm:text-xs max-sm:border-b max-sm:border-border max-sm:pb-2">
+            Ride Ratings
+          </p>
           {query.data.ratings === undefined ? (
             <p className="text-xs text-muted-foreground">
               Rating summaries are unavailable.
@@ -224,7 +226,7 @@ export function RideAuditTimeline({
           )}
         </div>
       )}
-      <p className="text-sm font-medium text-foreground pt-2">
+      <p className="text-sm font-medium text-foreground pt-2 max-sm:text-xs max-sm:border-b max-sm:border-border max-sm:pb-2">
         Ride Audit Timeline
       </p>
       {query.isLoading && (

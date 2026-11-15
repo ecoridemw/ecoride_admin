@@ -357,7 +357,7 @@ export function BookingReviewDetails({
       </div>
       <div className="space-y-1 py-4">{summary}</div>
       <div className="space-y-2 py-4">
-        <p className="text-sm max-sm:text-xs font-medium text-foreground">Route</p>
+        <p className="text-sm max-sm:text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">Route</p>
         {rows.map(({ key, label, point }) => (
           <DetailItem
             key={key}
@@ -377,7 +377,7 @@ export function BookingReviewDetails({
       </div>
       {reward && (
         <div className="space-y-1 py-4">
-          <p className="text-sm max-sm:text-xs font-medium text-foreground">Special reward</p>
+          <p className="text-sm max-sm:text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">Special reward</p>
           <p>
             <strong>{formatRewardAmount(reward.amountMwk)}</strong> for the
             lead rider
@@ -420,7 +420,7 @@ function BookingRewardResult({
   const reasonInvalid = reason.trim().length < 3;
   return (
     <div className="space-y-3 border-t border-border pt-4">
-      <p className="text-sm max-sm:text-xs font-medium text-foreground">Special reward</p>
+      <p className="text-sm max-sm:text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">Special reward</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <DetailItem
           label="Amount"
