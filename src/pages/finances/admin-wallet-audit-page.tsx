@@ -169,7 +169,9 @@ export default function AdminWalletAuditPage() {
             icon={<PeopleOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
             label="Total User Wallets"
             value={metrics?.totalUserWallets.toLocaleString() ?? '—'}
-            note="wallet handles allocated"
+            note={
+              <span className="max-sm:hidden">wallet handles allocated</span>
+            }
           />
           <MetricCard
             icon={<AccountBalanceWalletOutlinedIcon sx={{ fontSize: 16 }} />}
@@ -182,13 +184,19 @@ export default function AdminWalletAuditPage() {
                   )
                 : '—'
             }
-            note="positive RideHub balances"
+            note={
+              <span className="max-sm:hidden">positive RideHub balances</span>
+            }
           />
           <MetricCard
             icon={<CompareArrowsOutlinedIcon sx={{ fontSize: 16 }} />}
             label="Active P2P Transfers"
             value={metrics?.activeP2pTransfers.toLocaleString() ?? '—'}
-            note="completed in the last 24 hours"
+            note={
+              <span className="max-sm:hidden">
+                completed in the last 24 hours
+              </span>
+            }
           />
           <MetricCard
             icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />}
@@ -198,7 +206,11 @@ export default function AdminWalletAuditPage() {
                 ? formatMoney(metrics.totalP2pVolume, metrics.currency)
                 : '—'
             }
-            note="completed zero-fee transfers"
+            note={
+              <span className="max-sm:hidden">
+                completed zero-fee transfers
+              </span>
+            }
           />
         </MetricsGrid>
 
@@ -272,20 +284,20 @@ export default function AdminWalletAuditPage() {
 
           {bounds.error ? null : walletsQuery.isLoading && !data ? (
             <div
-              className="py-8 text-center text-xs text-muted-foreground sm:rounded-md sm:border sm:border-border sm:p-8"
+              className="rounded-md border border-border p-8 text-center text-xs text-muted-foreground max-sm:border-0 max-sm:px-0"
               role="status"
             >
               Loading wallets…
             </div>
           ) : walletsQuery.isError ? (
             <div
-              className="py-4 text-xs text-red-600 sm:rounded-md sm:border sm:border-red-200 sm:bg-red-50 sm:p-4 sm:text-red-700"
+              className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-700 max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:!shadow-none"
               role="alert"
             >
               Wallet search is currently unavailable.
             </div>
           ) : wallets.length === 0 ? (
-            <div className="py-8 text-center text-xs text-muted-foreground sm:rounded-md sm:border sm:border-dashed sm:border-border sm:p-8">
+            <div className="rounded-md border border-dashed border-border p-8 text-center text-xs text-muted-foreground max-sm:border-0 max-sm:px-0">
               No wallets match this search.
             </div>
           ) : (
@@ -301,7 +313,7 @@ export default function AdminWalletAuditPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedWallet(wallet)}
-                        className="font-mono text-xs font-medium text-primary hover:underline text-left block"
+                        className="admin-touch-target block text-left font-mono text-xs font-medium text-primary hover:underline max-sm:inline-flex max-sm:items-center"
                       >
                         {wallet.walletHandle}
                       </button>

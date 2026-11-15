@@ -843,7 +843,7 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
         {query.isError && (
           <p
             role="alert"
-            className="text-xs text-red-600 sm:rounded-md sm:bg-red-50 sm:px-3 sm:py-2 sm:text-sm sm:text-red-700"
+            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 max-sm:bg-transparent max-sm:px-0 max-sm:py-0 max-sm:text-xs"
           >
             Driver payouts are unavailable.{' '}
             <button
@@ -872,7 +872,7 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
                     <div className="min-w-0">
                       <Link
                         to={`/drivers/${item.driverId}`}
-                        className="break-words text-xs font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                        className="admin-touch-target inline-flex items-center break-words text-xs font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                       >
                         {item.driverName || 'Driver'}
                       </Link>

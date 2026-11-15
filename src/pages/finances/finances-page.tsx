@@ -745,8 +745,8 @@ export default function FinancesPage() {
               <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
                 Revenue vs. Disbursements · selected period
               </h2>
-              <div className="text-xs text-foreground sm:rounded-2xl sm:bg-muted-fg-bg-color sm:py-2">
-                <span className="sm:mx-2">
+              <div className="rounded-2xl bg-muted-fg-bg-color py-2 text-xs text-foreground max-sm:bg-transparent max-sm:py-0">
+                <span className="mx-2 max-sm:mx-0">
                   Revenue{' '}
                   {revenueMetric
                     ? formatCompactMoney(revenueMetric.currentValue)
@@ -1496,7 +1496,7 @@ export default function FinancesPage() {
               </div>
               <button
                 type="button"
-                className="rounded-full p-1.5 text-muted-foreground hover:bg-gray-100 hover:text-muted-foreground transition-colors"
+                className="admin-touch-target rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-gray-100 hover:text-muted-foreground max-sm:inline-flex max-sm:w-11 max-sm:items-center max-sm:justify-center"
                 onClick={() => setDriverLedgerTarget(null)}
                 aria-label="Close"
               >
@@ -1579,7 +1579,7 @@ export default function FinancesPage() {
                         driverDetailQuery.data.disbursements.map((payout) => (
                           <div
                             key={payout.id}
-                            className="flex items-center justify-between gap-2 py-3 sm:rounded-xl sm:border sm:border-gray-100 sm:p-3"
+                            className="flex items-center justify-between gap-2 rounded-xl border border-gray-100 p-3 max-sm:border-0 max-sm:px-0"
                           >
                             <div className="min-w-0 break-words">
                               <div className="text-xs font-medium capitalize">
