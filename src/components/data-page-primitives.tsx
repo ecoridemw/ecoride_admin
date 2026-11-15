@@ -207,7 +207,7 @@ export function PageHeader({
       {right ? (
         <div
           data-tour="page-primary-action"
-          className="min-w-0 max-w-full"
+          className="min-w-0 max-w-full max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-2 max-sm:[&>.flex]:flex-wrap max-sm:[&>.inline-flex]:flex-wrap"
         >
           {right}
         </div>
@@ -228,7 +228,7 @@ export function MetricsGrid({
   return (
     <div
       data-tour="page-metrics"
-      className={`grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-${gridSize || 4} ${extraClass || 'border-t border-border pt-4'} -mx-5 px-5`}
+      className={`grid grid-cols-2 max-[359px]:grid-cols-1 gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-${gridSize || 4} ${extraClass || 'border-t border-border pt-4'} -mx-gutter px-gutter [&>*]:min-w-0`}
     >
       {children}
     </div>
@@ -245,7 +245,7 @@ export function MetricsGridFive({
   return (
     <div
       data-tour="page-metrics"
-      className={`grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-5 ${extraClass || 'border-t border-border'} pt-4 -mx-5 px-5`}
+      className={`grid grid-cols-2 max-[359px]:grid-cols-1 gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-5 ${extraClass || 'border-t border-border'} pt-4 -mx-gutter px-gutter [&>*]:min-w-0`}
     >
       {children}
     </div>
@@ -270,12 +270,14 @@ export function MetricCard({
 }) {
   const content = (
     <div
-      className={`bg-card flex flex-col shadow-0 space-y-0 pb-0.5 border-l-4 pl-3 text-left ${variant === 'favorite-driver' ? 'w-full border-primary-500' : 'border-teal-600'}`}
+      className={`bg-card flex min-w-0 flex-col shadow-0 space-y-0 pb-0.5 border-l-4 pl-3 text-left ${variant === 'favorite-driver' ? 'w-full border-primary-500' : 'border-teal-600'}`}
     >
       {/* <div className="mb-1 flex items-center gap-2 text-muted-foreground">
         {icon ? <span className="text-primary">{icon}</span> : null}
       </div> */}
-      <span className="text-xl font-medium text-foreground">{value}</span>
+      <span className="break-words text-base font-medium text-foreground sm:text-xl">
+        {value}
+      </span>
       <span className="text-xs">{label}</span>
       {note ? (
         <div className="mt-0.5 text-xs text-muted-foreground">{note}</div>
@@ -298,7 +300,7 @@ export function MetricCard({
     return (
       <button
         type="button"
-        className="cursor-pointer focus:outline-none"
+        className="min-w-0 cursor-pointer focus:outline-none"
         onClick={onClick}
       >
         {content}
@@ -333,7 +335,7 @@ export function DataCardHeader({ children }: { children: ReactNode }) {
   return (
     <div
       data-tour="page-filters"
-      className="space-y-3"
+      className="admin-filter-rows space-y-3"
     >
       {children}
     </div>
@@ -362,7 +364,7 @@ export function TableSurface({
 
 export function StandardTable({
   children,
-  className = 'w-full min-w-[980px] table-fixed text-sm',
+  className = 'w-full min-w-0 sm:min-w-[980px] table-fixed text-sm',
   id,
   sortMode = 'client',
   sort,
@@ -552,13 +554,13 @@ export function StandardHeadCell({
             if (cellIndex !== undefined)
               sorting?.toggleColumn(cellIndex, sortKey);
           }}
-          className={`inline-flex w-full items-center gap-1 text-inherit hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${justifyClass}`}
+          className={`inline-flex w-full items-center gap-1 text-inherit hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary max-sm:min-h-11 ${justifyClass}`}
         >
           <span>{children}</span>
           {!onClick && (
             <span
               aria-hidden="true"
-              className={`text-sm normal-case ${isSorted ? 'text-primary' : 'text-muted-foreground/60'}`}
+              className={`text-xs sm:text-sm normal-case ${isSorted ? 'text-primary' : 'text-muted-foreground/60'}`}
             >
               {direction === 'ascending'
                 ? '↑'
@@ -630,7 +632,7 @@ export function DataPagination({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-2 max-sm:justify-between sm:gap-4">
         {pageSize !== undefined && onPageSizeChange && (
           <div
             ref={menu.menuRef}
@@ -640,7 +642,7 @@ export function DataPagination({
             <button
               type="button"
               onClick={menu.toggleMenu}
-              className="btn-secondary inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground hover:bg-muted font-medium transition-colors"
+              className="btn-secondary inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 text-xs text-foreground hover:bg-muted font-medium transition-colors"
             >
               <span>{pageSize}</span>
               {menu.isOpen ? (
@@ -687,7 +689,7 @@ export function DataPagination({
             type="button"
             onClick={onPrev}
             disabled={!canPrev}
-            className="admin-touch-target rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
+            className="admin-touch-target rounded-md border border-border bg-background px-2 max-sm:min-h-11 max-sm:px-4 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
           >
             Previous
           </button>
@@ -695,7 +697,7 @@ export function DataPagination({
             type="button"
             onClick={onNext}
             disabled={!canNext}
-            className="admin-touch-target rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
+            className="admin-touch-target rounded-md border border-border bg-background px-2 max-sm:min-h-11 max-sm:px-4 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
           >
             Next
           </button>

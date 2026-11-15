@@ -1561,21 +1561,36 @@ html.dark .sticky-actions-cell {
   box-shadow: var(--admin-panel-shadow);
 }
 
+/* Mobile record rows (ResponsiveDataSurface mobile branch, phones only). Rows sit on
+   the page gutter, are separated by dividers and use the 12/16 text role. */
 .admin-mobile-data-card {
-  padding: 0.875rem;
+  padding: 0.75rem 0;
 }
 
 .admin-mobile-stat-label {
-  font-size: 0.6875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #9ca3af;
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
+  color: hsl(var(--muted-foreground));
 }
 
 .admin-mobile-stat-value {
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
-  color: #111827;
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
+  color: hsl(var(--foreground));
+}
+
+/* Filter rows: selects and date controls pair up two per row on phones, text search
+   boxes keep the full row. Only grids that are single-column on phones are touched. */
+@media (max-width: 639px) {
+  .admin-filter-rows > .grid.grid-cols-1 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-filter-rows
+    > .grid.grid-cols-1
+    > :has(input[type='text'], input[type='search'], input:not([type]), textarea) {
+    grid-column: 1 / -1;
+  }
 }
 
 .admin-icon-button {
