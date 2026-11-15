@@ -78,7 +78,7 @@ export function DocumentPreviewPortal({
           description ? 'document-preview-description' : undefined
         }
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
+        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 max-sm:px-gutter sm:px-6">
           <div className="min-w-0">
             <h2
               id="document-preview-title"
@@ -98,7 +98,7 @@ export function DocumentPreviewPortal({
           <button
             ref={closeButtonRef}
             type="button"
-            className="admin-icon-button shrink-0"
+            className="admin-icon-button shrink-0 max-sm:!h-11 max-sm:!w-11"
             onClick={onClose}
             aria-label={`Close ${title}`}
           >
@@ -110,11 +110,11 @@ export function DocumentPreviewPortal({
           <img
             src={documentUrl}
             alt={alt}
-            className="max-h-full max-w-full rounded-lg bg-white object-contain shadow-lg"
+            className="max-h-full max-w-full rounded-lg bg-white object-contain shadow-lg max-sm:!rounded-none"
           />
         </div>
 
-        <div className="flex min-h-[72px] items-center justify-end border-t border-border bg-card px-5 py-4 sm:px-6">
+        <div className="flex min-h-[72px] items-center justify-end border-t border-border bg-card px-5 py-4 max-sm:px-gutter sm:px-6">
           <div className="flex flex-col items-end gap-2">
             {downloadError ? (
               <p

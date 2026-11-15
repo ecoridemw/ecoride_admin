@@ -166,12 +166,12 @@ export function RestrictDriverAccessDialog({
       size="md"
     >
       <div
-        className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full"
+        className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full max-sm:flex max-sm:flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="border-b border-border p-5">
-          <div className="flex items-center justify-between">
+        <div className="border-b border-border p-5 max-sm:!px-gutter">
+          <div className="flex items-center justify-between max-sm:flex-col max-sm:items-start max-sm:gap-1">
             <h3
               id={panelTitleId + '-1'}
               className="text-base font-medium text-foreground"
@@ -197,7 +197,7 @@ export function RestrictDriverAccessDialog({
             <button
               type="button"
               onClick={() => setMode('lift')}
-              className={`flex-1 py-2.5 text-center text-xs font-medium ${
+              className={`flex-1 py-2.5 text-center text-xs font-medium max-sm:min-h-11 ${
                 mode === 'lift'
                   ? 'border-b-2 border-primary text-primary bg-white dark:bg-slate-950'
                   : 'text-muted-foreground'
@@ -208,7 +208,7 @@ export function RestrictDriverAccessDialog({
             <button
               type="button"
               onClick={() => setMode('restrict')}
-              className={`flex-1 py-2.5 text-center text-xs font-medium ${
+              className={`flex-1 py-2.5 text-center text-xs font-medium max-sm:min-h-11 ${
                 mode === 'restrict'
                   ? 'border-b-2 border-primary text-primary bg-white dark:bg-slate-950'
                   : 'text-muted-foreground'
@@ -219,16 +219,19 @@ export function RestrictDriverAccessDialog({
           </div>
         )}
 
-        <div className="space-y-4 p-5">
+        <div className="space-y-4 p-5 max-sm:!px-gutter">
           {errorMsg ? (
-            <div className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+            <div
+              role="alert"
+              className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
+            >
               {errorMsg}
             </div>
           ) : null}
 
           {mode === 'lift' ? (
             <div className="space-y-4">
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
                 <span className="font-medium">Current Restriction:</span>{' '}
                 {existingReason || 'Arbitrary Administrative Hold'}
               </div>
@@ -304,7 +307,7 @@ export function RestrictDriverAccessDialog({
                 <label className="block text-xs font-medium text-foreground mb-1">
                   Restricted Capabilities
                 </label>
-                <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                   <label className="flex items-center gap-2 rounded border border-border p-2 cursor-pointer hover:bg-muted/40">
                     <InputControl
                       type="checkbox"
@@ -363,7 +366,7 @@ export function RestrictDriverAccessDialog({
                 <label className="block text-xs font-medium text-foreground">
                   Restriction Duration
                 </label>
-                <div className="flex items-center gap-4 text-xs">
+                <div className="flex items-center gap-4 text-xs max-sm:flex-col max-sm:items-start max-sm:gap-0">
                   <label className="flex items-center gap-1.5 cursor-pointer">
                     <InputControl
                       type="radio"
@@ -399,7 +402,7 @@ export function RestrictDriverAccessDialog({
 
               {/* SMS Notification */}
               {reasonType === 'outdated_app_version' && phoneNumber && (
-                <label className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-900 cursor-pointer">
+                <label className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-900 cursor-pointer max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
                   <InputControl
                     type="checkbox"
                     checked={sendSmsNotice}
@@ -435,7 +438,7 @@ export function RestrictDriverAccessDialog({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-row-reverse gap-2 border-t border-border bg-gray-50 p-4 dark:bg-slate-900">
+        <div className="flex flex-row-reverse gap-2 border-t border-border bg-gray-50 p-4 dark:bg-slate-900 max-sm:mt-auto max-sm:px-gutter max-sm:[&>button]:flex-1">
           {mode === 'lift' ? (
             <button
               type="button"
