@@ -135,14 +135,15 @@ These rules come from the product owner and override any generic UI habit. Audit
 2. **Tab navigation fits its content.** `ScrollableTabNav` is never full width. Always wrap it exactly like comparable pages:
 
    ```tsx
-   <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
-     <ScrollableTabNav className="px-5" items={tabs} activeValue={view} onChange={setView} />
+   <div className={PAGE_TAB_WRAPPER}>
+     <ScrollableTabNav className={PAGE_TAB_NAV} items={tabs} activeValue={view} onChange={setView} />
    </div>
    ```
 
 3. **Lists of the same kind of object use a standard table.**
    - Records such as cases, disputes, payouts, audit events or timeline entries are shown with `TableSurface` + `StandardTable` + `StandardTableHead`/`StandardHeadCell`, with one row per object and one column per attribute.
    - Never present them as stacked cards, cards inside cards, or free-form divided blocks.
+   - **Phones (below the `sm` breakpoint, 640 px):** the same records render through `ResponsiveDataSurface`'s mobile rows (`admin-mobile-data-card`, divided rows on the gutter, no rounded boxes). Never show a table wider than the screen on a phone. Desktop keeps the standard table.
    - Rows that open a detail page are focusable and open on click or Enter.
 4. **No back links or eyebrows above the page header.**
    - Do not place a back link, breadcrumb, "← Parent" link or eyebrow text above `PageHeader`. The global header already has a back button.
