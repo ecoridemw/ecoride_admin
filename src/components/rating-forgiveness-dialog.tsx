@@ -47,7 +47,7 @@ export function RatingForgivenessDialog({
           >
             Forgive rider rating?
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm max-sm:text-xs text-muted-foreground">
             Remove this {rating.rating}/5 rating from the rider’s score. The
             original feedback and your reason remain in the audit history. Other
             rating deductions are preserved.

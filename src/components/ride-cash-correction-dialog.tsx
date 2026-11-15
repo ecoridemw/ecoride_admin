@@ -106,12 +106,12 @@ export function RideCashCorrectionDialog({
           if (!mutation.isPending && canSubmit) mutation.mutate();
         }}
       >
-        <div className="mr-5">
+        <div className="relative mr-5 max-sm:mr-0 max-sm:[&_h1]:pr-12">
           <PageHeader
             right={
               <button
                 type="button"
-                className="btn-secondary-round transition"
+                className="btn-secondary-round transition max-sm:absolute max-sm:right-0 max-sm:top-0"
                 aria-label="Close"
                 disabled={mutation.isPending}
                 onClick={onClose}
@@ -133,7 +133,7 @@ export function RideCashCorrectionDialog({
         </div>
 
         <div className="-mx-4 px-4 border-t border-border pt-4">
-          <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
+          <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 text-xs sm:grid-cols-2">
             <p>
               <span className="font-medium">Ride:</span>{' '}
               <span className="font-mono">{ride.id}</span>
@@ -196,7 +196,7 @@ export function RideCashCorrectionDialog({
         </div>
 
         <div
-          className="space-y-3 rounded-lg border border-border bg-muted/40 p-4 text-xs"
+          className="space-y-3 rounded-lg border border-border bg-muted/40 p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 text-xs"
           aria-live="polite"
         >
           <p>
@@ -217,14 +217,16 @@ export function RideCashCorrectionDialog({
 
         {error ? (
           <p
-            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+            className="rounded-md bg-red-50 px-3 py-2 max-sm:!rounded-none max-sm:bg-transparent max-sm:px-0 text-sm max-sm:text-xs text-red-700"
             role="alert"
           >
             {error}
           </p>
         ) : null}
 
-        <div className={PANEL_BOTTOM_STYLE}>
+        <div
+          className={`${PANEL_BOTTOM_STYLE} max-sm:sticky max-sm:bottom-[-1rem] max-sm:z-10 max-sm:flex-wrap`}
+        >
           <button
             type="button"
             className="btn-secondary"

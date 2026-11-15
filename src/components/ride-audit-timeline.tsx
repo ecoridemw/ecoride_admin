@@ -235,7 +235,7 @@ export function RideAuditTimeline({
       {query.isError && (
         <p
           role="alert"
-          className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 max-sm:rounded-none max-sm:bg-transparent max-sm:px-0 max-sm:text-xs"
+          className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 max-sm:!rounded-none max-sm:bg-transparent max-sm:px-0 max-sm:text-xs"
         >
           Ride history is unavailable.{' '}
           <button

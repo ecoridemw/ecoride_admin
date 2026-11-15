@@ -58,7 +58,7 @@ export function RideCancellationDialog({
               >
                 Cancel ride?
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 text-sm max-sm:text-xs text-muted-foreground">
                 The ride will be marked Cancelled and kept in ride history. The
                 assigned driver will be released, applicable wallet reservations
                 and refunds handled, and your reason recorded. No cancellation
@@ -66,7 +66,7 @@ export function RideCancellationDialog({
               </p>
             </div>
           </div>
-          <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
+          <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 text-xs sm:grid-cols-2">
             <p>
               <span className="font-medium">Ride:</span>{' '}
               <span className="font-mono">{ride.id}</span>

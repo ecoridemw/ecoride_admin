@@ -128,7 +128,7 @@ export function RideCompletionDialog({
             >
               Complete ride
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-sm max-sm:text-xs text-muted-foreground">
               Charges the booked fare, never more unless you add overdriven
               kilometres. Releases the driver and records your identity and
               reason in the audit trail.
@@ -157,7 +157,7 @@ export function RideCompletionDialog({
 
         <section
           aria-labelledby="completion-fare-title"
-          className="space-y-2 border-b border-border pb-4 text-sm"
+          className="space-y-2 border-b border-border pb-4 text-sm max-sm:text-xs"
           aria-live="polite"
         >
           <div className="flex items-center justify-between gap-2">
@@ -343,7 +343,7 @@ export function RideCompletionDialog({
 
         {error ? (
           <p
-            className="text-sm text-red-700"
+            className="text-sm max-sm:text-xs text-red-700"
             role="alert"
           >
             {error}

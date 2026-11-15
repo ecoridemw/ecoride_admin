@@ -588,7 +588,7 @@ export function RideSpeedLog({
           </div>
           <div
             ref={surface.attach}
-            className="sticky left-4 h-72 w-full rounded-md border border-border pt-5 pr-5 max-w-[1440px] max-sm:rounded-none max-sm:border-0 max-sm:pr-0"
+            className="sticky left-4 h-72 w-full rounded-md border border-border pt-5 pr-5 max-w-[1440px] max-sm:!rounded-none max-sm:border-0 max-sm:pr-0"
             style={
               surface.width
                 ? {
@@ -875,7 +875,7 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
           }
         />
       ) : (
-        <div className="rounded-md border border-dashed border-border max-sm:rounded-none max-sm:border-0 p-4 text-xs text-muted-foreground">
+        <div className="rounded-md border border-dashed border-border max-sm:!rounded-none max-sm:border-0 p-4 text-xs text-muted-foreground">
           No dispatch offers were recorded for this ride.
         </div>
       )}
@@ -1747,7 +1747,7 @@ function EstimateDetailsPanel({
             }
           />
         ) : (
-          <div className="rounded-md border border-dashed border-border max-sm:rounded-none max-sm:border-0 p-4 text-xs text-muted-foreground">
+          <div className="rounded-md border border-dashed border-border max-sm:!rounded-none max-sm:border-0 p-4 text-xs text-muted-foreground">
             No nearby online drivers were recorded for this estimate.
           </div>
         )}
@@ -2520,7 +2520,7 @@ export default function RidesActivityPage() {
 
       {deletionNotice ? (
         <div
-          className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:py-0"
+          className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:py-0"
           role="status"
         >
           {deletionNotice}
@@ -2537,7 +2537,7 @@ export default function RidesActivityPage() {
 
       {trackingError && (
         <p
-          className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 max-sm:rounded-none max-sm:bg-transparent max-sm:px-0 max-sm:py-0 max-sm:text-xs"
+          className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 max-sm:!rounded-none max-sm:bg-transparent max-sm:px-0 max-sm:py-0 max-sm:text-xs"
           role="alert"
         >
           {trackingError}
@@ -2748,7 +2748,7 @@ export default function RidesActivityPage() {
               Failed to load rides activity.
             </div>
           ) : displayedActivity.length === 0 ? (
-            <div className="rounded-md border border-dashed border-border max-sm:rounded-none max-sm:border-0 p-10 text-center text-xs text-muted-foreground">
+            <div className="rounded-md border border-dashed border-border max-sm:!rounded-none max-sm:border-0 p-10 text-center text-xs text-muted-foreground">
               No ride activity found for this filter set.
             </div>
           ) : (

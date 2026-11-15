@@ -270,7 +270,7 @@ export default function RidersPage() {
 
   if (ridersQuery.isError) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-4 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
+      <div className="rounded-lg border border-red-200 bg-red-50 p-4 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
         <p
           role="alert"
           className="text-sm text-red-600 max-sm:text-xs"
@@ -480,11 +480,11 @@ export default function RidersPage() {
           </DataCardHeader>
 
           {bounds.error ? null : ridersQuery.isLoading ? (
-            <div className="flex h-48 items-center justify-center rounded-md border border-border bg-background max-sm:rounded-none max-sm:border-0">
+            <div className="flex h-48 items-center justify-center rounded-md border border-border bg-background max-sm:!rounded-none max-sm:border-0">
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted border-t-primary" />
             </div>
           ) : riders.length === 0 ? (
-            <div className="rounded-md border border-dashed border-border p-10 text-center text-sm text-muted-foreground max-sm:rounded-none max-sm:border-0 max-sm:p-8 max-sm:text-xs">
+            <div className="rounded-md border border-dashed border-border p-10 text-center text-sm text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:p-8 max-sm:text-xs">
               No riders found for this filter.
             </div>
           ) : (
@@ -532,7 +532,7 @@ export default function RidersPage() {
                           onClick={() => setSelectedRiderId(riderId)}
                         >
                           <span
-                            className={`block max-w-full truncate ${LINK_STYLE_1}`}
+                            className={`block max-w-full [overflow-wrap:anywhere] ${LINK_STYLE_1}`}
                           >
                             {rider.fullName}
                           </span>

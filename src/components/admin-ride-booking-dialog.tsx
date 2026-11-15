@@ -56,8 +56,8 @@ import {
 
 // Phones: grouping boxes become plain sections with a divider heading, and the three
 // columns stack into one. From `sm` up these resolve to the shared classes unchanged.
-const BOOKING_CARD = `${CARDS_1} max-sm:space-y-3 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0`;
-const BOOKING_CARD_TITLE = `${CARD_TITLE_1} max-sm:mx-0 max-sm:mt-0 max-sm:mb-0 max-sm:rounded-none max-sm:border-b max-sm:border-border max-sm:bg-transparent max-sm:px-0 max-sm:pt-0 max-sm:pb-2`;
+const BOOKING_CARD = `${CARDS_1} max-sm:space-y-3 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0`;
+const BOOKING_CARD_TITLE = `${CARD_TITLE_1} max-sm:mx-0 max-sm:mt-0 max-sm:mb-0 max-sm:!rounded-none max-sm:border-b max-sm:border-border max-sm:bg-transparent max-sm:px-0 max-sm:pt-0 max-sm:pb-2`;
 const BOOKING_COLUMN = `${CARDS_2} max-sm:my-0 max-sm:py-0 max-sm:pl-0`;
 
 
@@ -1177,7 +1177,7 @@ export function AdminRideBookingDialog({
               {current.invitations.map((invitation) => (
                 <div
                   key={invitation.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 p-4 max-sm:rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0"
                 >
                   <div className="space-y-1 text-sm max-sm:text-xs">
                     <p>
@@ -1647,7 +1647,7 @@ export function AdminRideBookingDialog({
         )}
         {error && (
           <p
-            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 max-sm:rounded-none max-sm:bg-transparent max-sm:px-0 max-sm:text-xs"
+            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 max-sm:!rounded-none max-sm:bg-transparent max-sm:px-0 max-sm:text-xs"
             role="alert"
           >
             {error}
