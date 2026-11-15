@@ -139,7 +139,7 @@ export function RideReassignmentDialog({
         >
           {redispatch ? 'Re-Dispatch Ride' : 'Reassign ride'}
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm max-sm:text-xs text-muted-foreground">
           {redispatch
             ? 'Start a fresh search for an eligible driver. Previous dispatch history will be retained.'
             : 'Offer this ride to the selected driver first. If they decline or the offer expires, other eligible drivers will be offered the ride.'}{' '}
@@ -147,7 +147,7 @@ export function RideReassignmentDialog({
           driver will be notified that the ride has been removed from their
           assignments.
         </p>
-        <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
+        <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 text-xs sm:grid-cols-2">
           <p>
             <span className="font-medium">Ride:</span>{' '}
             <span className="font-mono">{ride.id}</span>
@@ -157,8 +157,7 @@ export function RideReassignmentDialog({
             {ride.driverName || 'Unassigned'}
           </p>
           <p>
-            <span className="font-medium">Rider:</span>{' '}
-            {ride.riderName || '—'}
+            <span className="font-medium">Rider:</span> {ride.riderName || '—'}
           </p>
           <p>
             <span className="font-medium">Status:</span>{' '}
@@ -255,14 +254,14 @@ export function RideReassignmentDialog({
           disabled={busy || !!challenge}
         />
         {selected?.status === 'offline' && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm max-sm:text-xs text-muted-foreground">
             This driver is offline. They must receive and accept the offer;
             otherwise dispatch continues to other eligible drivers.
           </p>
         )}
         {challenge && (
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm max-sm:text-xs text-muted-foreground">
               Enter the 6-digit code sent to{' '}
               <span className="font-medium text-foreground">
                 {challenge.emailHint}
@@ -280,7 +279,7 @@ export function RideReassignmentDialog({
         )}
         {error && (
           <p
-            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+            className="rounded-md bg-red-50 px-3 py-2 max-sm:!rounded-none max-sm:bg-transparent max-sm:px-0 text-sm max-sm:text-xs text-red-700"
             role="alert"
           >
             {error}

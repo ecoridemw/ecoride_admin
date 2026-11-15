@@ -118,7 +118,7 @@ export function PendingRideBookingDialog({
           <p role="status">Loading booking…</p>
         ) : item.isError || !data ? (
           <p
-            className="text-sm text-red-700"
+            className="text-sm text-red-700 max-sm:text-xs"
             role="alert"
           >
             This pending booking could not be loaded.{' '}
@@ -239,13 +239,15 @@ export function PendingRideBookingDialog({
         )}
         {error && (
           <p
-            className="text-sm text-red-700"
+            className="text-sm text-red-700 max-sm:text-xs"
             role="alert"
           >
             {error}
           </p>
         )}
-        <div className={PANEL_BOTTOM_STYLE}>
+        <div
+          className={`${PANEL_BOTTOM_STYLE} max-sm:sticky max-sm:bottom-[-1rem] max-sm:z-10 max-sm:flex-wrap`}
+        >
           {rejecting && canDecide ? (
             <>
               <button

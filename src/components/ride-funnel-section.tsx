@@ -9,6 +9,7 @@ import {
   StandardTableHead,
   TableSurface,
 } from './data-page-primitives';
+import { ResponsiveDataSurface } from './responsive-data-surface';
 
 const settlementLabels: Record<string, string> = {
   fare_applied: 'External payment applied to fare',
@@ -37,7 +38,7 @@ export function RideFunnelSection({
     return (
       <p
         role="status"
-        className="p-6 text-xs text-muted-foreground"
+        className="p-6 text-xs text-muted-foreground max-sm:px-0"
       >
         Loading the request cohort…
       </p>
@@ -46,7 +47,7 @@ export function RideFunnelSection({
     return (
       <p
         role="alert"
-        className="p-6 text-xs text-destructive"
+        className="p-6 text-xs text-destructive max-sm:px-0"
       >
         The request cohort could not be loaded.{' '}
         <button
@@ -64,7 +65,7 @@ export function RideFunnelSection({
       : `${(seconds / 60).toLocaleString(undefined, { maximumFractionDigits: 1 })} min`;
   return (
     <section
-      className="min-w-0 space-y-4 border-b border-border p-5"
+      className="min-w-0 space-y-4 border-b border-border p-5 max-sm:px-0"
       aria-label="Ride request funnel"
     >
       {data.quotes ? (
@@ -73,7 +74,7 @@ export function RideFunnelSection({
           aria-label="Quote viewing cohort"
         >
           <div>
-            <h2 className="text-sm font-medium">
+            <h2 className="text-sm max-sm:text-xs font-medium">
               Displayed quote to booking
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -152,7 +153,9 @@ export function RideFunnelSection({
         </p>
       )}
       <div>
-        <h2 className="text-sm font-medium">Request-to-outcome funnel</h2>
+        <h2 className="text-sm max-sm:text-xs font-medium">
+          Request-to-outcome funnel
+        </h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Distinct rides requested in the selected Malawi business period ·
           Current outcomes as of {formatDate(data.generatedAt)}.
@@ -180,58 +183,95 @@ export function RideFunnelSection({
           note="Admin completed / early-ended rides"
         />
       </MetricsGrid>
-      <TableSurface>
-        <StandardTable
-          sortMode="none"
-          className="w-full min-w-[650px] table-fixed text-sm"
-        >
-          <StandardTableHead>
-            <tr>
-              <StandardHeadCell>Stage attained</StandardHeadCell>
-              <StandardHeadCell>Distinct rides</StandardHeadCell>
-              <StandardHeadCell>Rate from preceding stage</StandardHeadCell>
-              <StandardHeadCell>Timestamp coverage</StandardHeadCell>
-            </tr>
-          </StandardTableHead>
-          <tbody>
-            {data.stages.map((item) => (
-              <tr
-                key={item.key}
-                className="border-t border-border"
+      <ResponsiveDataSurface
+        mobile={data.stages.map((item) => (
+          <div
+            key={item.key}
+            className="admin-mobile-data-card"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <button
+                className="admin-touch-target text-left text-xs font-medium text-blue-600 underline decoration-blue-400 underline-offset-2"
+                aria-pressed={stage === item.key}
+                onClick={() => onStageChange(item.key)}
               >
-                <td className="px-4 py-3">
-                  <button
-                    className="text-left text-xs font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                    aria-pressed={stage === item.key}
-                    onClick={() => onStageChange(item.key)}
+                {item.label}
+              </button>
+              <p className="admin-mobile-stat-value shrink-0 font-medium">
+                {item.count.toLocaleString()}
+              </p>
+            </div>
+            <p className="admin-text-caption">
+              {item.denominator === 0
+                ? '—'
+                : item.ratePercent == null
+                  ? 'Unknown'
+                  : `${item.ratePercent.toFixed(1)}%`}{' '}
+              from preceding stage · {item.count} / {item.denominator ?? '—'}
+              {item.missingPrerequisites > 0
+                ? ` · ${item.missingPrerequisites} with missing or inconsistent prior-stage evidence`
+                : ''}
+            </p>
+            <p className="admin-text-caption">
+              Timestamp coverage: {item.timestampCoverage} / {item.count}
+            </p>
+          </div>
+        ))}
+        desktop={
+          <TableSurface>
+            <StandardTable
+              sortMode="none"
+              className="w-full min-w-[650px] table-fixed text-sm max-sm:text-xs"
+            >
+              <StandardTableHead>
+                <tr>
+                  <StandardHeadCell>Stage attained</StandardHeadCell>
+                  <StandardHeadCell>Distinct rides</StandardHeadCell>
+                  <StandardHeadCell>Rate from preceding stage</StandardHeadCell>
+                  <StandardHeadCell>Timestamp coverage</StandardHeadCell>
+                </tr>
+              </StandardTableHead>
+              <tbody>
+                {data.stages.map((item) => (
+                  <tr
+                    key={item.key}
+                    className="border-t border-border"
                   >
-                    {item.label}
-                  </button>
-                </td>
-                <td className="px-4 py-3 text-xs">
-                  {item.count.toLocaleString()}
-                </td>
-                <td className="px-4 py-3 text-xs">
-                  {item.denominator === 0
-                    ? '—'
-                    : item.ratePercent == null
-                      ? 'Unknown'
-                      : `${item.ratePercent.toFixed(1)}%`}
-                  <p className="text-muted-foreground">
-                    {item.count} / {item.denominator ?? '—'}
-                    {item.missingPrerequisites > 0
-                      ? ` · ${item.missingPrerequisites} with missing or inconsistent prior-stage evidence`
-                      : ''}
-                  </p>
-                </td>
-                <td className="px-4 py-3 text-xs">
-                  {item.timestampCoverage} / {item.count}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </StandardTable>
-      </TableSurface>
+                    <td className="px-4 py-3">
+                      <button
+                        className="text-left text-xs font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                        aria-pressed={stage === item.key}
+                        onClick={() => onStageChange(item.key)}
+                      >
+                        {item.label}
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      {item.count.toLocaleString()}
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      {item.denominator === 0
+                        ? '—'
+                        : item.ratePercent == null
+                          ? 'Unknown'
+                          : `${item.ratePercent.toFixed(1)}%`}
+                      <p className="text-muted-foreground">
+                        {item.count} / {item.denominator ?? '—'}
+                        {item.missingPrerequisites > 0
+                          ? ` · ${item.missingPrerequisites} with missing or inconsistent prior-stage evidence`
+                          : ''}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      {item.timestampCoverage} / {item.count}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </StandardTable>
+          </TableSurface>
+        }
+      />
       <div className="flex flex-wrap gap-2">
         {[
           { key: 'all', label: 'All requested rides' },
@@ -266,7 +306,7 @@ export function RideFunnelSection({
           </button>
         ))}
       </div>
-      <h3 className="text-sm font-medium">
+      <h3 className="text-sm max-sm:text-xs font-medium">
         Settlement evidence — separate from service progression
       </h3>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -278,38 +318,68 @@ export function RideFunnelSection({
           />
         ))}
       </div>
-      <TableSurface>
-        <StandardTable
-          sortMode="none"
-          className="w-full min-w-[600px] table-fixed text-sm"
-        >
-          <StandardTableHead>
-            <tr>
-              <StandardHeadCell>Recorded duration</StandardHeadCell>
-              <StandardHeadCell>Valid samples</StandardHeadCell>
-              <StandardHeadCell>Median</StandardHeadCell>
-              <StandardHeadCell>90th percentile</StandardHeadCell>
-            </tr>
-          </StandardTableHead>
-          <tbody>
-            {data.durations.map((item) => (
-              <tr
-                key={item.key}
-                className="border-t border-border"
-              >
-                <td className="px-4 py-3 text-xs">{item.label}</td>
-                <td className="px-4 py-3 text-xs">{item.samples}</td>
-                <td className="px-4 py-3 text-xs">
+      <ResponsiveDataSurface
+        mobile={data.durations.map((item) => (
+          <div
+            key={item.key}
+            className="admin-mobile-data-card"
+          >
+            <p className="admin-text-body font-medium">{item.label}</p>
+            <div className="mt-2 grid grid-cols-3 gap-x-2">
+              <div>
+                <p className="admin-mobile-stat-label">Valid samples</p>
+                <p className="admin-mobile-stat-value">{item.samples}</p>
+              </div>
+              <div>
+                <p className="admin-mobile-stat-label">Median</p>
+                <p className="admin-mobile-stat-value">
                   {duration(item.medianSeconds)}
-                </td>
-                <td className="px-4 py-3 text-xs">
+                </p>
+              </div>
+              <div>
+                <p className="admin-mobile-stat-label">90th percentile</p>
+                <p className="admin-mobile-stat-value">
                   {duration(item.p90Seconds)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </StandardTable>
-      </TableSurface>
+                </p>
+              </div>
+            </div>
+          </div>
+        ))}
+        desktop={
+          <TableSurface>
+            <StandardTable
+              sortMode="none"
+              className="w-full min-w-[600px] table-fixed text-sm max-sm:text-xs"
+            >
+              <StandardTableHead>
+                <tr>
+                  <StandardHeadCell>Recorded duration</StandardHeadCell>
+                  <StandardHeadCell>Valid samples</StandardHeadCell>
+                  <StandardHeadCell>Median</StandardHeadCell>
+                  <StandardHeadCell>90th percentile</StandardHeadCell>
+                </tr>
+              </StandardTableHead>
+              <tbody>
+                {data.durations.map((item) => (
+                  <tr
+                    key={item.key}
+                    className="border-t border-border"
+                  >
+                    <td className="px-4 py-3 text-xs">{item.label}</td>
+                    <td className="px-4 py-3 text-xs">{item.samples}</td>
+                    <td className="px-4 py-3 text-xs">
+                      {duration(item.medianSeconds)}
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      {duration(item.p90Seconds)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </StandardTable>
+          </TableSurface>
+        }
+      />
       <p className="text-xs text-muted-foreground">
         Duration summaries require at least five real, nonnegative timestamp
         pairs. Rides without the required timestamps are excluded.
@@ -322,7 +392,7 @@ export function RideFunnelSection({
           {warning}
         </p>
       ))}
-      <h3 className="text-sm font-medium">
+      <h3 className="text-sm max-sm:text-xs font-medium">
         Ride records · {stage.replace(/_/g, ' ')}
       </h3>
     </section>

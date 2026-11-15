@@ -85,8 +85,10 @@ function DetailSection({
 }) {
   return (
     <div className="space-y-3">
-      <p className="text-xs font-medium text-foreground">{title}</p>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      <p className="text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">
+        {title}
+      </p>
+      <div className="grid grid-cols-1 gap-2 max-sm:grid-cols-2 sm:grid-cols-2 xl:grid-cols-3">
         {children}
       </div>
     </div>
@@ -100,7 +102,7 @@ function CorporateRideDetailsPanel({
 }) {
   const [bookingOpen, setBookingOpen] = useState(false);
   return (
-    <div className="space-y-4 rounded-md border border-border bg-background/80 p-4">
+    <div className="space-y-4 rounded-md border border-border bg-background/80 p-4 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
       {bookingOpen && ride.adminBookingId && (
         <AdminRideBookingDialog
           corporateOnly
@@ -385,8 +387,11 @@ export default function CorporateAdminRidesPage() {
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 p-4">
-        <p className="text-red-600">
+      <div className="bg-red-50 border border-red-200 p-4 max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
+        <p
+          role="alert"
+          className="text-red-600 max-sm:text-xs"
+        >
           Failed to load ride history. Please check your access permissions.
         </p>
       </div>
@@ -529,7 +534,7 @@ export default function CorporateAdminRidesPage() {
             Loading ride history...
           </div>
         ) : rides.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground">
+          <div className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground max-sm:!rounded-none max-sm:border-0">
             No ride history found matching your filters.
           </div>
         ) : (
@@ -540,7 +545,7 @@ export default function CorporateAdminRidesPage() {
               return (
                 <div
                   key={ride.rideId}
-                  className="p-4"
+                  className="admin-mobile-data-card"
                 >
                   <button
                     type="button"
@@ -552,10 +557,10 @@ export default function CorporateAdminRidesPage() {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-medium text-foreground">
+                        <p className="admin-text-body font-medium">
                           {ride.riderName}
                         </p>
-                        <p className="mt-0 text-xs text-foreground">
+                        <p className="admin-text-caption">
                           {ride.riderDepartment ?? 'Unassigned'} ·{' '}
                           {formatRideDate(ride.requestedAt)}
                         </p>
@@ -564,7 +569,7 @@ export default function CorporateAdminRidesPage() {
                         {formatStatus(ride.status)}
                       </StatusPill>
                     </div>
-                    <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                    <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-2 text-xs">
                       <div>
                         <p className="admin-mobile-stat-label">Driver</p>
                         <p className="admin-mobile-stat-value">
@@ -580,10 +585,10 @@ export default function CorporateAdminRidesPage() {
                     </div>
                     <div className="mt-3">
                       <p className="admin-mobile-stat-label">Route</p>
-                      <p className="admin-mobile-stat-value truncate">
+                      <p className="admin-mobile-stat-value [overflow-wrap:anywhere]">
                         {ride.pickupAddress || '—'}
                       </p>
-                      <p className="mt-1 truncate text-xs text-muted-foreground">
+                      <p className="admin-text-caption [overflow-wrap:anywhere]">
                         to {ride.dropoffAddress || '—'}
                       </p>
                     </div>

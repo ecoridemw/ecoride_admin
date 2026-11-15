@@ -53,13 +53,13 @@ export function RideCancellationRatingDialog({
             >
               Charge cancellation rating?
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-sm max-sm:text-xs text-muted-foreground">
               The driver chose a reason that carries no penalty. Charging
               applies the usual 2.5% rating deduction for a driver cancellation.
               It can only be charged once.
             </p>
           </div>
-          <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
+          <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 text-xs sm:grid-cols-2">
             <p>
               <span className="font-medium">Ride:</span>{' '}
               <span className="font-mono">{ride.id}</span>
