@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { DayPicker, type DateRange } from 'react-day-picker';
 import 'react-day-picker/dist/style.css';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
+import { useScrollFade } from '../hooks/use-scroll-fade';
 
 export type DateRangeTab<Value extends string = string> = {
   value: Value;
@@ -39,6 +40,7 @@ export function DateRangeTabs<Value extends string>({
   label?: string;
 }) {
   const calendar = useDropdownMenu();
+  const { ref: scrollerRef, fadeProps } = useScrollFade();
   const selectedRange = useMemo<DateRange | undefined>(
     () => ({ from: toDate(from), to: toDate(to) }),
     [from, to],
@@ -57,10 +59,14 @@ export function DateRangeTabs<Value extends string>({
 
   return (
     <div
-      className="date-range-tabs flex min-w-0 max-w-full items-center gap-2"
+      className="date-range-tabs flex min-w-0 max-w-full items-center gap-2 max-sm:flex-col max-sm:items-stretch"
       aria-label={label}
     >
-      <div className="date-range-tabs-scroll min-w-0 flex-1">
+      <div
+        ref={scrollerRef}
+        {...fadeProps}
+        className="date-range-tabs-scroll admin-scroll-fade min-w-0 flex-1"
+      >
         <div
           className="date-range-tabs-list"
           role="tablist"
@@ -88,7 +94,7 @@ export function DateRangeTabs<Value extends string>({
       {/* {activeValue === customValue ? ( */}
       <div
         ref={calendar.menuRef}
-        className="relative w-[180px] shrink-0"
+        className="relative w-[180px] shrink-0 max-sm:w-full"
       >
         <button
           type="button"

@@ -827,8 +827,9 @@ input[type='datetime-local'] {
   min-width: 0;
 }
 
-/* Prevent iOS Safari zoom on focus for touch devices */
-@media (hover: none) and (pointer: coarse) {
+/* Prevent iOS Safari zoom on focus for touch devices (tablets; phones follow the
+   12px scale below and only iOS Safari keeps 16px). */
+@media (hover: none) and (pointer: coarse) and (min-width: 640px) {
   input:not([type='checkbox']):not([type='radio']),
   select,
   textarea {
@@ -1752,4 +1753,116 @@ html.dark .date-input {
 html.dark .date-input::-webkit-calendar-picker-indicator {
   opacity: 0.9;
   filter: invert(1);
+}
+
+/* ============================================
+   PHONE CONTROLS (below 640px). Text on the 12/16 scale, 44px targets,
+   edge fade on scrolling strips, badge sizes. Nothing here applies from sm up.
+   ============================================ */
+@media (max-width: 639px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea,
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active,
+  html.dark input:-webkit-autofill,
+  html.dark input:-webkit-autofill:hover,
+  html.dark input:-webkit-autofill:focus,
+  html.dark input:-webkit-autofill:active,
+  input:-webkit-autofill::first-line,
+  .input,
+  .input-promotion,
+  .input-login,
+  .input-corporate,
+  .input-field,
+  .input-with-icon,
+  .input-with-icons {
+    font-size: var(--text-body-size) !important;
+    line-height: var(--text-body-line);
+  }
+
+  .input,
+  .input-promotion,
+  .input-login,
+  .input-corporate,
+  .input-field,
+  .input-with-icon,
+  .input-with-icons,
+  .date-range-tab {
+    min-height: var(--touch-target);
+  }
+
+  .date-range-tab {
+    height: var(--touch-target);
+  }
+
+  .date-range-tabs-list {
+    padding: 0.125rem;
+  }
+
+  /* A checkbox or radio keeps its 16px box; its label is the 44px hit area. */
+  label:has(> input[type='checkbox']),
+  label:has(> input[type='radio']) {
+    min-height: var(--touch-target);
+  }
+
+  .badge,
+  .status-pill {
+    font-size: var(--text-badge-size);
+    line-height: var(--text-badge-line);
+  }
+
+  .date-range-calendar {
+    right: auto;
+    left: 0;
+    width: min(21rem, 100%);
+  }
+
+  /* Edge fade on horizontally scrolling strips: only on the side that has more. */
+  .admin-scroll-fade[data-fade-end='true'] {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  }
+
+  .admin-scroll-fade[data-fade-start='true'] {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+    mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+  }
+
+  .admin-scroll-fade[data-fade-start='true'][data-fade-end='true'] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 2rem,
+      #000 calc(100% - 2rem),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 2rem,
+      #000 calc(100% - 2rem),
+      transparent
+    );
+  }
+}
+
+/* iOS Safari zooms the page when a focused field is under 16px: phones there keep 16px. */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 639px) {
+    input:not([type='checkbox']):not([type='radio']),
+    select,
+    textarea,
+    .input,
+    .input-promotion,
+    .input-login,
+    .input-corporate,
+    .input-field,
+    .input-with-icon,
+    .input-with-icons {
+      font-size: 16px !important;
+    }
+  }
 }
