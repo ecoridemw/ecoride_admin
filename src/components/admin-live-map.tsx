@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapContainer, Marker, useMap } from 'react-leaflet';
 import AdminBasemapLayer from './maps/admin-basemap-layer';
+import { PHONE_MAP_CONTROLS } from './maps/map-phone-classes';
 import L, { type LatLngBoundsExpression } from 'leaflet';
 import 'leaflet.heat';
 import { useQuery } from '@tanstack/react-query';
@@ -280,7 +281,7 @@ export default function AdminLiveMap({
         center={center}
         zoom={zoom}
         scrollWheelZoom
-        className="w-full h-full"
+        className={`w-full h-full ${PHONE_MAP_CONTROLS}`}
         style={{ background: tileConfig.background }}
       >
         <AdminBasemapLayer isDarkMode={isDarkMode} />

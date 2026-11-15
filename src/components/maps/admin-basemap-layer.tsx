@@ -155,9 +155,9 @@ function AdminBasemapLayer({ isDarkMode }: { isDarkMode: boolean }) {
         createPortal(
           <div
             role="alert"
-            className="absolute right-3 top-16 z-[1000] max-w-sm rounded-lg border border-border bg-card p-3 shadow-lg"
+            className="absolute right-3 top-16 z-[1000] max-w-sm rounded-lg border border-border bg-card p-3 shadow-lg max-sm:inset-x-0 max-sm:bottom-11 max-sm:top-auto max-sm:max-w-none max-sm:!rounded-none max-sm:border-x-0 max-sm:px-gutter max-sm:shadow-none"
           >
-            <p className="text-sm font-medium text-foreground">
+            <p className="text-sm font-medium text-foreground max-sm:text-xs">
               Basemap unavailable
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
