@@ -127,7 +127,7 @@ export function PaymentInvestigationPanel({
           <button
             type="button"
             onClick={onClose}
-            className="admin-icon-button"
+            className="admin-icon-button admin-touch-target max-sm:w-11"
             aria-label="Close payment investigation"
           >
             <CloseOutlinedIcon sx={{ fontSize: 16 }} />
@@ -161,7 +161,7 @@ export function PaymentInvestigationPanel({
               {query.isError && (
                 <p
                   role="alert"
-                  className="text-xs text-destructive sm:rounded-md sm:border sm:border-border sm:p-3 sm:text-sm"
+                  className="rounded-md border border-border p-3 text-sm text-destructive max-sm:border-0 max-sm:px-0 max-sm:text-xs"
                 >
                   {payment
                     ? 'Payment evidence could not be refreshed. Displayed information may be out of date.'
@@ -657,7 +657,7 @@ export function PaymentInvestigationPanel({
                       </>
                     )}
                   </section>
-                  <p className="text-xs text-muted-foreground sm:rounded-md sm:border sm:border-border sm:bg-muted/30 sm:p-3">
+                  <p className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
                     A recorded completed charge confirms collection, not fare
                     settlement. A late or replaced charge may instead be
                     credited to the wallet. Review linked settlement and refund
