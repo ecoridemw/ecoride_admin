@@ -316,7 +316,7 @@ export function RewardRecipientsPanel({
                               <div className="min-w-0">
                                 <button
                                   type="button"
-                                  className={`break-words text-left ${LINK_STYLE_1}`}
+                                  className={`admin-touch-target inline-flex items-center break-words text-left ${LINK_STYLE_1}`}
                                   onClick={() => setRiderId(item.userId)}
                                   aria-label={`View ${item.name}`}
                                 >
@@ -325,7 +325,7 @@ export function RewardRecipientsPanel({
                                 <div>
                                   <button
                                     type="button"
-                                    className={`break-all text-left font-mono ${LINK_STYLE_1}`}
+                                    className={`admin-touch-target inline-flex items-center break-all text-left font-mono ${LINK_STYLE_1}`}
                                     aria-label={`Audit wallet ${item.walletHandle ?? item.name}`}
                                     onClick={() => setInspectedWallet(item)}
                                   >
