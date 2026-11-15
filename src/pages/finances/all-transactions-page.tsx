@@ -843,7 +843,7 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
         {query.isError && (
           <p
             role="alert"
-            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 max-sm:rounded-none max-sm:bg-transparent max-sm:px-0 max-sm:py-0 max-sm:text-xs max-sm:text-red-600"
+            className="text-xs text-red-600 sm:rounded-md sm:bg-red-50 sm:px-3 sm:py-2 sm:text-sm sm:text-red-700"
           >
             Driver payouts are unavailable.{' '}
             <button

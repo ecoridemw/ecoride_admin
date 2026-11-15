@@ -18,6 +18,7 @@ import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import { AdminSidePanel } from './admin-side-panel';
 import { DetailItem } from './detail-item';
 import { StatusPill } from './status-pill';
+import { ResponsiveDataSurface } from './responsive-data-surface';
 import { WalletAuditDrawer } from './wallet-audit-drawer';
 import {
   DataPagination,
@@ -115,7 +116,7 @@ export function PaymentInvestigationPanel({
           <div className="min-w-0">
             <h2
               id={titleId}
-              className="text-lg font-medium text-foreground"
+              className="text-base font-medium text-foreground sm:text-lg"
             >
               Payment investigation
             </h2>
@@ -136,21 +137,21 @@ export function PaymentInvestigationPanel({
           {!permitted ? (
             <p
               role="alert"
-              className="text-sm text-muted-foreground"
+              className="text-xs text-muted-foreground sm:text-sm"
             >
               Platform administrator access is required to investigate payments.
             </p>
           ) : query.isPending ? (
             <p
               role="status"
-              className="text-sm text-muted-foreground"
+              className="text-xs text-muted-foreground sm:text-sm"
             >
               Loading payment evidence…
             </p>
           ) : response && !identityMatches ? (
             <p
               role="alert"
-              className="text-sm text-destructive"
+              className="text-xs text-destructive sm:text-sm"
             >
               The payment evidence does not match the selected record. Close
               this panel and refresh the list.
@@ -160,7 +161,7 @@ export function PaymentInvestigationPanel({
               {query.isError && (
                 <p
                   role="alert"
-                  className="rounded-md border border-border p-3 text-sm text-destructive"
+                  className="text-xs text-destructive sm:rounded-md sm:border sm:border-border sm:p-3 sm:text-sm"
                 >
                   {payment
                     ? 'Payment evidence could not be refreshed. Displayed information may be out of date.'
@@ -180,10 +181,10 @@ export function PaymentInvestigationPanel({
                     className="space-y-3"
                     aria-label="Selected payment attempt"
                   >
-                    <h3 className="text-sm font-medium text-foreground">
+                    <h3 className="admin-text-section">
                       Selected payment attempt
                     </h3>
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
                       <DetailItem
                         label="Recorded charge status"
                         value={<StatusPill status={payment.status} />}
@@ -229,9 +230,7 @@ export function PaymentInvestigationPanel({
                     className="space-y-3 border-t border-border pt-4"
                     aria-label="Settlement evidence"
                   >
-                    <h3 className="text-sm font-medium text-foreground">
-                      Settlement evidence
-                    </h3>
+                    <h3 className="admin-text-section">Settlement evidence</h3>
                     {evidenceQuery.isPending ? (
                       <p
                         role="status"
@@ -267,7 +266,7 @@ export function PaymentInvestigationPanel({
                           Read at {formatDate(evidence?.generatedAt)}. Related
                           records refresh independently.
                         </p>
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
                           <DetailItem
                             label="Recorded disposition"
                             value={<StatusPill status={attempt.disposition} />}
@@ -333,54 +332,98 @@ export function PaymentInvestigationPanel({
                             {warning}
                           </p>
                         ))}
-                        <TableSurface>
-                          <StandardTable className="w-full min-w-[640px] text-xs">
-                            <StandardTableHead>
-                              <tr>
-                                <StandardHeadCell>
-                                  Recorded time
-                                </StandardHeadCell>
-                                <StandardHeadCell>Evidence</StandardHeadCell>
-                                <StandardHeadCell>Amount</StandardHeadCell>
-                                <StandardHeadCell>Status</StandardHeadCell>
-                              </tr>
-                            </StandardTableHead>
-                            <tbody className="divide-y divide-border">
-                              {evidence?.events.map((event) => (
-                                <tr
-                                  key={`${event.source}:${event.sourceId}:${event.action}`}
-                                >
-                                  <td className="px-4 py-2 font-mono">
-                                    {formatDate(event.occurredAt)}
-                                  </td>
-                                  <td className="px-4 py-2">
+                        <ResponsiveDataSurface
+                          className="border-0 bg-transparent shadow-none"
+                          mobile={(evidence?.events ?? []).map((event) => (
+                            <div
+                              key={`${event.source}:${event.sourceId}:${event.action}`}
+                              className="admin-mobile-data-card"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="text-xs font-medium text-foreground">
                                     {formatStatus(event.action)}
-                                    {event.isMirror && (
-                                      <p className="text-muted-foreground">
-                                        Linked refund posting; not an additional
-                                        refund
-                                      </p>
-                                    )}
-                                    <p className="break-all font-mono text-muted-foreground">
-                                      {event.source} · {event.sourceId}
-                                    </p>
-                                  </td>
-                                  <td className="px-4 py-2">
-                                    {event.amount == null
-                                      ? '—'
-                                      : formatMoney(
-                                          event.amount,
-                                          event.currency,
+                                  </p>
+                                  <p className="text-xs font-mono text-muted-foreground">
+                                    {formatDate(event.occurredAt)}
+                                  </p>
+                                </div>
+                                <StatusPill status={event.status} />
+                              </div>
+                              {event.isMirror && (
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                  Linked refund posting; not an additional
+                                  refund
+                                </p>
+                              )}
+                              <p className="mt-1 break-all font-mono text-xs text-muted-foreground">
+                                {event.source} · {event.sourceId}
+                              </p>
+                              <div className="mt-2">
+                                <p className="admin-mobile-stat-label">
+                                  Amount
+                                </p>
+                                <p className="admin-mobile-stat-value font-medium">
+                                  {event.amount == null
+                                    ? '—'
+                                    : formatMoney(event.amount, event.currency)}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                          desktop={
+                            <TableSurface>
+                              <StandardTable className="w-full min-w-[640px] text-xs">
+                                <StandardTableHead>
+                                  <tr>
+                                    <StandardHeadCell>
+                                      Recorded time
+                                    </StandardHeadCell>
+                                    <StandardHeadCell>
+                                      Evidence
+                                    </StandardHeadCell>
+                                    <StandardHeadCell>Amount</StandardHeadCell>
+                                    <StandardHeadCell>Status</StandardHeadCell>
+                                  </tr>
+                                </StandardTableHead>
+                                <tbody className="divide-y divide-border">
+                                  {evidence?.events.map((event) => (
+                                    <tr
+                                      key={`${event.source}:${event.sourceId}:${event.action}`}
+                                    >
+                                      <td className="px-4 py-2 font-mono">
+                                        {formatDate(event.occurredAt)}
+                                      </td>
+                                      <td className="px-4 py-2">
+                                        {formatStatus(event.action)}
+                                        {event.isMirror && (
+                                          <p className="text-muted-foreground">
+                                            Linked refund posting; not an
+                                            additional refund
+                                          </p>
                                         )}
-                                  </td>
-                                  <td className="px-4 py-2">
-                                    <StatusPill status={event.status} />
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </StandardTable>
-                        </TableSurface>
+                                        <p className="break-all font-mono text-muted-foreground">
+                                          {event.source} · {event.sourceId}
+                                        </p>
+                                      </td>
+                                      <td className="px-4 py-2">
+                                        {event.amount == null
+                                          ? '—'
+                                          : formatMoney(
+                                              event.amount,
+                                              event.currency,
+                                            )}
+                                      </td>
+                                      <td className="px-4 py-2">
+                                        <StatusPill status={event.status} />
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </StandardTable>
+                            </TableSurface>
+                          }
+                        />
                         <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
@@ -456,48 +499,91 @@ export function PaymentInvestigationPanel({
                           </p>
                         ) : (
                           <>
-                            <TableSurface>
-                              <StandardTable className="w-full min-w-[600px] text-xs">
-                                <StandardTableHead>
-                                  <tr>
-                                    <StandardHeadCell>Attempt</StandardHeadCell>
-                                    <StandardHeadCell>Purpose</StandardHeadCell>
-                                    <StandardHeadCell>
-                                      Disposition
-                                    </StandardHeadCell>
-                                  </tr>
-                                </StandardTableHead>
-                                <tbody className="divide-y divide-border">
-                                  {attemptsQuery.data.attempts.map((item) => (
-                                    <tr key={item.paymentId}>
-                                      <td className="px-4 py-2">
-                                        <button
-                                          type="button"
-                                          className="text-left font-mono text-primary underline"
-                                          aria-current={
-                                            paymentId === item.paymentId
-                                              ? 'true'
-                                              : undefined
-                                          }
-                                          onClick={() => {
-                                            setWalletOpen(false);
-                                            setPaymentId(item.paymentId);
-                                          }}
-                                        >
-                                          {item.paymentId}
-                                        </button>
-                                      </td>
-                                      <td className="px-4 py-2">
+                            <ResponsiveDataSurface
+                              className="border-0 bg-transparent shadow-none"
+                              mobile={attemptsQuery.data.attempts.map(
+                                (item) => (
+                                  <div
+                                    key={item.paymentId}
+                                    className="admin-mobile-data-card"
+                                  >
+                                    <button
+                                      type="button"
+                                      className="break-all text-left font-mono text-xs text-primary underline"
+                                      aria-current={
+                                        paymentId === item.paymentId
+                                          ? 'true'
+                                          : undefined
+                                      }
+                                      onClick={() => {
+                                        setWalletOpen(false);
+                                        setPaymentId(item.paymentId);
+                                      }}
+                                    >
+                                      {item.paymentId}
+                                    </button>
+                                    <div className="mt-2 flex items-center justify-between gap-2">
+                                      <p className="text-xs text-foreground">
                                         {formatStatus(item.purpose)}
-                                      </td>
-                                      <td className="px-4 py-2">
-                                        <StatusPill status={item.disposition} />
-                                      </td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </StandardTable>
-                            </TableSurface>
+                                      </p>
+                                      <StatusPill status={item.disposition} />
+                                    </div>
+                                  </div>
+                                ),
+                              )}
+                              desktop={
+                                <TableSurface>
+                                  <StandardTable className="w-full min-w-[600px] text-xs">
+                                    <StandardTableHead>
+                                      <tr>
+                                        <StandardHeadCell>
+                                          Attempt
+                                        </StandardHeadCell>
+                                        <StandardHeadCell>
+                                          Purpose
+                                        </StandardHeadCell>
+                                        <StandardHeadCell>
+                                          Disposition
+                                        </StandardHeadCell>
+                                      </tr>
+                                    </StandardTableHead>
+                                    <tbody className="divide-y divide-border">
+                                      {attemptsQuery.data.attempts.map(
+                                        (item) => (
+                                          <tr key={item.paymentId}>
+                                            <td className="px-4 py-2">
+                                              <button
+                                                type="button"
+                                                className="text-left font-mono text-primary underline"
+                                                aria-current={
+                                                  paymentId === item.paymentId
+                                                    ? 'true'
+                                                    : undefined
+                                                }
+                                                onClick={() => {
+                                                  setWalletOpen(false);
+                                                  setPaymentId(item.paymentId);
+                                                }}
+                                              >
+                                                {item.paymentId}
+                                              </button>
+                                            </td>
+                                            <td className="px-4 py-2">
+                                              {formatStatus(item.purpose)}
+                                            </td>
+                                            <td className="px-4 py-2">
+                                              <StatusPill
+                                                status={item.disposition}
+                                              />
+                                            </td>
+                                          </tr>
+                                        ),
+                                      )}
+                                    </tbody>
+                                  </StandardTable>
+                                </TableSurface>
+                              }
+                            />
                             <DataPagination
                               page={attemptsPage}
                               pageSize={25}
@@ -527,7 +613,7 @@ export function PaymentInvestigationPanel({
                     className="space-y-3 border-t border-border pt-4"
                     aria-label="Current ride payment recovery"
                   >
-                    <h3 className="text-sm font-medium text-foreground">
+                    <h3 className="admin-text-section">
                       Current ride payment recovery
                     </h3>
                     {!recovery ? (
@@ -545,7 +631,7 @@ export function PaymentInvestigationPanel({
                             disposition of the selected charge.
                           </p>
                         )}
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
                           <DetailItem
                             label="Current recovery state"
                             value={<StatusPill status={recovery.state} />}
@@ -571,7 +657,7 @@ export function PaymentInvestigationPanel({
                       </>
                     )}
                   </section>
-                  <p className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground sm:rounded-md sm:border sm:border-border sm:bg-muted/30 sm:p-3">
                     A recorded completed charge confirms collection, not fare
                     settlement. A late or replaced charge may instead be
                     credited to the wallet. Review linked settlement and refund
