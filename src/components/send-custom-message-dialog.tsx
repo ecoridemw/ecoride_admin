@@ -25,17 +25,26 @@ import {
 } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
 import { createRequestId } from '../utils/request-id';
-import { InputControl, TextAreaControl } from './form-controls';
-import { MetricCard, MetricsGrid, PageHeader } from './data-page-primitives';
+import {
+  FORM_LABEL_CLASS,
+  InputControl,
+  SearchInputControl,
+  TextAreaControl,
+} from './form-controls';
+import {
+  DataPagination,
+  MetricCard,
+  MetricsGrid,
+  PageHeader,
+} from './data-page-primitives';
+import { DataState } from './data-state';
+import { InlineNotice } from './inline-notice';
+import { StatusPill } from './status-pill';
+import { formatStatus } from '../utils/formatters';
 import { SelectorMenu, type SelectorMenuOption } from './selector-menu';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { toTitleCase } from '@/utils/input-formatters';
-import {
-  PANEL_BOTTOM_STYLE,
-  ERROR_CARD,
-  CARDS_1,
-  CARD_TITLE_1,
-} from './shared-classes-2';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 
 type Audience = 'driver' | 'rider';
 type Channel = 'push' | 'sms' | 'email';
@@ -122,9 +131,7 @@ function AppRoutePicker({
 
   return (
     <div>
-      <span className="mb-1 block text-xs font-medium text-foreground">
-        {label}
-      </span>
+      <span className={`mb-1 ${FORM_LABEL_CLASS}`}>{label}</span>
       <SelectorMenu
         menuRef={menu.menuRef}
         isOpen={menu.isOpen}
@@ -147,15 +154,18 @@ function AppRoutePicker({
         menuClassName="max-h-72 !overflow-y-auto"
       />
       {selected ? (
-        <span className="mt-1 block text-[11px] max-sm:text-xs text-muted-foreground">
+        <span className="admin-text-caption mt-1 block">
           {describeRoute(selected)}
         </span>
       ) : null}
       {selected?.requiresActiveRide ? (
-        <span className="mt-1 block text-[11px] max-sm:text-xs text-amber-700">
+        <InlineNotice
+          tone="warning"
+          className="mt-1"
+        >
           Only useful for recipients who are on a ride when they open the
           notification.
-        </span>
+        </InlineNotice>
       ) : null}
     </div>
   );
@@ -544,7 +554,7 @@ export function SendCustomMessageDialog({
       closeDisabled={sendMutation.isPending}
     >
       <section
-        className="flex w-full flex-col border border-border bg-card px-4 pt-4 text-card-foreground space-y-4 min-h-full"
+        className="flex w-full flex-col bg-card px-4 pt-4 text-card-foreground space-y-4 min-h-full"
 
         onClick={(event) => event.stopPropagation()}
       >
@@ -571,12 +581,7 @@ export function SendCustomMessageDialog({
         </div>
 
         {errorMessage ? (
-          <div
-            role="alert"
-            className={`${ERROR_CARD} max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0`}
-          >
-            {errorMessage}
-          </div>
+          <InlineNotice tone="error">{errorMessage}</InlineNotice>
         ) : null}
 
         {!confirming ? (
@@ -604,7 +609,7 @@ export function SendCustomMessageDialog({
                   </span>
                 </div>
 
-                <InputControl
+                <SearchInputControl
                   value={search}
                   onChange={(event) => {
                     setSearch(event.target.value);
@@ -615,7 +620,6 @@ export function SendCustomMessageDialog({
                     setPage(1);
                   }}
                   placeholder={`Search ${audience}s by name, phone, or email`}
-                  className="w-full text-xs"
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -638,7 +642,7 @@ export function SendCustomMessageDialog({
                       <button
                         type="button"
                         onClick={() => setSelected(new Map())}
-                        className="text-[11px] max-sm:text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                        className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
                       >
                         Clear
                       </button>
@@ -658,26 +662,29 @@ export function SendCustomMessageDialog({
                   </label>
                 </div>
 
-                <div className="max-h-[330px] space-y-0 overflow-y-auto rounded-md border border-border p-0 max-sm:!rounded-none max-sm:border-0">
+                <div className="max-h-[330px] overflow-y-auto sm:divide-y sm:divide-border sm:border-y sm:border-border">
                   {recipientsQuery.isLoading ? (
-                    <p className="p-4 text-xs text-muted-foreground">
-                      Loading recipients...
-                    </p>
+                    <DataState
+                      kind="loading"
+                      label="Loading recipients..."
+                    />
                   ) : recipientsQuery.isError ? (
-                    <p className="p-4 text-xs text-red-600">
-                      Unable to load recipients.
-                    </p>
+                    <DataState
+                      kind="error"
+                      message="Unable to load recipients."
+                    />
                   ) : recipients.length === 0 ? (
-                    <p className="p-4 text-xs text-muted-foreground">
-                      No recipients match this search.
-                    </p>
+                    <DataState
+                      kind="empty"
+                      title="No recipients match this search."
+                    />
                   ) : (
                     recipients.map((recipient) => {
                       const key = recipientKey(recipient);
                       return (
                         <label
                           key={key}
-                          className="flex cursor-pointer items-center gap-2 px-2 border-y hover:bg-muted/40"
+                          className="flex cursor-pointer items-center gap-2 px-2 hover:bg-muted/40 max-sm:border-y"
                         >
                           <InputControl
                             type="checkbox"
@@ -692,17 +699,15 @@ export function SendCustomMessageDialog({
                                 {recipient.fullName}
                               </span>
                               {!recipient.isActive ? (
-                                <span className="badge badge-yellow">
-                                  Inactive
-                                </span>
+                                <StatusPill tone="warning">Inactive</StatusPill>
                               ) : null}
                               {recipient.driverStatus ? (
-                                <span className="badge badge-gray capitalize">
-                                  {recipient.driverStatus.replace(/_/g, ' ')}
-                                </span>
+                                <StatusPill status={recipient.driverStatus}>
+                                  {formatStatus(recipient.driverStatus)}
+                                </StatusPill>
                               ) : null}
                             </span>
-                            <span className="mt-1 block text-[11px] max-sm:text-xs text-muted-foreground">
+                            <span className="admin-text-caption mt-1 block">
                               Push{' '}
                               {recipient.hasPushDevice
                                 ? 'available'
@@ -717,31 +722,16 @@ export function SendCustomMessageDialog({
                   )}
                 </div>
 
-                <div className="flex items-center justify-between text-xs">
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    disabled={page <= 1}
-                    onClick={() =>
-                      setPage((current) => Math.max(1, current - 1))
-                    }
-                  >
-                    Previous
-                  </button>
-                  <span className="text-muted-foreground">
-                    Page {page} of {totalPages}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    disabled={page >= totalPages}
-                    onClick={() =>
-                      setPage((current) => Math.min(totalPages, current + 1))
-                    }
-                  >
-                    Next
-                  </button>
-                </div>
+                <DataPagination
+                  page={page}
+                  totalPages={totalPages}
+                  canPrev={page > 1}
+                  canNext={page < totalPages}
+                  onPrev={() => setPage((current) => Math.max(1, current - 1))}
+                  onNext={() =>
+                    setPage((current) => Math.min(totalPages, current + 1))
+                  }
+                />
               </div>
 
               <div className="space-y-4">
@@ -785,13 +775,13 @@ export function SendCustomMessageDialog({
                       />
                     </div>
                     {routesQuery.isError ? (
-                      <p className="text-xs text-red-600">
+                      <InlineNotice tone="error">
                         Unable to load app pages. URL destinations remain
                         available.
-                      </p>
+                      </InlineNotice>
                     ) : null}
                     {routeAudiences.length === 0 ? (
-                      <p className="text-[11px] max-sm:text-xs text-muted-foreground">
+                      <p className="admin-text-caption">
                         Select recipients to choose the page each app opens.
                       </p>
                     ) : (
@@ -826,12 +816,12 @@ export function SendCustomMessageDialog({
                             />
                           ) : null}
                           {app === 'rider' && riderAction === 'widget' ? (
-                            <p className="text-[11px] max-sm:text-xs text-muted-foreground">
+                            <p className="admin-text-caption">
                               Opens a dialog in the rider app for 12 hours after
                               sending. Build it below.
                             </p>
                           ) : app === 'rider' && riderAction === 'url' ? (
-                            <label className="block text-xs font-medium text-foreground">
+                            <label className={FORM_LABEL_CLASS}>
                               Rider HTTPS URL
                               <InputControl
                                 className="input mt-1 w-full"
@@ -847,7 +837,7 @@ export function SendCustomMessageDialog({
                               />
                               <span
                                 id="rider-url-feedback"
-                                className={`mt-1 block text-[11px] max-sm:text-xs ${riderUrlError ? 'text-destructive' : 'text-muted-foreground'}`}
+                                className={`mt-1 block text-xs ${riderUrlError ? 'text-destructive' : 'text-muted-foreground'}`}
                               >
                                 {riderUrlError ||
                                   'Opens in the browser when the rider taps the notification.'}
@@ -876,9 +866,7 @@ export function SendCustomMessageDialog({
                 ) : null}
 
                 <label className="block">
-                  <span className="mb-1 block text-xs font-medium text-foreground">
-                    Title
-                  </span>
+                  <span className={`mb-1 ${FORM_LABEL_CLASS}`}>Title</span>
                   <InputControl
                     value={title}
                     maxLength={120}
@@ -886,15 +874,13 @@ export function SendCustomMessageDialog({
                     className="w-full text-xs"
                     placeholder="Important update"
                   />
-                  <span className="mt-1 block text-right text-[11px] max-sm:text-xs text-muted-foreground">
+                  <span className="admin-text-caption mt-1 block text-right">
                     {title.length}/120
                   </span>
                 </label>
 
                 <label className="block">
-                  <span className="mb-1 block text-xs font-medium text-foreground">
-                    Message
-                  </span>
+                  <span className={`mb-1 ${FORM_LABEL_CLASS}`}>Message</span>
                   <TextAreaControl
                     value={body}
                     maxLength={1000}
@@ -903,7 +889,7 @@ export function SendCustomMessageDialog({
                     className="w-full text-xs"
                     placeholder="Write the message recipients should receive..."
                   />
-                  <span className="mt-1 flex justify-between text-[11px] max-sm:text-xs text-muted-foreground">
+                  <span className="admin-text-caption mt-1 flex justify-between">
                     <span>
                       Use {'{FirstName}'} to personalize each delivery.
                     </span>
@@ -911,14 +897,8 @@ export function SendCustomMessageDialog({
                   </span>
                 </label>
 
-                <div
-                  className={`${CARDS_1} max-sm:!rounded-none max-sm:border-0 max-sm:border-t max-sm:bg-transparent max-sm:px-0 max-sm:pb-0`}
-                >
-                  <h3
-                    className={`${CARD_TITLE_1} max-sm:!mx-0 max-sm:!mt-0 max-sm:!rounded-none max-sm:!bg-transparent max-sm:!px-0`}
-                  >
-                    Delivery preview
-                  </h3>
+                <div className="space-y-4 border-t border-border pt-4">
+                  <h3 className="admin-text-section">Delivery preview</h3>
                   <p className="text-xs text-muted-foreground">
                     {selectedRecipients.length} recipient
                     {selectedRecipients.length === 1 ? '' : 's'} ·{' '}
@@ -933,15 +913,15 @@ export function SendCustomMessageDialog({
                   </p>
                   {selectedChannels.map((channel) =>
                     unavailableCounts[channel] > 0 ? (
-                      <p
+                      <InlineNotice
                         key={channel}
-                        className="text-amber-700"
+                        tone="warning"
                       >
                         {unavailableCounts[channel]} recipient
                         {unavailableCounts[channel] === 1 ? '' : 's'} cannot
                         receive {channel.toUpperCase()} and will be recorded as
                         skipped.
-                      </p>
+                      </InlineNotice>
                     ) : null,
                   )}
                 </div>
@@ -956,7 +936,7 @@ export function SendCustomMessageDialog({
                   <div className="flex items-center gap-2">
                     <p
                       id="rider-widget-heading"
-                      className="text-sm font-medium text-foreground max-sm:text-xs"
+                      className="admin-text-section"
                     >
                       Rider widget
                     </p>
@@ -989,9 +969,7 @@ export function SendCustomMessageDialog({
                   />
                 </div>
                 <div className="min-w-0 lg:sticky lg:top-0 lg:self-start">
-                  <p className="mb-2 text-sm font-medium text-foreground max-sm:text-xs">
-                    Live preview
-                  </p>
+                  <p className="admin-text-section mb-2">Live preview</p>
                   <RiderWidgetDialogPreview
                     title={title}
                     body={body}
@@ -1086,16 +1064,14 @@ export function SendCustomMessageDialog({
                 </p>
               </div>
             </div> */}
-            <div className="rounded-md border border-border bg-muted p-4 max-sm:!rounded-none max-sm:border-0 max-sm:border-t max-sm:bg-transparent max-sm:px-0 max-sm:pb-0">
-              <p className="text-sm font-medium text-foreground max-sm:text-xs">
-                {title}
-              </p>
+            <div className="border-y border-border py-4 max-sm:border-y-0 max-sm:border-t max-sm:pb-0">
+              <p className="admin-text-section">{title}</p>
               <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">
                 {body}
               </p>
             </div>
             {pushSelected && routeAudiences.length > 0 ? (
-              <div className="admin-panel-muted space-y-1 p-3 text-xs max-sm:!rounded-none max-sm:!border-0 max-sm:!border-t max-sm:!bg-transparent max-sm:!px-0">
+              <div className="space-y-1 border-b border-border pb-4 text-xs max-sm:border-b-0 max-sm:border-t max-sm:pb-0 max-sm:pt-3">
                 <p className="font-medium text-foreground">Push opens</p>
                 {routeAudiences.map((app) => (
                   <p
@@ -1116,17 +1092,20 @@ export function SendCustomMessageDialog({
               </div>
             ) : null}
             {inactiveCount > 0 ? (
-              <label className="flex cursor-pointer items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-amber-700">
-                <InputControl
-                  type="checkbox"
-                  checked={acknowledgeInactive}
-                  onChange={(event) =>
-                    setAcknowledgeInactive(event.target.checked)
-                  }
-                />
-                I understand that {inactiveCount} inactive account
-                {inactiveCount === 1 ? '' : 's'} are included in this campaign.
-              </label>
+              <InlineNotice tone="warning">
+                <label className="flex cursor-pointer items-start gap-2">
+                  <InputControl
+                    type="checkbox"
+                    checked={acknowledgeInactive}
+                    onChange={(event) =>
+                      setAcknowledgeInactive(event.target.checked)
+                    }
+                  />
+                  I understand that {inactiveCount} inactive account
+                  {inactiveCount === 1 ? '' : 's'} are included in this
+                  campaign.
+                </label>
+              </InlineNotice>
             ) : null}
           </div>
         )}

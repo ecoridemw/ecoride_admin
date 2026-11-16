@@ -12,12 +12,16 @@ import type {
 import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import { AdminSidePanel } from './admin-side-panel';
 import {
+  DataPagination,
   MetricCard,
   MetricsGridFive,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  TABLE_NUMERIC_CELL,
 } from './data-page-primitives';
+import { DataState } from './data-state';
+import { InlineNotice } from './inline-notice';
 import { RouteSnapshotImage } from './route-snapshot-image';
 import { ResponsiveDataSurface } from './responsive-data-surface';
 import { StatusPill } from './status-pill';
@@ -124,7 +128,7 @@ export function DriverActivityDrawer({
         />
       ) : (
         <div
-          className={`flex shrink-0 items-center justify-center border border-dashed border-border bg-muted text-[11px] text-muted-foreground ${snapshotPlaceholderClassName}`}
+          className={`flex shrink-0 items-center justify-center border border-dashed border-border bg-muted admin-text-caption ${snapshotPlaceholderClassName}`}
         >
           No map
         </div>
@@ -222,7 +226,7 @@ export function DriverActivityDrawer({
             <div className="min-w-0">
               <h2
                 id={titleId}
-                className="break-words text-lg font-medium text-foreground max-sm:text-base"
+                className="admin-text-title break-words"
               >
                 {driverName}
               </h2>
@@ -256,7 +260,7 @@ export function DriverActivityDrawer({
             onClick={onClose}
             aria-label="Close driver activity"
           >
-            <CloseOutlinedIcon sx={{ fontSize: 18 }} />
+            <CloseOutlinedIcon sx={{ fontSize: 16 }} />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto">
@@ -325,18 +329,16 @@ export function DriverActivityDrawer({
 
             </div> */}
             {summary.isError && (
-              <p
-                role="alert"
-                className="mt-3 text-xs text-destructive"
+              <InlineNotice
+                tone="error"
+                className="mt-3"
+                action={{
+                  label: 'Retry',
+                  onClick: () => void summary.refetch(),
+                }}
               >
-                Statistics are unavailable.{' '}
-                <button
-                  className="btn-secondary"
-                  onClick={() => void summary.refetch()}
-                >
-                  Retry
-                </button>
-              </p>
+                Statistics are unavailable.
+              </InlineNotice>
             )}
             {metric === 'effectiveness' && (
               <p className="mt-3 text-xs text-muted-foreground">
@@ -346,36 +348,32 @@ export function DriverActivityDrawer({
             )}
           </div>
           <div className="px-5 pb-6 max-sm:px-gutter">
-            <h3 className="mb-3 text-xs font-medium tracking-wider text-muted-foreground">
+            <h3 className="admin-section-heading mb-3">
               {titles[metric]}{' '}
               {activity.data
                 ? `(${activity.data.totalCount.toLocaleString()})`
                 : ''}
             </h3>
             {activity.isPending ? (
-              <p
-                role="status"
-                className="text-xs text-muted-foreground"
-              >
-                Loading rides…
-              </p>
+              <DataState
+                kind="loading"
+                label="Loading rides…"
+              />
             ) : activity.isError ? (
-              <div
-                role="alert"
-                className="text-xs text-destructive"
+              <InlineNotice
+                tone="error"
+                action={{
+                  label: 'Retry',
+                  onClick: () => void activity.refetch(),
+                }}
               >
-                Unable to load ride activity.{' '}
-                <button
-                  className="btn-secondary"
-                  onClick={() => void activity.refetch()}
-                >
-                  Retry
-                </button>
-              </div>
+                Unable to load ride activity.
+              </InlineNotice>
             ) : !activity.data.rides.length ? (
-              <div className="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground max-sm:!rounded-none max-sm:border-x-0 max-sm:px-0 max-sm:text-xs">
-                No matching rides in this period.
-              </div>
+              <DataState
+                kind="empty"
+                title="No matching rides in this period."
+              />
             ) : (
               <>
                 <ResponsiveDataSurface
@@ -465,7 +463,10 @@ export function DriverActivityDrawer({
                             <StandardHeadCell className="w-[132px]">
                               Route Details
                             </StandardHeadCell>
-                            <StandardHeadCell className="w-[102px] text-right">
+                            <StandardHeadCell
+                              className="w-[102px]"
+                              numeric
+                            >
                               Fare
                             </StandardHeadCell>
                           </tr>
@@ -521,7 +522,9 @@ export function DriverActivityDrawer({
                                     to {ride.destinationLabel}
                                   </div>
                                 </td>
-                                <td className="px-4 py-4 text-right text-xs font-medium text-foreground">
+                                <td
+                                  className={`px-4 py-4 ${TABLE_NUMERIC_CELL} text-xs font-medium text-foreground`}
+                                >
                                   {ride.fare == null
                                     ? '—'
                                     : formatMoney(ride.fare)}
@@ -542,29 +545,17 @@ export function DriverActivityDrawer({
                   }
                 />
                 {activity.data.totalPages > 1 && (
-                  <div className="mt-4 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <span>
-                      Page {page} of {activity.data.totalPages}
-                    </span>
-                    <div className="flex gap-2">
-                      <button
-                        className="btn-secondary"
-                        disabled={page === 1 || activity.isFetching}
-                        onClick={() => setPage(page - 1)}
-                      >
-                        Previous
-                      </button>
-                      <button
-                        className="btn-secondary"
-                        disabled={
-                          page >= activity.data.totalPages ||
-                          activity.isFetching
-                        }
-                        onClick={() => setPage(page + 1)}
-                      >
-                        Next
-                      </button>
-                    </div>
+                  <div className="mt-4">
+                    <DataPagination
+                      page={page}
+                      totalPages={activity.data.totalPages}
+                      canPrev={page > 1 && !activity.isFetching}
+                      canNext={
+                        page < activity.data.totalPages && !activity.isFetching
+                      }
+                      onPrev={() => setPage(page - 1)}
+                      onNext={() => setPage(page + 1)}
+                    />
                   </div>
                 )}
               </>

@@ -10,7 +10,13 @@ import {
   getAppDownloadUrlForPlatform,
   formatAppVersion,
 } from '../utils/version-utils';
-import { InputControl, TextAreaControl } from './form-controls';
+import {
+  FORM_LABEL_CLASS,
+  InputControl,
+  TextAreaControl,
+} from './form-controls';
+import { InlineNotice } from './inline-notice';
+import { StatusPill } from './status-pill';
 
 export type DriverSmsTarget = {
   id: string;
@@ -293,7 +299,7 @@ export function SendDriverUpdateSmsDialog({
       size="md"
     >
       <div
-        className="flex min-h-full w-full flex-col space-y-4 border border-border bg-card p-4 text-card-foreground"
+        className="flex min-h-full w-full flex-col space-y-4 bg-card p-4 text-card-foreground"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="border-b border-border pb-4">
@@ -304,9 +310,7 @@ export function SendDriverUpdateSmsDialog({
             >
               Send Driver App Update SMS
             </h3>
-            <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">
-              {detectedPlatform}
-            </span>
+            <StatusPill tone="info">{detectedPlatform}</StatusPill>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
             Enforce driver app update by sending an SMS with the
@@ -316,84 +320,73 @@ export function SendDriverUpdateSmsDialog({
 
         <div className="space-y-4">
           {errorMsg ? (
-            <div
-              role="alert"
-              className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
-            >
-              {errorMsg}
-            </div>
+            <InlineNotice tone="error">{errorMsg}</InlineNotice>
           ) : null}
 
           {/* Intelligence summary */}
-          <div className="grid grid-cols-3 gap-2 text-xs max-sm:grid-cols-2">
-            <div className="admin-panel-muted p-2.5 max-sm:col-span-2 max-sm:!rounded-none max-sm:!border-0 max-sm:!bg-transparent max-sm:!p-0">
-              <div className="text-[10px] max-sm:text-[11px] uppercase text-muted-foreground">
-                Driver
-              </div>
+          <div className="grid grid-cols-3 gap-2 text-xs max-sm:grid-cols-2 sm:border-b sm:border-border sm:pb-3">
+            <div className="max-sm:col-span-2">
+              <div className="admin-text-caption uppercase">Driver</div>
               <div className="font-medium text-foreground truncate">
                 {targetDriverName}
               </div>
             </div>
-            <div className="admin-panel-muted p-2.5 max-sm:!rounded-none max-sm:!border-0 max-sm:!bg-transparent max-sm:!p-0">
-              <div className="text-[10px] max-sm:text-[11px] uppercase text-muted-foreground">
+            <div>
+              <div className="admin-text-caption uppercase">
                 Current Installed
               </div>
-              <div className="font-medium text-amber-600">
+              <div className="font-medium text-[color:var(--status-warning-fg)]">
                 {isBulk ? 'Per driver' : formatAppVersion(currentAppVersion)}
               </div>
             </div>
-            <div className="admin-panel-muted p-2.5 max-sm:!rounded-none max-sm:!border-0 max-sm:!bg-transparent max-sm:!p-0">
-              <div className="text-[10px] max-sm:text-[11px] uppercase text-muted-foreground">
-                Target Version
-              </div>
-              <div className="font-medium text-emerald-600">
+            <div>
+              <div className="admin-text-caption uppercase">Target Version</div>
+              <div className="font-medium text-[color:var(--status-success-fg)]">
                 {formatAppVersion(targetVersion)}
               </div>
             </div>
           </div>
 
           {/* Platform & Download Link detection banner */}
-          <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-900 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
-            {isBulk ? (
-              <>
-                <div className="font-medium">
-                  Per-driver platform links enabled
-                </div>
-                <p className="mt-1 text-[11px] text-blue-800">
-                  Android drivers receive the Google Play link and iOS drivers
-                  receive the Apple App Store link.
-                </p>
-                {unrecognizedPlatformCount > 0 ? (
-                  <p className="mt-1 text-[11px] font-medium text-amber-700">
-                    {unrecognizedPlatformCount} selected driver
-                    {unrecognizedPlatformCount === 1 ? '' : 's'} with an unknown
-                    platform will be skipped.
-                  </p>
-                ) : null}
-              </>
-            ) : (
-              <>
-                <div className="font-medium">
-                  Detected Platform: {detectedPlatform}
-                </div>
-                <div className="mt-1 font-mono text-[11px] text-blue-800 truncate max-sm:whitespace-normal max-sm:break-all">
-                  Link:{' '}
-                  <a
-                    href={downloadUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline"
-                  >
-                    {downloadUrl}
-                  </a>
-                </div>
-              </>
-            )}
-          </div>
+          {isBulk ? (
+            <>
+              <InlineNotice
+                tone="info"
+                title="Per-driver platform links enabled"
+              >
+                Android drivers receive the Google Play link and iOS drivers
+                receive the Apple App Store link.
+              </InlineNotice>
+              {unrecognizedPlatformCount > 0 ? (
+                <InlineNotice tone="warning">
+                  {unrecognizedPlatformCount} selected driver
+                  {unrecognizedPlatformCount === 1 ? '' : 's'} with an unknown
+                  platform will be skipped.
+                </InlineNotice>
+              ) : null}
+            </>
+          ) : (
+            <InlineNotice
+              tone="info"
+              title={`Detected Platform: ${detectedPlatform}`}
+            >
+              <div className="font-mono truncate max-sm:whitespace-normal max-sm:break-all">
+                Link:{' '}
+                <a
+                  href={downloadUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline"
+                >
+                  {downloadUrl}
+                </a>
+              </div>
+            </InlineNotice>
+          )}
 
           {/* Target version input */}
           <div>
-            <label className="block text-xs font-medium text-foreground mb-1">
+            <label className={`mb-1 ${FORM_LABEL_CLASS}`}>
               Target Version Reference
             </label>
             <InputControl
@@ -407,7 +400,7 @@ export function SendDriverUpdateSmsDialog({
 
           {/* Phone number selection */}
           <div>
-            <span className="block text-xs font-medium text-foreground mb-1">
+            <span className={`mb-1 ${FORM_LABEL_CLASS}`}>
               {isBulk ? 'Driver Phone Numbers' : 'Driver Phone Number'}
             </span>
             {isBulk ? (
@@ -433,7 +426,7 @@ export function SendDriverUpdateSmsDialog({
 
           {/* Message Text */}
           <div>
-            <label className="block text-xs font-medium text-foreground mb-1">
+            <label className={`mb-1 ${FORM_LABEL_CLASS}`}>
               SMS Message Body
             </label>
             <TextAreaControl
@@ -442,7 +435,7 @@ export function SendDriverUpdateSmsDialog({
               rows={4}
               className="input w-full text-xs font-mono"
             />
-            <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
+            <div className="admin-text-caption mt-1 flex justify-between">
               <span>
                 {isBulk
                   ? `${DOWNLOAD_URL_TOKEN} is personalized per driver`
@@ -504,7 +497,7 @@ export function SendDriverUpdateSmsDialog({
         size="md"
       >
         <section
-          className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+          className="w-full overflow-y-auto bg-card p-6 text-card-foreground space-y-4 min-h-full"
 
           onClick={(event) => event.stopPropagation()}
         >
@@ -557,7 +550,7 @@ export function SendDriverUpdateSmsDialog({
               </button>
             </div>
           </div>
-          <div className="space-y-2">
+          <div className="divide-y divide-border border-b border-border">
             {availableDrivers.map((driver) => {
               const hasPhone = Boolean(driver.phone?.trim());
               const driverPlatform = resolveSupportedDriverPlatform(
@@ -566,7 +559,7 @@ export function SendDriverUpdateSmsDialog({
               return (
                 <label
                   key={driver.id}
-                  className={`flex items-center gap-2 rounded-xl border border-border p-3 max-sm:!rounded-none max-sm:border-x-0 max-sm:px-0 ${hasPhone ? 'cursor-pointer hover:bg-muted/40' : 'cursor-not-allowed opacity-60'}`}
+                  className={`flex items-center gap-2 py-3 ${hasPhone ? 'cursor-pointer hover:bg-muted/40' : 'cursor-not-allowed opacity-60'}`}
                 >
                   <InputControl
                     type="checkbox"
@@ -589,7 +582,7 @@ export function SendDriverUpdateSmsDialog({
                     <span className="block truncate font-mono text-xs text-muted-foreground">
                       {driver.phone || 'No phone number on file'}
                     </span>
-                    <span className="block text-[11px] text-muted-foreground">
+                    <span className="admin-text-caption block">
                       {driverPlatform === 'ios'
                         ? 'iOS'
                         : driverPlatform === 'android'
