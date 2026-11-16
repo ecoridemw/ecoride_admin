@@ -158,7 +158,7 @@ All detail entry portals and modal dialogs across all platform sections (includi
 - **Modal surface**: reuse `src/components/admin-side-panel.tsx` for backdrop, responsive width, scroll locking, focus trapping/restoration, and nested Escape handling. Preserve the owning form's pending/dirty-close guards.
 - **Anchored controls**: menus, calendars, tooltips, and map popovers remain anchored controls. Portals inside a panel must remain in its DOM subtree so keyboard focus stays accessible.
 - **Form Inputs, Textareas, Selects**: Use central CSS primitives (`.input`, `.input-promotion`, `.input-corporate`) or `SelectorMenu` with `useDropdownMenu()`. Avoid ad-hoc unstyled elements.
-- **Labels**: `block text-xs font-semibold text-foreground mb-1`
+- **Labels**: `block text-xs text-foreground mb-1` (the `FORM_LABEL_CLASS` of the shared fields in `form-controls.tsx`: `block text-xs text-foreground`, with `mb-1` on the label or its row)
 - **Action Buttons**: Use standard button primitives (`.btn-primary`, `.btn-secondary`, `.btn-green`, `.btn-danger`).
 
 ### Date Formatting Standard (`DD-MM-YYYY`)
