@@ -76,7 +76,9 @@ import type {
   RestrictDriverAccessRequest,
   SendDriverUpdateSmsRequest,
   SendDriverUpdateSmsResponse,
+  DriverAppEnforcementMode,
   DriverAppVersionPolicy,
+  DriverAppVersionPolicyStatus,
   GoogleMapsPlatformLimitsResponse,
   ResendUsage,
   ChangeAdminPasswordRequest,
@@ -5817,12 +5819,46 @@ async function updateDriverAppConfiguration(
   }
 }
 
+/** Reads `enforcementMode`, or derives it from the legacy `enforceMinVersion` flag on older APIs. */
+export function resolveDriverAppEnforcementMode(
+  policy: Pick<DriverAppVersionPolicy, 'enforcementMode' | 'enforceMinVersion'>,
+): DriverAppEnforcementMode {
+  const mode = String(policy.enforcementMode ?? '').toLowerCase();
+  if (mode === 'strict' || mode === 'loose') return mode;
+  return policy.enforceMinVersion ? 'strict' : 'loose';
+}
+
+function withDriverAppEnforcementMode(
+  policy: DriverAppVersionPolicy,
+): DriverAppVersionPolicy {
+  const enforcementMode = resolveDriverAppEnforcementMode(policy);
+  return {
+    ...policy,
+    enforcementMode,
+    enforceMinVersion: enforcementMode === 'strict',
+  };
+}
+
+/** Live outdated-driver counts. Resolves to null when the API has no status endpoint (older API). */
+export async function getDriverAppVersionPolicyStatus(): Promise<DriverAppVersionPolicyStatus | null> {
+  try {
+    const res = await api.get<DriverAppVersionPolicyStatus>(
+      '/admin/system-configurations/driver-app-version-policy/status',
+    );
+    const data = res.data;
+    if (!data || typeof data.outdatedAndroid !== 'number') return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 export async function getDriverAppVersionPolicy(): Promise<DriverAppVersionPolicy> {
   try {
     const res = await api.get<DriverAppVersionPolicy>(
       '/admin/system-configurations/driver-app-version-policy',
     );
-    return res.data;
+    return withDriverAppEnforcementMode(res.data);
   } catch {
     // Fallback if dedicated endpoint is pending backend update
     const configs = await getSystemConfigurations();
@@ -5882,6 +5918,7 @@ export async function getDriverAppVersionPolicy(): Promise<DriverAppVersionPolic
       latestVersionAndroid: latestAndroid,
       latestVersionIos: latestIos,
       enforceMinVersion: enforce,
+      enforcementMode: enforce ? 'strict' : 'loose',
       mandatoryUpdateMessage: message,
       androidDownloadUrl: androidUrl,
       iosDownloadUrl: iosUrl,
@@ -5890,15 +5927,25 @@ export async function getDriverAppVersionPolicy(): Promise<DriverAppVersionPolic
 }
 
 export async function updateDriverAppVersionPolicy(
-  policy: DriverAppVersionPolicy,
+  input: DriverAppVersionPolicy,
 ): Promise<DriverAppVersionPolicy> {
+  // Send both fields: `enforcementMode` for the new API, `enforceMinVersion` for older ones.
+  const policy = withDriverAppEnforcementMode(input);
   try {
     const res = await api.put<DriverAppVersionPolicy>(
       '/admin/system-configurations/driver-app-version-policy',
       policy,
     );
-    return res.data;
-  } catch {
+    return withDriverAppEnforcementMode({ ...policy, ...res.data });
+  } catch (error) {
+    // A validation rejection (for example an unparsable minimum version) must reach the form,
+    // not be retried through the legacy keys.
+    if (
+      axios.isAxiosError(error) &&
+      (error.response?.status === 400 || error.response?.status === 422)
+    ) {
+      throw error;
+    }
     // Mixed-deployment fallback: canonical keys first, legacy aliases only if
     // the older API cannot resolve the new route key yet.
     await updateDriverAppConfiguration(

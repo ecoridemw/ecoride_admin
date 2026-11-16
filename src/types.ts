@@ -338,6 +338,8 @@ export interface SendDriverUpdateSmsResponse {
   failedDriverIds: string[];
 }
 
+export type DriverAppEnforcementMode = 'loose' | 'strict';
+
 export interface DriverAppVersionPolicy {
   currentVersion: string;
   minVersionAndroid: string;
@@ -345,9 +347,22 @@ export interface DriverAppVersionPolicy {
   latestVersionAndroid?: string;
   latestVersionIos?: string;
   enforceMinVersion: boolean;
+  /** Absent on older APIs: derive it from `enforceMinVersion` (strict = true). */
+  enforcementMode?: DriverAppEnforcementMode;
   mandatoryUpdateMessage?: string;
   androidDownloadUrl?: string;
   iosDownloadUrl?: string;
+}
+
+export interface DriverAppVersionPolicyStatus {
+  mode: DriverAppEnforcementMode;
+  minAndroid: string;
+  minIos: string;
+  outdatedAndroid: number;
+  outdatedIos: number;
+  unknownVersion: number;
+  checkedDrivers: number;
+  nextReminderUtc?: string | null;
 }
 
 export interface GoogleMapsQuotaLimit {
