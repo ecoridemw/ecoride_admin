@@ -491,14 +491,14 @@ export function CaseReviewControls({
       className="space-y-4"
       aria-label="Guided case review"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-medium">Guided review</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2 max-sm:border-b max-sm:border-border max-sm:pb-2">
+        <h3 className="text-sm font-medium max-sm:text-xs">Guided review</h3>
         <p className="text-xs text-muted-foreground">
           {playbook.data?.templateVersion}
           {active ? ` · Revision ${playbook.data?.revision}` : ' · Not started'}
         </p>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2">
         <DetailItem
           label="Next follow-up"
           value={
@@ -601,11 +601,11 @@ export function CaseReviewControls({
               className="space-y-3"
             >
               <div className="flex items-start justify-between gap-2">
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">
                     Step {selectedStep.order} of {steps.length}
                   </p>
-                  <h4 className="text-sm font-medium">
+                  <h4 className="text-sm font-medium max-sm:text-xs">
                     {selectedStep.label}
                   </h4>
                 </div>
