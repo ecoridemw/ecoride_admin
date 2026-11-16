@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { ActionSnackbar } from './action-snackbar';
 import {
   describeDriverPayoutHolds,
@@ -226,10 +227,10 @@ export function TargetedDisbursementDialog({
         closeDisabled={busy}
       >
         <div
-          className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full max-sm:flex max-sm:flex-col"
+          className="flex min-h-full w-full flex-col bg-white px-4 dark:bg-slate-950"
           onClick={(event) => event.stopPropagation()}
         >
-          <div className="border-b border-border p-5 max-sm:!px-gutter">
+          <div className="-mx-4 border-b border-border px-4 py-5">
             <h3
               id={panelTitleId + '-1'}
               className="text-base font-medium text-foreground"
@@ -244,7 +245,7 @@ export function TargetedDisbursementDialog({
             </p>
           </div>
 
-          <div className="space-y-4 p-5 max-sm:!px-gutter">
+          <div className="space-y-4 py-5">
             <div className="grid grid-cols-2 gap-2">
               <div className="admin-panel-muted p-3 max-sm:!rounded-none max-sm:!border-0 max-sm:!bg-transparent max-sm:!p-0">
                 <div className="text-xs uppercase tracking-wider text-muted-foreground">
@@ -352,9 +353,17 @@ export function TargetedDisbursementDialog({
             ) : null}
           </div>
 
-          <div className="flex flex-row-reverse flex-wrap gap-2 border-t border-border bg-gray-50 p-4 dark:bg-slate-900 max-sm:mt-auto max-sm:px-gutter max-sm:[&>*]:flex-1">
+          <div className={`${PANEL_BOTTOM_STYLE} mt-auto max-sm:flex-wrap`}>
             {!otpSent ? (
               <>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={onClose}
+                  disabled={busy}
+                >
+                  Cancel
+                </button>
                 <button
                   type="button"
                   className="btn-red"
@@ -365,6 +374,9 @@ export function TargetedDisbursementDialog({
                     ? 'Sending verification code…'
                     : 'Send verification code'}
                 </button>
+              </>
+            ) : (
+              <>
                 <button
                   type="button"
                   className="btn-outline"
@@ -373,9 +385,14 @@ export function TargetedDisbursementDialog({
                 >
                   Cancel
                 </button>
-              </>
-            ) : (
-              <>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={handleResetOtp}
+                  disabled={busy}
+                >
+                  Back
+                </button>
                 <button
                   type="button"
                   className="btn-red"
@@ -389,22 +406,6 @@ export function TargetedDisbursementDialog({
                   {triggerMutation.isPending
                     ? 'Processing payout run…'
                     : 'Trigger disbursement'}
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={handleResetOtp}
-                  disabled={busy}
-                >
-                  Back
-                </button>
-                <button
-                  type="button"
-                  className="btn-outline"
-                  onClick={onClose}
-                  disabled={busy}
-                >
-                  Cancel
                 </button>
               </>
             )}
