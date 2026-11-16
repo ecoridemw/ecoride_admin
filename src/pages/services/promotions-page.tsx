@@ -1819,7 +1819,7 @@ function NormalPromotionsPage() {
           size="lg"
         >
           <div
-            className="relative w-full bg-white px-4 pt-4 min-h-full"
+            className="relative flex w-full flex-col bg-white px-4 pt-4 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             {/* Modal Header */}
@@ -1862,9 +1862,9 @@ function NormalPromotionsPage() {
 
             {/* View Mode */}
             {modalMode === 'view' && selectedPromotion && (
-              <div className="space-y-2">
+              <div className="flex flex-1 flex-col space-y-2">
                 <PromotionSummary promotion={selectedPromotion} />
-                <div className={PANEL_BOTTOM_STYLE}>
+                <div className={`${PANEL_BOTTOM_STYLE} !mt-auto`}>
                   <button
                     onClick={closeModal}
                     className="btn-secondary"
@@ -1886,7 +1886,7 @@ function NormalPromotionsPage() {
             {(modalMode === 'create' || modalMode === 'edit') && (
               <form
                 onSubmit={handleSubmit}
-                className="space-y-3"
+                className="flex flex-1 flex-col space-y-3"
               >
                 {formError && (
                   <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-red-600 text-xs max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
@@ -2514,7 +2514,7 @@ function NormalPromotionsPage() {
 
                 {/* Form Actions */}
                 <div
-                  className={`${PANEL_BOTTOM_STYLE} max-sm:flex-col max-sm:items-stretch`}
+                  className={`${PANEL_BOTTOM_STYLE} !mt-auto max-sm:flex-col max-sm:items-stretch`}
                 >
                   <div>
                     {modalMode === 'create' && (

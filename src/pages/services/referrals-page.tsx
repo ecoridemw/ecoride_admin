@@ -474,7 +474,7 @@ export default function ReferralsPage() {
           onClose={() => setSelected(null)}
           size="md"
         >
-          <div className="relative w-full bg-card px-4 pt-4 min-h-full">
+          <div className="relative flex w-full flex-col bg-card px-4 pt-4 min-h-full">
             {/* <div className="border-b border-border mb-4"> */}
             <div className="relative max-sm:[&_h1]:pr-12">
               <PageHeader
@@ -560,7 +560,7 @@ export default function ReferralsPage() {
                 </div>
               ))}
             </dl>
-            <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
+            <div className={`${PANEL_BOTTOM_STYLE} mt-auto max-sm:flex-wrap`}>
               <button
                 type="button"
                 className="btn-secondary"
