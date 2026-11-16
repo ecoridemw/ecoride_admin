@@ -44,6 +44,8 @@ import {
   DataCardHeader,
   DataPagination,
   DataSelector,
+  DataState,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   PageHeader,
@@ -53,6 +55,7 @@ import {
   StandardColumnTable,
   type StandardColumn,
   StatusPill,
+  TABLE_NUMERIC_CELL,
   TextInputField,
 } from '../../components';
 import { CreationDrafts } from '../../components/creation-drafts';
@@ -533,6 +536,8 @@ export default function AnalyticsPage() {
     {
       key: 'progress',
       label: 'Rows',
+      headerClassName: '!text-right',
+      cellClassName: TABLE_NUMERIC_CELL,
       render: (job) => (
         <span className="tabular-nums">
           {job.rowsWritten.toLocaleString()}
@@ -555,13 +560,13 @@ export default function AnalyticsPage() {
       render: (job) => (
         <div className="text-xs">
           {job.status === 'expired'
-            ? `Expired${job.expiredAt ? ` ${formatDate(job.expiredAt)}` : ''}`
+            ? `Expired${job.expiredAt ? ` ${formatDate(job.expiredAt, { mode: 'date' })}` : ''}`
             : job.status === 'failed'
               ? 'Unavailable'
               : job.persistenceMode === 'permanent'
                 ? 'Kept indefinitely'
                 : job.effectiveExpiresAt
-                  ? `Until ${formatDate(job.effectiveExpiresAt)}`
+                  ? `Until ${formatDate(job.effectiveExpiresAt, { mode: 'date' })}`
                   : 'Expiry set after generation'}
           {!!job.warnings?.length && (
             <details className="mt-1">
@@ -647,14 +652,7 @@ export default function AnalyticsPage() {
           }
         />
       </MetricsGrid>
-      {notice && (
-        <div
-          role="status"
-          className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
-        >
-          {notice}
-        </div>
-      )}
+      {notice && <InlineNotice tone="success">{notice}</InlineNotice>}
       {presetName === 'promotion-performance' &&
         !!promotionId &&
         presetQuery.isPending && (
@@ -892,18 +890,16 @@ export default function AnalyticsPage() {
                 </p>
               </DataCardHeader>
               {!execution ? (
-                <div className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:p-0 max-sm:py-4">
-                  Configure fields, filters or calculations, then generate a
-                  preview. Each request saves the report definition for other
-                  platform administrators.
-                </div>
+                <DataState
+                  kind="empty"
+                  title="Configure fields, filters or calculations, then generate a preview."
+                  description="Each request saves the report definition for other platform administrators."
+                />
               ) : preview.isPending ? (
-                <p
-                  role="status"
-                  className="p-6 text-xs text-muted-foreground"
-                >
-                  Generating analytics preview…
-                </p>
+                <DataState
+                  kind="loading"
+                  label="Generating analytics preview…"
+                />
               ) : preview.isError ? (
                 <p
                   role="alert"
