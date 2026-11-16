@@ -12,6 +12,9 @@ import { formatDate, formatMoney } from '../utils/formatters';
 import { formatAppVersion } from '../utils/version-utils';
 import { formatContactValue } from './contact-cell';
 import { MetricCard, MetricsGridFive } from './data-page-primitives';
+import { DataState } from './data-state';
+import { InlineNotice } from './inline-notice';
+import { StatusPill } from './status-pill';
 import { RiderActivityTabs } from './rider-activity-tabs';
 import { ProfilePicturePortal } from './profile-picture-portal';
 import { WalletAuditDrawer } from './wallet-audit-drawer';
@@ -178,47 +181,47 @@ export function RiderDetailsDialog({
                   {/* activity and app badges */}
                   {riderQuery.data ? (
                     <div className="flex flex-row flex-wrap items-center gap-1.5">
-                      <span
-                        className={
-                          riderQuery.data.isActive
-                            ? 'badge badge-green'
-                            : 'badge badge-red'
+                      <StatusPill
+                        status={
+                          riderQuery.data.isActive ? 'active' : 'inactive'
                         }
-                      >
-                        {riderQuery.data.isActive ? 'Active' : 'Inactive'}
-                      </span>
+                      />
                       {riderQuery.data.appVersion ||
                       riderQuery.data.platform ? (
                         <span
-                          className="badge badge-gray font-mono inline-flex items-center gap-1"
                           title={
                             riderQuery.data.platform
                               ? `${riderQuery.data.platform.toLowerCase() === 'ios' ? 'iOS' : 'Android'} ${riderQuery.data.appVersion ? formatAppVersion(riderQuery.data.appVersion) : ''}`.trim()
                               : `App ${riderQuery.data.appVersion ? formatAppVersion(riderQuery.data.appVersion) : '—'}`
                           }
                         >
-                          {(() => {
-                            const platform =
-                              riderQuery.data.platform?.toLowerCase();
-                            const Icon =
-                              platform === 'android'
-                                ? AndroidIcon
-                                : platform === 'ios'
-                                  ? AppleIcon
-                                  : null;
-                            return Icon ? (
-                              <Icon
-                                sx={{ fontSize: 13 }}
-                                className="text-muted-foreground"
-                                aria-label={platform}
-                              />
-                            ) : null;
-                          })()}
-                          <span>
-                            {riderQuery.data.appVersion
-                              ? formatAppVersion(riderQuery.data.appVersion)
-                              : 'App —'}
-                          </span>
+                          <StatusPill
+                            tone="neutral"
+                            className="font-mono gap-1"
+                          >
+                            {(() => {
+                              const platform =
+                                riderQuery.data.platform?.toLowerCase();
+                              const Icon =
+                                platform === 'android'
+                                  ? AndroidIcon
+                                  : platform === 'ios'
+                                    ? AppleIcon
+                                    : null;
+                              return Icon ? (
+                                <Icon
+                                  sx={{ fontSize: 16 }}
+                                  className="text-muted-foreground"
+                                  aria-label={platform}
+                                />
+                              ) : null;
+                            })()}
+                            <span>
+                              {riderQuery.data.appVersion
+                                ? formatAppVersion(riderQuery.data.appVersion)
+                                : 'App —'}
+                            </span>
+                          </StatusPill>
                         </span>
                       ) : null}
                       {riderQuery.data.deviceIdentity?.displayName ? (
@@ -249,22 +252,21 @@ export function RiderDetailsDialog({
               onClick={handleClose}
               aria-label="Close rider details"
             >
-              <CloseOutlinedIcon sx={{ fontSize: 18 }} />
+              <CloseOutlinedIcon sx={{ fontSize: 16 }} />
             </button>
           </div>
 
           <div className="flex-1 overflow-y-auto">
             {riderQuery.isLoading ? (
-              <div className="p-4 text-sm text-muted-foreground max-sm:text-xs sm:p-5">
-                Loading rider details...
-              </div>
+              <DataState
+                kind="loading"
+                label="Loading rider details..."
+              />
             ) : riderQuery.isError ? (
-              <div
-                className="p-4 text-sm text-destructive max-sm:text-xs sm:p-5"
-                role="alert"
-              >
-                Failed to load rider details.
-              </div>
+              <DataState
+                kind="error"
+                message="Failed to load rider details."
+              />
             ) : riderQuery.data ? (
               <>
                 <div className="p-4 sm:p-5">
@@ -367,19 +369,16 @@ export function RiderDetailsDialog({
                     />
                   </MetricsGridFive>
                   {conversionQuery.isError && (
-                    <p
-                      role="alert"
-                      className="mt-3 text-xs text-destructive"
+                    <InlineNotice
+                      tone="error"
+                      className="mt-3"
+                      action={{
+                        label: 'Retry',
+                        onClick: () => void conversionQuery.refetch(),
+                      }}
                     >
-                      Unable to load rider conversion.{' '}
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        onClick={() => void conversionQuery.refetch()}
-                      >
-                        Retry
-                      </button>
-                    </p>
+                      Unable to load rider conversion.
+                    </InlineNotice>
                   )}
                 </div>
 
