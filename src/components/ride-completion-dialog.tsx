@@ -11,12 +11,19 @@ import {
 } from '../api';
 import {
   CheckboxField,
+  FORM_LABEL_CLASS,
   InputControl,
   NumberInputField,
   TextAreaField,
 } from './form-controls';
 import { FieldHelpButton } from './field-help-button';
-import { formatDistance, formatDuration } from '../utils/formatters';
+import { InlineNotice } from './inline-notice';
+import { StatusPill } from './status-pill';
+import {
+  formatDistance,
+  formatDuration,
+  formatMKDecimal,
+} from '../utils/formatters';
 
 type ApiError = {
   response?: { data?: { error?: string } };
@@ -30,12 +37,6 @@ function getErrorMessage(error: unknown): string {
     apiError.message ??
     'Could not complete this ride.'
   );
-}
-
-function formatMoney(value: number | null | undefined): string {
-  return value === null || value === undefined
-    ? '—'
-    : `MWK ${value.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 }
 
 /** 0.1–500 km with at most one decimal place, matching the API. */
@@ -119,8 +120,8 @@ export function RideCompletionDialog({
         }}
       >
         <div className="flex items-start gap-2">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
-            <TaskAltOutlinedIcon sx={{ fontSize: 22 }} />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--status-success-bg)] text-[color:var(--status-success-fg)]">
+            <TaskAltOutlinedIcon sx={{ fontSize: 16 }} />
           </span>
           <div>
             <h2
@@ -148,7 +149,7 @@ export function RideCompletionDialog({
           </p>
           <p>
             <span className="font-medium">Status:</span>{' '}
-            {ride.status.replace(/_/g, ' ')}
+            <StatusPill status={ride.status} />
           </p>
           <p>
             <span className="font-medium">Payment:</span>{' '}
@@ -174,12 +175,9 @@ export function RideCompletionDialog({
             />
           </div>
           {preview.isError ? (
-            <p
-              className="text-xs text-red-700"
-              role="alert"
-            >
+            <InlineNotice tone="error">
               Fare details could not be loaded. {getErrorMessage(preview.error)}
-            </p>
+            </InlineNotice>
           ) : (
             <>
               <p className="flex justify-between gap-2">
@@ -189,12 +187,14 @@ export function RideCompletionDialog({
                     : 'Booked fare to charge'}
                 </span>
                 <strong>
-                  {preview.isLoading ? 'Loading…' : formatMoney(fareToCharge)}
+                  {preview.isLoading
+                    ? 'Loading…'
+                    : formatMKDecimal(fareToCharge)}
                 </strong>
               </p>
               <p className="flex justify-between gap-2 text-xs text-muted-foreground">
                 <span>Live system estimate (audit only)</span>
-                <span>{formatMoney(preview.data?.liveEstimatedFare)}</span>
+                <span>{formatMKDecimal(preview.data?.liveEstimatedFare)}</span>
               </p>
               <p className="flex justify-between gap-2 text-xs text-muted-foreground">
                 <span>Booked route / measured</span>
@@ -208,22 +208,16 @@ export function RideCompletionDialog({
                 <span>{formatDuration(preview.data?.elapsedSeconds)}</span>
               </p>
               {liveDifference > 0 ? (
-                <p
-                  role="status"
-                  className="text-xs text-amber-600"
-                >
-                  The live estimate is {formatMoney(liveDifference)} above the
-                  booked fare. It will not be charged.
-                </p>
+                <InlineNotice tone="warning">
+                  The live estimate is {formatMKDecimal(liveDifference)} above
+                  the booked fare. It will not be charged.
+                </InlineNotice>
               ) : null}
               {preview.data?.overdriveAlreadyPaid ? (
-                <p
-                  className="text-xs text-red-700"
-                  role="alert"
-                >
+                <InlineNotice tone="error">
                   Part of this ride's over-distance charge is already paid.
                   Resolve it through a fare dispute instead.
-                </p>
+                </InlineNotice>
               ) : null}
             </>
           )}
@@ -244,7 +238,7 @@ export function RideCompletionDialog({
 
         {canRecordAsCash ? (
           <fieldset className="space-y-2">
-            <legend className="mb-1 block text-xs font-medium text-foreground">
+            <legend className={`mb-1 ${FORM_LABEL_CLASS}`}>
               Payment method
             </legend>
             {[
@@ -294,7 +288,7 @@ export function RideCompletionDialog({
             <p className="text-[11px] text-muted-foreground">
               {removeWalletCredit
                 ? 'Wallet credit returns to the rider. The cash recorded rises by the credit removed; the driver’s earnings do not change.'
-                : `Applied wallet credit: ${formatMoney(ride.referralBalanceUsed ?? 0)}. It stays applied unless you select this option.`}
+                : `Applied wallet credit: ${formatMKDecimal(ride.referralBalanceUsed ?? 0)}. It stays applied unless you select this option.`}
             </p>
             <p className="text-[11px] text-muted-foreground">
               Cash recorded equals the fare to charge exactly.
@@ -336,20 +330,13 @@ export function RideCompletionDialog({
           {addOverdrive &&
           overdrivenKilometres !== undefined &&
           !kilometresValid ? (
-            <p className="text-[11px] text-red-700">
+            <InlineNotice tone="error">
               Enter 0.1 to 500 km with at most one decimal place.
-            </p>
+            </InlineNotice>
           ) : null}
         </div>
 
-        {error ? (
-          <p
-            className="text-sm max-sm:text-xs text-red-700"
-            role="alert"
-          >
-            {error}
-          </p>
-        ) : null}
+        {error ? <InlineNotice tone="error">{error}</InlineNotice> : null}
 
         <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
           <button
