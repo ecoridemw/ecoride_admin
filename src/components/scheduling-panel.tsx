@@ -490,7 +490,7 @@ export function SchedulingPanel({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="btn-secondary-round transition max-sm:absolute max-sm:right-0 max-sm:top-0"
+                  className="btn-secondary-round transition max-sm:absolute max-sm:right-0 max-sm:top-0 max-sm:w-11"
                   aria-label="Close panel"
                 >
                   <EcorideCloseIcon sx={{ fontSize: 16 }} />
