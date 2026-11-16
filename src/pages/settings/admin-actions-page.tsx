@@ -6,16 +6,19 @@ import {
 } from '../../components/admin-period-selector';
 import { AdminUserDetailsDialog } from '../../components/admin-user-details-dialog';
 import { DetailItem } from '../../components/detail-item';
-import { InputControl } from '../../components/form-controls';
-import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import {
   DataCard,
   DataCardHeader,
   DataPagination,
+  DataState,
+  InlineNotice,
   PageHeader,
   ResponsiveDataSurface,
   RowActionsMenu,
+  SearchInputControl,
   SelectorMenu,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
@@ -30,7 +33,6 @@ import {
 } from '../../api';
 import { formatDate } from '../../utils/formatters';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
-import { EcorideSearchIcon } from '@/icons-barrel';
 
 // Entity types written by admin actions (audit_logs.entity_type and ride events).
 const entityTypeOptions = [
@@ -137,7 +139,7 @@ function JsonDetails({
   }
   if (!isRecord(value)) {
     return (
-      <p className="break-words font-mono text-[12px] text-foreground">
+      <p className="break-words font-mono text-xs text-foreground">
         {formatJsonValue(value)}
       </p>
     );
@@ -366,13 +368,10 @@ export default function AdminActionsPage() {
       />
 
       {query.data && !query.data.canViewAllActions ? (
-        <p
-          className="rounded-md border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
-          role="status"
-        >
+        <InlineNotice tone="info">
           You can see all administrator ride actions and your own account-level
           actions. Super administrators can see every action.
-        </p>
+        </InlineNotice>
       ) : null}
 
       <DataCard>
@@ -398,23 +397,14 @@ export default function AdminActionsPage() {
               wrapperClassName="w-full"
             />
 
-            <div className="relative">
-              <InputControl
-                type="text"
-                value={searchTerm}
-                onChange={(event) => {
-                  setSearchTerm(event.target.value);
-                  resetView();
-                }}
-                placeholder="Search action, entity, comment, admin name or email, or an ID"
-                className="input-corporate rounded-full"
-                style={{ paddingLeft: '2.6rem' }}
-              />
-              <EcorideSearchIcon
-                sx={{ fontSize: 16 }}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-              />
-            </div>
+            <SearchInputControl
+              value={searchTerm}
+              onValueChange={(nextValue) => {
+                setSearchTerm(nextValue);
+                resetView();
+              }}
+              placeholder="Search action, entity, comment, admin name or email, or an ID"
+            />
 
             <button
               type="button"
@@ -428,7 +418,7 @@ export default function AdminActionsPage() {
                 });
                 resetView();
               }}
-              className="h-9 rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground hover:bg-muted max-sm:min-h-11"
+              className="btn-secondary"
             >
               Reset
             </button>
@@ -445,17 +435,21 @@ export default function AdminActionsPage() {
         </DataCardHeader>
 
         {bounds.error ? null : query.isLoading ? (
-          <div className="p-6 text-xs text-muted-foreground">
-            Loading admin actions...
-          </div>
+          <DataState
+            kind="loading"
+            label="Loading admin actions"
+          />
         ) : query.isError ? (
-          <div className="p-6 text-xs text-red-600">
-            Failed to load admin actions.
-          </div>
+          <DataState
+            kind="error"
+            message="Failed to load admin actions."
+            onRetry={() => void query.refetch()}
+          />
         ) : actions.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground max-sm:rounded-none max-sm:border-0 max-sm:p-4">
-            No admin actions found for this filter set.
-          </div>
+          <DataState
+            kind="empty"
+            title="No admin actions found for this filter set."
+          />
         ) : (
           <ResponsiveDataSurface
             className="border-0 bg-transparent shadow-none"
@@ -555,19 +549,17 @@ export default function AdminActionsPage() {
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortable={false}
-                        className="w-[150px]"
+                        className="w-[150px] text-left"
                       >
                         Actor
                       </StandardHeadCell>
-                      <StandardHeadCell sortable={false}>
-                        Comment
-                      </StandardHeadCell>
                       <StandardHeadCell
                         sortable={false}
-                        className={TABLE_STYLE_ROW_ACTIONS}
+                        className="text-left"
                       >
-                        Actions
+                        Comment
                       </StandardHeadCell>
+                      <StandardActionsHead />
                     </tr>
                   </StandardTableHead>
                   <tbody className="divide-y divide-border">
@@ -594,7 +586,7 @@ export default function AdminActionsPage() {
                               <span className="block">
                                 {formatLabel(action.entityType)}
                               </span>
-                              <span className="block truncate font-mono text-[11px] text-muted-foreground">
+                              <span className="block truncate font-mono text-xs text-muted-foreground">
                                 {action.entityId}
                               </span>
                             </td>
@@ -620,7 +612,7 @@ export default function AdminActionsPage() {
                                 ? ` · ${action.attachments.length} attachment${action.attachments.length === 1 ? '' : 's'}`
                                 : ''}
                             </td>
-                            <td className="sticky-actions-cell px-4 py-2 text-right">
+                            <StandardActionsCell>
                               <RowActionsMenu
                                 items={[
                                   {
@@ -631,7 +623,7 @@ export default function AdminActionsPage() {
                                   },
                                 ]}
                               />
-                            </td>
+                            </StandardActionsCell>
                           </tr>
                           {isExpanded ? (
                             <tr className="bg-muted/30">
