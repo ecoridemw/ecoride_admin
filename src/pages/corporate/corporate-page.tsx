@@ -789,22 +789,32 @@ export default function CorporatePage() {
           <MetricCard
             label="Companies"
             value={stats.totalCompanies}
-            note="total onboarded organisations"
+            note={
+              <span className="max-sm:hidden">
+                total onboarded organisations
+              </span>
+            }
           />
           <MetricCard
             label="Corporate Users"
             value={stats.totalCorporateUsers}
-            note="all registered staff riders"
+            note={
+              <span className="max-sm:hidden">all registered staff riders</span>
+            }
           />
           <MetricCard
             label="Total Spend"
             value={formatCurrency(stats.totalCorporateSpend)}
-            note="gross corporate fare value"
+            note={
+              <span className="max-sm:hidden">gross corporate fare value</span>
+            }
           />
           <MetricCard
             label={`Our Earnings (${corporateCommissionPct}%)`}
             value={formatCurrency(platformShareTotal)}
-            note="platform commission share"
+            note={
+              <span className="max-sm:hidden">platform commission share</span>
+            }
           />
         </MetricsGrid>
       )}
@@ -820,7 +830,7 @@ export default function CorporatePage() {
 
       {/* Empty state */}
       {!isLoading && companies?.length === 0 && (
-        <div className="text-center py-12 admin-panel">
+        <div className="text-center py-12 admin-panel max-sm:!rounded-none max-sm:!shadow-none max-sm:!border-0 max-sm:!bg-transparent">
           <EcorideInfoIcon
             sx={{ fontSize: 48 }}
             className="mx-auto text-muted-foreground"
@@ -843,7 +853,7 @@ export default function CorporatePage() {
 
       {/* Companies list */}
       {companies && companies.length > 0 && filteredCompanies.length === 0 && (
-        <div className="admin-panel py-10 text-center">
+        <div className="admin-panel py-10 text-center max-sm:!rounded-none max-sm:!shadow-none max-sm:!border-0 max-sm:!bg-transparent">
           <p className="text-xs text-foreground">
             No companies match your current search/filter.
           </p>
@@ -907,6 +917,7 @@ export default function CorporatePage() {
             <div className="sr-only">Corporate companies table</div>
           </DataCardHeader>
           <ResponsiveDataSurface
+            className="border-0 bg-transparent shadow-none"
             mobile={filteredCompanies.map((company) => (
               <div
                 key={company.id}
@@ -914,14 +925,14 @@ export default function CorporatePage() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">
+                    <p className="break-words text-xs font-medium text-foreground">
                       {company.companyName}
                     </p>
-                    <p className="truncate font-mono text-xs text-muted-foreground">
+                    <p className="break-words font-mono text-xs text-muted-foreground">
                       {company.companyCode}
                     </p>
                     {company.contactEmail ? (
-                      <p className="truncate text-xs text-muted-foreground">
+                      <p className="break-all text-xs text-muted-foreground">
                         {company.contactEmail}
                         {company.contactEmails.length > 1
                           ? ` +${company.contactEmails.length - 1}`
@@ -975,7 +986,7 @@ export default function CorporatePage() {
                   </p>
                 </div>
 
-                <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
+                <div className="mt-4 flex items-center justify-end border-t border-border pt-3">
                   <RowActionsMenu
                     items={[
                       {
@@ -1147,11 +1158,11 @@ export default function CorporatePage() {
           size="md"
         >
           <div
-            className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+            className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full max-sm:overflow-visible max-sm:border-0"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3
                   id={panelTitleId + '-1'}
                   className="text-base font-medium text-foreground"
@@ -1172,7 +1183,7 @@ export default function CorporatePage() {
             >
               {formError ? (
                 <p
-                  className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+                  className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
                   role="alert"
                 >
                   {formError}
@@ -1193,12 +1204,12 @@ export default function CorporatePage() {
               />
 
               {modalMode === 'create' ? (
-                <section className="space-y-4 rounded-xl border border-border bg-muted/20 p-4">
+                <section className="space-y-4 rounded-xl border border-border bg-muted/20 p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                       <h4
                         id="company-contacts-heading"
-                        className="text-sm font-medium text-foreground"
+                        className="text-sm font-medium text-foreground max-sm:text-xs"
                       >
                         Company contact people
                       </h4>
@@ -1238,7 +1249,7 @@ export default function CorporatePage() {
                       contact.isSaved ? (
                         <article
                           key={contact.id}
-                          className="flex flex-col gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 sm:flex-row sm:items-center sm:justify-between"
+                          className="flex flex-col gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 sm:flex-row sm:items-center sm:justify-between"
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
@@ -1272,7 +1283,7 @@ export default function CorporatePage() {
                       ) : (
                         <fieldset
                           key={contact.id}
-                          className="rounded-lg border border-border bg-card p-4"
+                          className="rounded-lg border border-border bg-card p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:px-0"
                           disabled={createMutation.isPending}
                         >
                           <legend className="px-1 text-xs font-medium text-foreground">
@@ -1400,7 +1411,7 @@ export default function CorporatePage() {
                 placeholder="Company tax ID"
               />
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-5 border-t border-border">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-5 border-t border-border max-sm:sticky max-sm:bottom-0 max-sm:bg-card max-sm:pb-4 max-sm:pt-3">
                 <div>
                   {modalMode === 'create' && (
                     <div className="flex items-center gap-2">
@@ -1462,7 +1473,7 @@ export default function CorporatePage() {
           size="xl"
           closeDisabled={isGrantingAdmins}
         >
-          <section className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full">
+          <section className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full max-sm:overflow-visible max-sm:border-0">
             <div>
               <h2
                 id="company-admin-onboarding-title"
@@ -1478,7 +1489,7 @@ export default function CorporatePage() {
 
             {formError ? (
               <p
-                className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+                className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
                 role="alert"
               >
                 {formError}
@@ -1496,14 +1507,14 @@ export default function CorporatePage() {
                   return (
                     <fieldset
                       key={draft.email}
-                      className="rounded-lg border border-border p-4"
+                      className="rounded-lg border border-border p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:px-0"
                       disabled={locked || isGrantingAdmins}
                     >
                       <legend className="px-1 text-xs font-medium text-foreground">
                         Administrator {index + 1}
                       </legend>
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                        <span className="inline-flex max-w-full break-all rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                           {draft.email}
                         </span>
                         <StatusPill
@@ -1591,7 +1602,7 @@ export default function CorporatePage() {
                 })}
               </div>
 
-              <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-5">
+              <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-5 max-sm:sticky max-sm:bottom-0 max-sm:bg-card max-sm:pb-4 max-sm:pt-3">
                 <button
                   type="button"
                   className="btn-secondary"
@@ -1666,16 +1677,16 @@ function CompanyDetailModal({
       size="md"
     >
       <div
-        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full max-sm:overflow-visible max-sm:border-0"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-4 border-b border-border">
-          <div className="flex items-start justify-between">
-            <div>
+        <div className="p-4 border-b border-border max-sm:px-0">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
               <h3
                 id={panelTitleId + '-3'}
-                className="text-xl font-medium text-foreground"
+                className="text-xl font-medium text-foreground max-sm:text-base"
               >
                 {company.companyName}
               </h3>
@@ -1699,8 +1710,10 @@ function CompanyDetailModal({
               ) : null}
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="p-2 hover:bg-gray-100 rounded-lg"
+              aria-label="Close company details"
+              className="admin-touch-target inline-flex shrink-0 items-center justify-center p-2 hover:bg-gray-100 rounded-lg max-sm:min-w-11"
             >
               <EcorideCloseIcon
                 sx={{ fontSize: 18 }}
@@ -1739,8 +1752,10 @@ function CompanyDetailModal({
         </div>
 
         {/* Users list */}
-        <div className="flex-1 overflow-y-auto p-4">
-          <h4 className="font-medium text-foreground mb-4">Corporate Users</h4>
+        <div className="flex-1 overflow-y-auto p-4 max-sm:overflow-visible max-sm:px-0">
+          <h4 className="font-medium text-foreground mb-4 max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
+            Corporate Users
+          </h4>
 
           {isLoading && (
             <div className="flex justify-center py-8">
@@ -1749,14 +1764,14 @@ function CompanyDetailModal({
           )}
 
           {!isLoading && users?.length === 0 && (
-            <p className="text-center text-muted-foreground py-8">
+            <p className="text-center text-muted-foreground py-8 max-sm:text-xs">
               No users yet. Upload a CSV to add employees.
             </p>
           )}
 
           {users && users.length > 0 && (
             <ResponsiveDataSurface
-              className="shadow-none"
+              className="border-0 bg-transparent shadow-none"
               mobile={users.map((user) => (
                 <div
                   key={user.id}
@@ -1764,7 +1779,7 @@ function CompanyDetailModal({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-foreground">
+                      <p className="break-words text-xs font-medium text-foreground">
                         {user.firstName} {user.lastName}
                       </p>
                       <ContactCell
@@ -1883,10 +1898,10 @@ function CompanyDetailModal({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-border">
+        <div className="p-4 border-t border-border max-sm:sticky max-sm:bottom-0 max-sm:bg-card max-sm:px-0">
           <button
             onClick={onClose}
-            className="w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
+            className="admin-touch-target w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
           >
             Close
           </button>
@@ -1970,16 +1985,16 @@ function CsvUploadModal({
       size="md"
     >
       <div
-        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full max-sm:overflow-visible max-sm:border-0"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-4 border-b border-border">
-          <div className="flex items-start justify-between">
-            <div>
+        <div className="p-4 border-b border-border max-sm:px-0">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
               <h3
                 id={panelTitleId + '-4'}
-                className="text-xl font-medium text-foreground"
+                className="text-xl font-medium text-foreground max-sm:text-base"
               >
                 Upload Employee XLSX
               </h3>
@@ -1988,8 +2003,10 @@ function CsvUploadModal({
               </p>
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="p-2 hover:bg-gray-100 rounded-lg"
+              aria-label="Close employee upload"
+              className="admin-touch-target inline-flex shrink-0 items-center justify-center p-2 hover:bg-gray-100 rounded-lg max-sm:min-w-11"
             >
               <EcorideCloseIcon
                 sx={{ fontSize: 18 }}
@@ -2000,9 +2017,9 @@ function CsvUploadModal({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 space-y-4 max-sm:overflow-visible max-sm:px-0">
           {/* Download template */}
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
             <div className="flex items-start gap-2">
               <EcorideInfoIcon
                 sx={{ fontSize: 18 }}
@@ -2058,14 +2075,14 @@ function CsvUploadModal({
 
           {/* Selected file */}
           {selectedFile && (
-            <div className="flex items-center justify-between bg-gray-50 rounded-lg p-4">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-gray-50 rounded-lg p-4 max-sm:!rounded-none max-sm:bg-transparent max-sm:px-0">
+              <div className="flex min-w-0 items-center gap-2">
                 <EcorideInfoIcon
                   sx={{ fontSize: 28 }}
                   className="text-accent-600"
                 />
                 <div>
-                  <p className="font-medium text-foreground">
+                  <p className="break-all font-medium text-foreground max-sm:text-xs">
                     {selectedFile.name}
                   </p>
                   <p className="text-xs text-muted-foreground">
@@ -2076,7 +2093,7 @@ function CsvUploadModal({
               <button
                 onClick={handleUpload}
                 disabled={uploadMutation.isPending}
-                className="px-4 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 disabled:opacity-50 font-medium text-xs"
+                className="admin-touch-target px-4 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 disabled:opacity-50 font-medium text-xs"
               >
                 {uploadMutation.isPending ? 'Uploading...' : 'Upload'}
               </button>
@@ -2085,7 +2102,10 @@ function CsvUploadModal({
 
           {/* Upload result */}
           {uploadMutation.isSuccess && uploadMutation.data && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+            <div
+              className="bg-green-50 border border-green-200 rounded-lg p-4 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
+              role="status"
+            >
               <p className="text-xs text-green-800">
                 ✓ Successfully processed {uploadMutation.data.successfulRows} of{' '}
                 {uploadMutation.data.totalRows} rows
@@ -2096,7 +2116,10 @@ function CsvUploadModal({
           )}
 
           {uploadMutation.isError && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+            <div
+              className="bg-red-50 border border-red-200 rounded-lg p-4 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
+              role="alert"
+            >
               <p className="text-xs text-red-800">
                 Failed to upload CSV. Please check the format and try again.
               </p>
@@ -2106,17 +2129,17 @@ function CsvUploadModal({
           {/* Import history */}
           {imports && imports.length > 0 && (
             <div>
-              <h4 className="font-medium text-foreground mb-3">
+              <h4 className="font-medium text-foreground mb-3 max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
                 Import History
               </h4>
-              <div className="space-y-2">
+              <div className="space-y-2 max-sm:space-y-0 max-sm:divide-y max-sm:divide-border">
                 {imports.slice(0, 5).map((imp) => (
                   <div
                     key={imp.id}
-                    className="flex items-center justify-between bg-gray-50 rounded-lg p-3 text-xs"
+                    className="flex items-center justify-between gap-2 bg-gray-50 rounded-lg p-3 text-xs max-sm:!rounded-none max-sm:bg-transparent max-sm:px-0"
                   >
-                    <div>
-                      <p className="font-medium text-foreground">
+                    <div className="min-w-0">
+                      <p className="break-all font-medium text-foreground">
                         {imp.filename}
                       </p>
                       <p className="text-xs font-mono text-muted-foreground">
@@ -2137,10 +2160,10 @@ function CsvUploadModal({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-border">
+        <div className="p-4 border-t border-border max-sm:sticky max-sm:bottom-0 max-sm:bg-card max-sm:px-0">
           <button
             onClick={onClose}
-            className="w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
+            className="admin-touch-target w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
           >
             Close
           </button>

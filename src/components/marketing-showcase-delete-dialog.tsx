@@ -29,7 +29,7 @@ export function MarketingShowcaseDeleteDialog({
     >
       <div
         ref={dialogRef}
-        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full max-sm:border-0"
         role="alertdialog"
 
         aria-describedby="delete-showcase-description"
@@ -39,7 +39,7 @@ export function MarketingShowcaseDeleteDialog({
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
             <EcorideDeleteIcon sx={{ fontSize: 22 }} />
           </span>
-          <div>
+          <div className="min-w-0">
             <h2
               id="delete-showcase-title"
               className="text-base font-medium text-foreground"
@@ -48,7 +48,7 @@ export function MarketingShowcaseDeleteDialog({
             </h2>
             <p
               id="delete-showcase-description"
-              className="mt-1 text-sm text-muted-foreground"
+              className="mt-1 text-sm text-muted-foreground max-sm:text-xs"
             >
               This removes the card from Admin and the Rider carousel. This
               action cannot be undone.
@@ -56,11 +56,9 @@ export function MarketingShowcaseDeleteDialog({
           </div>
         </div>
 
-        <div className="rounded-lg border border-border bg-muted/40 p-3">
-          <p className="text-xs font-medium text-muted-foreground">
-            Showcase
-          </p>
-          <p className="mt-1 text-sm font-medium text-foreground">
+        <div className="rounded-lg border border-border bg-muted/40 p-3 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+          <p className="text-xs font-medium text-muted-foreground">Showcase</p>
+          <p className="mt-1 text-sm font-medium text-foreground max-sm:text-xs">
             {card.badgeText?.trim() || card.heroText}
           </p>
           <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
@@ -70,7 +68,7 @@ export function MarketingShowcaseDeleteDialog({
 
         {error ? (
           <p
-            className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive"
+            className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-xs"
             role="alert"
           >
             {error}

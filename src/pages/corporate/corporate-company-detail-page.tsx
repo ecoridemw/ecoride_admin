@@ -293,7 +293,10 @@ export default function CorporateCompanyDetailPage() {
 
   if (!activeCompanyId)
     return (
-      <p className="text-sm text-red-700">
+      <p
+        className="text-sm text-red-700 max-sm:text-xs"
+        role="alert"
+      >
         Company id is missing or unassigned.
       </p>
     );
@@ -316,13 +319,19 @@ export default function CorporateCompanyDetailPage() {
       />
 
       {operationError ? (
-        <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <p
+          className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-xs"
+          role="alert"
+        >
           {operationError.message ||
             'The corporate operation could not be completed.'}
         </p>
       ) : null}
       {imageError ? (
-        <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <p
+          className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-xs"
+          role="alert"
+        >
           {imageError}
         </p>
       ) : null}
@@ -338,10 +347,10 @@ export default function CorporateCompanyDetailPage() {
       ) : null}
 
       {/* Corporate Hub Decoration Artwork Card */}
-      <DataCard className="mt-4 border-t px-5 -mx-5 border-border pt-5">
+      <DataCard className="mt-4 border-t px-gutter -mx-gutter border-border pt-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-sm font-medium">
+          <div className="min-w-0">
+            <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
               Rider App Corporate Hub Decoration Artwork
             </h2>
             <p className="mt-0 text-xs text-foreground">
@@ -349,7 +358,7 @@ export default function CorporateCompanyDetailPage() {
               Ecoride Rider App when employees access your Corporate Hub.
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {company?.hubDecorationUrl && (
               <button
                 type="button"

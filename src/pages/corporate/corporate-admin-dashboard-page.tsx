@@ -28,6 +28,7 @@ import {
   MetricCard,
   MetricsGrid,
   PageHeader,
+  ResponsiveDataSurface,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
@@ -97,13 +98,19 @@ export default function CorporateAdminDashboardPage() {
   const overview = overviewQuery.data;
   if (overviewQuery.isLoading)
     return (
-      <div className="p-8 text-sm text-muted-foreground">
+      <div
+        className="p-8 text-sm text-muted-foreground max-sm:px-0 max-sm:text-xs"
+        role="status"
+      >
         Loading company operations...
       </div>
     );
   if (overviewQuery.error || !overview)
     return (
-      <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <div
+        className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:text-xs"
+        role="alert"
+      >
         Unable to load company operations. Refresh the page or check access
         permissions.
       </div>
@@ -153,33 +160,47 @@ export default function CorporateAdminDashboardPage() {
           icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />}
           label="Spend"
           value={formatMK(overview.totalSpend.value)}
-          note={<ChangeNote change={overview.totalSpend.changePercent} />}
+          note={
+            <span className="max-sm:hidden">
+              <ChangeNote change={overview.totalSpend.changePercent} />
+            </span>
+          }
         />
         <MetricCard
           icon={<LocalTaxiOutlinedIcon sx={{ fontSize: 16 }} />}
           label="Completed rides"
           value={overview.completedRides.value.toLocaleString()}
-          note={<ChangeNote change={overview.completedRides.changePercent} />}
+          note={
+            <span className="max-sm:hidden">
+              <ChangeNote change={overview.completedRides.changePercent} />
+            </span>
+          }
         />
         <MetricCard
           icon={<RouteOutlinedIcon sx={{ fontSize: 16 }} />}
           label="Completed distance"
           value={`${overview.totalDistanceKm.toLocaleString(undefined, { maximumFractionDigits: 1 })} km`}
-          note="actual distance after pickup"
+          note={
+            <span className="max-sm:hidden">actual distance after pickup</span>
+          }
         />
         <MetricCard
           icon={<GroupOutlinedIcon sx={{ fontSize: 16 }} />}
           label="Active employees"
           value={overview.activeEmployees.toLocaleString()}
-          note={`${overview.linkedAccountRate.toFixed(1)}% account linked`}
+          note={
+            <span className="max-sm:hidden">
+              {overview.linkedAccountRate.toFixed(1)}% account linked
+            </span>
+          }
         />
       </MetricsGrid>
 
-      <div className="grid gap-10 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)] border-y border-border -mx-5 px-5 pt-4">
+      <div className="grid gap-10 max-sm:gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)] border-y border-border -mx-gutter px-gutter pt-4">
         <DataCard className="">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="text-sm font-medium text-foreground">
+          <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-4">
+            <div className="min-w-0 max-sm:w-full">
+              <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
                 Spend and ride activity
               </h2>
               <p className="mt-0 text-xs text-foreground">
@@ -193,7 +214,7 @@ export default function CorporateAdminDashboardPage() {
               <p>Total completed distance</p>
             </div>
           </div>
-          <div className="mt-3 h-[280px]">
+          <div className="mt-3 h-[280px] max-sm:h-[200px]">
             <ResponsiveContainer
               width="100%"
               height="100%"
@@ -276,7 +297,7 @@ export default function CorporateAdminDashboardPage() {
         </DataCard>
 
         <DataCard>
-          <h2 className="text-sm font-medium text-foreground">
+          <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
             Credit control
           </h2>
           <dl className="mt-4 space-y-2 text-xs">
@@ -344,11 +365,11 @@ export default function CorporateAdminDashboardPage() {
         </DataCard>
       </div>
 
-      <div className="grid gap-10 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)] border-b border-border -mx-5 px-5 pb-2">
+      <div className="grid gap-10 max-sm:gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)] border-b border-border -mx-gutter px-gutter pb-2">
         <DataCard>
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-medium text-foreground">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0 max-sm:w-full">
+              <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
                 Department spend
               </h2>
               <p className="mt-0 text-xs text-foreground">
@@ -413,13 +434,13 @@ export default function CorporateAdminDashboardPage() {
               sx={{ fontSize: 17 }}
               className="text-amber-600"
             />
-            <h2 className="text-sm font-medium text-foreground">
+            <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
               Attention needed
             </h2>
           </div>
-          <div className="mt-3 space-y-3">
+          <div className="mt-3 space-y-3 max-sm:space-y-0 max-sm:divide-y max-sm:divide-border">
             {overview.attentionItems.length === 0 ? (
-              <p className="rounded-md border border-dashed border-border p-5 text-center text-xs text-muted-foreground">
+              <p className="rounded-md border border-dashed border-border p-5 text-center text-xs text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:px-0">
                 No exceptions need attention for this period.
               </p>
             ) : (
@@ -428,7 +449,7 @@ export default function CorporateAdminDashboardPage() {
                   key={item.type}
                   type="button"
                   onClick={() => navigate(item.route)}
-                  className="w-full rounded-md border border-border p-3 text-left hover:bg-muted"
+                  className="w-full rounded-md border border-border p-3 text-left hover:bg-muted max-sm:!rounded-none max-sm:border-0 max-sm:px-0"
                 >
                   <p className="text-xs font-medium text-foreground">
                     {item.title}
@@ -442,9 +463,9 @@ export default function CorporateAdminDashboardPage() {
       </div>
 
       <DataCard>
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-medium text-foreground">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0 max-sm:w-full">
+            <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
               Recent activity
             </h2>
             <p className="mt-0 text-xs text-foreground">
@@ -459,87 +480,158 @@ export default function CorporateAdminDashboardPage() {
           </Link>
         </div>
         {recentRidesQuery.isLoading ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
+          <p
+            className="py-8 text-center text-sm text-muted-foreground max-sm:text-xs"
+            role="status"
+          >
             Loading recent activity...
           </p>
         ) : (recentRidesQuery.data?.rides.length ?? 0) === 0 ? (
-          <p className="mt-3 rounded-md border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+          <p className="mt-3 rounded-md border border-dashed border-border p-6 text-center text-xs text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:px-0">
             No rides in the selected period.
           </p>
         ) : (
-          <TableSurface id="table-corporate-recent-rides">
-            <StandardTable className="w-full min-w-[760px] text-sm">
-              <StandardTableHead>
-                <tr>
-                  <StandardHeadCell>Requested</StandardHeadCell>
-                  <StandardHeadCell>Employee</StandardHeadCell>
-                  <StandardHeadCell>Route</StandardHeadCell>
-                  <StandardHeadCell>Driver</StandardHeadCell>
-                  <StandardHeadCell>Status</StandardHeadCell>
-                  <StandardHeadCell className="text-right">
-                    Fare
-                  </StandardHeadCell>
-                </tr>
-              </StandardTableHead>
-              <tbody className="divide-y divide-border">
-                {recentRidesQuery.data?.rides.map((ride) => (
-                  <tr
-                    key={ride.rideId}
-                    className="hover:bg-muted/40"
-                  >
-                    <td
-                      data-sort-type="date"
-                      data-sort-value={ride.requestedAt ?? ''}
-                      className="px-4 py-2 text-xs font-mono"
-                    >
+          <ResponsiveDataSurface
+            className="border-0 bg-transparent shadow-none"
+            mobile={(recentRidesQuery.data?.rides ?? []).map((ride) => (
+              <div
+                key={ride.rideId}
+                className="admin-mobile-data-card"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    {ride.riderId ? (
+                      <Link
+                        className="admin-touch-target inline-flex items-center break-words text-xs font-medium text-blue-600 underline dark:text-blue-400"
+                        to={`/company-employees?userId=${encodeURIComponent(ride.riderId)}`}
+                      >
+                        {ride.riderName}
+                      </Link>
+                    ) : (
+                      <p className="break-words text-xs font-medium text-foreground">
+                        {ride.riderName}
+                      </p>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      {ride.riderDepartment ?? 'Unassigned'}
+                    </p>
+                  </div>
+                  <StatusPill status={ride.status}>
+                    {formatStatus(ride.status)}
+                  </StatusPill>
+                </div>
+                <p className="mt-1 break-words text-xs text-muted-foreground">
+                  {ride.pickupAddress} to {ride.dropoffAddress}
+                </p>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Requested</p>
+                    <p className="admin-mobile-stat-value font-mono">
                       {formatDate(ride.requestedAt)}
-                    </td>
-                    <td className="px-4 py-2">
-                      {ride.riderId ? (
-                        <Link
-                          className="text-sm font-medium text-blue-600 underline dark:text-blue-400"
-                          to={`/company-employees?userId=${encodeURIComponent(ride.riderId)}`}
-                        >
-                          {ride.riderName}
-                        </Link>
-                      ) : (
-                        <p className="text-sm font-medium">{ride.riderName}</p>
-                      )}
-                      <p className="text-xs text-muted-foreground">
-                        {ride.riderDepartment ?? 'Unassigned'}
-                      </p>
-                    </td>
-                    <td className="max-w-[220px] px-4 py-2 text-xs">
-                      <p className="truncate">{ride.pickupAddress}</p>
-                      <p className="truncate text-muted-foreground">
-                        to {ride.dropoffAddress}
-                      </p>
-                    </td>
-                    <td className="px-4 py-2 text-xs">
-                      {ride.driverId && ride.driverName ? (
-                        <Link
-                          className="text-blue-600 underline dark:text-blue-400"
-                          to={`/company-drivers?driverId=${encodeURIComponent(ride.driverId)}`}
-                        >
-                          {ride.driverName}
-                        </Link>
-                      ) : (
-                        (ride.driverName ?? 'Unassigned')
-                      )}
-                    </td>
-                    <td className="px-4 py-2">
-                      <StatusPill status={ride.status}>
-                        {formatStatus(ride.status)}
-                      </StatusPill>
-                    </td>
-                    <td className="px-4 py-2 text-right text-sm font-medium">
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Fare</p>
+                    <p className="admin-mobile-stat-value font-medium">
                       {ride.fare == null ? '—' : formatMK(ride.fare)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </StandardTable>
-          </TableSurface>
+                    </p>
+                  </div>
+                  <div className="col-span-2 min-w-0">
+                    <p className="admin-mobile-stat-label">Driver</p>
+                    {ride.driverId && ride.driverName ? (
+                      <Link
+                        className="admin-touch-target inline-flex items-center break-words text-xs text-blue-600 underline dark:text-blue-400"
+                        to={`/company-drivers?driverId=${encodeURIComponent(ride.driverId)}`}
+                      >
+                        {ride.driverName}
+                      </Link>
+                    ) : (
+                      <p className="admin-mobile-stat-value">
+                        {ride.driverName ?? 'Unassigned'}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+            desktop={
+              <TableSurface id="table-corporate-recent-rides">
+                <StandardTable className="w-full min-w-[760px] text-sm">
+                  <StandardTableHead>
+                    <tr>
+                      <StandardHeadCell>Requested</StandardHeadCell>
+                      <StandardHeadCell>Employee</StandardHeadCell>
+                      <StandardHeadCell>Route</StandardHeadCell>
+                      <StandardHeadCell>Driver</StandardHeadCell>
+                      <StandardHeadCell>Status</StandardHeadCell>
+                      <StandardHeadCell className="text-right">
+                        Fare
+                      </StandardHeadCell>
+                    </tr>
+                  </StandardTableHead>
+                  <tbody className="divide-y divide-border">
+                    {recentRidesQuery.data?.rides.map((ride) => (
+                      <tr
+                        key={ride.rideId}
+                        className="hover:bg-muted/40"
+                      >
+                        <td
+                          data-sort-type="date"
+                          data-sort-value={ride.requestedAt ?? ''}
+                          className="px-4 py-2 text-xs font-mono"
+                        >
+                          {formatDate(ride.requestedAt)}
+                        </td>
+                        <td className="px-4 py-2">
+                          {ride.riderId ? (
+                            <Link
+                              className="text-sm font-medium text-blue-600 underline dark:text-blue-400"
+                              to={`/company-employees?userId=${encodeURIComponent(ride.riderId)}`}
+                            >
+                              {ride.riderName}
+                            </Link>
+                          ) : (
+                            <p className="text-sm font-medium">
+                              {ride.riderName}
+                            </p>
+                          )}
+                          <p className="text-xs text-muted-foreground">
+                            {ride.riderDepartment ?? 'Unassigned'}
+                          </p>
+                        </td>
+                        <td className="max-w-[220px] px-4 py-2 text-xs">
+                          <p className="truncate">{ride.pickupAddress}</p>
+                          <p className="truncate text-muted-foreground">
+                            to {ride.dropoffAddress}
+                          </p>
+                        </td>
+                        <td className="px-4 py-2 text-xs">
+                          {ride.driverId && ride.driverName ? (
+                            <Link
+                              className="text-blue-600 underline dark:text-blue-400"
+                              to={`/company-drivers?driverId=${encodeURIComponent(ride.driverId)}`}
+                            >
+                              {ride.driverName}
+                            </Link>
+                          ) : (
+                            (ride.driverName ?? 'Unassigned')
+                          )}
+                        </td>
+                        <td className="px-4 py-2">
+                          <StatusPill status={ride.status}>
+                            {formatStatus(ride.status)}
+                          </StatusPill>
+                        </td>
+                        <td className="px-4 py-2 text-right text-sm font-medium">
+                          {ride.fare == null ? '—' : formatMK(ride.fare)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </StandardTable>
+              </TableSurface>
+            }
+          />
         )}
       </DataCard>
     </div>

@@ -790,44 +790,54 @@ export default function MarketingShowcasesPage() {
         <MetricCard
           label="Total Showcases"
           value={cards.length}
-          note="all registered cards"
+          note={<span className="max-sm:hidden">all registered cards</span>}
         />
         <MetricCard
           label="Active Showcases"
           value={counts.active ?? 0}
-          note="currently live on app"
+          note={<span className="max-sm:hidden">currently live on app</span>}
         />
         <MetricCard
           label="Scheduled"
           value={counts.scheduled ?? 0}
-          note="pending start date"
+          note={<span className="max-sm:hidden">pending start date</span>}
         />
         <MetricCard
           label="Inactive / Expired"
           value={(counts.inactive ?? 0) + (counts.expired ?? 0)}
-          note="paused or ended"
+          note={<span className="max-sm:hidden">paused or ended</span>}
         />
         <MetricCard
           label="Impressions"
           value={measuredMetrics?.impressions.toLocaleString() ?? '—'}
-          note="qualified displays received"
+          note={
+            <span className="max-sm:hidden">qualified displays received</span>
+          }
         />
         <MetricCard
           label="Unique Viewers"
           value={measuredMetrics?.uniqueViewers.toLocaleString() ?? '—'}
-          note="across all measured showcases"
+          note={
+            <span className="max-sm:hidden">across all measured showcases</span>
+          }
         />
         <MetricCard
           label="Interactions"
           value={measuredMetrics?.interactions.toLocaleString() ?? '—'}
-          note="showcase action taps received"
+          note={
+            <span className="max-sm:hidden">showcase action taps received</span>
+          }
         />
         <MetricCard
           label="CTR"
           value={
             measuredMetrics ? `${measuredMetrics.ctrPercent.toFixed(2)}%` : '—'
           }
-          note="interacted qualified impressions"
+          note={
+            <span className="max-sm:hidden">
+              interacted qualified impressions
+            </span>
+          }
         />
       </MetricsGrid>
       {/* <MetricsGrid>
@@ -869,9 +879,9 @@ export default function MarketingShowcasesPage() {
       <DataCard>
         <DataCardHeader>
           <div className="flex flex-col gap-2">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_136px_124px_180px_204px_180px] lg:items-end">
+            <div className="grid grid-cols-1 gap-2 max-sm:grid-cols-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_136px_124px_180px_204px_180px] lg:items-end">
               {/* Search Bar */}
-              <div className="relative w-full">
+              <div className="relative w-full max-sm:col-span-2">
                 <InputControl
                   type="text"
                   placeholder="Search showcase copy or badges..."
@@ -1084,12 +1094,12 @@ export default function MarketingShowcasesPage() {
             <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="card py-12 text-center">
+          <div className="card py-12 text-center max-sm:!rounded-none max-sm:!shadow-none max-sm:!border-0 max-sm:!bg-transparent">
             <div className="mb-3 text-4xl">📢</div>
-            <h3 className="mb-1 text-lg font-medium text-foreground">
+            <h3 className="mb-1 text-lg font-medium text-foreground max-sm:text-base">
               No marketing showcases found
             </h3>
-            <p className="mb-4 text-sm text-muted-foreground">
+            <p className="mb-4 text-sm text-muted-foreground max-sm:text-xs">
               {search || statusFilter !== 'all' || audienceFilter !== 'all'
                 ? 'Try adjusting your search criteria or filters.'
                 : 'Create your first marketing showcase card to display in the rider app carousel.'}
@@ -1104,6 +1114,7 @@ export default function MarketingShowcasesPage() {
           </div>
         ) : (
           <ResponsiveDataSurface
+            className="border-0 bg-transparent shadow-none"
             mobile={
               <div className="divide-y divide-border">
                 {filtered.map((card) => {
@@ -1115,7 +1126,7 @@ export default function MarketingShowcasesPage() {
                   return (
                     <div
                       key={card.id}
-                      className="admin-mobile-data-card cursor-pointer p-4 transition-colors hover:bg-muted/40"
+                      className="admin-mobile-data-card cursor-pointer p-4 transition-colors hover:bg-muted/40 max-sm:!px-0"
                       onClick={() => openModal(card)}
                     >
                       <div className="flex items-start justify-between gap-2 mb-2">
@@ -1138,6 +1149,63 @@ export default function MarketingShowcasesPage() {
                           status={status}
                           tone={tone}
                         />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div className="min-w-0">
+                          <p className="admin-mobile-stat-label">Impressions</p>
+                          <p className="admin-mobile-stat-value font-medium">
+                            {measuredMetrics
+                              ? (
+                                  cardMetrics.get(card.id)?.impressions ?? 0
+                                ).toLocaleString()
+                              : '—'}
+                          </p>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="admin-mobile-stat-label">
+                            Unique viewers
+                          </p>
+                          <p className="admin-mobile-stat-value font-medium">
+                            {measuredMetrics
+                              ? (
+                                  cardMetrics.get(card.id)?.uniqueViewers ?? 0
+                                ).toLocaleString()
+                              : '—'}
+                          </p>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="admin-mobile-stat-label">
+                            Interactions
+                          </p>
+                          <p className="admin-mobile-stat-value font-medium">
+                            {measuredMetrics
+                              ? (
+                                  cardMetrics.get(card.id)?.interactions ?? 0
+                                ).toLocaleString()
+                              : '—'}
+                          </p>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="admin-mobile-stat-label">CTR</p>
+                          <p className="admin-mobile-stat-value font-medium">
+                            {measuredMetrics
+                              ? `${(cardMetrics.get(card.id)?.ctrPercent ?? 0).toFixed(2)}%`
+                              : '—'}
+                          </p>
+                        </div>
+                        <div className="col-span-2 min-w-0">
+                          <p className="admin-mobile-stat-label">Schedule</p>
+                          <p className="admin-mobile-stat-value font-mono">
+                            {formatDate(card.startsAt, {
+                              emptyText: 'Immediate',
+                            })}{' '}
+                            –{' '}
+                            {formatDate(card.endsAt, {
+                              emptyText: 'No expiry',
+                            })}
+                          </p>
+                        </div>
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground pt-3 border-t border-border mt-3">
@@ -1433,74 +1501,129 @@ export default function MarketingShowcasesPage() {
               Measurements retained after a showcase was deleted.
             </p>
           </DataCardHeader>
-          <TableSurface>
-            <StandardTable className="min-w-[900px]">
-              <StandardTableHead>
-                <tr>
-                  {[
-                    'Showcase ID',
-                    'Impressions',
-                    'Unique Viewers',
-                    'Interactions',
-                    'CTR',
-                    'Actions',
-                  ].map((label) => (
-                    <StandardHeadCell key={label}>{label}</StandardHeadCell>
-                  ))}
-                </tr>
-              </StandardTableHead>
-              <tbody className="divide-y divide-border">
-                {archivedMeasurements.map(({ cardId, metrics }) => (
-                  <Fragment key={cardId}>
-                    <tr
-                      className="cursor-pointer text-xs hover:bg-muted/40"
-                      onClick={() => toggleImpressions(cardId)}
-                    >
-                      <td className="px-4 py-2 font-mono">{cardId}</td>
-                      <td className="px-4 py-2">
-                        {metrics.impressions.toLocaleString()}
-                      </td>
-                      <td className="px-4 py-2">
-                        {metrics.uniqueViewers.toLocaleString()}
-                      </td>
-                      <td className="px-4 py-2">
-                        {metrics.interactions.toLocaleString()}
-                      </td>
-                      <td className="px-4 py-2">
-                        {metrics.ctrPercent.toFixed(2)}%
-                      </td>
-                      <td
-                        className="px-4 py-2 text-right"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        <RowActionsMenu
-                          items={[
-                            {
-                              label:
-                                expandedCardId === cardId
-                                  ? 'Hide Impressions'
-                                  : 'Show Impressions',
-                              onSelect: () => toggleImpressions(cardId),
-                            },
-                          ]}
-                        />
-                      </td>
+          <ResponsiveDataSurface
+            className="border-0 bg-transparent shadow-none"
+            mobile={archivedMeasurements.map(({ cardId, metrics }) => (
+              <div
+                key={cardId}
+                className="admin-mobile-data-card"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <p className="min-w-0 break-all font-mono text-xs font-medium text-foreground">
+                    {cardId}
+                  </p>
+                  <RowActionsMenu
+                    items={[
+                      {
+                        label:
+                          expandedCardId === cardId
+                            ? 'Hide Impressions'
+                            : 'Show Impressions',
+                        onSelect: () => toggleImpressions(cardId),
+                      },
+                    ]}
+                  />
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Impressions</p>
+                    <p className="admin-mobile-stat-value">
+                      {metrics.impressions.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Unique viewers</p>
+                    <p className="admin-mobile-stat-value">
+                      {metrics.uniqueViewers.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Interactions</p>
+                    <p className="admin-mobile-stat-value">
+                      {metrics.interactions.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">CTR</p>
+                    <p className="admin-mobile-stat-value">
+                      {metrics.ctrPercent.toFixed(2)}%
+                    </p>
+                  </div>
+                </div>
+                {expandedCardId === cardId ? impressionsPanel(cardId) : null}
+              </div>
+            ))}
+            desktop={
+              <TableSurface>
+                <StandardTable className="min-w-[900px]">
+                  <StandardTableHead>
+                    <tr>
+                      {[
+                        'Showcase ID',
+                        'Impressions',
+                        'Unique Viewers',
+                        'Interactions',
+                        'CTR',
+                        'Actions',
+                      ].map((label) => (
+                        <StandardHeadCell key={label}>{label}</StandardHeadCell>
+                      ))}
                     </tr>
-                    {expandedCardId === cardId ? (
-                      <tr className="bg-muted/30">
-                        <td
-                          className="p-0 text-xs text-muted-foreground"
-                          colSpan={6}
+                  </StandardTableHead>
+                  <tbody className="divide-y divide-border">
+                    {archivedMeasurements.map(({ cardId, metrics }) => (
+                      <Fragment key={cardId}>
+                        <tr
+                          className="cursor-pointer text-xs hover:bg-muted/40"
+                          onClick={() => toggleImpressions(cardId)}
                         >
-                          {impressionsPanel(cardId)}
-                        </td>
-                      </tr>
-                    ) : null}
-                  </Fragment>
-                ))}
-              </tbody>
-            </StandardTable>
-          </TableSurface>
+                          <td className="px-4 py-2 font-mono">{cardId}</td>
+                          <td className="px-4 py-2">
+                            {metrics.impressions.toLocaleString()}
+                          </td>
+                          <td className="px-4 py-2">
+                            {metrics.uniqueViewers.toLocaleString()}
+                          </td>
+                          <td className="px-4 py-2">
+                            {metrics.interactions.toLocaleString()}
+                          </td>
+                          <td className="px-4 py-2">
+                            {metrics.ctrPercent.toFixed(2)}%
+                          </td>
+                          <td
+                            className="px-4 py-2 text-right"
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            <RowActionsMenu
+                              items={[
+                                {
+                                  label:
+                                    expandedCardId === cardId
+                                      ? 'Hide Impressions'
+                                      : 'Show Impressions',
+                                  onSelect: () => toggleImpressions(cardId),
+                                },
+                              ]}
+                            />
+                          </td>
+                        </tr>
+                        {expandedCardId === cardId ? (
+                          <tr className="bg-muted/30">
+                            <td
+                              className="p-0 text-xs text-muted-foreground"
+                              colSpan={6}
+                            >
+                              {impressionsPanel(cardId)}
+                            </td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    ))}
+                  </tbody>
+                </StandardTable>
+              </TableSurface>
+            }
+          />
         </DataCard>
       ) : null}
 
@@ -1511,7 +1634,7 @@ export default function MarketingShowcasesPage() {
           onClose={closeModal}
           size="xl"
         >
-          <div className="w-full overflow-hidden flex flex-col my-auto min-h-full">
+          <div className="w-full overflow-hidden flex flex-col my-auto min-h-full max-sm:overflow-visible">
             {/* Modal Header */}
             <div className="px-8 pt-4 -mx-4 pb-3 border-b border-border">
               <PageHeader
@@ -1537,6 +1660,7 @@ export default function MarketingShowcasesPage() {
                   <button
                     type="button"
                     className="btn-secondary-round transition"
+                    aria-label="Close showcase editor"
                     onClick={closeModal}
                   >
                     <EcorideCloseIcon sx={{ fontSize: 20 }} />
@@ -1578,7 +1702,7 @@ export default function MarketingShowcasesPage() {
 
             {/* Modal Body */}
             <form
-              className="flex-1 overflow-y-auto"
+              className="flex-1 overflow-y-auto max-sm:overflow-visible"
               onSubmit={(event: FormEvent) => {
                 event.preventDefault();
                 if (form.isActive && !canPublish) {
@@ -2147,7 +2271,7 @@ export default function MarketingShowcasesPage() {
                     </label>
 
                     {image && imageDetails ? (
-                      <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
+                      <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <span className="min-w-0">
                             <span className="block truncate text-xs font-medium text-foreground">
@@ -2215,7 +2339,7 @@ export default function MarketingShowcasesPage() {
 
                   {error && (
                     <div
-                      className="rounded-md bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive"
+                      className="rounded-md bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-xs"
                       role="alert"
                     >
                       {error}
@@ -2223,7 +2347,9 @@ export default function MarketingShowcasesPage() {
                   )}
 
                   {/* Submit Actions */}
-                  <div className={PANEL_BOTTOM_STYLE}>
+                  <div
+                    className={`${PANEL_BOTTOM_STYLE} max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:flex-wrap max-sm:justify-between`}
+                  >
                     <div>
                       {editing === 'new' && (
                         <div className="flex items-center gap-2">
@@ -2249,14 +2375,14 @@ export default function MarketingShowcasesPage() {
                     <div className={'flex items-center gap-2'}>
                       <button
                         type="button"
-                        className="btn-secondary text-sm"
+                        className="btn-secondary text-sm max-sm:text-xs"
                         onClick={closeModal}
                       >
                         Cancel
                       </button>
                       <button
                         disabled={save.isPending}
-                        className="btn-green flex items-center gap-2 text-sm font-medium disabled:opacity-40"
+                        className="btn-green flex items-center gap-2 text-sm font-medium max-sm:text-xs disabled:opacity-40"
                       >
                         {save.isPending
                           ? 'Saving showcase...'
@@ -2289,7 +2415,7 @@ export default function MarketingShowcasesPage() {
                     className="shadow-xl"
                   />
 
-                  <div className="space-y-1 bg-muted/40 rounded-lg p-3 border border-border">
+                  <div className="space-y-1 bg-muted/40 rounded-lg p-3 border border-border max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">
                         Color-only Contrast:

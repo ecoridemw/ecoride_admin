@@ -16,6 +16,7 @@ import {
   TableSurface,
 } from './data-page-primitives';
 import { DataSelector } from './data-selector';
+import { ResponsiveDataSurface } from './responsive-data-surface';
 import {
   CheckboxField,
   NumberInputField,
@@ -115,16 +116,19 @@ export function CorporateBillingSettings() {
     banks.error;
 
   return (
-    <div className="grid gap-10 xl:grid-cols-2">
+    <div className="grid gap-10 max-sm:gap-4 xl:grid-cols-2">
       {settingsError ? (
-        <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 xl:col-span-2">
+        <p
+          className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-xs xl:col-span-2"
+          role="alert"
+        >
           {settingsError.message ||
             'Corporate billing settings could not be updated.'}
         </p>
       ) : null}
       <DataCard>
-        <div className="border-t border-border -mx-5 px-5 pt-4">
-          <h2 className="text-sm font-medium">
+        <div className="border-t border-border -mx-gutter px-gutter pt-4">
+          <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
             Per-company travel and invoice policy
           </h2>
           <p className="mt-0 text-xs text-muted-foreground">
@@ -205,7 +209,7 @@ export function CorporateBillingSettings() {
             placeholder="No Distance Limit"
           />
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4 max-sm:gap-2">
           <CheckboxField
             label="Policy active"
             checked={policy.isActive}
@@ -227,7 +231,7 @@ export function CorporateBillingSettings() {
             }
           />
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4 max-sm:gap-2">
           <button
             type="button"
             className="btn-primary"
@@ -257,71 +261,124 @@ export function CorporateBillingSettings() {
       </DataCard>
 
       <DataCard>
-        <div className="border-t border-border -mx-5 px-5 pt-4">
-          <h2 className="text-sm font-medium">Ecoride bank accounts</h2>
+        <div className="border-t border-border -mx-gutter px-gutter pt-4">
+          <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
+            Ecoride bank accounts
+          </h2>
           <p className="mt-0 text-xs text-muted-foreground">
             Active accounts appear on corporate invoices and payment
             instructions. Full numbers are visible only to administrators.
           </p>
         </div>
-        <TableSurface>
-          <StandardTable className="w-full min-w-[620px] text-sm">
-            <StandardTableHead>
-              <tr>
-                <StandardHeadCell>Bank</StandardHeadCell>
-                <StandardHeadCell>Branch</StandardHeadCell>
-                <StandardHeadCell>Account</StandardHeadCell>
-                <StandardHeadCell>Status</StandardHeadCell>
-                <StandardHeadCell>Action</StandardHeadCell>
-              </tr>
-            </StandardTableHead>
-            <tbody className="divide-y divide-border">
-              {banks.data?.map((account) => (
-                <tr key={account.id}>
-                  <td className="px-4 py-2 font-medium">
+        <ResponsiveDataSurface
+          className="border-0 bg-transparent shadow-none"
+          mobile={(banks.data ?? []).map((account) => (
+            <div
+              key={account.id}
+              className="admin-mobile-data-card"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="break-words text-xs font-medium text-foreground">
                     {account.bankName}
-                    {account.isDefault ? (
-                      <p className="text-xs text-primary">Default</p>
-                    ) : null}
-                  </td>
-                  <td className="px-4 py-2 text-xs">{account.branchName}</td>
-                  <td className="px-4 py-2">
-                    <p className="text-xs">{account.accountName}</p>
-                    <p className="font-mono text-xs text-muted-foreground">
-                      {account.accountNumber}
-                    </p>
-                  </td>
-                  <td className="px-4 py-2">
-                    <StatusPill
-                      status={account.isActive ? 'active' : 'inactive'}
-                    />
-                  </td>
-                  <td className="px-4 py-2">
-                    <button
-                      type="button"
-                      className="btn-outline"
-                      onClick={() =>
-                        setBankForm({
-                          id: account.id,
-                          bankName: account.bankName,
-                          branchName: account.branchName,
-                          accountName: account.accountName,
-                          accountNumber: account.accountNumber,
-                          currency: account.currency,
-                          isActive: account.isActive,
-                          isDefault: account.isDefault,
-                          displayOrder: account.displayOrder,
-                        })
-                      }
-                    >
-                      Edit
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </StandardTable>
-        </TableSurface>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {account.branchName}
+                    {account.isDefault ? ' · Default' : ''}
+                  </p>
+                </div>
+                <StatusPill status={account.isActive ? 'active' : 'inactive'} />
+              </div>
+              <p className="mt-1 break-words text-xs text-foreground">
+                {account.accountName}
+              </p>
+              <p className="break-all font-mono text-xs text-muted-foreground">
+                {account.accountNumber}
+              </p>
+              <button
+                type="button"
+                className="btn-outline mt-2"
+                onClick={() =>
+                  setBankForm({
+                    id: account.id,
+                    bankName: account.bankName,
+                    branchName: account.branchName,
+                    accountName: account.accountName,
+                    accountNumber: account.accountNumber,
+                    currency: account.currency,
+                    isActive: account.isActive,
+                    isDefault: account.isDefault,
+                    displayOrder: account.displayOrder,
+                  })
+                }
+              >
+                Edit
+              </button>
+            </div>
+          ))}
+          desktop={
+            <TableSurface>
+              <StandardTable className="w-full min-w-[620px] text-sm">
+                <StandardTableHead>
+                  <tr>
+                    <StandardHeadCell>Bank</StandardHeadCell>
+                    <StandardHeadCell>Branch</StandardHeadCell>
+                    <StandardHeadCell>Account</StandardHeadCell>
+                    <StandardHeadCell>Status</StandardHeadCell>
+                    <StandardHeadCell>Action</StandardHeadCell>
+                  </tr>
+                </StandardTableHead>
+                <tbody className="divide-y divide-border">
+                  {banks.data?.map((account) => (
+                    <tr key={account.id}>
+                      <td className="px-4 py-2 font-medium">
+                        {account.bankName}
+                        {account.isDefault ? (
+                          <p className="text-xs text-primary">Default</p>
+                        ) : null}
+                      </td>
+                      <td className="px-4 py-2 text-xs">
+                        {account.branchName}
+                      </td>
+                      <td className="px-4 py-2">
+                        <p className="text-xs">{account.accountName}</p>
+                        <p className="font-mono text-xs text-muted-foreground">
+                          {account.accountNumber}
+                        </p>
+                      </td>
+                      <td className="px-4 py-2">
+                        <StatusPill
+                          status={account.isActive ? 'active' : 'inactive'}
+                        />
+                      </td>
+                      <td className="px-4 py-2">
+                        <button
+                          type="button"
+                          className="btn-outline"
+                          onClick={() =>
+                            setBankForm({
+                              id: account.id,
+                              bankName: account.bankName,
+                              branchName: account.branchName,
+                              accountName: account.accountName,
+                              accountNumber: account.accountNumber,
+                              currency: account.currency,
+                              isActive: account.isActive,
+                              isDefault: account.isDefault,
+                              displayOrder: account.displayOrder,
+                            })
+                          }
+                        >
+                          Edit
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </StandardTable>
+            </TableSurface>
+          }
+        />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextInputField
             label="Bank name"
@@ -373,7 +430,7 @@ export function CorporateBillingSettings() {
               }))
             }
           />
-          <div className="flex items-end gap-4 pb-2">
+          <div className="flex flex-wrap items-end gap-4 pb-2 max-sm:gap-2">
             <CheckboxField
               label="Active"
               checked={bankForm.isActive}
@@ -396,7 +453,7 @@ export function CorporateBillingSettings() {
             />
           </div>
         </div>
-        <div className="flex gap-4">
+        <div className="flex flex-wrap gap-4 max-sm:gap-2">
           <button
             type="button"
             className="btn-primary"

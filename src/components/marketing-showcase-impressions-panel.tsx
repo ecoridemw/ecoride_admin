@@ -9,6 +9,7 @@ import {
   TableSurface,
 } from './index';
 import { DetailItem } from './detail-item';
+import { ResponsiveDataSurface } from './responsive-data-surface';
 import { formatDate, showcasePlacementLabel } from '../utils/formatters';
 import type { ShowcaseMeasurementScope } from '../types';
 
@@ -52,7 +53,7 @@ export function MarketingShowcaseImpressionsPanel({
   const metrics = data?.metrics;
   const totalPages = Math.max(1, Math.ceil((data?.totalCount ?? 0) / pageSize));
   return (
-    <div className="space-y-5 bg-background/80 p-4">
+    <div className="space-y-5 bg-background/80 p-4 max-sm:px-0">
       <DetailSection title="Received measurements">
         <DetailItem
           label="Impressions"
@@ -156,60 +157,127 @@ export function MarketingShowcaseImpressionsPanel({
             <p className="text-xs font-medium text-foreground">
               Impression details
             </p>
-            <TableSurface>
-              <StandardTable className="min-w-[1200px]">
-                <StandardTableHead>
-                  <tr>
-                    {[
-                      'Observed',
-                      'Received',
-                      'Creative / revision',
-                      'Sponsor at display',
-                      'Company audience at display',
-                      'Placement',
-                      'Visible time',
-                      'Interactions',
-                    ].map((label) => (
-                      <StandardHeadCell key={label}>{label}</StandardHeadCell>
-                    ))}
-                  </tr>
-                </StandardTableHead>
-                <tbody className="divide-y divide-border">
-                  {data.items.map((item) => (
-                    <tr key={item.exposureId}>
-                      <td className="p-3 text-xs font-mono">
+            <ResponsiveDataSurface
+              className="border-0 bg-transparent shadow-none"
+              mobile={data.items.map((item) => (
+                <div
+                  key={item.exposureId}
+                  className="admin-mobile-data-card"
+                >
+                  <p className="break-words text-xs font-medium text-foreground">
+                    {item.heroText}
+                  </p>
+                  <p className="break-all font-mono text-xs text-muted-foreground">
+                    {item.revision}
+                  </p>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <div className="min-w-0">
+                      <p className="admin-mobile-stat-label">Observed</p>
+                      <p className="admin-mobile-stat-value font-mono">
                         {formatDate(item.occurredAt)}
-                      </td>
-                      <td className="p-3 text-xs font-mono">
+                      </p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="admin-mobile-stat-label">Received</p>
+                      <p className="admin-mobile-stat-value font-mono">
                         {formatDate(item.receivedAt)}
-                      </td>
-                      <td className="p-3 text-xs">
-                        <p>{item.heroText}</p>
-                        <p className="text-muted-foreground font-mono">
-                          {item.revision}
-                        </p>
-                      </td>
-                      <td className="p-3 text-xs">
+                      </p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="admin-mobile-stat-label">Placement</p>
+                      <p className="admin-mobile-stat-value">
+                        {showcasePlacementLabel(item.placement)}
+                      </p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="admin-mobile-stat-label">
+                        Visible time · Interactions
+                      </p>
+                      <p className="admin-mobile-stat-value">
+                        {(item.visibleMilliseconds / 1000).toLocaleString()}s ·{' '}
+                        {item.interactions.toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="admin-mobile-stat-label">
+                        Sponsor at display
+                      </p>
+                      <p className="admin-mobile-stat-value break-words">
                         {item.sponsorName ?? 'No sponsor'}
-                      </td>
-                      <td className="p-3 text-xs font-mono">
+                      </p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="admin-mobile-stat-label">
+                        Company audience at display
+                      </p>
+                      <p className="admin-mobile-stat-value break-all font-mono">
                         {item.audienceCompanyIds.join(', ') ||
                           'No company membership'}
-                      </td>
-                      <td className="p-3 text-xs">
-                        {showcasePlacementLabel(item.placement)}
-                      </td>
-                      <td className="p-3 text-xs">
-                        {(item.visibleMilliseconds / 1000).toLocaleString()}s
-                      </td>
-                      <td className="p-3 text-xs">
-                        {item.interactions.toLocaleString()}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </StandardTable>
-            </TableSurface>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              desktop={
+                <TableSurface>
+                  <StandardTable className="min-w-[1200px]">
+                    <StandardTableHead>
+                      <tr>
+                        {[
+                          'Observed',
+                          'Received',
+                          'Creative / revision',
+                          'Sponsor at display',
+                          'Company audience at display',
+                          'Placement',
+                          'Visible time',
+                          'Interactions',
+                        ].map((label) => (
+                          <StandardHeadCell key={label}>
+                            {label}
+                          </StandardHeadCell>
+                        ))}
+                      </tr>
+                    </StandardTableHead>
+                    <tbody className="divide-y divide-border">
+                      {data.items.map((item) => (
+                        <tr key={item.exposureId}>
+                          <td className="p-3 text-xs font-mono">
+                            {formatDate(item.occurredAt)}
+                          </td>
+                          <td className="p-3 text-xs font-mono">
+                            {formatDate(item.receivedAt)}
+                          </td>
+                          <td className="p-3 text-xs">
+                            <p>{item.heroText}</p>
+                            <p className="text-muted-foreground font-mono">
+                              {item.revision}
+                            </p>
+                          </td>
+                          <td className="p-3 text-xs">
+                            {item.sponsorName ?? 'No sponsor'}
+                          </td>
+                          <td className="p-3 text-xs font-mono">
+                            {item.audienceCompanyIds.join(', ') ||
+                              'No company membership'}
+                          </td>
+                          <td className="p-3 text-xs">
+                            {showcasePlacementLabel(item.placement)}
+                          </td>
+                          <td className="p-3 text-xs">
+                            {(item.visibleMilliseconds / 1000).toLocaleString()}
+                            s
+                          </td>
+                          <td className="p-3 text-xs">
+                            {item.interactions.toLocaleString()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </StandardTable>
+                </TableSurface>
+              }
+            />
             {data.items.length === 0 ? (
               <p className="text-xs text-muted-foreground">
                 No qualified impressions received for this period.

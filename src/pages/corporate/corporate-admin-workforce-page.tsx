@@ -22,6 +22,10 @@ import {
   TextInputField,
   type CorporateHelpTopic,
 } from '../../components';
+import {
+  PAGE_TAB_NAV,
+  PAGE_TAB_WRAPPER,
+} from '../../components/shared-classes-2';
 import { formatDate, formatMK } from '../../utils/formatters';
 import { adminPollingTiers } from '../../utils/admin-query';
 
@@ -160,45 +164,56 @@ export default function CorporateAdminWorkforcePage() {
                 x.status === 'invited' && new Date(x.expiresAt) > new Date(),
             )
             .length.toLocaleString()}
-          note="time-limited access"
+          note={<span className="max-sm:hidden">time-limited access</span>}
         />
         <MetricCard
           label="Upcoming manifests"
           value={(manifests.data ?? [])
             .filter((x) => new Date(x.serviceDate) >= new Date())
             .length.toLocaleString()}
-          note="scheduled staff transport"
+          note={
+            <span className="max-sm:hidden">scheduled staff transport</span>
+          }
         />
         <MetricCard
           label="Active company rides"
           value={active.length.toLocaleString()}
-          note={`${active.filter((x) => x.overdue).length} need attention`}
+          note={
+            <span className="max-sm:hidden">
+              {active.filter((x) => x.overdue).length} need attention
+            </span>
+          }
         />
         <MetricCard
           label="Open incidents"
           value={(duty.data?.incidents ?? [])
             .filter((x) => x.status !== 'resolved')
             .length.toLocaleString()}
-          note="with audit history"
+          note={<span className="max-sm:hidden">with audit history</span>}
         />
       </MetricsGrid>
 
-      <ScrollableTabNav<Tab>
-        items={[
-          { value: 'guests', label: 'Guest Vouchers' },
-          { value: 'shifts', label: 'Shift Manifests' },
-          { value: 'safety', label: 'Duty of Care' },
-        ]}
-        activeValue={tab}
-        onChange={setTab}
-        ariaLabel="Workforce travel sections"
-      />
+      <div className={PAGE_TAB_WRAPPER}>
+        <ScrollableTabNav<Tab>
+          className={PAGE_TAB_NAV}
+          items={[
+            { value: 'guests', label: 'Guest Vouchers' },
+            { value: 'shifts', label: 'Shift Manifests' },
+            { value: 'safety', label: 'Duty of Care' },
+          ]}
+          activeValue={tab}
+          onChange={setTab}
+          ariaLabel="Workforce travel sections"
+        />
+      </div>
 
       {tab === 'guests' ? (
         <div className="grid gap-4 xl:grid-cols-[380px_minmax(0,1fr)]">
           <DataCard>
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-medium">Book for a visitor</h2>
+            <div className="flex items-center justify-between gap-2 max-sm:flex-wrap max-sm:[&>h2]:w-full">
+              <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
+                Book for a visitor
+              </h2>
               <CorporateHelpButton
                 onClick={() => setHelpTopic('guest_trips')}
                 label="Help"
@@ -239,7 +254,7 @@ export default function CorporateAdminWorkforcePage() {
                   }
                 />
               ))}
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <NumberInputField
                   label="Spend cap (MWK)"
                   min={1}
@@ -272,7 +287,10 @@ export default function CorporateAdminWorkforcePage() {
                   : 'Create & send SMS voucher'}
               </button>
               {guestMutation.error ? (
-                <p className="text-xs text-red-700">
+                <p
+                  className="text-xs text-red-700"
+                  role="alert"
+                >
                   {guestMutation.error.message}
                 </p>
               ) : null}
@@ -280,16 +298,16 @@ export default function CorporateAdminWorkforcePage() {
           </DataCard>
 
           <DataCard>
-            <h2 className="text-sm font-medium">
+            <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
               Visitor trips &amp; vouchers
             </h2>
             <div className="mt-3 divide-y divide-border">
               {(guests.data ?? []).map((x) => (
                 <div
                   key={x.id}
-                  className="grid gap-2 py-3 text-sm md:grid-cols-[minmax(0,1fr)_150px_130px]"
+                  className="grid gap-2 py-3 text-sm max-sm:text-xs md:grid-cols-[minmax(0,1fr)_150px_130px]"
                 >
-                  <div>
+                  <div className="min-w-0 break-words">
                     <p className="font-medium">
                       {x.guestName} · {x.guestPhone}
                     </p>
@@ -317,8 +335,10 @@ export default function CorporateAdminWorkforcePage() {
       {tab === 'shifts' ? (
         <div className="grid gap-4 xl:grid-cols-[380px_minmax(0,1fr)]">
           <DataCard>
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-medium">Publish shift manifest</h2>
+            <div className="flex items-center justify-between gap-2 max-sm:flex-wrap max-sm:[&>h2]:w-full">
+              <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
+                Publish shift manifest
+              </h2>
               <CorporateHelpButton
                 onClick={() => setHelpTopic('shift_manifests')}
                 label="Help"
@@ -363,7 +383,7 @@ export default function CorporateAdminWorkforcePage() {
                   }))
                 }
               />
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <NumberInputField
                   label="Pickup window (mins)"
                   value={manifest.pickupWindowMinutes}
@@ -397,7 +417,7 @@ export default function CorporateAdminWorkforcePage() {
           </DataCard>
 
           <DataCard>
-            <h2 className="text-sm font-medium">
+            <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
               Shift schedules &amp; routes
             </h2>
             <div className="mt-3 divide-y divide-border">
@@ -406,8 +426,10 @@ export default function CorporateAdminWorkforcePage() {
                   key={x.id}
                   className="flex items-center justify-between gap-2 py-3"
                 >
-                  <div>
-                    <p className="text-sm font-medium">{x.name}</p>
+                  <div className="min-w-0 break-words">
+                    <p className="text-sm font-medium max-sm:text-xs">
+                      {x.name}
+                    </p>
                     <p className="text-xs text-muted-foreground">
                       <span className="font-mono">
                         {formatDate(x.serviceDate)}
@@ -427,9 +449,11 @@ export default function CorporateAdminWorkforcePage() {
       {tab === 'safety' ? (
         <div className="grid gap-4 lg:grid-cols-2">
           <DataCard>
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-medium">Live company rides</h2>
+            <div className="flex items-center justify-between gap-2 max-sm:flex-wrap">
+              <div className="max-sm:w-full">
+                <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
+                  Live company rides
+                </h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   Real-time locations visible to authorized company safety
                   dispatchers.
@@ -447,8 +471,8 @@ export default function CorporateAdminWorkforcePage() {
                   key={x.id}
                   className="flex items-center justify-between gap-2 py-3"
                 >
-                  <div>
-                    <p className="text-sm font-medium">
+                  <div className="min-w-0 break-words">
+                    <p className="text-sm font-medium max-sm:text-xs">
                       {x.employee} · {x.driver ?? 'Matching driver'}
                     </p>
                     <p className="text-xs text-muted-foreground">
@@ -484,7 +508,7 @@ export default function CorporateAdminWorkforcePage() {
           </DataCard>
 
           <DataCard>
-            <h2 className="text-sm font-medium">
+            <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
               Incident workflow &amp; audit history
             </h2>
             <div className="mt-3 divide-y divide-border">
@@ -494,7 +518,7 @@ export default function CorporateAdminWorkforcePage() {
                   className="py-3"
                 >
                   <div className="flex justify-between gap-2">
-                    <p className="text-sm font-medium">
+                    <p className="text-sm font-medium max-sm:text-xs">
                       {x.incidentType.replace(/_/g, ' ')}
                     </p>
                     <StatusPill status={x.status} />
