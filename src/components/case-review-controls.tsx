@@ -15,12 +15,20 @@ import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { createRequestId } from '../utils/request-id';
 import { formatDate, formatMoney } from '../utils/formatters';
 import { adminQueryKeys } from '../utils/admin-query';
-import { NumberInputField, TextAreaField } from './form-controls';
+import {
+  FORM_LABEL_CLASS,
+  FORM_LABEL_TEXT_CLASS,
+  NumberInputField,
+  TextAreaField,
+} from './form-controls';
 import { DateInputField } from './date-controls';
 import { SelectorMenu } from './selector-menu';
 import { DetailItem } from './detail-item';
 import { ActionSnackbar, type ActionSnackbarMessage } from './action-snackbar';
 import { FieldHelpButton } from './field-help-button';
+import { DataState } from './data-state';
+import { InlineNotice } from './inline-notice';
+import { getStatusPillTone } from './status-pill';
 import { StepSelector } from './step-selector';
 import { CheckboxField, InputControl } from './form-controls';
 import { useAdminDialog } from '../context/admin-dialog-context';
@@ -46,14 +54,6 @@ const STATUS_LABELS: Record<CasePlaybookStep['status'], string> = {
   skipped: 'Skipped',
   pending: 'Needs review',
   blocked: 'Blocked',
-};
-
-const STATUS_BADGES: Record<CasePlaybookStep['status'], string> = {
-  verified: 'badge badge-green',
-  recorded: 'badge badge-green',
-  skipped: 'badge badge-yellow',
-  pending: 'badge badge-gray',
-  blocked: 'badge badge-red',
 };
 
 const OUTCOME_LABELS: Record<string, string> = {
@@ -492,7 +492,7 @@ export function CaseReviewControls({
       aria-label="Guided case review"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 max-sm:border-b max-sm:border-border max-sm:pb-2">
-        <h3 className="text-sm font-medium max-sm:text-xs">Guided review</h3>
+        <h3 className="admin-text-section">Guided review</h3>
         <p className="text-xs text-muted-foreground">
           {playbook.data?.templateVersion}
           {active ? ` · Revision ${playbook.data?.revision}` : ' · Not started'}
@@ -538,25 +538,20 @@ export function CaseReviewControls({
         </div>
       )}
       {playbook.isPending ? (
-        <p
-          role="status"
-          className="text-xs text-muted-foreground"
-        >
-          Loading playbook…
-        </p>
+        <DataState
+          kind="loading"
+          label="Loading playbook…"
+        />
       ) : playbook.isError ? (
-        <p
-          role="alert"
-          className="text-xs text-destructive"
+        <InlineNotice
+          tone="error"
+          action={{
+            label: 'Retry playbook',
+            onClick: () => void playbook.refetch(),
+          }}
         >
-          Playbook evidence is unavailable.{' '}
-          <button
-            className="btn-secondary text-xs"
-            onClick={() => void playbook.refetch()}
-          >
-            Retry playbook
-          </button>
-        </p>
+          Playbook evidence is unavailable.
+        </InlineNotice>
       ) : !active ? (
         !closed && (
           <div className="space-y-2">
@@ -586,7 +581,7 @@ export function CaseReviewControls({
               description: step.label,
               badge: {
                 label: STATUS_LABELS[step.status],
-                className: STATUS_BADGES[step.status],
+                className: `status-pill status-pill-${getStatusPillTone(step.status)}`,
               },
               meta:
                 step.recordedAt && step.kind === 'manual'
@@ -605,9 +600,7 @@ export function CaseReviewControls({
                   <p className="text-xs text-muted-foreground">
                     Step {selectedStep.order} of {steps.length}
                   </p>
-                  <h4 className="text-sm font-medium max-sm:text-xs">
-                    {selectedStep.label}
-                  </h4>
+                  <h4 className="admin-text-section">{selectedStep.label}</h4>
                 </div>
                 <FieldHelpButton
                   title={selectedStep.label}
@@ -620,20 +613,26 @@ export function CaseReviewControls({
 
               {selectedStep.kind === 'automatic' && (
                 <div className="space-y-1 text-xs">
-                  <p
-                    className={
-                      selectedStep.status === 'blocked'
-                        ? 'text-red-700'
-                        : 'text-muted-foreground'
-                    }
-                  >
-                    {selectedStep.status === 'blocked'
-                      ? 'This automatic check did not pass. Review the linked records below before continuing.'
-                      : 'Verified automatically from current records. Nothing to record.'}
-                    {selectedStep.outcome
-                      ? ` (${selectedStep.outcome.replace(/_/g, ' ')})`
-                      : ''}
-                  </p>
+                  {selectedStep.status === 'blocked' ? (
+                    <InlineNotice
+                      tone="error"
+                      role="status"
+                    >
+                      This automatic check did not pass. Review the linked
+                      records below before continuing.
+                      {selectedStep.outcome
+                        ? ` (${selectedStep.outcome.replace(/_/g, ' ')})`
+                        : ''}
+                    </InlineNotice>
+                  ) : (
+                    <p className="text-muted-foreground">
+                      Verified automatically from current records. Nothing to
+                      record.
+                      {selectedStep.outcome
+                        ? ` (${selectedStep.outcome.replace(/_/g, ' ')})`
+                        : ''}
+                    </p>
+                  )}
                   {selectedStep.evidence && (
                     <p className="break-all font-mono text-muted-foreground">
                       Evidence: {selectedStep.evidence}
@@ -684,13 +683,10 @@ export function CaseReviewControls({
               {manualFormOpen && !closed && (
                 <div className="space-y-3">
                   {replacing && (
-                    <p
-                      role="status"
-                      className="text-xs text-amber-600"
-                    >
+                    <InlineNotice tone="warning">
                       You are replacing the recorded step. The current record
                       stays in the audit timeline.
-                    </p>
+                    </InlineNotice>
                   )}
                   <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
                     {!skipping && contactOutcomes.length > 1 && (
@@ -698,7 +694,7 @@ export function CaseReviewControls({
                         <legend className="sr-only">Outcome</legend>
                         <span
                           aria-hidden="true"
-                          className="text-xs font-medium text-foreground"
+                          className={FORM_LABEL_TEXT_CLASS}
                         >
                           Outcome
                         </span>
@@ -748,7 +744,7 @@ export function CaseReviewControls({
                     <div className="space-y-3">
                       {!skipping && (
                         <div>
-                          <p className="mb-1 block text-xs font-medium text-muted-foreground">
+                          <p className={`mb-1 ${FORM_LABEL_CLASS}`}>
                             Evidence reference (optional)
                           </p>
                           <SelectorMenu
@@ -829,7 +825,7 @@ export function CaseReviewControls({
                     item.paymentId &&
                     !closed && (
                       <div className="space-y-3 border-t border-border pt-4">
-                        <h4 className="text-sm font-medium">
+                        <h4 className="admin-text-section">
                           Existing payment refund
                         </h4>
                         <p className="text-xs text-muted-foreground">
@@ -843,18 +839,15 @@ export function CaseReviewControls({
                           . Customer-reported amounts do not authorize a credit.
                         </p>
                         {payment.isError && (
-                          <p
-                            role="alert"
-                            className="text-xs text-destructive"
+                          <InlineNotice
+                            tone="error"
+                            action={{
+                              label: 'Retry payment evidence',
+                              onClick: () => void payment.refetch(),
+                            }}
                           >
-                            Payment evidence is unavailable.{' '}
-                            <button
-                              className="btn-secondary"
-                              onClick={() => void payment.refetch()}
-                            >
-                              Retry payment evidence
-                            </button>
-                          </p>
+                            Payment evidence is unavailable.
+                          </InlineNotice>
                         )}
                         {isSuperAdmin &&
                         evidence?.paymentType === 'mobile_money' ? (
@@ -972,10 +965,7 @@ export function CaseReviewControls({
                       </div>
                     )}
                   {!closed && missingSteps.length > 0 && (
-                    <div
-                      role="status"
-                      className="text-xs text-amber-600"
-                    >
+                    <InlineNotice tone="warning">
                       <p>Complete these steps before resolving:</p>
                       <ul className="mt-1 flex flex-wrap gap-2">
                         {missingSteps.map((step) => (
@@ -990,7 +980,7 @@ export function CaseReviewControls({
                           </li>
                         ))}
                       </ul>
-                    </div>
+                    </InlineNotice>
                   )}
                   <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                     <TextAreaField
@@ -1009,7 +999,7 @@ export function CaseReviewControls({
                     <div className="space-y-3">
                       {!closed ? (
                         <>
-                          <p className="mb-1 block text-xs font-medium text-muted-foreground">
+                          <p className={`mb-1 ${FORM_LABEL_CLASS}`}>
                             Resolution
                           </p>
                           <SelectorMenu
@@ -1094,24 +1084,19 @@ export function CaseReviewControls({
         </>
       )}
       {mutation.isError && (
-        <div
-          role="alert"
-          className="space-y-2 text-xs text-destructive"
+        <InlineNotice
+          tone="error"
+          action={{
+            label: 'Refresh case evidence',
+            onClick: () => void refresh(),
+            disabled: mutation.isPending,
+          }}
         >
-          <p>
-            {errorData?.status === 400 || conflict
-              ? (errorData.data?.error ??
-                'Review the current case evidence before retrying.')
-              : 'The operation could not be confirmed. Your notes are retained; retry uses the same request identity.'}
-          </p>
-          <button
-            className="btn-secondary"
-            disabled={mutation.isPending}
-            onClick={() => void refresh()}
-          >
-            Refresh case evidence
-          </button>
-        </div>
+          {errorData?.status === 400 || conflict
+            ? (errorData.data?.error ??
+              'Review the current case evidence before retrying.')
+            : 'The operation could not be confirmed. Your notes are retained; retry uses the same request identity.'}
+        </InlineNotice>
       )}
       {feedback && (
         <ActionSnackbar
