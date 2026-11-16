@@ -1,5 +1,12 @@
-import { InputControl } from '../../components/form-controls';
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { SearchInputControl } from '../../components/form-controls';
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { Link } from 'react-router-dom';
@@ -32,6 +39,16 @@ import {
   ScrollableTabNav,
   type ScrollableTabNavItem,
 } from '../../components';
+import {
+  ActionSnackbar,
+  type ActionSnackbarMessage,
+} from '../../components/action-snackbar';
+import { BorderedPageSection } from '../../components/bordered-page-section';
+import { DataState } from '../../components/data-state';
+import { MetricCard } from '../../components/data-page-primitives';
+import { InlineNotice } from '../../components/inline-notice';
+import { CARDED_NUMBERS } from '../../components/shared-classes-2';
+import { StatusPill } from '../../components/status-pill';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatDate } from '../../utils/formatters';
 import {
@@ -40,7 +57,6 @@ import {
   EcorideCheckIcon,
   EcorideEditIcon,
   EcorideLocationOnIcon,
-  EcorideSearchIcon,
   EcorideTimeIcon,
 } from '@/icons-barrel';
 import './calendar-page.css';
@@ -106,7 +122,7 @@ function getInitialRange(): CalendarRangeState {
 }
 
 function formatEventDateLabel(date: Date | string) {
-  return formatDate(new Date(date).toISOString());
+  return formatDate(new Date(date).toISOString(), { mode: 'date' });
 }
 
 function formatEventTimeLabel(start: Date | string, end: Date | string) {
@@ -124,40 +140,8 @@ function formatStatusLabel(status: string) {
     .join(' ');
 }
 
-function getStatusTone(status: string) {
-  if (status === 'completed') {
-    return 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200';
-  }
-
-  if (status === 'cancelled') {
-    return 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200';
-  }
-
-  if (status === 'in_progress') {
-    return 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200';
-  }
-
-  return 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200';
-}
-
 function getEventTypeLabel(eventType: string) {
   return eventType === 'admin_task' ? 'Task' : 'Inspection';
-}
-
-function getEventAccentClass(colorToken: string) {
-  if (colorToken === 'green') {
-    return 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200';
-  }
-
-  if (colorToken === 'red') {
-    return 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200';
-  }
-
-  if (colorToken === 'blue') {
-    return 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200';
-  }
-
-  return 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200';
 }
 
 function isSameDay(date: Date | string, selectedDate: Date) {
@@ -328,9 +312,12 @@ export default function CalendarPage() {
     useState<CalendarRangeState>(getInitialRange);
   const [searchQuery, setSearchQuery] = useState('');
   const [calendarTitle, setCalendarTitle] = useState(
-    formatDate(new Date().toISOString()),
+    formatDate(new Date().toISOString(), { mode: 'date' }),
   );
-  const [mutationMessage, setMutationMessage] = useState<string | null>(null);
+  const [mutationNotice, setMutationNotice] = useState<
+    (ActionSnackbarMessage & { id: number }) | null
+  >(null);
+  const dismissMutationNotice = useCallback(() => setMutationNotice(null), []);
   const [meetingDrawerState, setMeetingDrawerState] =
     useState<MeetingDrawerState | null>(null);
   const [taskDrawerState, setTaskDrawerState] =
@@ -438,13 +425,23 @@ export default function CalendarPage() {
         variables.status === 'completed' ? 'completed' : 'cancelled';
       const label =
         variables.event.eventType === 'admin_task' ? 'Task' : 'Inspection';
-      setMutationMessage(`${label} marked as ${action}.`);
+      setMutationNotice({
+        id: Date.now(),
+        tone: 'success',
+        title: 'Calendar updated',
+        description: `${label} marked as ${action}.`,
+      });
       void queryClient.invalidateQueries({
         queryKey: adminQueryKeys.calendar.all,
       });
     },
     onError: () => {
-      setMutationMessage('Unable to update the status right now.');
+      setMutationNotice({
+        id: Date.now(),
+        tone: 'error',
+        title: 'Update failed',
+        description: 'Unable to update the status right now.',
+      });
     },
   });
 
@@ -490,16 +487,24 @@ export default function CalendarPage() {
     onSuccess: (_result, variables) => {
       const label =
         variables.event.eventType === 'admin_task' ? 'Task' : 'Meeting';
-      setMutationMessage(
-        `${label} moved to ${formatEventDateLabel(variables.start)} at ${formatEventTimeLabel(variables.start, variables.end)}.`,
-      );
+      setMutationNotice({
+        id: Date.now(),
+        tone: 'success',
+        title: 'Calendar updated',
+        description: `${label} moved to ${formatEventDateLabel(variables.start)} at ${formatEventTimeLabel(variables.start, variables.end)}.`,
+      });
       void queryClient.invalidateQueries({
         queryKey: adminQueryKeys.calendar.all,
       });
       setSelectedEventId(variables.event.id);
     },
     onError: () => {
-      setMutationMessage('Unable to reschedule this calendar item right now.');
+      setMutationNotice({
+        id: Date.now(),
+        tone: 'error',
+        title: 'Reschedule failed',
+        description: 'Unable to reschedule this calendar item right now.',
+      });
     },
   });
 
@@ -521,7 +526,7 @@ export default function CalendarPage() {
 
   const handleDatesSet = (args: DatesSetArg) => {
     setCalendarTitle(
-      `${formatDate(args.view.currentStart.toISOString())} - ${formatDate(args.view.currentEnd.toISOString())}`,
+      `${formatDate(args.view.currentStart.toISOString(), { mode: 'date' })} - ${formatDate(args.view.currentEnd.toISOString(), { mode: 'date' })}`,
     );
     setVisibleRange({
       fromDate: dayjs(args.start).format('YYYY-MM-DD'),
@@ -620,9 +625,6 @@ export default function CalendarPage() {
     const eventTypeLabel = rawEvent
       ? getEventTypeLabel(rawEvent.eventType)
       : 'Inspection';
-    const accentClass = rawEvent
-      ? getEventAccentClass(rawEvent.colorToken)
-      : getEventAccentClass('amber');
 
     return (
       <div
@@ -631,7 +633,7 @@ export default function CalendarPage() {
         <div className="flex min-w-0 items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-80" />
-            <span className="truncate text-[10px] font-mono font-medium uppercase tracking-[0.08em] text-current/75">
+            <span className="admin-text-badge truncate font-mono uppercase tracking-wide text-current/75">
               {args.event.start
                 ? formatDate(args.event.start.toISOString())
                 : 'Scheduled'}
@@ -644,26 +646,24 @@ export default function CalendarPage() {
                 e.stopPropagation();
                 handleUpdateStatus(rawEvent, 'completed');
               }}
-              className="shrink-0 px-1 text-[11px] font-medium text-teal-700 opacity-0 transition-opacity hover:text-teal-900 group-hover:opacity-100"
+              className="shrink-0 px-1 text-teal-700 opacity-0 transition-opacity hover:text-teal-900 group-hover:opacity-100"
               title="Mark completed"
             >
-              <EcorideCheckIcon sx={{ fontSize: 14 }} />
+              <EcorideCheckIcon sx={{ fontSize: 16 }} />
             </button>
           )}
         </div>
         <div
-          className={`mt-1 truncate text-[12px] font-medium leading-4 ${isCancelled ? 'line-through' : ''} ${isCompleted ? 'text-muted-foreground' : ''}`}
+          className={`mt-1 truncate text-xs font-medium leading-4 ${isCancelled ? 'line-through' : ''} ${isCompleted ? 'text-muted-foreground' : ''}`}
         >
           {args.event.title}
         </div>
         {args.view.type !== 'dayGridMonth' && rawEvent ? (
           <div
-            className={`mt-0.5 flex min-w-0 items-center justify-between gap-2 text-[11px] leading-4 ${isCompleted ? 'text-muted-foreground' : 'text-current/80'}`}
+            className={`mt-0.5 flex min-w-0 items-center justify-between gap-2 text-xs leading-4 ${isCompleted ? 'text-muted-foreground' : 'text-current/80'}`}
           >
             <span className="truncate">{rawEvent.locationName}</span>
-            <span
-              className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.06em] ${accentClass}`}
-            >
+            <span className="admin-text-badge shrink-0 uppercase tracking-wide">
               {eventTypeLabel}
             </span>
           </div>
@@ -675,301 +675,294 @@ export default function CalendarPage() {
   return (
     <div className="admin-calendar-page mx-auto flex w-full max-w-[1760px] flex-col gap-4 p-0">
       <section className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2 xl:flex-row xl:items-end xl:justify-between">
-          <PageHeader
-            title="Verification Calendar"
-            subtitle="Track verification meetings and internal admin tasks in one focused operations schedule."
-          />
-
-          {/* <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:w-[460px]">
-            {summaryItems.map((item) => (
-              <div
-                key={item.label}
-                className="rounded-lg border border-border bg-white px-3 py-2 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]"
+        <PageHeader
+          title="Verification Calendar"
+          subtitle="Track verification meetings and internal admin tasks in one focused operations schedule."
+          right={
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setMeetingDrawerState({
+                    initialDate: buildDefaultDrawerDate(selectedDate),
+                  })
+                }
+                className="btn-secondary"
               >
-                <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground dark:text-white/45">{item.label}</p>
-                <p className={`mt-1 text-xl font-medium ${item.tone}`}>{item.value}</p>
-              </div>
-            ))}
-          </div> */}
-        </div>
+                <EcorideAddIcon sx={{ fontSize: 16 }} />
+                New inspection
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setTaskDrawerState({
+                    mode: 'create',
+                    initialDate: buildDefaultDrawerDate(selectedDate),
+                  })
+                }
+                className="btn-green"
+              >
+                <EcorideAddIcon sx={{ fontSize: 16 }} />
+                New task
+              </button>
+              <Link
+                to="/pending-approvals?tab=vehicles"
+                className="btn-secondary"
+              >
+                Review vehicle queue
+                <EcorideArrowRightIcon sx={{ fontSize: 16 }} />
+              </Link>
+            </div>
+          }
+        />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              setMeetingDrawerState({
-                initialDate: buildDefaultDrawerDate(selectedDate),
-              })
-            }
-            className="inline-flex h-8 max-sm:h-11 items-center gap-2 rounded-md border border-border bg-white px-3 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50 hover:text-foreground dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
-          >
-            <EcorideAddIcon sx={{ fontSize: 20 }} />
-            New inspection
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              setTaskDrawerState({
-                mode: 'create',
-                initialDate: buildDefaultDrawerDate(selectedDate),
-              })
-            }
-            className="inline-flex h-8 max-sm:h-11 items-center gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 text-xs font-medium text-sky-700 shadow-sm hover:bg-sky-100 hover:text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200"
-          >
-            <EcorideAddIcon sx={{ fontSize: 20 }} />
-            New task
-          </button>
-          <Link
-            to="/pending-approvals?tab=vehicles"
-            className="inline-flex h-8 max-sm:h-11 items-center gap-2 rounded-md bg-red-600 px-3 text-xs font-medium text-white shadow-[0_18px_36px_-26px_rgba(220,38,38,0.75)] hover:bg-red-700"
-          >
-            Review vehicle queue
-            <EcorideArrowRightIcon sx={{ fontSize: 20 }} />
-          </Link>
-        </div>
+        {/* <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:w-[460px]">
+          {summaryItems.map((item) => (
+            <div
+              key={item.label}
+              className="rounded-lg border border-border bg-white px-3 py-2 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]"
+            >
+              <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground dark:text-white/45">{item.label}</p>
+              <p className={`mt-1 text-xl font-medium ${item.tone}`}>{item.value}</p>
+            </div>
+          ))}
+        </div> */}
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="rounded-lg border border-border bg-white p-4 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] max-sm:min-w-0 max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:bg-transparent max-sm:px-0 max-sm:!shadow-none">
-          <div className="flex flex-col gap-4 border-b border-gray-100 pb-4 dark:border-[var(--admin-dark-border)]">
-            <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
-              <div className="flex min-w-0 items-center gap-2">
-                {/* <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+      <BorderedPageSection padding="y">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="min-w-0">
+            <div className="flex flex-col gap-4 border-b border-border pb-4">
+              <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
+                <div className="flex min-w-0 items-center gap-2">
+                  {/* <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                   <EcorideCalendarIcon sx={{ fontSize: 20 }} />
                 </span> */}
-                <div className="min-w-0">
-                  <p className="text-base max-sm:text-xs font-medium">
-                    Calendar window
-                  </p>
-                  <h2 className="truncate text-xs font-medium text-foreground dark:text-white">
-                    {calendarTitle}
-                  </h2>
+                  <div className="min-w-0">
+                    <h2 className="admin-text-section">Calendar window</h2>
+                    <p className="admin-text-caption truncate">
+                      {calendarTitle}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => calendarRef.current?.getApi().prev()}
+                    className="btn-secondary"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      calendarRef.current?.getApi().today();
+                      setSelectedDate(new Date());
+                    }}
+                    className="btn-secondary"
+                  >
+                    Today
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => calendarRef.current?.getApi().next()}
+                    className="btn-secondary"
+                  >
+                    Next
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void calendarWindowQuery.refetch()}
+                    className="btn-secondary"
+                  >
+                    {calendarWindowQuery.isFetching
+                      ? 'Refreshing...'
+                      : 'Refresh'}
+                  </button>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => calendarRef.current?.getApi().prev()}
-                  className="h-8 max-sm:h-11 rounded-md border border-border bg-white px-3 text-xs font-medium text-gray-700 shadow-sm hover:border-gray-300 hover:bg-gray-50 hover:text-foreground dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    calendarRef.current?.getApi().today();
-                    setSelectedDate(new Date());
-                  }}
-                  className="h-8 max-sm:h-11 rounded-md border border-amber-200 bg-amber-50 px-3 text-xs font-medium text-amber-700 shadow-sm hover:bg-amber-100 hover:text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
-                >
-                  Today
-                </button>
-                <button
-                  type="button"
-                  onClick={() => calendarRef.current?.getApi().next()}
-                  className="h-8 max-sm:h-11 rounded-md border border-border bg-white px-3 text-xs font-medium text-gray-700 shadow-sm hover:border-gray-300 hover:bg-gray-50 hover:text-foreground dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
-                >
-                  Next
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void calendarWindowQuery.refetch()}
-                  className="h-8 max-sm:h-11 rounded-md border border-teal-200 bg-teal-50 px-3 text-xs font-medium text-teal-700 shadow-sm hover:bg-teal-100 hover:text-teal-800 dark:border-teal-500/30 dark:bg-teal-500/10 dark:text-teal-200"
-                >
-                  {calendarWindowQuery.isFetching ? 'Refreshing...' : 'Refresh'}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2 xl:flex-row xl:items-center xl:justify-between">
-              <ScrollableTabNav
-                items={viewItems}
-                activeValue={viewMode}
-                onChange={handleViewChange}
-                className="rounded-lg border border-border bg-slate-50 p-1 dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40"
-                buttonClassName="rounded-md"
-                activeButtonClassName="bg-white text-foreground shadow-sm dark:bg-white/10 dark:text-white"
-                inactiveButtonClassName="text-muted-foreground hover:bg-white/80 hover:text-foreground dark:text-white/60 dark:hover:bg-white/5 dark:hover:text-white"
-              />
-              <div className="flex w-full flex-col gap-2 xl:w-auto xl:flex-row xl:items-center justify-end">
-                <div className="relative min-w-0 xl:w-[320px]">
-                  <EcorideSearchIcon
-                    sx={{ fontSize: 16 }}
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground dark:text-white/40"
-                  />
-                  <InputControl
-                    type="search"
+              <div className="flex flex-wrap gap-2 xl:flex-row xl:items-center xl:justify-between">
+                <ScrollableTabNav
+                  items={viewItems}
+                  activeValue={viewMode}
+                  onChange={handleViewChange}
+                  ariaLabel="Calendar view"
+                />
+                <div className="flex w-full flex-col gap-2 xl:w-auto xl:flex-row xl:items-center justify-end">
+                  <SearchInputControl
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder="Search title, driver, status, location..."
-                    className="w-full rounded-md border border-border bg-white py-2 pl-10 max-sm:!pl-10 pr-4 text-xs text-gray-700 shadow-sm outline-none transition focus:border-teal-300 focus:ring-2 focus:ring-teal-100 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:placeholder:text-white/35"
+                    wrapperClassName="min-w-0 xl:w-[320px]"
+                  />
+                  <ScrollableTabNav
+                    items={statusItems}
+                    activeValue={statusFilter}
+                    onChange={setStatusFilter}
+                    ariaLabel="Status filter"
                   />
                 </div>
-                <ScrollableTabNav
-                  items={statusItems}
-                  activeValue={statusFilter}
-                  onChange={setStatusFilter}
-                  className="rounded-lg border border-border bg-slate-50 p-1 dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40"
-                  buttonClassName="rounded-md"
-                  activeButtonClassName="bg-white text-foreground shadow-sm dark:bg-white/10 dark:text-white"
-                  inactiveButtonClassName="text-muted-foreground hover:bg-white/80 hover:text-foreground dark:text-white/60 dark:hover:bg-white/5 dark:hover:text-white"
-                />
               </div>
             </div>
-          </div>
 
-          <div className="mt-4 overflow-hidden rounded-lg bg-white p-0 dark:bg-slate-950/40">
-            {calendarWindowQuery.isLoading ? (
-              <div className="grid min-h-[720px] max-sm:min-h-[16rem] place-items-center rounded-[24px] max-sm:!rounded-none border border-dashed max-sm:border-0 border-gray-200 bg-white/70 text-xs text-muted-foreground dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/60">
-                Loading calendar feed...
-              </div>
-            ) : (
-              <FullCalendar
-                ref={calendarRef}
-                plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-                initialView={viewMode}
-                events={fullCalendarEvents}
-                editable
-                eventDurationEditable
-                eventResizableFromStart={false}
-                allDaySlot={false}
-                height="auto"
-                contentHeight={480}
-                firstDay={1}
-                dayMaxEventRows={5}
-                slotMinTime="04:00:00"
-                slotMaxTime="22:00:00"
-                headerToolbar={false}
-                eventClick={handleEventClick}
-                dateClick={
-                  isPhone ? (args) => setSelectedDate(args.date) : undefined
-                }
-                dayCellClassNames={(args) =>
-                  isPhone && dayjs(args.date).isSame(selectedDate, 'day')
-                    ? ['admin-calendar-day--selected']
-                    : []
-                }
-                eventDrop={handleCalendarItemMove}
-                eventResize={handleCalendarItemMove}
-                datesSet={handleDatesSet}
-                eventContent={renderEventContent}
-                eventTimeFormat={{
-                  hour: 'numeric',
-                  minute: '2-digit',
-                  meridiem: 'short',
-                }}
-              />
-            )}
-          </div>
+            <div className="mt-4 overflow-hidden">
+              {calendarWindowQuery.isLoading ? (
+                <DataState
+                  kind="loading"
+                  label="Loading calendar feed..."
+                />
+              ) : (
+                <FullCalendar
+                  ref={calendarRef}
+                  plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+                  initialView={viewMode}
+                  events={fullCalendarEvents}
+                  editable
+                  eventDurationEditable
+                  eventResizableFromStart={false}
+                  allDaySlot={false}
+                  height="auto"
+                  contentHeight={480}
+                  firstDay={1}
+                  dayMaxEventRows={5}
+                  slotMinTime="04:00:00"
+                  slotMaxTime="22:00:00"
+                  headerToolbar={false}
+                  eventClick={handleEventClick}
+                  dateClick={
+                    isPhone ? (args) => setSelectedDate(args.date) : undefined
+                  }
+                  dayCellClassNames={(args) =>
+                    isPhone && dayjs(args.date).isSame(selectedDate, 'day')
+                      ? ['admin-calendar-day--selected']
+                      : []
+                  }
+                  eventDrop={handleCalendarItemMove}
+                  eventResize={handleCalendarItemMove}
+                  datesSet={handleDatesSet}
+                  eventContent={renderEventContent}
+                  eventTimeFormat={{
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    meridiem: 'short',
+                  }}
+                />
+              )}
+            </div>
 
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted-foreground dark:text-white/50">
-            <span>
-              Hydrated window: {formatEventDateLabel(hydratedRange.fromDate)} to{' '}
-              {formatEventDateLabel(hydratedRange.toDate)}
-            </span>
-            {deferredSearchQuery ? (
-              <span>Filtering loaded data for “{searchQuery.trim()}”</span>
+            <div className="admin-text-caption mt-2 flex flex-wrap items-center justify-between gap-2">
+              <span>
+                Hydrated window: {formatEventDateLabel(hydratedRange.fromDate)}{' '}
+                to {formatEventDateLabel(hydratedRange.toDate)}
+              </span>
+              {deferredSearchQuery ? (
+                <span>Filtering loaded data for “{searchQuery.trim()}”</span>
+              ) : null}
+            </div>
+
+            {calendarWindowQuery.isError ? (
+              <InlineNotice
+                tone="error"
+                className="mt-4"
+              >
+                Unable to load the calendar feed. Refresh and retry.
+              </InlineNotice>
             ) : null}
           </div>
 
-          {calendarWindowQuery.isError ? (
-            <div className="mt-4 rounded-[22px] max-sm:!rounded-none border max-sm:border-0 border-red-200 bg-red-50 max-sm:bg-transparent px-4 max-sm:px-0 py-2 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
-              Unable to load the calendar feed. Refresh and retry.
-            </div>
-          ) : null}
-        </div>
+          <aside className="min-w-0 divide-y divide-border border-t border-border pt-4 xl:border-l xl:border-t-0 xl:pl-4 xl:pt-0">
+            <div className="py-4 first:pt-0 xl:pt-4 xl:first:pt-0">
+              <div className="border-b border-border pb-3">
+                <p className="admin-text-caption">Schedule helpers</p>
+                <h3 className="admin-text-section mt-1">
+                  Queue and date navigator
+                </h3>
+              </div>
 
-        <aside className="space-y-4 max-sm:min-w-0">
-          <div className="rounded-lg border border-border bg-white p-4 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] max-sm:min-w-0 max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:bg-transparent max-sm:px-0 max-sm:!shadow-none">
-            <div className="border-b border-border pb-3 dark:border-[var(--admin-dark-border)]">
-              <p className="text-xs font-medium text-muted-foreground dark:text-white/50">
-                Schedule helpers
-              </p>
-              <h3 className="mt-1 text-xs font-medium text-foreground dark:text-white">
-                Queue and date navigator
-              </h3>
-            </div>
+              <div className="pt-3">
+                <ScrollableTabNav
+                  items={railItems}
+                  activeValue={railMode}
+                  onChange={setRailMode}
+                  ariaLabel="Schedule helpers"
+                />
+              </div>
 
-            <div className="pt-3">
-              <ScrollableTabNav
-                items={railItems}
-                activeValue={railMode}
-                onChange={setRailMode}
-                className="rounded-lg border border-border bg-slate-50 p-1 dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40"
-                buttonClassName="rounded-md px-3"
-                activeButtonClassName="bg-white text-foreground shadow-sm dark:bg-white/10 dark:text-white"
-                inactiveButtonClassName="text-muted-foreground hover:bg-white/80 hover:text-foreground dark:text-white/60 dark:hover:bg-white/5 dark:hover:text-white"
-              />
-            </div>
-
-            {railMode === 'upcoming' ? (
-              <div className="mt-4 space-y-2 max-sm:space-y-0 max-sm:divide-y max-sm:divide-border">
-                {calendarWindowQuery.isLoading ? (
-                  <div className="rounded-lg max-sm:!rounded-none border max-sm:border-0 border-dashed border-gray-200 px-4 max-sm:px-0 py-4 text-center text-xs text-muted-foreground dark:border-[var(--admin-dark-border)] dark:text-white/55">
-                    Loading upcoming items...
-                  </div>
-                ) : upcomingEvents.length === 0 ? (
-                  <div className="rounded-lg max-sm:!rounded-none border max-sm:border-0 border-dashed border-gray-200 px-4 max-sm:px-0 py-4 text-center text-xs text-muted-foreground dark:border-[var(--admin-dark-border)] dark:text-white/55">
-                    No upcoming items in the active queue.
-                  </div>
-                ) : (
-                  upcomingEvents.map((event) => (
-                    <button
-                      key={event.id}
-                      type="button"
-                      onClick={() => focusEvent(event)}
-                      className="w-full rounded-lg max-sm:!rounded-none border max-sm:border-0 border-border bg-white max-sm:bg-transparent px-3 max-sm:px-0 py-3 text-left shadow-sm max-sm:!shadow-none transition hover:border-gray-300 hover:bg-gray-50 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:hover:bg-white/5"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span
-                              className={`h-2 w-2 shrink-0 rounded-full border ${getEventAccentClass(event.colorToken)}`}
-                            />
-                            <p className="truncate text-xs font-medium text-foreground dark:text-white">
-                              {event.title}
+              {railMode === 'upcoming' ? (
+                <div className="mt-4 divide-y divide-border">
+                  {calendarWindowQuery.isLoading ? (
+                    <DataState
+                      kind="loading"
+                      label="Loading upcoming items..."
+                    />
+                  ) : upcomingEvents.length === 0 ? (
+                    <DataState
+                      kind="empty"
+                      title="No upcoming items in the active queue."
+                    />
+                  ) : (
+                    upcomingEvents.map((event) => (
+                      <button
+                        key={event.id}
+                        type="button"
+                        onClick={() => focusEvent(event)}
+                        className="w-full py-3 text-left transition hover:bg-muted"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span
+                                className="h-2 w-2 shrink-0 rounded-full"
+                                style={{
+                                  backgroundColor:
+                                    calendarColorMap[event.colorToken] ??
+                                    calendarColorMap.amber,
+                                }}
+                              />
+                              <p className="truncate text-xs font-medium text-foreground">
+                                {event.title}
+                              </p>
+                            </div>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {formatEventDateLabel(event.startAt)}
                             </p>
                           </div>
-                          <p className="mt-1 text-xs text-muted-foreground dark:text-white/55">
-                            {formatEventDateLabel(event.startAt)}
-                          </p>
+                          <StatusPill
+                            status={event.status || 'scheduled'}
+                            className="shrink-0"
+                          >
+                            {formatStatusLabel(event.status)}
+                          </StatusPill>
                         </div>
-                        <span
-                          className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] max-sm:text-[11px] font-medium uppercase tracking-[0.08em] ${getStatusTone(event.status)}`}
-                        >
-                          {formatStatusLabel(event.status)}
-                        </span>
-                      </div>
-                      <div className="mt-3 space-y-2 text-xs text-muted-foreground dark:text-white/65">
-                        <div className="flex items-center gap-2">
-                          <EcorideTimeIcon sx={{ fontSize: 15 }} />
+                        <div className="mt-3 space-y-2 text-xs text-muted-foreground">
+                          <div className="flex items-center gap-2">
+                            <EcorideTimeIcon sx={{ fontSize: 16 }} />
+                            <span>
+                              {formatEventTimeLabel(event.startAt, event.endAt)}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <EcorideLocationOnIcon sx={{ fontSize: 16 }} />
+                            <span className="truncate">
+                              {formatCalendarContextLabel(event)}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="admin-text-badge mt-3 flex items-center justify-between gap-2 text-muted-foreground">
+                          <span>{getEventTypeLabel(event.eventType)}</span>
                           <span>
-                            {formatEventTimeLabel(event.startAt, event.endAt)}
+                            {event.scheduledByAdminName ?? 'Admin team'}
                           </span>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <EcorideLocationOnIcon sx={{ fontSize: 15 }} />
-                          <span className="truncate">
-                            {formatCalendarContextLabel(event)}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-gray-100 pt-2 text-[11px] max-sm:border-t-0 max-sm:pt-0 font-medium text-muted-foreground dark:border-white/10 dark:text-white/45">
-                        <span>{getEventTypeLabel(event.eventType)}</span>
-                        <span>
-                          {event.scheduledByAdminName ?? 'Admin team'}
-                        </span>
-                      </div>
-                    </button>
-                  ))
-                )}
-              </div>
-            ) : (
-              <div className="admin-day-picker mt-4 space-y-0">
-                <div className="rounded-lg border border-border bg-gray-50 p-2 text-xs max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40">
-                  <div>
+                      </button>
+                    ))
+                  )}
+                </div>
+              ) : (
+                <div className="admin-day-picker mt-4 space-y-0">
+                  <div className="text-xs">
                     <DayPicker
                       mode="single"
                       selected={selectedDate}
@@ -977,244 +970,235 @@ export default function CalendarPage() {
                     />
                   </div>
                 </div>
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-lg border border-border bg-white px-4 py-4 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:bg-transparent max-sm:px-0 max-sm:!shadow-none">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className="text-xs font-medium text-muted-foreground dark:text-white/50">
-                  Day agenda
-                </p>
-                <h4 className="mt-1 text-xs font-medium text-foreground dark:text-white">
-                  {formatEventDateLabel(selectedDate)}
-                </h4>
-              </div>
-              <span className="rounded-md border border-border bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700 max-sm:!rounded-full dark:border-[var(--admin-dark-border)] dark:bg-white/5 dark:text-white/70">
-                {selectedDateEvents.length} item
-                {selectedDateEvents.length === 1 ? '' : 's'}
-              </span>
-            </div>
-
-            <div className="mt-3 space-y-3 max-sm:space-y-0 max-sm:divide-y max-sm:divide-border">
-              {selectedDateEvents.length === 0 ? (
-                <p className="rounded-lg max-sm:!rounded-none border max-sm:border-0 border-dashed border-gray-200 px-4 max-sm:px-0 py-2 text-xs text-muted-foreground dark:border-[var(--admin-dark-border)] dark:text-white/55">
-                  No calendar items scheduled for this day.
-                </p>
-              ) : (
-                selectedDateEvents.map((event) => (
-                  <button
-                    key={event.id}
-                    type="button"
-                    onClick={() => setSelectedEventId(event.id)}
-                    className="w-full rounded-lg max-sm:!rounded-none border max-sm:border-0 border-border px-3 max-sm:px-0 py-3 text-left hover:border-gray-300 hover:bg-slate-50 dark:border-[var(--admin-dark-border)] dark:hover:bg-white/5"
-                  >
-                    <p className="text-xs font-medium text-foreground dark:text-white">
-                      {event.title}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground dark:text-white/55">
-                      {formatEventTimeLabel(event.startAt, event.endAt)}
-                    </p>
-                    <p className="mt-2 truncate text-xs text-muted-foreground dark:text-white/65">
-                      {formatCalendarContextLabel(event)}
-                    </p>
-                  </button>
-                ))
               )}
             </div>
-          </div>
 
-          <div className="rounded-lg border border-border bg-white p-4 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] max-sm:min-w-0 max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:bg-transparent max-sm:px-0 max-sm:!shadow-none">
-            <div className="border-b border-gray-100 pb-4 dark:border-[var(--admin-dark-border)]">
-              <div className="flex items-start justify-between gap-2">
+            <div className="py-4">
+              <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground dark:text-white/50">
-                    {selectedPanelCopy.heading}
-                  </p>
-                  <h3 className="mt-1 mb-2 text-xs font-medium text-foreground dark:text-white">
-                    {selectedEvent?.title ?? 'Choose an event'}
-                  </h3>
+                  <p className="admin-text-caption">Day agenda</p>
+                  <h4 className="admin-text-section mt-1">
+                    {formatEventDateLabel(selectedDate)}
+                  </h4>
                 </div>
+                <span className={CARDED_NUMBERS}>
+                  {selectedDateEvents.length} item
+                  {selectedDateEvents.length === 1 ? '' : 's'}
+                </span>
               </div>
-              {/* Edit button */}
-              {selectedEvent?.canEdit ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  {!['completed', 'cancelled'].includes(
-                    selectedEvent.status,
-                  ) && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleUpdateStatus(selectedEvent, 'completed')
-                        }
-                        disabled={updateStatusMutation.isPending}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-teal-600 px-3 py-2 max-sm:min-h-11 text-xs font-medium text-white shadow-sm transition-colors hover:bg-teal-700 disabled:opacity-50"
-                      >
-                        ✓ Mark Completed
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleUpdateStatus(selectedEvent, 'cancelled')
-                        }
-                        disabled={updateStatusMutation.isPending}
-                        className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 max-sm:min-h-11 text-xs font-medium text-muted-foreground transition-colors hover:bg-gray-100 hover:text-foreground dark:hover:bg-white/10 dark:hover:text-white disabled:opacity-50"
-                      >
-                        Cancel{' '}
-                        {selectedEvent.eventType === 'admin_task'
-                          ? 'Task'
-                          : 'Inspection'}
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    onClick={openSelectedEditor}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-3 py-2 max-sm:min-h-11 text-xs font-medium text-gray-700 shadow-sm hover:border-gray-300 hover:bg-gray-50 hover:text-foreground dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
-                  >
-                    <EcorideEditIcon sx={{ fontSize: 14 }} />
-                    {selectedEvent.eventType === 'admin_task'
-                      ? 'Edit task'
-                      : 'Edit inspection'}
-                  </button>
-                </div>
-              ) : null}
+
+              <div className="mt-3 divide-y divide-border">
+                {selectedDateEvents.length === 0 ? (
+                  <DataState
+                    kind="empty"
+                    title="No calendar items scheduled for this day."
+                  />
+                ) : (
+                  selectedDateEvents.map((event) => (
+                    <button
+                      key={event.id}
+                      type="button"
+                      onClick={() => setSelectedEventId(event.id)}
+                      className="w-full py-3 text-left hover:bg-muted"
+                    >
+                      <p className="text-xs font-medium text-foreground">
+                        {event.title}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {formatEventTimeLabel(event.startAt, event.endAt)}
+                      </p>
+                      <p className="mt-2 truncate text-xs text-muted-foreground">
+                        {formatCalendarContextLabel(event)}
+                      </p>
+                    </button>
+                  ))
+                )}
+              </div>
             </div>
 
-            {selectedEvent ? (
-              selectedEvent.eventType === 'admin_task' ? (
-                <div className="mt-4 space-y-4 text-xs text-gray-700 dark:text-white/70">
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`rounded-md border px-2 py-0.5 text-xs font-medium ${getStatusTone(selectedEvent.status)}`}
-                    >
-                      {formatStatusLabel(selectedEvent.status)}
-                    </span>
-                    <span className="text-xs text-muted-foreground dark:text-white/55">
-                      Internal task
-                    </span>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <EcorideTimeIcon sx={{ fontSize: 16 }} />
-                      <span>
-                        {formatEventTimeLabel(
-                          selectedEvent.startAt,
-                          selectedEvent.endAt,
-                        )}
-                      </span>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <EcorideLocationOnIcon sx={{ fontSize: 16 }} />
-                      <div>
-                        <p>Owner: {selectedEvent.locationName}</p>
-                        {selectedEvent.subtitle ? (
-                          <p className="mt-1 text-xs text-muted-foreground dark:text-white/55">
-                            {selectedEvent.subtitle}
-                          </p>
-                        ) : null}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg border border-border bg-slate-50/80 px-4 py-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:bg-transparent max-sm:px-0 dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40">
-                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground dark:text-white/45">
-                      Created by
+            <div className="py-4 last:pb-0">
+              <div className="border-b border-border pb-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="admin-text-caption">
+                      {selectedPanelCopy.heading}
                     </p>
-                    <p className="mt-2 font-medium text-foreground dark:text-white">
-                      {selectedEvent.scheduledByAdminName ?? 'Admin team'}
-                    </p>
-                    <p className="mt-3 text-xs text-muted-foreground dark:text-white/55">
-                      This task is only visible to its creator, owner, watchers,
-                      and super admins.
-                    </p>
+                    <h3 className="admin-text-section mt-1 mb-2">
+                      {selectedEvent?.title ?? 'Choose an event'}
+                    </h3>
                   </div>
                 </div>
-              ) : (
-                <div className="mt-4 space-y-4 text-xs text-gray-700 dark:text-white/70">
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`rounded-md border px-2 py-0.5 text-xs font-medium ${getStatusTone(selectedEvent.status)}`}
+                {/* Edit button */}
+                {selectedEvent?.canEdit ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!['completed', 'cancelled'].includes(
+                      selectedEvent.status,
+                    ) && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleUpdateStatus(selectedEvent, 'completed')
+                          }
+                          disabled={updateStatusMutation.isPending}
+                          className="btn-green"
+                        >
+                          <EcorideCheckIcon sx={{ fontSize: 16 }} />
+                          Mark Completed
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleUpdateStatus(selectedEvent, 'cancelled')
+                          }
+                          disabled={updateStatusMutation.isPending}
+                          className="btn-secondary"
+                        >
+                          Cancel{' '}
+                          {selectedEvent.eventType === 'admin_task'
+                            ? 'Task'
+                            : 'Inspection'}
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={openSelectedEditor}
+                      className="btn-secondary"
                     >
-                      {formatStatusLabel(selectedEvent.status)}
-                    </span>
-                    <span className="text-xs text-muted-foreground dark:text-white/55">
-                      {selectedEvent.driverNotificationChannel ?? 'push'}
-                    </span>
+                      <EcorideEditIcon sx={{ fontSize: 16 }} />
+                      {selectedEvent.eventType === 'admin_task'
+                        ? 'Edit task'
+                        : 'Edit inspection'}
+                    </button>
                   </div>
+                ) : null}
+              </div>
 
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <EcorideTimeIcon sx={{ fontSize: 16 }} />
-                      <span>
-                        {formatEventTimeLabel(
-                          selectedEvent.startAt,
-                          selectedEvent.endAt,
-                        )}
+              {selectedEvent ? (
+                selectedEvent.eventType === 'admin_task' ? (
+                  <div className="mt-4 space-y-4 text-xs text-foreground">
+                    <div className="flex items-center justify-between gap-2">
+                      <StatusPill status={selectedEvent.status || 'scheduled'}>
+                        {formatStatusLabel(selectedEvent.status)}
+                      </StatusPill>
+                      <span className="text-xs text-muted-foreground">
+                        Internal task
                       </span>
                     </div>
-                    <div className="flex items-start gap-2">
-                      <EcorideLocationOnIcon sx={{ fontSize: 16 }} />
-                      <div>
-                        <p>{selectedEvent.locationName}</p>
-                        {selectedEvent.locationAddress ? (
-                          <p className="mt-1 text-xs text-muted-foreground dark:text-white/55">
-                            {selectedEvent.locationAddress}
-                          </p>
-                        ) : null}
+
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <EcorideTimeIcon sx={{ fontSize: 16 }} />
+                        <span>
+                          {formatEventTimeLabel(
+                            selectedEvent.startAt,
+                            selectedEvent.endAt,
+                          )}
+                        </span>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <EcorideLocationOnIcon sx={{ fontSize: 16 }} />
+                        <div>
+                          <p>Owner: {selectedEvent.locationName}</p>
+                          {selectedEvent.subtitle ? (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {selectedEvent.subtitle}
+                            </p>
+                          ) : null}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="rounded-lg border border-border bg-slate-50 px-3 py-2 max-sm:!rounded-none max-sm:border-0 max-sm:border-l-4 max-sm:border-teal-600 max-sm:bg-transparent dark:border-[var(--admin-dark-border)] dark:bg-white/5">
-                      <p className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground dark:text-white/45">
-                        Invited
+                    <div className="border-t border-border pt-4">
+                      <p className="admin-text-caption">Created by</p>
+                      <p className="mt-2 font-medium text-foreground">
+                        {selectedEvent.scheduledByAdminName ?? 'Admin team'}
                       </p>
-                      <p className="mt-1 text-xl max-sm:text-base font-medium text-foreground dark:text-white">
-                        {selectedEvent.invitedCount}
+                      <p className="mt-3 text-xs text-muted-foreground">
+                        This task is only visible to its creator, owner,
+                        watchers, and super admins.
                       </p>
                     </div>
-                    {/* <div className="rounded-[18px] bg-slate-50 px-3 py-2 dark:bg-white/5">
+                  </div>
+                ) : (
+                  <div className="mt-4 space-y-4 text-xs text-foreground">
+                    <div className="flex items-center justify-between gap-2">
+                      <StatusPill status={selectedEvent.status || 'scheduled'}>
+                        {formatStatusLabel(selectedEvent.status)}
+                      </StatusPill>
+                      <span className="text-xs text-muted-foreground">
+                        {selectedEvent.driverNotificationChannel ?? 'push'}
+                      </span>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <EcorideTimeIcon sx={{ fontSize: 16 }} />
+                        <span>
+                          {formatEventTimeLabel(
+                            selectedEvent.startAt,
+                            selectedEvent.endAt,
+                          )}
+                        </span>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <EcorideLocationOnIcon sx={{ fontSize: 16 }} />
+                        <div>
+                          <p>{selectedEvent.locationName}</p>
+                          {selectedEvent.locationAddress ? (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {selectedEvent.locationAddress}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <MetricCard
+                        label="Invited"
+                        value={selectedEvent.invitedCount}
+                      />
+                      {/* <div className="rounded-[18px] bg-slate-50 px-3 py-2 dark:bg-white/5">
                       <p className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground dark:text-white/45">Confirmed</p>
                       <p className="mt-2 text-xl font-medium text-foreground dark:text-white">{selectedEvent.confirmedCount}</p>
                     </div> */}
-                    <div className="rounded-lg border border-border bg-slate-50 px-3 py-2 max-sm:!rounded-none max-sm:border-0 max-sm:border-l-4 max-sm:border-teal-600 max-sm:bg-transparent dark:border-[var(--admin-dark-border)] dark:bg-white/5">
-                      <p className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground dark:text-white/45">
-                        Attended
-                      </p>
-                      <p className="mt-1 text-xl max-sm:text-base font-medium text-foreground dark:text-white">
-                        {selectedEvent.attendedCount}
-                      </p>
+                      <MetricCard
+                        label="Attended"
+                        value={selectedEvent.attendedCount}
+                      />
                     </div>
-                  </div>
 
-                  {/* <div className="rounded-[22px] border border-border bg-slate-50/80 px-4 py-4 dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40">
+                    {/* <div className="rounded-[22px] border border-border bg-slate-50/80 px-4 py-4 dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40">
                     <p className="text-xs font-medium text-muted-foreground dark:text-white/45">Activity</p>
                     <p className="mt-1 text-lg font-medium text-foreground dark:text-white">{selectedEvent.inspectionReason ?? 'Vehicle inspection'}</p>
                     <p className="mt-1 text-xs text-muted-foreground dark:text-white/55">
                       Scheduled by {selectedEvent.scheduledByAdminName ?? 'Admin team'}
                     </p>
                   </div> */}
-                </div>
-              )
-            ) : (
-              <div className="mt-4 rounded-lg max-sm:!rounded-none border max-sm:border-0 border-dashed border-gray-200 px-4 max-sm:px-0 py-5 text-xs text-muted-foreground dark:border-[var(--admin-dark-border)] dark:text-white/55">
-                {selectedPanelCopy.empty}
-              </div>
-            )}
-          </div>
-
-          {mutationMessage ? (
-            <div className="rounded-lg max-sm:!rounded-none border max-sm:border-0 border-amber-200 bg-amber-50 max-sm:bg-transparent px-4 max-sm:px-0 py-2 text-xs text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-              {mutationMessage}
+                  </div>
+                )
+              ) : (
+                <DataState
+                  kind="empty"
+                  title={selectedPanelCopy.empty}
+                />
+              )}
             </div>
-          ) : null}
-        </aside>
-      </section>
+          </aside>
+        </div>
+      </BorderedPageSection>
+
+      {mutationNotice ? (
+        <ActionSnackbar
+          key={mutationNotice.id}
+          tone={mutationNotice.tone}
+          title={mutationNotice.title}
+          description={mutationNotice.description}
+          onDismiss={dismissMutationNotice}
+        />
+      ) : null}
 
       {meetingDrawerState && typeof document !== 'undefined'
         ? createPortal(
