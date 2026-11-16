@@ -41,6 +41,8 @@ import {
   DataCard,
   DataCardHeader,
   DataPagination,
+  DataState,
+  InlineNotice,
   LongPressTableRow,
   MetricCard,
   MetricsGridFive,
@@ -198,15 +200,6 @@ function selectorLabel(
   value: string,
 ) {
   return options.find((option) => option.value === value)?.label ?? value;
-}
-
-function ErrorNotice({ error }: { error: unknown }) {
-  if (!error) return null;
-  return (
-    <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
-      {String((error as Error).message)}
-    </div>
-  );
 }
 
 // function errorToneFromMessage(errorMsg: string) {
@@ -728,11 +721,13 @@ export function DriverDisbursementOperations({
 
       {/* <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between"> */}
       {operationMessage ? (
-        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
-          {operationMessage}
-        </div>
+        <InlineNotice tone="success">{operationMessage}</InlineNotice>
       ) : null}
-      <ErrorNotice error={allMutationError} />
+      {allMutationError ? (
+        <InlineNotice tone="error">
+          {String((allMutationError as Error).message)}
+        </InlineNotice>
+      ) : null}
       {/* </div> */}
 
       {/* <Pag>
@@ -901,18 +896,16 @@ export function DriverDisbursementOperations({
           </DataCardHeader>
 
           {bounds.error ? null : payoutsQuery.isLoading ? (
-            <div className="py-12 text-center text-sm max-sm:text-xs text-muted-foreground">
-              Loading disbursements…
-            </div>
+            <DataState
+              kind="loading"
+              label="Loading disbursements…"
+            />
           ) : payoutItems.length === 0 ? (
-            <div className="rounded-md border border-dashed border-border py-12 text-center max-sm:!rounded-none max-sm:border-0">
-              <p className="text-sm max-sm:text-xs font-medium text-foreground">
-                No disbursements match these filters
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Change a selector or wait for the next payout operation.
-              </p>
-            </div>
+            <DataState
+              kind="empty"
+              title="No disbursements match these filters"
+              description="Change a selector or wait for the next payout operation."
+            />
           ) : (
             <ResponsiveDataSurface
               mobile={payoutItems.map((item) => {
@@ -1171,31 +1164,29 @@ export function DriverDisbursementOperations({
           </DataCardHeader>
 
           {positionView === 'owed' ? (
-            <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
+            <InlineNotice tone="info">
               Long-press eligible rows to build a payout batch. You can also use
               the row checkbox or action menu. Amounts are recalculated when the
               run is submitted.
-            </div>
+            </InlineNotice>
           ) : (
-            <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
+            <InlineNotice tone="warning">
               Owing balances represent money the driver owes Ecoride. They
               cannot be selected for payout.
-            </div>
+            </InlineNotice>
           )}
 
           {positionsQuery.isLoading ? (
-            <div className="py-12 text-center text-sm max-sm:text-xs text-muted-foreground">
-              Loading driver positions…
-            </div>
+            <DataState
+              kind="loading"
+              label="Loading driver positions…"
+            />
           ) : financialPositions.length === 0 ? (
-            <div className="rounded-md border border-dashed border-border py-12 text-center max-sm:!rounded-none max-sm:border-0">
-              <p className="text-sm max-sm:text-xs font-medium text-foreground">
-                No {positionView} drivers
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                The driver ledger currently has no matching positions.
-              </p>
-            </div>
+            <DataState
+              kind="empty"
+              title={`No ${positionView} drivers`}
+              description="The driver ledger currently has no matching positions."
+            />
           ) : (
             <ResponsiveDataSurface
               mobile={financialPositions.map((driver) => {
@@ -1480,18 +1471,16 @@ export function DriverDisbursementOperations({
             </div>
           </DataCardHeader>
           {batchesQuery.isLoading ? (
-            <div className="py-12 text-center text-sm max-sm:text-xs text-muted-foreground">
-              Loading payout batches…
-            </div>
+            <DataState
+              kind="loading"
+              label="Loading payout batches…"
+            />
           ) : batches.length === 0 ? (
-            <div className="rounded-md border border-dashed border-border py-12 text-center max-sm:!rounded-none max-sm:border-0">
-              <p className="text-sm max-sm:text-xs font-medium text-foreground">
-                No payout batches yet
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Preview a run before creating the first batch.
-              </p>
-            </div>
+            <DataState
+              kind="empty"
+              title="No payout batches yet"
+              description="Preview a run before creating the first batch."
+            />
           ) : (
             <ResponsiveDataSurface
               mobile={batches.map((batch) => (
@@ -1899,15 +1888,15 @@ export function DriverDisbursementOperations({
               </div>
             </DataCardHeader>
             {importsQuery.isLoading ? (
-              <div className="py-12 text-center text-sm max-sm:text-xs text-muted-foreground">
-                Loading manual imports…
-              </div>
+              <DataState
+                kind="loading"
+                label="Loading manual imports…"
+              />
             ) : imports.length === 0 ? (
-              <div className="rounded-md border border-dashed border-border py-12 text-center max-sm:!rounded-none max-sm:border-0">
-                <p className="text-sm max-sm:text-xs font-medium text-foreground">
-                  No manual imports yet
-                </p>
-              </div>
+              <DataState
+                kind="empty"
+                title="No manual imports yet"
+              />
             ) : (
               <ResponsiveDataSurface
                 mobile={imports.map((item) => (
@@ -2065,13 +2054,14 @@ export function DriverDisbursementOperations({
               </button>
             </div>
             <div className="p-5 max-sm:p-4">
-              <div
-                className={`mb-4 rounded-md border px-3 py-2 text-xs max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 ${runPreview.dryRun ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-red-200 bg-red-50 text-red-700'}`}
+              <InlineNotice
+                tone={runPreview.dryRun ? 'warning' : 'error'}
+                className="mb-4"
               >
                 {runPreview.dryRun
                   ? 'Dry-run mode is active. Executing will not contact PayChangu.'
                   : 'Live provider submission is enabled. Review candidates and configured limits carefully.'}
-              </div>
+              </InlineNotice>
               <ResponsiveDataSurface
                 className="border-0 bg-transparent shadow-none"
                 mobile={previewEligibleCandidates.map((candidate) => (
@@ -2155,9 +2145,10 @@ export function DriverDisbursementOperations({
                 }
               />
               {previewEligibleCandidates.length === 0 ? (
-                <p className="py-8 text-center text-sm max-sm:text-xs text-muted-foreground">
-                  No drivers are currently eligible.
-                </p>
+                <DataState
+                  kind="empty"
+                  title="No drivers are currently eligible."
+                />
               ) : null}
             </div>
           </div>
@@ -2274,18 +2265,17 @@ export function DriverDisbursementOperations({
             </section>
             {selectedDisbursement.failureCode ||
             selectedDisbursement.failureMessage ? (
-              <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm max-sm:text-xs text-amber-900 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
-                <div className="font-medium">
-                  {selectedDisbursement.failureCode
+              <InlineNotice
+                tone="warning"
+                className="mt-4"
+                title={
+                  selectedDisbursement.failureCode
                     ? formatStatus(selectedDisbursement.failureCode)
-                    : 'Provider update'}
-                </div>
-                {selectedDisbursement.failureMessage ? (
-                  <div className="mt-1 text-xs leading-relaxed">
-                    {selectedDisbursement.failureMessage}
-                  </div>
-                ) : null}
-              </div>
+                    : 'Provider update'
+                }
+              >
+                {selectedDisbursement.failureMessage}
+              </InlineNotice>
             ) : null}
             <h4 className={`pt-5 ${HEADING_CLASS}`}>Provider Attempts</h4>
             <div className="mt-2 divide-y divide-border">
