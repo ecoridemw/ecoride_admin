@@ -1290,7 +1290,10 @@ export function DriverDisbursementOperations({
                   <StandardTable className="min-w-[1160px] text-sm max-sm:text-xs">
                     <StandardTableHead>
                       <tr>
-                        <StandardHeadCell className="w-[48px]">
+                        <StandardHeadCell
+                          sortable={false}
+                          className="w-[72px]"
+                        >
                           Select
                         </StandardHeadCell>
                         <StandardHeadCell className="w-[156px]">
@@ -2245,7 +2248,7 @@ export function DriverDisbursementOperations({
           size="lg"
         >
           <aside
-            className="h-full w-full bg-card p-4 min-h-full"
+            className="flex h-full min-h-full w-full flex-col bg-card p-4"
             onClick={(event) => event.stopPropagation()}
           >
             <BorderedPageSection
