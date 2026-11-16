@@ -9,6 +9,7 @@ import {
 import {
   DataCard,
   DataCardHeader,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   PageHeader,
@@ -17,6 +18,7 @@ import {
   StandardTable,
   StandardTableHead,
   StatusPill,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from '../../components';
 import { useAuth } from '../../context/auth-context';
@@ -59,9 +61,9 @@ export default function ExternalBalancesPage() {
   });
   if (!enabled)
     return (
-      <p role="alert">
+      <InlineNotice tone="error">
         External balances are available to administrators only.
-      </p>
+      </InlineNotice>
     );
   const rows = buildExternalBalanceRows(
     resend.data,
@@ -84,9 +86,7 @@ export default function ExternalBalancesPage() {
         ? 'Loading'
         : row.status;
   const badge = (row: ExternalBalanceRow) => (
-    <StatusPill tone={status(row) === 'Live' ? 'success' : 'warning'}>
-      {status(row)}
-    </StatusPill>
+    <StatusPill status={status(row)}>{status(row)}</StatusPill>
   );
   const monthly = resend.data?.quotas.find(
     (quota) =>
@@ -170,7 +170,7 @@ export default function ExternalBalancesPage() {
       </MetricsGrid>
       <DataCard>
         <DataCardHeader>
-          <h2 className="text-sm max-sm:text-xs font-medium max-sm:border-b max-sm:border-border max-sm:pb-2">
+          <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
             Quotas & balances
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -242,24 +242,22 @@ export default function ExternalBalancesPage() {
               <StandardTable>
                 <StandardTableHead>
                   <tr>
-                    {[
-                      'Provider / resource',
-                      'Usage',
-                      'Quota / period / scope',
-                      'Remaining / balance',
-                      'Status / checked',
-                    ].map((title) => (
-                      <StandardHeadCell key={title}>{title}</StandardHeadCell>
-                    ))}
+                    <StandardHeadCell>Provider / resource</StandardHeadCell>
+                    <StandardHeadCell numeric>Usage</StandardHeadCell>
+                    <StandardHeadCell>Quota / period / scope</StandardHeadCell>
+                    <StandardHeadCell numeric>
+                      Remaining / balance
+                    </StandardHeadCell>
+                    <StandardHeadCell>Status / checked</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
-                <tbody>
+                <tbody className="divide-y divide-border">
                   {rows.map((row) => (
                     <tr
                       key={row.id}
-                      className="border-b border-border align-top"
+                      className="align-top"
                     >
-                      <td className="p-3 text-sm">
+                      <td className="px-4 py-3 text-xs">
                         <p className="font-medium">{row.resource}</p>
                         <p className="text-xs text-muted-foreground">
                           {row.provider}
@@ -268,7 +266,7 @@ export default function ExternalBalancesPage() {
                           {row.note}
                         </p>
                       </td>
-                      <td className="p-3 text-sm tabular-nums">
+                      <td className={`px-4 py-3 text-xs ${TABLE_NUMERIC_CELL}`}>
                         {row.used}
                         {row.usageDetail && (
                           <p className="mt-1 text-xs text-muted-foreground">
@@ -279,10 +277,10 @@ export default function ExternalBalancesPage() {
                           {row.period}
                         </p>
                       </td>
-                      <td className="max-w-sm whitespace-pre-line break-words p-3 text-xs">
+                      <td className="max-w-sm whitespace-pre-line break-words px-4 py-3 text-xs">
                         {row.quota}
                       </td>
-                      <td className="p-3 text-sm tabular-nums">
+                      <td className={`px-4 py-3 text-xs ${TABLE_NUMERIC_CELL}`}>
                         {row.remaining}
                         {row.remainingDetail && (
                           <p className="mt-1 text-xs text-muted-foreground">
@@ -290,7 +288,7 @@ export default function ExternalBalancesPage() {
                           </p>
                         )}
                       </td>
-                      <td className="p-3">
+                      <td className="px-4 py-3">
                         {badge(row)}
                         <p className="mt-2 text-xs text-muted-foreground">
                           {row.checkedAt ? formatDate(row.checkedAt) : '—'}
@@ -311,19 +309,19 @@ export default function ExternalBalancesPage() {
         {Object.entries(queries)
           .filter(([, query]) => query.isError)
           .map(([name]) => (
-            <p
-              role="alert"
+            <InlineNotice
+              tone="error"
               key={name}
             >
               {name}: refresh failed. Any retained values are from the last
               successful check.
-            </p>
+            </InlineNotice>
           ))}
         {smsUsage.isError && (
-          <p role="alert">
+          <InlineNotice tone="error">
             SMS usage: refresh failed. Any retained count and estimates are from
             the last successful check.
-          </p>
+          </InlineNotice>
         )}
         {resend.data?.message && <p>Resend: {resend.data.message}</p>}
         {maps.data?.issues?.map((issue, index) => (

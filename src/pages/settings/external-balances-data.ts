@@ -1,5 +1,9 @@
-import { estimateSmsUsage, type MonthlySmsUsage } from './external-sms-usage';
-import { formatDate } from '../../utils/formatters';
+import {
+  SMS_ESTIMATED_UNIT_COST,
+  estimateSmsUsage,
+  type MonthlySmsUsage,
+} from './external-sms-usage';
+import { formatDate, formatMK } from '../../utils/formatters';
 import type { AfricasTalkingBalance } from '../../api';
 import type {
   GoogleMapsPlatformLimitsResponse,
@@ -119,7 +123,7 @@ export function buildExternalBalanceRows(
     resource: 'SMS wallet',
     used: smsUsage ? number(smsUsage.count) : '—',
     usageDetail: estimate
-      ? `≈ MWK ${number(estimate.estimatedCost)} · ${estimate.averagePerDay.toLocaleString(undefined, { maximumFractionDigits: 1 })}/day`
+      ? `≈ ${formatMK(estimate.estimatedCost)} · ${estimate.averagePerDay.toLocaleString(undefined, { maximumFractionDigits: 1 })}/day`
       : 'SMS usage unavailable',
     remainingDetail,
     quota: 'Prepaid wallet',
@@ -132,7 +136,7 @@ export function buildExternalBalanceRows(
       : sms?.status === 'mock'
         ? 'Mock'
         : 'Unavailable',
-    note: `${walletEmpty ? SMS_WALLET_EMPTY_WARNING + ' ' : ''}Provider-accepted messages. Estimates use MWK 25/message and the monthly average, including today.${coverage}${!live ? ' A live wallet balance is not available.' : ''}`,
+    note: `${walletEmpty ? SMS_WALLET_EMPTY_WARNING + ' ' : ''}Provider-accepted messages. Estimates use ${formatMK(SMS_ESTIMATED_UNIT_COST)}/message and the monthly average, including today.${coverage}${!live ? ' A live wallet balance is not available.' : ''}`,
     checkedAt: sms?.checkedAt,
   });
   return rows;
