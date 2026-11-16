@@ -453,10 +453,10 @@ export function SchedulingPanel({
         size="md"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border pl-4 pr-2 py-2 dark:border-gray-700">
+        <div className="flex items-center justify-between border-b border-border pl-4 pr-2 py-2 max-sm:pl-gutter dark:border-gray-700">
           <h2
             id={panelTitleId}
-            className="text-lg font-medium text-foreground dark:text-gray-100"
+            className="min-w-0 text-lg max-sm:text-base font-medium text-foreground dark:text-gray-100"
           >
             {isEditMode
               ? 'Edit Verification Appointment'
@@ -465,7 +465,7 @@ export function SchedulingPanel({
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-muted-foreground hover:bg-gray-100 hover:text-foreground dark:hover:bg-gray-800 dark:text-muted-foreground"
+            className="shrink-0 rounded p-1 max-sm:flex max-sm:h-11 max-sm:w-11 max-sm:items-center max-sm:justify-center text-muted-foreground hover:bg-gray-100 hover:text-foreground dark:hover:bg-gray-800 dark:text-muted-foreground"
             aria-label="Close panel"
           >
             <EcorideCloseIcon sx={{ fontSize: 24 }} />
@@ -473,7 +473,7 @@ export function SchedulingPanel({
         </div>
 
         {/* Driver summary */}
-        <div className="border-b border-gray-100 bg-blue-50 px-4 py-2 dark:border-gray-700 dark:bg-blue-950/30">
+        <div className="border-b border-gray-100 bg-blue-50 px-4 py-2 max-sm:px-gutter dark:border-gray-700 dark:bg-blue-950/30">
           <p className="text-xs font-medium text-blue-800 dark:text-blue-300">
             {selectedDriverIds.length} driver
             {selectedDriverIds.length !== 1 ? 's' : ''} selected
@@ -491,26 +491,26 @@ export function SchedulingPanel({
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="flex flex-1 flex-col gap-2 px-4 py-2"
+          className="flex flex-1 flex-col gap-2 px-4 py-2 max-sm:px-gutter"
         >
           {errorMsg && (
-            <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300">
+            <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 max-sm:!rounded-none max-sm:bg-transparent max-sm:p-0 dark:bg-red-900/30 dark:text-red-300">
               {errorMsg}
             </div>
           )}
 
           {meetingQuery.isLoading ? (
-            <div className="rounded-md bg-gray-50 p-3 text-xs text-muted-foreground dark:bg-gray-800 dark:text-gray-300">
+            <div className="rounded-md bg-gray-50 p-3 text-xs text-muted-foreground max-sm:!rounded-none max-sm:bg-transparent max-sm:p-0 dark:bg-gray-800 dark:text-gray-300">
               Loading meeting details...
             </div>
           ) : null}
 
           {driverOptionsLoading ? (
-            <div className="rounded-md bg-gray-50 p-3 text-xs text-muted-foreground dark:bg-gray-800 dark:text-gray-300">
+            <div className="rounded-md bg-gray-50 p-3 text-xs text-muted-foreground max-sm:!rounded-none max-sm:bg-transparent max-sm:p-0 dark:bg-gray-800 dark:text-gray-300">
               Loading available drivers...
             </div>
           ) : driverOptionsError ? (
-            <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300">
+            <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 max-sm:!rounded-none max-sm:bg-transparent max-sm:p-0 dark:bg-red-900/30 dark:text-red-300">
               Unable to load available drivers right now. {driverOptionsError}
             </div>
           ) : driverOptions ? (
@@ -518,7 +518,7 @@ export function SchedulingPanel({
               <div className="mb-4 flex items-center justify-between gap-2">
                 {/* Drivers header */}
                 <div>
-                  <p className="text-base mb-1 font-medium text-gray-700 dark:text-gray-300">
+                  <p className="text-base max-sm:text-xs mb-1 font-medium text-gray-700 dark:text-gray-300">
                     Drivers
                   </p>
                   <p className="text-xs text-muted-foreground dark:text-muted-foreground max-w-[220px] lg:max-w-[280px]">
@@ -527,12 +527,12 @@ export function SchedulingPanel({
                       : 'Choose which drivers should be invited from the calendar.'}
                   </p>
                 </div>
-                <span className="rounded-full text-sm bg-slate-100 px-3 py-2 text-[11px] font-medium text-slate-700 dark:bg-white/5 dark:text-white/70">
+                <span className="rounded-full text-sm max-sm:text-[11px] bg-slate-100 px-3 py-2 max-sm:py-1 text-[11px] font-medium text-slate-700 dark:bg-white/5 dark:text-white/70">
                   {selectedDriverIds.length} selected
                 </span>
               </div>
 
-              <div className="max-h-44 space-y-2 overflow-y-auto rounded-[22px] border border-border bg-slate-50/70 px-1 py-1 dark:border-gray-700 dark:bg-gray-800/60">
+              <div className="max-h-44 space-y-2 overflow-y-auto rounded-[22px] border border-border bg-slate-50/70 px-1 py-1 max-sm:space-y-0 max-sm:divide-y max-sm:divide-border max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 dark:border-gray-700 dark:bg-gray-800/60">
                 {mergedDriverOptions.length === 0 ? (
                   <p className="text-xs text-muted-foreground dark:text-muted-foreground">
                     No inspection-eligible drivers are currently available.
@@ -546,7 +546,7 @@ export function SchedulingPanel({
                     return (
                       <label
                         key={driver.driverId}
-                        className="flex cursor-pointer items-center gap-2 rounded-[18px] border border-transparent bg-white px-2 py-0.5.5 hover:bg-red-600/20 dark:bg-gray-900/60 dark:hover:bg-gray-600"
+                        className="flex cursor-pointer items-center gap-2 rounded-[18px] max-sm:!rounded-none border border-transparent bg-white max-sm:bg-transparent px-2 max-sm:px-0 py-0.5.5 max-sm:min-h-11 hover:bg-red-600/20 dark:bg-gray-900/60 dark:hover:bg-gray-600"
                       >
                         <InputControl
                           type="checkbox"
@@ -587,14 +587,14 @@ export function SchedulingPanel({
               </div>
             </div>
           ) : (
-            <div className="rounded-md bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+            <div className="rounded-md bg-amber-50 p-3 text-xs text-amber-800 max-sm:!rounded-none max-sm:bg-transparent max-sm:p-0 dark:bg-amber-900/20 dark:text-amber-300">
               Driver options are not available in this context. Selected drivers
               will still be scheduled.
             </div>
           )}
 
           {/* Date & Time */}
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-2 max-sm:gap-3 max-sm:[&>:first-child]:col-span-2">
             <DateInputField
               id="sp-date"
               label="Date *"
@@ -639,7 +639,7 @@ export function SchedulingPanel({
               placeholder="e.g. Vehicle inspection"
               value={inspectionReason}
               onChange={(e) => setInspectionReason(e.target.value)}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+              className="w-full rounded-md border border-gray-300 px-3 py-2 max-sm:min-h-11 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
             />
           </div>
 
@@ -658,7 +658,7 @@ export function SchedulingPanel({
               placeholder="e.g. Ecoride HQ — Boardroom 2"
               value={locationName}
               onChange={(e) => setLocationName(e.target.value)}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+              className="w-full rounded-md border border-gray-300 px-3 py-2 max-sm:min-h-11 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
             />
           </div>
 
@@ -676,7 +676,7 @@ export function SchedulingPanel({
               placeholder="Street address or landmark"
               value={locationAddress}
               onChange={(e) => setLocationAddress(e.target.value)}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+              className="w-full rounded-md border border-gray-300 px-3 py-2 max-sm:min-h-11 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
             />
           </div>
 
@@ -693,7 +693,7 @@ export function SchedulingPanel({
                     key={channel}
                     type="button"
                     onClick={() => setDriverNotificationChannel(channel)}
-                    className={`px-3 py-2 text-xs font-medium transition-colors ${
+                    className={`px-3 py-2 max-sm:min-h-11 text-xs font-medium transition-colors ${
                       selected
                         ? 'bg-blue-600 text-white'
                         : 'bg-white text-muted-foreground hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
@@ -727,7 +727,7 @@ export function SchedulingPanel({
                   key={city.key}
                   type="button"
                   onClick={() => handleCitySelect(city.key)}
-                  className={`px-2 py-0.5 rounded-full text-xs font-medium transition-colors ${
+                  className={`px-2 py-0.5 max-sm:min-h-11 max-sm:px-3 rounded-full text-xs font-medium transition-colors ${
                     selectedCity === city.key
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'bg-gray-100 text-muted-foreground hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
@@ -737,7 +737,7 @@ export function SchedulingPanel({
                 </button>
               ))}
             </div>
-            <div className="h-[240px] overflow-hidden rounded-lg border border-border dark:border-gray-700">
+            <div className="h-[240px] overflow-hidden rounded-lg border border-border max-sm:!rounded-none max-sm:border-x-0 dark:border-gray-700">
               {!GOOGLE_MAPS_API_KEY ? (
                 <div className="flex h-full items-center justify-center bg-gray-50 px-4 text-center text-xs text-muted-foreground dark:bg-gray-800 dark:text-muted-foreground">
                   Add{' '}
@@ -807,7 +807,7 @@ export function SchedulingPanel({
                   href={buildGoogleMapsLink(lat, lng)}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                  className="text-xs font-medium text-blue-600 max-sm:inline-flex max-sm:min-h-11 max-sm:items-center hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                 >
                   Open in Google Maps
                 </a>
@@ -844,7 +844,7 @@ export function SchedulingPanel({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+              className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2 max-sm:min-h-11 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
             >
               Cancel
             </button>
@@ -855,7 +855,7 @@ export function SchedulingPanel({
                 meetingQuery.isLoading ||
                 driverOptionsLoading
               }
-              className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              className="flex-1 rounded-lg bg-blue-600 px-4 py-2 max-sm:min-h-11 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
               {mutation.isPending
                 ? isEditMode
