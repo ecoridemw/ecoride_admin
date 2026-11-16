@@ -12,6 +12,7 @@ import type {
 } from '../types';
 import { AdminSidePanel } from './admin-side-panel';
 import { TextAreaControl } from './form-controls';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import { createRequestId } from '../utils/request-id';
 import { formatMoney } from '../utils/formatters';
@@ -112,7 +113,7 @@ export function DriverOwingForgivenessDialog({
       closeDisabled={busy}
       size="md"
     >
-      <header className="flex items-start justify-between gap-2 border-b border-border p-5">
+      <header className="flex items-start justify-between gap-2 border-b border-border p-4">
         <div className="min-w-0">
           <h2
             id="driver-owing-forgiveness-title"
@@ -135,7 +136,7 @@ export function DriverOwingForgivenessDialog({
         </button>
       </header>
 
-      <div className="space-y-5 p-5">
+      <div className="space-y-5 p-4">
         <div className="space-y-2">
           {reviewItems.map((item) => (
             <MetricCard
@@ -215,7 +216,7 @@ export function DriverOwingForgivenessDialog({
           </p>
         ) : null}
 
-        <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+        <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
           <button
             type="button"
             className="btn-secondary"

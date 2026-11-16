@@ -225,7 +225,7 @@ export function RideCashCorrectionDialog({
         ) : null}
 
         <div
-          className={`${PANEL_BOTTOM_STYLE} max-sm:sticky max-sm:bottom-[-1rem] max-sm:z-10 max-sm:flex-wrap`}
+          className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}
         >
           <button
             type="button"

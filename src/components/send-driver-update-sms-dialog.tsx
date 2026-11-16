@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { sendDriverAppUpdateSms } from '../api';
@@ -292,7 +293,7 @@ export function SendDriverUpdateSmsDialog({
       size="md"
     >
       <div
-        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full max-sm:flex max-sm:flex-col"
+        className="flex min-h-full w-full flex-col space-y-4 border border-border bg-card p-4 text-card-foreground"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="border-b border-border pb-4">
@@ -469,7 +470,14 @@ export function SendDriverUpdateSmsDialog({
         </div>
 
         {/* Actions */}
-        <div className="flex flex-row-reverse gap-2 border-t border-border pt-4 max-sm:!mt-auto max-sm:[&>button]:flex-1">
+        <div className={`${PANEL_BOTTOM_STYLE} !mt-auto`}>
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-outline"
+          >
+            Cancel
+          </button>
           <button
             type="button"
             onClick={() => sendMutation.mutate()}
@@ -482,13 +490,6 @@ export function SendDriverUpdateSmsDialog({
             className="btn-blue"
           >
             {sendMutation.isPending ? 'Sending SMS...' : 'Send Update SMS'}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-outline"
-          >
-            Cancel
           </button>
         </div>
       </div>

@@ -1069,7 +1069,7 @@ export function AdminRideBookingDialog({
           }
         }}
         tabIndex={-1}
-        className="w-full space-y-4 overflow-y-auto border border-border bg-card p-4 text-card-foreground min-h-full"
+        className="w-full space-y-4 border border-border bg-card p-4 text-card-foreground min-h-full"
       >
         <div className="pb-2 border-b border-border px-4 -mx-4">
           <PageHeader
@@ -1653,7 +1653,7 @@ export function AdminRideBookingDialog({
             {error}
           </p>
         )}
-        <div className={`${PANEL_BOTTOM_STYLE} max-sm:sticky max-sm:bottom-[-1rem] max-sm:z-10 max-sm:flex-wrap`}>
+        <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
           <button
             type="button"
             className="btn-secondary"

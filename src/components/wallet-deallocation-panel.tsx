@@ -8,6 +8,7 @@ import { hasAdminTier } from '../utils/admin-access';
 import { createRequestId } from '../utils/request-id';
 import { formatDate, formatMoney } from '../utils/formatters';
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
 import { TextAreaField, TextInputField } from './form-controls';
 import { DataPagination } from './data-page-primitives';
@@ -246,6 +247,21 @@ export function WalletDeallocationPanel({
   const expired = operation
     ? new Date(operation.expiresAt).getTime() <= Date.now()
     : false;
+  const reviewReady =
+    !!operationId && !review.isPending && !review.isError && !!operation;
+  const showReviewAction = !operationId && section === 'new';
+  const canSendOtp =
+    reviewReady &&
+    operation.status === 'preview' &&
+    !expired &&
+    canAuthorize &&
+    operation.actorId === user?.id;
+  const canApprove =
+    reviewReady &&
+    operation.status === 'awaiting_approval' &&
+    !expired &&
+    canAuthorize &&
+    operation.actorId !== user?.id;
   return (
     <>
       <AdminSidePanel
@@ -254,7 +270,7 @@ export function WalletDeallocationPanel({
         onClose={onClose}
         closeDisabled={busy}
       >
-        <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+        <header className="flex items-start justify-between gap-4 border-b border-border px-4 py-4">
           <div className="min-w-0">
             <h2
               id="wallet-deallocation-title"
@@ -279,7 +295,7 @@ export function WalletDeallocationPanel({
             <EcorideCloseIcon sx={{ fontSize: 18 }} />
           </button>
         </header>
-        <div className="space-y-2 p-5">
+        <div className="space-y-2 p-4">
           {!operationId && !revocation && (
             <ClickableSelectorTab
               items={[
@@ -296,6 +312,7 @@ export function WalletDeallocationPanel({
           )}
           {!operationId && section === 'new' && (
             <form
+              id="wallet-deallocation-form"
               className="space-y-4"
               onSubmit={(event) => {
                 event.preventDefault();
@@ -494,24 +511,6 @@ export function WalletDeallocationPanel({
                     available credit.
                   </p>
                 )}
-                <button
-                  type="submit"
-                  className="btn-primary"
-                  disabled={
-                    busy ||
-                    (!revocation &&
-                      (grants.isFetching ||
-                        grants.isError ||
-                        selected.length === 0 ||
-                        invalidAmounts))
-                  }
-                >
-                  {preview.isPending
-                    ? 'Freezing review…'
-                    : revocation
-                      ? 'Review revocation'
-                      : 'Review deallocation'}
-                </button>
               </fieldset>
               {!canAuthorize && (
                 <p className="text-xs">
@@ -666,69 +665,21 @@ export function WalletDeallocationPanel({
                         This review expired. Create a new review.
                       </p>
                     )}
-                    {operation.status === 'preview' &&
-                      !expired &&
-                      canAuthorize &&
-                      operation.actorId === user?.id && (
-                        <div className="space-y-3">
-                          <button
-                            type="button"
-                            className="btn-secondary"
-                            disabled={busy}
-                            onClick={() => sendOtp.mutate()}
-                          >
-                            {sendOtp.isPending
-                              ? 'Sending code…'
-                              : otp
-                                ? 'Resend verification code'
-                                : 'Send admin verification code'}
-                          </button>
-                          {otp && (
-                            <>
-                              <p className="text-xs">
-                                Code sent to {otp.destinationMasked}. Expires{' '}
-                                {formatDate(otp.expiresAt)}.
-                              </p>
-                              <OtpCodeInput
-                                digits={digits}
-                                onDigitsChange={setDigits}
-                                autoFocusKey={otp.otpId}
-                                disabled={busy}
-                                extraClasses="otp-code-input-alt"
-                              />
-                              <button
-                                type="button"
-                                className="btn-primary"
-                                disabled={
-                                  busy || digits.join('').length !== OTP_LENGTH
-                                }
-                                onClick={() => submit.mutate()}
-                              >
-                                {operation.requiresApproval
-                                  ? 'Verify and request approval'
-                                  : operation.allocationId
-                                    ? `Verify and revoke (${operation.recipients?.length ?? 0})`
-                                    : `Verify and deallocate ${formatMoney(total)}`}
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      )}
-                    {operation.status === 'awaiting_approval' &&
-                      !expired &&
-                      canAuthorize &&
-                      operation.actorId !== user?.id && (
-                        <button
-                          type="button"
-                          className="btn-primary"
+                    {canSendOtp && otp && (
+                      <div className="space-y-3">
+                        <p className="text-xs">
+                          Code sent to {otp.destinationMasked}. Expires{' '}
+                          {formatDate(otp.expiresAt)}.
+                        </p>
+                        <OtpCodeInput
+                          digits={digits}
+                          onDigitsChange={setDigits}
+                          autoFocusKey={otp.otpId}
                           disabled={busy}
-                          onClick={() => approve.mutate()}
-                        >
-                          {operation.allocationId
-                            ? 'Approve revocation'
-                            : `Approve and deallocate ${formatMoney(total)}`}
-                        </button>
-                      )}
+                          extraClasses="otp-code-input-alt"
+                        />
+                      </div>
+                    )}
                     {operation.status === 'completed' && (
                       <p
                         role="status"
@@ -743,6 +694,72 @@ export function WalletDeallocationPanel({
                 )
               )}
             </>
+          )}
+          {(showReviewAction || canSendOtp || canApprove) && (
+            <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
+              {showReviewAction && (
+                <button
+                  type="submit"
+                  form="wallet-deallocation-form"
+                  className="btn-primary"
+                  disabled={
+                    busy ||
+                    !canAuthorize ||
+                    (!revocation &&
+                      (grants.isFetching ||
+                        grants.isError ||
+                        selected.length === 0 ||
+                        invalidAmounts))
+                  }
+                >
+                  {preview.isPending
+                    ? 'Freezing review…'
+                    : revocation
+                      ? 'Review revocation'
+                      : 'Review deallocation'}
+                </button>
+              )}
+              {canSendOtp && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={busy}
+                  onClick={() => sendOtp.mutate()}
+                >
+                  {sendOtp.isPending
+                    ? 'Sending code…'
+                    : otp
+                      ? 'Resend verification code'
+                      : 'Send admin verification code'}
+                </button>
+              )}
+              {canSendOtp && otp && operation && (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={busy || digits.join('').length !== OTP_LENGTH}
+                  onClick={() => submit.mutate()}
+                >
+                  {operation.requiresApproval
+                    ? 'Verify and request approval'
+                    : operation.allocationId
+                      ? `Verify and revoke (${operation.recipients?.length ?? 0})`
+                      : `Verify and deallocate ${formatMoney(total)}`}
+                </button>
+              )}
+              {canApprove && operation && (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={busy}
+                  onClick={() => approve.mutate()}
+                >
+                  {operation.allocationId
+                    ? 'Approve revocation'
+                    : `Approve and deallocate ${formatMoney(total)}`}
+                </button>
+              )}
+            </div>
           )}
         </div>
       </AdminSidePanel>

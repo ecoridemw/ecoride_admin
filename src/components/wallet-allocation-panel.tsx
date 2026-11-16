@@ -1624,7 +1624,7 @@ export function WalletAllocationPanel({
               )}
             </>
           )}
-          <div className={`${PANEL_BOTTOM_STYLE} sticky bottom-0 z-10`}>
+          <div className={PANEL_BOTTOM_STYLE}>
             {batch?.status === 'preview' && canIssue && isOwner && (
               <button
                 type="button"

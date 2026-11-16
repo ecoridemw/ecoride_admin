@@ -14,6 +14,7 @@ import { hasAdminTier } from '../utils/admin-access';
 import { formatDate, formatMoney } from '../utils/formatters';
 import { createRequestId } from '../utils/request-id';
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
 import { DataSelector } from './data-selector';
 import { TextInputField } from './form-controls';
@@ -94,6 +95,9 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
   });
   const busy = deposit.isPending || verify.isPending;
   const error = deposit.error || verify.error;
+  const paymentTerminal =
+    !!payment.data &&
+    ['completed', 'failed', 'cancelled'].includes(payment.data.status);
   return (
     <AdminSidePanel
       labelledBy="platform-funding-title"
@@ -101,7 +105,7 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
       closeDisabled={busy}
       size="md"
     >
-      <header className="flex items-start justify-between gap-2 border-b border-border p-5">
+      <header className="flex items-start justify-between gap-2 border-b border-border p-4">
         <div className="min-w-0">
           <h2
             id="platform-funding-title"
@@ -122,7 +126,7 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
           Close
         </button>
       </header>
-      <div className="space-y-4 p-5 text-sm max-sm:text-xs">
+      <div className="space-y-4 p-4 text-sm max-sm:text-xs">
         <section
           className="rounded-md border border-border p-3 text-xs max-sm:!rounded-none max-sm:border-0 max-sm:p-0"
           aria-label="Merchant balance"
@@ -302,31 +306,10 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
                     Confirming sends a mobile-money authorization prompt to that
                     number. This funds Ecoride’s PayChangu collection account.
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      disabled={busy || deposit.isError}
-                      onClick={() => setReview(undefined)}
-                    >
-                      Edit details
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      disabled={busy}
-                      onClick={() => deposit.mutate(review)}
-                    >
-                      {deposit.isPending
-                        ? 'Sending request…'
-                        : deposit.isError
-                          ? 'Retry same deposit request'
-                          : 'Confirm and send mobile-money prompt'}
-                    </button>
-                  </div>
                 </section>
               ) : (
                 <form
+                  id="platform-deposit-form"
                   className="space-y-4"
                   onSubmit={(event) => {
                     event.preventDefault();
@@ -366,13 +349,6 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
                     onChange={setPhone}
                     placeholder="+265…"
                   />
-                  <button
-                    type="submit"
-                    className="btn-primary"
-                    disabled={!provider || !phone}
-                  >
-                    Review deposit
-                  </button>
                 </form>
               ))}
             {tab === 'recent' &&
@@ -435,22 +411,60 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
                     </p>
                   </>
                 )}
-                {canDeposit && (
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    disabled={busy}
-                    onClick={() => verify.mutate(paymentId)}
-                  >
-                    {verify.isPending
-                      ? 'Checking provider…'
-                      : 'Check with PayChangu'}
-                  </button>
-                )}
-                {payment.data &&
-                  ['completed', 'failed', 'cancelled'].includes(
-                    payment.data.status,
-                  ) && (
+              </section>
+            )}
+            {tab === 'momo' &&
+              (paymentId
+                ? canDeposit || paymentTerminal
+                : options.data.mobileMoneyEnabled && canDeposit) && (
+                <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
+                  {!paymentId && review && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={busy || deposit.isError}
+                        onClick={() => setReview(undefined)}
+                      >
+                        Edit details
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        disabled={busy}
+                        onClick={() => deposit.mutate(review)}
+                      >
+                        {deposit.isPending
+                          ? 'Sending request…'
+                          : deposit.isError
+                            ? 'Retry same deposit request'
+                            : 'Confirm and send mobile-money prompt'}
+                      </button>
+                    </>
+                  )}
+                  {!paymentId && !review && (
+                    <button
+                      type="submit"
+                      form="platform-deposit-form"
+                      className="btn-primary"
+                      disabled={!provider || !phone}
+                    >
+                      Review deposit
+                    </button>
+                  )}
+                  {paymentId && canDeposit && (
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      disabled={busy}
+                      onClick={() => verify.mutate(paymentId)}
+                    >
+                      {verify.isPending
+                        ? 'Checking provider…'
+                        : 'Check with PayChangu'}
+                    </button>
+                  )}
+                  {paymentId && paymentTerminal && (
                     <button
                       type="button"
                       className="btn-secondary"
@@ -465,8 +479,8 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
                       Start another deposit
                     </button>
                   )}
-              </section>
-            )}
+                </div>
+              )}
           </>
         )}
       </div>

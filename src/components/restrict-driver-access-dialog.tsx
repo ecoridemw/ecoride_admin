@@ -19,6 +19,7 @@ import {
 import { InputControl, TextAreaControl } from './form-controls';
 import { DataSelector } from './data-selector';
 import { DateInputField } from './date-controls';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 
 export function RestrictDriverAccessDialog({
   driverId,
@@ -166,11 +167,11 @@ export function RestrictDriverAccessDialog({
       size="md"
     >
       <div
-        className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full max-sm:flex max-sm:flex-col"
+        className="w-full bg-white px-4 dark:bg-slate-950 flex min-h-full flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="border-b border-border p-5 max-sm:!px-gutter">
+        <div className="-mx-4 border-b border-border px-4 py-5">
           <div className="flex items-center justify-between max-sm:flex-col max-sm:items-start max-sm:gap-1">
             <h3
               id={panelTitleId + '-1'}
@@ -193,7 +194,7 @@ export function RestrictDriverAccessDialog({
 
         {/* Tab switcher if restricted */}
         {isCurrentlyRestricted && (
-          <div className="flex border-b border-border bg-gray-50 dark:bg-slate-900">
+          <div className="-mx-4 flex border-b border-border bg-gray-50 dark:bg-slate-900">
             <button
               type="button"
               onClick={() => setMode('lift')}
@@ -219,7 +220,7 @@ export function RestrictDriverAccessDialog({
           </div>
         )}
 
-        <div className="space-y-4 p-5 max-sm:!px-gutter">
+        <div className="space-y-4 py-5">
           {errorMsg ? (
             <div
               role="alert"
@@ -438,7 +439,14 @@ export function RestrictDriverAccessDialog({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-row-reverse gap-2 border-t border-border bg-gray-50 p-4 dark:bg-slate-900 max-sm:mt-auto max-sm:px-gutter max-sm:[&>button]:flex-1">
+        <div className={`${PANEL_BOTTOM_STYLE} mt-auto`}>
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-outline"
+          >
+            Cancel
+          </button>
           {mode === 'lift' ? (
             <button
               type="button"
@@ -462,13 +470,6 @@ export function RestrictDriverAccessDialog({
                 : 'Apply Access Restriction'}
             </button>
           )}
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-outline"
-          >
-            Cancel
-          </button>
         </div>
       </div>
     </AdminSidePanel>

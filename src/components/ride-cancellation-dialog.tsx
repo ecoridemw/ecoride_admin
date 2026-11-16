@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import { adminCancelRide, type AdminLiveRide } from '../api';
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { TextAreaField } from './form-controls';
 import { ActionSnackbar } from './action-snackbar';
 
@@ -36,7 +37,7 @@ export function RideCancellationDialog({
         size="md"
       >
         <form
-          className="space-y-4 p-6"
+          className="space-y-4 p-4"
           onSubmit={(event) => {
             event.preventDefault();
             if (
@@ -98,7 +99,7 @@ export function RideCancellationDialog({
             disabled={mutation.isPending}
             placeholder="Describe why this ride needs to be cancelled"
           />
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
             <button
               type="button"
               className="btn-secondary"

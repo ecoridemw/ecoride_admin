@@ -20,6 +20,7 @@ import {
   type ScrollableTabNavItem,
 } from '../../components';
 import { SchedulingPanel } from '../../components/scheduling-panel';
+import { PANEL_BOTTOM_STYLE } from '../../components/shared-classes-2';
 import { useAuth } from '../../context/auth-context';
 import type {
   DriverVehicleRequest,
@@ -1008,7 +1009,7 @@ export default function VehicleApprovalsPage() {
           size="sm"
         >
           <div
-            className="w-full overflow-y-auto border border-border bg-card p-6 min-h-full max-sm:border-0"
+            className="w-full border border-border bg-card p-4 min-h-full max-sm:border-0"
             onClick={(event) => event.stopPropagation()}
           >
             <h3
@@ -1031,13 +1032,13 @@ export default function VehicleApprovalsPage() {
             {batchError && (
               <p className="mt-2 text-xs text-red-600">{batchError}</p>
             )}
-            <div className="flex gap-2 mt-4">
+            <div className={PANEL_BOTTOM_STYLE}>
               <button
                 onClick={() => {
                   setShowBatchRejectModal(false);
                   setBatchRejectionReason('');
                 }}
-                className="btn-secondary flex-1 text-xs"
+                className="btn-secondary text-xs"
               >
                 Cancel
               </button>
@@ -1046,7 +1047,7 @@ export default function VehicleApprovalsPage() {
                 disabled={
                   !batchRejectionReason.trim() || batchReviewMutation.isPending
                 }
-                className="btn-danger flex-1 text-xs"
+                className="btn-danger text-xs"
               >
                 {batchReviewMutation.isPending
                   ? 'Rejecting...'
@@ -1069,7 +1070,7 @@ export default function VehicleApprovalsPage() {
           size="sm"
         >
           <div
-            className="w-full overflow-y-auto border border-border bg-card p-6 min-h-full max-sm:border-0"
+            className="w-full border border-border bg-card p-4 min-h-full max-sm:border-0"
             onClick={(event) => event.stopPropagation()}
           >
             <h3
@@ -1089,21 +1090,21 @@ export default function VehicleApprovalsPage() {
               rows={4}
               className="input mb-3 h-24 w-full resize-none"
             />
-            <div className="flex gap-2 mt-4">
+            <div className={PANEL_BOTTOM_STYLE}>
               <button
                 onClick={() => {
                   setShowRejectModal(false);
                   setRejectionReason('');
                   setSelectedRequest(null);
                 }}
-                className="btn-secondary flex-1 text-xs"
+                className="btn-secondary text-xs"
               >
                 Cancel
               </button>
               <button
                 onClick={handleReject}
                 disabled={!rejectionReason.trim() || rejectMutation.isPending}
-                className="btn-danger flex-1 text-xs"
+                className="btn-danger text-xs"
               >
                 {rejectMutation.isPending
                   ? 'Rejecting...'

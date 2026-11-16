@@ -64,6 +64,7 @@ import {
   LINK_STYLE_1,
   PAGE_TAB_NAV,
   PAGE_TAB_WRAPPER,
+  PANEL_BOTTOM_STYLE,
 } from './shared-classes-2';
 
 type WorkspaceTab = 'disbursements' | 'positions' | 'batches' | 'manual';
@@ -2315,7 +2316,7 @@ export function DriverDisbursementOperations({
           size="lg"
         >
           <aside
-            className="h-full w-full overflow-y-auto bg-white p-5 dark:bg-slate-950 min-h-full"
+            className="h-full w-full bg-white p-4 dark:bg-slate-950 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2 border-b border-border pb-4 px-gutter -mx-gutter">
@@ -2405,8 +2406,56 @@ export function DriverDisbursementOperations({
                 ) : null}
               </div>
             ) : null}
-            {canManage ? (
-              <div className="mt-4 flex flex-wrap gap-2">
+            <h4 className={`pt-5 ${HEADING_CLASS}`}>Provider Attempts</h4>
+            <div className="mt-2 space-y-2">
+              {selectedDisbursement.attempts.map((attempt) => (
+                <div
+                  key={attempt.id}
+                  className={`bg-card shadow-0 space-y-0 pb-0.5 border-l-4 ${borderClasses(attempt.status)} pl-3`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm max-sm:text-xs font-medium">
+                      Attempt {attempt.attemptNumber}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(attempt.status)}`}
+                    >
+                      {formatStatus(attempt.status)}
+                    </span>
+                  </div>
+                  <div className="mt-1 break-all text-xs text-muted-foreground">
+                    Ref: {attempt.providerChargeId}
+                  </div>
+                  {attempt.errorCode ? (
+                    <div className="mt-1 text-xs font-medium text-amber-600">
+                      {formatStatus(attempt.errorCode)}
+                    </div>
+                  ) : null}
+                  {attempt.sanitizedErrorMessage ? (
+                    <div
+                      className={`mt-1 text-xs ${textColorClasses(attempt.status)}`}
+                    >
+                      {attempt.sanitizedErrorMessage}
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+              {selectedDisbursement.attempts.length === 0 ? (
+                <p className="text-sm max-sm:text-xs text-muted-foreground">
+                  No provider attempts. This may be a manual bank payment.
+                </p>
+              ) : null}
+            </div>
+            {canManage &&
+            [
+              'submitted',
+              'processing',
+              'unknown',
+              'requires_review',
+              'failed',
+              'succeeded',
+            ].includes(selectedDisbursement.status) ? (
+              <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
                 {[
                   'submitted',
                   'processing',
@@ -2470,46 +2519,6 @@ export function DriverDisbursementOperations({
                 ) : null}
               </div>
             ) : null}
-            <h4 className={`pt-5 ${HEADING_CLASS}`}>Provider Attempts</h4>
-            <div className="mt-2 space-y-2">
-              {selectedDisbursement.attempts.map((attempt) => (
-                <div
-                  key={attempt.id}
-                  className={`bg-card shadow-0 space-y-0 pb-0.5 border-l-4 ${borderClasses(attempt.status)} pl-3`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm max-sm:text-xs font-medium">
-                      Attempt {attempt.attemptNumber}
-                    </span>
-                    <span
-                      className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(attempt.status)}`}
-                    >
-                      {formatStatus(attempt.status)}
-                    </span>
-                  </div>
-                  <div className="mt-1 break-all text-xs text-muted-foreground">
-                    Ref: {attempt.providerChargeId}
-                  </div>
-                  {attempt.errorCode ? (
-                    <div className="mt-1 text-xs font-medium text-amber-600">
-                      {formatStatus(attempt.errorCode)}
-                    </div>
-                  ) : null}
-                  {attempt.sanitizedErrorMessage ? (
-                    <div
-                      className={`mt-1 text-xs ${textColorClasses(attempt.status)}`}
-                    >
-                      {attempt.sanitizedErrorMessage}
-                    </div>
-                  ) : null}
-                </div>
-              ))}
-              {selectedDisbursement.attempts.length === 0 ? (
-                <p className="text-sm max-sm:text-xs text-muted-foreground">
-                  No provider attempts. This may be a manual bank payment.
-                </p>
-              ) : null}
-            </div>
           </aside>
         </AdminSidePanel>
       ) : null}
@@ -2592,10 +2601,10 @@ export function DriverDisbursementOperations({
           size="sm"
         >
           <div
-            className="w-full bg-white dark:bg-slate-950 min-h-full"
+            className="flex min-h-full w-full flex-col bg-white px-4 dark:bg-slate-950"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="border-b border-border p-5 max-sm:p-4">
+            <div className="-mx-4 border-b border-border px-4 py-5 max-sm:py-4">
               <h3
                 id={panelTitleId + '-4'}
                 className="text-base font-medium text-foreground"
@@ -2616,7 +2625,7 @@ export function DriverDisbursementOperations({
                     : 'This financial action is audited. Record enough evidence for a later reconciliation review.'}
               </p>
             </div>
-            <div className="space-y-4 p-5 max-sm:p-4">
+            <div className="space-y-4 py-5 max-sm:py-4">
               {actionDialog.kind === 'resolve' ? (
                 <div>
                   <label className="mb-2 block text-xs font-medium text-gray-700">
@@ -2670,7 +2679,14 @@ export function DriverDisbursementOperations({
                 </>
               ) : null}
             </div>
-            <div className="flex flex-row-reverse gap-2 border-t border-border bg-gray-50 p-4 dark:bg-slate-900">
+            <div className={`${PANEL_BOTTOM_STYLE} mt-auto`}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={closeActionDialog}
+              >
+                Cancel
+              </button>
               <button
                 type="button"
                 className={
@@ -2694,13 +2710,6 @@ export function DriverDisbursementOperations({
                     : actionDialog.kind === 'reverse'
                       ? 'Reverse payout'
                       : 'Reject import'}
-              </button>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={closeActionDialog}
-              >
-                Cancel
               </button>
             </div>
           </div>

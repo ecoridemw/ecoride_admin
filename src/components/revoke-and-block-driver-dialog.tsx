@@ -16,6 +16,7 @@ import type {
 import { AdminSidePanel } from './admin-side-panel';
 import { DataSelector } from './data-selector';
 import { TextAreaControl } from './form-controls';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import { formatDate } from '../utils/formatters';
 
@@ -198,7 +199,7 @@ export function RevokeAndBlockDriverDialog({
       size="md"
     >
       <form
-        className="min-h-full bg-card text-card-foreground max-sm:flex max-sm:flex-col"
+        className="flex min-h-full flex-col bg-card px-4 text-card-foreground"
         onSubmit={(event) => {
           event.preventDefault();
           if (busy) return;
@@ -216,7 +217,7 @@ export function RevokeAndBlockDriverDialog({
           }
         }}
       >
-        <div className="flex items-center justify-between gap-4 border-b border-border p-5">
+        <div className="-mx-4 flex items-center justify-between gap-4 border-b border-border px-4 py-5">
           <div>
             <h2
               id={titleId}
@@ -236,7 +237,7 @@ export function RevokeAndBlockDriverDialog({
             <CloseOutlinedIcon sx={{ fontSize: 18 }} />
           </button>
         </div>
-        <div className="space-y-4 p-5">
+        <div className="space-y-4 py-5">
           {lifting ? (
             <>
               <p className="text-xs text-muted-foreground">
@@ -462,7 +463,7 @@ export function RevokeAndBlockDriverDialog({
             </p>
           )}
         </div>
-        <div className="flex justify-end gap-2 border-t border-border p-5 max-sm:mt-auto max-sm:flex-wrap">
+        <div className={`${PANEL_BOTTOM_STYLE} mt-auto max-sm:flex-wrap`}>
           <button
             type="button"
             className="btn-secondary"
