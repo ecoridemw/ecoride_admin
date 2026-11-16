@@ -55,10 +55,10 @@ try {
   await openPage();
   console.log('Checking message filters and populated badges.');
   assert.deepEqual(await folderCounts(), ['Inbox3', 'Sent73'], 'Sent badge uses total, not the first page length');
-  assert.equal(await page.$$eval('#table-admin-messages article', nodes => nodes.length), 3);
+  assert.equal(await page.$$eval('#table-admin-messages tbody tr[class*="cursor-pointer"]', nodes => nodes.length), 3);
   for (const [filter, expected] of [['Unread', 2], ['System', 1], ['API Errors', 1], ['All', 3]]) {
     await clickTab('Message filters', filter);
-    await page.waitForFunction(count => document.querySelectorAll('#table-admin-messages article').length === count, {}, expected);
+    await page.waitForFunction(count => document.querySelectorAll('#table-admin-messages tbody tr[class*="cursor-pointer"]').length === count, {}, expected);
     assert.deepEqual(await folderCounts(), ['Inbox3', 'Sent73'], 'folder totals do not depend on the active filter');
   }
   await page.screenshot({ path: `${output}/inbox-desktop.png`, fullPage: true });
