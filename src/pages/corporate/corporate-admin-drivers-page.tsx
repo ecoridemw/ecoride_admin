@@ -8,6 +8,8 @@ import {
 } from '../../api';
 import {
   DataCard,
+  DataState,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   PageHeader,
@@ -16,6 +18,7 @@ import {
   StandardTable,
   StandardTableHead,
   StatusPill,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from '../../components';
 import { formatDate } from '../../utils/formatters';
@@ -43,13 +46,10 @@ export default function CorporateAdminDriversPage() {
 
   if (drivers.error)
     return (
-      <div
-        className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:text-xs"
-        role="alert"
-      >
+      <InlineNotice tone="error">
         Unable to load allocated drivers. Check your company access and try
         again.
-      </div>
+      </InlineNotice>
     );
 
   return (
@@ -90,18 +90,16 @@ export default function CorporateAdminDriversPage() {
       </MetricsGrid>
       <DataCard>
         {drivers.isLoading ? (
-          <p className="p-8 text-center text-sm text-muted-foreground max-sm:px-0 max-sm:text-xs">
-            Loading allocated drivers...
-          </p>
+          <DataState
+            kind="loading"
+            label="Loading allocated drivers..."
+          />
         ) : pool.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border p-10 text-center max-sm:!rounded-none max-sm:border-0 max-sm:px-0">
-            <p className="text-sm font-medium text-foreground max-sm:text-xs">
-              No drivers allocated
-            </p>
-            <p className="mt-0 text-xs text-foreground">
-              Contact Ecoride operations before requesting company rides.
-            </p>
-          </div>
+          <DataState
+            kind="empty"
+            title="No drivers allocated"
+            description="Contact Ecoride operations before requesting company rides."
+          />
         ) : (
           <ResponsiveDataSurface
             className="border-0 bg-transparent shadow-none"
@@ -146,7 +144,7 @@ export default function CorporateAdminDriversPage() {
                   <div className="min-w-0">
                     <p className="admin-mobile-stat-label">Licence expiry</p>
                     <p className="admin-mobile-stat-value font-mono">
-                      {formatDate(driver.licenseExpiry)}
+                      {formatDate(driver.licenseExpiry, { mode: 'date' })}
                     </p>
                   </div>
                   <div className="min-w-0">
@@ -167,7 +165,7 @@ export default function CorporateAdminDriversPage() {
                       <StandardHeadCell className="text-center">
                         Rating
                       </StandardHeadCell>
-                      <StandardHeadCell className="text-right">
+                      <StandardHeadCell numeric>
                         Lifetime trips
                       </StandardHeadCell>
                       <StandardHeadCell>Availability</StandardHeadCell>
@@ -197,7 +195,7 @@ export default function CorporateAdminDriversPage() {
                             <StarRateRoundedIcon sx={{ fontSize: 16 }} />
                           </span>
                         </td>
-                        <td className="px-4 py-2 text-right">
+                        <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
                           {driver.totalTrips.toLocaleString()}
                         </td>
                         <td className="px-4 py-2">
@@ -222,7 +220,7 @@ export default function CorporateAdminDriversPage() {
                           data-sort-value={driver.licenseExpiry ?? ''}
                           className="px-4 py-2 text-xs font-mono"
                         >
-                          {formatDate(driver.licenseExpiry)}
+                          {formatDate(driver.licenseExpiry, { mode: 'date' })}
                         </td>
                         <td className="px-4 py-2 text-xs text-muted-foreground">
                           {driver.notes || '—'}
