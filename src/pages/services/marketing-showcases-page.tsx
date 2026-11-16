@@ -1242,10 +1242,10 @@ export default function MarketingShowcasesPage() {
                 <StandardTable>
                   <StandardTableHead>
                     <tr>
-                      <StandardHeadCell className="w-[270px]">
+                      <StandardHeadCell className="w-[256px]">
                         In-App Showcase Preview
                       </StandardHeadCell>
-                      <StandardHeadCell className="w-[96px]">
+                      <StandardHeadCell className="w-[88px]">
                         Status
                       </StandardHeadCell>
                       <StandardHeadCell className="w-[102px]">
@@ -1253,11 +1253,11 @@ export default function MarketingShowcasesPage() {
                       </StandardHeadCell>
                       <StandardHeadCell
                         numeric
-                        className="w-[90px]"
+                        className="w-[84px]"
                       >
                         Priority Order
                       </StandardHeadCell>
-                      <StandardHeadCell className="w-[172px]">
+                      <StandardHeadCell className="w-[140px]">
                         Schedule
                       </StandardHeadCell>
                       {/* <StandardHeadCell className="w-[72px]">
@@ -1272,7 +1272,7 @@ export default function MarketingShowcasesPage() {
                         <StandardHeadCell
                           key={label}
                           numeric
-                          className="w-[114px]"
+                          className="w-[104px]"
                         >
                           {label}
                         </StandardHeadCell>
