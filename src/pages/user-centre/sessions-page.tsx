@@ -2,6 +2,7 @@ import {
   useEffect,
   useId,
   useState,
+  type FormEvent,
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
@@ -101,6 +102,13 @@ export default function SessionsPage() {
       : 1;
   const pageSize = 25;
   const search = params.get('search') ?? '';
+  // Draft input; only a submit or clear commits it to the URL and query key.
+  const [searchInput, setSearchInput] = useState(search);
+  const [syncedSearch, setSyncedSearch] = useState(search);
+  if (syncedSearch !== search) {
+    setSyncedSearch(search);
+    setSearchInput(search);
+  }
   const [selected, setSelected] = useState<AdminSession | null>(null);
 
   function update(values: Record<string, string>) {
@@ -110,6 +118,16 @@ export default function SessionsPage() {
       else next.delete(key);
     }
     setParams(next, { replace: true });
+  }
+
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = searchInput.trim();
+    if (trimmed !== search) update({ search: trimmed, page: '1' });
+  }
+
+  function clearSearch() {
+    if (search) update({ search: '', page: '1' });
   }
 
   const counts = useQuery({
@@ -208,16 +226,16 @@ export default function SessionsPage() {
       />
       <DataCard>
         <DataCardHeader>
-          <SearchInputControl
-            aria-label="Search sessions"
-            placeholder="Search by name, email, phone, user id or session id"
-            value={search}
-            maxLength={200}
-            onChange={(event) =>
-              update({ search: event.target.value, page: '1' })
-            }
-            onClear={() => update({ search: '', page: '1' })}
-          />
+          <form onSubmit={submitSearch}>
+            <SearchInputControl
+              aria-label="Search sessions"
+              placeholder="Search by name, email, phone, user id or session id"
+              value={searchInput}
+              maxLength={200}
+              onValueChange={setSearchInput}
+              onClear={clearSearch}
+            />
+          </form>
         </DataCardHeader>
         {unavailable ? (
           query.isPending ? (
