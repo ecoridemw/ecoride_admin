@@ -115,7 +115,7 @@ export function RideCashCorrectionDialog({
                 <EcorideCloseIcon sx={{ fontSize: 16 }} />
               </button>
             }
-            title={<span id="correct-cash-title">Correct cash overcharge</span>}
+            title="Correct cash overcharge"
             subtitle={
               <p className="text-muted-foreground">
                 Use when the driver collected the fare in cash while wallet
