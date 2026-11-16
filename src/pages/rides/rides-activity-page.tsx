@@ -25,10 +25,7 @@ import {
   RideReassignmentDialog,
   canReassignRide,
 } from '../../components/ride-reassignment-dialog';
-import {
-  TABLE_STYLE_ROW_ACTIONS,
-  type RowActionItem,
-} from '@/components/row-actions-menu';
+import { type RowActionItem } from '@/components/row-actions-menu';
 import { ActualDropoffDetails } from '../../components/actual-dropoff-details';
 import { DetailItem } from '../../components/detail-item';
 import { RouteSnapshotImage } from '../../components/route-snapshot-image';
@@ -36,7 +33,6 @@ import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dial
 import { PendingRideBookingDialog } from '../../components/pending-ride-booking-dialog';
 import { PendingRideBookingsSection } from '../../components/pending-ride-bookings-section';
 import { getPendingBookings } from '../../admin-bookings-api';
-import { InputControl } from '../../components/form-controls';
 import {
   RIDE_LIVE_STATUSES,
   RideLiveDistanceDelta,
@@ -81,18 +77,25 @@ import {
   DataCard,
   DataCardHeader,
   DataPagination,
+  DataState,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
-  MetricsGridFive,
   PageHeader,
   ResponsiveDataSurface,
   RowActionsMenu,
   RiderDetailsDialog,
+  SearchInputControl,
   SelectorMenu,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  StatusPill,
+  TABLE_NUMERIC_CELL,
   TableSurface,
+  getStatusPillTone,
 } from '../../components';
 import type { StandardTableSort } from '../../components/data-page-primitives';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
@@ -111,7 +114,7 @@ import {
   adminQueryKeys,
   shouldRetryAdminQuery,
 } from '../../utils/admin-query';
-import { EcorideSearchIcon } from '@/icons-barrel';
+import { EcorideAddIcon } from '@/icons-barrel';
 import { useAuth } from '../../context/auth-context';
 import { RideDeletionDialog } from '../../components/ride-deletion-dialog';
 import { RideCompletionDialog } from '../../components/ride-completion-dialog';
@@ -285,19 +288,12 @@ function getCompletionOutcome(ride: AdminLiveRide): string | null {
   return null;
 }
 
-function statusPill(status: string | null | undefined) {
-  const value = (status ?? '').toLowerCase();
-  if (value === 'completed') return 'badge badge-deep-green';
-  if (value === 'scheduled') return 'badge badge-green';
-  if (value === 'cancelled' || value === 'expired') return 'badge badge-red';
-  if (value === 'estimated') return 'badge badge-blue';
-  if (value === 'in_progress') return 'badge badge-deep-blue';
-  if (value === 'driver_arriving' || value === 'driver_arrived')
-    return 'badge badge-deep-blue';
-  if (value === 'requested' || value === 'matching')
-    return 'badge badge-yellow';
-  if (value === 'accepted') return 'badge badge-deep-yellow';
-  return 'badge badge-gray';
+/**
+ * Class set of a status pill for `RideLiveStatusCell`, which takes a class string. The tone is the
+ * shared `StatusPill` tone for the status; everywhere else use `<StatusPill status=...>`.
+ */
+function statusPillClass(status: string | null | undefined) {
+  return `status-pill status-pill-${getStatusPillTone(status)}`;
 }
 
 /** Live telemetry older than this is stale (7Nov26 live telemetry contract §1). */
@@ -330,8 +326,8 @@ function LiveElapsedDuration({
     <span className="inline-flex items-center gap-2">
       {formatDuration(Math.max(0, (now - pickedUpAt) / 1000))}
       {showEta ? ` / ETA ${formatDuration(etaSeconds)}` : ''}
-      {/* Same pill as the Accepted status: the theme's orange status tone. */}
-      <span className={statusPill('accepted')}>Live</span>
+      {/* Same pill as the Accepted status. */}
+      <StatusPill status="accepted">Live</StatusPill>
     </span>
   );
 }
@@ -515,7 +511,7 @@ export function RideSpeedLog({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm max-sm:text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">
           Speed Log
-          {isLive ? <span className={statusPill('accepted')}>Live</span> : null}
+          {isLive ? <StatusPill status="accepted">Live</StatusPill> : null}
         </p>
         <ClickableSelectorTab
           ariaLabel="Speed log range"
@@ -535,35 +531,25 @@ export function RideSpeedLog({
         />
       </div>
       {query.isPending ? (
-        <p
-          role="status"
-          className="text-xs text-muted-foreground"
-        >
-          Loading speed log…
-        </p>
+        <DataState
+          kind="loading"
+          label="Loading speed log"
+        />
       ) : query.isError && !log ? (
-        <p
-          role="alert"
-          className="text-xs text-destructive"
-        >
-          Could not load the speed log.{' '}
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => void query.refetch()}
-          >
-            Retry
-          </button>
-        </p>
+        <DataState
+          kind="error"
+          message="Could not load the speed log."
+          onRetry={() => void query.refetch()}
+        />
       ) : !hasPoints ? (
-        <p
-          role="status"
-          className="text-xs text-muted-foreground"
-        >
-          {isLive
-            ? 'No speed samples yet'
-            : 'No speed log is available for this ride.'}
-        </p>
+        <DataState
+          kind="empty"
+          title={
+            isLive
+              ? 'No speed samples yet'
+              : 'No speed log is available for this ride.'
+          }
+        />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -707,9 +693,9 @@ function EstimateStatusBadges({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-1">
-      <span className={statusPill('estimated')}>Estimated</span>
+      <StatusPill status="estimated">Estimated</StatusPill>
       {estimate.fareAudit?.isScheduled === true && (
-        <span className={statusPill('scheduled')}>Schedule</span>
+        <StatusPill status="scheduled">Schedule</StatusPill>
       )}
     </div>
   );
@@ -762,9 +748,9 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
                       : 'Primary'}
                   </p>
                 </div>
-                <span className={statusPill(offer.outcome)}>
+                <StatusPill status={offer.outcome}>
                   {formatStatus(offer.outcome)}
-                </span>
+                </StatusPill>
               </div>
               <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-2">
                 <div>
@@ -799,7 +785,10 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
               <StandardTable className="w-full min-w-[720px] table-fixed text-xs">
                 <StandardTableHead>
                   <tr>
-                    <StandardHeadCell className="w-[64px]">
+                    <StandardHeadCell
+                      numeric
+                      className="w-[64px]"
+                    >
                       Round
                     </StandardHeadCell>
                     <StandardHeadCell className="w-[120px]">
@@ -814,10 +803,16 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
                     <StandardHeadCell className="w-[72px]">
                       Outcome
                     </StandardHeadCell>
-                    <StandardHeadCell className="w-[72px]">
+                    <StandardHeadCell
+                      numeric
+                      className="w-[72px]"
+                    >
                       Distance
                     </StandardHeadCell>
-                    <StandardHeadCell className="w-[72px]">
+                    <StandardHeadCell
+                      numeric
+                      className="w-[72px]"
+                    >
                       ETA
                     </StandardHeadCell>
                     <StandardHeadCell className="w-[72px]">
@@ -828,7 +823,9 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
                 <tbody className="divide-y divide-border">
                   {ride.dispatchOffers.map((offer) => (
                     <tr key={offer.offerId}>
-                      <td className="px-4 py-2">{offer.dispatchRound ?? 1}</td>
+                      <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
+                        {offer.dispatchRound ?? 1}
+                      </td>
                       <td className="px-4 py-2 text-foreground">
                         {offer.driverId && offer.driverName ? (
                           <Link
@@ -854,14 +851,18 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
                         {formatDate(offer.offeredAt)}
                       </td>
                       <td className="px-4 py-2">
-                        <span className={statusPill(offer.outcome)}>
+                        <StatusPill status={offer.outcome}>
                           {formatStatus(offer.outcome)}
-                        </span>
+                        </StatusPill>
                       </td>
-                      <td className="px-4 py-2 text-muted-foreground">
+                      <td
+                        className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-muted-foreground`}
+                      >
                         {formatDistance(offer.pickupDistanceMeters)}
                       </td>
-                      <td className="px-4 py-2 text-muted-foreground">
+                      <td
+                        className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-muted-foreground`}
+                      >
                         {formatDuration(offer.etaSeconds)}
                       </td>
                       <td className="px-4 py-2 text-muted-foreground">
@@ -875,9 +876,10 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
           }
         />
       ) : (
-        <div className="rounded-md border border-dashed border-border max-sm:!rounded-none max-sm:border-0 p-4 text-xs text-muted-foreground">
-          No dispatch offers were recorded for this ride.
-        </div>
+        <DataState
+          kind="empty"
+          title="No dispatch offers were recorded for this ride."
+        />
       )}
     </div>
   );
@@ -1128,7 +1130,7 @@ function RideDetailsPanel({
                   live?.travelledDistanceMeters != null ? (
                     <span className="inline-flex items-center gap-2">
                       {formatDistance(live.travelledDistanceMeters, 2)}
-                      <span className={statusPill('accepted')}>Live</span>
+                      <StatusPill status="accepted">Live</StatusPill>
                     </span>
                   ) : isLiveTrip ? (
                     // Never show the estimate as the live distance travelled.
@@ -1688,7 +1690,10 @@ function EstimateDetailsPanel({
                       <StandardHeadCell className="w-[120px]">
                         Driver
                       </StandardHeadCell>
-                      <StandardHeadCell className="w-[104px]">
+                      <StandardHeadCell
+                        numeric
+                        className="w-[104px]"
+                      >
                         Distance
                       </StandardHeadCell>
                       <StandardHeadCell className="w-[120px]">
@@ -1719,7 +1724,9 @@ function EstimateDetailsPanel({
                             driver.driverName || 'Unknown driver'
                           )}
                         </td>
-                        <td className="px-4 py-2 text-muted-foreground">
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-muted-foreground`}
+                        >
                           {formatDistance(driver.distanceMeters)}
                         </td>
                         <td className="px-4 py-2 text-muted-foreground">
@@ -1747,9 +1754,10 @@ function EstimateDetailsPanel({
             }
           />
         ) : (
-          <div className="rounded-md border border-dashed border-border max-sm:!rounded-none max-sm:border-0 p-4 text-xs text-muted-foreground">
-            No nearby online drivers were recorded for this estimate.
-          </div>
+          <DataState
+            kind="empty"
+            title="No nearby online drivers were recorded for this estimate."
+          />
         )}
       </div>
       <p className="text-xs text-muted-foreground">
@@ -2489,19 +2497,10 @@ export default function RidesActivityPage() {
               className="btn-green"
               onClick={() => setBookingOpen(true)}
             >
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                />
-              </svg>
+              <EcorideAddIcon
+                aria-hidden="true"
+                sx={{ fontSize: 16 }}
+              />
               Book a Ride for Any Rider
             </button>
           ) : undefined
@@ -2519,12 +2518,7 @@ export default function RidesActivityPage() {
       />
 
       {deletionNotice ? (
-        <div
-          className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:py-0"
-          role="status"
-        >
-          {deletionNotice}
-        </div>
+        <InlineNotice tone="success">{deletionNotice}</InlineNotice>
       ) : null}
 
       {!showFunnel &&
@@ -2532,16 +2526,11 @@ export default function RidesActivityPage() {
         (isCorporateScope ? (
           <MetricsGrid>{metricCards}</MetricsGrid>
         ) : (
-          <MetricsGridFive>{metricCards}</MetricsGridFive>
+          <MetricsGrid gridSize={5}>{metricCards}</MetricsGrid>
         ))}
 
       {trackingError && (
-        <p
-          className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 max-sm:!rounded-none max-sm:bg-transparent max-sm:px-0 max-sm:py-0 max-sm:text-xs"
-          role="alert"
-        >
-          {trackingError}
-        </p>
+        <InlineNotice tone="error">{trackingError}</InlineNotice>
       )}
 
       {showPending ? (
@@ -2633,25 +2622,16 @@ export default function RidesActivityPage() {
                 wrapperClassName={`w-full ${city ? '' : 'max-sm:hidden'}`}
               />
 
-              <div className="relative max-sm:order-first">
-                {/* <SearchOutlinedIcon sx={{ fontSize: 16 }} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /> */}
-                <InputControl
-                  type="text"
-                  value={searchTerm}
-                  onChange={(event) => {
-                    setSearchTerm(event.target.value);
-                    setPage(1);
-                    setExpandedActivityId(null);
-                  }}
-                  placeholder="Search rider, driver, destination, user ID, or driver ID"
-                  className="input-corporate rounded-full"
-                  style={{ paddingLeft: '2.6rem' }}
-                />
-                <EcorideSearchIcon
-                  sx={{ fontSize: 16 }}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                />
-              </div>
+              <SearchInputControl
+                wrapperClassName="max-sm:order-first"
+                value={searchTerm}
+                onValueChange={(value) => {
+                  setSearchTerm(value);
+                  setPage(1);
+                  setExpandedActivityId(null);
+                }}
+                placeholder="Search rider, driver, destination, user ID, or driver ID"
+              />
 
               <button
                 type="button"
@@ -2737,20 +2717,20 @@ export default function RidesActivityPage() {
 
           {bounds.error ||
           (showFunnel && !funnelQuery.isSuccess) ? null : query.isLoading ? (
-            <div className="p-6 text-xs text-muted-foreground max-sm:px-0">
-              Loading rides activity...
-            </div>
+            <DataState
+              kind="loading"
+              label="Loading rides activity"
+            />
           ) : query.isError ? (
-            <div
-              className="p-6 text-xs text-red-600 max-sm:px-0"
-              role="alert"
-            >
-              Failed to load rides activity.
-            </div>
+            <DataState
+              kind="error"
+              message="Failed to load rides activity."
+            />
           ) : displayedActivity.length === 0 ? (
-            <div className="rounded-md border border-dashed border-border max-sm:!rounded-none max-sm:border-0 p-10 text-center text-xs text-muted-foreground">
-              No ride activity found for this filter set.
-            </div>
+            <DataState
+              kind="empty"
+              title="No ride activity found for this filter set."
+            />
           ) : (
             <ResponsiveDataSurface
               mobile={displayedActivity.map((item) => {
@@ -2894,7 +2874,7 @@ export default function RidesActivityPage() {
                           )}
                         </p>
                         {driver.isPrevious ? (
-                          <p className="admin-text-badge text-amber-700">
+                          <p className="admin-text-badge text-[color:var(--status-warning-fg)]">
                             Previous assignment
                           </p>
                         ) : null}
@@ -2907,7 +2887,7 @@ export default function RidesActivityPage() {
                           rideId={ride.id}
                           status={ride.status ?? ''}
                           label={displayedStatus}
-                          pillClassName={statusPill(ride.status)}
+                          pillClassName={statusPillClass(ride.status)}
                           liveRideIds={liveRideIds}
                           enabled={canCompleteRides}
                         />
@@ -2958,9 +2938,9 @@ export default function RidesActivityPage() {
                         <p className="admin-mobile-stat-value font-medium">
                           {formatMK(getRideFare(ride))}
                         </p>
-                        <p className={statusPill(ride.paymentStatus)}>
+                        <StatusPill status={ride.paymentStatus}>
                           {getPaymentTypeLabel(ride)}
-                        </p>
+                        </StatusPill>
                       </div>
                       <div className="col-span-2">
                         <p className="admin-mobile-stat-label">
@@ -3065,6 +3045,7 @@ export default function RidesActivityPage() {
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="fare"
+                          numeric
                           className="w-[136px]"
                         >
                           Fare / Payment Method
@@ -3078,12 +3059,7 @@ export default function RidesActivityPage() {
                         {/* <StandardHeadCell sortKey="eta" className="w-[90px]">
                       ETA
                     </StandardHeadCell> */}
-                        <StandardHeadCell
-                          sortable={false}
-                          className={TABLE_STYLE_ROW_ACTIONS}
-                        >
-                          Actions
-                        </StandardHeadCell>
+                        <StandardActionsHead />
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border">
@@ -3150,7 +3126,9 @@ export default function RidesActivityPage() {
                                 <td className="px-4 py-2 text-muted-foreground">
                                   Ecoride Fast
                                 </td>
-                                <td className="px-4 py-2 font-medium text-foreground">
+                                <td
+                                  className={`px-4 py-2 ${TABLE_NUMERIC_CELL} font-medium text-foreground`}
+                                >
                                   {formatMoney(estimate.ecorideFastFare)}
                                 </td>
                                 <td className="px-4 py-2 text-foreground">
@@ -3160,14 +3138,14 @@ export default function RidesActivityPage() {
                                   )}
                                 </td>
                                 {/* <td className="px-4 py-2 text-muted-foreground">—</td> */}
-                                <td className="sticky-actions-cell px-4 py-2 text-right">
+                                <StandardActionsCell>
                                   <RowActionsMenu
                                     items={getEstimateActionItems(
                                       activityId,
                                       isExpanded,
                                     )}
                                   />
-                                </td>
+                                </StandardActionsCell>
                               </tr>
                               {isExpanded ? (
                                 <tr className="bg-muted/30">
@@ -3227,7 +3205,7 @@ export default function RidesActivityPage() {
                                   '—'
                                 )}
                                 {driver.isPrevious ? (
-                                  <span className="mt-0.5 block text-[10px] text-amber-700">
+                                  <span className="admin-text-badge mt-0.5 block text-[color:var(--status-warning-fg)]">
                                     Previous assignment
                                   </span>
                                 ) : null}
@@ -3237,7 +3215,7 @@ export default function RidesActivityPage() {
                                   rideId={ride.id}
                                   status={ride.status ?? ''}
                                   label={displayedStatus}
-                                  pillClassName={statusPill(ride.status)}
+                                  pillClassName={statusPillClass(ride.status)}
                                   liveRideIds={liveRideIds}
                                   enabled={canCompleteRides}
                                 />
@@ -3273,13 +3251,15 @@ export default function RidesActivityPage() {
                               <td className="px-4 py-2 text-muted-foreground">
                                 {formatRideType(ride.rideType)}
                               </td>
-                              <td className="px-4 py-2 text-foreground">
+                              <td
+                                className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-foreground`}
+                              >
                                 <p className="text-xs mb-1 font-medium">
                                   {formatMK(getRideFare(ride))}
                                 </p>
-                                <p className={statusPill(ride.paymentStatus)}>
+                                <StatusPill status={ride.paymentStatus}>
                                   {getPaymentTypeLabel(ride)}
-                                </p>
+                                </StatusPill>
                               </td>
                               <td className="px-4 py-2 text-foreground">
                                 <p className="text-xs font-medium">
@@ -3314,7 +3294,7 @@ export default function RidesActivityPage() {
                               </td>
                               {/* <td className="px-4 py-2 text-muted-foreground">
                           </td> */}
-                              <td className="sticky-actions-cell px-4 py-2 text-right">
+                              <StandardActionsCell>
                                 <RowActionsMenu
                                   items={getRideActionItems(
                                     ride,
@@ -3322,7 +3302,7 @@ export default function RidesActivityPage() {
                                     isExpanded,
                                   )}
                                 />
-                              </td>
+                              </StandardActionsCell>
                             </tr>
                             {isExpanded ? (
                               <tr className="bg-muted/30">
