@@ -116,10 +116,7 @@ export function ScrollableTabNav<Value extends string>({
                 <span>{item.label}</span>
                 {showCount ? (
                   <span
-                    className={joinClasses(
-                      'ml-2 inline-flex items-center justify-center rounded-full bg-teal-600 text-[10px] max-sm:text-[11px] font-medium leading-none text-white',
-                      (item.count ?? 0) > 9 ? 'h-4 px-1.5' : 'h-4 px-1.5',
-                    )}
+                    className="ml-2 inline-flex h-4 items-center justify-center rounded-full bg-teal-600 px-1.5 text-[11px] font-medium leading-none text-white"
                   >
                     {item.count}
                   </span>

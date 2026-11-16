@@ -241,15 +241,6 @@ textarea:-webkit-autofill::first-line {
   line-height: 1.25rem !important;
 }
 
-.input {
-  @apply text-xs; /* change to text-base / text-lg as needed */
-}
-
-.input {
-  font-size: 0.875rem; /* 14px — change as needed */
-  line-height: 1;
-}
-
 html,
 body,
 #root {
@@ -931,6 +922,9 @@ input[type='datetime-local'] {
   @apply inline-flex items-center justify-center whitespace-nowrap border-none text-foreground w-9 h-9 p-0 shrink-0 rounded-full font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs overflow-hidden;
 }
 
+/* Deprecated: `.btn` is not defined anywhere, so `btn btn-secondary` only works through .btn-secondary.
+   Write `btn-secondary` alone; do not add a .btn rule (it would change those 9 call sites). */
+/* Deprecated alias of .btn-secondary (identical rules). Do not use in new code; page tasks replace it. */
 .btn-tertiary {
   @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-muted-fg-bg-color text-foreground px-3 h-9 font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
   border-radius: var(--admin-radius);
@@ -970,6 +964,7 @@ input[type='datetime-local'] {
   border-radius: var(--admin-radius);
 }
 
+/* Deprecated alias of .btn-green (identical rules, 0 uses). Do not use in new code. */
 .btn-green-light {
   @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-green-600 text-white px-3 h-9 font-medium leading-none hover:bg-teal-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   background-color: var(--teal-card-bg);
@@ -985,6 +980,8 @@ input[type='datetime-local'] {
   box-shadow: 0 18px 40px -28px rgba(2, 85, 219, 0.7);
 }
 
+/* Deprecated alias of .btn-danger: same brand-red fill and radius, only the label colour differs
+   (text-foreground instead of white). Kept unchanged for existing users; new code uses .btn-danger. */
 .btn-red {
   @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border text-foreground px-3 h-9 font-medium leading-none hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   background-color: var(--brand-light);
@@ -1092,6 +1089,8 @@ input[type='datetime-local'] {
   );
 }
 
+/* One font size for .input: text-xs (12px / 16px line) in the @apply list below.
+   The phone and coarse-pointer rules raise it for iOS Safari; do not add another size here. */
 .input {
   /* 
      1. Increased duration (300ms) 
@@ -1210,12 +1209,6 @@ html.dark .input-login:focus {
   font-weight: 500;
 }
 
-.badge-green {
-  border-color: transparent;
-  background: var(--status-success-bg);
-  color: var(--status-success-fg);
-}
-
 .badge-deep-green {
   border-color: transparent;
   background: var(--status-success-bg-deep);
@@ -1234,43 +1227,19 @@ html.dark .input-login:focus {
   color: var(--status-danger-fg-deep);
 }
 
-.badge-yellow {
-  border-color: transparent;
-  background: var(--status-warning-bg);
-  color: var(--status-warning-fg);
-}
-
 .badge-deep-yellow {
   border-color: transparent;
   background: var(--status-warning-bg-deep);
   color: var(--status-warning-fg-deep);
 }
 
-.badge-red {
-  border-color: transparent;
-  background: var(--status-danger-bg);
-  color: var(--status-danger-fg);
-}
-
-.badge-gray {
-  border-color: transparent;
-  background: var(--status-neutral-bg);
-  color: var(--status-neutral-fg);
-}
-
-.badge-blue {
-  border-color: transparent;
-  background: var(--status-info-bg);
-  color: var(--status-info-fg);
-}
-
+.status-pill,
+.badge-green,
+.badge-yellow,
+.badge-red,
+.badge-gray,
+.badge-blue,
 .badge-primary {
-  border-color: transparent;
-  background: var(--status-brand-bg);
-  color: var(--status-brand-fg);
-}
-
-.status-pill {
   @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
   display: inline-flex;
   align-items: center;
@@ -1282,30 +1251,41 @@ html.dark .input-login:focus {
   line-height: 1.25rem;
 }
 
-.status-pill-success {
+.status-pill-success,
+.badge-green {
   background: var(--status-success-bg);
   color: var(--status-success-fg);
 }
-.status-pill-warning {
+.status-pill-warning,
+.badge-yellow {
   background: var(--status-warning-bg);
   color: var(--status-warning-fg);
 }
-.status-pill-danger {
+.status-pill-danger,
+.badge-red {
   background: var(--status-danger-bg);
   color: var(--status-danger-fg);
 }
-.status-pill-info {
+.status-pill-info,
+.badge-blue {
   background: var(--status-info-bg);
   color: var(--status-info-fg);
 }
-.status-pill-neutral {
+.status-pill-neutral,
+.badge-gray {
   background: var(--status-neutral-bg);
   color: var(--status-neutral-fg);
 }
-.status-pill-brand {
+.status-pill-brand,
+.badge-primary {
   background: var(--status-brand-bg);
   color: var(--status-brand-fg);
 }
+
+/* Deprecated aliases: .badge-green/-yellow/-red/-gray/-blue/-primary share the base rule and the
+   colour rules of .status-pill and .status-pill-success/-warning/-danger/-neutral/-info/-brand above,
+   so they render exactly as the pill on desktop. New code uses <StatusPill> or .status-pill-*.
+   The .badge-deep-* variants have no pill equivalent and stay as they are. */
 
 .selector-trigger {
   display: inline-flex;
@@ -1813,6 +1793,16 @@ html.dark .date-input::-webkit-calendar-picker-indicator {
   .badge,
   .status-pill {
     font-size: var(--text-badge-size);
+    line-height: var(--text-badge-line);
+  }
+
+  /* Phones keep the 16px line of the 12px text these classes carried before they became pill aliases. */
+  .badge-green,
+  .badge-yellow,
+  .badge-red,
+  .badge-gray,
+  .badge-blue,
+  .badge-primary {
     line-height: var(--text-badge-line);
   }
 
