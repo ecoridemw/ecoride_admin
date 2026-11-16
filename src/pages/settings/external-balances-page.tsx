@@ -121,7 +121,9 @@ export default function ExternalBalancesPage() {
               ? 'Unavailable'
               : (monthly?.remaining?.toLocaleString() ?? '—')
           }
-          note="Current Resend billing period"
+          note={
+            <span className="max-sm:hidden">Current Resend billing period</span>
+          }
         />
         <MetricCard
           label="SMS wallet balance"
@@ -130,7 +132,7 @@ export default function ExternalBalancesPage() {
               ? sms.data.balance
               : '—'
           }
-          note="Africa’s Talking"
+          note={<span className="max-sm:hidden">Africa’s Talking</span>}
         />
         <MetricCard
           label="Google services reporting usage"
@@ -142,7 +144,11 @@ export default function ExternalBalancesPage() {
                     .length ?? 0)
                 : '—'
           }
-          note="Monitoring samples · last 24 hours"
+          note={
+            <span className="max-sm:hidden">
+              Monitoring samples · last 24 hours
+            </span>
+          }
         />
         <MetricCard
           label="Providers with live data"
@@ -155,12 +161,18 @@ export default function ExternalBalancesPage() {
               sms.data?.isLive && sms.data.status === 'active' && !sms.isError,
             ].filter(Boolean).length + ' / 3'
           }
-          note="Refresh to check provider availability"
+          note={
+            <span className="max-sm:hidden">
+              Refresh to check provider availability
+            </span>
+          }
         />
       </MetricsGrid>
       <DataCard>
         <DataCardHeader>
-          <h2 className="text-sm font-medium">Quotas & balances</h2>
+          <h2 className="text-sm max-sm:text-xs font-medium max-sm:border-b max-sm:border-border max-sm:pb-2">
+            Quotas & balances
+          </h2>
           <p className="text-xs text-muted-foreground">
             Resources with unknown usage are hidden. Google usage covers the
             last 24 hours; each quota shows its own period and scope. Remaining
@@ -173,46 +185,52 @@ export default function ExternalBalancesPage() {
           mobile={rows.map((row) => (
             <article
               key={row.id}
-              className="space-y-3 p-4"
+              className="admin-mobile-data-card"
             >
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-xs text-muted-foreground">
-                    {row.provider}
-                  </p>
-                  <h3 className="text-sm font-medium">{row.resource}</h3>
+                <div className="min-w-0">
+                  <p className="admin-mobile-stat-label">{row.provider}</p>
+                  <h3 className="break-words text-xs font-medium text-foreground">
+                    {row.resource}
+                  </h3>
                 </div>
                 {badge(row)}
               </div>
-              <dl className="grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <dt>Usage</dt>
-                  <dd className="font-medium">{row.used}</dd>
+              <dl className="mt-3 grid grid-cols-2 gap-2">
+                <div className="min-w-0">
+                  <dt className="admin-mobile-stat-label">Usage</dt>
+                  <dd className="admin-mobile-stat-value break-words font-medium">
+                    {row.used}
+                  </dd>
                   {row.usageDetail && (
-                    <dd className="mt-1 text-xs text-muted-foreground">
+                    <dd className="admin-mobile-stat-label break-words">
                       {row.usageDetail}
                     </dd>
                   )}
                 </div>
-                <div>
-                  <dt>Remaining / balance</dt>
-                  <dd className="font-medium">{row.remaining}</dd>
+                <div className="min-w-0">
+                  <dt className="admin-mobile-stat-label">
+                    Remaining / balance
+                  </dt>
+                  <dd className="admin-mobile-stat-value break-words font-medium">
+                    {row.remaining}
+                  </dd>
                   {row.remainingDetail && (
-                    <dd className="mt-1 text-xs text-muted-foreground">
+                    <dd className="admin-mobile-stat-label break-words">
                       {row.remainingDetail}
                     </dd>
                   )}
                 </div>
-                <div className="col-span-2">
-                  <dt>Quota</dt>
-                  <dd className="whitespace-pre-line break-words">
+                <div className="col-span-2 min-w-0">
+                  <dt className="admin-mobile-stat-label">Quota</dt>
+                  <dd className="admin-mobile-stat-value whitespace-pre-line break-words">
                     {row.quota}
                   </dd>
                 </div>
               </dl>
-              <p className="text-xs text-muted-foreground">{row.period}</p>
-              <p className="text-xs text-muted-foreground">{row.note}</p>
-              <p className="text-xs text-muted-foreground">
+              <p className="admin-mobile-stat-label mt-2">{row.period}</p>
+              <p className="admin-mobile-stat-label">{row.note}</p>
+              <p className="admin-mobile-stat-label">
                 {row.checkedAt
                   ? `Checked ${formatDate(row.checkedAt)}`
                   : 'Awaiting provider data'}
