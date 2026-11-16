@@ -12,7 +12,9 @@ import {
   CorporateHelpButton,
   CorporateHelpPortal,
   DataCard,
+  DataState,
   DateInputField,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   NumberInputField,
@@ -287,12 +289,9 @@ export default function CorporateAdminWorkforcePage() {
                   : 'Create & send SMS voucher'}
               </button>
               {guestMutation.error ? (
-                <p
-                  className="text-xs text-red-700"
-                  role="alert"
-                >
+                <InlineNotice tone="error">
                   {guestMutation.error.message}
-                </p>
+                </InlineNotice>
               ) : null}
             </form>
           </DataCard>
@@ -305,7 +304,7 @@ export default function CorporateAdminWorkforcePage() {
               {(guests.data ?? []).map((x) => (
                 <div
                   key={x.id}
-                  className="grid gap-2 py-3 text-sm max-sm:text-xs md:grid-cols-[minmax(0,1fr)_150px_130px]"
+                  className="grid gap-2 py-3 text-xs md:grid-cols-[minmax(0,1fr)_150px_130px]"
                 >
                   <div className="min-w-0 break-words">
                     <p className="font-medium">
@@ -427,9 +426,7 @@ export default function CorporateAdminWorkforcePage() {
                   className="flex items-center justify-between gap-2 py-3"
                 >
                   <div className="min-w-0 break-words">
-                    <p className="text-sm font-medium max-sm:text-xs">
-                      {x.name}
-                    </p>
+                    <p className="text-xs font-medium">{x.name}</p>
                     <p className="text-xs text-muted-foreground">
                       <span className="font-mono">
                         {formatDate(x.serviceDate)}
@@ -472,7 +469,7 @@ export default function CorporateAdminWorkforcePage() {
                   className="flex items-center justify-between gap-2 py-3"
                 >
                   <div className="min-w-0 break-words">
-                    <p className="text-sm font-medium max-sm:text-xs">
+                    <p className="text-xs font-medium">
                       {x.employee} · {x.driver ?? 'Matching driver'}
                     </p>
                     <p className="text-xs text-muted-foreground">
@@ -500,9 +497,10 @@ export default function CorporateAdminWorkforcePage() {
                 </div>
               ))}
               {active.length === 0 && (
-                <p className="py-6 text-center text-xs text-muted-foreground">
-                  No active company rides at this time.
-                </p>
+                <DataState
+                  kind="empty"
+                  title="No active company rides at this time."
+                />
               )}
             </div>
           </DataCard>
@@ -518,7 +516,7 @@ export default function CorporateAdminWorkforcePage() {
                   className="py-3"
                 >
                   <div className="flex justify-between gap-2">
-                    <p className="text-sm font-medium max-sm:text-xs">
+                    <p className="text-xs font-medium">
                       {x.incidentType.replace(/_/g, ' ')}
                     </p>
                     <StatusPill status={x.status} />
