@@ -129,11 +129,14 @@ export default function FareDisputeDetailPage() {
       <section
         data-tour="fare-dispute-actors"
         aria-label="People on this dispute"
+        className="!mt-0"
       >
         <BorderedPageSection
           title="People on this dispute"
           dividers="bottom"
-          padding="y"
+          padding="top"
+          className="pb-4"
+          contentClassName="mt-1"
         >
           <FareDisputeActors actors={item.actors} />
         </BorderedPageSection>
