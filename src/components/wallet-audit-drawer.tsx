@@ -5,8 +5,6 @@ import { AdminSidePanel } from './admin-side-panel';
 import { RiderDetailsDialog } from './rider-details-dialog';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
-import VerifiedOutlinedIcon from '@mui/icons-material/VerifiedOutlined';
-import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import { getAdminWalletAudit } from '@/api';
 import { useDropdownMenu } from '@/hooks/use-dropdown-menu';
 import type { AdminWalletSearchItem } from '@/types';
@@ -25,8 +23,12 @@ import {
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from './data-page-primitives';
+import { DataState } from './data-state';
+import { InlineNotice } from './inline-notice';
+import { LINK_STYLE_1 } from './shared-classes-2';
 import { ResponsiveDataSurface } from './responsive-data-surface';
 import { SelectorMenu } from './selector-menu';
 import { StatusPill } from './status-pill';
@@ -169,7 +171,7 @@ export function WalletAuditDrawer({
             <p className="mt-0 text-xs text-muted-foreground">
               <button
                 type="button"
-                className="admin-touch-target max-sm:inline-flex max-sm:items-center text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                className={`admin-touch-target max-sm:inline-flex max-sm:items-center text-left ${LINK_STYLE_1}`}
                 onClick={(event) => {
                   event.stopPropagation();
                   setIsRiderDetailsOpen(true);
@@ -220,19 +222,15 @@ export function WalletAuditDrawer({
             </button>
           </div>
           {auditQuery.isLoading && !audit ? (
-            <div
-              className="rounded-md border border-border p-6 text-center text-sm text-muted-foreground max-sm:border-0 max-sm:px-0 max-sm:text-xs"
-              role="status"
-            >
-              Loading wallet audit…
-            </div>
+            <DataState
+              kind="loading"
+              label="Loading wallet audit…"
+            />
           ) : auditQuery.isError ? (
-            <div
-              className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700 max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:!shadow-none max-sm:text-xs"
-              role="alert"
-            >
-              The wallet audit could not be loaded.
-            </div>
+            <DataState
+              kind="error"
+              message="The wallet audit could not be loaded."
+            />
           ) : audit ? (
             <>
               <section aria-labelledby="wallet-balances-heading">
@@ -286,42 +284,22 @@ export function WalletAuditDrawer({
                 </MetricsGrid>
               </section>
 
-              <section
-                className={`rounded-md border p-3 max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:!shadow-none dark:max-sm:bg-transparent ${
-                  audit.isReconciled
-                    ? 'border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950/30'
-                    : 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30'
-                }`}
-                aria-label="Wallet reconciliation status"
-              >
-                <div className="flex items-start gap-2">
-                  {audit.isReconciled ? (
-                    <VerifiedOutlinedIcon
-                      sx={{ fontSize: 16 }}
-                      className="mt-0.5 text-green-700"
-                    />
-                  ) : (
-                    <WarningAmberOutlinedIcon
-                      sx={{ fontSize: 16 }}
-                      className="mt-0.5 text-amber-700"
-                    />
-                  )}
-                  <div>
-                    <p className="text-xs font-medium text-foreground sm:text-sm">
-                      {audit.isReconciled
-                        ? 'Ledger reconciled'
-                        : 'Ledger variance requires review'}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      Latest ledger balance:{' '}
-                      {audit.latestLedgerBalance == null
-                        ? 'No ledger entries'
-                        : formatMoney(audit.latestLedgerBalance)}
-                      {' · '}Variance:{' '}
-                      {formatMoney(audit.reconciliationVariance)}
-                    </p>
-                  </div>
-                </div>
+              <section aria-label="Wallet reconciliation status">
+                <InlineNotice
+                  tone={audit.isReconciled ? 'success' : 'warning'}
+                  icon
+                  title={
+                    audit.isReconciled
+                      ? 'Ledger reconciled'
+                      : 'Ledger variance requires review'
+                  }
+                >
+                  Latest ledger balance:{' '}
+                  {audit.latestLedgerBalance == null
+                    ? 'No ledger entries'
+                    : formatMoney(audit.latestLedgerBalance)}
+                  {' · '}Variance: {formatMoney(audit.reconciliationVariance)}
+                </InlineNotice>
               </section>
 
               <section aria-labelledby="wallet-breakdown-heading">
@@ -419,9 +397,10 @@ export function WalletAuditDrawer({
                 </div>
 
                 {audit.transactions.length === 0 ? (
-                  <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground max-sm:border-0 max-sm:px-0 max-sm:text-xs">
-                    No wallet transactions match these filters.
-                  </div>
+                  <DataState
+                    kind="empty"
+                    title="No wallet transactions match these filters."
+                  />
                 ) : (
                   <ResponsiveDataSurface
                     className="border-0 bg-transparent shadow-none"
@@ -455,7 +434,7 @@ export function WalletAuditDrawer({
                             <summary className="admin-touch-target flex cursor-pointer select-none items-center">
                               Ledger Metadata
                             </summary>
-                            <pre className="mt-1 whitespace-pre-wrap break-all bg-muted p-2 font-mono text-[11px]">
+                            <pre className="mt-1 whitespace-pre-wrap break-all bg-muted p-2 font-mono text-xs">
                               {transaction.metadata}
                             </pre>
                           </details>
@@ -527,10 +506,16 @@ export function WalletAuditDrawer({
                               <StandardHeadCell className="w-[224px]">
                                 Description
                               </StandardHeadCell>
-                              <StandardHeadCell className="text-right w-[112px]">
+                              <StandardHeadCell
+                                numeric
+                                className="w-[112px]"
+                              >
                                 Amount
                               </StandardHeadCell>
-                              <StandardHeadCell className="text-right w-[112px]">
+                              <StandardHeadCell
+                                numeric
+                                className="w-[112px]"
+                              >
                                 Balance After
                               </StandardHeadCell>
                               <StandardHeadCell className="w-[160px]">
@@ -563,14 +548,14 @@ export function WalletAuditDrawer({
                                       <summary className="cursor-pointer select-none">
                                         Ledger Metadata
                                       </summary>
-                                      <pre className="mt-1 max-w-xs whitespace-pre-wrap break-all rounded bg-muted p-2 font-mono text-[10px]">
+                                      <pre className="mt-1 max-w-xs whitespace-pre-wrap break-all rounded bg-muted p-2 font-mono text-xs">
                                         {transaction.metadata}
                                       </pre>
                                     </details>
                                   ) : null}
                                 </td>
                                 <td
-                                  className={`px-4 py-2 text-right text-xs font-medium ${
+                                  className={`px-4 py-2 text-xs font-medium ${TABLE_NUMERIC_CELL} ${
                                     transaction.amount >= 0
                                       ? 'text-green-600'
                                       : 'text-red-600'
@@ -581,7 +566,9 @@ export function WalletAuditDrawer({
                                     transaction.currency,
                                   )}
                                 </td>
-                                <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
+                                <td
+                                  className={`px-4 py-2 text-xs font-medium text-foreground ${TABLE_NUMERIC_CELL}`}
+                                >
                                   {formatMoney(
                                     transaction.balanceAfter,
                                     transaction.currency,

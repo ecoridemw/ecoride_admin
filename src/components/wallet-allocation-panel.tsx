@@ -3,6 +3,8 @@ import { useQueryErrorNotice } from '../hooks/use-query-error-notice';
 import { WalletAuditDrawer } from './wallet-audit-drawer';
 import { FieldHelpButton } from './field-help-button';
 import { StatusPill } from './status-pill';
+import { DataState } from './data-state';
+import { InlineNotice } from './inline-notice';
 import { RowActionsMenu } from './row-actions-menu';
 import { WalletDeallocationPanel } from './wallet-deallocation-panel';
 import { RiderImportPreview } from './rider-import-preview';
@@ -15,6 +17,7 @@ import {
 } from './wallet-audience-ranges';
 import {
   useCallback,
+  useId,
   useRef,
   useDeferredValue,
   useMemo,
@@ -54,14 +57,19 @@ import { ClickableSelectorTab } from './clickable-selector-tabs';
 import { DataSelector } from './data-selector';
 import {
   DataPagination,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from './data-page-primitives';
 import {
+  FORM_LABEL_CLASS,
   InputControl,
   CheckboxField,
+  SearchInputControl,
   TextAreaField,
   TextInputField,
 } from './form-controls';
@@ -131,6 +139,7 @@ export function WalletAllocationPanel({
   initialSelectedRecipientId?: string;
   initialRecipient?: Pick<WalletAudienceMember, 'userId' | 'name'>;
 }) {
+  const searchId = useId();
   const noticeSequence = useRef(0);
   const [notice, setNotice] = useState<
     (ActionSnackbarMessage & { id: number }) | null
@@ -683,15 +692,23 @@ export function WalletAllocationPanel({
                     )}
                   </>
                 ) : (
-                  <TextInputField
-                    label="Search name, wallet handle, phone, email or user ID"
-                    value={search}
-                    onChange={(value) => {
-                      setSearch(value);
-                      setPage(1);
-                      editTerms();
-                    }}
-                  />
+                  <div>
+                    <label
+                      htmlFor={searchId}
+                      className={`mb-1 ${FORM_LABEL_CLASS}`}
+                    >
+                      Search name, wallet handle, phone, email or user ID
+                    </label>
+                    <SearchInputControl
+                      id={searchId}
+                      value={search}
+                      onValueChange={(value) => {
+                        setSearch(value);
+                        setPage(1);
+                        editTerms();
+                      }}
+                    />
+                  </div>
                 )}
                 {mode === 'segment' && (
                   <>
@@ -790,20 +807,16 @@ export function WalletAllocationPanel({
                 )}
                 {mode !== 'upload' &&
                   (audience.isFetching ? (
-                    <p
-                      role="status"
-                      className="text-xs"
-                    >
-                      Searching riders…
-                    </p>
+                    <DataState
+                      kind="loading"
+                      label="Searching riders…"
+                    />
                   ) : audience.isError ? (
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={() => void audience.refetch()}
-                    >
-                      Retry loading riders
-                    </button>
+                    <DataState
+                      kind="error"
+                      message="Could not load eligible riders."
+                      onRetry={() => void audience.refetch()}
+                    />
                   ) : (
                     audience.data && (
                       <>
@@ -814,7 +827,7 @@ export function WalletAllocationPanel({
                             ? 'Review includes all matching riders across every page.'
                             : `${selected.length} selected across pages.`}
                         </p>
-                        <div className="divide-y divide-border rounded-md border border-border max-sm:border-0">
+                        <div className="divide-y divide-border border-y border-border max-sm:border-y-0">
                           {audience.data.items.map((member) => (
                             <label
                               key={member.userId}
@@ -944,15 +957,16 @@ export function WalletAllocationPanel({
           {!batchId && section === 'history' && (
             <>
               {history.isPending ? (
-                <p role="status">Loading allocations…</p>
+                <DataState
+                  kind="loading"
+                  label="Loading allocations…"
+                />
               ) : history.isError ? (
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => void history.refetch()}
-                >
-                  Retry loading allocation history
-                </button>
+                <DataState
+                  kind="error"
+                  message="Could not load allocation history."
+                  onRetry={() => void history.refetch()}
+                />
               ) : (
                 <>
                   <p className="text-xs text-muted-foreground">
@@ -1001,15 +1015,16 @@ export function WalletAllocationPanel({
                 </button>
               )}
               {batchQuery.isPending ? (
-                <p role="status">Loading reviewed allocation…</p>
+                <DataState
+                  kind="loading"
+                  label="Loading reviewed allocation…"
+                />
               ) : batchQuery.isError ? (
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => void batchQuery.refetch()}
-                >
-                  Retry loading allocation
-                </button>
+                <DataState
+                  kind="error"
+                  message="Could not load the allocation."
+                  onRetry={() => void batchQuery.refetch()}
+                />
               ) : (
                 batch && (
                   <>
@@ -1112,7 +1127,7 @@ export function WalletAllocationPanel({
                                 <StandardTableHead>
                                   <tr>
                                     <StandardHeadCell>Rider</StandardHeadCell>
-                                    <StandardHeadCell>
+                                    <StandardHeadCell numeric>
                                       Untouched award
                                     </StandardHeadCell>
                                   </tr>
@@ -1123,7 +1138,9 @@ export function WalletAllocationPanel({
                                       <td className="p-3 text-xs">
                                         {source.name}
                                       </td>
-                                      <td className="p-3 text-xs">
+                                      <td
+                                        className={`p-3 text-xs ${TABLE_NUMERIC_CELL}`}
+                                      >
                                         {formatMoney(source.amount)}
                                       </td>
                                     </tr>
@@ -1142,13 +1159,11 @@ export function WalletAllocationPanel({
                       )}
                     </section>
                     {recipients.isError ? (
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        onClick={() => void recipients.refetch()}
-                      >
-                        Retry loading recipients
-                      </button>
+                      <DataState
+                        kind="error"
+                        message="Could not load the recipients."
+                        onRetry={() => void recipients.refetch()}
+                      />
                     ) : (
                       recipients.data && (
                         <>
@@ -1376,7 +1391,7 @@ export function WalletAllocationPanel({
                                         <StandardHeadCell>
                                           Wallet
                                         </StandardHeadCell>
-                                        <StandardHeadCell>
+                                        <StandardHeadCell numeric>
                                           Amount
                                         </StandardHeadCell>
                                         <StandardHeadCell>
@@ -1388,9 +1403,7 @@ export function WalletAllocationPanel({
                                         <StandardHeadCell>
                                           Contact
                                         </StandardHeadCell>
-                                        <StandardHeadCell className="sticky-actions-head text-right">
-                                          Actions
-                                        </StandardHeadCell>
+                                        <StandardActionsHead />
                                       </tr>
                                     </StandardTableHead>
                                     <tbody className="divide-y divide-border">
@@ -1454,7 +1467,7 @@ export function WalletAllocationPanel({
                                             </button>
                                           </td>
                                           <td
-                                            className="px-4 py-2 whitespace-nowrap text-xs"
+                                            className={`px-4 py-2 whitespace-nowrap text-xs ${TABLE_NUMERIC_CELL}`}
                                             title={
                                               item.ledgerId
                                                 ? `Ledger ${item.ledgerId}`
@@ -1519,14 +1532,14 @@ export function WalletAllocationPanel({
                                               '—'
                                             )}
                                           </td>
-                                          <td className="sticky-actions-cell px-4 py-2 text-right text-xs">
+                                          <StandardActionsCell className="text-xs">
                                             <RowActionsMenu
                                               items={recipientActions(
                                                 batch.id,
                                                 item,
                                               )}
                                             />
-                                          </td>
+                                          </StandardActionsCell>
                                         </tr>
                                       ))}
                                     </tbody>
@@ -1546,12 +1559,9 @@ export function WalletAllocationPanel({
                     {batch.status === 'preview' && (
                       <div className="space-y-2 pb-2">
                         {expired ? (
-                          <p
-                            role="alert"
-                            className="text-xs"
-                          >
+                          <InlineNotice tone="error">
                             This review expired. Create a new allocation review.
-                          </p>
+                          </InlineNotice>
                         ) : !isOwner ? (
                           <p className="text-xs">
                             The issuing administrator must verify this review by

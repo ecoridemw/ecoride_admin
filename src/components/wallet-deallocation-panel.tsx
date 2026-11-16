@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { ActionSnackbar, type ActionSnackbarMessage } from './action-snackbar';
 import { useQueryErrorNotice } from '../hooks/use-query-error-notice';
 import { FieldHelpButton } from './field-help-button';
@@ -10,8 +10,15 @@ import { formatDate, formatMoney } from '../utils/formatters';
 import { AdminSidePanel } from './admin-side-panel';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
-import { TextAreaField, TextInputField } from './form-controls';
+import {
+  FORM_LABEL_CLASS,
+  SearchInputControl,
+  TextAreaField,
+  TextInputField,
+} from './form-controls';
 import { DataPagination } from './data-page-primitives';
+import { DataState } from './data-state';
+import { InlineNotice } from './inline-notice';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import { EcorideCloseIcon } from '@/icons-barrel';
 import type { WalletAllocationOtp } from '../types';
@@ -56,6 +63,7 @@ export function WalletDeallocationPanel({
     recipientIds?: string[];
   };
 }) {
+  const searchId = useId();
   const noticeSequence = useRef(0);
   const [notice, setNotice] = useState<
     (ActionSnackbarMessage & { id: number }) | null
@@ -292,7 +300,7 @@ export function WalletDeallocationPanel({
             disabled={busy}
             aria-label="Close deallocation panel"
           >
-            <EcorideCloseIcon sx={{ fontSize: 18 }} />
+            <EcorideCloseIcon sx={{ fontSize: 16 }} />
           </button>
         </header>
         <div className="space-y-2 p-4">
@@ -325,14 +333,22 @@ export function WalletDeallocationPanel({
               >
                 {!revocation && (
                   <>
-                    <TextInputField
-                      label="Search loaded grants by rider or ID"
-                      value={search}
-                      onChange={(value) => {
-                        setSearch(value);
-                        setPage(1);
-                      }}
-                    />
+                    <div>
+                      <label
+                        htmlFor={searchId}
+                        className={`mb-1 ${FORM_LABEL_CLASS}`}
+                      >
+                        Search loaded grants by rider or ID
+                      </label>
+                      <SearchInputControl
+                        id={searchId}
+                        value={search}
+                        onValueChange={(value) => {
+                          setSearch(value);
+                          setPage(1);
+                        }}
+                      />
+                    </div>
                     <p className="text-xs text-muted-foreground">
                       Newest 500 grants. Open a rider’s wallet audit to inspect
                       their complete selection. Historical grants require a
@@ -357,33 +373,30 @@ export function WalletDeallocationPanel({
                       </button>
                     )}
                     {reconcile.data && (
-                      <p
-                        role="status"
-                        className="text-xs"
-                      >
+                      <InlineNotice tone="info">
                         Reconciliation: {reconcile.data.status}.{' '}
                         {reconcile.data.detail}
-                      </p>
+                      </InlineNotice>
                     )}
                     {grants.isPending ? (
-                      <p role="status">Loading credit grants…</p>
+                      <DataState
+                        kind="loading"
+                        label="Loading credit grants…"
+                      />
                     ) : grants.isError ? (
-                      <p role="alert">
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          onClick={() => void grants.refetch()}
-                        >
-                          Retry loading grants
-                        </button>
-                      </p>
+                      <DataState
+                        kind="error"
+                        message="Could not load credit grants."
+                        onRetry={() => void grants.refetch()}
+                      />
                     ) : (
                       <>
                         {filtered.length === 0 && (
-                          <p className="text-xs">
-                            No attributed grants found. Open the rider’s wallet
-                            audit to reconcile historical credit.
-                          </p>
+                          <DataState
+                            kind="empty"
+                            title="No attributed grants found."
+                            description="Open the rider’s wallet audit to reconcile historical credit."
+                          />
                         )}
                         <div className="px-gutter -mx-gutter border-t border-border">
                           {rows.map((grant) => (
@@ -503,13 +516,10 @@ export function WalletDeallocationPanel({
                   </p>
                 )}
                 {invalidAmounts && !revocation && (
-                  <p
-                    role="alert"
-                    className="text-xs text-destructive"
-                  >
+                  <InlineNotice tone="error">
                     Each amount must be positive and no greater than its grant’s
                     available credit.
-                  </p>
+                  </InlineNotice>
                 )}
               </fieldset>
               {!canAuthorize && (
@@ -523,17 +533,16 @@ export function WalletDeallocationPanel({
           {!operationId && section === 'history' && (
             <>
               {history.isPending ? (
-                <p role="status">Loading deallocations…</p>
+                <DataState
+                  kind="loading"
+                  label="Loading deallocations…"
+                />
               ) : history.isError ? (
-                <p role="alert">
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => void history.refetch()}
-                  >
-                    Retry loading reviews
-                  </button>
-                </p>
+                <DataState
+                  kind="error"
+                  message="Could not load credit reviews."
+                  onRetry={() => void history.refetch()}
+                />
               ) : (
                 <div className="divide-y divide-border">
                   {history.data.map((item) => (
@@ -571,22 +580,21 @@ export function WalletDeallocationPanel({
                 {revocation ? 'Change revocation reason' : 'Back to grants'}
               </button>
               {review.isPending ? (
-                <p role="status">Loading immutable review…</p>
+                <DataState
+                  kind="loading"
+                  label="Loading immutable review…"
+                />
               ) : review.isError ? (
-                <p role="alert">
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => void review.refetch()}
-                  >
-                    Retry loading review
-                  </button>
-                </p>
+                <DataState
+                  kind="error"
+                  message="Could not load the credit review."
+                  onRetry={() => void review.refetch()}
+                />
               ) : (
                 operation && (
                   <>
                     <section
-                      className="space-y-2 rounded-md border border-border bg-muted/30 p-4 text-sm max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:text-xs"
+                      className="space-y-2 border-y border-border py-4 text-xs max-sm:border-y-0"
                       aria-label="Immutable deallocation review"
                     >
                       <h3 className="font-medium">
@@ -658,12 +666,9 @@ export function WalletDeallocationPanel({
                       ))}
                     </div>
                     {operation.status !== 'completed' && expired && (
-                      <p
-                        role="alert"
-                        className="text-xs"
-                      >
+                      <InlineNotice tone="error">
                         This review expired. Create a new review.
-                      </p>
+                      </InlineNotice>
                     )}
                     {canSendOtp && otp && (
                       <div className="space-y-3">
@@ -681,14 +686,11 @@ export function WalletDeallocationPanel({
                       </div>
                     )}
                     {operation.status === 'completed' && (
-                      <p
-                        role="status"
-                        className="text-xs"
-                      >
+                      <InlineNotice tone="success">
                         {operation.allocationId
                           ? 'Revocation saved.'
                           : 'The debit and audit record are saved.'}
-                      </p>
+                      </InlineNotice>
                     )}
                   </>
                 )
