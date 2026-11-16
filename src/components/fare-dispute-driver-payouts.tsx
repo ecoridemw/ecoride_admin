@@ -64,10 +64,10 @@ export function FareDisputeDriverPayouts({
       data-tour="fare-dispute-payouts"
       className="space-y-2"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 max-sm:border-b max-sm:border-border max-sm:pb-2">
         <h2
           id="fare-dispute-payouts-title"
-          className="text-sm font-medium text-foreground"
+          className="text-sm font-medium text-foreground max-sm:text-xs"
         >
           Driver payouts
         </h2>
@@ -166,7 +166,7 @@ export function FareDisputeDriverPayouts({
           size="sm"
         >
           <form
-            className="space-y-4 p-5"
+            className="space-y-4 p-4 sm:p-5"
             onSubmit={(event) => {
               event.preventDefault();
               if (reason.trim() && !reverse.isPending) reverse.mutate(selected);

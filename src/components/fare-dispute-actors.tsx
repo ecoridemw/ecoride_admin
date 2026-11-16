@@ -35,7 +35,7 @@ export function FareDisputeActors({
       className={
         compact
           ? 'flex flex-wrap gap-x-4 gap-y-1 text-xs'
-          : 'grid gap-2 text-xs sm:grid-cols-3 xl:grid-cols-5'
+          : 'grid grid-cols-2 gap-2 text-xs sm:grid-cols-3 xl:grid-cols-5'
       }
     >
       {groups.map(({ role, names }) => (
