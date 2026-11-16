@@ -1,6 +1,10 @@
 import { useVehicleCatalog } from '../../hooks/use-vehicle-catalog';
 import { PayoutAccountNumber } from '../../components/payout-account-number';
-import { formatMK, formatRegistrationOrigin } from '../../utils/formatters';
+import {
+  formatMK,
+  formatMKDecimal,
+  formatRegistrationOrigin,
+} from '../../utils/formatters';
 import { DriverActivityDrawer } from '../../components/driver-activity-drawer';
 import { SuspendDriverDialog } from '../../components/suspend-driver-dialog';
 import { RevokeAndBlockDriverDialog } from '../../components/revoke-and-block-driver-dialog';
@@ -1281,7 +1285,7 @@ export default function DriverDetailPage() {
                           Add to Schedule Batch
                         </button>
                         <button
-                          onClick={() => {
+                          onClick={async () => {
                             if (!isRegistrationFeePaid) {
                               setError(
                                 'Registration fee must be paid before approval.',
@@ -1290,7 +1294,7 @@ export default function DriverDetailPage() {
                             }
 
                             if (
-                              confirm(
+                              await dialog.confirm(
                                 'Approve this driver? They will be able to log in and accept rides.',
                               )
                             ) {
@@ -1396,7 +1400,7 @@ export default function DriverDetailPage() {
                       disabled:
                         corporateEnrollmentMutation.isPending ||
                         driver.approvalStatus !== 'approved',
-                      onSelect: () => {
+                      onSelect: async () => {
                         const enableCorporate = !driver.isCorporateDriver;
                         const action = enableCorporate ? 'enable' : 'disable';
                         const effect = enableCorporate
@@ -1404,7 +1408,7 @@ export default function DriverDetailPage() {
                           : 'This driver will stop receiving corporate ride requests. Existing company assignment records will remain available.';
 
                         if (
-                          confirm(
+                          await dialog.confirm(
                             `Are you sure you want to ${action} corporate enrolment for ${driver.fullName}? ${effect}`,
                           )
                         ) {
@@ -1512,10 +1516,10 @@ export default function DriverDetailPage() {
                 </p>
               ) : (
                 <p className="mt-1 text-red-700">
-                  MWK {(driver.registrationFeeAmountMwk ?? 0).toLocaleString()}{' '}
-                  will be disbursed to the original payer phone, with the
-                  verified driver phone as fallback. The driver must pay again
-                  after correcting and resubmitting.
+                  {formatMK(driver.registrationFeeAmountMwk ?? 0)} will be
+                  disbursed to the original payer phone, with the verified
+                  driver phone as fallback. The driver must pay again after
+                  correcting and resubmitting.
                 </p>
               )}
             </div>
@@ -1726,7 +1730,7 @@ export default function DriverDetailPage() {
                   </StatusPill>
                   {driver.registrationFeeAmountMwk != null && (
                     <span className="text-xs font-mono text-foreground">
-                      MWK {driver.registrationFeeAmountMwk.toLocaleString()}
+                      {formatMK(driver.registrationFeeAmountMwk)}
                     </span>
                   )}
                   {driver.registrationFeePaidAt && (
@@ -1886,7 +1890,7 @@ export default function DriverDetailPage() {
                   License Expiry
                 </dt>
                 <dd className="text-xs text-foreground">
-                  {formatDate(driver.licenseExpiry)}
+                  {formatDate(driver.licenseExpiry, { mode: 'date' })}
                   {new Date(driver.licenseExpiry) <
                     new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) && (
                     <StatusPill
@@ -1997,10 +2001,7 @@ export default function DriverDetailPage() {
               <dd
                 className={`text-xs font-medium ${(driver.totalEarnings ?? 0) > 0 ? 'text-emerald-600' : (driver.totalEarnings ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}
               >
-                MWK{' '}
-                {driver.totalEarnings.toLocaleString('en-US', {
-                  minimumFractionDigits: 2,
-                })}
+                {formatMKDecimal(driver.totalEarnings)}
               </dd>
             </div>
             <div className="flex items-center justify-between">
@@ -2010,13 +2011,7 @@ export default function DriverDetailPage() {
               <dd
                 className={`text-xs font-medium ${(driver.currentNetBalance ?? 0) > 0 ? 'text-emerald-600' : (driver.currentNetBalance ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}
               >
-                MWK{' '}
-                {Math.abs(driver.currentNetBalance ?? 0).toLocaleString(
-                  'en-US',
-                  {
-                    minimumFractionDigits: 2,
-                  },
-                )}
+                {formatMKDecimal(Math.abs(driver.currentNetBalance ?? 0))}
               </dd>
             </div>
             <div className="flex items-center justify-between">
@@ -2026,10 +2021,7 @@ export default function DriverDetailPage() {
               <dd
                 className={`text-xs font-medium ${(driver.matureAvailableBalance ?? 0) > 0 ? 'text-emerald-600' : (driver.matureAvailableBalance ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}
               >
-                MWK{' '}
-                {(driver.matureAvailableBalance ?? 0).toLocaleString('en-US', {
-                  minimumFractionDigits: 2,
-                })}
+                {formatMKDecimal(driver.matureAvailableBalance ?? 0)}
               </dd>
             </div>
             <div className="flex items-center justify-between">
@@ -2037,13 +2029,7 @@ export default function DriverDetailPage() {
               <dd
                 className={`text-xs font-medium ${(driver.pendingDisbursementAmount ?? 0) > 0 ? 'text-emerald-600' : (driver.pendingDisbursementAmount ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}
               >
-                MWK{' '}
-                {(driver.pendingDisbursementAmount ?? 0).toLocaleString(
-                  'en-US',
-                  {
-                    minimumFractionDigits: 2,
-                  },
-                )}
+                {formatMKDecimal(driver.pendingDisbursementAmount ?? 0)}
               </dd>
             </div>
             <div className="flex items-center justify-between">
@@ -2053,10 +2039,7 @@ export default function DriverDetailPage() {
               <dd
                 className={`text-xs font-medium ${(driver.lifetimeDisbursedAmount ?? 0) > 0 ? 'text-emerald-600' : (driver.lifetimeDisbursedAmount ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}
               >
-                MWK{' '}
-                {(driver.lifetimeDisbursedAmount ?? 0).toLocaleString('en-US', {
-                  minimumFractionDigits: 2,
-                })}
+                {formatMKDecimal(driver.lifetimeDisbursedAmount ?? 0)}
               </dd>
             </div>
             <div className="flex items-center justify-between">
@@ -2660,7 +2643,7 @@ function PendingVehicleRequestPanel({
         [
           'Expiry date',
           request.cofExpiryDate
-            ? formatDate(request.cofExpiryDate).split(',')[0]
+            ? formatDate(request.cofExpiryDate, { mode: 'date' })
             : '—',
         ],
       ],
@@ -2680,7 +2663,7 @@ function PendingVehicleRequestPanel({
         [
           'Expiry date',
           request.insuranceDocumentExpiryDate
-            ? formatDate(request.insuranceDocumentExpiryDate).split(',')[0]
+            ? formatDate(request.insuranceDocumentExpiryDate, { mode: 'date' })
             : '—',
         ],
       ],
@@ -2819,6 +2802,7 @@ function VehicleCard({
   vehicle: Vehicle;
   driverId: string;
 }) {
+  const dialog = useAdminDialog();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
@@ -2869,11 +2853,11 @@ function VehicleCard({
       );
     },
   });
-  const changeStatus = () => {
+  const changeStatus = async () => {
     if (!canManage) return;
     const active = !vehicle.isActive;
     if (
-      confirm(
+      await dialog.confirm(
         `${active ? 'Reactivate' : 'Deactivate'} vehicle ${vehicle.licensePlate}?${active ? ' Valid, reviewed COF and insurance documents are required.' : ''}`,
       )
     ) {
@@ -2908,9 +2892,9 @@ function VehicleCard({
       ),
   });
 
-  const handleApproveDoc = (docId: string) => {
+  const handleApproveDoc = async (docId: string) => {
     if (
-      confirm(
+      await dialog.confirm(
         'Approve this document? The driver will be marked as compliant for this document.',
       )
     ) {
@@ -3216,7 +3200,8 @@ function VehicleCard({
                   )}
                   <p>Number: {cofDoc.cofNumber || 'N/A'}</p>
                   <p>
-                    Expires: {formatDate(cofDoc.cofExpiryDate).split(',')[0]}
+                    Expires:{' '}
+                    {formatDate(cofDoc.cofExpiryDate, { mode: 'date' })}
                   </p>
                   {cofDoc.daysUntilExpiry !== undefined &&
                     cofDoc.daysUntilExpiry !== null && (
@@ -3311,7 +3296,9 @@ function VehicleCard({
                   <p>Number: {insuranceDoc.insuranceNumber || 'N/A'}</p>
                   <p>
                     Expires:{' '}
-                    {formatDate(insuranceDoc.insuranceExpiryDate).split(',')[0]}
+                    {formatDate(insuranceDoc.insuranceExpiryDate, {
+                      mode: 'date',
+                    })}
                   </p>
                   {insuranceDoc.daysUntilExpiry !== undefined &&
                     insuranceDoc.daysUntilExpiry !== null && (
