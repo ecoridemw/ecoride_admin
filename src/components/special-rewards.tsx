@@ -1986,7 +1986,14 @@ function CampaignReview({
   );
 }
 
-export function SpecialRewards() {
+export function SpecialRewards({
+  creating,
+  onCreatingChange,
+}: {
+  /** Whether the create panel is open; the page header owns the Create button. */
+  creating: boolean;
+  onCreatingChange: (creating: boolean) => void;
+}) {
   const desktopLayout = useMediaQuery('(min-width: 640px)');
   const { user } = useAuth();
   const noticeSequence = useRef(0);
@@ -2003,7 +2010,6 @@ export function SpecialRewards() {
   const [to, setTo] = useState('');
   const statusMenu = useDropdownMenu();
   const cache = useQueryClient();
-  const [creating, setCreating] = useState(false);
   const [editingDraft, setEditingDraft] =
     useState<CreationDraft<RewardFormDraft>>();
   const [selectedId, setSelectedId] = useState<string>();
@@ -2228,31 +2234,6 @@ export function SpecialRewards() {
               >
                 Clear filters
               </button>
-              {hasAdminTier(user, 'super_admin') && (
-                <button
-                  type="button"
-                  className="btn-green flex items-center gap-2"
-                  onClick={() => {
-                    setEditingDraft(undefined);
-                    setCreating(true);
-                  }}
-                >
-                  <svg
-                    className="w-5 h-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                    />
-                  </svg>
-                  Create Special Reward
-                </button>
-              )}
             </div>
           </div>
         </DataCardHeader>
@@ -2483,7 +2464,7 @@ export function SpecialRewards() {
           kind="reward"
           onOpen={(draft) => {
             setEditingDraft(draft);
-            setCreating(true);
+            onCreatingChange(true);
           }}
         />
       )}
@@ -2494,11 +2475,11 @@ export function SpecialRewards() {
           onNotice={notify}
           onClose={() => {
             dismissNotice();
-            setCreating(false);
+            onCreatingChange(false);
             setEditingDraft(undefined);
           }}
           onCreated={(id) => {
-            setCreating(false);
+            onCreatingChange(false);
             setEditingDraft(undefined);
             setSelectedId(id);
             refresh();
