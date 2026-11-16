@@ -544,7 +544,7 @@ export function SendCustomMessageDialog({
       closeDisabled={sendMutation.isPending}
     >
       <section
-        className="w-full overflow-y-auto border border-border bg-card p-4 text-card-foreground space-y-4 min-h-full"
+        className="flex w-full flex-col border border-border bg-card px-4 pt-4 text-card-foreground space-y-4 min-h-full"
 
         onClick={(event) => event.stopPropagation()}
       >
@@ -1131,7 +1131,7 @@ export function SendCustomMessageDialog({
           </div>
         )}
 
-        <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
+        <div className={`${PANEL_BOTTOM_STYLE} !mt-auto max-sm:flex-wrap`}>
           {confirming ? (
             <button
               type="button"

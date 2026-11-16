@@ -376,7 +376,7 @@ function CampaignForm({
         </button>
       </header>
       <form
-        className="space-y-4 p-4"
+        className="space-y-4 px-4 pt-4"
         onInvalidCapture={(event) => {
           const field = event.target;
           if (
@@ -791,7 +791,12 @@ function CampaignForm({
             Notifications use available rider channels; prepared profiles must
             complete verified setup before credit is issued.
           </p>
-          <div className="flex flex-wrap gap-2">
+          <p className="text-xs text-muted-foreground">
+            {reallocationCampaign
+              ? 'Reviewing does not move credit. Reallocation requires admin OTP verification and any required approval; changed awards require a new review.'
+              : 'Saving does not issue credit. Signup activation or raffle issuance requires admin OTP verification and any required approval.'}
+          </p>
+          <div className={`${PANEL_BOTTOM_STYLE} flex-wrap`}>
             {!reallocationCampaign && (
               <button
                 type="button"
@@ -813,11 +818,6 @@ function CampaignForm({
                   : 'Review campaign for publication'}
             </button>
           </div>
-          <p className="text-xs text-muted-foreground">
-            {reallocationCampaign
-              ? 'Reviewing does not move credit. Reallocation requires admin OTP verification and any required approval; changed awards require a new review.'
-              : 'Saving does not issue credit. Signup activation or raffle issuance requires admin OTP verification and any required approval.'}
-          </p>
         </fieldset>
       </form>
     </AdminSidePanel>
@@ -903,7 +903,7 @@ function AdditionalRewardRiders({
       closeDisabled={review.isPending || matching}
       onClose={() => void close()}
     >
-      <div className="relative w-full overflow-y-auto bg-white p-4 min-h-full">
+      <div className="relative w-full bg-white px-4 pt-4 min-h-full">
         <div className="mb-4 flex items-center justify-between gap-2">
           <h3
             id="additional-reward-riders-title"
@@ -1173,7 +1173,7 @@ function CampaignEditor({
       closeDisabled={save.isPending}
       size="md"
     >
-      <div className="relative w-full overflow-y-auto bg-white p-4 min-h-full">
+      <div className="relative w-full bg-white px-4 pt-4 min-h-full">
         <div className="mb-4 -mx-4 flex items-center justify-between gap-2 border-b border-border px-4 pb-4">
           <h3
             id="special-reward-edit-title"
@@ -1661,7 +1661,7 @@ function CampaignReview({
       className={
         inline
           ? 'space-y-5 bg-background/80 p-4 text-foreground'
-          : 'relative w-full overflow-y-auto bg-white p-4 min-h-full'
+          : 'relative w-full bg-white px-4 pt-4 min-h-full'
       }
       onClick={(event) => event.stopPropagation()}
     >
@@ -1901,9 +1901,7 @@ function CampaignReview({
           ))}
 
         {!inline && (
-          <div
-            className={`${PANEL_BOTTOM_STYLE} ${inline ? '' : 'sticky bottom-0 z-10'}`}
-          >
+          <div className={PANEL_BOTTOM_STYLE}>
             {canManage &&
               !expired &&
               !['paused', 'stopped'].includes(campaign.status) &&

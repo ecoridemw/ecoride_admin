@@ -177,7 +177,7 @@ export function AnalyticsReportEditor({
       closeDisabled={busy}
     >
       <form
-        className="relative min-h-full w-full space-y-4 overflow-y-auto bg-card p-4"
+        className="relative flex min-h-full w-full flex-col space-y-4 bg-card px-4 pt-4"
         onSubmit={(event) => {
           event.preventDefault();
           void onSave(value, true).then((saved) => {
@@ -477,7 +477,7 @@ export function AnalyticsReportEditor({
             />
           )}
         </fieldset>
-        <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
+        <div className={`${PANEL_BOTTOM_STYLE} !mt-auto max-sm:flex-wrap`}>
           <button
             type="button"
             className="btn-secondary"
@@ -564,7 +564,7 @@ export function AnalyticsGraphEditor({
       closeDisabled={busy}
     >
       <form
-        className="relative min-h-full w-full space-y-4 overflow-y-auto bg-card p-4"
+        className="relative flex min-h-full w-full flex-col space-y-4 bg-card px-4 pt-4"
         onSubmit={(event) => {
           event.preventDefault();
           void onSave(value, true).then((saved) => {
@@ -739,7 +739,7 @@ export function AnalyticsGraphEditor({
             />
           )}
         </fieldset>
-        <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
+        <div className={`${PANEL_BOTTOM_STYLE} !mt-auto max-sm:flex-wrap`}>
           <button
             type="button"
             className="btn-secondary"
