@@ -128,6 +128,27 @@ try {
   assert.equal(await value(), '');
   assert.deepEqual(await requests(), ['', 'grace', ''], 'clearing a draft makes 0 fetches');
 
+  // Emptying a committed search with Backspace resets immediately.
+  await page.focus(input);
+  await page.keyboard.type('banda', { delay: 20 });
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('#admin-sessions tbody tr').length === 1);
+  await settle();
+  assert.deepEqual(await requests(), ['', 'grace', '', 'banda']);
+  for (let i = 0; i < 'banda'.length; i++) await page.keyboard.press('Backspace');
+  await page.waitForFunction(() => document.querySelectorAll('#admin-sessions tbody tr').length === 3);
+  await settle();
+  assert.deepEqual(await requests(), ['', 'grace', '', 'banda', ''], 'Backspace to empty makes 1 fetch');
+  assert.equal(await urlSearch(), null);
+  assert.equal(await rows(), 3);
+
+  // Emptying a draft with Backspace when nothing was committed does not fetch.
+  await page.keyboard.type('draft', { delay: 20 });
+  for (let i = 0; i < 'draft'.length; i++) await page.keyboard.press('Backspace');
+  await settle();
+  assert.equal(await value(), '');
+  assert.deepEqual(await requests(), ['', 'grace', '', 'banda', ''], 'emptying an uncommitted draft makes 0 fetches');
+
   // A ?search= URL pre-fills the field and fetches once.
   await open(['/sessions?search=Banda']);
   await settle();
@@ -146,7 +167,7 @@ try {
   assert.equal(await urlSearch(), 'Banda');
 
   assert.deepEqual(errors, []);
-  console.log('Sessions search checks passed: typing 0 fetches, Enter 1, clear resets, URL prefill and history sync.');
+  console.log('Sessions search checks passed: typing 0 fetches, Enter 1, clear and Backspace-to-empty reset, URL prefill and history sync.');
 } finally {
   await browser?.close();
   await server.close();

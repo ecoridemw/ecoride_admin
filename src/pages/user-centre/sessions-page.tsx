@@ -126,8 +126,10 @@ export default function SessionsPage() {
     if (trimmed !== search) update({ search: trimmed, page: '1' });
   }
 
-  function clearSearch() {
-    if (search) update({ search: '', page: '1' });
+  // Emptying the draft (clear button, Backspace, select-all delete) applies at once.
+  function changeSearchInput(nextValue: string) {
+    setSearchInput(nextValue);
+    if (!nextValue && search) update({ search: '', page: '1' });
   }
 
   const counts = useQuery({
@@ -232,8 +234,7 @@ export default function SessionsPage() {
               placeholder="Search by name, email, phone, user id or session id"
               value={searchInput}
               maxLength={200}
-              onValueChange={setSearchInput}
-              onClear={clearSearch}
+              onValueChange={changeSearchInput}
             />
           </form>
         </DataCardHeader>
