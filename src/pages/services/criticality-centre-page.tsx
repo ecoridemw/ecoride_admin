@@ -25,6 +25,7 @@ import {
   refundCriticalityCaseToWallet,
   transitionCriticalityCase,
   withdrawCriticalityWallet,
+  getUserFacingError,
 } from '../../api';
 import {
   DataState,
@@ -298,14 +299,12 @@ export default function CriticalityCentrePage() {
   });
 
   const actionError = refund.error ?? sourceRefund.error;
-  const actionErrorMessage =
-    (
-      actionError as {
-        response?: { data?: { error?: string } };
-        message?: string;
-      } | null
-    )?.response?.data?.error ||
-    (actionError as { message?: string } | null)?.message;
+  const actionErrorMessage = actionError
+    ? getUserFacingError(
+        actionError,
+        'The refund could not be submitted. Try again.',
+      )
+    : undefined;
 
   const notificationMethodAvailable =
     !detail.data ||
@@ -998,7 +997,7 @@ export default function CriticalityCentrePage() {
                 tone="error"
                 className="mt-3"
               >
-                {actionErrorMessage || 'The refund could not be submitted.'}
+                {actionErrorMessage}
               </InlineNotice>
             ) : null}
             {!isSafetyPing && !isFareDispute && !canRefundToSource ? (
@@ -1115,7 +1114,10 @@ export default function CriticalityCentrePage() {
                       tone="error"
                       className="w-full"
                     >
-                      {liveRide.error.message}
+                      {getUserFacingError(
+                        liveRide.error,
+                        'The live ride could not be opened. Try again.',
+                      )}
                     </InlineNotice>
                   ) : null}
                 </>

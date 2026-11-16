@@ -65,6 +65,7 @@ import {
   uploadVehicleComplianceDocument,
   getVehicleRequests,
   reviewVehicleRequest,
+  getUserFacingError,
 } from '../../api';
 import { SelectorMenu } from '../../components/selector-menu';
 import type {
@@ -852,7 +853,13 @@ export default function DriverDetailPage() {
       setIsEditing(false);
       setError('');
     },
-    onError: (err: Error) => setError(err.message),
+    onError: (err) =>
+      setError(
+        getUserFacingError(
+          err,
+          'The driver details could not be updated. Try again.',
+        ),
+      ),
   });
 
   const corporateEnrollmentMutation = useMutation({
@@ -876,7 +883,13 @@ export default function DriverDetailPage() {
           : 'Corporate enrolment disabled. The driver has been removed from corporate ride eligibility.',
       );
     },
-    onError: (err: Error) => setError(err.message),
+    onError: (err) =>
+      setError(
+        getUserFacingError(
+          err,
+          'Corporate enrolment could not be changed. Try again.',
+        ),
+      ),
   });
 
   const sendOfflineMutation = useMutation({
@@ -923,7 +936,10 @@ export default function DriverDetailPage() {
       });
       setError('');
     },
-    onError: (err: Error) => setError(err.message),
+    onError: (err) =>
+      setError(
+        getUserFacingError(err, 'The driver could not be approved. Try again.'),
+      ),
   });
 
   const reverseRejectionMutation = useMutation({
@@ -949,7 +965,13 @@ export default function DriverDetailPage() {
         'Driver is pending review again. Registration fee and ledger records were preserved.',
       );
     },
-    onError: (error: Error) => setError(error.message),
+    onError: (error) =>
+      setError(
+        getUserFacingError(
+          error,
+          'The rejection could not be reversed. Try again.',
+        ),
+      ),
   });
 
   const rejectMutation = useMutation({
@@ -978,7 +1000,10 @@ export default function DriverDetailPage() {
             : `Driver rejected. Registration fee refund status: ${(updatedDriver.registrationFeeRefundStatus ?? 'action pending').replace(/_/g, ' ')}.`,
       );
     },
-    onError: (err: Error) => setError(err.message),
+    onError: (err) =>
+      setError(
+        getUserFacingError(err, 'The driver could not be rejected. Try again.'),
+      ),
   });
 
   const handleReject = () => {
@@ -3933,7 +3958,10 @@ function AddVehicleModal({
 
       onSuccess();
     },
-    onError: (err: Error) => setError(err.message),
+    onError: (err) =>
+      setError(
+        getUserFacingError(err, 'The vehicle could not be added. Try again.'),
+      ),
   });
 
   const handleSubmit = (e: React.FormEvent) => {

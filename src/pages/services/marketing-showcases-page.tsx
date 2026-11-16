@@ -28,6 +28,8 @@ import {
   removeMarketingShowcaseImage,
   updateMarketingShowcase,
   uploadMarketingShowcaseImage,
+  UserFacingError,
+  getUserFacingError,
 } from '../../api';
 import {
   DataCard,
@@ -553,14 +555,16 @@ export default function MarketingShowcasesPage() {
     mutationFn: async () => {
       if (form.action?.type === 'internalRoute') {
         if (!routeCatalog.data || routeCatalog.isError) {
-          throw new Error(
+          throw new UserFacingError(
             'Rider routes are unavailable. Refresh the page and try again.',
           );
         }
         if (
           !routes.some((route) => route.value === form.action?.target.trim())
         ) {
-          throw new Error('Select a supported Rider route before saving.');
+          throw new UserFacingError(
+            'Select a supported Rider route before saving.',
+          );
         }
       }
       const requestedActive = form.isActive;
@@ -604,9 +608,7 @@ export default function MarketingShowcasesPage() {
       setError('');
     },
     onError: (reason) =>
-      setError(
-        reason instanceof Error ? reason.message : 'Unable to save showcase',
-      ),
+      setError(getUserFacingError(reason, 'Unable to save showcase')),
   });
 
   const deactivate = useMutation({
@@ -622,9 +624,7 @@ export default function MarketingShowcasesPage() {
     },
     onError: (reason) => {
       setDeleteError(
-        reason instanceof Error
-          ? reason.message
-          : 'Unable to delete this showcase.',
+        getUserFacingError(reason, 'Unable to delete this showcase.'),
       );
     },
   });
@@ -675,9 +675,10 @@ export default function MarketingShowcasesPage() {
       setCropSource(await prepareMarketingImageSource(file));
     } catch (selectionError) {
       setError(
-        selectionError instanceof Error
-          ? selectionError.message
-          : 'Unable to read the selected image.',
+        getUserFacingError(
+          selectionError,
+          'Unable to read the selected image.',
+        ),
       );
     }
   };
