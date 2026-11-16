@@ -9,7 +9,6 @@ import {
   AdminPeriodSelector,
   useAdminPeriod,
 } from '../../components/admin-period-selector';
-import { InputControl } from '../../components/form-controls';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -26,22 +25,27 @@ import {
   DataCard,
   DataCardHeader,
   DataPagination,
+  DataState,
   LongPressTableRow,
   MetricCard,
-  MetricsGridFive,
+  MetricsGrid,
   PageHeader,
   ProfilePicturePortal,
   ResponsiveDataSurface,
   RiderDetailsDialog,
   RowActionsMenu,
+  SearchInputControl,
   SelectorMenu,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  StatusPill,
+  TABLE_NUMERIC_CELL,
   TableSurface,
   WalletAuditDrawer,
 } from '../../components';
-import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type {
@@ -52,7 +56,6 @@ import type {
 import { hasAnyAdminTier } from '../../utils/admin-access';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMoney } from '../../utils/formatters';
-import { EcorideSearchIcon } from '@/icons-barrel';
 import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dialog';
 import type { BookingPassenger } from '../../admin-bookings-api';
 import { LINK_STYLE_1 } from '../../components/shared-classes-2';
@@ -84,10 +87,6 @@ function getInitials(name: string) {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? '')
     .join('');
-}
-
-function getRiderStatusBadge(isActive: boolean) {
-  return isActive ? 'badge badge-green' : 'badge badge-red';
 }
 
 function formatPlatformRatio(androidRiders: number, iosRiders: number) {
@@ -270,14 +269,10 @@ export default function RidersPage() {
 
   if (ridersQuery.isError) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-4 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
-        <p
-          role="alert"
-          className="text-sm text-red-600 max-sm:text-xs"
-        >
-          Failed to load riders.
-        </p>
-      </div>
+      <DataState
+        kind="error"
+        message="Failed to load riders."
+      />
     );
   }
 
@@ -289,7 +284,7 @@ export default function RidersPage() {
           subtitle="Consumer account operations with ride frequency, spend, and lifecycle context."
         />
 
-        <MetricsGridFive>
+        <MetricsGrid gridSize={5}>
           <MetricCard
             icon={<PersonOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
             label="Total Riders"
@@ -303,14 +298,14 @@ export default function RidersPage() {
               lifecycleMetrics ? (
                 <>
                   <span
-                    className="text-green-700"
+                    className="text-[color:var(--status-success-fg)]"
                     aria-label="Active accounts"
                   >
                     {lifecycleMetrics.activePercentage.toFixed(1)}%
                   </span>
                   {' / '}
                   <span
-                    className="text-red-600"
+                    className="text-[color:var(--status-danger-fg)]"
                     aria-label="Permanently deleted accounts"
                   >
                     {lifecycleMetrics.deletedPercentage.toFixed(1)}%
@@ -375,33 +370,23 @@ export default function RidersPage() {
                 : 'Platform ratio unavailable'
             }
           />
-        </MetricsGridFive>
+        </MetricsGrid>
 
         <DataCard>
           <DataCardHeader>
             <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_180px_180px]">
-              <div className="relative">
-                <InputControl
-                  type="text"
-                  value={searchInput}
-                  onChange={(event) => {
-                    const nextValue = event.target.value;
-                    setSearchInput(nextValue);
-                    setQuery((current) => ({
-                      ...current,
-                      search: nextValue.trim() || undefined,
-                      page: 1,
-                    }));
-                  }}
-                  placeholder="Search riders by name, email, phone, or user ID"
-                  className="input-corporate rounded-full"
-                  style={{ paddingLeft: '2.6rem' }}
-                />
-                <EcorideSearchIcon
-                  sx={{ fontSize: 16 }}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                />
-              </div>
+              <SearchInputControl
+                value={searchInput}
+                onValueChange={(nextValue) => {
+                  setSearchInput(nextValue);
+                  setQuery((current) => ({
+                    ...current,
+                    search: nextValue.trim() || undefined,
+                    page: 1,
+                  }));
+                }}
+                placeholder="Search riders by name, email, phone, or user ID"
+              />
 
               <SelectorMenu
                 menuRef={statusMenu.menuRef}
@@ -480,13 +465,12 @@ export default function RidersPage() {
           </DataCardHeader>
 
           {bounds.error ? null : ridersQuery.isLoading ? (
-            <div className="flex h-48 items-center justify-center rounded-md border border-border bg-background max-sm:!rounded-none max-sm:border-0">
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted border-t-primary" />
-            </div>
+            <DataState kind="loading" />
           ) : riders.length === 0 ? (
-            <div className="rounded-md border border-dashed border-border p-10 text-center text-sm text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:p-8 max-sm:text-xs">
-              No riders found for this filter.
-            </div>
+            <DataState
+              kind="empty"
+              title="No riders found for this filter."
+            />
           ) : (
             <ResponsiveDataSurface
               mobile={riders.map((rider) => {
@@ -546,9 +530,9 @@ export default function RidersPage() {
                         </button>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
-                        <span className={getRiderStatusBadge(rider.isActive)}>
-                          {rider.isActive ? 'Active' : 'Inactive'}
-                        </span>
+                        <StatusPill
+                          status={rider.isActive ? 'active' : 'inactive'}
+                        />
                         {renderRiderActions(rider)}
                       </div>
                     </div>
@@ -639,7 +623,7 @@ export default function RidersPage() {
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="status"
-                          className="w-[100px] text-left"
+                          className="w-[100px]"
                         >
                           Status
                         </StandardHeadCell>
@@ -651,7 +635,8 @@ export default function RidersPage() {
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="rating"
-                          className="w-[110px] text-right"
+                          numeric
+                          className="w-[110px]"
                         >
                           Rating (Rides)
                         </StandardHeadCell>
@@ -663,13 +648,15 @@ export default function RidersPage() {
                     </StandardHeadCell> */}
                         <StandardHeadCell
                           sortKey="spent"
-                          className="w-[120px] text-right"
+                          numeric
+                          className="w-[120px]"
                         >
                           Total Spent
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="wallet_balance"
-                          className="w-[120px] text-right"
+                          numeric
+                          className="w-[120px]"
                         >
                           Wallet Balance
                         </StandardHeadCell>
@@ -691,9 +678,7 @@ export default function RidersPage() {
                         >
                           Last Session
                         </StandardHeadCell>
-                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
-                          Actions
-                        </StandardHeadCell>
+                        <StandardActionsHead />
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border">
@@ -756,11 +741,9 @@ export default function RidersPage() {
                             </td>
                             {/* Active status */}
                             <td className="px-4 py-2">
-                              <span
-                                className={getRiderStatusBadge(rider.isActive)}
-                              >
-                                {rider.isActive ? 'Active' : 'Inactive'}
-                              </span>
+                              <StatusPill
+                                status={rider.isActive ? 'active' : 'inactive'}
+                              />
                             </td>
                             {/* Platform & App Version */}
                             <td className="px-4 py-2">
@@ -770,25 +753,34 @@ export default function RidersPage() {
                               />
                             </td>
                             {/* Rating */}
-                            <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
-                              <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                            <td
+                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-xs font-medium text-foreground`}
+                            >
+                              <StatusPill
+                                tone="warning"
+                                className="mr-1"
+                              >
                                 ★{' '}
                                 {rider.rating == null
                                   ? '—'
                                   : rider.rating.toFixed(2)}
-                              </span>
-                              <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
+                              </StatusPill>
+                              <StatusPill tone="neutral">
                                 {rider.totalRides.toLocaleString()}
-                              </span>
+                              </StatusPill>
                             </td>
                             {/* Total Rides */}
                             {/* <td className="px-4 py-2 text-right text-xs text-foreground">
                           {rider.totalRides.toLocaleString()}
                         </td> */}
-                            <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
+                            <td
+                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-xs font-medium text-foreground`}
+                            >
                               {formatMoney(rider.totalAmountSpent)}
                             </td>
-                            <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
+                            <td
+                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-xs font-medium text-foreground`}
+                            >
                               {rider.totalWalletBalance == null
                                 ? '—'
                                 : formatMoney(rider.totalWalletBalance)}
@@ -814,9 +806,9 @@ export default function RidersPage() {
                             >
                               {formatDate(rider.lastSessionAt)}
                             </td>
-                            <td className="sticky-actions-cell px-4 py-2 text-right">
+                            <StandardActionsCell>
                               {renderRiderActions(rider)}
-                            </td>
+                            </StandardActionsCell>
                           </LongPressTableRow>
                         );
                       })}

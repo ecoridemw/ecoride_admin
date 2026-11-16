@@ -1,8 +1,10 @@
 import type { UseQueryResult } from '@tanstack/react-query';
+import { DataState } from './data-state';
 import {
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from './data-page-primitives';
 import { ResponsiveDataSurface } from './responsive-data-surface';
@@ -31,39 +33,28 @@ export function PendingRideBookingsSection({
         mobile={
           query.isPending
             ? [
-                <p
+                <DataState
                   key="loading"
-                  role="status"
-                  className="admin-text-caption py-8 text-center"
-                >
-                  Loading pending ride bookings…
-                </p>,
+                  kind="loading"
+                  label="Loading pending ride bookings"
+                />,
               ]
             : query.isError
               ? [
-                  <p
+                  <DataState
                     key="error"
-                    role="alert"
-                    className="admin-text-body py-8 text-center text-red-700"
-                  >
-                    Pending ride bookings could not be loaded.{' '}
-                    <button
-                      type="button"
-                      className="btn-secondary text-xs"
-                      onClick={() => void query.refetch()}
-                    >
-                      Retry
-                    </button>
-                  </p>,
+                    kind="error"
+                    message="Pending ride bookings could not be loaded."
+                    onRetry={() => void query.refetch()}
+                  />,
                 ]
               : items.length === 0
                 ? [
-                    <p
+                    <DataState
                       key="empty"
-                      className="admin-text-caption py-8 text-center"
-                    >
-                      No ride bookings are waiting for approval.
-                    </p>,
+                      kind="empty"
+                      title="No ride bookings are waiting for approval."
+                    />,
                   ]
                 : items.map((item) => {
                     const route = `${item.pickup.label || 'Pickup'} → ${item.dropoff.label || 'Drop-off'}`;
@@ -149,7 +140,7 @@ export function PendingRideBookingsSection({
                   <StandardHeadCell>Requester</StandardHeadCell>
                   <StandardHeadCell>Lead rider</StandardHeadCell>
                   <StandardHeadCell className="w-[26%]">Route</StandardHeadCell>
-                  <StandardHeadCell>Reward</StandardHeadCell>
+                  <StandardHeadCell numeric>Reward</StandardHeadCell>
                   <StandardHeadCell>Created</StandardHeadCell>
                   <StandardHeadCell>Expires</StandardHeadCell>
                   <StandardHeadCell className="w-32">Status</StandardHeadCell>
@@ -158,38 +149,30 @@ export function PendingRideBookingsSection({
               <tbody>
                 {query.isPending ? (
                   <tr>
-                    <td
-                      colSpan={7}
-                      role="status"
-                      className="p-8 text-center text-muted-foreground"
-                    >
-                      Loading pending ride bookings…
+                    <td colSpan={7}>
+                      <DataState
+                        kind="loading"
+                        label="Loading pending ride bookings"
+                      />
                     </td>
                   </tr>
                 ) : query.isError ? (
                   <tr>
-                    <td
-                      colSpan={7}
-                      role="alert"
-                      className="p-8 text-center text-red-700"
-                    >
-                      Pending ride bookings could not be loaded.{' '}
-                      <button
-                        type="button"
-                        className="btn-secondary text-xs"
-                        onClick={() => void query.refetch()}
-                      >
-                        Retry
-                      </button>
+                    <td colSpan={7}>
+                      <DataState
+                        kind="error"
+                        message="Pending ride bookings could not be loaded."
+                        onRetry={() => void query.refetch()}
+                      />
                     </td>
                   </tr>
                 ) : items.length === 0 ? (
                   <tr>
-                    <td
-                      colSpan={7}
-                      className="p-8 text-center text-muted-foreground"
-                    >
-                      No ride bookings are waiting for approval.
+                    <td colSpan={7}>
+                      <DataState
+                        kind="empty"
+                        title="No ride bookings are waiting for approval."
+                      />
                     </td>
                   </tr>
                 ) : (
@@ -230,7 +213,7 @@ export function PendingRideBookingsSection({
                         <td
                           data-sort-type="number"
                           data-sort-value={item.rewardAmountMwk}
-                          className="px-4 py-2"
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}
                         >
                           <p className="font-medium">
                             {formatRewardAmount(item.rewardAmountMwk)}
