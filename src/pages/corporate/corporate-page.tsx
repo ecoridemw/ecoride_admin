@@ -853,14 +853,7 @@ export default function CorporatePage() {
       )}
 
       {/* Companies list */}
-      {companies && companies.length > 0 && filteredCompanies.length === 0 && (
-        <DataState
-          kind="empty"
-          title="No companies match your current search/filter."
-        />
-      )}
-
-      {companies && filteredCompanies.length > 0 && (
+      {companies && companies.length > 0 && (
         <DataCard>
           <div className="mb-2 flex w-full flex-col gap-2 md:flex-row md:items-end">
             <SearchInputControl
@@ -904,254 +897,261 @@ export default function CorporatePage() {
           <DataCardHeader>
             <div className="sr-only">Corporate companies table</div>
           </DataCardHeader>
-          <ResponsiveDataSurface
-            className="border-0 bg-transparent shadow-none"
-            mobile={filteredCompanies.map((company) => (
-              <div
-                key={company.id}
-                className="admin-mobile-data-card"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="break-words text-xs font-medium text-foreground">
-                      {company.companyName}
-                    </p>
-                    <p className="break-words font-mono text-xs text-muted-foreground">
-                      {company.companyCode}
-                    </p>
-                    {company.contactEmail ? (
-                      <p className="break-all text-xs text-muted-foreground">
-                        {company.contactEmail}
-                        {company.contactEmails.length > 1
-                          ? ` +${company.contactEmails.length - 1}`
-                          : ''}
+          {filteredCompanies.length === 0 ? (
+            <DataState
+              kind="empty"
+              title="No companies match your current search/filter."
+            />
+          ) : (
+            <ResponsiveDataSurface
+              className="border-0 bg-transparent shadow-none"
+              mobile={filteredCompanies.map((company) => (
+                <div
+                  key={company.id}
+                  className="admin-mobile-data-card"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="break-words text-xs font-medium text-foreground">
+                        {company.companyName}
                       </p>
-                    ) : null}
+                      <p className="break-words font-mono text-xs text-muted-foreground">
+                        {company.companyCode}
+                      </p>
+                      {company.contactEmail ? (
+                        <p className="break-all text-xs text-muted-foreground">
+                          {company.contactEmail}
+                          {company.contactEmails.length > 1
+                            ? ` +${company.contactEmails.length - 1}`
+                            : ''}
+                        </p>
+                      ) : null}
+                    </div>
+                    <StatusPill
+                      status={company.isActive ? 'active' : 'inactive'}
+                    />
                   </div>
-                  <StatusPill
-                    status={company.isActive ? 'active' : 'inactive'}
-                  />
-                </div>
 
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <div>
-                    <p className="admin-mobile-stat-label">Employees</p>
-                    <p className="admin-mobile-stat-value font-medium">
-                      {company.totalEmployees}{' '}
-                      <span className="text-xs text-muted-foreground">
-                        ({company.activeEmployees} active)
-                      </span>
-                    </p>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <div>
+                      <p className="admin-mobile-stat-label">Employees</p>
+                      <p className="admin-mobile-stat-value font-medium">
+                        {company.totalEmployees}{' '}
+                        <span className="text-xs text-muted-foreground">
+                          ({company.activeEmployees} active)
+                        </span>
+                      </p>
+                    </div>
+                    <div>
+                      <p className="admin-mobile-stat-label">Rides</p>
+                      <p className="admin-mobile-stat-value font-medium">
+                        {company.totalRides}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="admin-mobile-stat-label">Total Spend</p>
+                      <p className="admin-mobile-stat-value font-medium">
+                        {formatMoney(company.totalSpend)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="admin-mobile-stat-label">Platform</p>
+                      <p className="admin-mobile-stat-value font-medium">
+                        {formatMoney(
+                          company.totalSpend * corporateCommissionRate,
+                        )}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Rides</p>
-                    <p className="admin-mobile-stat-value font-medium">
-                      {company.totalRides}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Total Spend</p>
-                    <p className="admin-mobile-stat-value font-medium">
-                      {formatMoney(company.totalSpend)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Platform</p>
+
+                  <div className="mt-2">
+                    <p className="admin-mobile-stat-label">Driver/Fleet</p>
                     <p className="admin-mobile-stat-value font-medium">
                       {formatMoney(
-                        company.totalSpend * corporateCommissionRate,
+                        company.totalSpend * (1 - corporateCommissionRate),
                       )}
                     </p>
                   </div>
-                </div>
 
-                <div className="mt-2">
-                  <p className="admin-mobile-stat-label">Driver/Fleet</p>
-                  <p className="admin-mobile-stat-value font-medium">
-                    {formatMoney(
-                      company.totalSpend * (1 - corporateCommissionRate),
-                    )}
-                  </p>
+                  <div className="mt-4 flex items-center justify-end border-t border-border pt-3">
+                    <RowActionsMenu
+                      items={[
+                        {
+                          label: 'Billing & operations',
+                          onSelect: () => navigate(`/corporate/${company.id}`),
+                        },
+                        {
+                          label: 'Company profile',
+                          onSelect: () => openViewModal(company),
+                        },
+                        {
+                          label: 'Upload CSV',
+                          onSelect: () => openUploadModal(company),
+                        },
+                        {
+                          label: 'Edit',
+                          onSelect: () => openEditModal(company),
+                        },
+                        {
+                          label: 'Delete',
+                          tone: 'danger',
+                          onSelect: () => handleDelete(company),
+                        },
+                      ]}
+                    />
+                  </div>
                 </div>
-
-                <div className="mt-4 flex items-center justify-end border-t border-border pt-3">
-                  <RowActionsMenu
-                    items={[
-                      {
-                        label: 'Billing & operations',
-                        onSelect: () => navigate(`/corporate/${company.id}`),
-                      },
-                      {
-                        label: 'Company profile',
-                        onSelect: () => openViewModal(company),
-                      },
-                      {
-                        label: 'Upload CSV',
-                        onSelect: () => openUploadModal(company),
-                      },
-                      {
-                        label: 'Edit',
-                        onSelect: () => openEditModal(company),
-                      },
-                      {
-                        label: 'Delete',
-                        tone: 'danger',
-                        onSelect: () => handleDelete(company),
-                      },
-                    ]}
-                  />
-                </div>
-              </div>
-            ))}
-            desktop={
-              <TableSurface id="table-corporate-companies">
-                <StandardTable>
-                  <StandardTableHead>
-                    <tr>
-                      <StandardHeadCell className="w-[270px]">
-                        Company
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[100px]">
-                        Code
-                      </StandardHeadCell>
-                      <StandardHeadCell
-                        numeric
-                        className="w-[140px]"
-                      >
-                        Employees
-                      </StandardHeadCell>
-                      <StandardHeadCell
-                        numeric
-                        className="w-[80px]"
-                      >
-                        Rides
-                      </StandardHeadCell>
-                      <StandardHeadCell
-                        numeric
-                        className="w-[120px]"
-                      >
-                        Total Spend
-                      </StandardHeadCell>
-                      <StandardHeadCell
-                        numeric
-                        className="w-[140px]"
-                      >
-                        Platform ({corporateCommissionPct}%)
-                      </StandardHeadCell>
-                      <StandardHeadCell
-                        numeric
-                        className="w-[160px]"
-                      >
-                        Driver/Fleet ({driverFleetPct}%)
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[110px]">
-                        Status
-                      </StandardHeadCell>
-                      <StandardActionsHead />
-                    </tr>
-                  </StandardTableHead>
-                  <tbody className="divide-y divide-border bg-card">
-                    {filteredCompanies.map((company) => (
-                      <tr
-                        key={company.id}
-                        className="hover:bg-muted/40"
-                      >
-                        <td className="px-4 py-2 whitespace-nowrap">
-                          <div>
-                            <p className="font-medium text-foreground">
-                              {company.companyName}
-                            </p>
-                            {company.contactEmail && (
-                              <p className="text-xs text-muted-foreground">
-                                {company.contactEmail}
-                                {company.contactEmails.length > 1
-                                  ? ` +${company.contactEmails.length - 1}`
-                                  : ''}
-                              </p>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-4 py-2 whitespace-nowrap">
-                          <span className="font-mono text-xs text-foreground">
-                            {company.companyCode}
-                          </span>
-                        </td>
-                        <td
-                          className={`px-4 py-2 whitespace-nowrap ${TABLE_NUMERIC_CELL}`}
+              ))}
+              desktop={
+                <TableSurface id="table-corporate-companies">
+                  <StandardTable>
+                    <StandardTableHead>
+                      <tr>
+                        <StandardHeadCell className="w-[270px]">
+                          Company
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[100px]">
+                          Code
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          numeric
+                          className="w-[140px]"
                         >
-                          <span className="text-foreground">
-                            {company.totalEmployees}
-                          </span>
-                          <span className="text-muted-foreground text-xs">
-                            {' '}
-                            ({company.activeEmployees} active)
-                          </span>
-                        </td>
-                        <td
-                          className={`px-4 py-2 whitespace-nowrap text-foreground ${TABLE_NUMERIC_CELL}`}
+                          Employees
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          numeric
+                          className="w-[80px]"
                         >
-                          {company.totalRides}
-                        </td>
-                        <td
-                          className={`px-4 py-2 whitespace-nowrap text-foreground ${TABLE_NUMERIC_CELL}`}
+                          Rides
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          numeric
+                          className="w-[120px]"
                         >
-                          {formatMoney(company.totalSpend)}
-                        </td>
-                        <td
-                          className={`px-4 py-2 whitespace-nowrap text-foreground ${TABLE_NUMERIC_CELL}`}
+                          Total Spend
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          numeric
+                          className="w-[140px]"
                         >
-                          {formatMoney(
-                            company.totalSpend * corporateCommissionRate,
-                          )}
-                        </td>
-                        <td
-                          className={`px-4 py-2 whitespace-nowrap text-foreground ${TABLE_NUMERIC_CELL}`}
+                          Platform ({corporateCommissionPct}%)
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          numeric
+                          className="w-[160px]"
                         >
-                          {formatMoney(
-                            company.totalSpend * (1 - corporateCommissionRate),
-                          )}
-                        </td>
-                        {/* Status pill */}
-                        <td className="px-4 py-2 whitespace-nowrap">
-                          <StatusPill
-                            status={company.isActive ? 'active' : 'inactive'}
-                          />
-                        </td>
-                        <StandardActionsCell className="whitespace-nowrap">
-                          <RowActionsMenu
-                            items={[
-                              {
-                                label: 'Billing & operations',
-                                onSelect: () =>
-                                  navigate(`/corporate/${company.id}`),
-                              },
-                              {
-                                label: 'Company profile',
-                                onSelect: () => openViewModal(company),
-                              },
-                              {
-                                label: 'Upload CSV',
-                                onSelect: () => openUploadModal(company),
-                              },
-                              {
-                                label: 'Edit',
-                                onSelect: () => openEditModal(company),
-                              },
-                              {
-                                label: 'Delete',
-                                tone: 'danger',
-                                onSelect: () => handleDelete(company),
-                              },
-                            ]}
-                          />
-                        </StandardActionsCell>
+                          Driver/Fleet ({driverFleetPct}%)
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[110px]">
+                          Status
+                        </StandardHeadCell>
+                        <StandardActionsHead />
                       </tr>
-                    ))}
-                  </tbody>
-                </StandardTable>
-              </TableSurface>
-            }
-          />
+                    </StandardTableHead>
+                    <tbody className="divide-y divide-border bg-card">
+                      {filteredCompanies.map((company) => (
+                        <tr
+                          key={company.id}
+                          className="hover:bg-muted/40"
+                        >
+                          <td className="px-4 py-2 whitespace-nowrap">
+                            <div>
+                              <p className="font-medium text-foreground">
+                                {company.companyName}
+                              </p>
+                              {company.contactEmail && (
+                                <p className="text-xs text-muted-foreground">
+                                  {company.contactEmail}
+                                  {company.contactEmails.length > 1
+                                    ? ` +${company.contactEmails.length - 1}`
+                                    : ''}
+                                </p>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-4 py-2 whitespace-nowrap">
+                            <span className="font-mono text-xs text-foreground">
+                              {company.companyCode}
+                            </span>
+                          </td>
+                          <td
+                            className={`px-4 py-2 whitespace-nowrap ${TABLE_NUMERIC_CELL}`}
+                          >
+                            <span className="text-foreground">
+                              {company.totalEmployees}
+                            </span>
+                            <span className="text-muted-foreground text-xs">
+                              {' '}
+                              ({company.activeEmployees} active)
+                            </span>
+                          </td>
+                          <td
+                            className={`px-4 py-2 whitespace-nowrap text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
+                            {company.totalRides}
+                          </td>
+                          <td
+                            className={`px-4 py-2 whitespace-nowrap text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
+                            {formatMoney(company.totalSpend)}
+                          </td>
+                          <td
+                            className={`px-4 py-2 whitespace-nowrap text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
+                            {formatMoney(
+                              company.totalSpend * corporateCommissionRate,
+                            )}
+                          </td>
+                          <td
+                            className={`px-4 py-2 whitespace-nowrap text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
+                            {formatMoney(
+                              company.totalSpend * (1 - corporateCommissionRate),
+                            )}
+                          </td>
+                          {/* Status pill */}
+                          <td className="px-4 py-2 whitespace-nowrap">
+                            <StatusPill
+                              status={company.isActive ? 'active' : 'inactive'}
+                            />
+                          </td>
+                          <StandardActionsCell className="whitespace-nowrap">
+                            <RowActionsMenu
+                              items={[
+                                {
+                                  label: 'Billing & operations',
+                                  onSelect: () =>
+                                    navigate(`/corporate/${company.id}`),
+                                },
+                                {
+                                  label: 'Company profile',
+                                  onSelect: () => openViewModal(company),
+                                },
+                                {
+                                  label: 'Upload CSV',
+                                  onSelect: () => openUploadModal(company),
+                                },
+                                {
+                                  label: 'Edit',
+                                  onSelect: () => openEditModal(company),
+                                },
+                                {
+                                  label: 'Delete',
+                                  tone: 'danger',
+                                  onSelect: () => handleDelete(company),
+                                },
+                              ]}
+                            />
+                          </StandardActionsCell>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </StandardTable>
+                </TableSurface>
+              }
+            />
+          )}
         </DataCard>
       )}
 
