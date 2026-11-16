@@ -30,6 +30,7 @@ import {
   MetricCard,
   MetricsGrid,
   PageHeader,
+  ResponsiveDataSurface,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
@@ -146,7 +147,7 @@ function EmployeeEditor({
           event.preventDefault();
           mutation.mutate();
         }}
-        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full max-sm:overflow-visible max-sm:border-0"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -235,7 +236,7 @@ function EmployeeEditor({
           />
 
           <CheckboxField
-            className="sm:col-span-2 pt-1 text-sm font-medium"
+            className="sm:col-span-2 pt-1 text-sm font-medium max-sm:text-xs"
             label="Eligible for corporate rides"
             checked={form.isActive}
             onChange={(checked) => update('isActive', checked)}
@@ -248,7 +249,7 @@ function EmployeeEditor({
           </p>
         ) : null}
 
-        <div className="flex justify-end gap-2 pt-2 border-t border-border">
+        <div className="flex justify-end gap-2 pt-2 border-t border-border max-sm:sticky max-sm:bottom-0 max-sm:bg-card max-sm:pb-4">
           <button
             type="button"
             className="btn-secondary"
@@ -397,27 +398,31 @@ export default function CorporateAdminEmployeesPage() {
         <MetricCard
           label="Employees"
           value={(employeesQuery.data?.total ?? 0).toLocaleString()}
-          note="matching current filters"
+          note={<span className="max-sm:hidden">matching current filters</span>}
         />
         <MetricCard
           label="Linked accounts"
           value={employees
             .filter((employee) => employee.isLinked)
             .length.toLocaleString()}
-          note="on current page"
+          note={<span className="max-sm:hidden">on current page</span>}
         />
         <MetricCard
           label="Eligible employees"
           value={employees
             .filter((employee) => employee.isActive)
             .length.toLocaleString()}
-          note="on current page"
+          note={<span className="max-sm:hidden">on current page</span>}
         />
         <MetricCard
           label="Recent imports"
           value={(importsQuery.data?.length ?? 0).toLocaleString()}
           note={
-            uploadMutation.isPending ? 'Importing roster...' : 'last 50 imports'
+            uploadMutation.isPending ? (
+              'Importing roster...'
+            ) : (
+              <span className="max-sm:hidden">last 50 imports</span>
+            )
           }
         />
       </MetricsGrid>
@@ -426,7 +431,7 @@ export default function CorporateAdminEmployeesPage() {
         {filters.userId ? (
           <Link
             to="/company-employees"
-            className="mb-3 inline-block text-sm text-blue-600 underline dark:text-blue-400"
+            className="admin-touch-target mb-3 inline-flex items-center text-sm text-blue-600 underline dark:text-blue-400 max-sm:text-xs"
             onClick={() => {
               setFilters((current) => ({
                 ...current,
@@ -439,7 +444,7 @@ export default function CorporateAdminEmployeesPage() {
             Show all employees
           </Link>
         ) : null}
-        <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_200px_160px_160px]">
+        <div className="grid gap-2 max-sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_200px_160px_160px]">
           <TextInputField
             label="Search"
             value={searchInput}
@@ -451,6 +456,7 @@ export default function CorporateAdminEmployeesPage() {
               });
             }}
             placeholder="Name, email, phone or employee ID"
+            containerClassName="max-sm:col-span-2"
           />
 
           {/* Upgraded DataSelector Primitives for UX Parity */}
@@ -465,6 +471,7 @@ export default function CorporateAdminEmployeesPage() {
               })),
             ]}
             onChange={(val) => setFilter({ department: val || undefined })}
+            className="max-sm:col-span-2"
           />
 
           <DataSelector
@@ -499,12 +506,15 @@ export default function CorporateAdminEmployeesPage() {
         </div>
 
         {uploadMutation.error ? (
-          <p className="mt-3 text-xs text-red-700">
+          <p
+            className="mt-3 text-xs text-red-700"
+            role="alert"
+          >
             Roster import failed: {uploadMutation.error.message}
           </p>
         ) : null}
 
-        <p className="mt-3 text-xs text-muted-foreground">
+        <p className="mt-3 text-xs text-muted-foreground max-sm:hidden">
           Set <span className="font-mono">linking_method</span> to{' '}
           <span className="font-mono">phone</span> or{' '}
           <span className="font-mono">email</span> per imported row. Older files
@@ -512,99 +522,170 @@ export default function CorporateAdminEmployeesPage() {
         </p>
 
         {employeesQuery.isLoading ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
+          <p
+            className="py-8 text-center text-sm text-muted-foreground max-sm:text-xs"
+            role="status"
+          >
             Loading employees...
           </p>
         ) : employees.length === 0 ? (
-          <p className="mt-3 rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+          <p className="mt-3 rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:px-0 max-sm:text-xs">
             No employees match these filters.
           </p>
         ) : (
-          <TableSurface
-            id="table-corporate-employees-list"
-            className="mt-4"
-          >
-            <StandardTable className="w-full min-w-[1060px] text-sm">
-              <StandardTableHead>
-                <tr>
-                  <StandardHeadCell>Employee</StandardHeadCell>
-                  <StandardHeadCell>Department</StandardHeadCell>
-                  <StandardHeadCell className="w-[260px]">
-                    Contact
-                  </StandardHeadCell>
-                  <StandardHeadCell>Link by</StandardHeadCell>
-                  <StandardHeadCell>Account</StandardHeadCell>
-                  <StandardHeadCell className="text-right">
-                    Rides
-                  </StandardHeadCell>
-                  <StandardHeadCell className="text-right">
-                    Spend
-                  </StandardHeadCell>
-                  <StandardHeadCell>Eligibility</StandardHeadCell>
-                  <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
-                    Actions
-                  </StandardHeadCell>
-                </tr>
-              </StandardTableHead>
-              <tbody className="divide-y divide-border">
-                {employees.map((employee) => (
-                  <tr
-                    key={employee.id}
-                    className="hover:bg-muted/40 transition-colors"
-                  >
-                    <td className="px-4 py-2">
-                      <p className="text-xs font-medium">
-                        {employee.firstName} {employee.lastName}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {employee.employeeId ?? 'No employee ID'}
-                      </p>
-                    </td>
-                    <td className="px-4 py-2 text-xs font-medium">
+          <ResponsiveDataSurface
+            className="mt-4 border-0 bg-transparent shadow-none"
+            mobile={employees.map((employee) => (
+              <div
+                key={employee.id}
+                className="admin-mobile-data-card"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="break-words text-xs font-medium text-foreground">
+                      {employee.firstName} {employee.lastName}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {employee.employeeId ?? 'No employee ID'}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <StatusPill
+                      status={employee.isActive ? 'eligible' : 'inactive'}
+                    />
+                    <button
+                      type="button"
+                      className="admin-icon-button"
+                      aria-label={`Edit ${employee.firstName} ${employee.lastName}`}
+                      onClick={() => setEditingEmployee(employee)}
+                    >
+                      <EditOutlinedIcon sx={{ fontSize: 12 }} />
+                    </button>
+                  </div>
+                </div>
+                <ContactCell
+                  className="mt-1"
+                  email={employee.email}
+                  phone={employee.phone}
+                  primaryClassName="admin-text-caption [overflow-wrap:anywhere]"
+                  secondaryClassName="admin-text-caption [overflow-wrap:anywhere]"
+                />
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Department</p>
+                    <p className="admin-mobile-stat-value break-words">
                       {employee.department ?? 'Unassigned'}
-                    </td>
-                    <td className="px-4 py-2">
-                      <ContactCell
-                        email={employee.email}
-                        phone={employee.phone}
-                      />
-                    </td>
-                    <td className="px-4 py-2 text-xs font-medium">
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Account</p>
+                    <StatusPill
+                      status={toTitleCase(
+                        employee.isLinked ? 'linked' : 'unlinked',
+                      )}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Link by</p>
+                    <p className="admin-mobile-stat-value">
                       {toTitleCase(employee.linkingMethod)}
-                    </td>
-                    <td className="px-4 py-2">
-                      <StatusPill
-                        status={toTitleCase(
-                          employee.isLinked ? 'linked' : 'unlinked',
-                        )}
-                      />
-                    </td>
-                    <td className="px-4 py-2 text-right font-mono text-xs">
-                      {employee.totalRides.toLocaleString()}
-                    </td>
-                    <td className="px-4 py-2 text-right font-medium">
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Rides / Spend</p>
+                    <p className="admin-mobile-stat-value">
+                      {employee.totalRides.toLocaleString()} ·{' '}
                       {formatMK(employee.totalSpend)}
-                    </td>
-                    <td className="px-4 py-2">
-                      <StatusPill
-                        status={employee.isActive ? 'eligible' : 'inactive'}
-                      />
-                    </td>
-                    <td className="px-4 py-2 text-right">
-                      <button
-                        type="button"
-                        className="admin-icon-button"
-                        aria-label={`Edit ${employee.firstName} ${employee.lastName}`}
-                        onClick={() => setEditingEmployee(employee)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+            desktop={
+              <TableSurface id="table-corporate-employees-list">
+                <StandardTable className="w-full min-w-[1060px] text-sm">
+                  <StandardTableHead>
+                    <tr>
+                      <StandardHeadCell>Employee</StandardHeadCell>
+                      <StandardHeadCell>Department</StandardHeadCell>
+                      <StandardHeadCell className="w-[260px]">
+                        Contact
+                      </StandardHeadCell>
+                      <StandardHeadCell>Link by</StandardHeadCell>
+                      <StandardHeadCell>Account</StandardHeadCell>
+                      <StandardHeadCell className="text-right">
+                        Rides
+                      </StandardHeadCell>
+                      <StandardHeadCell className="text-right">
+                        Spend
+                      </StandardHeadCell>
+                      <StandardHeadCell>Eligibility</StandardHeadCell>
+                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
+                        Actions
+                      </StandardHeadCell>
+                    </tr>
+                  </StandardTableHead>
+                  <tbody className="divide-y divide-border">
+                    {employees.map((employee) => (
+                      <tr
+                        key={employee.id}
+                        className="hover:bg-muted/40 transition-colors"
                       >
-                        <EditOutlinedIcon sx={{ fontSize: 12 }} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </StandardTable>
-          </TableSurface>
+                        <td className="px-4 py-2">
+                          <p className="text-xs font-medium">
+                            {employee.firstName} {employee.lastName}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {employee.employeeId ?? 'No employee ID'}
+                          </p>
+                        </td>
+                        <td className="px-4 py-2 text-xs font-medium">
+                          {employee.department ?? 'Unassigned'}
+                        </td>
+                        <td className="px-4 py-2">
+                          <ContactCell
+                            email={employee.email}
+                            phone={employee.phone}
+                          />
+                        </td>
+                        <td className="px-4 py-2 text-xs font-medium">
+                          {toTitleCase(employee.linkingMethod)}
+                        </td>
+                        <td className="px-4 py-2">
+                          <StatusPill
+                            status={toTitleCase(
+                              employee.isLinked ? 'linked' : 'unlinked',
+                            )}
+                          />
+                        </td>
+                        <td className="px-4 py-2 text-right font-mono text-xs">
+                          {employee.totalRides.toLocaleString()}
+                        </td>
+                        <td className="px-4 py-2 text-right font-medium">
+                          {formatMK(employee.totalSpend)}
+                        </td>
+                        <td className="px-4 py-2">
+                          <StatusPill
+                            status={employee.isActive ? 'eligible' : 'inactive'}
+                          />
+                        </td>
+                        <td className="px-4 py-2 text-right">
+                          <button
+                            type="button"
+                            className="admin-icon-button"
+                            aria-label={`Edit ${employee.firstName} ${employee.lastName}`}
+                            onClick={() => setEditingEmployee(employee)}
+                          >
+                            <EditOutlinedIcon sx={{ fontSize: 12 }} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </StandardTable>
+              </TableSurface>
+            }
+          />
         )}
 
         <DataPagination
@@ -630,30 +711,37 @@ export default function CorporateAdminEmployeesPage() {
         />
       </DataCard>
 
-      <DataCard className="border-t border-border -mx-5 px-5 pt-5">
+      <DataCard className="border-t border-border -mx-gutter px-gutter pt-5">
         <div>
-          <h2 className="text-sm font-medium">Roster import history</h2>
+          <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
+            Roster import history
+          </h2>
           <p className="mt-0 text-xs text-foreground">
             Most recent CSV and XLSX employee roster uploads.
           </p>
         </div>
         {importsQuery.isLoading ? (
-          <p className="py-5 text-sm text-muted-foreground">
+          <p
+            className="py-5 text-sm text-muted-foreground max-sm:text-xs"
+            role="status"
+          >
             Loading imports...
           </p>
         ) : (importsQuery.data?.length ?? 0) === 0 ? (
-          <p className="mt-3 rounded-md border border-dashed border-border p-5 text-center text-xs text-muted-foreground">
+          <p className="mt-3 rounded-md border border-dashed border-border p-5 text-center text-xs text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:px-0">
             No roster imports have been recorded.
           </p>
         ) : (
-          <div className="mt-3 divide-y divide-border rounded-md border border-border">
+          <div className="mt-3 divide-y divide-border rounded-md border border-border max-sm:!rounded-none max-sm:border-0">
             {importsQuery.data?.slice(0, 5).map((item) => (
               <div
                 key={item.id}
-                className="grid gap-2 p-3 items-center text-xs sm:grid-cols-[minmax(0,1fr)_120px_160px_100px]"
+                className="grid gap-2 p-3 items-center text-xs max-sm:px-0 sm:grid-cols-[minmax(0,1fr)_120px_160px_100px]"
               >
                 <div>
-                  <p className="font-medium text-foreground">{item.filename}</p>
+                  <p className="break-words font-medium text-foreground">
+                    {item.filename}
+                  </p>
                   <p className="text-muted-foreground">
                     {item.successfulRows} successful · {item.failedRows} failed
                   </p>
@@ -665,7 +753,7 @@ export default function CorporateAdminEmployeesPage() {
                 <span className="font-mono text-xs text-muted-foreground">
                   {formatDate(item.createdAt)}
                 </span>
-                <span className="text-right text-muted-foreground">
+                <span className="text-muted-foreground sm:text-right">
                   {item.totalRows} rows
                 </span>
               </div>
