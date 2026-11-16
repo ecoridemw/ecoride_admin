@@ -10,6 +10,8 @@ import {
 import { formatDistance, formatMoney, formatStatus } from '../utils/formatters';
 import { RideFareEvidence, DetailSection } from './ride-fare-evidence';
 import { DetailItem } from './detail-item';
+import { DataState } from './data-state';
+import { InlineNotice } from './inline-notice';
 import { ActualDropoffDetails } from './actual-dropoff-details';
 import { RouteSnapshotImage } from './route-snapshot-image';
 import { RideAuditTimeline } from './ride-audit-timeline';
@@ -59,28 +61,22 @@ export function FareDisputeEvidence({
       : undefined;
   if (rideQuery.isPending)
     return (
-      <p
-        role="status"
-        className="text-xs text-muted-foreground"
-      >
-        Loading recorded fare evidence…
-      </p>
+      <DataState
+        kind="loading"
+        label="Loading recorded fare evidence…"
+      />
     );
   if (rideQuery.isError || !ride)
     return (
-      <p
-        role="alert"
-        className="text-xs text-destructive"
+      <InlineNotice
+        tone="error"
+        action={{
+          label: 'Retry ride evidence',
+          onClick: () => void rideQuery.refetch(),
+        }}
       >
-        Recorded ride evidence is unavailable.{' '}
-        <button
-          type="button"
-          className="btn-secondary text-xs"
-          onClick={() => void rideQuery.refetch()}
-        >
-          Retry ride evidence
-        </button>
-      </p>
+        Recorded ride evidence is unavailable.
+      </InlineNotice>
     );
   return (
     <div
