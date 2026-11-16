@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { AdminSidePanel } from '../components/admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from '../components/shared-classes-2';
 
 type DialogResult = string | boolean | null;
 type DialogOptions = {
@@ -96,7 +97,7 @@ function DialogPanel({
       onClose={() => finish(null)}
     >
       <form
-        className="flex min-h-full flex-col p-6 max-sm:p-gutter"
+        className="flex min-h-full flex-col p-6 pb-0 max-sm:p-gutter max-sm:pb-0"
         onSubmit={(event) => {
           event.preventDefault();
           finish(request.kind === 'prompt' ? value : true);
@@ -128,7 +129,14 @@ function DialogPanel({
             />
           </div>
         )}
-        <div className="mt-auto flex flex-wrap justify-end gap-2 pt-6">
+        <div
+          className="min-h-6 flex-1"
+          aria-hidden="true"
+        />
+        {/* Same sticky footer as every panel; `!` resets its -mx-4/px-4 to this form's own p-6 / phone gutter. */}
+        <div
+          className={`${PANEL_BOTTOM_STYLE} !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter flex-wrap`}
+        >
           {request.kind !== 'alert' && (
             <button
               type="button"
