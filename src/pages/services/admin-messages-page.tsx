@@ -621,6 +621,15 @@ function ApiErrorCaller({
   const name = metadataText(metadata, 'userName') ?? userId;
   const driverId = metadataText(metadata, 'driverId');
   const appVersion = metadataText(metadata, 'deviceAppVersion');
+  const rawDeviceModel = metadataText(metadata, 'deviceModel');
+  const deviceMarketingName = metadataText(metadata, 'deviceMarketingName');
+  // The raw model code stays discoverable as a tooltip when the catalogue renamed it.
+  const deviceRawTitle =
+    deviceMarketingName &&
+    rawDeviceModel &&
+    rawDeviceModel !== deviceMarketingName
+      ? rawDeviceModel
+      : undefined;
   const device =
     [
       [
@@ -629,7 +638,7 @@ function ApiErrorCaller({
       ]
         .filter(Boolean)
         .join(' '),
-      metadataText(metadata, 'deviceModel'),
+      deviceMarketingName ?? rawDeviceModel,
     ]
       .filter(Boolean)
       .join(' · ') || null;
@@ -672,7 +681,12 @@ function ApiErrorCaller({
       {device ? (
         <>
           <dt>Device</dt>
-          <dd className="min-w-0 break-words">{device}</dd>
+          <dd
+            className="min-w-0 break-words"
+            title={deviceRawTitle}
+          >
+            {device}
+          </dd>
         </>
       ) : null}
     </dl>
