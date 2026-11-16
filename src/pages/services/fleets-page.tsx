@@ -418,38 +418,38 @@ export default function FleetsPage() {
                   <StandardTable>
                     <StandardTableHead>
                       <tr>
-                        <StandardHeadCell className="w-[200px]">
+                        <StandardHeadCell className="w-[180px]">
                           Fleet
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[130px]">
+                        <StandardHeadCell className="w-[120px]">
                           Owner
                         </StandardHeadCell>
                         <StandardHeadCell
-                          className="w-[120px]"
+                          className="w-[110px]"
                           numeric
                         >
                           Vehicles
                         </StandardHeadCell>
                         <StandardHeadCell
-                          className="w-[120px]"
+                          className="w-[110px]"
                           numeric
                         >
                           Drivers
                         </StandardHeadCell>
                         <StandardHeadCell
-                          className="w-[130px]"
+                          className="w-[120px]"
                           numeric
                         >
                           Total Earnings
                         </StandardHeadCell>
                         <StandardHeadCell
-                          className="w-[120px]"
+                          className="w-[110px]"
                           numeric
                         >
                           Platform (10%)
                         </StandardHeadCell>
                         <StandardHeadCell
-                          className="w-[140px]"
+                          className="w-[130px]"
                           numeric
                         >
                           Fleet/Drivers (90%)
@@ -457,7 +457,7 @@ export default function FleetsPage() {
                         <StandardHeadCell className="w-[90px]">
                           Status
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[110px]">
+                        <StandardHeadCell className="w-[104px]">
                           Created
                         </StandardHeadCell>
                         <StandardActionsHead />

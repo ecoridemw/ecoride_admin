@@ -23,7 +23,7 @@ import { formatDate, formatMK } from '../../utils/formatters';
 function SummaryRow({
   label,
   value,
-  valueClassName = '',
+  valueClassName = 'text-foreground',
 }: {
   label: string;
   value: React.ReactNode;
@@ -32,9 +32,7 @@ function SummaryRow({
   return (
     <div className="flex items-center justify-between gap-2">
       <span className="admin-text-caption">{label}</span>
-      <span className={`admin-text-body font-medium ${valueClassName}`}>
-        {value}
-      </span>
+      <span className={`text-xs font-medium ${valueClassName}`}>{value}</span>
     </div>
   );
 }
@@ -161,20 +159,22 @@ export default function FleetManagerDashboardPage() {
             <SummaryRow
               label="Pending Drivers"
               value={stats.pendingDrivers}
-              valueClassName={stats.pendingDrivers > 0 ? 'text-orange-600' : ''}
+              valueClassName={
+                stats.pendingDrivers > 0 ? 'text-orange-600' : undefined
+              }
             />
             <SummaryRow
               label="Vehicle Requests"
               value={stats.pendingVehicleRequests}
               valueClassName={
-                stats.pendingVehicleRequests > 0 ? 'text-orange-600' : ''
+                stats.pendingVehicleRequests > 0 ? 'text-orange-600' : undefined
               }
             />
             <SummaryRow
               label="Deactivated Drivers"
               value={stats.deactivatedDrivers}
               valueClassName={
-                stats.deactivatedDrivers > 0 ? 'text-red-600' : ''
+                stats.deactivatedDrivers > 0 ? 'text-red-600' : undefined
               }
             />
           </div>
