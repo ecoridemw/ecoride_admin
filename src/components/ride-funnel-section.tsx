@@ -17,9 +17,12 @@ import {
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from './data-page-primitives';
+import { DataState } from './data-state';
 import { ResponsiveDataSurface } from './responsive-data-surface';
+import { LINK_STYLE_1 } from './shared-classes-2';
 import { StatusPill, type StatusPillTone } from './status-pill';
 
 const settlementLabels: Record<string, string> = {
@@ -54,8 +57,7 @@ const stageChartNames: Record<string, string> = {
   completed: 'Completed',
 };
 
-const linkButtonClass =
-  'admin-touch-target text-left text-xs font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300';
+const linkButtonClass = `admin-touch-target text-left ${LINK_STYLE_1}`;
 
 const share = (count: number, total: number) =>
   total > 0 ? `${((count / total) * 100).toFixed(1)}%` : '—';
@@ -89,27 +91,18 @@ export function RideFunnelSection({
   if (invalidPeriod) return null;
   if (query.isPending)
     return (
-      <p
-        role="status"
-        className="p-6 text-xs text-muted-foreground max-sm:px-0"
-      >
-        Loading the request cohort…
-      </p>
+      <DataState
+        kind="loading"
+        label="Loading the request cohort"
+      />
     );
   if (query.isError)
     return (
-      <p
-        role="alert"
-        className="p-6 text-xs text-destructive max-sm:px-0"
-      >
-        The request cohort could not be loaded.{' '}
-        <button
-          className="btn-secondary"
-          onClick={() => void query.refetch()}
-        >
-          Retry request funnel
-        </button>
-      </p>
+      <DataState
+        kind="error"
+        message="The request cohort could not be loaded."
+        onRetry={() => void query.refetch()}
+      />
     );
   const data = query.data;
   const duration = (seconds: number | null) =>
@@ -167,7 +160,12 @@ export function RideFunnelSection({
       status: 'cancelled',
       count: data.cancelled,
     },
-    { key: 'expired', label: 'Expired', status: 'expired', count: data.expired },
+    {
+      key: 'expired',
+      label: 'Expired',
+      status: 'expired',
+      count: data.expired,
+    },
     {
       key: 'admin_completed',
       label: 'Admin completed',
@@ -352,9 +350,7 @@ export function RideFunnelSection({
                   tickLine={false}
                 />
                 <Tooltip
-                  formatter={(value) =>
-                    toChartNumber(value).toLocaleString()
-                  }
+                  formatter={(value) => toChartNumber(value).toLocaleString()}
                 />
                 <Bar
                   dataKey="count"
@@ -392,9 +388,7 @@ export function RideFunnelSection({
                   </div>
                   <div>
                     <p className="admin-mobile-stat-label">From previous</p>
-                    <p className="admin-mobile-stat-value">
-                      {item.conversion}
-                    </p>
+                    <p className="admin-mobile-stat-value">{item.conversion}</p>
                   </div>
                   <div>
                     <p className="admin-mobile-stat-label">Drop-off</p>
@@ -417,12 +411,20 @@ export function RideFunnelSection({
                 >
                   <StandardTableHead>
                     <tr>
-                      <StandardHeadCell className="w-[30%]">Stage attained</StandardHeadCell>
-                      <StandardHeadCell>Distinct rides</StandardHeadCell>
-                      <StandardHeadCell>Of requests</StandardHeadCell>
-                      <StandardHeadCell>From previous stage</StandardHeadCell>
-                      <StandardHeadCell>Drop-off</StandardHeadCell>
-                      <StandardHeadCell>Timestamp coverage</StandardHeadCell>
+                      <StandardHeadCell className="w-[30%]">
+                        Stage attained
+                      </StandardHeadCell>
+                      <StandardHeadCell numeric>
+                        Distinct rides
+                      </StandardHeadCell>
+                      <StandardHeadCell numeric>Of requests</StandardHeadCell>
+                      <StandardHeadCell numeric>
+                        From previous stage
+                      </StandardHeadCell>
+                      <StandardHeadCell numeric>Drop-off</StandardHeadCell>
+                      <StandardHeadCell numeric>
+                        Timestamp coverage
+                      </StandardHeadCell>
                     </tr>
                   </StandardTableHead>
                   <tbody>
@@ -445,20 +447,32 @@ export function RideFunnelSection({
                             </p>
                           ) : null}
                         </td>
-                        <td className="px-4 py-3 text-xs font-medium">
+                        <td
+                          className={`px-4 py-3 ${TABLE_NUMERIC_CELL} text-xs font-medium`}
+                        >
                           {item.count.toLocaleString()}
                         </td>
-                        <td className="px-4 py-3 text-xs">
+                        <td
+                          className={`px-4 py-3 ${TABLE_NUMERIC_CELL} text-xs`}
+                        >
                           {item.requestShare}
                         </td>
-                        <td className="px-4 py-3 text-xs">
+                        <td
+                          className={`px-4 py-3 ${TABLE_NUMERIC_CELL} text-xs`}
+                        >
                           {item.conversion}
                           <p className="text-muted-foreground">
                             {item.count} / {item.denominator ?? '—'}
                           </p>
                         </td>
-                        <td className="px-4 py-3 text-xs">{item.dropOff}</td>
-                        <td className="px-4 py-3 text-xs">
+                        <td
+                          className={`px-4 py-3 ${TABLE_NUMERIC_CELL} text-xs`}
+                        >
+                          {item.dropOff}
+                        </td>
+                        <td
+                          className={`px-4 py-3 ${TABLE_NUMERIC_CELL} text-xs`}
+                        >
                           {item.timestampCoverage} / {item.count}
                         </td>
                       </tr>
@@ -509,9 +523,11 @@ export function RideFunnelSection({
               >
                 <StandardTableHead>
                   <tr>
-                    <StandardHeadCell className="w-[28%]">Outcome</StandardHeadCell>
-                    <StandardHeadCell>Distinct rides</StandardHeadCell>
-                    <StandardHeadCell>Of requests</StandardHeadCell>
+                    <StandardHeadCell className="w-[28%]">
+                      Outcome
+                    </StandardHeadCell>
+                    <StandardHeadCell numeric>Distinct rides</StandardHeadCell>
+                    <StandardHeadCell numeric>Of requests</StandardHeadCell>
                     <StandardHeadCell>Note</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
@@ -532,10 +548,12 @@ export function RideFunnelSection({
                           </StatusPill>
                         </button>
                       </td>
-                      <td className="px-4 py-3 text-xs font-medium">
+                      <td
+                        className={`px-4 py-3 ${TABLE_NUMERIC_CELL} text-xs font-medium`}
+                      >
                         {item.count.toLocaleString()}
                       </td>
-                      <td className="px-4 py-3 text-xs">
+                      <td className={`px-4 py-3 ${TABLE_NUMERIC_CELL} text-xs`}>
                         {share(item.count, data.requested)}
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">
@@ -581,8 +599,10 @@ export function RideFunnelSection({
               >
                 <StandardTableHead>
                   <tr>
-                    <StandardHeadCell className="w-[50%]">Evidence</StandardHeadCell>
-                    <StandardHeadCell>Distinct rides</StandardHeadCell>
+                    <StandardHeadCell className="w-[50%]">
+                      Evidence
+                    </StandardHeadCell>
+                    <StandardHeadCell numeric>Distinct rides</StandardHeadCell>
                     <StandardHeadCell>State</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
@@ -593,7 +613,9 @@ export function RideFunnelSection({
                       className="border-t border-border"
                     >
                       <td className="px-4 py-3 text-xs">{item.label}</td>
-                      <td className="px-4 py-3 text-xs font-medium">
+                      <td
+                        className={`px-4 py-3 ${TABLE_NUMERIC_CELL} text-xs font-medium`}
+                      >
                         {item.count.toLocaleString()}
                       </td>
                       <td className="px-4 py-3">
@@ -650,10 +672,12 @@ export function RideFunnelSection({
               >
                 <StandardTableHead>
                   <tr>
-                    <StandardHeadCell className="w-[40%]">Recorded duration</StandardHeadCell>
-                    <StandardHeadCell>Valid samples</StandardHeadCell>
-                    <StandardHeadCell>Median</StandardHeadCell>
-                    <StandardHeadCell>90th percentile</StandardHeadCell>
+                    <StandardHeadCell className="w-[40%]">
+                      Recorded duration
+                    </StandardHeadCell>
+                    <StandardHeadCell numeric>Valid samples</StandardHeadCell>
+                    <StandardHeadCell numeric>Median</StandardHeadCell>
+                    <StandardHeadCell numeric>90th percentile</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
                 <tbody>
@@ -663,11 +687,13 @@ export function RideFunnelSection({
                       className="border-t border-border"
                     >
                       <td className="px-4 py-3 text-xs">{item.label}</td>
-                      <td className="px-4 py-3 text-xs">{item.samples}</td>
-                      <td className="px-4 py-3 text-xs">
+                      <td className={`px-4 py-3 ${TABLE_NUMERIC_CELL} text-xs`}>
+                        {item.samples}
+                      </td>
+                      <td className={`px-4 py-3 ${TABLE_NUMERIC_CELL} text-xs`}>
                         {duration(item.medianSeconds)}
                       </td>
-                      <td className="px-4 py-3 text-xs">
+                      <td className={`px-4 py-3 ${TABLE_NUMERIC_CELL} text-xs`}>
                         {duration(item.p90Seconds)}
                       </td>
                     </tr>
