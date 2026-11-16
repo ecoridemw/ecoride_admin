@@ -60,7 +60,7 @@ export function RideCancellationRatingDialog({
               It can only be charged once.
             </p>
           </div>
-          <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 text-xs sm:grid-cols-2">
+          <div className="grid gap-2 border-y border-border py-4 text-xs sm:grid-cols-2">
             <p>
               <span className="font-medium">Ride:</span>{' '}
               <span className="font-mono">{ride.id}</span>

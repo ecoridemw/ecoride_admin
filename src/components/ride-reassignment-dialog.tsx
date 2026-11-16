@@ -1,6 +1,6 @@
 import { AdminSidePanel } from './admin-side-panel';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   adminReassignRide,
@@ -12,7 +12,14 @@ import {
   type AdminRideReassignmentOtp,
 } from '../api';
 import { DataSelector } from './data-selector';
-import { TextAreaField, TextInputField } from './form-controls';
+import { DataState } from './data-state';
+import {
+  FORM_LABEL_CLASS,
+  SearchInputControl,
+  TextAreaField,
+} from './form-controls';
+import { InlineNotice } from './inline-notice';
+import { StatusPill } from './status-pill';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 
 export function canReassignRide(
@@ -113,6 +120,7 @@ export function RideReassignmentDialog({
     onError: (value) => setError(publicError(value)),
   });
   const busy = requestOtp.isPending || reassign.isPending;
+  const searchId = useId();
 
   const selected = drivers.data?.find((driver) => driver.driverId === driverId);
   return (
@@ -125,7 +133,7 @@ export function RideReassignmentDialog({
       <div
         ref={dialog}
         tabIndex={-1}
-        className="w-full space-y-4 border border-border bg-card p-4 text-card-foreground min-h-full"
+        className="w-full space-y-4 bg-card p-4 text-card-foreground min-h-full"
         onKeyDown={(event) => {
           if (event.key === 'Escape' && open) {
             event.preventDefault();
@@ -148,7 +156,7 @@ export function RideReassignmentDialog({
           driver will be notified that the ride has been removed from their
           assignments.
         </p>
-        <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 text-xs sm:grid-cols-2">
+        <div className="grid items-center gap-2 border-y border-border py-4 text-xs sm:grid-cols-2">
           <p>
             <span className="font-medium">Ride:</span>{' '}
             <span className="font-mono">{ride.id}</span>
@@ -162,7 +170,7 @@ export function RideReassignmentDialog({
           </p>
           <p>
             <span className="font-medium">Status:</span>{' '}
-            {ride.status.replace(/_/g, ' ')}
+            <StatusPill status={ride.status} />
           </p>
         </div>
         {!redispatch && (
@@ -186,17 +194,27 @@ export function RideReassignmentDialog({
               }
             }}
           >
-            <TextInputField
-              label="Search drivers by name or phone"
-              value={search}
-              disabled={busy || !!challenge}
-              onChange={(value) => {
-                setSearch(value);
-                setDriverId('');
-                setOpen(true);
-              }}
-              onFocus={() => setOpen(true)}
-            />
+            <div className="min-w-0">
+              <label
+                htmlFor={searchId}
+                className={`mb-1 ${FORM_LABEL_CLASS}`}
+              >
+                Search drivers by name or phone
+              </label>
+              <SearchInputControl
+                id={searchId}
+                value={search}
+                disabled={busy || !!challenge}
+                onValueChange={(value) => {
+                  if (busy || challenge) return;
+                  setSearch(value);
+                  setDriverId('');
+                  setOpen(true);
+                }}
+                onFocus={() => setOpen(true)}
+                placeholder="Name or phone"
+              />
+            </div>
             <DataSelector
               label="New driver"
               value={driverId}
@@ -225,24 +243,22 @@ export function RideReassignmentDialog({
             {!drivers.isFetching &&
               !drivers.isError &&
               drivers.data?.length === 0 && (
-                <p className="text-xs text-muted-foreground">
-                  No eligible drivers match this search.
-                </p>
+                <DataState
+                  kind="empty"
+                  title="No eligible drivers match this search."
+                  className="!py-3"
+                />
               )}
             {drivers.isError && (
-              <p
-                className="text-xs text-red-700"
-                role="alert"
+              <InlineNotice
+                tone="error"
+                action={{
+                  label: 'Retry search',
+                  onClick: () => void drivers.refetch(),
+                }}
               >
-                Driver search is unavailable.{' '}
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => void drivers.refetch()}
-                >
-                  Retry search
-                </button>
-              </p>
+                Driver search is unavailable.
+              </InlineNotice>
             )}
           </div>
         )}
@@ -255,20 +271,17 @@ export function RideReassignmentDialog({
           disabled={busy || !!challenge}
         />
         {selected?.status === 'offline' && (
-          <p className="text-sm max-sm:text-xs text-muted-foreground">
+          <InlineNotice tone="info">
             This driver is offline. They must receive and accept the offer;
             otherwise dispatch continues to other eligible drivers.
-          </p>
+          </InlineNotice>
         )}
         {challenge && (
           <div className="space-y-3">
-            <p className="text-sm max-sm:text-xs text-muted-foreground">
+            <InlineNotice tone="info">
               Enter the 6-digit code sent to{' '}
-              <span className="font-medium text-foreground">
-                {challenge.emailHint}
-              </span>
-              .
-            </p>
+              <span className="font-medium">{challenge.emailHint}</span>.
+            </InlineNotice>
             <OtpCodeInput
               digits={digits}
               onDigitsChange={setDigits}
@@ -278,14 +291,7 @@ export function RideReassignmentDialog({
             />
           </div>
         )}
-        {error && (
-          <p
-            className="rounded-md bg-red-50 px-3 py-2 max-sm:!rounded-none max-sm:bg-transparent max-sm:px-0 text-sm max-sm:text-xs text-red-700"
-            role="alert"
-          >
-            {error}
-          </p>
-        )}
+        {error && <InlineNotice tone="error">{error}</InlineNotice>}
         <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
           <button
             type="button"
