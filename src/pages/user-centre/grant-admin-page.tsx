@@ -1,6 +1,11 @@
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { PANEL_BOTTOM_STYLE } from '../../components/shared-classes-2';
-import { InputControl, TextInputField } from '../../components/form-controls';
+import {
+  FORM_LABEL_CLASS,
+  InputControl,
+  TextInputField,
+} from '../../components/form-controls';
+import { InlineNotice } from '../../components/inline-notice';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -350,32 +355,36 @@ export default function GrantAdminPage() {
         />
 
         {error && (
-          <div className="my-4 p-4 bg-red-50 border border-red-200 rounded-lg max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
-            <p className="text-xs text-red-600">{error}</p>
-          </div>
+          <InlineNotice
+            tone="error"
+            className="my-4"
+          >
+            {error}
+          </InlineNotice>
         )}
 
         {result && (
-          <div className="my-4 p-4 bg-green-50 border border-green-200 rounded-lg max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
-            <p className="text-xs text-green-700">
+          <InlineNotice
+            tone="success"
+            className="my-4"
+          >
+            <p>
               {result.created
                 ? 'Admin account created.'
                 : 'Admin access granted.'}{' '}
               ({result.email})
             </p>
             {result.temporaryPassword && (
-              <p className="mt-2 text-xs text-green-700">
+              <p className="mt-2">
                 Temporary password:{' '}
                 <span className="break-all font-mono">
                   {result.temporaryPassword}
                 </span>
               </p>
             )}
-            {resultNote && (
-              <p className="mt-2 text-xs text-green-700">{resultNote}</p>
-            )}
+            {resultNote && <p className="mt-2">{resultNote}</p>}
             {result.linkedConsumerLinked ? (
-              <p className="mt-2 text-xs text-green-700">
+              <p className="mt-2">
                 Linked to consumer account{' '}
                 {result.linkedConsumerName ||
                   result.linkedConsumerEmail ||
@@ -384,32 +393,28 @@ export default function GrantAdminPage() {
                 .
               </p>
             ) : null}
-            {result.notice ? (
-              <p className="mt-2 text-xs text-green-700">{result.notice}</p>
-            ) : null}
-          </div>
+            {result.notice ? <p className="mt-2">{result.notice}</p> : null}
+          </InlineNotice>
         )}
 
         {preview?.notice ? (
-          <div className="my-4 rounded-lg border border-amber-200 bg-amber-50 p-4 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-medium text-amber-800">
-                {preview.notice}
-              </p>
-              {isPreviewLocked ? (
-                <button
-                  type="button"
-                  onClick={() => setIsUnlockedManually(!isUnlockedManually)}
-                  className="btn-secondary text-xs px-2 py-0.5 flex items-center gap-1.5 font-medium text-amber-900 border-amber-300 bg-amber-100 hover:bg-amber-200"
-                >
-                  {isUnlockedManually
-                    ? '🔒 Relock Consumer Identity Fields'
-                    : '🔓 Unlock Fields to Edit'}
-                </button>
-              ) : null}
-            </div>
+          <InlineNotice
+            tone="warning"
+            title={preview.notice}
+            className="my-4"
+            action={
+              isPreviewLocked
+                ? {
+                    label: isUnlockedManually
+                      ? '🔒 Relock Consumer Identity Fields'
+                      : '🔓 Unlock Fields to Edit',
+                    onClick: () => setIsUnlockedManually(!isUnlockedManually),
+                  }
+                : undefined
+            }
+          >
             {preview.linkedConsumerMatchFound ? (
-              <p className="mt-2 text-xs text-amber-700">
+              <p>
                 Consumer match:{' '}
                 {preview.linkedConsumerName || 'Existing consumer account'}
                 {preview.linkedConsumerPhone
@@ -420,20 +425,21 @@ export default function GrantAdminPage() {
                   : ''}
               </p>
             ) : null}
-          </div>
+          </InlineNotice>
         ) : null}
 
         {preview?.existingAdminAccountFound ? (
-          <div className="my-4 rounded-lg border border-sky-200 bg-sky-50 p-4 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
-            <p className="text-xs text-sky-800">
-              An admin account already exists for this person
-              {preview.existingAdminEmail
-                ? ` (${preview.existingAdminEmail})`
-                : ''}
-              . Submitting will update access instead of creating a new admin
-              row.
-            </p>
-          </div>
+          <InlineNotice
+            tone="info"
+            className="my-4"
+          >
+            An admin account already exists for this person
+            {preview.existingAdminEmail
+              ? ` (${preview.existingAdminEmail})`
+              : ''}
+            . Submitting will update access instead of creating a new admin
+            row.
+          </InlineNotice>
         ) : null}
       </div>
 
@@ -456,13 +462,13 @@ export default function GrantAdminPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className={`${FORM_LABEL_CLASS} mb-1`}>
               Admin Tier *
             </label>
             {isCorporateAdmin ? (
               <InputControl
                 type="text"
-                className="input bg-gray-100 cursor-not-allowed"
+                className="input bg-muted cursor-not-allowed"
                 value="Corporate Admin"
                 disabled
               />
@@ -490,7 +496,7 @@ export default function GrantAdminPage() {
 
           {adminRole === 'fleet_manager' && (
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-gray-700 mb-1">
+              <label className={`${FORM_LABEL_CLASS} mb-1`}>
                 Fleet *
               </label>
               <SelectorMenu
@@ -514,13 +520,13 @@ export default function GrantAdminPage() {
 
           {adminRole === 'corporate_admin' && (
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-gray-700 mb-1">
+              <label className={`${FORM_LABEL_CLASS} mb-1`}>
                 Company *
               </label>
               {isCorporateAdmin ? (
                 <InputControl
                   type="text"
-                  className="input bg-gray-100 cursor-not-allowed"
+                  className="input bg-muted cursor-not-allowed"
                   value={user?.companyName || 'Your Company'}
                   disabled
                 />
@@ -604,7 +610,7 @@ export default function GrantAdminPage() {
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className={`${FORM_LABEL_CLASS} mb-1`}>
               Profile Picture
             </label>
             <InputControl
@@ -669,7 +675,7 @@ export default function GrantAdminPage() {
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className={`${FORM_LABEL_CLASS} mb-1`}>
               Initial Password
             </label>
             <InputControl
@@ -727,8 +733,7 @@ export default function GrantAdminPage() {
           closeDisabled={isSubmitting}
         >
           <section
-            className="flex w-full flex-col border border-border bg-card px-6 pt-6 text-card-foreground space-y-4 min-h-full"
-
+            className="flex w-full flex-col px-6 pt-6 text-card-foreground space-y-4 min-h-full max-sm:px-gutter max-sm:pt-gutter"
             onClick={(event) => event.stopPropagation()}
           >
             <div>
@@ -744,9 +749,7 @@ export default function GrantAdminPage() {
               </p>
             </div>
             {error ? (
-              <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
-                {error}
-              </p>
+              <InlineNotice tone="error">{error}</InlineNotice>
             ) : null}
             <OtpCodeInput
               digits={otpDigits}
