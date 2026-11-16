@@ -729,7 +729,9 @@ export function CorporateAccountHealthSection({
                             {label}
                           </StandardHeadCell>
                         ))}
-                        <StandardActionsHead>Action</StandardActionsHead>
+                        <StandardActionsHead className="!w-[120px]">
+                          Action
+                        </StandardActionsHead>
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border">

@@ -282,7 +282,7 @@ export function CorporateDriverAssignmentsCard({
                     <StandardHeadCell>Corporate access</StandardHeadCell>
                     <StandardHeadCell>Started</StandardHeadCell>
                     <StandardHeadCell>Reason / next action</StandardHeadCell>
-                    <StandardActionsHead />
+                    <StandardActionsHead className="!w-[220px]" />
                   </tr>
                 </StandardTableHead>
                 <tbody className="divide-y divide-border">
