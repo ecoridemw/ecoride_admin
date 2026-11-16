@@ -49,7 +49,11 @@ import type {
 import { hasAdminTier } from '../../utils/admin-access';
 import { formatDate } from '../../utils/formatters';
 import { EcorideAddIcon, EcorideSearchIcon } from '@/icons-barrel';
-import { PANEL_BOTTOM_STYLE } from '@/components/shared-classes-2';
+import {
+  PAGE_TAB_NAV,
+  PAGE_TAB_WRAPPER,
+  PANEL_BOTTOM_STYLE,
+} from '@/components/shared-classes-2';
 
 const adminRoleFilterOptions = [
   { value: '', label: 'All admin tiers' },
@@ -294,17 +298,19 @@ export default function SuperAdminPage() {
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 p-4">
-        <p className="text-red-600">Failed to load admin users</p>
+      <div className="bg-red-50 border border-red-200 p-4 max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
+        <p className="text-red-600 max-sm:text-xs">
+          Failed to load admin users
+        </p>
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+      <div className={PAGE_TAB_WRAPPER}>
         <ScrollableTabNav
-          className="px-5"
+          className={PAGE_TAB_NAV}
           items={tabs}
           activeValue={activeCategory}
           onChange={(val) => {
@@ -408,7 +414,7 @@ export default function SuperAdminPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="truncate text-sm font-medium text-foreground">
+                            <p className="truncate text-sm max-sm:text-xs font-medium text-foreground">
                               {adminUser.fullName || adminUser.email}
                             </p>
                             <span
@@ -799,7 +805,7 @@ export default function SuperAdminPage() {
               </p>
               <h3
                 id={panelTitleId + '-1'}
-                className="text-lg font-medium text-foreground"
+                className="text-lg max-sm:text-base font-medium text-foreground"
               >
                 {editingAdminUser.fullName || editingAdminUser.email}
               </h3>
@@ -843,7 +849,7 @@ export default function SuperAdminPage() {
             </div>
 
             {updateMutation.error && (
-              <p className="mt-3 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+              <p className="mt-3 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
                 {(updateMutation.error as Error).message ||
                   'Failed to update admin user.'}
               </p>
@@ -977,7 +983,7 @@ function AdminCredentialPanel({
         <div>
           <h2
             id={titleId}
-            className="text-lg font-medium text-foreground"
+            className="text-lg max-sm:text-base font-medium text-foreground"
           >
             {actionTitle}
           </h2>
@@ -985,11 +991,11 @@ function AdminCredentialPanel({
             {adminUser.fullName || adminUser.email} · {adminUser.email}
           </p>
         </div>
-        <p className="text-sm text-foreground">{description}</p>
+        <p className="text-sm max-sm:text-xs text-foreground">{description}</p>
         {error && (
           <p
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+            className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
           >
             {error}
           </p>
@@ -998,7 +1004,7 @@ function AdminCredentialPanel({
           <>
             <p
               role="status"
-              className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800"
+              className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm max-sm:text-xs text-green-800 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
             >
               {success}
             </p>
@@ -1115,7 +1121,7 @@ function PrivilegeCheckbox({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-3 text-sm text-foreground hover:bg-gray-50">
+    <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-3 text-sm max-sm:text-xs text-foreground hover:bg-gray-50 max-sm:!rounded-none max-sm:border-0 max-sm:border-b max-sm:px-0 max-sm:min-h-11">
       <InputControl
         type="checkbox"
         checked={checked}

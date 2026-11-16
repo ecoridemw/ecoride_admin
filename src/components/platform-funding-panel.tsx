@@ -102,7 +102,7 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
       size="md"
     >
       <header className="flex items-start justify-between gap-2 border-b border-border p-5">
-        <div>
+        <div className="min-w-0">
           <h2
             id="platform-funding-title"
             className="text-base font-medium"
@@ -117,14 +117,14 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
           type="button"
           disabled={busy}
           onClick={onClose}
-          className="btn-secondary"
+          className="btn-secondary shrink-0"
         >
           Close
         </button>
       </header>
-      <div className="space-y-4 p-5 text-sm">
+      <div className="space-y-4 p-5 text-sm max-sm:text-xs">
         <section
-          className="rounded-md border border-border p-3 text-xs"
+          className="rounded-md border border-border p-3 text-xs max-sm:!rounded-none max-sm:border-0 max-sm:p-0"
           aria-label="Merchant balance"
         >
           <p>
@@ -165,7 +165,7 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
             {options.data.mockMode && (
               <p
                 role="status"
-                className="rounded-md border border-border p-3"
+                className="rounded-md border border-border p-3 max-sm:!rounded-none max-sm:border-0 max-sm:p-0"
               >
                 Test mode: these payment requests do not fund the live merchant
                 account.
@@ -203,7 +203,7 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
                   <h3 className="font-medium">
                     Ecoride’s static PayChangu account
                   </h3>
-                  <dl className="space-y-2 rounded-md border border-border p-4 text-xs">
+                  <dl className="space-y-2 rounded-md border border-border p-4 text-xs max-sm:!rounded-none max-sm:border-0 max-sm:p-0">
                     <div>
                       <dt className="text-muted-foreground">Bank</dt>
                       <dd>{options.data.bankDetails.bankName}</dd>
@@ -415,7 +415,7 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
                 </section>
               ))}
             {tab === 'momo' && paymentId && (
-              <section className="space-y-3 rounded-md border border-border p-4">
+              <section className="space-y-3 rounded-md border border-border p-4 max-sm:!rounded-none max-sm:border-0 max-sm:p-0">
                 {payment.isPending ? (
                   <p role="status">Loading deposit…</p>
                 ) : payment.isError ? (

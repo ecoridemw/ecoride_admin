@@ -83,7 +83,7 @@ export function AdminDocumentPortal({
         className="relative z-10 flex w-full flex-col overflow-hidden border border-border bg-card text-card-foreground min-h-full"
         aria-describedby={link ? descriptionId : undefined}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
+        <div className="flex items-start justify-between gap-4 border-b border-border px-gutter py-4 sm:px-6">
           <div className="min-w-0">
             <h2
               id={titleId}
@@ -146,7 +146,7 @@ export function AdminDocumentPortal({
           )}
         </div>
 
-        <div className="flex min-h-[72px] items-center justify-end gap-2 border-t border-border bg-card px-5 py-4 sm:px-6">
+        <div className="flex min-h-[72px] items-center justify-end gap-2 border-t border-border bg-card px-gutter py-4 sm:px-6">
           {objectUrl ? (
             <>
               <a
