@@ -37,7 +37,7 @@ export function StepSelector({
     <ol
       aria-label={ariaLabel}
       data-tour={dataTour}
-      className="-mx-5 grid divide-y divide-border border-y border-border xl:auto-cols-fr xl:grid-flow-col xl:divide-x xl:divide-y-0"
+      className="-mx-gutter grid divide-y divide-border border-y border-border xl:auto-cols-fr xl:grid-flow-col xl:divide-x xl:divide-y-0"
     >
       {items.map((item) => {
         const isSelected = item.key === selectedKey;
@@ -48,7 +48,7 @@ export function StepSelector({
               aria-current={isSelected ? 'step' : undefined}
               disabled={disabled}
               onClick={() => onSelect(item.key)}
-              className={`flex h-full w-full flex-col gap-1 !rounded-none px-5 py-3 text-left text-xs text-foreground transition-colors ${
+              className={`flex h-full w-full flex-col gap-1 !rounded-none px-gutter py-3 text-left text-xs text-foreground transition-colors ${
                 isSelected
                   ? 'relative z-10 bg-teal-600/20 outline outline-1 outline-teal-600'
                   : 'hover:bg-muted/30'

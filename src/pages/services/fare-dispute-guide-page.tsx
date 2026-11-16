@@ -46,11 +46,11 @@ export default function FareDisputeGuidePage() {
 
       <section
         aria-labelledby="fare-dispute-guide-step-title"
-        className="-mx-5 !mt-0 grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+        className="-mx-gutter !mt-0 grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
       >
         <div
           data-tour="fare-dispute-guide-screenshot"
-          className="space-y-2 px-5 py-4"
+          className="space-y-2 px-gutter py-4"
         >
           {missing[screenshot] ? (
             <p className="py-16 text-center text-xs text-muted-foreground">
@@ -85,7 +85,7 @@ export default function FareDisputeGuidePage() {
 
         <div
           data-tour="fare-dispute-guide-text"
-          className="space-y-4 px-5 py-4"
+          className="space-y-4 px-gutter py-4"
         >
           <div>
             <p className="text-xs text-muted-foreground">
@@ -93,7 +93,7 @@ export default function FareDisputeGuidePage() {
             </p>
             <h2
               id="fare-dispute-guide-step-title"
-              className="text-sm font-medium text-foreground"
+              className="text-sm font-medium text-foreground max-sm:text-xs"
             >
               {step.title}
             </h2>
@@ -129,7 +129,7 @@ export default function FareDisputeGuidePage() {
               {step.note}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <button
               type="button"
               className="btn-secondary text-xs"
@@ -156,17 +156,17 @@ export default function FareDisputeGuidePage() {
           onClose={() => setEnlarged(false)}
           size="full"
         >
-          <div className="space-y-3 p-5">
+          <div className="space-y-3 p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <h2
                 id="fare-dispute-guide-enlarged-title"
-                className="text-sm font-medium text-foreground"
+                className="min-w-0 text-sm font-medium text-foreground max-sm:text-xs"
               >
                 Step {index + 1}: {step.title}
               </h2>
               <button
                 type="button"
-                className="btn-secondary text-xs"
+                className="btn-secondary shrink-0 text-xs"
                 onClick={() => setEnlarged(false)}
               >
                 Close

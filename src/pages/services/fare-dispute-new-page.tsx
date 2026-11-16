@@ -98,13 +98,13 @@ export default function FareDisputeNewPage() {
         }
       />
       {!rideId ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground max-sm:text-xs">
           Choose a ride in Rides Activity and select “Open fare dispute”.
         </p>
       ) : (
         <form
           data-tour="page-content"
-          className="-mx-5 max-w-2xl space-y-4 border-t border-border px-5 pt-4"
+          className="-mx-gutter max-w-2xl space-y-4 border-t border-border px-gutter pt-4"
           onSubmit={(event) => {
             event.preventDefault();
             if (
@@ -119,7 +119,7 @@ export default function FareDisputeNewPage() {
             }
           }}
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-4">
             <DetailItem
               label="Rider"
               value={
