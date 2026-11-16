@@ -3,6 +3,7 @@ import { DayPicker, type DateRange } from 'react-day-picker';
 import 'react-day-picker/dist/style.css';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { useScrollFade } from '../hooks/use-scroll-fade';
+import { formatDate } from '../utils/formatters';
 
 export type DateRangeTab<Value extends string = string> = {
   value: Value;
@@ -104,7 +105,9 @@ export function DateRangeTabs<Value extends string>({
           aria-haspopup="dialog"
         >
           <span className="truncate">
-            {from && to ? `${from} – ${to}` : 'Choose a date range'}
+            {from && to
+              ? `${formatDate(`${from}T12:00:00`, { mode: 'date' })} – ${formatDate(`${to}T12:00:00`, { mode: 'date' })}`
+              : 'Choose a date range'}
           </span>
         </button>
 
