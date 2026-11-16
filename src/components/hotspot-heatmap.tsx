@@ -756,7 +756,7 @@ export default function HotspotHeatmap({
                 Hotspot layer unavailable
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {error.message}
+                The hotspot data could not be loaded. Try again in a moment.
               </p>
               <button
                 onClick={handleRefresh}

@@ -1093,7 +1093,6 @@ export default function DriversPage() {
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <StatusPill
                         status={driver.isActive ? driver.status : 'inactive'}
-                        tone={driverStatusTone(driver)}
                       >
                         {driver.isActive
                           ? titleCase(driver.status)
@@ -1374,7 +1373,6 @@ export default function DriversPage() {
                           <td className="px-4 py-2">
                             <StatusPill
                               status={driver.isActive ? driver.status : 'inactive'}
-                              tone={driverStatusTone(driver)}
                             >
                               {driver.isActive
                                 ? titleCase(driver.status)
@@ -1607,13 +1605,6 @@ function titleCase(value: string) {
   return value
     .replace(/_/g, ' ')
     .replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
-// The shared tone map has no `busy` entry; a busy driver keeps its warning tone here.
-function driverStatusTone(driver: { isActive: boolean; status: string }) {
-  return driver.isActive && driver.status.toLowerCase() === 'busy'
-    ? 'warning'
-    : undefined;
 }
 
 function DriverPlatformValue({
