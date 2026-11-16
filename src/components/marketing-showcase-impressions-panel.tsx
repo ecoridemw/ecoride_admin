@@ -3,9 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import { getMarketingShowcaseImpressions } from '../api';
 import {
   DataPagination,
+  DataState,
+  InlineNotice,
   StandardTable,
   StandardTableHead,
   StandardHeadCell,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from './index';
 import { DetailItem } from './detail-item';
@@ -99,23 +102,18 @@ export function MarketingShowcaseImpressionsPanel({
         and past displays are unmeasured; background uploads can arrive later.
       </p>
       {query.isPending ? (
-        <p className="text-xs text-muted-foreground">Loading impressions...</p>
+        <DataState
+          kind="loading"
+          label="Loading impressions"
+        />
       ) : null}
       {query.isError ? (
-        <div className="space-y-2">
-          <p
-            role="alert"
-            className="text-xs text-red-700 dark:text-red-400"
-          >
-            Impressions could not be loaded. Please try again.
-          </p>
-          <button
-            className="btn-secondary"
-            onClick={() => void query.refetch()}
-          >
-            Retry
-          </button>
-        </div>
+        <InlineNotice
+          tone="error"
+          action={{ label: 'Retry', onClick: () => void query.refetch() }}
+        >
+          Impressions could not be loaded. Please try again.
+        </InlineNotice>
       ) : null}
       {data ? (
         <>
@@ -128,18 +126,20 @@ export function MarketingShowcaseImpressionsPanel({
                 <StandardTableHead>
                   <tr>
                     <StandardHeadCell>Day</StandardHeadCell>
-                    <StandardHeadCell>Impressions</StandardHeadCell>
-                    <StandardHeadCell>Interactions</StandardHeadCell>
+                    <StandardHeadCell numeric>Impressions</StandardHeadCell>
+                    <StandardHeadCell numeric>Interactions</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
                 <tbody className="divide-y divide-border">
                   {data.daily.map((day) => (
                     <tr key={day.date}>
-                      <td className="p-3 text-xs">{day.date.slice(0, 10)}</td>
-                      <td className="p-3 text-xs">
+                      <td className="p-3 text-xs font-mono">
+                        {formatDate(day.date, { mode: 'date' })}
+                      </td>
+                      <td className={`p-3 text-xs ${TABLE_NUMERIC_CELL}`}>
                         {day.impressions.toLocaleString()}
                       </td>
-                      <td className="p-3 text-xs">
+                      <td className={`p-3 text-xs ${TABLE_NUMERIC_CELL}`}>
                         {day.interactions.toLocaleString()}
                       </td>
                     </tr>
@@ -148,9 +148,10 @@ export function MarketingShowcaseImpressionsPanel({
               </StandardTable>
             </TableSurface>
             {data.daily.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                No measurements received for this period.
-              </p>
+              <DataState
+                kind="empty"
+                title="No measurements received for this period."
+              />
             ) : null}
           </div>
           <div className="space-y-2">
@@ -230,13 +231,17 @@ export function MarketingShowcaseImpressionsPanel({
                           'Sponsor at display',
                           'Company audience at display',
                           'Placement',
-                          'Visible time',
-                          'Interactions',
                         ].map((label) => (
                           <StandardHeadCell key={label}>
                             {label}
                           </StandardHeadCell>
                         ))}
+                        <StandardHeadCell numeric>
+                          Visible time
+                        </StandardHeadCell>
+                        <StandardHeadCell numeric>
+                          Interactions
+                        </StandardHeadCell>
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border">
@@ -264,11 +269,11 @@ export function MarketingShowcaseImpressionsPanel({
                           <td className="p-3 text-xs">
                             {showcasePlacementLabel(item.placement)}
                           </td>
-                          <td className="p-3 text-xs">
+                          <td className={`p-3 text-xs ${TABLE_NUMERIC_CELL}`}>
                             {(item.visibleMilliseconds / 1000).toLocaleString()}
                             s
                           </td>
-                          <td className="p-3 text-xs">
+                          <td className={`p-3 text-xs ${TABLE_NUMERIC_CELL}`}>
                             {item.interactions.toLocaleString()}
                           </td>
                         </tr>
@@ -279,9 +284,10 @@ export function MarketingShowcaseImpressionsPanel({
               }
             />
             {data.items.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                No qualified impressions received for this period.
-              </p>
+              <DataState
+                kind="empty"
+                title="No qualified impressions received for this period."
+              />
             ) : null}
           </div>
           <DataPagination
