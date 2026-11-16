@@ -17,6 +17,8 @@ import {
   PANEL_BOTTOM_STYLE,
   // SUBTITLE_STYLE_3,
 } from './shared-classes-2';
+import { InlineNotice } from './inline-notice';
+import { formatMKDecimal } from '../utils/formatters';
 
 type ApiError = {
   response?: { data?: { error?: string } };
@@ -30,12 +32,6 @@ function getErrorMessage(error: unknown): string {
     apiError.message ??
     'Could not correct this ride.'
   );
-}
-
-function formatMoney(value: number | null | undefined): string {
-  return value === null || value === undefined
-    ? '—'
-    : `MWK ${value.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 }
 
 /** Completed cash rides with settled wallet credit are the only correctable rides. */
@@ -116,10 +112,10 @@ export function RideCashCorrectionDialog({
                 disabled={mutation.isPending}
                 onClick={onClose}
               >
-                <EcorideCloseIcon sx={{ fontSize: 20 }} />
+                <EcorideCloseIcon sx={{ fontSize: 16 }} />
               </button>
             }
-            title="Correct cash overcharge"
+            title={<span id="correct-cash-title">Correct cash overcharge</span>}
             subtitle={
               <p className="text-muted-foreground">
                 Use when the driver collected the fare in cash while wallet
@@ -132,33 +128,31 @@ export function RideCashCorrectionDialog({
           />
         </div>
 
-        <div className="-mx-4 px-4 border-t border-border pt-4">
-          <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 text-xs sm:grid-cols-2">
-            <p>
-              <span className="font-medium">Ride:</span>{' '}
-              <span className="font-mono">{ride.id}</span>
-            </p>
-            <p>
-              <span className="font-medium">Driver:</span>{' '}
-              {ride.driverName || 'Unassigned'}
-            </p>
-            <p>
-              <span className="font-medium">Wallet used:</span>{' '}
-              {formatMoney(walletUsed)}
-            </p>
-            <p>
-              <span className="font-medium">Cash collected:</span>{' '}
-              {formatMoney(ride.actualCashCollected)}
-            </p>
-            <p>
-              <span className="font-medium">Change recorded:</span>{' '}
-              {formatMoney(ride.changeGiven)}
-            </p>
-            <p>
-              <span className="font-medium">Recorded as kept:</span>{' '}
-              {formatMoney(recordedRetained)}
-            </p>
-          </div>
+        <div className="grid gap-2 border-y border-border py-4 text-xs sm:grid-cols-2">
+          <p>
+            <span className="font-medium">Ride:</span>{' '}
+            <span className="font-mono">{ride.id}</span>
+          </p>
+          <p>
+            <span className="font-medium">Driver:</span>{' '}
+            {ride.driverName || 'Unassigned'}
+          </p>
+          <p>
+            <span className="font-medium">Wallet used:</span>{' '}
+            {formatMKDecimal(walletUsed)}
+          </p>
+          <p>
+            <span className="font-medium">Cash collected:</span>{' '}
+            {formatMKDecimal(ride.actualCashCollected)}
+          </p>
+          <p>
+            <span className="font-medium">Change recorded:</span>{' '}
+            {formatMKDecimal(ride.changeGiven)}
+          </p>
+          <p>
+            <span className="font-medium">Recorded as kept:</span>{' '}
+            {formatMKDecimal(recordedRetained)}
+          </p>
         </div>
 
         <TextAreaField
@@ -189,44 +183,38 @@ export function RideCashCorrectionDialog({
             placeholder="Full cash collected if no change was returned"
           />
           <p className="mt-1 text-[11px] text-muted-foreground">
-            Must be more than the {formatMoney(recordedRetained)} already
+            Must be more than the {formatMKDecimal(recordedRetained)} already
             recorded. A shortfall against the full fare becomes RideHub debt; an
             excess is credited to the rider wallet.
           </p>
         </div>
 
         <div
-          className="space-y-3 rounded-lg border border-border bg-muted/40 p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 text-xs"
+          className="space-y-3 border-y border-border py-4 text-xs"
           aria-live="polite"
         >
           <p>
-            Refund to rider wallet: <strong>{formatMoney(walletUsed)}</strong>
+            Refund to rider wallet:{' '}
+            <strong>{formatMKDecimal(walletUsed)}</strong>
           </p>
           <p>
             Driver ledger correction:{' '}
             <strong>
-              {custodyIncrease > 0 ? `− ${formatMoney(custodyIncrease)}` : '—'}
+              {custodyIncrease > 0
+                ? `− ${formatMKDecimal(custodyIncrease)}`
+                : '—'}
             </strong>
           </p>
           <p>
-            Fare due in cash: <strong>{formatMoney(cashDue)}</strong>
-            {shortfall > 0 ? ` · rider debt ${formatMoney(shortfall)}` : ''}
-            {excess > 0 ? ` · rider credit ${formatMoney(excess)}` : ''}
+            Fare due in cash: <strong>{formatMKDecimal(cashDue)}</strong>
+            {shortfall > 0 ? ` · rider debt ${formatMKDecimal(shortfall)}` : ''}
+            {excess > 0 ? ` · rider credit ${formatMKDecimal(excess)}` : ''}
           </p>
         </div>
 
-        {error ? (
-          <p
-            className="rounded-md bg-red-50 px-3 py-2 max-sm:!rounded-none max-sm:bg-transparent max-sm:px-0 text-sm max-sm:text-xs text-red-700"
-            role="alert"
-          >
-            {error}
-          </p>
-        ) : null}
+        {error ? <InlineNotice tone="error">{error}</InlineNotice> : null}
 
-        <div
-          className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}
-        >
+        <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
           <button
             type="button"
             className="btn-secondary"
