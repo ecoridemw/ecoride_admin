@@ -1,5 +1,10 @@
 import { AdminSidePanel } from '../../components/admin-side-panel';
-import { InputControl, TextAreaControl } from '../../components/form-controls';
+import {
+  FORM_LABEL_CLASS,
+  InputControl,
+  SearchInputControl,
+  TextAreaControl,
+} from '../../components/form-controls';
 import {
   Fragment,
   useEffect,
@@ -27,7 +32,9 @@ import {
 import {
   DataCard,
   DataCardHeader,
+  DataState,
   DateInputField,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   PageHeader,
@@ -35,9 +42,12 @@ import {
   RowActionsMenu,
   SelectorMenu,
   StatusPill,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from '../../components';
 import { MarketingShowcaseImpressionsPanel } from '../../components/marketing-showcase-impressions-panel';
@@ -46,7 +56,6 @@ import {
   useAdminPeriod,
 } from '../../components/admin-period-selector';
 import type { ShowcaseMeasurementScope } from '../../types';
-import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type {
   MarketingShowcaseCard,
@@ -61,21 +70,15 @@ import {
 } from '../../utils/marketing-showcase-image';
 import { MarketingShowcaseImageCropDialog } from '../../components/marketing-showcase-image-crop-dialog';
 import { MarketingShowcaseDeleteDialog } from '../../components/marketing-showcase-delete-dialog';
+import { EcorideAddIcon, EcorideCloseIcon } from '@/icons-barrel';
 import {
-  EcorideAddIcon,
-  EcorideCloseIcon,
-  EcorideSearchIcon,
-} from '@/icons-barrel';
-import {
-  CARDED_NUMBERS,
   SUBTITLE_STYLE_3,
   PANEL_BOTTOM_STYLE,
 } from '@/components/shared-classes-2';
 
 const INTERNAL_INPUT_CLASS =
   'w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-40 transition-colors';
-const INTERNAL_LABEL_CLASS =
-  'block space-y-1 text-xs font-medium text-muted-foreground';
+const INTERNAL_LABEL_CLASS = `${FORM_LABEL_CLASS} space-y-1`;
 const INTERNAL_CARD_CLASS = 'space-y-2 border-b border-border px-4 -mx-4 pb-4';
 
 const defaults: SaveMarketingShowcaseRequest = {
@@ -188,23 +191,6 @@ function statusOf(card: MarketingShowcaseCard): ShowcaseStatus {
     return 'Scheduled';
   if (card.endsAt && new Date(card.endsAt).getTime() <= now) return 'Expired';
   return 'Active';
-}
-
-function statusTone(
-  status: ShowcaseStatus,
-): 'success' | 'info' | 'warning' | 'danger' {
-  switch (status) {
-    case 'Active':
-      return 'success';
-    case 'Scheduled':
-      return 'info';
-    case 'Inactive':
-      return 'warning';
-    case 'Expired':
-      return 'danger';
-    default:
-      return 'warning';
-  }
 }
 
 const FALLBACK_COLOR_MAP: Record<string, string> = {
@@ -320,7 +306,7 @@ export function RiderAppWidgetCardPreview({
       >
         <div className="flex items-start justify-between gap-2 pr-7">
           {card.badgeText ? (
-            <span className="inline-block max-w-[85%] truncate rounded-full border border-current/25 bg-current/15 px-2.5 py-0.5 text-[10px] font-medium tracking-wide uppercase backdrop-blur-xs">
+            <span className="inline-block max-w-[85%] truncate rounded-full border border-current/25 bg-current/15 px-2.5 py-0.5 admin-text-badge tracking-wide uppercase backdrop-blur-xs">
               {card.badgeText}
             </span>
           ) : (
@@ -330,7 +316,7 @@ export function RiderAppWidgetCardPreview({
 
         <div className="mt-auto space-y-0.5">
           {card.eyebrowText && (
-            <p className="text-[9px] font-medium uppercase tracking-wider opacity-90">
+            <p className="admin-text-badge uppercase tracking-wider opacity-90">
               {card.eyebrowText}
             </p>
           )}
@@ -338,7 +324,7 @@ export function RiderAppWidgetCardPreview({
             {personalized(card.heroText)}
           </h4>
           {card.supportingText && (
-            <p className="line-clamp-2 text-[10px] sm:text-[11px] font-medium opacity-85 leading-snug pt-0.5">
+            <p className="line-clamp-2 text-[11px] font-medium opacity-85 leading-snug pt-0.5">
               {personalized(card.supportingText)}
             </p>
           )}
@@ -780,9 +766,15 @@ export default function MarketingShowcasesPage() {
       <PageHeader
         title="Marketing Showcases"
         subtitle="Publish targeted Rider carousel content without an app release."
-        // right={
-
-        // }
+        right={
+          <button
+            onClick={() => openModal()}
+            className="btn-green flex items-center gap-2"
+          >
+            <EcorideAddIcon sx={{ fontSize: 16 }} />
+            New showcase
+          </button>
+        }
       />
 
       {/* Metrics Grid */}
@@ -858,20 +850,15 @@ export default function MarketingShowcasesPage() {
           can arrive later; older Rider releases are unmeasured.
         </p>
         {measurements.isError ? (
-          <div className="space-y-2">
-            <p
-              role="alert"
-              className="text-xs text-red-700 dark:text-red-400"
-            >
-              Showcase measurements could not be loaded. Please try again.
-            </p>
-            <button
-              className="btn-secondary"
-              onClick={() => void measurements.refetch()}
-            >
-              Retry
-            </button>
-          </div>
+          <InlineNotice
+            tone="error"
+            action={{
+              label: 'Retry',
+              onClick: () => void measurements.refetch(),
+            }}
+          >
+            Showcase measurements could not be loaded. Please try again.
+          </InlineNotice>
         ) : null}
       </div>
 
@@ -879,31 +866,15 @@ export default function MarketingShowcasesPage() {
       <DataCard>
         <DataCardHeader>
           <div className="flex flex-col gap-2">
-            <div className="grid grid-cols-1 gap-2 max-sm:grid-cols-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_136px_124px_180px_204px_180px] lg:items-end">
+            <div className="grid grid-cols-1 gap-2 max-sm:grid-cols-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_124px_180px_204px_180px] lg:items-end">
               {/* Search Bar */}
-              <div className="relative w-full max-sm:col-span-2">
-                <InputControl
-                  type="text"
-                  placeholder="Search showcase copy or badges..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="input-corporate rounded-full"
-                  style={{ paddingLeft: '2.6rem' }}
-                />
-                <EcorideSearchIcon
-                  sx={{ fontSize: 16 }}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                />
-              </div>
-
-              {/* New */}
-              <button
-                onClick={() => openModal()}
-                className="btn-green flex items-center gap-2"
-              >
-                <EcorideAddIcon sx={{ fontSize: 16 }} />
-                New showcase
-              </button>
+              <SearchInputControl
+                aria-label="Search showcases"
+                placeholder="Search showcase copy or badges..."
+                value={search}
+                onValueChange={setSearch}
+                wrapperClassName="max-sm:col-span-2"
+              />
 
               {/* Status Filter */}
               <div>
@@ -1090,28 +1061,29 @@ export default function MarketingShowcasesPage() {
 
         {/* Data Table Surface & Responsive Views */}
         {isLoading ? (
-          <div className="flex justify-center py-12">
-            <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
-          </div>
+          <DataState
+            kind="loading"
+            label="Loading showcases"
+          />
         ) : filtered.length === 0 ? (
-          <div className="card py-12 text-center max-sm:!rounded-none max-sm:!shadow-none max-sm:!border-0 max-sm:!bg-transparent">
-            <div className="mb-3 text-4xl">📢</div>
-            <h3 className="mb-1 text-lg font-medium text-foreground max-sm:text-base">
-              No marketing showcases found
-            </h3>
-            <p className="mb-4 text-sm text-muted-foreground max-sm:text-xs">
-              {search || statusFilter !== 'all' || audienceFilter !== 'all'
+          <DataState
+            kind="empty"
+            title="No marketing showcases found"
+            description={
+              search || statusFilter !== 'all' || audienceFilter !== 'all'
                 ? 'Try adjusting your search criteria or filters.'
-                : 'Create your first marketing showcase card to display in the rider app carousel.'}
-            </p>
-            <button
-              onClick={() => openModal()}
-              className="btn-green mx-auto flex items-center gap-2"
-            >
-              <EcorideAddIcon sx={{ fontSize: 16 }} />
-              Create Showcase
-            </button>
-          </div>
+                : 'Create your first marketing showcase card to display in the rider app carousel.'
+            }
+            action={
+              <button
+                onClick={() => openModal()}
+                className="btn-green flex items-center gap-2"
+              >
+                <EcorideAddIcon sx={{ fontSize: 16 }} />
+                Create Showcase
+              </button>
+            }
+          />
         ) : (
           <ResponsiveDataSurface
             className="border-0 bg-transparent shadow-none"
@@ -1119,7 +1091,6 @@ export default function MarketingShowcasesPage() {
               <div className="divide-y divide-border">
                 {filtered.map((card) => {
                   const status = statusOf(card);
-                  const tone = statusTone(status);
                   const sponsor = companies.find(
                     (c) => c.id === card.sponsorCompanyId,
                   );
@@ -1137,7 +1108,7 @@ export default function MarketingShowcasesPage() {
                             className="max-w-sm"
                           />
                           {sponsor && (
-                            <p className="text-[11px] text-muted-foreground pt-0.5">
+                            <p className="text-xs text-muted-foreground pt-0.5">
                               Sponsored by{' '}
                               <span className="font-medium text-foreground">
                                 {sponsor.companyName}
@@ -1145,10 +1116,7 @@ export default function MarketingShowcasesPage() {
                             </p>
                           )}
                         </div>
-                        <StatusPill
-                          status={status}
-                          tone={tone}
-                        />
+                        <StatusPill status={status} />
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 text-xs">
@@ -1283,7 +1251,10 @@ export default function MarketingShowcasesPage() {
                       <StandardHeadCell className="w-[102px]">
                         Target Audience
                       </StandardHeadCell>
-                      <StandardHeadCell className="w-[90px]">
+                      <StandardHeadCell
+                        numeric
+                        className="w-[90px]"
+                      >
                         Priority Order
                       </StandardHeadCell>
                       <StandardHeadCell className="w-[172px]">
@@ -1300,20 +1271,18 @@ export default function MarketingShowcasesPage() {
                       ].map((label) => (
                         <StandardHeadCell
                           key={label}
+                          numeric
                           className="w-[114px]"
                         >
                           {label}
                         </StandardHeadCell>
                       ))}
-                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
-                        Actions
-                      </StandardHeadCell>
+                      <StandardActionsHead />
                     </tr>
                   </StandardTableHead>
                   <tbody className="divide-y divide-border">
                     {filtered.map((card) => {
                       const status = statusOf(card);
-                      const tone = statusTone(status);
                       const sponsor = companies.find(
                         (c) => c.id === card.sponsorCompanyId,
                       );
@@ -1330,7 +1299,7 @@ export default function MarketingShowcasesPage() {
                                   colorOptions={colorOptions}
                                 />
                                 {sponsor && (
-                                  <p className="text-[11px] text-muted-foreground pl-0.5">
+                                  <p className="text-xs text-muted-foreground pl-0.5">
                                     Sponsored by{' '}
                                     <span className="font-medium text-foreground">
                                       {sponsor.companyName}
@@ -1340,10 +1309,7 @@ export default function MarketingShowcasesPage() {
                               </div>
                             </td>
                             <td className="px-4 py-2">
-                              <StatusPill
-                                status={status}
-                                tone={tone}
-                              />
+                              <StatusPill status={status} />
                             </td>
                             <td className="px-4 py-2 text-sm text-foreground">
                               {card.audienceMode === 'allRiders' ? (
@@ -1360,10 +1326,8 @@ export default function MarketingShowcasesPage() {
                               )}
                             </td>
                             {/* Priority order */}
-                            <td className="px-4 py-2">
-                              <span className={CARDED_NUMBERS}>
-                                {card.displayOrder}
-                              </span>
+                            <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
+                              {card.displayOrder}
                             </td>
                             {/* Schedule times */}
                             <td
@@ -1397,44 +1361,41 @@ export default function MarketingShowcasesPage() {
                                 </span>
                               )}
                             </td> */}
-                            <td className="px-4 py-2 text-xs">
-                              <span className={CARDED_NUMBERS}>
-                                {measuredMetrics
-                                  ? (
-                                      cardMetrics.get(card.id)?.impressions ?? 0
-                                    ).toLocaleString()
-                                  : '—'}
-                              </span>
-                            </td>
-                            <td className="px-4 py-2 text-xs">
-                              <span className={CARDED_NUMBERS}>
-                                {measuredMetrics
-                                  ? (
-                                      cardMetrics.get(card.id)?.uniqueViewers ??
-                                      0
-                                    ).toLocaleString()
-                                  : '—'}
-                              </span>
-                            </td>
-                            <td className="px-4 py-2 text-xs">
-                              <span className={CARDED_NUMBERS}>
-                                {measuredMetrics
-                                  ? (
-                                      cardMetrics.get(card.id)?.interactions ??
-                                      0
-                                    ).toLocaleString()
-                                  : '—'}
-                              </span>
-                            </td>
-                            <td className="px-4 py-2 text-xs">
-                              <span className={CARDED_NUMBERS}>
-                                {measuredMetrics
-                                  ? `${(cardMetrics.get(card.id)?.ctrPercent ?? 0).toFixed(2)}%`
-                                  : '—'}
-                              </span>
+                            <td
+                              className={`px-4 py-2 text-xs ${TABLE_NUMERIC_CELL}`}
+                            >
+                              {measuredMetrics
+                                ? (
+                                    cardMetrics.get(card.id)?.impressions ?? 0
+                                  ).toLocaleString()
+                                : '—'}
                             </td>
                             <td
-                              className="px-4 py-2 text-right"
+                              className={`px-4 py-2 text-xs ${TABLE_NUMERIC_CELL}`}
+                            >
+                              {measuredMetrics
+                                ? (
+                                    cardMetrics.get(card.id)?.uniqueViewers ?? 0
+                                  ).toLocaleString()
+                                : '—'}
+                            </td>
+                            <td
+                              className={`px-4 py-2 text-xs ${TABLE_NUMERIC_CELL}`}
+                            >
+                              {measuredMetrics
+                                ? (
+                                    cardMetrics.get(card.id)?.interactions ?? 0
+                                  ).toLocaleString()
+                                : '—'}
+                            </td>
+                            <td
+                              className={`px-4 py-2 text-xs ${TABLE_NUMERIC_CELL}`}
+                            >
+                              {measuredMetrics
+                                ? `${(cardMetrics.get(card.id)?.ctrPercent ?? 0).toFixed(2)}%`
+                                : '—'}
+                            </td>
+                            <StandardActionsCell
                               onClick={(event) => event.stopPropagation()}
                             >
                               <RowActionsMenu
@@ -1468,7 +1429,7 @@ export default function MarketingShowcasesPage() {
                                   },
                                 ]}
                               />
-                            </td>
+                            </StandardActionsCell>
                           </tr>
                           {expandedCardId === card.id ? (
                             <tr className="bg-muted/30">
@@ -1558,16 +1519,21 @@ export default function MarketingShowcasesPage() {
                 <StandardTable className="min-w-[900px]">
                   <StandardTableHead>
                     <tr>
+                      <StandardHeadCell>Showcase ID</StandardHeadCell>
                       {[
-                        'Showcase ID',
                         'Impressions',
                         'Unique Viewers',
                         'Interactions',
                         'CTR',
-                        'Actions',
                       ].map((label) => (
-                        <StandardHeadCell key={label}>{label}</StandardHeadCell>
+                        <StandardHeadCell
+                          key={label}
+                          numeric
+                        >
+                          {label}
+                        </StandardHeadCell>
                       ))}
+                      <StandardActionsHead />
                     </tr>
                   </StandardTableHead>
                   <tbody className="divide-y divide-border">
@@ -1578,20 +1544,19 @@ export default function MarketingShowcasesPage() {
                           onClick={() => toggleImpressions(cardId)}
                         >
                           <td className="px-4 py-2 font-mono">{cardId}</td>
-                          <td className="px-4 py-2">
+                          <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
                             {metrics.impressions.toLocaleString()}
                           </td>
-                          <td className="px-4 py-2">
+                          <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
                             {metrics.uniqueViewers.toLocaleString()}
                           </td>
-                          <td className="px-4 py-2">
+                          <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
                             {metrics.interactions.toLocaleString()}
                           </td>
-                          <td className="px-4 py-2">
+                          <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
                             {metrics.ctrPercent.toFixed(2)}%
                           </td>
-                          <td
-                            className="px-4 py-2 text-right"
+                          <StandardActionsCell
                             onClick={(event) => event.stopPropagation()}
                           >
                             <RowActionsMenu
@@ -1605,7 +1570,7 @@ export default function MarketingShowcasesPage() {
                                 },
                               ]}
                             />
-                          </td>
+                          </StandardActionsCell>
                         </tr>
                         {expandedCardId === cardId ? (
                           <tr className="bg-muted/30">
@@ -1650,9 +1615,7 @@ export default function MarketingShowcasesPage() {
                       rider app home carousel.
                     </p>
                     {editing === 'new' && draftStatus && (
-                      <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
-                        {draftStatus}
-                      </span>
+                      <StatusPill tone="neutral">{draftStatus}</StatusPill>
                     )}
                   </div>
                 }
@@ -1663,7 +1626,7 @@ export default function MarketingShowcasesPage() {
                     aria-label="Close showcase editor"
                     onClick={closeModal}
                   >
-                    <EcorideCloseIcon sx={{ fontSize: 20 }} />
+                    <EcorideCloseIcon sx={{ fontSize: 16 }} />
                   </button>
                 }
               />
@@ -1973,7 +1936,7 @@ export default function MarketingShowcasesPage() {
                     </div>
 
                     {form.audienceMode === 'selectedCompanies' && (
-                      <fieldset className="grid max-h-36 gap-2 overflow-y-auto rounded-md border border-border p-3 sm:grid-cols-2 bg-muted/20">
+                      <fieldset className="grid max-h-36 gap-2 overflow-y-auto border-y border-border py-3 sm:grid-cols-2">
                         <legend className="px-1 text-xs font-medium text-muted-foreground">
                           Audience Companies ({form.audienceCompanyIds.length}{' '}
                           selected)
@@ -2264,20 +2227,20 @@ export default function MarketingShowcasesPage() {
                           if (selectedFile) void beginImageCrop(selectedFile);
                         }}
                       />
-                      <span className="block text-[11px] font-normal text-muted-foreground mt-1">
+                      <span className="block text-xs font-normal text-muted-foreground mt-1">
                         Select an image to crop to 2:1 ratio (1200×600 px
                         recommended).
                       </span>
                     </label>
 
                     {image && imageDetails ? (
-                      <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
+                      <div className="space-y-2 border-y border-border py-3">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <span className="min-w-0">
                             <span className="block truncate text-xs font-medium text-foreground">
                               {image.name}
                             </span>
-                            <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                            <span className="mt-0.5 block text-xs text-muted-foreground">
                               {imageDetails.width}×{imageDetails.height} px ·{' '}
                               {formatMarketingImageBytes(image.size)} · WebP
                             </span>
@@ -2299,7 +2262,7 @@ export default function MarketingShowcasesPage() {
                             </button>
                           </div>
                         </div>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {imageDetails.compressed
                             ? `Initial crop was ${formatMarketingImageBytes(imageDetails.initialExportBytes)}; compressed below the 5 MB limit.`
                             : 'Initial crop was below 5 MB; no additional compression was applied.'}
@@ -2337,14 +2300,7 @@ export default function MarketingShowcasesPage() {
                     </label>
                   </div>
 
-                  {error && (
-                    <div
-                      className="rounded-md bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-xs"
-                      role="alert"
-                    >
-                      {error}
-                    </div>
-                  )}
+                  {error && <InlineNotice tone="error">{error}</InlineNotice>}
 
                   {/* Submit Actions */}
                   <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
@@ -2413,7 +2369,7 @@ export default function MarketingShowcasesPage() {
                     className="shadow-xl"
                   />
 
-                  <div className="space-y-1 bg-muted/40 rounded-lg p-3 border border-border max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
+                  <div className="space-y-1 border-y border-border py-3">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">
                         Color-only Contrast:
@@ -2429,12 +2385,12 @@ export default function MarketingShowcasesPage() {
                       </strong>
                     </div>
                     {!imagePresent && contrast < 4.5 && (
-                      <p className="text-[11px] text-destructive">
+                      <p className="text-xs text-destructive">
                         Publishing blocked: Contrast is below minimum W3C 4.5:1
                         ratio for text readability.
                       </p>
                     )}
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Dashed guide marks centered text-safe boundary. Images
                       will cover fill with auto overlay.
                     </p>
