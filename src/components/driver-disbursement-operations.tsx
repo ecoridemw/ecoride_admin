@@ -52,6 +52,7 @@ import {
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  StatusPill,
   TableSurface,
   TargetedDisbursementDialog,
   type ScrollableTabNavItem,
@@ -86,17 +87,6 @@ const operationQueryKeys = {
   imports: ['manualDriverDisbursementImports'] as const,
   payChanguBalance: ['payChanguAccountBalance'] as const,
 };
-
-function statusPill(status: string | null | undefined) {
-  const value = (status ?? '').toLowerCase();
-  if (value === 'completed' || value === 'succeeded')
-    return 'badge badge-green';
-  if (value === 'cancelled' || value === 'failed') return 'badge badge-red';
-  if (value === 'in_progress') return 'badge badge-blue';
-  if (value === 'requested' || value === 'matching' || value === 'accepted')
-    return 'badge badge-yellow';
-  return 'badge badge-gray';
-}
 
 const sourceOptions = [
   {
@@ -193,87 +183,6 @@ const positionOptions = [
   },
 ];
 
-function textColorClasses(status: string) {
-  const value = status.toLowerCase();
-  if (
-    value.includes('succeed') ||
-    value.includes('approved') ||
-    value === 'completed'
-  ) {
-    return 'text-emerald-600';
-  }
-  if (value.includes('fail') || value.includes('reject')) {
-    return 'text-red-600';
-  }
-  if (value.includes('review') || value.includes('unknown')) {
-    return 'text-orange-600';
-  }
-  if (
-    value.includes('process') ||
-    value.includes('submit') ||
-    value.includes('reserved') ||
-    value === 'pending'
-  ) {
-    return 'text-amber-600';
-  }
-  if (value.includes('reverse')) return 'text-purple-600';
-  return 'text-foreground';
-}
-
-function borderClasses(status: string) {
-  const value = status.toLowerCase();
-  if (
-    value.includes('succeed') ||
-    value.includes('approved') ||
-    value === 'completed'
-  ) {
-    return 'border-emerald-600';
-  }
-  if (value.includes('fail') || value.includes('reject')) {
-    return 'border-red-600';
-  }
-  if (value.includes('review') || value.includes('unknown')) {
-    return 'border-orange-600';
-  }
-  if (
-    value.includes('process') ||
-    value.includes('submit') ||
-    value.includes('reserved') ||
-    value === 'pending'
-  ) {
-    return 'border-amber-600';
-  }
-  if (value.includes('reverse')) return 'border-purple-600';
-  return 'border-gray-600';
-}
-
-function statusClasses(status: string) {
-  const value = status.toLowerCase();
-  if (
-    value.includes('succeed') ||
-    value.includes('approved') ||
-    value === 'completed'
-  ) {
-    return 'bg-emerald-100 text-emerald-600';
-  }
-  if (value.includes('fail') || value.includes('reject')) {
-    return 'bg-red-100 text-red-600';
-  }
-  if (value.includes('review') || value.includes('unknown')) {
-    return 'bg-orange-100 text-orange-600';
-  }
-  if (
-    value.includes('process') ||
-    value.includes('submit') ||
-    value.includes('reserved') ||
-    value === 'pending'
-  ) {
-    return 'bg-amber-100 text-amber-600';
-  }
-  if (value.includes('reverse')) return 'bg-purple-100 text-purple-600';
-  return 'bg-gray-100 text-gray-600';
-}
-
 function formatStatus(status: string) {
   const value = status.toLowerCase();
   if (value === 'unknown') return 'Verification pending';
@@ -289,13 +198,6 @@ function selectorLabel(
   value: string,
 ) {
   return options.find((option) => option.value === value)?.label ?? value;
-}
-
-function payChanguHealthClasses(status: string) {
-  const value = status.toLowerCase();
-  if (value === 'healthy') return 'bg-emerald-100 text-emerald-700';
-  if (value === 'insufficient') return 'bg-red-100 text-red-700';
-  return 'bg-amber-100 text-amber-700';
 }
 
 function ErrorNotice({ error }: { error: unknown }) {
@@ -898,8 +800,8 @@ export function DriverDisbursementOperations({
                       payChanguBalance.currency || 'MWK',
                     )}
               </span>
-              <span
-                className={`rounded-full px-2 py-1 text-xs font-medium ${payChanguHealthClasses(payChanguBalance?.healthStatus ?? 'unavailable')}`}
+              <StatusPill
+                status={payChanguBalance?.healthStatus ?? 'unavailable'}
               >
                 {payChanguBalanceQuery.isLoading
                   ? 'Checking'
@@ -908,7 +810,7 @@ export function DriverDisbursementOperations({
                     : payChanguBalance?.healthStatus === 'healthy'
                       ? 'Healthy'
                       : 'Unavailable'}
-              </span>
+              </StatusPill>
             </span>
           }
           note={
@@ -1031,11 +933,9 @@ export function DriverDisbursementOperations({
                           {formatStatus(item.methodType)}
                         </p>
                       </div>
-                      <span
-                        className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(item.status)}`}
-                      >
+                      <StatusPill status={item.status}>
                         {formatStatus(item.status)}
-                      </span>
+                      </StatusPill>
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <div>
@@ -1144,9 +1044,9 @@ export function DriverDisbursementOperations({
                               {formatStatus(item.methodType)}
                             </td>
                             <td className="px-4 py-2">
-                              <span className={statusPill(item.status)}>
+                              <StatusPill status={item.status}>
                                 {formatStatus(item.status)}
-                              </span>
+                              </StatusPill>
                             </td>
                             <td className="truncate px-4 py-2 text-xs text-muted-foreground">
                               {item.reference ?? '—'}
@@ -1316,11 +1216,7 @@ export function DriverDisbursementOperations({
                           {driver.email ?? driver.phone ?? 'No contact detail'}
                         </p>
                       </div>
-                      <span
-                        className={`rounded-full px-2 py-1 text-xs font-medium ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}
-                      >
-                        {driver.position}
-                      </span>
+                      <StatusPill status={driver.position} />
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <div>
@@ -1459,12 +1355,7 @@ export function DriverDisbursementOperations({
                               </div>
                             </td>
                             <td className="px-4 py-2">
-                              <span
-                                className={`rounded-full px-2 py-1 text-xs font-medium ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}
-                              >
-                                {driver.position[0].toUpperCase() +
-                                  driver.position.slice(1).toLowerCase()}
-                              </span>
+                              <StatusPill status={driver.position} />
                             </td>
                             <td className="px-4 py-2 text-right text-xs font-medium">
                               {formatMoney(Math.abs(driver.currentNetBalance))}
@@ -1619,11 +1510,9 @@ export function DriverDisbursementOperations({
                         {formatDate(batch.windowEndUtc)}
                       </p>
                     </div>
-                    <span
-                      className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(batch.status)}`}
-                    >
+                    <StatusPill status={batch.status}>
                       {formatStatus(batch.status)}
-                    </span>
+                    </StatusPill>
                   </div>
                   <div className="mt-3 grid grid-cols-3 gap-2">
                     <div>
@@ -1699,11 +1588,9 @@ export function DriverDisbursementOperations({
                             {batch.cadence}
                           </td>
                           <td className="px-4 py-2">
-                            <span
-                              className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(batch.status)}`}
-                            >
+                            <StatusPill status={batch.status}>
                               {formatStatus(batch.status)}
-                            </span>
+                            </StatusPill>
                           </td>
                           <td className="px-4 py-2 text-right text-xs font-medium">
                             {batch.eligibleDriverCount}
@@ -1818,11 +1705,9 @@ export function DriverDisbursementOperations({
                       <h3 className="text-sm max-sm:text-xs font-medium text-foreground">
                         {selectedImport.fileName}
                       </h3>
-                      <span
-                        className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(selectedImport.status)}`}
-                      >
+                      <StatusPill status={selectedImport.status}>
                         {formatStatus(selectedImport.status)}
-                      </span>
+                      </StatusPill>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {selectedImport.validRows} valid ·{' '}
@@ -2039,11 +1924,9 @@ export function DriverDisbursementOperations({
                           {formatDate(item.createdAt)}
                         </p>
                       </div>
-                      <span
-                        className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(item.status)}`}
-                      >
+                      <StatusPill status={item.status}>
                         {formatStatus(item.status)}
-                      </span>
+                      </StatusPill>
                     </div>
                     <div className="mt-3 flex items-end justify-between gap-2">
                       <div className="text-xs text-muted-foreground">
@@ -2105,11 +1988,9 @@ export function DriverDisbursementOperations({
                               </div>
                             </td>
                             <td className="px-4 py-2">
-                              <span
-                                className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(item.status)}`}
-                              >
+                              <StatusPill status={item.status}>
                                 {formatStatus(item.status)}
-                              </span>
+                              </StatusPill>
                             </td>
                             <td className="px-4 py-2 text-right text-sm max-sm:text-xs">
                               {item.totalRows}
@@ -2407,34 +2288,30 @@ export function DriverDisbursementOperations({
               </div>
             ) : null}
             <h4 className={`pt-5 ${HEADING_CLASS}`}>Provider Attempts</h4>
-            <div className="mt-2 space-y-2">
+            <div className="mt-2 divide-y divide-border">
               {selectedDisbursement.attempts.map((attempt) => (
                 <div
                   key={attempt.id}
-                  className={`bg-card shadow-0 space-y-0 pb-0.5 border-l-4 ${borderClasses(attempt.status)} pl-3`}
+                  className="py-3 first:pt-0"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm max-sm:text-xs font-medium">
                       Attempt {attempt.attemptNumber}
                     </span>
-                    <span
-                      className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(attempt.status)}`}
-                    >
+                    <StatusPill status={attempt.status}>
                       {formatStatus(attempt.status)}
-                    </span>
+                    </StatusPill>
                   </div>
                   <div className="mt-1 break-all text-xs text-muted-foreground">
                     Ref: {attempt.providerChargeId}
                   </div>
                   {attempt.errorCode ? (
-                    <div className="mt-1 text-xs font-medium text-amber-600">
+                    <div className="mt-1 text-xs font-medium text-foreground">
                       {formatStatus(attempt.errorCode)}
                     </div>
                   ) : null}
                   {attempt.sanitizedErrorMessage ? (
-                    <div
-                      className={`mt-1 text-xs ${textColorClasses(attempt.status)}`}
-                    >
+                    <div className="mt-1 text-xs text-muted-foreground">
                       {attempt.sanitizedErrorMessage}
                     </div>
                   ) : null}
@@ -2581,11 +2458,9 @@ export function DriverDisbursementOperations({
                     <div className="text-sm max-sm:text-xs font-medium">
                       {formatMoney(item.amountMwk)}
                     </div>
-                    <span
-                      className={`rounded-full px-2 py-1 text-xs font-medium ${statusClasses(item.status)}`}
-                    >
+                    <StatusPill status={item.status}>
                       {formatStatus(item.status)}
-                    </span>
+                    </StatusPill>
                   </div>
                 </button>
               ))}
