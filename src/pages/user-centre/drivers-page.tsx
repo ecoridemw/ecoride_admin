@@ -1193,7 +1193,7 @@ export default function DriversPage() {
                           />
                         </StandardHeadCell>
                         <StandardHeadCell
-                          className="w-[160px] cursor-pointer select-none hover:text-foreground"
+                          className="w-[162px] cursor-pointer select-none hover:text-foreground"
                           sortKey="name"
                         >
                           <span className="inline-flex items-center gap-1">
@@ -1207,11 +1207,11 @@ export default function DriversPage() {
                         </span> */}
                           </span>
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[100px] text-left">
+                        <StandardHeadCell className="w-[96px] text-left">
                           Status
                         </StandardHeadCell>
                         <StandardHeadCell
-                          className="w-[104px] cursor-pointer select-none hover:text-foreground"
+                          className="w-[112px] cursor-pointer select-none hover:text-foreground"
                           sortKey="app_version"
                         >
                           <span className="inline-flex items-center gap-1">
@@ -1225,7 +1225,7 @@ export default function DriversPage() {
                         </span> */}
                           </span>
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[120px] text-left">
+                        <StandardHeadCell className="w-[126px] text-left">
                           Access Status
                         </StandardHeadCell>
                         <StandardHeadCell className="w-[112px] text-left cursor-pointer select-none">
@@ -1244,7 +1244,7 @@ export default function DriversPage() {
                         {/* </span> */}
                         {/* </StandardHeadCell> */}
                         <StandardHeadCell
-                          className="w-[140px] cursor-pointer select-none hover:text-foreground"
+                          className="w-[132px] cursor-pointer select-none hover:text-foreground"
                           numeric
                           sortKey="performance"
                         >
@@ -1262,12 +1262,12 @@ export default function DriversPage() {
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="earnings"
-                          className="w-[126px]"
+                          className="w-[124px]"
                           numeric
                         >
                           Earnings
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[124px] text-left">
+                        <StandardHeadCell className="w-[110px] text-left">
                           Financial Position
                         </StandardHeadCell>
                         <StandardActionsHead />
@@ -1356,6 +1356,7 @@ export default function DriversPage() {
                               <div className="min-w-0">
                                 <Link
                                   to={`/drivers/${driver.id}`}
+                                  title={driver.fullName}
                                   className={`block truncate ${LINK_STYLE_1}`}
                                 >
                                   {driver.fullName}
