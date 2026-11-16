@@ -133,7 +133,7 @@ export function RideReassignmentDialog({
       <div
         ref={dialog}
         tabIndex={-1}
-        className="w-full space-y-4 border border-border bg-card p-4 text-card-foreground min-h-full"
+        className="w-full space-y-4 bg-card p-4 text-card-foreground min-h-full"
         onKeyDown={(event) => {
           if (event.key === 'Escape' && open) {
             event.preventDefault();
@@ -156,7 +156,7 @@ export function RideReassignmentDialog({
           driver will be notified that the ride has been removed from their
           assignments.
         </p>
-        <div className="grid gap-2 border-y border-border py-4 text-xs sm:grid-cols-2">
+        <div className="grid items-center gap-2 border-y border-border py-4 text-xs sm:grid-cols-2">
           <p>
             <span className="font-medium">Ride:</span>{' '}
             <span className="font-mono">{ride.id}</span>
