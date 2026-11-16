@@ -30,7 +30,12 @@ import { MetricCard, MetricsGrid, PageHeader } from './data-page-primitives';
 import { SelectorMenu, type SelectorMenuOption } from './selector-menu';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { toTitleCase } from '@/utils/input-formatters';
-import { PANEL_BOTTOM_STYLE, ERROR_CARD, CARDS_1, CARD_TITLE_1 } from './shared-classes-2';
+import {
+  PANEL_BOTTOM_STYLE,
+  ERROR_CARD,
+  CARDS_1,
+  CARD_TITLE_1,
+} from './shared-classes-2';
 
 type Audience = 'driver' | 'rider';
 type Channel = 'push' | 'sms' | 'email';
@@ -142,12 +147,12 @@ function AppRoutePicker({
         menuClassName="max-h-72 !overflow-y-auto"
       />
       {selected ? (
-        <span className="mt-1 block text-[11px] text-muted-foreground">
+        <span className="mt-1 block text-[11px] max-sm:text-xs text-muted-foreground">
           {describeRoute(selected)}
         </span>
       ) : null}
       {selected?.requiresActiveRide ? (
-        <span className="mt-1 block text-[11px] text-amber-700">
+        <span className="mt-1 block text-[11px] max-sm:text-xs text-amber-700">
           Only useful for recipients who are on a ride when they open the
           notification.
         </span>
@@ -565,7 +570,14 @@ export function SendCustomMessageDialog({
           </p> */}
         </div>
 
-        {errorMessage ? <div className={ERROR_CARD}>{errorMessage}</div> : null}
+        {errorMessage ? (
+          <div
+            role="alert"
+            className={`${ERROR_CARD} max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0`}
+          >
+            {errorMessage}
+          </div>
+        ) : null}
 
         {!confirming ? (
           <>
@@ -573,7 +585,7 @@ export function SendCustomMessageDialog({
               disabled={isLoadingAll}
               className="grid min-w-0 gap-5 lg:grid-cols-[1.2fr_0.8fr]"
             >
-              <div className="space-y-4 pr-5 border-r border-border py-4 -my-4">
+              <div className="space-y-4 pr-5 border-r border-border py-4 -my-4 max-sm:border-r-0 max-sm:pr-0">
                 <div className="flex items-center justify-between gap-2">
                   <ClickableSelectorTab<Audience>
                     ariaLabel="Message recipients"
@@ -626,7 +638,7 @@ export function SendCustomMessageDialog({
                       <button
                         type="button"
                         onClick={() => setSelected(new Map())}
-                        className="text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                        className="text-[11px] max-sm:text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
                       >
                         Clear
                       </button>
@@ -646,7 +658,7 @@ export function SendCustomMessageDialog({
                   </label>
                 </div>
 
-                <div className="max-h-[330px] space-y-0 overflow-y-auto rounded-md border border-border p-0">
+                <div className="max-h-[330px] space-y-0 overflow-y-auto rounded-md border border-border p-0 max-sm:!rounded-none max-sm:border-0">
                   {recipientsQuery.isLoading ? (
                     <p className="p-4 text-xs text-muted-foreground">
                       Loading recipients...
@@ -690,7 +702,7 @@ export function SendCustomMessageDialog({
                                 </span>
                               ) : null}
                             </span>
-                            <span className="mt-1 block text-[11px] text-muted-foreground">
+                            <span className="mt-1 block text-[11px] max-sm:text-xs text-muted-foreground">
                               Push{' '}
                               {recipient.hasPushDevice
                                 ? 'available'
@@ -779,7 +791,7 @@ export function SendCustomMessageDialog({
                       </p>
                     ) : null}
                     {routeAudiences.length === 0 ? (
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-[11px] max-sm:text-xs text-muted-foreground">
                         Select recipients to choose the page each app opens.
                       </p>
                     ) : (
@@ -814,7 +826,7 @@ export function SendCustomMessageDialog({
                             />
                           ) : null}
                           {app === 'rider' && riderAction === 'widget' ? (
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className="text-[11px] max-sm:text-xs text-muted-foreground">
                               Opens a dialog in the rider app for 12 hours after
                               sending. Build it below.
                             </p>
@@ -835,7 +847,7 @@ export function SendCustomMessageDialog({
                               />
                               <span
                                 id="rider-url-feedback"
-                                className={`mt-1 block text-[11px] ${riderUrlError ? 'text-destructive' : 'text-muted-foreground'}`}
+                                className={`mt-1 block text-[11px] max-sm:text-xs ${riderUrlError ? 'text-destructive' : 'text-muted-foreground'}`}
                               >
                                 {riderUrlError ||
                                   'Opens in the browser when the rider taps the notification.'}
@@ -874,7 +886,7 @@ export function SendCustomMessageDialog({
                     className="w-full text-xs"
                     placeholder="Important update"
                   />
-                  <span className="mt-1 block text-right text-[11px] text-muted-foreground">
+                  <span className="mt-1 block text-right text-[11px] max-sm:text-xs text-muted-foreground">
                     {title.length}/120
                   </span>
                 </label>
@@ -891,7 +903,7 @@ export function SendCustomMessageDialog({
                     className="w-full text-xs"
                     placeholder="Write the message recipients should receive..."
                   />
-                  <span className="mt-1 flex justify-between text-[11px] text-muted-foreground">
+                  <span className="mt-1 flex justify-between text-[11px] max-sm:text-xs text-muted-foreground">
                     <span>
                       Use {'{FirstName}'} to personalize each delivery.
                     </span>
@@ -899,8 +911,12 @@ export function SendCustomMessageDialog({
                   </span>
                 </label>
 
-                <div className={CARDS_1}>
-                  <h3 className={CARD_TITLE_1}>
+                <div
+                  className={`${CARDS_1} max-sm:!rounded-none max-sm:border-0 max-sm:border-t max-sm:bg-transparent max-sm:px-0 max-sm:pb-0`}
+                >
+                  <h3
+                    className={`${CARD_TITLE_1} max-sm:!mx-0 max-sm:!mt-0 max-sm:!rounded-none max-sm:!bg-transparent max-sm:!px-0`}
+                  >
                     Delivery preview
                   </h3>
                   <p className="text-xs text-muted-foreground">
@@ -934,13 +950,13 @@ export function SendCustomMessageDialog({
             {widgetActive ? (
               <section
                 aria-labelledby="rider-widget-heading"
-                className="grid min-w-0 gap-5 border-t border-border pt-4 -ml-4 pl-4 lg:grid-cols-[1.2fr_0.8fr]"
+                className="grid min-w-0 gap-5 border-t border-border pt-4 -ml-4 pl-4 lg:grid-cols-[1.2fr_0.8fr] max-sm:ml-0 max-sm:pl-0"
               >
-                <div className="min-w-0 space-y-3 border-r border-border pr-4 py-4 -my-4">
+                <div className="min-w-0 space-y-3 border-r border-border pr-4 py-4 -my-4 max-sm:border-r-0 max-sm:pr-0">
                   <div className="flex items-center gap-2">
                     <p
                       id="rider-widget-heading"
-                      className="text-sm font-medium text-foreground"
+                      className="text-sm font-medium text-foreground max-sm:text-xs"
                     >
                       Rider widget
                     </p>
@@ -973,7 +989,7 @@ export function SendCustomMessageDialog({
                   />
                 </div>
                 <div className="min-w-0 lg:sticky lg:top-0 lg:self-start">
-                  <p className="mb-2 text-sm font-medium text-foreground">
+                  <p className="mb-2 text-sm font-medium text-foreground max-sm:text-xs">
                     Live preview
                   </p>
                   <RiderWidgetDialogPreview
@@ -999,22 +1015,38 @@ export function SendCustomMessageDialog({
               <MetricCard
                 label="Recipients"
                 value={selectedRecipients.length}
-                note="Wallet-related intents and movements"
+                note={
+                  <span className="max-sm:hidden">
+                    Wallet-related intents and movements
+                  </span>
+                }
               />
               <MetricCard
                 label="Channels"
                 value={toTitleCase(selectedChannels.join(', '))}
-                note="External payments into Ecoride"
+                note={
+                  <span className="max-sm:hidden">
+                    External payments into Ecoride
+                  </span>
+                }
               />
               <MetricCard
                 label="Attempts"
                 value={selectedRecipients.length * selectedChannels.length}
-                note="Payout batches, withdrawals and external refunds"
+                note={
+                  <span className="max-sm:hidden">
+                    Payout batches, withdrawals and external refunds
+                  </span>
+                }
               />
               <MetricCard
                 label="Inactive"
                 value={inactiveCount}
-                note="Internal ride payments, transfers and adjustments"
+                note={
+                  <span className="max-sm:hidden">
+                    Internal ride payments, transfers and adjustments
+                  </span>
+                }
               />
             </MetricsGrid>
 
@@ -1054,14 +1086,16 @@ export function SendCustomMessageDialog({
                 </p>
               </div>
             </div> */}
-            <div className="rounded-md border border-border bg-muted p-4">
-              <p className="text-sm font-medium text-foreground">{title}</p>
+            <div className="rounded-md border border-border bg-muted p-4 max-sm:!rounded-none max-sm:border-0 max-sm:border-t max-sm:bg-transparent max-sm:px-0 max-sm:pb-0">
+              <p className="text-sm font-medium text-foreground max-sm:text-xs">
+                {title}
+              </p>
               <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">
                 {body}
               </p>
             </div>
             {pushSelected && routeAudiences.length > 0 ? (
-              <div className="admin-panel-muted space-y-1 p-3 text-xs">
+              <div className="admin-panel-muted space-y-1 p-3 text-xs max-sm:!rounded-none max-sm:!border-0 max-sm:!border-t max-sm:!bg-transparent max-sm:!px-0">
                 <p className="font-medium text-foreground">Push opens</p>
                 {routeAudiences.map((app) => (
                   <p
@@ -1082,7 +1116,7 @@ export function SendCustomMessageDialog({
               </div>
             ) : null}
             {inactiveCount > 0 ? (
-              <label className="flex cursor-pointer items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <label className="flex cursor-pointer items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-amber-700">
                 <InputControl
                   type="checkbox"
                   checked={acknowledgeInactive}
@@ -1097,7 +1131,7 @@ export function SendCustomMessageDialog({
           </div>
         )}
 
-        <div className={PANEL_BOTTOM_STYLE}>
+        <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
           {confirming ? (
             <button
               type="button"
