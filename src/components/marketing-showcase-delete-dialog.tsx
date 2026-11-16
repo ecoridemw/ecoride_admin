@@ -1,4 +1,5 @@
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { useRef } from 'react';
 import type { MarketingShowcaseCard } from '../types';
 import { EcorideDeleteIcon } from '@/icons-barrel';
@@ -29,7 +30,7 @@ export function MarketingShowcaseDeleteDialog({
     >
       <div
         ref={dialogRef}
-        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full max-sm:border-0"
+        className="flex w-full flex-col border border-border bg-card px-6 pt-6 text-card-foreground space-y-4 min-h-full max-sm:border-0"
         role="alertdialog"
 
         aria-describedby="delete-showcase-description"
@@ -75,7 +76,7 @@ export function MarketingShowcaseDeleteDialog({
           </p>
         ) : null}
 
-        <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+        <div className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}>
           <button
             type="button"
             className="btn-secondary"

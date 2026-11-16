@@ -1,4 +1,5 @@
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { useRef, useState } from 'react';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
@@ -72,7 +73,7 @@ export function DocumentPreviewPortal({
     >
       <div
         ref={dialogRef}
-        className="relative z-10 flex w-full flex-col overflow-hidden border border-border bg-card text-card-foreground min-h-full"
+        className="relative z-10 flex w-full flex-col border border-border bg-card text-card-foreground min-h-full"
 
         aria-describedby={
           description ? 'document-preview-description' : undefined
@@ -114,7 +115,7 @@ export function DocumentPreviewPortal({
           />
         </div>
 
-        <div className="flex min-h-[72px] items-center justify-end border-t border-border bg-card px-5 py-4 max-sm:px-gutter sm:px-6">
+        <div className={`${PANEL_BOTTOM_STYLE} !mx-0 min-h-[72px] items-center max-sm:!px-gutter sm:!px-6`}>
           <div className="flex flex-col items-end gap-2">
             {downloadError ? (
               <p

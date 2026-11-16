@@ -1,4 +1,5 @@
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { useEffect, useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
@@ -80,7 +81,7 @@ export function AdminDocumentPortal({
       size="xl"
     >
       <div
-        className="relative z-10 flex w-full flex-col overflow-hidden border border-border bg-card text-card-foreground min-h-full"
+        className="relative z-10 flex w-full flex-col border border-border bg-card text-card-foreground min-h-full"
         aria-describedby={link ? descriptionId : undefined}
       >
         <div className="flex items-start justify-between gap-4 border-b border-border px-gutter py-4 sm:px-6">
@@ -146,7 +147,7 @@ export function AdminDocumentPortal({
           )}
         </div>
 
-        <div className="flex min-h-[72px] items-center justify-end gap-2 border-t border-border bg-card px-gutter py-4 sm:px-6">
+        <div className={`${PANEL_BOTTOM_STYLE} !mx-0 min-h-[72px] items-center max-sm:!px-gutter sm:!px-6`}>
           {objectUrl ? (
             <>
               <a

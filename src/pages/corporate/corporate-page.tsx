@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from '../../components/shared-classes-2';
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -1158,7 +1159,7 @@ export default function CorporatePage() {
           size="md"
         >
           <div
-            className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full max-sm:overflow-visible max-sm:border-0"
+            className="flex w-full flex-col border border-border bg-card px-6 pt-6 text-card-foreground space-y-4 min-h-full max-sm:border-0"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
@@ -1179,7 +1180,7 @@ export default function CorporatePage() {
 
             <form
               onSubmit={handleSubmit}
-              className="space-y-4"
+              className="flex flex-1 flex-col space-y-4"
             >
               {formError ? (
                 <p
@@ -1411,8 +1412,8 @@ export default function CorporatePage() {
                 placeholder="Company tax ID"
               />
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-5 border-t border-border max-sm:sticky max-sm:bottom-0 max-sm:bg-card max-sm:pb-4 max-sm:pt-3">
-                <div>
+              <div className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 items-center max-sm:flex-wrap max-sm:!-mx-gutter max-sm:!px-gutter`}>
+                <div className="mr-auto">
                   {modalMode === 'create' && (
                     <div className="flex items-center gap-2">
                       <button
@@ -1473,7 +1474,7 @@ export default function CorporatePage() {
           size="xl"
           closeDisabled={isGrantingAdmins}
         >
-          <section className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full max-sm:overflow-visible max-sm:border-0">
+          <section className="flex w-full flex-col border border-border bg-card px-6 pt-6 text-card-foreground space-y-4 min-h-full max-sm:border-0">
             <div>
               <h2
                 id="company-admin-onboarding-title"
@@ -1498,7 +1499,7 @@ export default function CorporatePage() {
 
             <form
               onSubmit={handleGrantCompanyAdmins}
-              className="space-y-4"
+              className="flex flex-1 flex-col space-y-4"
             >
               <div className="space-y-3">
                 {adminDrafts.map((draft, index) => {
@@ -1602,7 +1603,7 @@ export default function CorporatePage() {
                 })}
               </div>
 
-              <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-5 max-sm:sticky max-sm:bottom-0 max-sm:bg-card max-sm:pb-4 max-sm:pt-3">
+              <div className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 max-sm:flex-wrap max-sm:!-mx-gutter max-sm:!px-gutter`}>
                 <button
                   type="button"
                   className="btn-secondary"
@@ -1677,7 +1678,7 @@ function CompanyDetailModal({
       size="md"
     >
       <div
-        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full max-sm:overflow-visible max-sm:border-0"
+        className="flex w-full flex-col border border-border bg-card px-6 pt-6 text-card-foreground space-y-4 min-h-full max-sm:border-0"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Header */}
@@ -1752,7 +1753,7 @@ function CompanyDetailModal({
         </div>
 
         {/* Users list */}
-        <div className="flex-1 overflow-y-auto p-4 max-sm:overflow-visible max-sm:px-0">
+        <div className="flex-1 p-4 max-sm:px-0">
           <h4 className="font-medium text-foreground mb-4 max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
             Corporate Users
           </h4>
@@ -1898,7 +1899,7 @@ function CompanyDetailModal({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-border max-sm:sticky max-sm:bottom-0 max-sm:bg-card max-sm:px-0">
+        <div className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}>
           <button
             onClick={onClose}
             className="admin-touch-target w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
@@ -1985,7 +1986,7 @@ function CsvUploadModal({
       size="md"
     >
       <div
-        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full max-sm:overflow-visible max-sm:border-0"
+        className="flex w-full flex-col border border-border bg-card px-6 pt-6 text-card-foreground space-y-4 min-h-full max-sm:border-0"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Header */}
@@ -2017,7 +2018,7 @@ function CsvUploadModal({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4 max-sm:overflow-visible max-sm:px-0">
+        <div className="flex-1 p-4 space-y-4 max-sm:px-0">
           {/* Download template */}
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
             <div className="flex items-start gap-2">
@@ -2160,7 +2161,7 @@ function CsvUploadModal({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-border max-sm:sticky max-sm:bottom-0 max-sm:bg-card max-sm:px-0">
+        <div className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}>
           <button
             onClick={onClose}
             className="admin-touch-target w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"

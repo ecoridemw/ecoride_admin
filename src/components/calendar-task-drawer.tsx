@@ -1,6 +1,7 @@
 import { useId, useRef } from 'react';
 import axios from 'axios';
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
@@ -410,7 +411,7 @@ function CalendarTaskDrawerForm({
             submitting.current = true;
             mutation.mutate();
           }}
-          className="flex flex-1 flex-col gap-5 px-6 py-5 max-sm:px-gutter"
+          className="flex flex-1 flex-col gap-5 px-6 pt-5 max-sm:px-gutter"
         >
           {errorMessage ? (
             <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 max-sm:!rounded-none max-sm:bg-transparent max-sm:p-0 dark:bg-red-900/30 dark:text-red-300">
@@ -649,7 +650,9 @@ function CalendarTaskDrawerForm({
             </div>
           </fieldset>
 
-          <div className="mt-auto flex gap-2 pt-2">
+          <div
+            className={`${PANEL_BOTTOM_STYLE} mt-auto !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}
+          >
             <button
               type="button"
               onClick={() => void close()}

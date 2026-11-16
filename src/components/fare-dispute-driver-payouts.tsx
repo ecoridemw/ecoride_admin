@@ -6,6 +6,7 @@ import {
   type FareDisputeDriverPayout,
 } from '../api';
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { FieldHelpButton } from './field-help-button';
 import { TextAreaField } from './form-controls';
 import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
@@ -166,7 +167,7 @@ export function FareDisputeDriverPayouts({
           size="sm"
         >
           <form
-            className="space-y-4 p-4 sm:p-5"
+            className="flex min-h-full flex-col space-y-4 px-4 pt-4 sm:px-5 sm:pt-5"
             onSubmit={(event) => {
               event.preventDefault();
               if (reason.trim() && !reverse.isPending) reverse.mutate(selected);
@@ -203,7 +204,7 @@ export function FareDisputeDriverPayouts({
                 {errorMessage(reverse.error)}
               </p>
             ) : null}
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <div className={`${PANEL_BOTTOM_STYLE} !mt-auto sm:!-mx-5 sm:!px-5`}>
               <button
                 type="button"
                 className="btn-secondary"

@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { GoogleMap, MarkerF, useJsApiLoader } from '@react-google-maps/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -491,7 +492,7 @@ export function SchedulingPanel({
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="flex flex-1 flex-col gap-2 px-4 py-2 max-sm:px-gutter"
+          className="flex flex-1 flex-col gap-2 px-4 pt-2 max-sm:px-gutter"
         >
           {errorMsg && (
             <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 max-sm:!rounded-none max-sm:bg-transparent max-sm:p-0 dark:bg-red-900/30 dark:text-red-300">
@@ -840,7 +841,7 @@ export function SchedulingPanel({
           </p>
 
           {/* Actions */}
-          <div className="mt-auto flex gap-2 pt-2">
+          <div className={`${PANEL_BOTTOM_STYLE} mt-auto`}>
             <button
               type="button"
               onClick={onClose}

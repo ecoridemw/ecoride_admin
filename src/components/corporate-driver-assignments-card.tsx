@@ -1,4 +1,5 @@
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { Link } from 'react-router-dom';
 import { useId } from 'react';
 import { useEffect, useMemo, useState } from 'react';
@@ -444,7 +445,7 @@ export function CorporateDriverAssignmentsCard({
           onClose={() => setAssignmentDraft(null)}
           size="md"
         >
-          <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full max-sm:overflow-visible max-sm:border-0">
+          <div className="flex w-full flex-col space-y-4 border border-border bg-card px-6 pt-6 text-card-foreground min-h-full max-sm:border-0">
             <div>
               <h3
                 id={panelTitleId + '-1'}
@@ -510,7 +511,7 @@ export function CorporateDriverAssignmentsCard({
                 rows={3}
               />
             </div>
-            <div className="flex justify-end gap-2 max-sm:sticky max-sm:bottom-0 max-sm:border-t max-sm:border-border max-sm:bg-card max-sm:pb-4 max-sm:pt-2">
+            <div className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}>
               <button
                 type="button"
                 className="btn-secondary"
@@ -537,7 +538,7 @@ export function CorporateDriverAssignmentsCard({
           onClose={() => setAccessDraft(null)}
           size="md"
         >
-          <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full max-sm:overflow-visible max-sm:border-0">
+          <div className="flex w-full flex-col space-y-4 border border-border bg-card px-6 pt-6 text-card-foreground min-h-full max-sm:border-0">
             <div>
               <h3
                 id={panelTitleId + '-2'}
@@ -609,7 +610,7 @@ export function CorporateDriverAssignmentsCard({
                 />
               </div>
             ) : null}
-            <div className="flex justify-end gap-2 max-sm:sticky max-sm:bottom-0 max-sm:border-t max-sm:border-border max-sm:bg-card max-sm:pb-4 max-sm:pt-2">
+            <div className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}>
               <button
                 type="button"
                 className="btn-secondary"

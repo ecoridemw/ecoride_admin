@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
@@ -342,7 +343,7 @@ export function CorporateHelpPortal({
     >
       {/* Backdrop click handler */}
 
-      <div className="relative z-10 flex w-full flex-col overflow-hidden border border-border bg-card min-h-full max-sm:overflow-visible max-sm:border-0">
+      <div className="relative z-10 flex w-full flex-col border border-border bg-card min-h-full max-sm:border-0">
         {/* Header */}
         <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 p-6 max-sm:px-gutter max-sm:py-4">
           <div className="flex min-w-0 items-center gap-2">
@@ -427,8 +428,8 @@ export function CorporateHelpPortal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-2 border-t border-border bg-muted/30 p-6 max-sm:sticky max-sm:bottom-0 max-sm:flex-wrap max-sm:bg-card max-sm:px-gutter max-sm:py-3">
-          <span className="text-xs font-medium text-foreground">
+        <div className={`${PANEL_BOTTOM_STYLE} mt-auto !mx-0 items-center max-sm:flex-wrap max-sm:!px-gutter sm:!px-6`}>
+          <span className="mr-auto text-xs font-medium text-foreground">
             Ecoride Corporate Governance &amp; Administration System
           </span>
           <button
