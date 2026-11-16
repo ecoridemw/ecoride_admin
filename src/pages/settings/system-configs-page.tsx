@@ -2734,7 +2734,7 @@ export default function SystemConfigsPage() {
           size="md"
         >
           <div
-            className="relative w-full overflow-y-auto bg-white text-left min-h-full"
+            className="relative w-full bg-white text-left min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <form onSubmit={handleSubmitConfig}>
@@ -2902,7 +2902,7 @@ export default function SystemConfigsPage() {
                   </label>
                 </div>
               </div>
-              <div className={`${PANEL_BOTTOM_STYLE}`}>
+              <div className={`${PANEL_BOTTOM_STYLE} !mx-0 sm:!px-5`}>
                 <button
                   type="submit"
                   className="btn-green"
@@ -2912,7 +2912,7 @@ export default function SystemConfigsPage() {
                 <button
                   type="button"
                   onClick={() => setIsConfigModalOpen(false)}
-                  className="btn-outline mr-4"
+                  className="btn-outline"
                 >
                   Cancel
                 </button>
@@ -2929,7 +2929,7 @@ export default function SystemConfigsPage() {
           size="md"
         >
           <div
-            className="relative w-full overflow-y-auto bg-white text-left min-h-full"
+            className="relative w-full bg-white text-left min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <form onSubmit={handleSubmitPricing}>
@@ -3128,7 +3128,7 @@ export default function SystemConfigsPage() {
                 </div>
               </div>
 
-              <div className={PANEL_BOTTOM_STYLE}>
+              <div className={`${PANEL_BOTTOM_STYLE} !mx-0`}>
                 <button
                   type="submit"
                   className="btn-green"
@@ -3138,7 +3138,7 @@ export default function SystemConfigsPage() {
                 <button
                   type="button"
                   onClick={() => setIsPricingModalOpen(false)}
-                  className="btn-outline mr-4"
+                  className="btn-outline"
                 >
                   Cancel
                 </button>
@@ -3155,7 +3155,7 @@ export default function SystemConfigsPage() {
           size="md"
         >
           <div
-            className="relative w-full overflow-y-auto bg-white text-left min-h-full"
+            className="relative w-full bg-white text-left min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <form
@@ -3449,7 +3449,7 @@ export default function SystemConfigsPage() {
                 </p>
               </div>
 
-              <div className={PANEL_BOTTOM_STYLE}>
+              <div className={`${PANEL_BOTTOM_STYLE} !mx-0`}>
                 <button
                   type="submit"
                   className="btn-green"
@@ -3459,7 +3459,7 @@ export default function SystemConfigsPage() {
                 <button
                   type="button"
                   onClick={closePenaltyPanel}
-                  className="btn-outline mr-4"
+                  className="btn-outline"
                 >
                   Cancel
                 </button>
@@ -3476,7 +3476,7 @@ export default function SystemConfigsPage() {
           size="md"
         >
           <div
-            className="relative w-full overflow-y-auto bg-white text-left min-h-full"
+            className="relative w-full bg-white text-left min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <form
@@ -3560,7 +3560,7 @@ export default function SystemConfigsPage() {
                 </div>
               </div>
 
-              <div className={PANEL_BOTTOM_STYLE}>
+              <div className={`${PANEL_BOTTOM_STYLE} !mx-0`}>
                 <button
                   type="submit"
                   className="btn-green"
@@ -3570,7 +3570,7 @@ export default function SystemConfigsPage() {
                 <button
                   type="button"
                   onClick={() => setIsWaitingFeeOpen(false)}
-                  className="btn-outline mr-4"
+                  className="btn-outline"
                 >
                   Cancel
                 </button>
