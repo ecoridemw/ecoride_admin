@@ -12,7 +12,12 @@ import { PhoneInputControl } from '@/components/phone-input-control';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useId } from 'react';
 import { useAdminDialog } from '../../context/admin-dialog-context';
-import { InputControl, TextAreaControl } from '../../components/form-controls';
+import {
+  FORM_LABEL_CLASS,
+  InputControl,
+  TextAreaControl,
+} from '../../components/form-controls';
+import { ActionSnackbar } from '../../components/action-snackbar';
 import { ProfilePicturePortal } from '../../components/profile-picture-portal';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
@@ -21,6 +26,7 @@ import {
   DataSelector,
   DateInputField,
   DocumentPreviewPortal,
+  InlineNotice,
   PageHeader,
   StatusPill,
   type StatusPillTone,
@@ -100,7 +106,11 @@ import {
 } from '../../components/vehicle-detail-dialog';
 import { RowActionsMenu } from '../../components/row-actions-menu';
 import { vehicleActionError } from '../../utils/admin-vehicle';
-import { EcorideStarIcon } from '@/icons-barrel';
+import {
+  EcorideBackButtonIcon,
+  EcorideForwardIcon,
+  EcorideStarIcon,
+} from '@/icons-barrel';
 import { DriverPerformanceCards } from '../../components/driver-performance-cards';
 import { toTitleCase } from '../../components/data-page-primitives';
 import { PANEL_BOTTOM_STYLE } from '@/components/shared-classes-2';
@@ -123,11 +133,6 @@ function isDriverOwed(balance: number | null | undefined) {
 function isDriverOwing(balance: number | null | undefined) {
   return (balance ?? 0) <= -DRIVER_POSITION_THRESHOLD_MWK;
 }
-
-const BANNER_STYLE =
-  'mt-3 px-4 py-3 rounded text-xs font-medium max-sm:!rounded-none max-sm:bg-transparent max-sm:px-0 max-sm:py-0';
-const BADGE_CARD_STYLE =
-  'p-4 rounded-lg min-w-0 max-sm:!rounded-none max-sm:!border-border max-sm:border-x-0 max-sm:border-b-0 max-sm:bg-transparent max-sm:px-0 max-sm:py-3';
 
 const plateColorLookup: Record<string, string> = {
   black: '#111827',
@@ -235,7 +240,7 @@ function LicensePlateDisplay({
 
   if (lines.length === 0) {
     return (
-      <div className="flex h-14 w-24 shrink-0 items-center justify-center rounded-[10px] border border-dashed border-gray-300 bg-gray-50 px-2 text-center text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+      <div className="flex h-14 w-24 shrink-0 items-center justify-center rounded-[10px] border border-dashed border-border bg-muted px-2 text-center text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
         No plate
       </div>
     );
@@ -1044,296 +1049,280 @@ export default function DriverDetailPage() {
     <div className="mx-auto">
       {/* Multi-driver navigation bar */}
       {driverIds.length > 1 && (
-        <div className="mb-3 flex items-center gap-2 rounded-lg bg-blue-50 px-4 py-2 text-xs dark:bg-blue-950/30 max-sm:!rounded-none max-sm:border-y max-sm:border-border max-sm:bg-transparent max-sm:px-0 max-sm:py-0">
+        <div className="mb-3 flex items-center gap-2 border-y border-border py-1 text-xs">
           <button
+            type="button"
             onClick={() => navigateToIndex(currentIndex - 1)}
             disabled={!hasPrev}
-            className="rounded p-1 text-blue-700 hover:bg-blue-100 disabled:opacity-30 dark:text-blue-300 dark:hover:bg-blue-900 max-sm:flex max-sm:min-h-11 max-sm:min-w-11 max-sm:items-center max-sm:justify-center"
+            className="admin-icon-button"
             aria-label="Previous driver"
           >
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
+            <EcorideBackButtonIcon
+              aria-hidden="true"
+              sx={{ fontSize: 16 }}
+            />
           </button>
-          <span className="flex-1 text-center text-blue-700 dark:text-blue-300">
+          <span className="flex-1 text-center text-muted-foreground">
             Driver {currentIndex + 1} of {driverIds.length}
           </span>
           <button
+            type="button"
             onClick={() => navigateToIndex(currentIndex + 1)}
             disabled={!hasNext}
-            className="rounded p-1 text-blue-700 hover:bg-blue-100 disabled:opacity-30 dark:text-blue-300 dark:hover:bg-blue-900 max-sm:flex max-sm:min-h-11 max-sm:min-w-11 max-sm:items-center max-sm:justify-center"
+            className="admin-icon-button"
             aria-label="Next driver"
           >
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 5l7 7-7 7"
-              />
-            </svg>
+            <EcorideForwardIcon
+              aria-hidden="true"
+              sx={{ fontSize: 16 }}
+            />
           </button>
         </div>
       )}
       {/* Header */}
-      <div className="flex items-center justify-between mb-4 max-sm:flex-col max-sm:items-stretch max-sm:gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          {/* Back Button */}
-          {/* <Link to="/drivers" className="text-foreground hover:text-muted-foreground">
-            <svg className="w-8 h-8" fill="none" stroke="currentC olor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-          </Link> */}
-          {/* Name, Picture, Pills */}
-          <div className="flex min-w-0 items-center gap-2 max-sm:items-start">
-            {driver.profilePictureUrl ? (
-              <button
-                type="button"
-                className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full max-sm:h-11 max-sm:w-11"
-                onClick={() =>
-                  setProfilePicture({
-                    url: driver.profilePictureUrl!,
-                    name: driver.fullName,
-                  })
-                }
-                aria-label={`View ${driver.fullName}'s profile picture`}
-              >
-                <img
-                  src={driver.profilePictureUrl}
-                  alt=""
-                  className="h-16 w-16 rounded-full object-cover max-sm:h-11 max-sm:w-11"
-                />
-              </button>
-            ) : (
-              <Link
-                to={`/drivers/${driver.id}`}
-                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground max-sm:h-11 max-sm:w-11"
-                aria-label={`View ${driver.fullName}`}
-              >
-                <span className="text-xs font-medium text-muted-foreground hover:underline">
-                  {driver.fullName
-                    .split(' ')
-                    .map((part) => part[0])
-                    .join('')}
-                </span>
-              </Link>
-            )}
-            <div className="min-w-0">
-              <PageHeader
-                title={driver.fullName}
-                subtitle="Driver profile, verification status, and operational controls."
-              />
-              {/* Status and Approval Pills */}
-              <div className="flex flex-wrap items-center gap-2 mt-1">
-                {ranks?.overallPercentile != null && (
-                  <span className={statusPill(ranks.overallPercentile)}>
-                    {percentile({
-                      percentile: ranks.overallPercentile,
-                      cohortSize: ranks.cohortSize,
-                    })}
-                  </span>
-                )}
-                <StatusPill status={driver.status} />
-                <StatusPill status={driver.approvalStatus} />
-                <StatusPill
-                  tone={isRegistrationFeePaid ? 'success' : 'warning'}
-                >
-                  {isRegistrationFeePaid ? 'Fee Paid' : 'Fee Unpaid'}
-                </StatusPill>
-                {!driver.isActive && (
-                  <StatusPill tone="danger">Inactive</StatusPill>
-                )}
-                <StatusPill
-                  tone={
-                    activeCorporatePreferences.length > 0 ? 'info' : 'neutral'
-                  }
-                >
-                  {activeCorporatePreferences.length > 0
-                    ? `Preferred by ${activeCorporatePreferences.length} corporate${activeCorporatePreferences.length === 1 ? '' : 's'}`
-                    : 'No Corporate Priority'}
-                </StatusPill>
-                {/* App version pill */}
-                {(() => {
-                  const isOutdated = currentDriverAppVersion
-                    ? isDriverVersionOutdated(
-                        driver.appVersion,
-                        currentDriverAppVersion,
-                      )
-                    : null;
-                  return (
-                    <StatusPill
-                      className="font-mono"
-                      tone={
-                        isOutdated === null
-                          ? 'neutral'
-                          : isOutdated
-                            ? 'danger'
-                            : 'success'
-                      }
-                    >
-                      App {formatAppVersion(driver.appVersion)}{' '}
-                      {isOutdated === null
-                        ? '(Policy unavailable)'
-                        : isOutdated
-                          ? `(Outdated < v${currentDriverAppVersion})`
-                          : '(Current)'}
-                    </StatusPill>
-                  );
-                })()}
-                {/* Restriction pill */}
-                {driver.isAccessRestricted && (
-                  <span title={driver.restrictionReason || 'Access Restricted'}>
-                    <StatusPill tone="danger">Restricted Access</StatusPill>
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 max-sm:flex-wrap">
-          {canTriggerDisbursement ? (
-            <button
-              type="button"
-              className="btn-blue"
-              onClick={() => setShowDisbursementDialog(true)}
-            >
-              Trigger Disbursement
-            </button>
-          ) : null}
+      <div className="mb-4 flex min-w-0 items-center gap-2 max-sm:items-start">
+        {driver.profilePictureUrl ? (
           <button
             type="button"
-            className="btn-secondary"
+            className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full max-sm:h-11 max-sm:w-11"
             onClick={() =>
-              navigate(
-                `/drivers/${encodeURIComponent(driver.id)}/live-tracking`,
-              )
+              setProfilePicture({
+                url: driver.profilePictureUrl!,
+                name: driver.fullName,
+              })
             }
+            aria-label={`View ${driver.fullName}'s profile picture`}
           >
-            View Live Map
+            <img
+              src={driver.profilePictureUrl}
+              alt=""
+              className="h-16 w-16 rounded-full object-cover max-sm:h-11 max-sm:w-11"
+            />
           </button>
-          <RowActionsMenu
-            triggerLabel="View More Details"
-            ariaLabel="View More Details"
-            triggerClassName="btn-secondary inline-flex items-center gap-2"
-            items={[
-              {
-                label: 'View Activity',
-                onSelect: () =>
-                  setActivityView({
-                    metric: 'activity',
-                    period: 'all',
-                  }),
-              },
-              {
-                label: isDownloadingReport ? 'Downloading…' : 'Download PDF',
-                disabled: !id || isDownloadingReport,
-                onSelect: async () => {
-                  if (!id) return;
-                  try {
-                    setIsDownloadingReport(true);
-                    await downloadDriverReportPdf(id, driver.fullName);
-                  } finally {
-                    setIsDownloadingReport(false);
-                  }
-                },
-              },
-              ...(driver.approvalStatus === 'approved' && !isEditing
-                ? [{ label: 'Edit', onSelect: startEditing }]
-                : []),
-            ]}
-          />
-
-          {driver.approvalStatus === 'rejected' &&
-            (isSuperAdmin ||
-              user?.approvalPrivileges?.canApproveDriverRequests) && (
-              <button
-                className="btn-secondary"
-                disabled={reverseRejectionMutation.isPending}
-                onClick={async () => {
-                  if (
-                    await dialog.confirm(
-                      `Return ${driver.fullName} to pending review? Their fee, refund status and ledger owing will be preserved. Approval remains a separate action.`,
-                    )
-                  ) {
-                    reverseRejectionMutation.mutate();
-                  }
-                }}
-              >
-                Reverse rejection
-              </button>
-            )}
-
-          {/* Approval actions for pending drivers */}
-          {driver.approvalStatus === 'pending_approval' && (
-            <>
-              {isSuperAdmin ? (
-                <>
-                  <button
-                    onClick={() => {
-                      navigate('/pending-drivers', {
-                        state: { addToBatch: driver.id },
-                      });
-                    }}
-                    className="btn-secondary"
+        ) : (
+          <Link
+            to={`/drivers/${driver.id}`}
+            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground max-sm:h-11 max-sm:w-11"
+            aria-label={`View ${driver.fullName}`}
+          >
+            <span className="text-xs font-medium text-muted-foreground hover:underline">
+              {driver.fullName
+                .split(' ')
+                .map((part) => part[0])
+                .join('')}
+            </span>
+          </Link>
+        )}
+        <div className="min-w-0 flex-1">
+          <PageHeader
+            title={driver.fullName}
+            subtitle={
+              <>
+                <p>
+                  Driver profile, verification status, and operational controls.
+                </p>
+                {/* Status and Approval Pills */}
+                <div className="flex flex-wrap items-center gap-2 mt-1">
+                  {ranks?.overallPercentile != null && (
+                    <span className={statusPill(ranks.overallPercentile)}>
+                      {percentile({
+                        percentile: ranks.overallPercentile,
+                        cohortSize: ranks.cohortSize,
+                      })}
+                    </span>
+                  )}
+                  <StatusPill status={driver.status} />
+                  <StatusPill status={driver.approvalStatus} />
+                  <StatusPill
+                    tone={isRegistrationFeePaid ? 'success' : 'warning'}
                   >
-                    Add to Schedule Batch
-                  </button>
-                  <button
-                    onClick={() => {
-                      if (!isRegistrationFeePaid) {
-                        setError(
-                          'Registration fee must be paid before approval.',
-                        );
-                        return;
-                      }
-
-                      if (
-                        confirm(
-                          'Approve this driver? They will be able to log in and accept rides.',
-                        )
-                      ) {
-                        approveMutation.mutate();
-                      }
-                    }}
-                    className="btn-green"
-                    disabled={
-                      approveMutation.isPending || !isRegistrationFeePaid
+                    {isRegistrationFeePaid ? 'Fee Paid' : 'Fee Unpaid'}
+                  </StatusPill>
+                  {!driver.isActive && (
+                    <StatusPill tone="danger">Inactive</StatusPill>
+                  )}
+                  <StatusPill
+                    tone={
+                      activeCorporatePreferences.length > 0 ? 'info' : 'neutral'
                     }
                   >
-                    {approveMutation.isPending ? 'Approving...' : 'Approve'}
-                  </button>
+                    {activeCorporatePreferences.length > 0
+                      ? `Preferred by ${activeCorporatePreferences.length} corporate${activeCorporatePreferences.length === 1 ? '' : 's'}`
+                      : 'No Corporate Priority'}
+                  </StatusPill>
+                  {/* App version pill */}
+                  {(() => {
+                    const isOutdated = currentDriverAppVersion
+                      ? isDriverVersionOutdated(
+                          driver.appVersion,
+                          currentDriverAppVersion,
+                        )
+                      : null;
+                    return (
+                      <StatusPill
+                        className="font-mono"
+                        tone={
+                          isOutdated === null
+                            ? 'neutral'
+                            : isOutdated
+                              ? 'danger'
+                              : 'success'
+                        }
+                      >
+                        App {formatAppVersion(driver.appVersion)}{' '}
+                        {isOutdated === null
+                          ? '(Policy unavailable)'
+                          : isOutdated
+                            ? `(Outdated < v${currentDriverAppVersion})`
+                            : '(Current)'}
+                      </StatusPill>
+                    );
+                  })()}
+                  {/* Restriction pill */}
+                  {driver.isAccessRestricted && (
+                    <span
+                      title={driver.restrictionReason || 'Access Restricted'}
+                    >
+                      <StatusPill tone="danger">Restricted Access</StatusPill>
+                    </span>
+                  )}
+                </div>
+              </>
+            }
+            right={
+              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                {canTriggerDisbursement ? (
                   <button
-                    onClick={() => setShowRejectModal(true)}
-                    className="btn-danger"
-                    disabled={rejectMutation.isPending}
+                    type="button"
+                    className="btn-green"
+                    onClick={() => setShowDisbursementDialog(true)}
                   >
-                    Reject
+                    Trigger Disbursement
                   </button>
-                </>
-              ) : (
-                <span className="text-xs text-muted-foreground">
-                  Super admin approval required
-                </span>
-              )}
-            </>
-          )}
+                ) : null}
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() =>
+                    navigate(
+                      `/drivers/${encodeURIComponent(driver.id)}/live-tracking`,
+                    )
+                  }
+                >
+                  View Live Map
+                </button>
+                <RowActionsMenu
+                  triggerLabel="View More Details"
+                  ariaLabel="View More Details"
+                  triggerClassName="btn-secondary inline-flex items-center gap-2"
+                  items={[
+                    {
+                      label: 'View Activity',
+                      onSelect: () =>
+                        setActivityView({
+                          metric: 'activity',
+                          period: 'all',
+                        }),
+                    },
+                    {
+                      label: isDownloadingReport
+                        ? 'Downloading…'
+                        : 'Download PDF',
+                      disabled: !id || isDownloadingReport,
+                      onSelect: async () => {
+                        if (!id) return;
+                        try {
+                          setIsDownloadingReport(true);
+                          await downloadDriverReportPdf(id, driver.fullName);
+                        } finally {
+                          setIsDownloadingReport(false);
+                        }
+                      },
+                    },
+                    ...(driver.approvalStatus === 'approved' && !isEditing
+                      ? [{ label: 'Edit', onSelect: startEditing }]
+                      : []),
+                  ]}
+                />
 
-          {/* {driver.approvalStatus === 'approved' &&
+                {driver.approvalStatus === 'rejected' &&
+                  (isSuperAdmin ||
+                    user?.approvalPrivileges?.canApproveDriverRequests) && (
+                    <button
+                      className="btn-secondary"
+                      disabled={reverseRejectionMutation.isPending}
+                      onClick={async () => {
+                        if (
+                          await dialog.confirm(
+                            `Return ${driver.fullName} to pending review? Their fee, refund status and ledger owing will be preserved. Approval remains a separate action.`,
+                          )
+                        ) {
+                          reverseRejectionMutation.mutate();
+                        }
+                      }}
+                    >
+                      Reverse rejection
+                    </button>
+                  )}
+
+                {/* Approval actions for pending drivers */}
+                {driver.approvalStatus === 'pending_approval' && (
+                  <>
+                    {isSuperAdmin ? (
+                      <>
+                        <button
+                          onClick={() => {
+                            navigate('/pending-drivers', {
+                              state: { addToBatch: driver.id },
+                            });
+                          }}
+                          className="btn-secondary"
+                        >
+                          Add to Schedule Batch
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (!isRegistrationFeePaid) {
+                              setError(
+                                'Registration fee must be paid before approval.',
+                              );
+                              return;
+                            }
+
+                            if (
+                              confirm(
+                                'Approve this driver? They will be able to log in and accept rides.',
+                              )
+                            ) {
+                              approveMutation.mutate();
+                            }
+                          }}
+                          className="btn-green"
+                          disabled={
+                            approveMutation.isPending || !isRegistrationFeePaid
+                          }
+                        >
+                          {approveMutation.isPending
+                            ? 'Approving...'
+                            : 'Approve'}
+                        </button>
+                        <button
+                          onClick={() => setShowRejectModal(true)}
+                          className="btn-danger"
+                          disabled={rejectMutation.isPending}
+                        >
+                          Reject
+                        </button>
+                      </>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">
+                        Super admin approval required
+                      </span>
+                    )}
+                  </>
+                )}
+
+                {/* {driver.approvalStatus === 'approved' &&
           driver.isActive &&
           isSuperAdmin ? (
             <button
@@ -1365,85 +1354,88 @@ export default function DriverDetailPage() {
             </button>
           ) : null} */}
 
-          <RowActionsMenu
-            triggerLabel="Destructive Actions"
-            ariaLabel="Destructive Actions"
-            triggerClassName="btn-secondary inline-flex items-center gap-2"
-            items={[
-              {
-                label: sendOfflineMutation.isPending
-                  ? 'Sending Offline…'
-                  : 'Send Offline',
-                onSelect: async () => {
-                  if (
-                    await dialog.confirm(
-                      'Send this driver offline? Their account remains active and the selected presence policy controls when they can return online.',
-                    )
-                  ) {
-                    sendOfflineMutation.mutate();
-                  }
-                },
-              },
-              {
-                label: 'Temporarily Suspend',
-                onSelect: () => setShowSuspension(true),
-                disabled: Boolean(
-                  driver.suspendedUntil &&
-                  new Date(driver.suspendedUntil).getTime() > Date.now(),
-                ),
-              },
-              {
-                label: 'Activate/Deactivate',
-                onSelect: () => activateMutation.mutate(),
-                disabled: activateMutation.isPending,
-              },
-              {
-                label: corporateEnrollmentMutation.isPending
-                  ? 'Updating Corporate Enrolment...'
-                  : driver.isCorporateDriver
-                    ? 'Disable Corporate Enrolment'
-                    : 'Enable Corporate Enrolment',
-                tone: driver.isCorporateDriver ? 'danger' : 'default',
-                disabled:
-                  corporateEnrollmentMutation.isPending ||
-                  driver.approvalStatus !== 'approved',
-                onSelect: () => {
-                  const enableCorporate = !driver.isCorporateDriver;
-                  const action = enableCorporate ? 'enable' : 'disable';
-                  const effect = enableCorporate
-                    ? 'This driver will become eligible to receive corporate ride requests.'
-                    : 'This driver will stop receiving corporate ride requests. Existing company assignment records will remain available.';
-
-                  if (
-                    confirm(
-                      `Are you sure you want to ${action} corporate enrolment for ${driver.fullName}? ${effect}`,
-                    )
-                  ) {
-                    corporateEnrollmentMutation.mutate(enableCorporate);
-                  }
-                },
-              },
-              {
-                label: driver.isAccessRestricted
-                  ? 'Lift Access Restriction'
-                  : 'Restrict Access / Block',
-                tone: driver.isAccessRestricted ? 'default' : 'danger',
-                onSelect: () => setShowRestrictDialog(true),
-              },
-              ...(isSuperAdmin
-                ? [
+                <RowActionsMenu
+                  triggerLabel="Destructive Actions"
+                  ariaLabel="Destructive Actions"
+                  triggerClassName="btn-secondary inline-flex items-center gap-2"
+                  items={[
                     {
-                      label: driver.signInBlock
-                        ? 'Lift Sign-in Block'
-                        : 'Revoke & Block',
-                      tone: driver.signInBlock
-                        ? ('default' as const)
-                        : ('danger' as const),
-                      onSelect: () => setShowRevokeBlockDialog(true),
+                      label: sendOfflineMutation.isPending
+                        ? 'Sending Offline…'
+                        : 'Send Offline',
+                      onSelect: async () => {
+                        if (
+                          await dialog.confirm(
+                            'Send this driver offline? Their account remains active and the selected presence policy controls when they can return online.',
+                          )
+                        ) {
+                          sendOfflineMutation.mutate();
+                        }
+                      },
                     },
-                  ]
-                : []),
-            ]}
+                    {
+                      label: 'Temporarily Suspend',
+                      onSelect: () => setShowSuspension(true),
+                      disabled: Boolean(
+                        driver.suspendedUntil &&
+                        new Date(driver.suspendedUntil).getTime() > Date.now(),
+                      ),
+                    },
+                    {
+                      label: 'Activate/Deactivate',
+                      onSelect: () => activateMutation.mutate(),
+                      disabled: activateMutation.isPending,
+                    },
+                    {
+                      label: corporateEnrollmentMutation.isPending
+                        ? 'Updating Corporate Enrolment...'
+                        : driver.isCorporateDriver
+                          ? 'Disable Corporate Enrolment'
+                          : 'Enable Corporate Enrolment',
+                      tone: driver.isCorporateDriver ? 'danger' : 'default',
+                      disabled:
+                        corporateEnrollmentMutation.isPending ||
+                        driver.approvalStatus !== 'approved',
+                      onSelect: () => {
+                        const enableCorporate = !driver.isCorporateDriver;
+                        const action = enableCorporate ? 'enable' : 'disable';
+                        const effect = enableCorporate
+                          ? 'This driver will become eligible to receive corporate ride requests.'
+                          : 'This driver will stop receiving corporate ride requests. Existing company assignment records will remain available.';
+
+                        if (
+                          confirm(
+                            `Are you sure you want to ${action} corporate enrolment for ${driver.fullName}? ${effect}`,
+                          )
+                        ) {
+                          corporateEnrollmentMutation.mutate(enableCorporate);
+                        }
+                      },
+                    },
+                    {
+                      label: driver.isAccessRestricted
+                        ? 'Lift Access Restriction'
+                        : 'Restrict Access / Block',
+                      tone: driver.isAccessRestricted ? 'default' : 'danger',
+                      onSelect: () => setShowRestrictDialog(true),
+                    },
+                    ...(isSuperAdmin
+                      ? [
+                          {
+                            label: driver.signInBlock
+                              ? 'Lift Sign-in Block'
+                              : 'Revoke & Block',
+                            tone: driver.signInBlock
+                              ? ('default' as const)
+                              : ('danger' as const),
+                            onSelect: () => setShowRevokeBlockDialog(true),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              </div>
+            }
           />
         </div>
       </div>
@@ -1489,7 +1481,7 @@ export default function DriverDetailPage() {
               The financial outcome below is applied immediately.
             </p>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1">
+              <label className={`${FORM_LABEL_CLASS} mb-1`}>
                 Correction required
               </label>
               <DataSelector
@@ -1504,7 +1496,7 @@ export default function DriverDetailPage() {
                 options={registrationCorrectionOptions}
               />
             </div>
-            <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+            <div className="border-y border-border py-3 text-xs">
               <p className="font-medium text-foreground">
                 Registration fee outcome
               </p>
@@ -1527,7 +1519,7 @@ export default function DriverDetailPage() {
                 </p>
               )}
             </div>
-            <label className="block text-xs font-medium text-foreground mb-1">
+            <label className={`${FORM_LABEL_CLASS} mb-1`}>
               Reason sent to driver
             </label>
             <TextAreaControl
@@ -1560,14 +1552,12 @@ export default function DriverDetailPage() {
       )}
 
       {error && (
-        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
-          <p
-            className="text-xs text-red-600"
-            role="alert"
-          >
-            {error}
-          </p>
-        </div>
+        <InlineNotice
+          tone="error"
+          className="mb-4"
+        >
+          {error}
+        </InlineNotice>
       )}
 
       {/* Driver Info */}
@@ -1589,7 +1579,7 @@ export default function DriverDetailPage() {
             >
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  <label className={`${FORM_LABEL_CLASS} mb-1`}>
                     First Name
                   </label>
                   <InputControl
@@ -1605,7 +1595,7 @@ export default function DriverDetailPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  <label className={`${FORM_LABEL_CLASS} mb-1`}>
                     Last Name
                   </label>
                   <InputControl
@@ -1622,9 +1612,7 @@ export default function DriverDetailPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">
-                  Email
-                </label>
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>Email</label>
                 <InputControl
                   type="email"
                   value={editForm.email || ''}
@@ -1638,9 +1626,7 @@ export default function DriverDetailPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">
-                  Phone
-                </label>
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>Phone</label>
                 <PhoneInputControl
                   aria-label="Phone number"
                   value={editForm.phone || ''}
@@ -1650,7 +1636,7 @@ export default function DriverDetailPage() {
               </div>
 
               <div>
-                <label className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+                <label className="flex items-center gap-2 border-y border-border py-3">
                   <InputControl
                     type="checkbox"
                     checked={Boolean(editForm.isCorporateDriver)}
@@ -1809,12 +1795,12 @@ export default function DriverDetailPage() {
                     activeCorporatePreferences.map((preference) => (
                       <div
                         key={preference.companyId}
-                        className="p-2 text-xs rounded-lg border border-blue-600 bg-blue-50/20 text-blue-600 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0"
+                        className="border-t border-border pt-2 text-xs"
                       >
-                        <div className="font-medium">
+                        <div className="font-medium text-foreground">
                           {preference.companyName}
                         </div>
-                        <div className="mt-0.5 text-blue-600">
+                        <div className="mt-0.5 text-muted-foreground">
                           Added {formatDate(preference.addedAt)}
                         </div>
                       </div>
@@ -1834,23 +1820,19 @@ export default function DriverDetailPage() {
           {isEditing ? (
             <div className="space-y-4">
               <div>
-                <span className="block text-xs font-medium text-muted-foreground mb-1">
-                  Driver ID
-                </span>
-                <span className="block text-xs text-foreground font-mono select-all break-all bg-muted/40 p-2 rounded border border-border max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+                <span className={`${FORM_LABEL_CLASS} mb-1`}>Driver ID</span>
+                <span className="block text-xs text-foreground font-mono select-all break-all">
                   {driver.id}
                 </span>
               </div>
               <div>
-                <span className="block text-xs font-medium text-muted-foreground mb-1">
-                  User ID
-                </span>
-                <span className="block text-xs text-foreground font-mono select-all break-all bg-muted/40 p-2 rounded border border-border max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+                <span className={`${FORM_LABEL_CLASS} mb-1`}>User ID</span>
+                <span className="block text-xs text-foreground font-mono select-all break-all">
                   {driver.userId}
                 </span>
               </div>
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>
                   License Number
                 </label>
                 <InputControl
@@ -2240,9 +2222,7 @@ export default function DriverDetailPage() {
         {/* Stats */}
 
         {/* Timestamps */}
-        <div
-          className={`card ${driver.isAccessRestricted ? 'border-red-500 bg-red-50/30' : 'border-emerald-500'}`}
-        >
+        <div className="card">
           <h2 className="text-sm font-medium text-foreground mb-2 max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
             Account
           </h2>
@@ -2570,17 +2550,12 @@ export default function DriverDetailPage() {
           />
         ) : null}
         {toastMsg && (
-          <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-medium text-emerald-200 shadow-xl backdrop-blur-md max-sm:inset-x-0 max-sm:bottom-0 max-sm:right-0 max-sm:justify-between max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-gutter max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] max-sm:shadow-none">
-            <span>✓ {toastMsg}</span>
-            <button
-              type="button"
-              className="text-emerald-400 hover:text-white max-sm:min-h-11 max-sm:min-w-11"
-              aria-label="Dismiss message"
-              onClick={() => setToastMsg(null)}
-            >
-              ✕
-            </button>
-          </div>
+          <ActionSnackbar
+            tone="success"
+            title="Done"
+            description={toastMsg}
+            onDismiss={() => setToastMsg(null)}
+          />
         )}
         <ProfilePicturePortal
           imageUrl={profilePicture?.url ?? null}
@@ -2623,7 +2598,7 @@ function DocumentPreview({
   }
 
   return (
-    <div className={`overflow-hidden rounded-lg bg-white ${frameClassName}`}>
+    <div className={`overflow-hidden rounded-lg bg-card ${frameClassName}`}>
       <div className={aspectClassName}>
         <img
           src={src}
@@ -2733,7 +2708,7 @@ function PendingVehicleRequestPanel({
           <h3 className="text-xs font-medium text-foreground">
             Vehicle details
           </h3>
-          <dl className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-card p-4 text-xs sm:grid-cols-2 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+          <dl className="grid grid-cols-1 gap-2 border-t border-border pt-3 text-xs sm:grid-cols-2">
             {vehicleDetails.map(([label, value]) => (
               <div
                 key={label}
@@ -2760,7 +2735,7 @@ function PendingVehicleRequestPanel({
             {documents.map((document) => (
               <div
                 key={document.key}
-                className="min-w-0 space-y-2 rounded-xl border border-border bg-card p-4 text-xs max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0"
+                className="min-w-0 space-y-2 border-t border-border pt-3 text-xs"
               >
                 <p className="font-medium text-foreground">{document.title}</p>
                 <dl className="space-y-1">
@@ -2813,14 +2788,7 @@ function PendingVehicleRequestPanel({
           documents. An add request for a plate this driver already has updates
           that vehicle.
         </p>
-        {error && (
-          <p
-            role="alert"
-            className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
-          >
-            {error}
-          </p>
-        )}
+        {error && <InlineNotice tone="error">{error}</InlineNotice>}
         <div className={PANEL_BOTTOM_STYLE}>
           <button
             type="button"
@@ -2972,23 +2940,6 @@ function VehicleCard({
     }));
   };
 
-  const badgeCardStyle = (doc: VehicleDocument | undefined) => {
-    const status =
-      doc?.isExpired ||
-      (doc?.daysUntilExpiry != null && doc.daysUntilExpiry < 0)
-        ? 'expired'
-        : doc?.status;
-    const conditionStyle =
-      status === 'expired'
-        ? 'bg-red-100/20 border border-red-600/5'
-        : status === 'valid'
-          ? 'bg-green-100/20 border border-green-600/5'
-          : status === 'pending_review' || status === 'expiring_soon'
-            ? 'bg-amber-100/20 border border-amber-600/5'
-            : 'bg-gray-100/20 border border-gray-600/5';
-    return `${BADGE_CARD_STYLE} ${conditionStyle}`;
-  };
-
   // Compliance status pill for a vehicle document (states the shared tone map has no entry for use an explicit tone)
   const renderDocumentStatus = (doc: VehicleDocument | undefined) => {
     const status =
@@ -3017,19 +2968,24 @@ function VehicleCard({
     return (
       <div className="mt-2">
         {docError && rejectingDocId === doc.id && (
-          <p className="text-xs text-red-600 mb-1">{docError}</p>
+          <InlineNotice
+            tone="error"
+            className="mb-1"
+          >
+            {docError}
+          </InlineNotice>
         )}
 
         {rejectingDocId === doc.id ? (
           // Inline reject form
-          <div className="p-2 bg-red-50 border border-red-200 rounded-lg space-y-2">
-            <p className="text-xs text-red-600 font-medium">
+          <div className="space-y-2 border-t border-border pt-2">
+            <p className="text-xs font-medium text-foreground">
               Rejection reason:
             </p>
             <TextAreaControl
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
-              className="w-full text-xs border border-red-200 rounded p-2 resize-none h-16 focus:outline-none focus:ring-1 focus:ring-red-400"
+              className="input h-16 w-full resize-none text-xs"
               placeholder="Enter rejection reason..."
             />
             <div className="flex gap-2">
@@ -3039,14 +2995,14 @@ function VehicleCard({
                   setRejectReason('');
                   setDocError('');
                 }}
-                className="flex-1 px-2 py-0.5 text-xs bg-gray-100 text-muted-foreground rounded hover:bg-gray-200"
+                className="btn-secondary flex-1 text-xs"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleRejectDoc(doc.id)}
                 disabled={approveDocMutation.isPending || !rejectReason.trim()}
-                className="flex-1 px-2 py-0.5 text-xs bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50"
+                className="btn-danger flex-1 text-xs"
               >
                 {approveDocMutation.isPending ? 'Rejecting...' : 'Reject'}
               </button>
@@ -3060,14 +3016,14 @@ function VehicleCard({
                 <button
                   onClick={() => handleApproveDoc(doc.id)}
                   disabled={approveDocMutation.isPending}
-                  className="flex-1 px-2 py-0.5 text-xs font-medium bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
+                  className="btn-green flex-1 text-xs"
                 >
                   {approveDocMutation.isPending ? 'Approving...' : '✓ Approve'}
                 </button>
                 <button
                   onClick={() => setRejectingDocId(doc.id)}
                   disabled={approveDocMutation.isPending}
-                  className="flex-1 px-2 py-0.5 text-xs font-medium bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50"
+                  className="btn-danger flex-1 text-xs"
                 >
                   Reject
                 </button>
@@ -3098,7 +3054,7 @@ function VehicleCard({
     <article
       ref={vehicleCardRef}
       aria-label={`Vehicle ${vehicle.licensePlate}`}
-      className="min-w-0 rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:bg-transparent max-sm:px-0 max-sm:shadow-none"
+      className="min-w-0 space-y-3 border-t border-border pt-4"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
@@ -3149,7 +3105,7 @@ function VehicleCard({
           />
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-3 -mx-4 px-4 max-sm:mx-0 max-sm:px-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-3">
         <div className="flex flex-wrap gap-4 text-xs">
           <span>
             <strong className="text-foreground">
@@ -3182,43 +3138,26 @@ function VehicleCard({
         </p>
       )}
       {actionMessage && (
-        <p
-          role="status"
-          className="text-xs text-green-600"
-        >
-          {actionMessage}
-        </p>
+        <InlineNotice tone="success">{actionMessage}</InlineNotice>
       )}
       {statusMutation.isError && (
-        <p
-          role="alert"
-          className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
-        >
+        <InlineNotice tone="error">
           {vehicleActionError(
             statusMutation.error,
             'Vehicle status could not be updated. Please try again.',
           )}
-        </p>
+        </InlineNotice>
       )}
-      {docError && (
-        <p
-          role="alert"
-          className="text-xs text-red-600"
-        >
-          {docError}
-        </p>
-      )}
+      {docError && <InlineNotice tone="error">{docError}</InlineNotice>}
 
       {/* Compliance Status Banner */}
       {vehicle.complianceStatus && vehicle.complianceStatus !== 'compliant' && (
-        <div
-          className={`${BANNER_STYLE} ${
-            vehicle.complianceStatus === 'documents_expired'
-              ? 'bg-red-100 text-red-700'
-              : vehicle.complianceStatus === 'documents_expiring'
-                ? 'bg-amber-100 text-amber-700'
-                : 'bg-red-100 text-red-700'
-          }`}
+        <InlineNotice
+          tone={
+            vehicle.complianceStatus === 'documents_expiring'
+              ? 'warning'
+              : 'error'
+          }
         >
           {vehicle.complianceStatus === 'documents_expired' &&
             'Documents expired — this vehicle is not eligible for rides'}
@@ -3226,21 +3165,21 @@ function VehicleCard({
             'Documents expiring soon - Renewal required'}
           {vehicle.complianceStatus === 'pending_documents' &&
             'Documents pending review or missing'}
-        </div>
+        </InlineNotice>
       )}
 
       {/* Compliance Status Banner */}
       {vehicle.complianceStatus && vehicle.complianceStatus == 'compliant' && (
-        <div className={`${BANNER_STYLE} bg-green-100 text-green-700`}>
+        <InlineNotice tone="success">
           Documents are compliant and reviewed
-        </div>
+        </InlineNotice>
       )}
 
       {/* Compliance Documents Section */}
       <div>
         <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
           {/* COF Document */}
-          <div className={badgeCardStyle(cofDoc)}>
+          <div className="min-w-0 border-t border-border pt-3">
             {/* Title */}
             <div className="flex items-center justify-between mb-1">
               <span className="text-xs font-medium text-foreground">
@@ -3331,7 +3270,7 @@ function VehicleCard({
           </div>
 
           {/* Insurance Document */}
-          <div className={badgeCardStyle(insuranceDoc)}>
+          <div className="min-w-0 border-t border-border pt-3">
             <div className="flex items-center justify-between mb-1">
               <span className="text-xs font-medium text-foreground">
                 Insurance Badge
@@ -4056,7 +3995,7 @@ function AddVehicleModal({
       size="lg"
     >
       <div
-        className="w-full bg-white p-4 min-h-full"
+        className="w-full bg-card p-4 min-h-full"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-4 gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -4090,9 +4029,12 @@ function AddVehicleModal({
         </div>
 
         {error ? (
-          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
-            <p className="text-xs text-red-600">{error}</p>
-          </div>
+          <InlineNotice
+            tone="error"
+            className="mb-4"
+          >
+            {error}
+          </InlineNotice>
         ) : null}
 
         <form
@@ -4108,9 +4050,7 @@ function AddVehicleModal({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">
-                  Make *
-                </label>
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>Make *</label>
                 <SelectorMenu
                   menuRef={makeMenu.menuRef}
                   isOpen={makeMenu.isOpen}
@@ -4143,9 +4083,7 @@ function AddVehicleModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">
-                  Model *
-                </label>
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>Model *</label>
                 <SelectorMenu
                   menuRef={modelMenu.menuRef}
                   isOpen={modelMenu.isOpen}
@@ -4167,9 +4105,7 @@ function AddVehicleModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">
-                  Year *
-                </label>
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>Year *</label>
                 <InputControl
                   type="number"
                   required
@@ -4184,9 +4120,7 @@ function AddVehicleModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">
-                  Color *
-                </label>
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>Color *</label>
                 <SelectorMenu
                   menuRef={colorMenu.menuRef}
                   isOpen={colorMenu.isOpen}
@@ -4202,7 +4136,7 @@ function AddVehicleModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>
                   License Plate *
                 </label>
                 <InputControl
@@ -4224,7 +4158,7 @@ function AddVehicleModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>
                   License Plate Color *
                 </label>
                 <SelectorMenu
@@ -4245,7 +4179,7 @@ function AddVehicleModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>
                   Vehicle Type *
                 </label>
                 <SelectorMenu
@@ -4271,7 +4205,7 @@ function AddVehicleModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>
                   Passenger Capacity *
                 </label>
                 <SelectorMenu
@@ -4320,7 +4254,7 @@ function AddVehicleModal({
 
             {includeComplianceDocs ? (
               <div className="space-y-6">
-                <div className="rounded-lg border border-border bg-gray-50 p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+                <div className="border-t border-border pt-4">
                   <h3 className="mb-3 flex items-center gap-2 text-md font-medium text-foreground">
                     <svg
                       className="w-5 h-5 text-blue-600"
@@ -4339,7 +4273,7 @@ function AddVehicleModal({
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs font-medium text-muted-foreground mb-1">
+                      <label className={`${FORM_LABEL_CLASS} mb-1`}>
                         COF Number
                       </label>
                       <InputControl
@@ -4368,7 +4302,7 @@ function AddVehicleModal({
                       min={new Date().toISOString().split('T')[0]}
                     />
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-medium text-muted-foreground mb-1">
+                      <label className={`${FORM_LABEL_CLASS} mb-1`}>
                         COF File (Image or PDF)
                       </label>
                       <InputControl
@@ -4397,7 +4331,7 @@ function AddVehicleModal({
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-border bg-gray-50 p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+                <div className="border-t border-border pt-4">
                   <h3 className="mb-3 flex items-center gap-2 text-md font-medium text-foreground">
                     <svg
                       className="w-5 h-5 text-green-600"
@@ -4416,7 +4350,7 @@ function AddVehicleModal({
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs font-medium text-muted-foreground mb-1">
+                      <label className={`${FORM_LABEL_CLASS} mb-1`}>
                         Insurance Number
                       </label>
                       <InputControl
@@ -4433,7 +4367,7 @@ function AddVehicleModal({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-muted-foreground mb-1">
+                      <label className={`${FORM_LABEL_CLASS} mb-1`}>
                         Insurance Provider
                       </label>
                       <SelectorMenu
@@ -4465,7 +4399,7 @@ function AddVehicleModal({
                       min={new Date().toISOString().split('T')[0]}
                     />
                     <div>
-                      <label className="block text-xs font-medium text-muted-foreground mb-1">
+                      <label className={`${FORM_LABEL_CLASS} mb-1`}>
                         Insurance File (Image or PDF)
                       </label>
                       <InputControl
@@ -4491,13 +4425,11 @@ function AddVehicleModal({
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
-                  <p className="text-xs text-amber-800">
-                    <strong>Note:</strong> Documents added here will require
-                    admin approval before the driver can go online. Drivers must
-                    have valid COF and Insurance documents to accept rides.
-                  </p>
-                </div>
+                <InlineNotice tone="warning">
+                  <strong>Note:</strong> Documents added here will require admin
+                  approval before the driver can go online. Drivers must have
+                  valid COF and Insurance documents to accept rides.
+                </InlineNotice>
               </div>
             ) : (
               <p className="text-xs text-muted-foreground">
