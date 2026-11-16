@@ -1,6 +1,7 @@
 import { PhoneInputControl } from '@/components/phone-input-control';
 import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from '../../components/shared-classes-2';
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useMemo, useState } from 'react';
@@ -580,7 +581,7 @@ export default function FleetsPage() {
           size="sm"
         >
           <div
-            className="w-full overflow-y-auto border border-border bg-card p-6 space-y-4 min-h-full max-sm:border-0"
+            className="flex w-full flex-col border border-border bg-card px-6 pt-6 space-y-4 min-h-full max-sm:border-0"
             onClick={(event) => event.stopPropagation()}
           >
             <h3
@@ -592,7 +593,7 @@ export default function FleetsPage() {
 
             <form
               onSubmit={handleSubmit}
-              className="space-y-4"
+              className="flex flex-1 flex-col space-y-4"
             >
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">
@@ -685,7 +686,7 @@ export default function FleetsPage() {
                 />
               </div>
 
-              <div className="flex gap-2 pt-2">
+              <div className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}>
                 <button
                   type="button"
                   onClick={closeModal}
@@ -774,7 +775,7 @@ function FleetDetailModal({
       size="xl"
     >
       <div
-        className="flex w-full flex-col overflow-hidden bg-white min-h-full"
+        className="flex w-full flex-col bg-white min-h-full"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Header */}
@@ -960,7 +961,7 @@ function FleetDetailModal({
         </div>
 
         {/* Footer */}
-        <div className="p-4 ">
+        <div className={`${PANEL_BOTTOM_STYLE} mt-auto !mx-0 max-sm:!px-gutter`}>
           <button
             onClick={onClose}
             className="w-full px-4 py-2 max-sm:min-h-11 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"

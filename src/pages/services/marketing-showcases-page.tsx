@@ -1702,7 +1702,7 @@ export default function MarketingShowcasesPage() {
 
             {/* Modal Body */}
             <form
-              className="flex-1 overflow-y-auto max-sm:overflow-visible"
+              className="flex-1"
               onSubmit={(event: FormEvent) => {
                 event.preventDefault();
                 if (form.isActive && !canPublish) {
@@ -1716,7 +1716,7 @@ export default function MarketingShowcasesPage() {
             >
               <div className="grid gap-0 lg:grid-cols-[1fr_380px]">
                 {/* Form Controls Column */}
-                <div className="space-y-4 p-4 border-r border-border">
+                <div className="space-y-4 px-4 pt-4 border-r border-border">
                   {/* Section 1: Copy & Text */}
                   <div className={INTERNAL_CARD_CLASS}>
                     <h3 className={SUBTITLE_STYLE_3}>1. Copy & Messaging</h3>
@@ -2347,10 +2347,8 @@ export default function MarketingShowcasesPage() {
                   )}
 
                   {/* Submit Actions */}
-                  <div
-                    className={`${PANEL_BOTTOM_STYLE} max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:flex-wrap max-sm:justify-between`}
-                  >
-                    <div>
+                  <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
+                    <div className="mr-auto">
                       {editing === 'new' && (
                         <div className="flex items-center gap-2">
                           <button

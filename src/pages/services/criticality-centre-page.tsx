@@ -53,7 +53,11 @@ import type {
   RefundToWalletResult,
 } from '../../types';
 import { EcorideSearchIcon } from '@/icons-barrel';
-import { PAGE_TAB_NAV, PAGE_TAB_WRAPPER } from '@/components/shared-classes-2';
+import {
+  PAGE_TAB_NAV,
+  PAGE_TAB_WRAPPER,
+  PANEL_BOTTOM_STYLE,
+} from '@/components/shared-classes-2';
 
 function formatStatus(value: string | null | undefined): string {
   if (!value) return '—';
@@ -776,7 +780,7 @@ export default function CriticalityCentrePage() {
           size="md"
         >
           <section
-            className="w-full space-y-4 overflow-y-auto border border-border bg-card p-4 text-card-foreground min-h-full sm:p-6"
+            className="flex w-full flex-col space-y-4 border border-border bg-card px-4 pt-4 text-card-foreground min-h-full sm:px-6 sm:pt-6"
 
             onClick={(e) => e.stopPropagation()}
           >
@@ -1000,128 +1004,6 @@ export default function CriticalityCentrePage() {
               </div>
             ) : null}
 
-            {isSafetyPing ? (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {detail.data.rideId ? (
-                  <Link
-                    className="btn-secondary"
-                    to={`/rides-activity?search=${encodeURIComponent(detail.data.rideId)}`}
-                  >
-                    View live activity
-                  </Link>
-                ) : (
-                  <button
-                    className="btn-secondary"
-                    disabled
-                  >
-                    View live activity
-                  </button>
-                )}
-                <button
-                  className="btn-primary"
-                  disabled={!detail.data.rideId || liveRide.isPending}
-                  onClick={() =>
-                    detail.data.rideId && liveRide.mutate(detail.data.rideId)
-                  }
-                >
-                  {liveRide.isPending ? 'Opening live ride…' : 'View live ride'}
-                </button>
-                {liveRide.isError &&
-                liveRide.variables === detail.data.rideId ? (
-                  <p
-                    className="w-full text-xs text-destructive"
-                    role="alert"
-                  >
-                    {liveRide.error.message}
-                  </p>
-                ) : null}
-              </div>
-            ) : (
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button
-                  className="btn btn-secondary"
-                  onClick={() => claim.mutate(detail.data.id)}
-                >
-                  Claim
-                </button>
-                {canRefundToSource && canRetrySourceRefund ? (
-                  <>
-                    <button
-                      className="btn btn-primary"
-                      onClick={() =>
-                        sourceRefund.mutate({
-                          id: detail.data.id,
-                          method: notificationMethod,
-                        })
-                      }
-                      disabled={
-                        sourceRefund.isPending || !notificationMethodAvailable
-                      }
-                    >
-                      {sourceRefund.isPending
-                        ? 'Submitting…'
-                        : detail.data.refundStatus === 'failed'
-                          ? 'Retry registration fee refund'
-                          : isRegistrationRefund
-                            ? 'Refund to mobile money'
-                            : 'Refund to source'}
-                    </button>
-                    {!isRegistrationRefund ? (
-                      <button
-                        className="btn btn-secondary"
-                        onClick={() =>
-                          refund.mutate({
-                            id: detail.data.id,
-                            method: notificationMethod,
-                          })
-                        }
-                        disabled={
-                          refund.isPending || !notificationMethodAvailable
-                        }
-                      >
-                        {refund.isPending ? 'Refunding…' : 'Refund to wallet'}
-                      </button>
-                    ) : null}
-                  </>
-                ) : null}
-                {isSuperAdmin &&
-                !isRegistrationRefund &&
-                !isFareDispute &&
-                detail.data.userId ? (
-                  <button
-                    className="btn btn-secondary"
-                    onClick={async () => {
-                      const raw = await dialog.prompt(
-                        'Gross wallet amount to withdraw (5% fee applies)',
-                      );
-                      if (raw === null) return;
-                      const provider = await dialog.prompt(
-                        'Provider code: airtel or tnm',
-                        'airtel',
-                      );
-                      if (provider === null) return;
-                      const amount = Number(raw);
-                      if (amount > 0 && provider)
-                        withdrawal.mutate({
-                          id: detail.data!.id,
-                          amount,
-                          provider,
-                        });
-                    }}
-                  >
-                    Manual wallet withdrawal
-                  </button>
-                ) : null}
-                <button
-                  className="btn btn-secondary"
-                  onClick={() => resolve.mutate(detail.data.id)}
-                  disabled={!canResolveCase || resolve.isPending}
-                >
-                  Resolve
-                </button>
-              </div>
-            )}
-
             {!isSafetyPing && actionMessage ? (
               <p className="mt-3 rounded border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-blue-700">
                 {actionMessage}
@@ -1209,6 +1091,131 @@ export default function CriticalityCentrePage() {
                   {event.note ? <p className="mt-1">{event.note}</p> : null}
                 </div>
               ))}
+            </div>
+            <div
+              className={`${PANEL_BOTTOM_STYLE} !mt-auto flex-wrap sm:!-mx-6 sm:!px-6`}
+            >
+              {isSafetyPing ? (
+                <>
+                  {detail.data.rideId ? (
+                    <Link
+                      className="btn-secondary"
+                      to={`/rides-activity?search=${encodeURIComponent(detail.data.rideId)}`}
+                    >
+                      View live activity
+                    </Link>
+                  ) : (
+                    <button
+                      className="btn-secondary"
+                      disabled
+                    >
+                      View live activity
+                    </button>
+                  )}
+                  <button
+                    className="btn-primary"
+                    disabled={!detail.data.rideId || liveRide.isPending}
+                    onClick={() =>
+                      detail.data.rideId && liveRide.mutate(detail.data.rideId)
+                    }
+                  >
+                    {liveRide.isPending ? 'Opening live ride…' : 'View live ride'}
+                  </button>
+                  {liveRide.isError &&
+                  liveRide.variables === detail.data.rideId ? (
+                    <p
+                      className="w-full text-xs text-destructive"
+                      role="alert"
+                    >
+                      {liveRide.error.message}
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <button
+                    className="btn btn-secondary"
+                    onClick={() => claim.mutate(detail.data.id)}
+                  >
+                    Claim
+                  </button>
+                  {canRefundToSource && canRetrySourceRefund ? (
+                    <>
+                      <button
+                        className="btn btn-primary"
+                        onClick={() =>
+                          sourceRefund.mutate({
+                            id: detail.data.id,
+                            method: notificationMethod,
+                          })
+                        }
+                        disabled={
+                          sourceRefund.isPending || !notificationMethodAvailable
+                        }
+                      >
+                        {sourceRefund.isPending
+                          ? 'Submitting…'
+                          : detail.data.refundStatus === 'failed'
+                            ? 'Retry registration fee refund'
+                            : isRegistrationRefund
+                              ? 'Refund to mobile money'
+                              : 'Refund to source'}
+                      </button>
+                      {!isRegistrationRefund ? (
+                        <button
+                          className="btn btn-secondary"
+                          onClick={() =>
+                            refund.mutate({
+                              id: detail.data.id,
+                              method: notificationMethod,
+                            })
+                          }
+                          disabled={
+                            refund.isPending || !notificationMethodAvailable
+                          }
+                        >
+                          {refund.isPending ? 'Refunding…' : 'Refund to wallet'}
+                        </button>
+                      ) : null}
+                    </>
+                  ) : null}
+                  {isSuperAdmin &&
+                  !isRegistrationRefund &&
+                  !isFareDispute &&
+                  detail.data.userId ? (
+                    <button
+                      className="btn btn-secondary"
+                      onClick={async () => {
+                        const raw = await dialog.prompt(
+                          'Gross wallet amount to withdraw (5% fee applies)',
+                        );
+                        if (raw === null) return;
+                        const provider = await dialog.prompt(
+                          'Provider code: airtel or tnm',
+                          'airtel',
+                        );
+                        if (provider === null) return;
+                        const amount = Number(raw);
+                        if (amount > 0 && provider)
+                          withdrawal.mutate({
+                            id: detail.data!.id,
+                            amount,
+                            provider,
+                          });
+                      }}
+                    >
+                      Manual wallet withdrawal
+                    </button>
+                  ) : null}
+                  <button
+                    className="btn btn-secondary"
+                    onClick={() => resolve.mutate(detail.data.id)}
+                    disabled={!canResolveCase || resolve.isPending}
+                  >
+                    Resolve
+                  </button>
+                </>
+              )}
             </div>
           </section>
         </AdminSidePanel>

@@ -1819,7 +1819,7 @@ function NormalPromotionsPage() {
           size="lg"
         >
           <div
-            className="relative w-full overflow-y-auto bg-white p-4 min-h-full"
+            className="relative w-full bg-white px-4 pt-4 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             {/* Modal Header */}
