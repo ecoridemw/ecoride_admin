@@ -309,7 +309,7 @@ export default function FareDisputesPage() {
             <StandardTable className="w-full min-w-[1080px] table-fixed text-xs">
               <StandardTableHead>
                 <tr>
-                  <StandardHeadCell className="w-20">Case</StandardHeadCell>
+                  <StandardHeadCell className="w-24">Case</StandardHeadCell>
                   <StandardHeadCell className="w-28">
                     Complaint
                   </StandardHeadCell>
@@ -323,12 +323,12 @@ export default function FareDisputesPage() {
                   <StandardHeadCell>Driver</StandardHeadCell>
                   <StandardHeadCell>Opened by</StandardHeadCell>
                   <StandardHeadCell>Owner</StandardHeadCell>
-                  <StandardHeadCell className="w-28">
+                  <StandardHeadCell className="w-36">
                     Contributors
                   </StandardHeadCell>
-                  <StandardHeadCell className="w-36">Status</StandardHeadCell>
-                  <StandardHeadCell className="w-40">Opened</StandardHeadCell>
-                  <StandardHeadCell className="w-40">Updated</StandardHeadCell>
+                  <StandardHeadCell className="w-40">Status</StandardHeadCell>
+                  <StandardHeadCell className="w-32">Opened</StandardHeadCell>
+                  <StandardHeadCell className="w-32">Updated</StandardHeadCell>
                 </tr>
               </StandardTableHead>
               <tbody>
