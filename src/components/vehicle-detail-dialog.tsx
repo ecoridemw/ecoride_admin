@@ -46,19 +46,22 @@ import { DateInputField } from './date-controls';
 import {
   DataPagination,
   MetricCard,
+  PageHeader,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
   TableSurface,
 } from './data-page-primitives';
-import { InputControl } from './form-controls';
+import { FORM_LABEL_CLASS, InputControl } from './form-controls';
+import { DataState } from './data-state';
+import { InlineNotice } from './inline-notice';
 import { ResponsiveDataSurface } from './responsive-data-surface';
 import { ScrollableTabNav } from './scrollable-tab-nav';
 import { StatusPill } from './status-pill';
 
 export type VehicleDialogView =
   'overview' | 'rides' | 'audit' | 'edit' | 'cof' | 'insurance';
-const labelClassName = 'block text-xs font-medium text-foreground mb-1';
+const labelClassName = `${FORM_LABEL_CLASS} mb-1`;
 
 // A driver's replacement awaiting review: either an in-place compliance upload
 // (vehicle document in pending_review) or a pending vehicle update request.
@@ -248,27 +251,24 @@ export function VehicleDetailDialog({
         className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
         onClick={(event) => event.stopPropagation()}
       >
-        <header className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h2
-              id="vehicle-dialog-title"
-              className="break-words text-sm font-medium text-foreground"
-            >
+        <PageHeader
+          title={
+            <span id="vehicle-dialog-title">
               {vehicle.licensePlate} · {vehicle.make} {vehicle.model}
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Vehicle details and history
-            </p>
-          </div>
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={mutation.isPending}
-            onClick={onClose}
-          >
-            Close
-          </button>
-        </header>
+            </span>
+          }
+          subtitle="Vehicle details and history"
+          right={
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={mutation.isPending}
+              onClick={onClose}
+            >
+              Close
+            </button>
+          }
+        />
         {isDocumentView ? (
           <button
             type="button"
@@ -316,24 +316,14 @@ export function VehicleDetailDialog({
             />
           </div>
         )}
-        {success && (
-          <p
-            role="status"
-            className="rounded-md border border-green-200 bg-green-50 p-3 text-xs text-green-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
-          >
-            {success}
-          </p>
-        )}
+        {success && <InlineNotice tone="success">{success}</InlineNotice>}
         {mutation.isError && (
-          <p
-            role="alert"
-            className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
-          >
+          <InlineNotice tone="error">
             {vehicleActionError(
               mutation.error,
               'The vehicle could not be updated. Please try again.',
             )}
-          </p>
+          </InlineNotice>
         )}
         {view === 'edit' && canManage ? (
           <VehicleEditForm
@@ -360,26 +350,16 @@ export function VehicleDetailDialog({
             }
           />
         ) : activity.isPending ? (
-          <p
-            role="status"
-            className="p-4 text-xs text-muted-foreground"
-          >
-            Loading vehicle history…
-          </p>
+          <DataState
+            kind="loading"
+            label="Loading vehicle history…"
+          />
         ) : activity.isError ? (
-          <div
-            role="alert"
-            className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
-          >
-            <p>Vehicle history could not be loaded.</p>
-            <button
-              type="button"
-              className="btn-secondary mt-2"
-              onClick={() => void activity.refetch()}
-            >
-              Retry
-            </button>
-          </div>
+          <DataState
+            kind="error"
+            message="Vehicle history could not be loaded."
+            onRetry={() => void activity.refetch()}
+          />
         ) : data ? (
           <div
             role="tabpanel"
@@ -407,7 +387,7 @@ export function VehicleDetailDialog({
                     note="Gross fares, before fees or adjustments"
                   />
                 </div>
-                <dl className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-card p-4 text-xs sm:grid-cols-2 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+                <dl className="grid grid-cols-1 gap-2 border-t border-border pt-3 text-xs sm:grid-cols-2">
                   {[
                     ['Status', vehicle.isActive ? 'Active' : 'Inactive'],
                     ['Capacity', `${vehicle.capacity} passengers`],
@@ -852,7 +832,7 @@ function VehicleEditForm({
     >
       <fieldset
         disabled={busy}
-        className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 max-sm:shadow-none"
+        className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2"
       >
         <legend className="px-1 text-xs font-medium text-foreground">
           Vehicle information
@@ -1086,7 +1066,7 @@ function VehicleDocumentForm({
           return (
             <section
               aria-label="Pending driver upload"
-              className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 max-sm:shadow-none"
+              className="space-y-3 border-t border-border pt-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-xs font-medium text-foreground">
@@ -1107,7 +1087,7 @@ function VehicleDocumentForm({
                   [
                     'Expiry date',
                     pendingExpiry
-                      ? formatDate(pendingExpiry).split(',')[0]
+                      ? formatDate(pendingExpiry, { mode: 'date' })
                       : '—',
                   ],
                   ...(documentType === 'insurance'
@@ -1131,7 +1111,7 @@ function VehicleDocumentForm({
                     Preview unavailable
                   </p>
                 ) : (
-                  <div className="overflow-hidden rounded-lg border border-border bg-white">
+                  <div className="overflow-hidden rounded-lg border border-border bg-card">
                     <img
                       src={pendingUrl}
                       alt={`Pending ${documentType === 'cof' ? 'Certificate of Fitness' : 'insurance'} upload`}
@@ -1183,7 +1163,7 @@ function VehicleDocumentForm({
       )}
       <fieldset
         disabled={busy}
-        className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-sm max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 max-sm:shadow-none"
+        className="space-y-4 border-t border-border pt-4"
       >
         <label className="block">
           <span className={labelClassName}>Document number</span>
@@ -1203,7 +1183,7 @@ function VehicleDocumentForm({
         />
         {expiry && (
           <p className="text-xs font-mono text-muted-foreground">
-            Expires {formatDate(expiry).split(',')[0]}
+            Expires {formatDate(expiry, { mode: 'date' })}
           </p>
         )}
         {documentType === 'insurance' && (
@@ -1250,14 +1230,7 @@ function VehicleDocumentForm({
           />
         </label>
       </fieldset>
-      {error && (
-        <p
-          role="alert"
-          className="text-xs text-red-600"
-        >
-          {error}
-        </p>
-      )}
+      {error && <InlineNotice tone="error">{error}</InlineNotice>}
       <div className="flex justify-end border-t border-border pt-4">
         <button
           type="submit"
