@@ -70,6 +70,7 @@ import {
   type AdminLiveRide,
   type AdminRideSpeedLog,
   type AdminRideSpeedLogPoint,
+  getUserFacingError,
 } from '../../api';
 import { openExternalTrackingLink } from '../../utils/external-tracking-link';
 import {
@@ -1880,9 +1881,10 @@ export default function RidesActivityPage() {
       await openExternalTrackingLink(() => createAdminRideTrackingLink(rideId));
     } catch (error) {
       setTrackingError(
-        error instanceof Error
-          ? error.message
-          : 'Could not open live tracking. Please try again.',
+        getUserFacingError(
+          error,
+          'Could not open live tracking. Please try again.',
+        ),
       );
     } finally {
       trackingRequestPending.current = false;
@@ -1898,9 +1900,10 @@ export default function RidesActivityPage() {
       await navigate(`/drivers/${encodeURIComponent(driverId)}/live-tracking`);
     } catch (error) {
       setTrackingError(
-        error instanceof Error
-          ? error.message
-          : 'Could not open driver tracking. Please try again.',
+        getUserFacingError(
+          error,
+          'Could not open driver tracking. Please try again.',
+        ),
       );
     } finally {
       trackingRequestPending.current = false;

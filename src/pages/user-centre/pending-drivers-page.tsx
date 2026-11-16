@@ -36,6 +36,7 @@ import {
   getPendingApprovalAssignments,
   type ApprovalAssignmentKind,
   type PendingApprovalAssignment,
+  getUserFacingError,
 } from '../../api';
 import {
   AssignActorPanel,
@@ -553,8 +554,13 @@ export default function PendingDriversPage() {
         queryKey: adminQueryKeys.approvalAssignments.list(target.kind),
       });
     },
-    onError: (error: Error) => {
-      void dialog.alert(error.message);
+    onError: (error) => {
+      void dialog.alert(
+        getUserFacingError(
+          error,
+          'The assignment could not be removed. Try again.',
+        ),
+      );
     },
   });
 
@@ -631,8 +637,13 @@ export default function PendingDriversPage() {
         `Pending approvals reminder queued for ${response.recipientCount} operations recipient${response.recipientCount === 1 ? '' : 's'}.`,
       );
     },
-    onError: (error: Error) => {
-      void dialog.alert(error.message);
+    onError: (error) => {
+      void dialog.alert(
+        getUserFacingError(
+          error,
+          'The reminder could not be queued. Try again.',
+        ),
+      );
     },
   });
 
@@ -650,7 +661,10 @@ export default function PendingDriversPage() {
       });
       setError('');
     },
-    onError: (err: Error) => setError(err.message),
+    onError: (err) =>
+      setError(
+        getUserFacingError(err, 'The driver could not be approved. Try again.'),
+      ),
   });
 
   const reverseRejectionMutation = useMutation({
@@ -677,7 +691,13 @@ export default function PendingDriversPage() {
       );
       setReviewStatus('pending');
     },
-    onError: (error: Error) => setError(error.message),
+    onError: (error) =>
+      setError(
+        getUserFacingError(
+          error,
+          'The rejection could not be reversed. Try again.',
+        ),
+      ),
   });
 
   const forceApproveMutation = useMutation({
@@ -700,7 +720,10 @@ export default function PendingDriversPage() {
         `${response.driver.fullName} was approved. ${formatMoney(response.amountMwk, response.currency)} was posted to the driver ledger as an owing balance.`,
       );
     },
-    onError: (err: Error) => setError(err.message),
+    onError: (err) =>
+      setError(
+        getUserFacingError(err, 'The driver could not be approved. Try again.'),
+      ),
   });
 
   const rejectMutation = useMutation({
@@ -733,7 +756,10 @@ export default function PendingDriversPage() {
           : `Driver rejected. Registration fee refund status: ${(updatedDriver.registrationFeeRefundStatus ?? 'not required').replace(/_/g, ' ')}.`,
       );
     },
-    onError: (err: Error) => setError(err.message),
+    onError: (err) =>
+      setError(
+        getUserFacingError(err, 'The driver could not be rejected. Try again.'),
+      ),
   });
 
   const approveDocMutation = useMutation({
@@ -760,7 +786,13 @@ export default function PendingDriversPage() {
       setDocRejectReason('');
       setDocError('');
     },
-    onError: (err: Error) => setDocError(err.message),
+    onError: (err) =>
+      setDocError(
+        getUserFacingError(
+          err,
+          'The document decision could not be saved. Try again.',
+        ),
+      ),
   });
 
   const reviewCorporateMutation = useMutation({
@@ -794,7 +826,13 @@ export default function PendingDriversPage() {
       setCorporateRejectReason('');
       setCorporateError('');
     },
-    onError: (err: Error) => setCorporateError(err.message),
+    onError: (err) =>
+      setCorporateError(
+        getUserFacingError(
+          err,
+          'The corporate enrolment decision could not be saved. Try again.',
+        ),
+      ),
   });
 
   const handleRejectDriver = (driverId: string) => {
@@ -897,8 +935,10 @@ export default function PendingDriversPage() {
     },
     onError: (error) => {
       setBatchVehicleError(
-        (error as Error).message ||
+        getUserFacingError(
+          error,
           'Failed to review selected vehicle requests.',
+        ),
       );
     },
   });
@@ -970,7 +1010,13 @@ export default function PendingDriversPage() {
       setSelectedDriverIds(new Set());
       setBatchError('');
     },
-    onError: (err: Error) => setBatchError(err.message),
+    onError: (err) =>
+      setBatchError(
+        getUserFacingError(
+          err,
+          'The selected drivers could not be approved. Try again.',
+        ),
+      ),
   });
 
   const batchRejectMutation = useMutation({
@@ -1001,7 +1047,13 @@ export default function PendingDriversPage() {
       setShowBatchRejectModal(false);
       setBatchError('');
     },
-    onError: (err: Error) => setBatchError(err.message),
+    onError: (err) =>
+      setBatchError(
+        getUserFacingError(
+          err,
+          'The selected drivers could not be rejected. Try again.',
+        ),
+      ),
   });
 
   const batchApproveDocumentsMutation = useMutation({
@@ -1031,7 +1083,13 @@ export default function PendingDriversPage() {
       setSelectedDocumentIds(new Set());
       setBatchDocError('');
     },
-    onError: (err: Error) => setBatchDocError(err.message),
+    onError: (err) =>
+      setBatchDocError(
+        getUserFacingError(
+          err,
+          'The selected documents could not be approved. Try again.',
+        ),
+      ),
   });
 
   const batchRejectDocumentsMutation = useMutation({
@@ -1068,7 +1126,13 @@ export default function PendingDriversPage() {
       setShowBatchDocRejectModal(false);
       setBatchDocError('');
     },
-    onError: (err: Error) => setBatchDocError(err.message),
+    onError: (err) =>
+      setBatchDocError(
+        getUserFacingError(
+          err,
+          'The selected documents could not be rejected. Try again.',
+        ),
+      ),
   });
 
   const batchApproveCorporateMutation = useMutation({
@@ -1105,7 +1169,13 @@ export default function PendingDriversPage() {
       setSelectedCorporateIds(new Set());
       setBatchCorporateError('');
     },
-    onError: (err: Error) => setBatchCorporateError(err.message),
+    onError: (err) =>
+      setBatchCorporateError(
+        getUserFacingError(
+          err,
+          'The selected corporate enrolments could not be approved. Try again.',
+        ),
+      ),
   });
 
   const batchRejectCorporateMutation = useMutation({
@@ -1145,7 +1215,13 @@ export default function PendingDriversPage() {
       setShowBatchCorporateRejectModal(false);
       setBatchCorporateError('');
     },
-    onError: (err: Error) => setBatchCorporateError(err.message),
+    onError: (err) =>
+      setBatchCorporateError(
+        getUserFacingError(
+          err,
+          'The selected corporate enrolments could not be rejected. Try again.',
+        ),
+      ),
   });
 
   const handleBatchPrintReports = async () => {
@@ -1153,7 +1229,10 @@ export default function PendingDriversPage() {
       await downloadDriverBatchReportZip(Array.from(selectedDriverIds));
     } catch (err) {
       setBatchError(
-        err instanceof Error ? err.message : 'Failed to download reports.',
+        getUserFacingError(
+          err,
+          'The reports could not be downloaded. Try again.',
+        ),
       );
     }
   };
@@ -4319,8 +4398,8 @@ export default function PendingDriversPage() {
 
             {contextDriverError && (
               <InlineNotice tone="error">
-                Failed to load driver context:{' '}
-                {(contextDriverError as Error).message || 'Unknown error'}
+                Failed to load driver context.{' '}
+                {getUserFacingError(contextDriverError, 'Try again.')}
               </InlineNotice>
             )}
 

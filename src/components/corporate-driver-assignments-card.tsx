@@ -10,6 +10,7 @@ import {
   replaceAdminCorporateAllocatedDrivers,
   updateAdminCorporateDriverAccess,
   updateAdminCorporateDriverAssignment,
+  getUserFacingError,
 } from '../api';
 import type {
   CorporatePreferredDriver,
@@ -165,8 +166,10 @@ export function CorporateDriverAssignmentsCard({
 
       {error ? (
         <InlineNotice tone="error">
-          {error.message ||
-            'The corporate driver operation could not be completed.'}
+          {getUserFacingError(
+            error,
+            'The corporate driver operation could not be completed.',
+          )}
         </InlineNotice>
       ) : null}
 

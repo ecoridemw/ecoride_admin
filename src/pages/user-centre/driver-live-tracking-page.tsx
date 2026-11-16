@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { getUserFacingError } from '../../api';
 import { Link, useParams } from 'react-router-dom';
 import {
   DataState,
@@ -113,7 +114,12 @@ export default function DriverLiveTrackingPage() {
             </div>
           }
         />
-        <InlineNotice tone="error">{tracking.error.message}</InlineNotice>
+        <InlineNotice tone="error">
+          {getUserFacingError(
+            tracking.error,
+            'Driver tracking could not be loaded. Try again.',
+          )}
+        </InlineNotice>
       </div>
     );
   }

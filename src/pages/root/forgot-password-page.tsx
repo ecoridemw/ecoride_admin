@@ -16,6 +16,7 @@ import {
   clearAdminSessionStorage,
   requestAdminPasswordResetOtp,
   resetAdminPassword,
+  getUserFacingError,
 } from '../../api';
 import { useAuth } from '../../context/auth-context';
 import { getPasswordStrengthUI } from '../../utils/password-strength';
@@ -160,11 +161,12 @@ export default function ForgotPasswordPage() {
       setConfirmPassword('');
       setInfoMessage(`We sent a 6-digit reset code to ${email.trim()}`);
     } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError('Unable to send the password reset OTP right now');
-      }
+      setError(
+        getUserFacingError(
+          err,
+          'Unable to send the password reset OTP right now',
+        ),
+      );
     } finally {
       setIsRequestingOtp(false);
     }
@@ -213,11 +215,9 @@ export default function ForgotPasswordPage() {
         'Password updated successfully. Sign in with your new password',
       );
     } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError('Unable to reset the password right now');
-      }
+      setError(
+        getUserFacingError(err, 'Unable to reset the password right now'),
+      );
     } finally {
       setIsSubmittingReset(false);
     }

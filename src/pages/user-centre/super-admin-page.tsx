@@ -1,6 +1,5 @@
 import { adminQueryKeys } from '../../utils/admin-query';
 import { useId } from 'react';
-import axios from 'axios';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { OtpCodeInput } from '../../components';
 import { useAdminDialog } from '../../context/admin-dialog-context';
@@ -23,6 +22,7 @@ import {
   updateAdminUser,
   requestAdminCredentialOtp,
   manageAdminCredentials,
+  getUserFacingError,
 } from '../../api';
 import {
   ContactCell,
@@ -814,8 +814,10 @@ export default function SuperAdminPage() {
                 tone="error"
                 className="mt-3"
               >
-                {(updateMutation.error as Error).message ||
-                  'Failed to update admin user.'}
+                {getUserFacingError(
+                  updateMutation.error,
+                  'The privileges could not be updated. Try again.',
+                )}
               </InlineNotice>
             )}
 
@@ -879,10 +881,7 @@ function AdminCredentialPanel({
         : 'Enter a new password for this admin user. Existing sessions will end. The email notification will not contain the password, so share it through a secure channel.';
 
   const errorMessage = (value: unknown, fallback: string) => {
-    if (axios.isAxiosError<{ error?: string }>(value)) {
-      return value.response?.data?.error ?? fallback;
-    }
-    return value instanceof Error ? value.message : fallback;
+    return getUserFacingError(value, fallback);
   };
 
   const requestCode = async () => {

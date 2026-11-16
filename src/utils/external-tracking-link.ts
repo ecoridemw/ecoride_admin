@@ -1,9 +1,11 @@
+import { UserFacingError } from './user-facing-error';
+
 export async function openExternalTrackingLink(
   requestLink: () => Promise<{ trackingUrl: string }>,
 ): Promise<void> {
   const tab = window.open('about:blank', '_blank');
   if (!tab)
-    throw new Error(
+    throw new UserFacingError(
       'Allow pop-ups for this site, then try live tracking again.',
     );
   tab.opener = null;
@@ -15,7 +17,7 @@ export async function openExternalTrackingLink(
     if (!tab.closed) tab.location.replace(url.href);
   } catch {
     tab.close();
-    throw new Error(
+    throw new UserFacingError(
       'Could not open live tracking. Check that the ride is still active and try again.',
     );
   }

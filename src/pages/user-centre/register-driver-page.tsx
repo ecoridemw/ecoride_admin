@@ -24,6 +24,7 @@ import {
   uploadAdminDriverProfilePicture,
   sendDriverAppUpdateSms,
   driverRegistrationError,
+  getUserFacingError,
 } from '../../api';
 import CircularProgress from '@mui/material/CircularProgress';
 import CropOutlinedIcon from '@mui/icons-material/CropOutlined';
@@ -434,8 +435,13 @@ export default function RegisterDriverPage() {
         `Car assets ${result.changed ? 'refreshed' : 'are up to date'}: ${result.makeCount} makes and ${result.modelCount} models.`,
       );
     },
-    onError: (error: Error) => {
-      void dialog.alert(error.message);
+    onError: (error) => {
+      void dialog.alert(
+        getUserFacingError(
+          error,
+          'The car assets could not be refreshed. Try again.',
+        ),
+      );
     },
   });
 
@@ -1197,8 +1203,7 @@ export default function RegisterDriverPage() {
 
       setActiveCropTarget({ field, source });
     } catch (err) {
-      const errorMsg =
-        err instanceof Error ? err.message : 'Invalid image file';
+      const errorMsg = getUserFacingError(err, 'Invalid image file');
       if (field === 'license') setLicenseUploadError(errorMsg);
       if (field === 'cof') setCofUploadError(errorMsg);
       if (field === 'insurance') setInsuranceUploadError(errorMsg);

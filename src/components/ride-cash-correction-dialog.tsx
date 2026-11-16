@@ -6,6 +6,7 @@ import {
   adminCorrectCashOvercharge,
   type AdminCorrectCashOverchargeResponse,
   type AdminLiveRide,
+  getUserFacingError,
 } from '../api';
 import { NumberInputField, TextAreaField } from './form-controls';
 import {
@@ -20,18 +21,8 @@ import {
 import { InlineNotice } from './inline-notice';
 import { formatMKDecimal } from '../utils/formatters';
 
-type ApiError = {
-  response?: { data?: { error?: string } };
-  message?: string;
-};
-
 function getErrorMessage(error: unknown): string {
-  const apiError = error as ApiError;
-  return (
-    apiError.response?.data?.error ??
-    apiError.message ??
-    'Could not correct this ride.'
-  );
+  return getUserFacingError(error, 'Could not correct this ride.');
 }
 
 /** Completed cash rides with settled wallet credit are the only correctable rides. */

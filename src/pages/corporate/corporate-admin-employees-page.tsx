@@ -17,6 +17,7 @@ import {
   getCorporateAdminEmployees,
   getCorporateAdminOverview,
   getCsvImportHistory,
+  getUserFacingError,
   upsertCorporateEmployee,
   uploadCorporateCsv,
   uploadCorporateXlsx,
@@ -257,7 +258,11 @@ function EmployeeEditor({
 
         {mutation.error ? (
           <InlineNotice tone="error">
-            Failed to save employee: {mutation.error.message}
+            Failed to save employee:{' '}
+            {getUserFacingError(
+              mutation.error,
+              'The employee could not be saved. Try again.',
+            )}
           </InlineNotice>
         ) : null}
 
@@ -530,7 +535,11 @@ export default function CorporateAdminEmployeesPage() {
 
         {uploadMutation.error ? (
           <InlineNotice tone="error">
-            Roster import failed: {uploadMutation.error.message}
+            Roster import failed:{' '}
+            {getUserFacingError(
+              uploadMutation.error,
+              'The roster file could not be imported. Try again.',
+            )}
           </InlineNotice>
         ) : null}
 

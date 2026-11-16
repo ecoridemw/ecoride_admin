@@ -20,6 +20,7 @@ import {
   getDrivers,
   getStats,
   releaseStaleOnTripDriver,
+  getUserFacingError,
 } from '../../api';
 import {
   BorderedPageSection,
@@ -434,9 +435,10 @@ export default function DriversPage() {
     },
     onError: (mutationError) => {
       setStatusActionError(
-        mutationError instanceof Error
-          ? mutationError.message
-          : 'Could not return this driver Online.',
+        getUserFacingError(
+          mutationError,
+          'Could not return this driver Online. Try again.',
+        ),
       );
     },
   });

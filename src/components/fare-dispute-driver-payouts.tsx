@@ -4,6 +4,7 @@ import {
   getFareDisputeDriverPayouts,
   reverseDriverDisbursement,
   type FareDisputeDriverPayout,
+  getUserFacingError,
 } from '../api';
 import { AdminSidePanel } from './admin-side-panel';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
@@ -12,15 +13,7 @@ import { TextAreaField } from './form-controls';
 import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 
 function errorMessage(error: unknown): string {
-  const value = error as {
-    response?: { data?: { error?: string } };
-    message?: string;
-  };
-  return (
-    value.response?.data?.error ??
-    value.message ??
-    'The payout could not be reversed.'
-  );
+  return getUserFacingError(error, 'The payout could not be reversed.');
 }
 
 /** Driver payouts for a fare dispute, with a clawback reversal linked to the case. */

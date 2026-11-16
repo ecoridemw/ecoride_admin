@@ -15,6 +15,7 @@ import {
   buildHotspotsForRange,
   getAdminDriverMapLocations,
   getHotspotVisualization,
+  getUserFacingError,
 } from '../api';
 import {
   BorderedPageSection,
@@ -373,9 +374,7 @@ export default function HotspotHeatmap({
       await refetch();
     } catch (buildFailure) {
       setBuildError(
-        buildFailure instanceof Error
-          ? buildFailure.message
-          : 'Failed to build hotspot aggregates.',
+        getUserFacingError(buildFailure, 'Failed to build hotspot aggregates.'),
       );
     } finally {
       setIsBuildingHotspots(false);

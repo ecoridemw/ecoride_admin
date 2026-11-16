@@ -22,6 +22,7 @@ import {
   saveAdminCorporateTravelPolicy,
   saveCorporatePolicy,
   uploadCompanyHubDecoration,
+  getUserFacingError,
 } from '../../api';
 import {
   BorderedPageSection,
@@ -257,8 +258,10 @@ export default function CorporateCompanyDetailPage() {
       setImageError('');
       refreshCompanyData();
     },
-    onError: (err: Error) => {
-      setImageError(err.message || 'Failed to upload decoration artwork.');
+    onError: (err) => {
+      setImageError(
+        getUserFacingError(err, 'Failed to upload decoration artwork.'),
+      );
     },
   });
 
@@ -268,8 +271,10 @@ export default function CorporateCompanyDetailPage() {
       setImageError('');
       refreshCompanyData();
     },
-    onError: (err: Error) => {
-      setImageError(err.message || 'Failed to delete decoration artwork.');
+    onError: (err) => {
+      setImageError(
+        getUserFacingError(err, 'Failed to delete decoration artwork.'),
+      );
     },
   });
 
@@ -279,7 +284,7 @@ export default function CorporateCompanyDetailPage() {
       const source = await prepareMarketingImageSource(file);
       setCropSource(source);
     } catch (err) {
-      setImageError((err as Error).message || 'Failed to read image file.');
+      setImageError(getUserFacingError(err, 'Failed to read image file.'));
     }
   };
 
@@ -314,8 +319,10 @@ export default function CorporateCompanyDetailPage() {
 
       {operationError ? (
         <InlineNotice tone="error">
-          {operationError.message ||
-            'The corporate operation could not be completed.'}
+          {getUserFacingError(
+            operationError,
+            'The corporate operation could not be completed.',
+          )}
         </InlineNotice>
       ) : null}
       {imageError ? (

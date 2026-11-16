@@ -30,6 +30,7 @@ import {
   saveCorporateBudget,
   saveCorporateCostCentre,
   saveCorporatePolicy,
+  getUserFacingError,
 } from '../../api';
 import type { CorporatePolicy } from '../../types';
 import { FORM_LABEL_CLASS } from '../../components/form-controls';
@@ -463,7 +464,10 @@ export default function CorporateAdminControlsPage() {
             tone="error"
             className="mt-2"
           >
-            {policyMutation.error.message}
+            {getUserFacingError(
+              policyMutation.error,
+              'The policy could not be saved. Try again.',
+            )}
           </InlineNotice>
         ) : null}
         {policyMutation.isSuccess ? (

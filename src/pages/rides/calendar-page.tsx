@@ -31,6 +31,7 @@ import {
   updateAdminCalendarTask,
   updateVerificationMeeting,
   type AdminCalendarEventResponse,
+  getUserFacingError,
 } from '../../api';
 import { CalendarTaskDrawer } from '../../components/calendar-task-drawer';
 import { SchedulingPanel } from '../../components/scheduling-panel';
@@ -1209,7 +1210,10 @@ export default function CalendarPage() {
               }
               driverOptionsError={
                 pendingDriversQuery.isError
-                  ? (pendingDriversQuery.error as Error).message
+                  ? getUserFacingError(
+                      pendingDriversQuery.error,
+                      'The driver list could not be loaded. Try again.',
+                    )
                   : null
               }
               onClose={() => setMeetingDrawerState(null)}

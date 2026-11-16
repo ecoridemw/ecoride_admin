@@ -16,6 +16,7 @@ import {
   previewGrantAdminAccess,
   requestGrantAdminOtp,
   uploadAdminProfilePicture,
+  getUserFacingError,
 } from '../../api';
 import { OtpCodeInput, PageHeader } from '../../components';
 import { SelectorMenu } from '../../components/selector-menu';
@@ -48,12 +49,7 @@ const adminRoleOptions: Array<{
 ];
 
 function getRequestErrorMessage(error: unknown, fallback: string): string {
-  if (!error || typeof error !== 'object') return fallback;
-  const requestError = error as {
-    message?: string;
-    response?: { data?: { error?: string } };
-  };
-  return requestError.response?.data?.error ?? requestError.message ?? fallback;
+  return getUserFacingError(error, fallback);
 }
 
 export default function GrantAdminPage() {

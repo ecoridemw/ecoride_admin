@@ -15,6 +15,7 @@ import {
   getDriverDisbursementBatch,
   requestDisbursementOtp,
   verifyDisbursementOtp,
+  getUserFacingError,
 } from '../api';
 import { useAuth } from '../context/auth-context';
 import type { DriverFinancialPositionCandidate } from '../types';
@@ -119,9 +120,7 @@ export function TargetedDisbursementDialog({
       setOtpError(null);
     },
     onError: (err: unknown) => {
-      setOtpError(
-        (err as Error).message || 'Failed to send verification code.',
-      );
+      setOtpError(getUserFacingError(err, 'Failed to send verification code.'));
     },
   });
 
@@ -199,10 +198,10 @@ export function TargetedDisbursementDialog({
       onClose();
     },
     onError: (err: unknown) => {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Disbursement payout request failed.';
+      const message = getUserFacingError(
+        err,
+        'Disbursement payout request failed.',
+      );
       setOtpError(message);
       setSnackbarError(message);
     },

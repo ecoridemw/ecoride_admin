@@ -8,6 +8,7 @@ import {
   getAdminCompletionPreview,
   type AdminCompleteRideResponse,
   type AdminLiveRide,
+  getUserFacingError,
 } from '../api';
 import {
   CheckboxField,
@@ -24,20 +25,6 @@ import {
   formatDuration,
   formatMKDecimal,
 } from '../utils/formatters';
-
-type ApiError = {
-  response?: { data?: { error?: string } };
-  message?: string;
-};
-
-function getErrorMessage(error: unknown): string {
-  const apiError = error as ApiError;
-  return (
-    apiError.response?.data?.error ??
-    apiError.message ??
-    'Could not complete this ride.'
-  );
-}
 
 /** 0.1–500 km with at most one decimal place, matching the API. */
 function validKilometres(value: number | undefined) {
@@ -97,7 +84,13 @@ export function RideCompletionDialog({
         ...(addOverdrive && kilometresValid ? { overdrivenKilometres } : {}),
       }),
     onSuccess: onCompleted,
-    onError: (mutationError) => setError(getErrorMessage(mutationError)),
+    onError: (mutationError) =>
+      setError(
+        getUserFacingError(
+          mutationError,
+          'The ride could not be completed. Try again.',
+        ),
+      ),
   });
   const canSubmit =
     !mutation.isPending &&
@@ -176,7 +169,11 @@ export function RideCompletionDialog({
           </div>
           {preview.isError ? (
             <InlineNotice tone="error">
-              Fare details could not be loaded. {getErrorMessage(preview.error)}
+              Fare details could not be loaded.{' '}
+              {getUserFacingError(
+                preview.error,
+                'Close this dialog and try again.',
+              )}
             </InlineNotice>
           ) : (
             <>

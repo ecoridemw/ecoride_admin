@@ -1,3 +1,5 @@
+import { UserFacingError } from './user-facing-error';
+
 export type DriverDocumentCropPresetKey =
   'license' | 'cof' | 'insurance' | 'profilePicture';
 
@@ -137,7 +139,7 @@ export async function prepareDocumentImageSource(
   file: File,
 ): Promise<DocumentImageSource> {
   const fileError = validateDocumentImageFile(file);
-  if (fileError) throw new Error(fileError);
+  if (fileError) throw new UserFacingError(fileError);
 
   const objectUrl = URL.createObjectURL(file);
   try {
@@ -148,7 +150,11 @@ export async function prepareDocumentImageSource(
       const image = new Image();
       image.onload = () => {
         if (image.naturalWidth < 10 || image.naturalHeight < 10) {
-          reject(new Error('The selected image is too small or corrupted.'));
+          reject(
+            new UserFacingError(
+              'The selected image is too small or corrupted.',
+            ),
+          );
         } else {
           resolve({
             width: image.naturalWidth,
@@ -157,7 +163,11 @@ export async function prepareDocumentImageSource(
         }
       };
       image.onerror = () =>
-        reject(new Error('The selected file is not a valid, decodable image.'));
+        reject(
+          new UserFacingError(
+            'The selected file is not a valid, decodable image.',
+          ),
+        );
       image.src = objectUrl;
     });
 
@@ -329,7 +339,7 @@ export async function exportDriverDocumentCrop(
   }
 
   if (blob.size > preset.maxBytes) {
-    throw new Error(
+    throw new UserFacingError(
       `The cropped document could not be compressed under ${formatDocumentBytes(preset.maxBytes)}. Try zooming into the badge or license.`,
     );
   }

@@ -4,6 +4,7 @@ import {
   confirmDriverOwingForgiveness,
   previewDriverOwingForgiveness,
   requestDriverOwingForgivenessOtp,
+  getUserFacingError,
 } from '../api';
 import type {
   DriverFinancialPositionCandidate,
@@ -20,11 +21,7 @@ import { formatMoney } from '../utils/formatters';
 import { MetricCard } from './data-page-primitives';
 
 function errorMessage(error: unknown, fallback: string) {
-  const response = error as {
-    response?: { data?: { error?: string } };
-    message?: string;
-  };
-  return response.response?.data?.error ?? response.message ?? fallback;
+  return getUserFacingError(error, fallback);
 }
 
 export function DriverOwingForgivenessDialog({

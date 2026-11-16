@@ -7,6 +7,7 @@ import {
   getCorporateGuests,
   getCorporateManifests,
   saveCorporateManifest,
+  getUserFacingError,
 } from '../../api';
 import {
   CorporateHelpButton,
@@ -290,7 +291,10 @@ export default function CorporateAdminWorkforcePage() {
               </button>
               {guestMutation.error ? (
                 <InlineNotice tone="error">
-                  {guestMutation.error.message}
+                  {getUserFacingError(
+                    guestMutation.error,
+                    'The voucher could not be created. Try again.',
+                  )}
                 </InlineNotice>
               ) : null}
             </form>

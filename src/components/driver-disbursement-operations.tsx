@@ -27,6 +27,7 @@ import {
   retryDriverDisbursement,
   reverseDriverDisbursement,
   submitManualDisbursementImport,
+  getUserFacingError,
 } from '../api';
 import type {
   DisbursementRunPreview,
@@ -732,7 +733,10 @@ export function DriverDisbursementOperations({
       ) : null}
       {allMutationError ? (
         <InlineNotice tone="error">
-          {String((allMutationError as Error).message)}
+          {getUserFacingError(
+            allMutationError,
+            'The disbursement action could not be completed. Try again.',
+          )}
         </InlineNotice>
       ) : null}
       {/* </div> */}

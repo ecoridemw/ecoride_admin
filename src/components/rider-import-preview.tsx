@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { getUserFacingError } from '../api';
 import type { WorkBook } from 'xlsx';
 import {
   prepareRiderImport,
@@ -126,11 +127,7 @@ export function RiderImportPreview({
       setMapping(detectRiderColumns(columns));
     } catch (failure) {
       if (current === generation.current)
-        setError(
-          failure instanceof Error
-            ? failure.message
-            : 'The file could not be read.',
-        );
+        setError(getUserFacingError(failure, 'The file could not be read.'));
     } finally {
       if (current === generation.current) working(false);
     }
@@ -163,12 +160,7 @@ export function RiderImportPreview({
       setAcknowledgeSkipped(false);
       selection(next, ids, false, false, false);
     } catch (failure) {
-      if (current === generation.current)
-        setError(
-          failure instanceof Error && !('response' in failure)
-            ? failure.message
-            : importError(failure),
-        );
+      if (current === generation.current) setError(importError(failure));
     } finally {
       if (current === generation.current) working(false);
     }
@@ -211,11 +203,7 @@ export function RiderImportPreview({
     } catch (failure) {
       setSheet('');
       setMapping(emptyRiderMapping);
-      setError(
-        failure instanceof Error
-          ? failure.message
-          : 'Choose a valid worksheet.',
-      );
+      setError(getUserFacingError(failure, 'Choose a valid worksheet.'));
     }
   };
   const columns = workbook && sheet ? riderSheetColumns(workbook, sheet) : [];
