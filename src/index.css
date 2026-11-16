@@ -1869,6 +1869,24 @@ html.dark .date-input::-webkit-calendar-picker-indicator {
   }
 }
 
+/* Sticky side-panel footer (PANEL_BOTTOM_STYLE). The panel's content wrapper is a flex item of the scrolling
+   paper with `min-h-full`, so it used to shrink to the panel height and scroll on its own (or, with a nested
+   `overflow-y-auto` form, never scroll at all). Either way the footer's scroll container was not the panel and
+   `sticky bottom-0` had nothing to stick to. The wrappers around a footer now keep their content height
+   (`flex-shrink: 0`) and hand scrolling to the panel: auto/scroll -> visible (the panel scrolls), hidden ->
+   clip (same clipping, no scroll container). Wrappers with a `max-h-*` cap are real scrollers and stay. */
+.admin-side-panel > :has(.admin-panel-footer) {
+  flex-shrink: 0;
+}
+.admin-side-panel
+  :has(.admin-panel-footer):is(.overflow-y-auto, .overflow-auto):not([class*='max-h-']) {
+  overflow: visible;
+}
+.admin-side-panel
+  :has(.admin-panel-footer):is(.overflow-hidden):not([class*='max-h-']) {
+  overflow: clip;
+}
+
 /* ============================================
    PHONE FEEDBACK AND PANELS (below 640px).
    ============================================ */
