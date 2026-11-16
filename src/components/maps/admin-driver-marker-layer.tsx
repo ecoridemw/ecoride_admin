@@ -3,6 +3,7 @@ import L from 'leaflet';
 import { Marker, Tooltip } from 'react-leaflet';
 import type { AdminDriverMapLocation } from '../../types';
 import { formatDate, formatStatus } from '../../utils/formatters';
+import { markerBox } from './map-phone-classes';
 
 interface AdminDriverMarkerLayerProps {
   drivers: AdminDriverMapLocation[];
@@ -24,11 +25,12 @@ function formatLocationAge(timestamp: string | null): string {
 }
 
 function createDriverIcon(driver: AdminDriverMapLocation): L.DivIcon {
+  const box = markerBox(36);
   return L.divIcon({
-    className: 'admin-driver-marker-shell',
+    className: `admin-driver-marker-shell ${box.shellClass}`.trim(),
     html: `<span class="admin-driver-marker admin-driver-marker--${driver.operationalState}" aria-hidden="true"><span class="admin-driver-marker__arrow"></span></span>`,
-    iconAnchor: [18, 18],
-    iconSize: [36, 36],
+    iconAnchor: box.iconAnchor,
+    iconSize: box.iconSize,
   });
 }
 

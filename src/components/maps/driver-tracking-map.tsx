@@ -14,6 +14,7 @@ import type { DriverBreadcrumbPoint } from '../../hooks/use-admin-driver-trackin
 import { decodeGooglePolyline } from '../../utils/admin-driver-tracking';
 import { formatStatus } from '../../utils/formatters';
 import { getLeafletTileConfig } from '../../utils/map-tiles';
+import { PHONE_MAP_CONTROLS, markerBox } from './map-phone-classes';
 
 interface DriverTrackingMapProps {
   snapshot: AdminDriverTrackingSnapshot;
@@ -37,11 +38,12 @@ function createCurrentDriverIcon(
 
 function createEndpointIcon(kind: 'pickup' | 'destination'): L.DivIcon {
   const label = kind === 'pickup' ? 'P' : 'D';
+  const box = markerBox(30);
   return L.divIcon({
-    className: 'admin-route-endpoint-shell',
+    className: `admin-route-endpoint-shell ${box.shellClass}`.trim(),
     html: `<span class="admin-route-endpoint admin-route-endpoint--${kind}" aria-hidden="true">${label}</span>`,
-    iconAnchor: [15, 15],
-    iconSize: [30, 30],
+    iconAnchor: box.iconAnchor,
+    iconSize: box.iconSize,
   });
 }
 
@@ -171,7 +173,7 @@ function DriverTrackingMap({
     <MapContainer
       center={initialCenter}
       zoom={15}
-      className="admin-driver-tracking-map admin-live-map h-full w-full"
+      className={`admin-driver-tracking-map admin-live-map h-full w-full ${PHONE_MAP_CONTROLS}`}
       style={{ background: tileConfig.background }}
     >
       <AdminBasemapLayer isDarkMode={isDarkMode} />

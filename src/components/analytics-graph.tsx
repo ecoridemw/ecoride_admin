@@ -83,14 +83,14 @@ export function AnalyticsGraphView({
     : 'Period and fields from the saved report definition.';
   return (
     <section
-      className={`min-w-0 space-y-3 rounded-md border border-border p-4 ${graph.width === 'full' ? 'lg:col-span-2' : ''}`}
+      className={`min-w-0 space-y-3 rounded-md border border-border p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-0 ${graph.width === 'full' ? 'lg:col-span-2' : ''}`}
       aria-labelledby={id}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3
             id={id}
-            className="break-words text-sm font-medium"
+            className="break-words text-sm font-medium max-sm:text-xs"
           >
             {graph.title || 'Untitled graph'}
           </h3>
@@ -144,7 +144,7 @@ export function AnalyticsGraphView({
           </button>
         </p>
       ) : !rows.length ? (
-        <p className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground">
+        <p className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:p-0 max-sm:py-4">
           No matching graph data. Adjust this graph’s period or groupings.
         </p>
       ) : (
@@ -299,7 +299,7 @@ export function AnalyticsGraphView({
               visibleKeys={columns.map((column) => column.key)}
               rowKey={(row, index) => String(row._row_key ?? index)}
               sortMode="none"
-              className="w-full min-w-[480px] text-sm"
+              className="w-full min-w-[480px] max-sm:min-w-0 text-sm"
             />
           )}
         </>

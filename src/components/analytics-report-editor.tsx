@@ -345,7 +345,7 @@ export function AnalyticsReportEditor({
                 />
               </div>
               {value.grain === 'entity' && (
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex items-center gap-2 text-sm max-sm:text-xs">
                   <InputControl
                     type="checkbox"
                     checked={value.includeZeroActivity}
@@ -409,7 +409,7 @@ export function AnalyticsReportEditor({
           {tab === 'filters' && (
             <>
               <section className="space-y-3">
-                <h3 className="text-sm font-medium">
+                <h3 className="text-sm max-sm:text-xs font-medium">
                   Activity and entity filters
                 </h3>
                 <p className="text-xs text-muted-foreground">
@@ -423,7 +423,7 @@ export function AnalyticsReportEditor({
                 />
               </section>
               <section className="space-y-3 border-t border-border pt-4">
-                <h3 className="text-sm font-medium">Result filters</h3>
+                <h3 className="text-sm max-sm:text-xs font-medium">Result filters</h3>
                 <p className="text-xs text-muted-foreground">
                   Match finished rows after aggregation and calculations, such
                   as drivers with earnings above an amount.
@@ -477,7 +477,7 @@ export function AnalyticsReportEditor({
             />
           )}
         </fieldset>
-        <div className={PANEL_BOTTOM_STYLE}>
+        <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
           <button
             type="button"
             className="btn-secondary"
@@ -645,7 +645,7 @@ export function AnalyticsGraphEditor({
                   }
                 />
               </div>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex items-center gap-2 text-sm max-sm:text-xs">
                 <InputControl
                   type="checkbox"
                   checked={!value.period}
@@ -697,7 +697,7 @@ export function AnalyticsGraphEditor({
                 Activity and entity filters come from the report. Result filters
                 apply to each finished graph group.
               </p>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex items-center gap-2 text-sm max-sm:text-xs">
                 <InputControl
                   type="checkbox"
                   checked={value.useReportResultFilter !== false}
@@ -739,7 +739,7 @@ export function AnalyticsGraphEditor({
             />
           )}
         </fieldset>
-        <div className={PANEL_BOTTOM_STYLE}>
+        <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
           <button
             type="button"
             className="btn-secondary"

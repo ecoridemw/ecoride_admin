@@ -63,10 +63,11 @@ import { formatDate, formatMK, toChartNumber } from '../../utils/formatters';
 // import { EcorideArrowRightIcon } from '@/icons-barrel'; // dashboard sections
 
 // const DASHBOARD_LIVE_ACTIVITY_LIMIT = 20; // dashboard sections
-const TOP_STATS_CLASS = 'text-sm font-medium text-foreground mb-1';
+const TOP_STATS_CLASS =
+  'text-sm max-sm:text-xs font-medium text-foreground mb-1';
 const TOP_KPI_CLASS_EXTRA = 'flex flex-col justify-between bg-white gap-4 py-4';
 const TOP_PIE_CLASS =
-  'flex-row space-y-2 items-center justify-between bg-white py-4 md:pl-5';
+  'flex-row space-y-2 items-center justify-between bg-white py-4 md:pl-5 max-sm:flex max-sm:space-y-0';
 
 // Data interfaces
 type DashboardChartMetric =
@@ -747,12 +748,12 @@ export default function DashboardPage() {
         border-t border-border
         divide-y md:divide-y-0 md:divide-x divide-border
         md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,0.7fr)_minmax(0,0.7fr)] 
-        -mx-5 px-5 gap-0 md:gap-4"
+        -mx-gutter px-gutter gap-0 md:gap-4"
       >
         {/* Rides Today */}
         <div className={TOP_KPI_CLASS_EXTRA}>
           <div>
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start justify-between gap-2 max-sm:items-center">
               <h3 className={TOP_STATS_CLASS}>
                 {ridesPeriod.preset === 'today'
                   ? 'Rides Today'
@@ -774,7 +775,7 @@ export default function DashboardPage() {
 
           <div className="mt-2 flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-2xl font-medium text-foreground leading-tight">
+              <p className="text-2xl max-sm:text-base max-sm:leading-6 font-medium text-foreground leading-tight">
                 {ridesInPeriod?.toLocaleString() ?? '—'}
               </p>
               {!ridesBounds.error && ridesPeriodQuery.isLoading ? (
@@ -818,7 +819,7 @@ export default function DashboardPage() {
         {/* Earnings Today */}
         <div className={`${TOP_KPI_CLASS_EXTRA} md:pl-5`}>
           <div>
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start justify-between gap-2 max-sm:items-center">
               <h3 className={TOP_STATS_CLASS}>
                 {earningsPeriod.preset === 'today'
                   ? 'Earnings Today'
@@ -840,7 +841,7 @@ export default function DashboardPage() {
 
           <div className="mt-2 flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-2xl font-medium text-foreground leading-tight">
+              <p className="text-2xl max-sm:text-base max-sm:leading-6 font-medium text-foreground leading-tight">
                 {earningsInPeriod == null ? '—' : formatMK(earningsInPeriod)}
               </p>
               {!earningsBounds.error && earningsQuery.isLoading ? (
@@ -1019,7 +1020,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Rides Charts */}
-      <div className="grid grid-cols-1 border-t border-border lg:grid-cols-12 gap-2 -mx-5 px-5 pt-5">
+      <div className="grid grid-cols-1 border-t border-border lg:grid-cols-12 gap-2 -mx-gutter px-gutter pt-5">
         {chartData && (
           <div className="lg:col-span-12 overflow-hidden bg-white">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -1035,7 +1036,7 @@ export default function DashboardPage() {
                     onClick={() =>
                       setIsChartMetricMenuOpen((isOpen) => !isOpen)
                     }
-                    className="inline-flex min-w-[240px] max-w-full items-center justify-between gap-2 rounded-full border border-border bg-[var(--metric-bg)] px-4 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-[var(--metric-bg-hover)]"
+                    className="inline-flex min-w-[240px] max-w-full items-center justify-between gap-2 rounded-full border border-border bg-[var(--metric-bg)] px-4 py-1.5 max-sm:min-h-11 text-xs font-medium text-white shadow-sm transition-colors hover:bg-[var(--metric-bg-hover)]"
                     style={
                       {
                         '--metric-bg': activeChartMetric.color,
@@ -1076,7 +1077,7 @@ export default function DashboardPage() {
                                 setChartMetric(metricOption.key);
                                 setIsChartMetricMenuOpen(false);
                               }}
-                              className="flex w-full items-center justify-between gap-2 rounded-[16px] px-4 py-1.5 text-left text-xs font-medium text-gray-700 hover:bg-gray-50"
+                              className="flex w-full items-center justify-between gap-2 rounded-[16px] px-4 py-1.5 max-sm:min-h-11 text-left text-xs font-medium text-gray-700 hover:bg-gray-50"
                               style={
                                 isActive
                                   ? {
@@ -1101,7 +1102,7 @@ export default function DashboardPage() {
                     </div>
                   )}
                 </div>
-                <p className="mt-2 text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
+                <p className="mt-2 text-base font-medium tracking-tight text-foreground sm:text-4xl">
                   {chartTotalLabel}
                 </p>
                 <p className="mt-2 text-xs text-muted-foreground">
@@ -1132,7 +1133,7 @@ export default function DashboardPage() {
                 Failed to load chart.
               </p>
             ) : null}
-            <div className="w-full h-[440px] bg-white pt-2">
+            <div className="w-full h-[440px] max-sm:h-[300px] bg-white pt-2">
               <ResponsiveContainer>
                 <AreaChart
                   data={chartMetricConfig.series}
@@ -1782,7 +1783,7 @@ function DashboardViewLink({
   return (
     <Link
       to={to}
-      className="inline-flex shrink-0 rounded-full transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+      className="inline-flex shrink-0 items-center rounded-full max-sm:min-h-11 transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
     >
       <StatusPill tone="info">{children}</StatusPill>
     </Link>

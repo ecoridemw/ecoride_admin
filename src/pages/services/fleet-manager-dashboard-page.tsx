@@ -30,8 +30,8 @@ export default function FleetManagerDashboardPage() {
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <p className="text-red-600">
+      <div className="bg-red-50 border border-red-200 rounded-lg p-4 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
+        <p className="text-red-600 max-sm:text-xs">
           Failed to load dashboard: {(error as Error).message}
         </p>
       </div>
@@ -55,11 +55,11 @@ export default function FleetManagerDashboardPage() {
       </div>
 
       {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 max-sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4 max-sm:gap-x-4 max-sm:gap-y-0">
         {/* Drivers Card */}
-        <div className="bg-white rounded-lg shadow p-6">
+        <div className="bg-white rounded-lg shadow p-6 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-t max-sm:border-border max-sm:px-0 max-sm:py-4">
           <div className="flex items-center">
-            <div className="flex-shrink-0 bg-blue-100 rounded-lg p-3">
+            <div className="flex-shrink-0 bg-blue-100 rounded-lg p-3 max-sm:hidden">
               <svg
                 className="w-6 h-6 text-blue-600"
                 fill="none"
@@ -74,11 +74,11 @@ export default function FleetManagerDashboardPage() {
                 />
               </svg>
             </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-muted-foreground">
+            <div className="ml-4 max-sm:ml-0">
+              <p className="text-sm max-sm:text-xs font-medium text-muted-foreground">
                 Drivers
               </p>
-              <p className="text-2xl font-medium text-foreground">
+              <p className="text-2xl max-sm:text-base max-sm:leading-6 font-medium text-foreground">
                 {stats.totalDrivers}
               </p>
               <div className="flex items-center mt-1 space-x-2 text-xs">
@@ -95,9 +95,9 @@ export default function FleetManagerDashboardPage() {
         </div>
 
         {/* Vehicles Card */}
-        <div className="bg-white rounded-lg shadow p-6">
+        <div className="bg-white rounded-lg shadow p-6 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-t max-sm:border-border max-sm:px-0 max-sm:py-4">
           <div className="flex items-center">
-            <div className="flex-shrink-0 bg-green-100 rounded-lg p-3">
+            <div className="flex-shrink-0 bg-green-100 rounded-lg p-3 max-sm:hidden">
               <svg
                 className="w-6 h-6 text-green-600"
                 fill="none"
@@ -118,11 +118,11 @@ export default function FleetManagerDashboardPage() {
                 />
               </svg>
             </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-muted-foreground">
+            <div className="ml-4 max-sm:ml-0">
+              <p className="text-sm max-sm:text-xs font-medium text-muted-foreground">
                 Vehicles
               </p>
-              <p className="text-2xl font-medium text-foreground">
+              <p className="text-2xl max-sm:text-base max-sm:leading-6 font-medium text-foreground">
                 {stats.totalVehicles}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
@@ -133,9 +133,9 @@ export default function FleetManagerDashboardPage() {
         </div>
 
         {/* Trips Card */}
-        <div className="bg-white rounded-lg shadow p-6">
+        <div className="bg-white rounded-lg shadow p-6 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-t max-sm:border-border max-sm:px-0 max-sm:py-4">
           <div className="flex items-center">
-            <div className="flex-shrink-0 bg-purple-100 rounded-lg p-3">
+            <div className="flex-shrink-0 bg-purple-100 rounded-lg p-3 max-sm:hidden">
               <svg
                 className="w-6 h-6 text-purple-600"
                 fill="none"
@@ -150,11 +150,11 @@ export default function FleetManagerDashboardPage() {
                 />
               </svg>
             </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-muted-foreground">
+            <div className="ml-4 max-sm:ml-0">
+              <p className="text-sm max-sm:text-xs font-medium text-muted-foreground">
                 Trips Today
               </p>
-              <p className="text-2xl font-medium text-foreground">
+              <p className="text-2xl max-sm:text-base max-sm:leading-6 font-medium text-foreground">
                 {stats.totalTripsToday}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
@@ -165,9 +165,9 @@ export default function FleetManagerDashboardPage() {
         </div>
 
         {/* Earnings Card */}
-        <div className="bg-white rounded-lg shadow p-6">
+        <div className="bg-white rounded-lg shadow p-6 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-t max-sm:border-border max-sm:px-0 max-sm:py-4">
           <div className="flex items-center">
-            <div className="flex-shrink-0 bg-yellow-100 rounded-lg p-3">
+            <div className="flex-shrink-0 bg-yellow-100 rounded-lg p-3 max-sm:hidden">
               <svg
                 className="w-6 h-6 text-yellow-600"
                 fill="none"
@@ -182,11 +182,11 @@ export default function FleetManagerDashboardPage() {
                 />
               </svg>
             </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-muted-foreground">
+            <div className="ml-4 max-sm:ml-0">
+              <p className="text-sm max-sm:text-xs font-medium text-muted-foreground">
                 Earnings Today
               </p>
-              <p className="text-2xl font-medium text-foreground">
+              <p className="text-2xl max-sm:text-base max-sm:leading-6 font-medium text-foreground">
                 MWK {stats.totalEarningsToday.toLocaleString()}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
@@ -198,13 +198,13 @@ export default function FleetManagerDashboardPage() {
       </div>
 
       {/* Secondary Stats */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 max-sm:gap-0">
         {/* Weekly Stats */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <h3 className="text-lg font-medium text-foreground mb-4">
+        <div className="bg-white rounded-lg shadow p-6 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-t max-sm:border-border max-sm:px-0 max-sm:py-4">
+          <h3 className="text-lg max-sm:text-xs font-medium text-foreground mb-4">
             This Week
           </h3>
-          <div className="space-y-4">
+          <div className="space-y-4 max-sm:text-xs">
             <div className="flex justify-between items-center">
               <span className="text-muted-foreground">Total Trips</span>
               <span className="font-medium">{stats.totalTripsThisWeek}</span>
@@ -219,11 +219,11 @@ export default function FleetManagerDashboardPage() {
         </div>
 
         {/* Monthly Stats */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <h3 className="text-lg font-medium text-foreground mb-4">
+        <div className="bg-white rounded-lg shadow p-6 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-t max-sm:border-border max-sm:px-0 max-sm:py-4">
+          <h3 className="text-lg max-sm:text-xs font-medium text-foreground mb-4">
             This Month
           </h3>
-          <div className="space-y-4">
+          <div className="space-y-4 max-sm:text-xs">
             <div className="flex justify-between items-center">
               <span className="text-muted-foreground">Total Trips</span>
               <span className="font-medium">{stats.totalTripsThisMonth}</span>
@@ -244,11 +244,11 @@ export default function FleetManagerDashboardPage() {
         </div>
 
         {/* Pending Items */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <h3 className="text-lg font-medium text-foreground mb-4">
+        <div className="bg-white rounded-lg shadow p-6 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-t max-sm:border-border max-sm:px-0 max-sm:py-4">
+          <h3 className="text-lg max-sm:text-xs font-medium text-foreground mb-4">
             Pending Items
           </h3>
-          <div className="space-y-4">
+          <div className="space-y-4 max-sm:text-xs">
             <div className="flex justify-between items-center">
               <span className="text-muted-foreground">Pending Drivers</span>
               <span
@@ -278,14 +278,14 @@ export default function FleetManagerDashboardPage() {
       </div>
 
       {/* Recent Rides */}
-      <div className="bg-white rounded-lg shadow">
-        <div className="px-6 py-4 border-b border-border">
-          <h3 className="text-lg font-medium text-foreground">
+      <div className="bg-white rounded-lg shadow max-sm:!rounded-none max-sm:!shadow-none max-sm:border-t max-sm:border-border">
+        <div className="px-6 py-4 border-b border-border max-sm:px-0">
+          <h3 className="text-lg max-sm:text-xs font-medium text-foreground">
             Recent Rides
           </h3>
         </div>
         {stats.recentRides.length === 0 ? (
-          <div className="px-6 py-4 text-center text-muted-foreground">
+          <div className="px-6 py-4 text-center text-xs text-muted-foreground max-sm:px-0">
             No recent rides
           </div>
         ) : (
@@ -298,7 +298,7 @@ export default function FleetManagerDashboardPage() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground">
+                    <p className="text-sm max-sm:text-xs font-medium text-foreground">
                       {ride.driverId ? (
                         <Link
                           className="text-blue-600 underline dark:text-blue-400"
@@ -314,7 +314,7 @@ export default function FleetManagerDashboardPage() {
                       {formatDate(ride.completedAt)}
                     </p>
                   </div>
-                  <p className="text-sm font-medium text-foreground">
+                  <p className="text-sm max-sm:text-xs font-medium text-foreground">
                     MWK {ride.fare.toLocaleString()}
                   </p>
                 </div>
