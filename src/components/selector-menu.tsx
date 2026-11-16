@@ -225,7 +225,12 @@ export function SelectorMenu({
               aria-hidden="true"
             />
           ) : null}
-          <span className="truncate">{selectedLabel}</span>
+          <span
+            className="min-w-0 truncate"
+            title={selectedLabel}
+          >
+            {selectedLabel}
+          </span>
         </span>
         <svg
           className={`h-4 w-4 flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}
