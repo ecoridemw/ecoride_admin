@@ -22,6 +22,7 @@ const statusToneMap: Record<string, StatusPillTone> = {
   dismissed: 'success',
   recorded: 'success',
   ready: 'success',
+  credited: 'success',
   fleet_manager: 'success',
   referral_credit: 'success',
   success: 'success',
