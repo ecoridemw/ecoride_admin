@@ -14,7 +14,8 @@ function pad2(value: number): string {
 
 /**
  * Money formatter for any currency. Use it when the currency comes from data.
- * MWK output is the same string as `formatMK` (`MWK 1,234`) and never depends
+ * MWK output is the same string as `formatMK` (`MWK 1,234`, joined by a no-break space so the
+ * currency never wraps away from the amount in narrow cells) and never depends
  * on the browser locale. A missing amount prints as zero. Other currencies keep
  * the locale-aware Intl output with no decimals.
  * For a known MWK amount that may be missing, prefer `formatMK` (missing -> em dash).
@@ -36,7 +37,7 @@ export function formatMoney(amount: number | null, currency = 'MWK'): string {
 export function formatMK(value: number | null | undefined): string {
   if (value === null || value === undefined) return NO_VALUE;
 
-  return `MWK ${
+  return `MWK\u00a0${
     value?.toLocaleString('en-US', {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
@@ -47,7 +48,7 @@ export function formatMK(value: number | null | undefined): string {
 export function formatMKDecimal(value: number | null | undefined): string {
   if (value === null || value === undefined) return NO_VALUE;
 
-  return `MWK ${
+  return `MWK\u00a0${
     value?.toLocaleString('en-US', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
