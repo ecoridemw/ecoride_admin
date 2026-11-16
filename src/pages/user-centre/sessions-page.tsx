@@ -13,10 +13,11 @@ import {
   DataCard,
   DataCardHeader,
   DataPagination,
-  InputControl,
+  DataState,
   PageHeader,
   ResponsiveDataSurface,
   ScrollableTabNav,
+  SearchInputControl,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
@@ -196,7 +197,7 @@ export default function SessionsPage() {
       />
       <DataCard>
         <DataCardHeader>
-          <InputControl
+          <SearchInputControl
             aria-label="Search sessions"
             placeholder="Search by name, email, phone, user id or session id"
             value={search}
@@ -208,26 +209,23 @@ export default function SessionsPage() {
           />
         </DataCardHeader>
         {unavailable ? (
-          <div
-            className="py-8 text-center text-sm max-sm:text-xs text-muted-foreground"
-            role={query.isError ? 'alert' : 'status'}
-          >
-            {query.isPending ? (
-              'Loading sessions…'
-            ) : query.isError ? (
-              <>
-                <p>Could not load sessions.</p>
-                <button
-                  className="btn-secondary mt-2"
-                  onClick={() => void query.refetch()}
-                >
-                  Retry
-                </button>
-              </>
-            ) : (
-              'No sessions match this search.'
-            )}
-          </div>
+          query.isPending ? (
+            <DataState
+              kind="loading"
+              label="Loading sessions…"
+            />
+          ) : query.isError ? (
+            <DataState
+              kind="error"
+              message="Could not load sessions."
+              onRetry={() => void query.refetch()}
+            />
+          ) : (
+            <DataState
+              kind="empty"
+              title="No sessions match this search."
+            />
+          )
         ) : (
           <ResponsiveDataSurface
             mobile={data.items.map((session) => (
@@ -391,7 +389,7 @@ function SessionApiErrorsPanel({
       size="lg"
       onClose={onClose}
     >
-      <div className="space-y-4 p-6">
+      <div className="space-y-4 p-4">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2
@@ -400,7 +398,7 @@ function SessionApiErrorsPanel({
             >
               API errors
             </h2>
-            <p className="text-sm max-sm:text-xs text-muted-foreground">
+            <p className="admin-text-caption">
               {session.userName} · {appLabel(session.appSource)}
             </p>
           </div>
@@ -410,36 +408,25 @@ function SessionApiErrorsPanel({
             onClick={onClose}
             aria-label="Close API errors"
           >
-            <CloseOutlinedIcon sx={{ fontSize: 18 }} />
+            <CloseOutlinedIcon sx={{ fontSize: 16 }} />
           </button>
         </div>
         {errors.isPending ? (
-          <p
-            role="status"
-            className="py-8 text-center text-sm max-sm:text-xs text-muted-foreground"
-          >
-            Loading API errors…
-          </p>
+          <DataState
+            kind="loading"
+            label="Loading API errors…"
+          />
         ) : errors.isError ? (
-          <div
-            role="alert"
-            className="py-8 text-center text-sm max-sm:text-xs text-muted-foreground"
-          >
-            <p>Could not load API errors.</p>
-            <button
-              className="btn-secondary mt-2"
-              onClick={() => void errors.refetch()}
-            >
-              Retry
-            </button>
-          </div>
+          <DataState
+            kind="error"
+            message="Could not load API errors."
+            onRetry={() => void errors.refetch()}
+          />
         ) : !errors.data.length ? (
-          <p
-            role="status"
-            className="py-8 text-center text-sm max-sm:text-xs text-muted-foreground"
-          >
-            No API or client errors recorded for this user.
-          </p>
+          <DataState
+            kind="empty"
+            title="No API or client errors recorded for this user."
+          />
         ) : (
           <ResponsiveDataSurface
             mobile={errors.data.map((error) => (
