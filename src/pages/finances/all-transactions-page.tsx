@@ -1,4 +1,3 @@
-import { InputControl } from '../../components/form-controls';
 import { useQuery } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -16,22 +15,27 @@ import {
   DataCard,
   DataCardHeader,
   DataPagination,
+  DataState,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   ResponsiveDataSurface,
   RowActionsMenu,
   PageHeader,
+  SearchInputControl,
   SelectorMenu,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  StatusPill,
+  TABLE_NUMERIC_CELL,
   TableSurface,
   toTitleCase,
 } from '../../components';
-import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { formatDate, formatMoney } from '../../utils/formatters';
-import { EcorideSearchIcon } from '@/icons-barrel';
 
 const intentOptions = [
   { value: 'all', label: 'All Intents' },
@@ -124,14 +128,6 @@ const transactionSortOptions = [
   { value: 'amount_desc', label: 'Highest Amount' },
   { value: 'amount_asc', label: 'Lowest Amount' },
 ];
-
-function getTransactionStatusBadge(status: string) {
-  const norm = status.toLowerCase();
-  if (norm === 'completed' || norm === 'succeeded') return 'badge badge-green';
-  if (norm === 'failed' || norm === 'cancelled') return 'badge badge-red';
-  if (norm === 'pending' || norm === 'processing') return 'badge badge-yellow';
-  return 'badge badge-gray';
-}
 
 export default function AllTransactionsPage() {
   const [contextParams] = useSearchParams();
@@ -267,7 +263,7 @@ export default function AllTransactionsPage() {
         subtitle="Every financial intent and money movement, whether or not a ride was completed."
         right={
           <Link
-            className="btn btn-secondary text-xs"
+            className="btn-secondary"
             to="/finances"
           >
             Finance overview
@@ -338,27 +334,17 @@ export default function AllTransactionsPage() {
         <DataCardHeader>
           {/* Search, Filter, and Sort Controls */}
           <div className="mb-4 flex flex-col gap-2 max-sm:mb-0 lg:flex-row lg:items-center lg:justify-between">
-            <form
-              onSubmit={(e) => e.preventDefault()}
-              className="relative flex-1"
-            >
-              <InputControl
-                type="text"
-                placeholder="Search by customer, intent, phone, provider, reference..."
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setPage(1);
-                  setExpandedId(null);
-                }}
-                className="input w-full text-xs"
-                style={{ paddingLeft: '2.6rem' }}
-              />
-              <EcorideSearchIcon
-                sx={{ fontSize: 16 }}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-              />
-            </form>
+            <SearchInputControl
+              aria-label="Search transactions"
+              placeholder="Search by customer, intent, phone, provider, reference..."
+              value={searchQuery}
+              onValueChange={(value) => {
+                setSearchQuery(value);
+                setPage(1);
+                setExpandedId(null);
+              }}
+              wrapperClassName="flex-1"
+            />
 
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-center">
               <SelectorMenu
@@ -453,27 +439,21 @@ export default function AllTransactionsPage() {
         </DataCardHeader>
 
         {bounds.error ? null : query.isLoading ? (
-          <p className="p-8 text-center text-xs text-muted-foreground">
-            Loading transactions…
-          </p>
+          <DataState
+            kind="loading"
+            label="Loading transactions…"
+          />
         ) : query.error ? (
-          <p
-            role="alert"
-            className="p-6 text-xs text-red-600"
-          >
-            Transactions could not be loaded.{' '}
-            <button
-              type="button"
-              className="btn-secondary text-xs"
-              onClick={() => void query.refetch()}
-            >
-              Retry
-            </button>
-          </p>
+          <DataState
+            kind="error"
+            message="Transactions could not be loaded."
+            onRetry={() => void query.refetch()}
+          />
         ) : displayedItems.length === 0 ? (
-          <p className="p-8 text-center text-xs text-muted-foreground">
-            No transactions found matching filters.
-          </p>
+          <DataState
+            kind="empty"
+            title="No transactions found matching filters."
+          />
         ) : (
           <ResponsiveDataSurface
             className="border-0 bg-transparent shadow-none"
@@ -504,9 +484,9 @@ export default function AllTransactionsPage() {
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className={getTransactionStatusBadge(item.status)}>
+                      <StatusPill status={item.status}>
                         {toTitleCase(item.status.split('_').join(' '))}
-                      </span>
+                      </StatusPill>
                       {rowActions(item)}
                     </div>
                   </div>
@@ -605,55 +585,60 @@ export default function AllTransactionsPage() {
                     setPage(1);
                     setExpandedId(null);
                   }}
-                  className="w-full min-w-[1180px] text-xs"
+                  className="w-full min-w-[1100px] text-xs"
                 >
                   <StandardTableHead>
                     <tr>
-                      <StandardHeadCell sortKey="occurred_at">
+                      <StandardHeadCell
+                        sortKey="occurred_at"
+                        className="w-[150px]"
+                      >
                         Time
                       </StandardHeadCell>
-                      <StandardHeadCell sortKey="intent">
+                      <StandardHeadCell
+                        sortKey="intent"
+                        className="min-w-[140px]"
+                      >
                         Intent
                       </StandardHeadCell>
-                      <StandardHeadCell sortKey="customer">
+                      <StandardHeadCell
+                        sortKey="customer"
+                        className="min-w-[150px]"
+                      >
                         Customer
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="amount"
-                        className="w-[144px]"
+                        numeric
+                        className="w-[140px]"
                       >
                         Amount
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="status"
-                        className="w-[132px]"
+                        className="w-[120px]"
                       >
                         Status
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="fulfilment"
-                        className="w-[144px]"
+                        className="w-[120px]"
                       >
                         Fulfilment
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="provider"
-                        className="w-[332px]"
+                        className="w-[240px]"
                       >
                         Provider & Reference
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="case"
-                        className="w-[112px]"
+                        className="w-[100px]"
                       >
                         Case
                       </StandardHeadCell>
-                      <StandardHeadCell
-                        sortable={false}
-                        className={TABLE_STYLE_ROW_ACTIONS}
-                      >
-                        Actions
-                      </StandardHeadCell>
+                      <StandardActionsHead>Actions</StandardActionsHead>
                     </tr>
                   </StandardTableHead>
                   <tbody className="divide-y divide-border">
@@ -718,7 +703,9 @@ export default function AllTransactionsPage() {
                               </div>
                             )}
                           </td>
-                          <td className="px-4 py-2 font-medium text-foreground">
+                          <td
+                            className={`px-4 py-2 font-medium text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
                             {formatMoney(item.amount, item.currency)}
                             {item.feeAmount != null ? (
                               <div className="text-xs font-normal text-muted-foreground">
@@ -734,11 +721,9 @@ export default function AllTransactionsPage() {
                             ) : null}
                           </td>
                           <td className="px-4 py-2">
-                            <span
-                              className={getTransactionStatusBadge(item.status)}
-                            >
+                            <StatusPill status={item.status}>
                               {toTitleCase(item.status.split('_').join(' '))}
-                            </span>
+                            </StatusPill>
                           </td>
                           <td className="px-4 py-2 capitalize text-muted-foreground">
                             {item.fulfilmentStatus.split('_').join(' ')}
@@ -750,7 +735,7 @@ export default function AllTransactionsPage() {
                               )}
                             </div>
                             <div
-                              className="max-w-[332px] truncate text-muted-foreground"
+                              className="max-w-[240px] truncate text-muted-foreground"
                               title={item.reference ?? undefined}
                             >
                               {item.reference || '—'}
@@ -768,9 +753,9 @@ export default function AllTransactionsPage() {
                               '—'
                             )}
                           </td>
-                          <td className="sticky-actions-cell px-4 py-2 text-right">
+                          <StandardActionsCell>
                             {rowActions(item) ?? '—'}
-                          </td>
+                          </StandardActionsCell>
                         </tr>
                         {expandedId === item.id &&
                           item.payoutGroupId &&
@@ -836,30 +821,25 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
       <div className="space-y-3">
         <p className="text-xs font-medium text-foreground">Driver Payouts</p>
         {query.isLoading && (
-          <p className="text-xs text-muted-foreground">
-            Loading driver payouts…
-          </p>
+          <DataState
+            kind="loading"
+            label="Loading driver payouts…"
+          />
         )}
         {query.isError && (
-          <p
-            role="alert"
-            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 max-sm:bg-transparent max-sm:px-0 max-sm:py-0 max-sm:text-xs"
+          <InlineNotice
+            tone="error"
+            action={{ label: 'Retry', onClick: () => void query.refetch() }}
           >
-            Driver payouts are unavailable.{' '}
-            <button
-              type="button"
-              className="btn-secondary text-xs"
-              onClick={() => void query.refetch()}
-            >
-              Retry
-            </button>
-          </p>
+            Driver payouts are unavailable.
+          </InlineNotice>
         )}
         {query.data &&
           (query.data.items.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              No driver payouts in this batch.
-            </p>
+            <DataState
+              kind="empty"
+              title="No driver payouts in this batch."
+            />
           ) : (
             <ResponsiveDataSurface
               className="border-0 bg-transparent shadow-none"
@@ -880,9 +860,9 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
                         {item.maskedPhone}
                       </p>
                     </div>
-                    <span className={getTransactionStatusBadge(item.status)}>
+                    <StatusPill status={item.status}>
                       {toTitleCase(item.status.replace(/_/g, ' '))}
-                    </span>
+                    </StatusPill>
                   </div>
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <div className="min-w-0">
@@ -942,7 +922,10 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
                         <StandardHeadCell className="w-[192px] text-left">
                           Driver
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[132px] text-left">
+                        <StandardHeadCell
+                          numeric
+                          className="w-[132px]"
+                        >
                           Amount
                         </StandardHeadCell>
                         <StandardHeadCell className="w-[132px] text-left">
@@ -983,16 +966,16 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
                             </div>
                           </td>
                           {/* Amount */}
-                          <td className="px-4 py-2 font-medium text-foreground">
+                          <td
+                            className={`px-4 py-2 font-medium text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
                             {formatMoney(item.amount, item.currency)}
                           </td>
                           {/* Status */}
                           <td className="px-4 py-2">
-                            <span
-                              className={getTransactionStatusBadge(item.status)}
-                            >
+                            <StatusPill status={item.status}>
                               {toTitleCase(item.status.replace(/_/g, ' '))}
-                            </span>
+                            </StatusPill>
                           </td>
                           {/* Method & Destination */}
                           <td className="px-4 py-2">
