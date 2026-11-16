@@ -5,12 +5,21 @@ import { getRideActivity, getRiderAccountHistory } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
 import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
-import { InputControl } from './form-controls';
+import { SearchInputControl } from './form-controls';
 import { ScrollableTabNav } from './scrollable-tab-nav';
 import { SelectorMenu } from './selector-menu';
 import { RideRatingDetails } from './ride-audit-timeline';
 import { RouteSnapshotImage } from './route-snapshot-image';
-import { StandardHeadCell, StandardTable } from './data-page-primitives';
+import {
+  DataPagination,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  TABLE_NUMERIC_CELL,
+} from './data-page-primitives';
+import { DataState } from './data-state';
+import { LINK_STYLE_1 } from './shared-classes-2';
+import { StatusPill } from './status-pill';
 import { ResponsiveDataSurface } from './responsive-data-surface';
 
 const statusOptions = [
@@ -129,34 +138,34 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
                 statusMenu.closeMenu();
               }}
             />
-            <InputControl
-              type="search"
-              className="input min-w-[180px] flex-1"
+            <SearchInputControl
+              wrapperClassName="min-w-[180px] flex-1"
               maxLength={200}
               aria-label="Search rider rides"
               placeholder="Search driver, address, or ride ID"
               value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
+              onValueChange={(value) => {
+                setSearch(value);
                 setRidePage(1);
               }}
             />
           </div>
           {rideQuery.isPending ? (
-            <p role="status">Loading ride history…</p>
+            <DataState
+              kind="loading"
+              label="Loading ride history"
+            />
           ) : rideQuery.isError ? (
-            <p role="alert">
-              Could not load ride history.{' '}
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => void rideQuery.refetch()}
-              >
-                Retry
-              </button>
-            </p>
+            <DataState
+              kind="error"
+              message="Could not load ride history."
+              onRetry={() => void rideQuery.refetch()}
+            />
           ) : rideQuery.data.items.length === 0 ? (
-            <p>No ride activity found for these filters.</p>
+            <DataState
+              kind="empty"
+              title="No ride activity found for these filters."
+            />
           ) : (
             <ResponsiveDataSurface
               mobile={rideQuery.data.items.map((item) => {
@@ -188,7 +197,7 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
                               Driver:{' '}
                               {ride.driverId || ride.lastAssignedDriverId ? (
                                 <Link
-                                  className="admin-touch-target inline-flex items-center text-blue-600 underline"
+                                  className={`admin-touch-target inline-flex items-center ${LINK_STYLE_1}`}
                                   to={`/drivers/${ride.driverId ?? ride.lastAssignedDriverId}`}
                                 >
                                   {ride.driverName}
@@ -200,9 +209,13 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
                           ) : null}
                         </div>
                       </div>
-                      <span className="badge badge-gray shrink-0">
+                      <StatusPill
+                        status={ride?.status}
+                        tone={ride ? undefined : 'neutral'}
+                        className="shrink-0"
+                      >
                         {ride ? formatStatus(ride.status) : 'Estimated'}
-                      </span>
+                      </StatusPill>
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-2">
                       <div>
@@ -257,16 +270,14 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
               desktop={
                 <div className="admin-table-surface overflow-x-auto rounded-md border border-border">
                   <StandardTable className="standard-data-table min-w-[720px] text-sm">
-                    <thead className="table-head-standard">
+                    <StandardTableHead>
                       <tr>
                         <StandardHeadCell>Activity</StandardHeadCell>
                         <StandardHeadCell>When</StandardHeadCell>
                         <StandardHeadCell>Route</StandardHeadCell>
-                        <StandardHeadCell className="text-right">
-                          Fare
-                        </StandardHeadCell>
+                        <StandardHeadCell numeric>Fare</StandardHeadCell>
                       </tr>
-                    </thead>
+                    </StandardTableHead>
                     <tbody className="divide-y divide-border">
                       {rideQuery.data.items.map((item) => {
                         const ride = item.ride;
@@ -290,18 +301,22 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
                                         ? formatStatus(ride.rideType)
                                         : 'Estimated ride'}
                                     </span>
-                                    <span className="badge badge-gray ml-2">
+                                    <StatusPill
+                                      status={ride?.status}
+                                      tone={ride ? undefined : 'neutral'}
+                                      className="ml-2"
+                                    >
                                       {ride
                                         ? formatStatus(ride.status)
                                         : 'Estimated'}
-                                    </span>
+                                    </StatusPill>
                                     {ride?.driverName ? (
                                       <div className="mt-1 text-xs">
                                         Driver:{' '}
                                         {ride.driverId ||
                                         ride.lastAssignedDriverId ? (
                                           <Link
-                                            className="text-blue-600 underline"
+                                            className={LINK_STYLE_1}
                                             to={`/drivers/${ride.driverId ?? ride.lastAssignedDriverId}`}
                                           >
                                             {ride.driverName}
@@ -343,7 +358,9 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
                                   estimate?.destinationLabel ??
                                   '—'}
                               </td>
-                              <td className="px-4 py-3 text-right text-xs">
+                              <td
+                                className={`px-4 py-3 ${TABLE_NUMERIC_CELL} text-xs`}
+                              >
                                 {ride?.fare != null ||
                                 estimate?.ecorideFastFare != null
                                   ? formatMoney(
@@ -370,30 +387,18 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
               }
             />
           )}
-          {rideQuery.data ? (
-            <div className="mt-3 flex items-center justify-between text-xs">
-              <span>{rideQuery.data.totalCount} activities</span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  disabled={ridePage <= 1}
-                  onClick={() => setRidePage((page) => page - 1)}
-                >
-                  Previous
-                </button>
-                <span className="self-center">
-                  {ridePage} / {Math.max(1, rideQuery.data.totalPages)}
-                </span>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  disabled={ridePage >= rideQuery.data.totalPages}
-                  onClick={() => setRidePage((page) => page + 1)}
-                >
-                  Next
-                </button>
-              </div>
+          {rideQuery.data && rideQuery.data.totalCount > 0 ? (
+            <div className="mt-3">
+              <DataPagination
+                page={ridePage}
+                totalPages={Math.max(1, rideQuery.data.totalPages)}
+                canPrev={ridePage > 1}
+                canNext={ridePage < rideQuery.data.totalPages}
+                onPrev={() => setRidePage((page) => page - 1)}
+                onNext={() => setRidePage((page) => page + 1)}
+                pageSize={20}
+                totalCount={rideQuery.data.totalCount}
+              />
             </div>
           ) : null}
         </section>
@@ -403,20 +408,21 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
           className="mt-4"
         >
           {accountQuery.isPending ? (
-            <p role="status">Loading account actions…</p>
+            <DataState
+              kind="loading"
+              label="Loading account actions"
+            />
           ) : accountQuery.isError ? (
-            <p role="alert">
-              Could not load account actions.{' '}
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => void accountQuery.refetch()}
-              >
-                Retry
-              </button>
-            </p>
+            <DataState
+              kind="error"
+              message="Could not load account actions."
+              onRetry={() => void accountQuery.refetch()}
+            />
           ) : accountQuery.data.items.length === 0 ? (
-            <p>No recorded account actions for this rider.</p>
+            <DataState
+              kind="empty"
+              title="No recorded account actions for this rider."
+            />
           ) : (
             <ResponsiveDataSurface
               mobile={accountQuery.data.items.map((item) => (
@@ -440,13 +446,13 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
               desktop={
                 <div className="admin-table-surface overflow-x-auto rounded-md border border-border">
                   <StandardTable className="standard-data-table min-w-full text-sm">
-                    <thead className="table-head-standard">
+                    <StandardTableHead>
                       <tr>
                         <StandardHeadCell>When</StandardHeadCell>
                         <StandardHeadCell>Action</StandardHeadCell>
                         <StandardHeadCell>Details</StandardHeadCell>
                       </tr>
-                    </thead>
+                    </StandardTableHead>
                     <tbody className="divide-y divide-border">
                       {accountQuery.data.items.map((item) => (
                         <tr key={`${item.source}:${item.id}`}>
@@ -467,30 +473,18 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
               }
             />
           )}
-          {accountQuery.data ? (
-            <div className="mt-3 flex items-center justify-between text-xs">
-              <span>{accountQuery.data.totalCount} actions</span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  disabled={accountPage <= 1}
-                  onClick={() => setAccountPage((page) => page - 1)}
-                >
-                  Previous
-                </button>
-                <span className="self-center">
-                  {accountPage} / {accountQuery.data.totalPages}
-                </span>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  disabled={accountPage >= accountQuery.data.totalPages}
-                  onClick={() => setAccountPage((page) => page + 1)}
-                >
-                  Next
-                </button>
-              </div>
+          {accountQuery.data && accountQuery.data.totalCount > 0 ? (
+            <div className="mt-3">
+              <DataPagination
+                page={accountPage}
+                totalPages={Math.max(1, accountQuery.data.totalPages)}
+                canPrev={accountPage > 1}
+                canNext={accountPage < accountQuery.data.totalPages}
+                onPrev={() => setAccountPage((page) => page - 1)}
+                onNext={() => setAccountPage((page) => page + 1)}
+                pageSize={20}
+                totalCount={accountQuery.data.totalCount}
+              />
             </div>
           ) : null}
         </section>
