@@ -63,7 +63,11 @@ import {
   EcorideCloseIcon,
   EcorideSearchIcon,
 } from '@/icons-barrel';
-import { PANEL_BOTTOM_STYLE } from '@/components/shared-classes-2';
+import {
+  PAGE_TAB_NAV,
+  PAGE_TAB_WRAPPER,
+  PANEL_BOTTOM_STYLE,
+} from '@/components/shared-classes-2';
 
 type TabType =
   | 'configs'
@@ -1738,9 +1742,9 @@ export default function SystemConfigsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+      <div className={PAGE_TAB_WRAPPER}>
         <ScrollableTabNav
-          className="px-5"
+          className={PAGE_TAB_NAV}
           items={tabs}
           activeValue={activeTab}
           onChange={setActiveTab}
@@ -1778,13 +1782,13 @@ export default function SystemConfigsPage() {
       </div> */}
 
       {confirmChangesMutation.isError ? (
-        <div className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+        <div className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
           Failed to confirm pending changes.
         </div>
       ) : null}
 
       {confirmChangesMutation.isSuccess && confirmChangesMutation.data ? (
-        <div className="mb-3 rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-800">
+        <div className="mb-3 rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-800 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
           Applied {confirmChangesMutation.data.appliedSummaries.length} staged
           change
           {confirmChangesMutation.data.appliedSummaries.length === 1 ? '' : 's'}
@@ -1801,7 +1805,7 @@ export default function SystemConfigsPage() {
       ) : null}
 
       {confirmChangesMutation.data?.conflictCount ? (
-        <div className="mb-3 rounded-md border border-orange-200 bg-orange-50 px-3 py-2 text-xs text-orange-700">
+        <div className="mb-3 rounded-md border border-orange-200 bg-orange-50 px-3 py-2 text-xs text-orange-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
           {confirmChangesMutation.data.conflicts.join(' | ')}
         </div>
       ) : null}
@@ -1910,7 +1914,7 @@ export default function SystemConfigsPage() {
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/70 dark:bg-amber-950/20">
               <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
                 <div>
-                  <h2 className="text-sm font-medium text-amber-950 dark:text-amber-100">Driver disbursement safety controls</h2>
+                  <h2 className="text-sm max-sm:text-xs font-medium text-amber-950 dark:text-amber-100">Driver disbursement safety controls</h2>
                   <p className="mt-1 max-w-3xl text-xs text-amber-800 dark:text-amber-200/80">
                     These database-backed master switches override deployment environment defaults while active.
                     Keep automated payouts disabled and dry-run enabled until provider reconciliation has passed.
@@ -1957,8 +1961,8 @@ export default function SystemConfigsPage() {
           {configsLoading ? (
             <p>Loading configurations...</p>
           ) : filteredDisplayConfigs.length === 0 ? (
-            <div className="admin-panel p-8 text-center space-y-3">
-              <p className="text-sm text-muted-foreground">
+            <div className="admin-panel p-8 text-center space-y-3 max-sm:!rounded-none max-sm:!border-0 max-sm:!shadow-none max-sm:p-4">
+              <p className="text-sm max-sm:text-xs text-muted-foreground">
                 {configSearchInput.trim()
                   ? `No configurations match "${configSearchInput.trim()}"${selectedConfigCategory !== 'all' ? ` in ${selectedConfigCategory}` : ''}.`
                   : 'No configurations are persisted in this category.'}
@@ -1986,14 +1990,14 @@ export default function SystemConfigsPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p
-                          className="truncate text-sm font-medium text-foreground"
+                          className="truncate text-sm max-sm:text-xs font-medium text-foreground"
                           title={config.key}
                         >
                           {formatConfigName(
                             config.label || catalogueEntry?.label || config.key,
                           )}
                         </p>
-                        <p className="mt-1 break-words text-2xl md:text-xs lg:text-xs xl-text-xs sm:text-xs font-medium text-muted-foreground">
+                        <p className="mt-1 break-words text-xs font-medium text-muted-foreground">
                           <ConfigValue value={config.value} />
                         </p>
                         {!config.isActive && config.effectiveValue ? (
@@ -2263,7 +2267,7 @@ export default function SystemConfigsPage() {
           {pricingLoading ? (
             <p>Loading pricing rules...</p>
           ) : !displayPricingRules.length ? (
-            <div className="admin-panel p-8 text-center">
+            <div className="admin-panel p-8 text-center max-sm:!rounded-none max-sm:!border-0 max-sm:!shadow-none max-sm:p-4">
               <p className="text-muted-foreground">
                 No pricing rules configured yet.
               </p>
@@ -2276,11 +2280,11 @@ export default function SystemConfigsPage() {
               {displayPricingRules.map((rule) => (
                 <div
                   key={rule.id}
-                  className={`admin-panel border p-5 ${rule.isActive ? 'border-green-600' : 'border-border'}`}
+                  className={`admin-panel border p-5 max-sm:!rounded-none max-sm:!border-x-0 max-sm:!shadow-none max-sm:!bg-transparent max-sm:px-0 ${rule.isActive ? 'border-green-600' : 'border-border'}`}
                 >
                   <div className="mb-4 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-base font-medium text-foreground">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base max-sm:text-xs font-medium text-foreground">
                         {RIDE_TYPE_LABELS[rule.rideType] || rule.rideType}
                       </h3>
                       <span
@@ -2421,8 +2425,8 @@ export default function SystemConfigsPage() {
                         WAITING_FEE_FIELDS[index].defaultValue;
                       return (
                         <>
-                          <div className="-mx-5 border-t border-border px-5 pt-4">
-                            <h4 className="text-sm font-medium text-foreground">
+                          <div className="-mx-5 border-t border-border px-5 pt-4 max-sm:mx-0 max-sm:px-0">
+                            <h4 className="text-sm max-sm:text-xs font-medium text-foreground">
                               Cancellation Penalty
                             </h4>
                             <p className="mt-0 text-xs text-muted-foreground">
@@ -2439,12 +2443,20 @@ export default function SystemConfigsPage() {
                             <MetricCard
                               label="Penalty"
                               value={<FlagBadge on={penalty.enabled} />}
-                              note={source('Enabled')}
+                              note={
+                                <span className="max-sm:hidden">
+                                  {source('Enabled')}
+                                </span>
+                              }
                             />
                             <MetricCard
                               label="Service Fare Share"
                               value={`${penalty.values.ServiceFarePercent}%`}
-                              note={source('ServiceFarePercent')}
+                              note={
+                                <span className="max-sm:hidden">
+                                  {source('ServiceFarePercent')}
+                                </span>
+                              }
                             />
                             <MetricCard
                               label="Penalty Base"
@@ -2455,28 +2467,38 @@ export default function SystemConfigsPage() {
                                   : activeRule.baseFare,
                               ).toLocaleString()}`}
                               note={
-                                fixedSource
-                                  ? `Fixed amount · ${source('FixedBaseAmount')}`
-                                  : !activeRule
-                                    ? `Fixed amount (no active rule) · ${source('FixedBaseAmount')}`
-                                    : `Active pricing rule base fare · ${source('BaseSource')}`
+                                <span className="max-sm:hidden">
+                                  {fixedSource
+                                    ? `Fixed amount · ${source('FixedBaseAmount')}`
+                                    : !activeRule
+                                      ? `Fixed amount (no active rule) · ${source('FixedBaseAmount')}`
+                                      : `Active pricing rule base fare · ${source('BaseSource')}`}
+                                </span>
                               }
                             />
                             <MetricCard
                               label="Approach Threshold"
                               value={`${penalty.values.ApproachThresholdPercent}%`}
-                              note={source('ApproachThresholdPercent')}
+                              note={
+                                <span className="max-sm:hidden">
+                                  {source('ApproachThresholdPercent')}
+                                </span>
+                              }
                             />
                             <MetricCard
                               label="Free Cancellation Window"
                               value={formatWindowSeconds(
                                 penalty.values.FreeWindowSeconds,
                               )}
-                              note={source('FreeWindowSeconds')}
+                              note={
+                                <span className="max-sm:hidden">
+                                  {source('FreeWindowSeconds')}
+                                </span>
+                              }
                             />
                           </MetricsGridFive>
-                          <div className="-mx-5 border-t border-border px-5 pt-4">
-                            <h4 className="text-sm font-medium text-foreground">
+                          <div className="-mx-5 border-t border-border px-5 pt-4 max-sm:mx-0 max-sm:px-0">
+                            <h4 className="text-sm max-sm:text-xs font-medium text-foreground">
                               Waiting Fee
                             </h4>
                             <p className="mt-0 text-xs text-muted-foreground">
@@ -2489,7 +2511,11 @@ export default function SystemConfigsPage() {
                             <MetricCard
                               label="Waiting Fee"
                               value={<FlagBadge on={waitingFeeOn} />}
-                              note="All ride types"
+                              note={
+                                <span className="max-sm:hidden">
+                                  All ride types
+                                </span>
+                              }
                             />
                             <MetricCard
                               label="Free Waiting"
@@ -2525,9 +2551,9 @@ export default function SystemConfigsPage() {
 
       {activeTab === 'mobile_money' && (
         <div className="space-y-3">
-          <div className="-mx-5 flex items-start justify-between gap-4 border-t border-border px-5 pt-5">
+          <div className="-mx-gutter flex items-start justify-between gap-4 border-t border-border px-gutter pt-5">
             <div>
-              <h2 className="text-sm font-medium text-foreground">
+              <h2 className="text-sm max-sm:text-xs font-medium text-foreground">
                 Mobile Money Providers
               </h2>
               <p className="mt-0 text-xs text-muted-foreground">
@@ -2545,90 +2571,157 @@ export default function SystemConfigsPage() {
             ) : null}
           </div>
 
-          <TableSurface id="table-mobile-money-providers">
-            <StandardTable className="w-full min-w-[720px] text-sm">
-              <StandardTableHead>
-                <tr>
-                  <StandardHeadCell className="w-[140px]">
-                    Provider
-                  </StandardHeadCell>
-                  <StandardHeadCell className="w-[130px]">
-                    Code
-                  </StandardHeadCell>
-                  <StandardHeadCell className="w-[130px]">
-                    Phone Prefix
-                  </StandardHeadCell>
-                  <StandardHeadCell className="w-[280px]">
-                    Operator
-                  </StandardHeadCell>
-                  <StandardHeadCell className="w-[150px] text-right">
-                    Activation
-                  </StandardHeadCell>
-                </tr>
-              </StandardTableHead>
-              <tbody className="divide-y divide-border">
-                {paymentProvidersLoading ? (
-                  <tr>
-                    <td
-                      colSpan={5}
-                      className="p-8 text-center text-xs text-muted-foreground"
-                    >
-                      Loading mobile money providers…
-                    </td>
-                  </tr>
-                ) : !paymentProviders.length ? (
-                  <tr>
-                    <td
-                      colSpan={5}
-                      className="p-8 text-center text-xs text-muted-foreground"
-                    >
-                      No mobile money providers found.
-                    </td>
-                  </tr>
-                ) : (
-                  paymentProviders.map((provider) => (
-                    <tr
-                      key={provider.code}
-                      className="hover:bg-muted/40"
-                    >
-                      <td className="px-4 py-3 font-medium text-xs text-foreground">
+          <ResponsiveDataSurface
+            className="border-0 bg-transparent shadow-none"
+            mobile={
+              paymentProvidersLoading ? (
+                <p className="admin-mobile-data-card text-xs text-muted-foreground">
+                  Loading mobile money providers…
+                </p>
+              ) : !paymentProviders.length ? (
+                <p className="admin-mobile-data-card text-xs text-muted-foreground">
+                  No mobile money providers found.
+                </p>
+              ) : (
+                paymentProviders.map((provider) => (
+                  <div
+                    key={provider.code}
+                    className="admin-mobile-data-card"
+                  >
+                    <label className="flex items-start justify-between gap-2">
+                      <span className="min-w-0 break-words text-xs font-medium text-foreground">
                         {provider.name}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
-                        {provider.code}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
-                        {provider.phonePrefix || '—'}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">
-                        {provider.operatorId || '—'}
-                      </td>
-                      <td className="px-4 py-3">
-                        <label className="flex items-center justify-end gap-2">
-                          <span
-                            className={`badge ${provider.isActive ? 'badge-green' : 'badge-red'}`}
-                          >
-                            {provider.isActive ? 'Active' : 'Inactive'}
-                          </span>
-                          <InputControl
-                            type="checkbox"
-                            checked={provider.isActive}
-                            onChange={(event) =>
-                              toggleProviderMutation.mutate({
-                                code: provider.code,
-                                isActive: event.target.checked,
-                              })
-                            }
-                            aria-label={`Toggle ${provider.name} active`}
-                          />
-                        </label>
-                      </td>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        <span
+                          className={`badge ${provider.isActive ? 'badge-green' : 'badge-red'}`}
+                        >
+                          {provider.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                        <InputControl
+                          type="checkbox"
+                          checked={provider.isActive}
+                          onChange={(event) =>
+                            toggleProviderMutation.mutate({
+                              code: provider.code,
+                              isActive: event.target.checked,
+                            })
+                          }
+                          aria-label={`Toggle ${provider.name} active`}
+                        />
+                      </span>
+                    </label>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <div className="min-w-0">
+                        <p className="admin-mobile-stat-label">Code</p>
+                        <p className="admin-mobile-stat-value break-all font-mono">
+                          {provider.code}
+                        </p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="admin-mobile-stat-label">Phone prefix</p>
+                        <p className="admin-mobile-stat-value font-mono">
+                          {provider.phonePrefix || '—'}
+                        </p>
+                      </div>
+                      <div className="col-span-2 min-w-0">
+                        <p className="admin-mobile-stat-label">Operator</p>
+                        <p className="admin-mobile-stat-value break-all">
+                          {provider.operatorId || '—'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )
+            }
+            desktop={
+              <TableSurface id="table-mobile-money-providers">
+                <StandardTable className="w-full min-w-[720px] text-sm max-sm:text-xs">
+                  <StandardTableHead>
+                    <tr>
+                      <StandardHeadCell className="w-[140px]">
+                        Provider
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[130px]">
+                        Code
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[130px]">
+                        Phone Prefix
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[280px]">
+                        Operator
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[150px] text-right">
+                        Activation
+                      </StandardHeadCell>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </StandardTable>
-          </TableSurface>
+                  </StandardTableHead>
+                  <tbody className="divide-y divide-border">
+                    {paymentProvidersLoading ? (
+                      <tr>
+                        <td
+                          colSpan={5}
+                          className="p-8 text-center text-xs text-muted-foreground"
+                        >
+                          Loading mobile money providers…
+                        </td>
+                      </tr>
+                    ) : !paymentProviders.length ? (
+                      <tr>
+                        <td
+                          colSpan={5}
+                          className="p-8 text-center text-xs text-muted-foreground"
+                        >
+                          No mobile money providers found.
+                        </td>
+                      </tr>
+                    ) : (
+                      paymentProviders.map((provider) => (
+                        <tr
+                          key={provider.code}
+                          className="hover:bg-muted/40"
+                        >
+                          <td className="px-4 py-3 font-medium text-xs text-foreground">
+                            {provider.name}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                            {provider.code}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                            {provider.phonePrefix || '—'}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-muted-foreground">
+                            {provider.operatorId || '—'}
+                          </td>
+                          <td className="px-4 py-3">
+                            <label className="flex items-center justify-end gap-2">
+                              <span
+                                className={`badge ${provider.isActive ? 'badge-green' : 'badge-red'}`}
+                              >
+                                {provider.isActive ? 'Active' : 'Inactive'}
+                              </span>
+                              <InputControl
+                                type="checkbox"
+                                checked={provider.isActive}
+                                onChange={(event) =>
+                                  toggleProviderMutation.mutate({
+                                    code: provider.code,
+                                    isActive: event.target.checked,
+                                  })
+                                }
+                                aria-label={`Toggle ${provider.name} active`}
+                              />
+                            </label>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </StandardTable>
+              </TableSurface>
+            }
+          />
         </div>
       )}
 
@@ -2653,11 +2746,11 @@ export default function SystemConfigsPage() {
                   {editingConfig ? 'Edit Configuration' : 'Add Configuration'}
                 </h3>
                 {configFormError ? (
-                  <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                  <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
                     {configFormError}
                   </div>
                 ) : null}
-                <div className="mb-4 border-t border-border px-5 -mx-5">
+                <div className="mb-4 border-t border-border px-gutter -mx-gutter">
                   <label className="mb-2 pt-4 block text-xs font-medium text-foreground">
                     Key
                   </label>
@@ -2848,7 +2941,7 @@ export default function SystemConfigsPage() {
                   {editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}
                 </h3>
 
-                <div className="mb-4 border-t border-border px-5 -mx-5">
+                <div className="mb-4 border-t border-border px-gutter -mx-gutter">
                   <label className="mb-2 mt-4 block text-xs font-medium text-foreground">
                     Ride Type
                   </label>
@@ -2871,7 +2964,7 @@ export default function SystemConfigsPage() {
                   />
                 </div>
 
-                <div className="mb-4 grid grid-cols-2 gap-4">
+                <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="mb-2 block text-xs font-medium text-foreground">
                       Base Fare (MWK)
@@ -3079,7 +3172,7 @@ export default function SystemConfigsPage() {
                     penaltyRule.rideType}
                 </h3>
 
-                <div className="mb-4 border-t border-border px-5 -mx-5">
+                <div className="mb-4 border-t border-border px-gutter -mx-gutter">
                   <label className="mb-2 mt-4 block text-xs font-medium text-foreground">
                     Values
                   </label>
@@ -3113,7 +3206,7 @@ export default function SystemConfigsPage() {
                   </p>
                 </div>
 
-                <div className="mb-4 grid grid-cols-2 gap-4">
+                <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="mb-2 block text-xs font-medium text-foreground">
                       Penalty
@@ -3398,7 +3491,7 @@ export default function SystemConfigsPage() {
                   Waiting Fee
                 </h3>
 
-                <div className="mb-4 border-t border-border px-5 -mx-5">
+                <div className="mb-4 border-t border-border px-gutter -mx-gutter">
                   <label className="mb-2 mt-4 block text-xs font-medium text-foreground">
                     Waiting Fee
                   </label>
@@ -3422,7 +3515,7 @@ export default function SystemConfigsPage() {
                   </p>
                 </div>
 
-                <div className="mb-4 grid grid-cols-2 gap-4">
+                <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {WAITING_FEE_FIELDS.map((field) => (
                     <div key={field.key}>
                       <label
@@ -3497,27 +3590,27 @@ export default function SystemConfigsPage() {
             className="relative w-full overflow-hidden bg-white min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-border px-5 py-3">
+            <div className="flex items-center justify-between border-b border-border px-gutter py-3">
               <h3
                 id={panelTitleId + '-3'}
-                className="text-sm font-medium text-foreground"
+                className="text-sm max-sm:text-xs font-medium text-foreground"
               >
                 Changelog: {changelogTarget.title}
               </h3>
               <button
-                className="text-sm text-muted-foreground hover:text-foreground"
+                className="text-sm max-sm:text-xs text-muted-foreground hover:text-foreground"
                 onClick={() => setChangelogTarget(null)}
               >
                 Close
               </button>
             </div>
-            <div className="max-h-[70dvh] overflow-y-auto p-5">
+            <div className="max-h-[70dvh] overflow-y-auto p-5 max-sm:p-4">
               {changelogLoading ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm max-sm:text-xs text-muted-foreground">
                   Loading changelog...
                 </p>
               ) : changelogEntries.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm max-sm:text-xs text-muted-foreground">
                   No changelog entries found.
                 </p>
               ) : (
@@ -3598,14 +3691,14 @@ function DriverAppVersionPolicySection() {
   return (
     <div className="space-y-4">
       {saveSuccess && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 font-medium">
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 font-medium max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
           ✓ Driver App Version Policy updated successfully.
         </div>
       )}
 
       {/* Main Policy Card */}
       <div className="space-y-2">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-border pt-5 gap-2 -mx-5 px-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-border pt-5 gap-2 -mx-gutter px-gutter">
           <div>
             <h3 className="text-xsm font-medium text-foreground">
               Driver App Version Control & Enforcement
@@ -3758,7 +3851,7 @@ function DriverAppVersionPolicySection() {
             />
           </div>
 
-          <div className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50 dark:bg-slate-900">
+          <div className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50 dark:bg-slate-900 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
             <InputControl
               type="checkbox"
               id="enforceMin"
