@@ -2997,62 +2997,62 @@ export default function RidesActivityPage() {
                       <tr>
                         <StandardHeadCell
                           sortKey="rider"
-                          className="w-[136px]"
+                          className="w-[114px]"
                         >
                           Rider Name
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="driver"
-                          className="w-[136px]"
+                          className="w-[114px]"
                         >
                           Driver Name
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="status"
-                          className="w-[148px]"
+                          className="w-[106px]"
                         >
                           Status
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="activity"
-                          className="w-[120px]"
+                          className="w-[110px]"
                         >
                           Initiated At
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="accepted"
-                          className="w-[120px]"
+                          className="w-[110px]"
                         >
                           Accepted At
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="cancelled"
-                          className="w-[120px]"
+                          className="w-[110px]"
                         >
                           Pickup At
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="cancelled"
-                          className="w-[120px]"
+                          className="w-[110px]"
                         >
                           Finalised At
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="ride_type"
-                          className="w-[102px]"
+                          className="w-[98px]"
                         >
                           Ride Type
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="fare"
                           numeric
-                          className="w-[136px]"
+                          className="w-[124px]"
                         >
                           Fare / Payment Method
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="distance"
-                          className="w-[102px]"
+                          className="w-[96px]"
                         >
                           Distance / ETA
                         </StandardHeadCell>
