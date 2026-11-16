@@ -65,21 +65,21 @@ export default function AdminCredentialResetPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-lg">
+    <main className="flex min-h-screen items-center justify-center px-4 py-8 max-sm:items-start max-sm:px-0 max-sm:py-0">
+      <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-lg max-sm:min-h-screen max-sm:!rounded-none max-sm:border-0 max-sm:px-gutter max-sm:shadow-none">
         <img
           src={logo}
           alt="Ecoride"
           className="mb-4 h-12 w-12"
         />
-        <h1 className="text-xl font-medium text-foreground">
+        <h1 className="text-xl max-sm:text-base font-medium text-foreground">
           Set your admin password
         </h1>
         {complete ? (
           <div className="mt-4 space-y-4">
             <p
               role="status"
-              className="text-sm text-foreground"
+              className="text-sm max-sm:text-xs text-foreground"
             >
               Your password is set. You can now sign in with it.
             </p>
@@ -95,7 +95,7 @@ export default function AdminCredentialResetPage() {
           <div className="mt-4 space-y-4">
             <p
               role="alert"
-              className="text-sm text-red-700"
+              className="text-sm max-sm:text-xs text-red-700"
             >
               This reset link is incomplete. Ask a super admin for a new one.
             </p>
@@ -111,7 +111,7 @@ export default function AdminCredentialResetPage() {
             className="mt-4 space-y-4"
             onSubmit={(event) => void submit(event)}
           >
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm max-sm:text-xs text-muted-foreground">
               Choose a new password to restore your admin access. This link can
               be used once.
             </p>
@@ -144,12 +144,12 @@ export default function AdminCredentialResetPage() {
             {error && (
               <p
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+                className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
               >
                 {error}
               </p>
             )}
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Link
                 to="/login"
                 className="btn-secondary inline-flex"

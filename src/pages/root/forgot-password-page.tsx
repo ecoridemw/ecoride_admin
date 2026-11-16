@@ -286,26 +286,26 @@ export default function ForgotPasswordPage() {
         </div>
       </div>
 
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-6">
+      <div className="flex-1 flex items-center justify-center p-6 max-sm:p-0 sm:p-6">
         <div className="w-full max-w-md">
-          <div className="relative z-10 lg:hidden flex flex-col items-center justify-center mb-6 rounded-[20px] border border-white/15 bg-white/10 px-6 py-5 backdrop-blur-md">
+          <div className="relative z-10 lg:hidden flex flex-col items-center justify-center mb-6 rounded-[20px] border border-white/15 bg-white/10 px-6 py-5 backdrop-blur-md max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-gutter max-sm:backdrop-blur-none">
             <img
               src={logo}
               alt="Ecoride"
               className="w-12 h-12 object-contain mb-1"
             />
             <div className="text-center">
-              <span className="text-2xl font-medium text-white block">
+              <span className="text-2xl max-sm:text-base font-medium text-white block">
                 Ecoride
               </span>
-              <span className="text-white/80 text-xl block">Admin</span>
+              <span className="text-white/80 text-xl max-sm:text-xs block">Admin</span>
             </div>
           </div>
 
-          <div className="border border-white/70 bg-white/95 rounded-[28px] shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl p-6 sm:p-6">
+          <div className="border border-white/70 bg-white/95 rounded-[28px] shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl p-6 sm:p-6 max-sm:!rounded-none max-sm:border-0 max-sm:px-gutter max-sm:shadow-none">
             <div className="text-center mb-6">
               <PageHeader title="Forgot Password" />
-              <p className="text-muted-foreground">
+              <p className="text-muted-foreground max-sm:text-xs">
                 {isResetComplete
                   ? 'Your admin password has been updated'
                   : otpRequestedAt
@@ -315,20 +315,20 @@ export default function ForgotPasswordPage() {
             </div>
 
             {error && (
-              <div className="mb-4 p-4 bg-red-50 border border-red-100 rounded-xl">
-                <p className="text-red-700 text-sm">{error}</p>
+              <div className="mb-4 p-4 bg-red-50 border border-red-100 rounded-xl max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
+                <p className="text-red-700 text-sm max-sm:text-xs">{error}</p>
               </div>
             )}
 
             {infoMessage && (
-              <div className="mb-4 p-4 bg-green-50 border border-green-100 rounded-xl">
-                <p className="text-green-700 text-sm">{infoMessage}</p>
+              <div className="mb-4 p-4 bg-green-50 border border-green-100 rounded-xl max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
+                <p className="text-green-700 text-sm max-sm:text-xs">{infoMessage}</p>
               </div>
             )}
 
             {isResetComplete ? (
               <div className="space-y-2">
-                <div className="rounded-[24px] border border-green-100 bg-green-50 p-6 text-sm text-green-800">
+                <div className="rounded-[24px] border border-green-100 bg-green-50 p-6 text-sm text-green-800 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-xs">
                   Your password reset is complete. Return to the sign-in screen
                   and continue with your new password.
                 </div>
@@ -344,10 +344,10 @@ export default function ForgotPasswordPage() {
                 onSubmit={handleResetPassword}
                 className="space-y-2"
               >
-                <div className="rounded-[24px] border border-slate-200 bg-slate-50 p-4">
+                <div className="rounded-[24px] border border-slate-200 bg-slate-50 p-4 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <p className="text-sm font-medium text-slate-700">
+                      <p className="text-sm max-sm:text-xs font-medium text-slate-700">
                         OTP Entry
                       </p>
                       {/* <p className="text-xs text-slate-500 mt-1">Purpose: password reset</p> */}
@@ -356,7 +356,7 @@ export default function ForgotPasswordPage() {
                       <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500">
                         Timeout
                       </p>
-                      <p className="text-sm font-medium text-slate-900">
+                      <p className="text-sm max-sm:text-xs font-medium text-slate-900">
                         5 minutes
                       </p>
                     </div>
@@ -393,7 +393,7 @@ export default function ForgotPasswordPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2 pt-2">
+                  <label className="block text-sm max-sm:text-xs font-medium text-gray-700 mb-2 pt-2">
                     New password
                   </label>
                   <div className="relative">
@@ -440,7 +440,7 @@ export default function ForgotPasswordPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm max-sm:text-xs font-medium text-gray-700 mb-2">
                     Confirm new password
                   </label>
                   <div className="relative">
@@ -487,7 +487,7 @@ export default function ForgotPasswordPage() {
                   <button
                     type="button"
                     onClick={resetRequestState}
-                    className="w-full rounded-[20px] border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                    className="w-full rounded-[20px] border border-slate-200 px-4 py-2 text-sm max-sm:text-xs max-sm:min-h-11 font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
                   >
                     Use another email
                   </button>
@@ -496,7 +496,7 @@ export default function ForgotPasswordPage() {
             ) : (
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm max-sm:text-xs font-medium text-gray-700 mb-2">
                     Email Address
                   </label>
                   <div className="relative">
@@ -526,7 +526,7 @@ export default function ForgotPasswordPage() {
 
                 <Link
                   to="/login"
-                  className="w-full inline-flex gap-2 items-center justify-center rounded-[32px] border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                  className="w-full inline-flex gap-2 items-center justify-center rounded-[32px] border border-slate-200 px-3 py-2.5 text-sm max-sm:text-xs max-sm:min-h-11 font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
                 >
                   <BackIcon sx={{ color: 'gray', fontSize: 20 }} />
                   Back to sign in

@@ -308,10 +308,10 @@ export default function LoginPage() {
               className="w-12 h-12 object-contain"
             />
             <div className="text-start">
-              <span className="text-2xl font-medium text-foreground block font-poppins">
+              <span className="text-2xl max-sm:text-base font-medium text-foreground block font-poppins">
                 Ecoride
               </span>
-              <span className="text-muted-foreground text-sm block">
+              <span className="text-muted-foreground text-sm max-sm:text-xs block">
                 {portalName}
               </span>
             </div>
@@ -324,10 +324,10 @@ export default function LoginPage() {
                   title={`Ecoride ${portalName} Portal`}
                   subtitle="Sign in to continue to your workspace."
                   props={{
-                    className: '!text-2xl text-foreground',
+                    className: '!text-2xl max-sm:!text-base text-foreground',
                   }}
                   microProps={{
-                    className: 'mt-2 text-muted-foreground text-sm',
+                    className: 'mt-2 text-muted-foreground text-sm max-sm:text-xs',
                   }}
                   align="left"
                 />
@@ -336,10 +336,10 @@ export default function LoginPage() {
                   title={`Ecoride ${portalName} Portal`}
                   subtitle={`Verify your login attempt by entering the OTP we sent to ${challengeDestination}`}
                   props={{
-                    className: '!text-2xl text-foreground',
+                    className: '!text-2xl max-sm:!text-base text-foreground',
                   }}
                   microProps={{
-                    className: 'mt-2 text-muted-foreground text-sm',
+                    className: 'mt-2 text-muted-foreground text-sm max-sm:text-xs',
                   }}
                   align="left"
                 />
@@ -347,10 +347,10 @@ export default function LoginPage() {
             </div>
 
             {pendingExistingChallenge && (
-              <div className="mb-4 rounded-[12px] border border-red-100 bg-red-50 p-4">
+              <div className="mb-4 rounded-[12px] border border-red-100 bg-red-50 p-4 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <div className="flex min-w-0 flex-1 items-center gap-2">
-                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-red-100">
+                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-red-100 max-sm:h-5 max-sm:w-5 max-sm:!rounded-none max-sm:bg-transparent">
                       <svg
                         className="h-5 w-5 text-red-600"
                         fill="none"
@@ -366,7 +366,7 @@ export default function LoginPage() {
                         />
                       </svg>
                     </div>
-                    <p className="text-sm text-red-700">
+                    <p className="text-sm max-sm:text-xs text-red-700">
                       An OTP has already been sent.{' '}
                       {resendAvailableInSeconds > 0
                         ? `You can request a new code in ${resendAvailableInSeconds} ${
@@ -381,7 +381,7 @@ export default function LoginPage() {
                     type="button"
                     onClick={handleVerifyExistingOtp}
                     disabled={challengeExpiresInSeconds <= 0}
-                    className="btn-login inline-flex flex-shrink-0 items-center justify-center px-5 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="btn-login inline-flex flex-shrink-0 items-center justify-center px-5 max-sm:w-full disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Verify
                   </button>
@@ -391,9 +391,9 @@ export default function LoginPage() {
 
             {/* Error Message */}
             {error && (
-              <div className="mb-4 p-4 bg-red-50 border border-red-100 rounded-[12px]">
+              <div className="mb-4 p-4 bg-red-50 border border-red-100 rounded-[12px] max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
                 <div className="flex items-center gap-2">
-                  <div className="w-10 h-10 bg-red-100 rounded-[12px] flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 bg-red-100 rounded-[12px] flex items-center justify-center flex-shrink-0 max-sm:h-5 max-sm:w-5 max-sm:!rounded-none max-sm:bg-transparent">
                     <svg
                       className="w-5 h-5 text-red-600"
                       fill="none"
@@ -408,7 +408,7 @@ export default function LoginPage() {
                       />
                     </svg>
                   </div>
-                  <p className="text-red-700 text-sm">{error}</p>
+                  <p className="text-red-700 text-sm max-sm:text-xs">{error}</p>
                 </div>
               </div>
             )}
@@ -419,7 +419,7 @@ export default function LoginPage() {
             >
               {loginChallenge ? (
                 <>
-                  <div className="rounded-[12px] border border-slate-200 bg-slate-50 p-4">
+                  <div className="rounded-[12px] border border-slate-200 bg-slate-50 p-4 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
                     <div className="flex items-center justify-center gap-2">
                       <div>
                         {/* <p className="text-sm font-medium text-slate-700">
@@ -512,7 +512,7 @@ export default function LoginPage() {
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="text-sm"
+                        className="text-sm max-sm:text-xs"
                         // style={{ paddingLeft: '0.7rem' }}
                         placeholder=""
                         autoComplete="email"
@@ -537,7 +537,7 @@ export default function LoginPage() {
                         type={showPassword ? 'text' : 'password'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="text-sm"
+                        className="text-sm max-sm:text-xs"
                         style={{ paddingRight: '2.5rem' }}
                         // style={{ paddingLeft: '0.7rem' }}
                         placeholder=""
@@ -549,7 +549,7 @@ export default function LoginPage() {
                         aria-label={
                           showPassword ? 'Hide password' : 'Show password'
                         }
-                        className="text-muted-foreground absolute inset-y-0 right-0 px-3 flex items-center hover:text-foreground transition"
+                        className="text-muted-foreground absolute inset-y-0 right-0 px-3 max-sm:px-3.5 flex items-center hover:text-foreground transition"
                       >
                         <EyeIcon open={showPassword} />
                       </button>
@@ -576,7 +576,7 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="btn-primary !bg-[#17202e] hover:!bg-[#253040] !px-5 !h-10 !text-sm !shadow-none"
+                    className="btn-primary !bg-[#17202e] hover:!bg-[#253040] !px-5 !h-10 !text-sm max-sm:!h-11 max-sm:!text-xs !shadow-none"
                   >
                     {isLoading ? (
                       <>
