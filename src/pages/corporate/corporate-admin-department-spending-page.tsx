@@ -60,7 +60,7 @@ export default function CorporateAdminDepartmentSpendingPage() {
   if (overviewQuery.error || !overview)
     return (
       <div
-        className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-700 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0"
+        className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-700 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0"
         role="alert"
       >
         Unable to load departmental spending.
@@ -188,7 +188,7 @@ export default function CorporateAdminDepartmentSpendingPage() {
           </div>
         </div>
         {overview.departments.length === 0 ? (
-          <p className="mt-3 rounded-md border border-dashed border-border p-8 text-center text-xs text-muted-foreground max-sm:rounded-none max-sm:border-0 max-sm:px-0">
+          <p className="mt-3 rounded-md border border-dashed border-border p-8 text-center text-xs text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:px-0">
             No department activity in this period.
           </p>
         ) : (

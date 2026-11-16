@@ -44,7 +44,7 @@ export default function CorporateAdminDriversPage() {
   if (drivers.error)
     return (
       <div
-        className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:text-xs"
+        className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:text-xs"
         role="alert"
       >
         Unable to load allocated drivers. Check your company access and try
@@ -94,7 +94,7 @@ export default function CorporateAdminDriversPage() {
             Loading allocated drivers...
           </p>
         ) : pool.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border p-10 text-center max-sm:rounded-none max-sm:border-0 max-sm:px-0">
+          <div className="rounded-md border border-dashed border-border p-10 text-center max-sm:!rounded-none max-sm:border-0 max-sm:px-0">
             <p className="text-sm font-medium text-foreground max-sm:text-xs">
               No drivers allocated
             </p>
