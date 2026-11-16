@@ -22,6 +22,8 @@ import {
   DateInputField,
   DocumentPreviewPortal,
   PageHeader,
+  StatusPill,
+  type StatusPillTone,
   TargetedDisbursementDialog,
   RestrictDriverAccessDialog,
   SendDriverUpdateSmsDialog,
@@ -275,26 +277,26 @@ function LicensePlateDisplay({
   );
 }
 
-type SettingPill = { label: string; tone: string };
+type SettingPill = { label: string; tone: StatusPillTone };
 const PILL_UNKNOWN: SettingPill = {
   label: 'Unknown',
-  tone: 'badge-gray',
+  tone: 'neutral',
 };
 const PILL_NA: SettingPill = {
   label: 'N/A',
-  tone: 'badge-gray',
+  tone: 'neutral',
 };
 /** A preference the reporting app build did not send (null). */
 const PILL_NOT_REPORTED: SettingPill = {
   label: 'Not reported',
-  tone: 'badge-gray',
+  tone: 'neutral',
 };
 
 function preferencePill(value: boolean | null | undefined): SettingPill {
   if (value == null) return PILL_NOT_REPORTED;
   return value
-    ? { label: 'On', tone: 'badge-green' }
-    : { label: 'Off', tone: 'badge-gray' };
+    ? { label: 'On', tone: 'success' }
+    : { label: 'Off', tone: 'neutral' };
 }
 
 /** `good` is the state value that is healthy for dispatch; the other definite value is a problem. */
@@ -305,22 +307,21 @@ function statePill(
     on: 'On',
     off: 'Off',
   },
-  problemTone = 'badge-red',
+  problemTone: StatusPillTone = 'danger',
 ): SettingPill {
   if (value === 'notApplicable') return PILL_NA;
   if (value !== 'enabled' && value !== 'disabled') return PILL_UNKNOWN;
   const label = value === 'enabled' ? labels.on : labels.off;
   return {
     label,
-    tone: value === good ? 'badge-green' : problemTone,
+    tone: value === good ? 'success' : problemTone,
   };
 }
 
 function oemPill(value: DriverOemConfirmation | null | undefined): SettingPill {
-  if (value === 'userConfirmed')
-    return { label: 'Confirmed', tone: 'badge-green' };
+  if (value === 'userConfirmed') return { label: 'Confirmed', tone: 'success' };
   if (value === 'notApplicable') return PILL_NA;
-  return { label: 'Not confirmed', tone: 'badge-gray' };
+  return { label: 'Not confirmed', tone: 'neutral' };
 }
 
 function choicePill(
@@ -342,13 +343,12 @@ const READINESS_LABELS: Record<string, string> = {
 };
 
 function readinessPill(device: AdminDriverAppSettingsDevice): SettingPill {
-  if (!device.isFresh) return { label: 'Stale report', tone: 'badge-gray' };
-  if (device.issueCode === 'ready')
-    return { label: 'Ready', tone: 'badge-green' };
+  if (!device.isFresh) return { label: 'Stale report', tone: 'neutral' };
+  if (device.issueCode === 'ready') return { label: 'Ready', tone: 'success' };
   const label = READINESS_LABELS[device.issueCode];
   return label
-    ? { label, tone: 'badge-red' }
-    : { label: 'Settings unknown', tone: 'badge-gray' };
+    ? { label, tone: 'danger' }
+    : { label: 'Settings unknown', tone: 'neutral' };
 }
 
 function SettingRow({ label, pill }: { label: string; pill: SettingPill }) {
@@ -356,7 +356,7 @@ function SettingRow({ label, pill }: { label: string; pill: SettingPill }) {
     <div>
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-0.5">
-        <span className={`badge ${pill.tone}`}>{pill.label}</span>
+        <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
       </dd>
     </div>
   );
@@ -446,17 +446,14 @@ function DriverAppSettingsCard({ driverId }: { driverId: string }) {
                       {deviceName}
                     </h3>
                     {device.isCurrent ? (
-                      <span className="badge badge-blue">Latest</span>
+                      <StatusPill tone="info">Latest</StatusPill>
                     ) : null}
-                    <span className={`badge ${readiness.tone}`}>
+                    <StatusPill tone={readiness.tone}>
                       {readiness.label}
-                    </span>
-                    {advisory && readiness.tone !== 'badge-green' ? (
-                      <span
-                        className="badge badge-gray"
-                        title="Device readiness is not enforced: issues are advisory and do not block dispatch."
-                      >
-                        Advisory
+                    </StatusPill>
+                    {advisory && readiness.tone !== 'success' ? (
+                      <span title="Device readiness is not enforced: issues are advisory and do not block dispatch.">
+                        <StatusPill tone="neutral">Advisory</StatusPill>
                       </span>
                     ) : null}
                   </div>
@@ -476,19 +473,19 @@ function DriverAppSettingsCard({ driverId }: { driverId: string }) {
                       pill={choicePill(device.location?.authorization, {
                         always: {
                           label: 'Always',
-                          tone: 'badge-green',
+                          tone: 'success',
                         },
                         whileInUse: {
                           label: 'While in use',
-                          tone: 'badge-yellow',
+                          tone: 'warning',
                         },
                         denied: {
                           label: 'Denied',
-                          tone: 'badge-red',
+                          tone: 'danger',
                         },
                         deniedForever: {
                           label: 'Denied',
-                          tone: 'badge-red',
+                          tone: 'danger',
                         },
                       })}
                     />
@@ -497,11 +494,11 @@ function DriverAppSettingsCard({ driverId }: { driverId: string }) {
                       pill={choicePill(device.location?.precision, {
                         precise: {
                           label: 'Precise',
-                          tone: 'badge-green',
+                          tone: 'success',
                         },
                         reduced: {
                           label: 'Approximate',
-                          tone: 'badge-red',
+                          tone: 'danger',
                         },
                       })}
                     />
@@ -521,11 +518,11 @@ function DriverAppSettingsCard({ driverId }: { driverId: string }) {
                       pill={choicePill(device.tracking?.stream, {
                         running: {
                           label: 'Running',
-                          tone: 'badge-green',
+                          tone: 'success',
                         },
                         stopped: {
                           label: 'Stopped',
-                          tone: 'badge-red',
+                          tone: 'danger',
                         },
                       })}
                     />
@@ -580,7 +577,7 @@ function DriverAppSettingsCard({ driverId }: { driverId: string }) {
                         device.diagnostics?.powerSaveMode,
                         'disabled',
                         { on: 'On', off: 'Off' },
-                        'badge-yellow',
+                        'warning',
                       )}
                     />
                   </dl>
@@ -1008,44 +1005,6 @@ export default function DriverDetailPage() {
     );
   }
 
-  const getStatusBadge = (status: string) => {
-    const badges: Record<string, string> = {
-      online: 'badge-green',
-      offline: 'badge-yellow',
-      busy: 'badge-yellow',
-      on_trip: 'badge-blue',
-    };
-    return badges[status] || 'badge-gray';
-  };
-
-  const getStatusLabel = (status: string) => {
-    const labels: Record<string, string> = {
-      online: 'Online',
-      offline: 'Offline',
-      busy: 'Busy',
-      on_trip: 'On Trip',
-    };
-    return labels[status] || status.charAt(0).toUpperCase() + status.slice(1);
-  };
-
-  const getApprovalBadge = (status: string) => {
-    const badges: Record<string, { class: string; label: string }> = {
-      pending_approval: {
-        class: 'badge-yellow',
-        label: 'Pending Approval',
-      },
-      approved: { class: 'badge-green', label: 'Approved' },
-      rejected: { class: 'badge-red', label: 'Rejected' },
-      suspended: { class: 'badge-red', label: 'Suspended' },
-    };
-    return (
-      badges[status] || {
-        class: 'badge-gray',
-        label: status,
-      }
-    );
-  };
-
   const isRegistrationFeePaid = driver.registrationFeeStatus === 'paid';
   const activeCorporatePreferences = (driver.corporatePreferences ?? []).filter(
     (preference) => preference.status.toLowerCase() === 'approved',
@@ -1189,29 +1148,25 @@ export default function DriverDetailPage() {
                     })}
                   </span>
                 )}
-                <span className={`badge ${getStatusBadge(driver.status)}`}>
-                  {getStatusLabel(driver.status)}
-                </span>
-                <span
-                  className={`badge ${getApprovalBadge(driver.approvalStatus).class}`}
-                >
-                  {getApprovalBadge(driver.approvalStatus).label}
-                </span>
-                <span
-                  className={`badge ${isRegistrationFeePaid ? 'badge-green' : 'badge-yellow'}`}
+                <StatusPill status={driver.status} />
+                <StatusPill status={driver.approvalStatus} />
+                <StatusPill
+                  tone={isRegistrationFeePaid ? 'success' : 'warning'}
                 >
                   {isRegistrationFeePaid ? 'Fee Paid' : 'Fee Unpaid'}
-                </span>
+                </StatusPill>
                 {!driver.isActive && (
-                  <span className="badge badge-red">Inactive</span>
+                  <StatusPill tone="danger">Inactive</StatusPill>
                 )}
-                <span
-                  className={`badge ${activeCorporatePreferences.length > 0 ? 'badge-blue' : 'badge-gray'}`}
+                <StatusPill
+                  tone={
+                    activeCorporatePreferences.length > 0 ? 'info' : 'neutral'
+                  }
                 >
                   {activeCorporatePreferences.length > 0
                     ? `Preferred by ${activeCorporatePreferences.length} corporate${activeCorporatePreferences.length === 1 ? '' : 's'}`
                     : 'No Corporate Priority'}
-                </span>
+                </StatusPill>
                 {/* App version pill */}
                 {(() => {
                   const isOutdated = currentDriverAppVersion
@@ -1221,8 +1176,15 @@ export default function DriverDetailPage() {
                       )
                     : null;
                   return (
-                    <span
-                      className={`badge font-mono ${isOutdated === null ? 'badge-gray' : isOutdated ? 'badge-red' : 'badge-green'}`}
+                    <StatusPill
+                      className="font-mono"
+                      tone={
+                        isOutdated === null
+                          ? 'neutral'
+                          : isOutdated
+                            ? 'danger'
+                            : 'success'
+                      }
                     >
                       App {formatAppVersion(driver.appVersion)}{' '}
                       {isOutdated === null
@@ -1230,16 +1192,13 @@ export default function DriverDetailPage() {
                         : isOutdated
                           ? `(Outdated < v${currentDriverAppVersion})`
                           : '(Current)'}
-                    </span>
+                    </StatusPill>
                   );
                 })()}
                 {/* Restriction pill */}
                 {driver.isAccessRestricted && (
-                  <span
-                    className="badge badge-red flex items-center gap-1 font-medium"
-                    title={driver.restrictionReason || 'Access Restricted'}
-                  >
-                    Restricted Access
+                  <span title={driver.restrictionReason || 'Access Restricted'}>
+                    <StatusPill tone="danger">Restricted Access</StatusPill>
                   </span>
                 )}
               </div>
@@ -1754,12 +1713,18 @@ export default function DriverDetailPage() {
               <div>
                 <dt className="text-xs text-muted-foreground">KYC Status</dt>
                 <dd>
-                  <span
-                    className={`badge ${driver.kycStatus === 'verified' ? 'badge-green' : driver.kycStatus === 'rejected' ? 'badge-red' : 'badge-yellow'}`}
+                  <StatusPill
+                    tone={
+                      driver.kycStatus === 'verified'
+                        ? 'success'
+                        : driver.kycStatus === 'rejected'
+                          ? 'danger'
+                          : 'warning'
+                    }
                   >
                     {driver.kycStatus.charAt(0).toUpperCase() +
                       driver.kycStatus.slice(1)}
-                  </span>
+                  </StatusPill>
                 </dd>
               </div>
 
@@ -1768,11 +1733,11 @@ export default function DriverDetailPage() {
                   Registration Fee
                 </dt>
                 <dd className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`badge ${isRegistrationFeePaid ? 'badge-green' : 'badge-yellow'}`}
+                  <StatusPill
+                    tone={isRegistrationFeePaid ? 'success' : 'warning'}
                   >
                     {isRegistrationFeePaid ? 'Paid' : 'Unpaid'}
-                  </span>
+                  </StatusPill>
                   {driver.registrationFeeAmountMwk != null && (
                     <span className="text-xs font-mono text-foreground">
                       MWK {driver.registrationFeeAmountMwk.toLocaleString()}
@@ -1784,20 +1749,26 @@ export default function DriverDetailPage() {
                     </span>
                   )}
                   {driver.registrationFeeSettlementMode && (
-                    <span className="badge badge-gray">
+                    <StatusPill tone="neutral">
                       {toTitleCase(
                         driver.registrationFeeSettlementMode.replace(/_/g, ' '),
                       )}
-                    </span>
+                    </StatusPill>
                   )}
                   {driver.registrationFeeRefundStatus &&
                     driver.registrationFeeRefundStatus !== 'not_required' && (
-                      <span
-                        className={`badge ${driver.registrationFeeRefundStatus === 'succeeded' ? 'badge-green' : driver.registrationFeeRefundStatus === 'failed' ? 'badge-red' : 'badge-yellow'}`}
+                      <StatusPill
+                        tone={
+                          driver.registrationFeeRefundStatus === 'succeeded'
+                            ? 'success'
+                            : driver.registrationFeeRefundStatus === 'failed'
+                              ? 'danger'
+                              : 'warning'
+                        }
                       >
                         Refund{' '}
                         {driver.registrationFeeRefundStatus.replace(/_/g, ' ')}
-                      </span>
+                      </StatusPill>
                     )}
                   {driver.registrationFeeRefundMaskedDestination && (
                     <span className="text-xs text-muted-foreground">
@@ -1818,11 +1789,11 @@ export default function DriverDetailPage() {
                   Corporate Driver
                 </dt>
                 <dd>
-                  <span
-                    className={`badge ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}
+                  <StatusPill
+                    tone={driver.isCorporateDriver ? 'info' : 'neutral'}
                   >
                     {driver.isCorporateDriver ? 'Yes' : 'No'}
-                  </span>
+                  </StatusPill>
                 </dd>
               </div>
               <div>
@@ -1936,9 +1907,12 @@ export default function DriverDetailPage() {
                   {formatDate(driver.licenseExpiry)}
                   {new Date(driver.licenseExpiry) <
                     new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) && (
-                    <span className="badge badge-yellow ml-2">
+                    <StatusPill
+                      status="expiring_soon"
+                      className="ml-2"
+                    >
                       Expiring Soon
-                    </span>
+                    </StatusPill>
                   )}
                 </dd>
               </div>
@@ -2185,13 +2159,16 @@ export default function DriverDetailPage() {
                   ? formatAppVersion(currentDriverAppVersion)
                   : 'Policy unavailable'}
               </dd>
-              <span className="mt-1 badge badge-blue">
+              <StatusPill
+                tone="info"
+                className="mt-1"
+              >
                 {(deviceIdentity.platform || 'Android')
                   .toLowerCase()
                   .includes('ios')
                   ? 'iOS Platform'
                   : 'Android Platform'}
-              </span>
+              </StatusPill>
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">
@@ -2199,16 +2176,16 @@ export default function DriverDetailPage() {
               </dt>
               <dd className="mt-1">
                 {!currentDriverAppVersion ? (
-                  <span className="badge badge-gray">Policy unavailable</span>
+                  <StatusPill tone="neutral">Policy unavailable</StatusPill>
                 ) : isDriverVersionOutdated(
                     deviceIdentity.appVersion,
                     currentDriverAppVersion,
                   ) ? (
-                  <span className="badge badge-red">
+                  <StatusPill tone="danger">
                     Outdated &lt; v{currentDriverAppVersion}
-                  </span>
+                  </StatusPill>
                 ) : (
-                  <span className="badge badge-green">Up to Date</span>
+                  <StatusPill tone="success">Up to Date</StatusPill>
                 )}
               </dd>
             </div>
@@ -2327,23 +2304,21 @@ export default function DriverDetailPage() {
             <dl className="space-y-2">
               <div>
                 <dt className="text-xs text-muted-foreground">Access Status</dt>
-                <span
-                  className={`badge ${driver.isAccessRestricted ? 'badge-red' : 'badge-green'}`}
+                <StatusPill
+                  tone={driver.isAccessRestricted ? 'danger' : 'success'}
                 >
                   {driver.isAccessRestricted
                     ? 'Access Restricted'
                     : 'Unrestricted Access'}
-                </span>
+                </StatusPill>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">
                   Account Activation Status
                 </dt>
-                <span
-                  className={`badge ${driver.isActive ? 'badge-green' : 'badge-red'}`}
-                >
+                <StatusPill tone={driver.isActive ? 'success' : 'danger'}>
                   {driver.isActive ? 'Active Account' : 'Deactivated'}
-                </span>
+                </StatusPill>
                 {/* <dd className="font-medium text-foreground">
                 {driver.isActive ? 'Active Account' : 'Deactivated'}
               </dd> */}
@@ -2353,13 +2328,14 @@ export default function DriverDetailPage() {
                   <span className="block">Corporate Enrolment Status</span>
                 </dt>
                 <dd className="mt-0">
-                  <span
-                    className={`badge whitespace-nowrap ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}
+                  <StatusPill
+                    className="whitespace-nowrap"
+                    tone={driver.isCorporateDriver ? 'info' : 'neutral'}
                   >
                     {driver.isCorporateDriver
                       ? 'Corporate Enabled'
                       : 'Standard Driver'}
-                  </span>
+                  </StatusPill>
                   <span className="mt-2 block max-w-xl text-xs leading-relaxed text-muted-foreground">
                     *Enrolled drivers can receive eligible corporate requests.
                     Company-specific priority assignments are managed
@@ -2386,12 +2362,12 @@ export default function DriverDetailPage() {
                       <dd className="mt-1 flex flex-wrap gap-1">
                         {driver.accessRestriction.restrictedCapabilities.map(
                           (cap) => (
-                            <span
+                            <StatusPill
                               key={cap}
-                              className="inline-block rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-medium text-red-800"
+                              tone="danger"
                             >
                               {cap.replace(/_/g, ' ')}
-                            </span>
+                            </StatusPill>
                           ),
                         )}
                       </dd>
@@ -2416,7 +2392,7 @@ export default function DriverDetailPage() {
                       Driver Sign-in Block
                     </dt>
                     <dd className="mt-1">
-                      <span className="badge badge-red">Revoked & Blocked</span>
+                      <StatusPill tone="danger">Revoked & Blocked</StatusPill>
                     </dd>
                   </div>
                   <div>
@@ -3013,8 +2989,8 @@ function VehicleCard({
     return `${BADGE_CARD_STYLE} ${conditionStyle}`;
   };
 
-  // Helper function to get compliance status badge
-  const getStatusBadge = (doc: VehicleDocument | undefined) => {
+  // Compliance status pill for a vehicle document (states the shared tone map has no entry for use an explicit tone)
+  const renderDocumentStatus = (doc: VehicleDocument | undefined) => {
     const status =
       doc?.isExpired ||
       (doc?.daysUntilExpiry != null && doc.daysUntilExpiry < 0)
@@ -3022,17 +2998,15 @@ function VehicleCard({
         : doc?.status;
     switch (status) {
       case 'valid':
-        return <span className="badge badge-green text-xs">Valid</span>;
+        return <StatusPill tone="success">Valid</StatusPill>;
       case 'expiring_soon':
-        return (
-          <span className="badge badge-yellow text-xs">Expiring Soon</span>
-        );
+        return <StatusPill status="expiring_soon">Expiring Soon</StatusPill>;
       case 'expired':
-        return <span className="badge badge-red text-xs">Expired</span>;
+        return <StatusPill status="expired">Expired</StatusPill>;
       case 'pending_review':
-        return <span className="badge badge-blue text-xs">Pending Review</span>;
+        return <StatusPill tone="info">Pending Review</StatusPill>;
       default:
-        return <span className="badge badge-gray text-xs">Missing</span>;
+        return <StatusPill tone="neutral">Missing</StatusPill>;
     }
   };
 
@@ -3140,11 +3114,12 @@ function VehicleCard({
               {vehicle.color} · {vehicle.vehicleType} · {vehicle.capacity}{' '}
               passengers
             </p>
-            <span
-              className={`badge mt-2 ${vehicle.isActive ? 'badge-green' : 'badge-red'}`}
+            <StatusPill
+              className="mt-2"
+              tone={vehicle.isActive ? 'success' : 'danger'}
             >
               {vehicle.isActive ? 'Active' : 'Inactive'}
-            </span>
+            </StatusPill>
           </div>
         </div>
         {canManage && (
@@ -3274,7 +3249,7 @@ function VehicleCard({
             </div>
             {/* Status Badge */}
             <div className="flex flex-wrap items-center gap-2">
-              {getStatusBadge(cofDoc)}
+              {renderDocumentStatus(cofDoc)}
             </div>
             {canManage && (
               <button
@@ -3363,11 +3338,11 @@ function VehicleCard({
               </span>
             </div>
             <div className="flex flex-wrap items-center justify-start gap-2">
-              {getStatusBadge(insuranceDoc)}
+              {renderDocumentStatus(insuranceDoc)}
               {insuranceDoc ? (
-                <span className="badge text-xs">
+                <StatusPill tone="neutral">
                   Provider: {insuranceProviderName}
-                </span>
+                </StatusPill>
               ) : null}
             </div>
             {canManage && (
