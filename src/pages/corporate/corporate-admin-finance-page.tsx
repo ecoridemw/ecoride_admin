@@ -11,6 +11,8 @@ import {
 import {
   CorporatePeriodControls,
   DataCard,
+  DataState,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   PageHeader,
@@ -19,20 +21,12 @@ import {
   StandardTable,
   StandardTableHead,
   StatusPill,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from '../../components';
 import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMoney } from '../../utils/formatters';
-
-function paymentTone(
-  status: string,
-): 'success' | 'danger' | 'warning' | 'info' {
-  if (status === 'cleared' || status === 'paid') return 'success';
-  if (status === 'rejected' || status === 'overdue') return 'danger';
-  if (status === 'pending') return 'warning';
-  return 'info';
-}
 
 export default function CorporateAdminFinancePage() {
   const queryClient = useQueryClient();
@@ -88,13 +82,10 @@ export default function CorporateAdminFinancePage() {
       />
 
       {billing.error ? (
-        <p
-          className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:py-0 max-sm:text-xs"
-          role="alert"
-        >
+        <InlineNotice tone="error">
           Unable to load the corporate finance ledger. Refresh the page or
           contact Ecoride operations.
-        </p>
+        </InlineNotice>
       ) : null}
 
       <MetricsGrid>
@@ -154,9 +145,10 @@ export default function CorporateAdminFinancePage() {
           </button>
         </div>
         {(data?.invoices.length ?? 0) === 0 && !billing.isLoading ? (
-          <p className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:px-0 max-sm:text-xs">
-            No invoices were issued for this period.
-          </p>
+          <DataState
+            kind="empty"
+            title="No invoices were issued for this period."
+          />
         ) : (
           <ResponsiveDataSurface
             className="border-0 bg-transparent shadow-none"
@@ -175,7 +167,7 @@ export default function CorporateAdminFinancePage() {
                       {invoice.totalDistanceKm.toFixed(1)} km
                     </p>
                   </div>
-                  <StatusPill tone={paymentTone(invoice.status)}>
+                  <StatusPill status={invoice.status}>
                     {invoice.status}
                   </StatusPill>
                 </div>
@@ -195,8 +187,8 @@ export default function CorporateAdminFinancePage() {
                   <div className="min-w-0">
                     <p className="admin-mobile-stat-label">Period</p>
                     <p className="admin-mobile-stat-value font-mono">
-                      {formatDate(invoice.periodStart)} –{' '}
-                      {formatDate(invoice.periodEnd)}
+                      {formatDate(invoice.periodStart, { mode: 'date' })} –{' '}
+                      {formatDate(invoice.periodEnd, { mode: 'date' })}
                     </p>
                   </div>
                   <div className="min-w-0">
@@ -242,21 +234,11 @@ export default function CorporateAdminFinancePage() {
                     <tr>
                       <StandardHeadCell>Invoice</StandardHeadCell>
                       <StandardHeadCell>Period</StandardHeadCell>
-                      <StandardHeadCell className="text-right">
-                        Distance
-                      </StandardHeadCell>
-                      <StandardHeadCell className="text-right">
-                        Rate / km
-                      </StandardHeadCell>
-                      <StandardHeadCell className="text-right">
-                        VAT
-                      </StandardHeadCell>
-                      <StandardHeadCell className="text-right">
-                        Total
-                      </StandardHeadCell>
-                      <StandardHeadCell className="text-right">
-                        Balance due
-                      </StandardHeadCell>
+                      <StandardHeadCell numeric>Distance</StandardHeadCell>
+                      <StandardHeadCell numeric>Rate / km</StandardHeadCell>
+                      <StandardHeadCell numeric>VAT</StandardHeadCell>
+                      <StandardHeadCell numeric>Total</StandardHeadCell>
+                      <StandardHeadCell numeric>Balance due</StandardHeadCell>
                       <StandardHeadCell>Status</StandardHeadCell>
                       <StandardHeadCell>Documents</StandardHeadCell>
                     </tr>
@@ -268,7 +250,9 @@ export default function CorporateAdminFinancePage() {
                         className="hover:bg-muted/40"
                       >
                         <td className="px-4 py-2">
-                          <p className="font-medium">{invoice.invoiceNumber}</p>
+                          <p className="whitespace-nowrap font-medium">
+                            {invoice.invoiceNumber}
+                          </p>
                           <p className="text-xs text-muted-foreground">
                             {invoice.rideCount} completed rides
                           </p>
@@ -278,26 +262,36 @@ export default function CorporateAdminFinancePage() {
                           data-sort-value={invoice.periodStart ?? ''}
                           className="px-4 py-2 text-xs font-mono"
                         >
-                          {formatDate(invoice.periodStart)} –{' '}
-                          {formatDate(invoice.periodEnd)}
+                          {formatDate(invoice.periodStart, { mode: 'date' })} –{' '}
+                          {formatDate(invoice.periodEnd, { mode: 'date' })}
                         </td>
-                        <td className="px-4 py-2 text-right">
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap`}
+                        >
                           {invoice.totalDistanceKm.toFixed(1)} km
                         </td>
-                        <td className="px-4 py-2 text-right">
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap`}
+                        >
                           {formatMoney(invoice.perKilometreRate, 'MWK')}
                         </td>
-                        <td className="px-4 py-2 text-right">
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap`}
+                        >
                           {formatMoney(invoice.vatAmount, 'MWK')}
                         </td>
-                        <td className="px-4 py-2 text-right font-medium">
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap font-medium`}
+                        >
                           {formatMoney(invoice.total, 'MWK')}
                         </td>
-                        <td className="px-4 py-2 text-right font-medium">
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap font-medium`}
+                        >
                           {formatMoney(invoice.balanceDue, 'MWK')}
                         </td>
                         <td className="px-4 py-2">
-                          <StatusPill tone={paymentTone(invoice.status)}>
+                          <StatusPill status={invoice.status}>
                             {invoice.status}
                           </StatusPill>
                         </td>
@@ -351,9 +345,10 @@ export default function CorporateAdminFinancePage() {
             </p>
           </div>
           {(data?.payments.length ?? 0) === 0 ? (
-            <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:px-0 max-sm:text-xs">
-              No payments recorded for this period.
-            </p>
+            <DataState
+              kind="empty"
+              title="No payments recorded for this period."
+            />
           ) : (
             <ResponsiveDataSurface
               className="border-0 bg-transparent shadow-none"
@@ -382,7 +377,7 @@ export default function CorporateAdminFinancePage() {
                           })}
                         </p>
                       </div>
-                      <StatusPill tone={paymentTone(payment.status)}>
+                      <StatusPill status={payment.status}>
                         {payment.status}
                       </StatusPill>
                     </div>
@@ -425,9 +420,7 @@ export default function CorporateAdminFinancePage() {
                         <StandardHeadCell>Paid</StandardHeadCell>
                         <StandardHeadCell>Reference</StandardHeadCell>
                         <StandardHeadCell>Bank</StandardHeadCell>
-                        <StandardHeadCell className="text-right">
-                          Amount
-                        </StandardHeadCell>
+                        <StandardHeadCell numeric>Amount</StandardHeadCell>
                         <StandardHeadCell>Status</StandardHeadCell>
                         <StandardHeadCell>Applied to</StandardHeadCell>
                       </tr>
@@ -463,11 +456,13 @@ export default function CorporateAdminFinancePage() {
                                 {payment.maskedAccountNumber}
                               </span>
                             </td>
-                            <td className="px-4 py-2 text-right font-medium">
+                            <td
+                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap font-medium`}
+                            >
                               {formatMoney(payment.amount, 'MWK')}
                             </td>
                             <td className="px-4 py-2">
-                              <StatusPill tone={paymentTone(payment.status)}>
+                              <StatusPill status={payment.status}>
                                 {payment.status}
                               </StatusPill>
                             </td>
@@ -499,11 +494,11 @@ export default function CorporateAdminFinancePage() {
               Use the exact invoice number as the transfer reference.
             </p>
           </div>
-          <div className="space-y-3 max-sm:divide-y max-sm:divide-border max-sm:space-y-0">
+          <div className="divide-y divide-border">
             {data?.bankAccounts.map((account) => (
               <dl
                 key={account.id}
-                className="rounded-md border border-border p-3 text-xs max-sm:!rounded-none max-sm:border-0 max-sm:px-0"
+                className="py-3 text-xs"
               >
                 <div className="flex justify-between gap-2">
                   <dt className="text-muted-foreground">Bank</dt>

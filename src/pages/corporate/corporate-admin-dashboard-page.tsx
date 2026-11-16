@@ -23,8 +23,11 @@ import {
   getCorporateAdminRides,
 } from '../../api';
 import {
+  BorderedPageSection,
   CorporatePeriodControls,
   DataCard,
+  DataState,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   PageHeader,
@@ -33,6 +36,7 @@ import {
   StandardTable,
   StandardTableHead,
   StatusPill,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from '../../components';
 import {
@@ -98,22 +102,17 @@ export default function CorporateAdminDashboardPage() {
   const overview = overviewQuery.data;
   if (overviewQuery.isLoading)
     return (
-      <div
-        className="p-8 text-sm text-muted-foreground max-sm:px-0 max-sm:text-xs"
-        role="status"
-      >
-        Loading company operations...
-      </div>
+      <DataState
+        kind="loading"
+        label="Loading company operations..."
+      />
     );
   if (overviewQuery.error || !overview)
     return (
-      <div
-        className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:text-xs"
-        role="alert"
-      >
+      <InlineNotice tone="error">
         Unable to load company operations. Refresh the page or check access
         permissions.
-      </div>
+      </InlineNotice>
     );
 
   const refresh = () => {
@@ -142,7 +141,7 @@ export default function CorporateAdminDashboardPage() {
               aria-label="Refresh reporting data"
               onClick={refresh}
             >
-              <RefreshOutlinedIcon sx={{ fontSize: 18 }} />
+              <RefreshOutlinedIcon sx={{ fontSize: 16 }} />
             </button>
             <button
               type="button"
@@ -196,7 +195,10 @@ export default function CorporateAdminDashboardPage() {
         />
       </MetricsGrid>
 
-      <div className="grid gap-10 max-sm:gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)] border-y border-border -mx-gutter px-gutter pt-4">
+      <BorderedPageSection
+        dividers="both"
+        className="grid gap-10 max-sm:gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)]"
+      >
         <DataCard className="">
           <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-4">
             <div className="min-w-0 max-sm:w-full">
@@ -363,9 +365,13 @@ export default function CorporateAdminDashboardPage() {
             </Link>
           </div>
         </DataCard>
-      </div>
+      </BorderedPageSection>
 
-      <div className="grid gap-10 max-sm:gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)] border-b border-border -mx-gutter px-gutter pb-2">
+      <BorderedPageSection
+        dividers="bottom"
+        padding="none"
+        className="grid gap-10 max-sm:gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)] pb-2"
+      >
         <DataCard>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 max-sm:w-full">
@@ -431,25 +437,26 @@ export default function CorporateAdminDashboardPage() {
         <DataCard>
           <div className="flex items-center gap-2">
             <WarningAmberOutlinedIcon
-              sx={{ fontSize: 17 }}
+              sx={{ fontSize: 16 }}
               className="text-amber-600"
             />
             <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
               Attention needed
             </h2>
           </div>
-          <div className="mt-3 space-y-3 max-sm:space-y-0 max-sm:divide-y max-sm:divide-border">
+          <div className="mt-3 divide-y divide-border">
             {overview.attentionItems.length === 0 ? (
-              <p className="rounded-md border border-dashed border-border p-5 text-center text-xs text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:px-0">
-                No exceptions need attention for this period.
-              </p>
+              <DataState
+                kind="empty"
+                title="No exceptions need attention for this period."
+              />
             ) : (
               overview.attentionItems.map((item) => (
                 <button
                   key={item.type}
                   type="button"
                   onClick={() => navigate(item.route)}
-                  className="w-full rounded-md border border-border p-3 text-left hover:bg-muted max-sm:!rounded-none max-sm:border-0 max-sm:px-0"
+                  className="w-full !rounded-none py-3 text-left hover:bg-muted"
                 >
                   <p className="text-xs font-medium text-foreground">
                     {item.title}
@@ -460,7 +467,7 @@ export default function CorporateAdminDashboardPage() {
             )}
           </div>
         </DataCard>
-      </div>
+      </BorderedPageSection>
 
       <DataCard>
         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -480,16 +487,15 @@ export default function CorporateAdminDashboardPage() {
           </Link>
         </div>
         {recentRidesQuery.isLoading ? (
-          <p
-            className="py-8 text-center text-sm text-muted-foreground max-sm:text-xs"
-            role="status"
-          >
-            Loading recent activity...
-          </p>
+          <DataState
+            kind="loading"
+            label="Loading recent activity..."
+          />
         ) : (recentRidesQuery.data?.rides.length ?? 0) === 0 ? (
-          <p className="mt-3 rounded-md border border-dashed border-border p-6 text-center text-xs text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:px-0">
-            No rides in the selected period.
-          </p>
+          <DataState
+            kind="empty"
+            title="No rides in the selected period."
+          />
         ) : (
           <ResponsiveDataSurface
             className="border-0 bg-transparent shadow-none"
@@ -564,9 +570,7 @@ export default function CorporateAdminDashboardPage() {
                       <StandardHeadCell>Route</StandardHeadCell>
                       <StandardHeadCell>Driver</StandardHeadCell>
                       <StandardHeadCell>Status</StandardHeadCell>
-                      <StandardHeadCell className="text-right">
-                        Fare
-                      </StandardHeadCell>
+                      <StandardHeadCell numeric>Fare</StandardHeadCell>
                     </tr>
                   </StandardTableHead>
                   <tbody className="divide-y divide-border">
@@ -622,7 +626,9 @@ export default function CorporateAdminDashboardPage() {
                             {formatStatus(ride.status)}
                           </StatusPill>
                         </td>
-                        <td className="px-4 py-2 text-right text-sm font-medium">
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-sm font-medium`}
+                        >
                           {ride.fare == null ? '—' : formatMK(ride.fare)}
                         </td>
                       </tr>

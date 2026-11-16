@@ -16,17 +16,21 @@ import {
   CorporateHelpPortal,
   CorporatePeriodControls,
   DataCard,
+  DataState,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   PageHeader,
   ResponsiveDataSurface,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  TABLE_NUMERIC_CELL,
   TableSurface,
   type CorporateHelpTopic,
 } from '../../components';
-import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { formatMK, toChartNumber } from '../../utils/formatters';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
@@ -50,21 +54,16 @@ export default function CorporateAdminDepartmentSpendingPage() {
   const overview = overviewQuery.data;
   if (overviewQuery.isLoading)
     return (
-      <div
-        className="p-8 text-xs text-muted-foreground max-sm:px-0"
-        role="status"
-      >
-        Loading department analysis...
-      </div>
+      <DataState
+        kind="loading"
+        label="Loading department analysis..."
+      />
     );
   if (overviewQuery.error || !overview)
     return (
-      <div
-        className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-700 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0"
-        role="alert"
-      >
+      <InlineNotice tone="error">
         Unable to load departmental spending.
-      </div>
+      </InlineNotice>
     );
 
   return (
@@ -188,9 +187,10 @@ export default function CorporateAdminDepartmentSpendingPage() {
           </div>
         </div>
         {overview.departments.length === 0 ? (
-          <p className="mt-3 rounded-md border border-dashed border-border p-8 text-center text-xs text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:px-0">
-            No department activity in this period.
-          </p>
+          <DataState
+            kind="empty"
+            title="No department activity in this period."
+          />
         ) : (
           <ResponsiveDataSurface
             className="mt-3 border-0 bg-transparent shadow-none"
@@ -264,27 +264,13 @@ export default function CorporateAdminDepartmentSpendingPage() {
                   <StandardTableHead>
                     <tr>
                       <StandardHeadCell>Department</StandardHeadCell>
-                      <StandardHeadCell className="text-right">
-                        Employees
-                      </StandardHeadCell>
-                      <StandardHeadCell className="text-right">
-                        Rides
-                      </StandardHeadCell>
-                      <StandardHeadCell className="text-right">
-                        Avg fare
-                      </StandardHeadCell>
-                      <StandardHeadCell className="text-right">
-                        Spend
-                      </StandardHeadCell>
-                      <StandardHeadCell className="text-right">
-                        Share
-                      </StandardHeadCell>
-                      <StandardHeadCell className="text-right">
-                        Prior period
-                      </StandardHeadCell>
-                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
-                        Actions
-                      </StandardHeadCell>
+                      <StandardHeadCell numeric>Employees</StandardHeadCell>
+                      <StandardHeadCell numeric>Rides</StandardHeadCell>
+                      <StandardHeadCell numeric>Avg fare</StandardHeadCell>
+                      <StandardHeadCell numeric>Spend</StandardHeadCell>
+                      <StandardHeadCell numeric>Share</StandardHeadCell>
+                      <StandardHeadCell numeric>Prior period</StandardHeadCell>
+                      <StandardActionsHead />
                     </tr>
                   </StandardTableHead>
                   <tbody className="divide-y divide-border">
@@ -293,26 +279,28 @@ export default function CorporateAdminDepartmentSpendingPage() {
                         key={department.department}
                         className="hover:bg-muted/40 transition-colors"
                       >
-                        <td className="px-4 py-2.5 font-medium">
+                        <td className="px-4 py-2 font-medium">
                           {department.department}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono text-xs">
+                        <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
                           {department.employeeCount.toLocaleString()}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono text-xs">
+                        <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
                           {department.rideCount.toLocaleString()}
                         </td>
-                        <td className="px-4 py-2.5 text-right">
+                        <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
                           {formatMK(department.averageFare)}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-medium">
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} font-medium`}
+                        >
                           {formatMK(department.totalSpend)}
                         </td>
-                        <td className="px-4 py-2.5 text-right">
+                        <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
                           {department.spendSharePercent.toFixed(1)}%
                         </td>
                         <td
-                          className={`px-4 py-2.5 text-right ${
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} ${
                             department.spendChangePercent > 0
                               ? 'text-emerald-700 font-medium'
                               : department.spendChangePercent < 0
@@ -323,7 +311,7 @@ export default function CorporateAdminDepartmentSpendingPage() {
                           {department.spendChangePercent > 0 ? '+' : ''}
                           {department.spendChangePercent.toFixed(1)}%
                         </td>
-                        <td className="px-4 py-2.5 text-right">
+                        <StandardActionsCell>
                           <button
                             type="button"
                             className="btn-secondary py-1 px-2.5 text-xs"
@@ -335,7 +323,7 @@ export default function CorporateAdminDepartmentSpendingPage() {
                           >
                             View rides
                           </button>
-                        </td>
+                        </StandardActionsCell>
                       </tr>
                     ))}
                   </tbody>
