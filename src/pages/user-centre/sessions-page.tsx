@@ -52,6 +52,19 @@ function appLabel(appSource: string) {
   return appLabels[appSource] ?? formatStatus(appSource);
 }
 
+/** Raw model code, shown only when the catalogue renamed it. */
+function sessionRawModel(session: AdminSession): string | null {
+  const identity = session.deviceIdentity;
+  if (
+    identity?.nameSource === 'catalogue' &&
+    identity.rawModel &&
+    identity.rawModel !== identity.displayName
+  ) {
+    return identity.rawModel;
+  }
+  return null;
+}
+
 function userLink(session: AdminSession): string | null {
   if (session.userKind === 'rider')
     return `/riders?riderId=${encodeURIComponent(session.userId)}`;
@@ -241,8 +254,15 @@ export default function SessionsPage() {
                   <div className="col-span-2 min-w-0">
                     <p className="admin-mobile-stat-label">Device</p>
                     <p className="admin-mobile-stat-value [overflow-wrap:anywhere]">
-                      {session.device ?? '—'}
+                      {session.deviceIdentity?.displayName ??
+                        session.device ??
+                        '—'}
                     </p>
+                    {sessionRawModel(session) ? (
+                      <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                        {sessionRawModel(session)}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="col-span-2 min-w-0">
                     <p className="admin-mobile-stat-label">User id</p>
@@ -312,7 +332,14 @@ export default function SessionsPage() {
                         <td className="px-4 py-2">
                           {session.appVersion ?? '—'}
                         </td>
-                        <td className="px-4 py-2">{session.device ?? '—'}</td>
+                        <td
+                          className="px-4 py-2"
+                          title={sessionRawModel(session) ?? undefined}
+                        >
+                          {session.deviceIdentity?.displayName ??
+                            session.device ??
+                            '—'}
+                        </td>
                         <td className="px-4 py-2">
                           {formatDate(session.lastActiveAt)}
                         </td>

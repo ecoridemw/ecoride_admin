@@ -177,7 +177,7 @@ export function RiderDetailsDialog({
                   </div>
                   {/* activity and app badges */}
                   {riderQuery.data ? (
-                    <div className="flex flex-row items-center gap-1.5">
+                    <div className="flex flex-row flex-wrap items-center gap-1.5">
                       <span
                         className={
                           riderQuery.data.isActive
@@ -219,6 +219,22 @@ export function RiderDetailsDialog({
                               ? formatAppVersion(riderQuery.data.appVersion)
                               : 'App —'}
                           </span>
+                        </span>
+                      ) : null}
+                      {riderQuery.data.deviceIdentity?.displayName ? (
+                        <span
+                          className="min-w-0 text-xs text-muted-foreground"
+                          title={
+                            riderQuery.data.deviceIdentity.nameSource ===
+                              'catalogue' &&
+                            riderQuery.data.deviceIdentity.rawModel &&
+                            riderQuery.data.deviceIdentity.rawModel !==
+                              riderQuery.data.deviceIdentity.displayName
+                              ? riderQuery.data.deviceIdentity.rawModel
+                              : undefined
+                          }
+                        >
+                          {riderQuery.data.deviceIdentity.displayName}
                         </span>
                       ) : null}
                     </div>
