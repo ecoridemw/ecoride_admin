@@ -411,7 +411,7 @@ export default function ForgotPasswordPage() {
                       type={showNewPassword ? 'text' : 'password'}
                       value={newPassword}
                       onChange={(event) => setNewPassword(event.target.value)}
-                      className="input-login"
+                      className="input-corporate"
                       style={{ paddingLeft: '2.6rem' }}
                       autoComplete="new-password"
                     />
@@ -460,7 +460,7 @@ export default function ForgotPasswordPage() {
                       onChange={(event) =>
                         setConfirmPassword(event.target.value)
                       }
-                      className="input-login"
+                      className="input-corporate"
                       style={{ paddingLeft: '2.6rem' }}
                       autoComplete="new-password"
                     />
@@ -514,7 +514,7 @@ export default function ForgotPasswordPage() {
                       type="email"
                       value={email}
                       onChange={(event) => setEmail(event.target.value)}
-                      className="input-login"
+                      className="input-corporate"
                       style={{ paddingLeft: '2.6rem' }}
                       autoComplete="email"
                     />
