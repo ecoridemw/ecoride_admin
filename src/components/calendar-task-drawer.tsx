@@ -1,7 +1,7 @@
 import { useId, useRef } from 'react';
 import axios from 'axios';
 import { AdminSidePanel } from './admin-side-panel';
-import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
+import { CARDED_NUMBERS, PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
@@ -17,7 +17,16 @@ import { useAuth } from '../context/auth-context';
 import { useAdminDialog } from '../context/admin-dialog-context';
 import type { AdminUserSummary } from '../types';
 import { adminQueryKeys } from '../utils/admin-query';
-import { InputControl, TextAreaControl } from './form-controls';
+import {
+  CheckboxField,
+  FORM_LABEL_CLASS,
+  TextAreaField,
+  TextInputField,
+} from './form-controls';
+import { PageHeader } from './data-page-primitives';
+import { DataState } from './data-state';
+import { InlineNotice } from './inline-notice';
+import { EcorideCloseIcon } from '@/icons-barrel';
 import { DataSelector } from './data-selector';
 import { DateInputField } from './date-controls';
 
@@ -360,40 +369,29 @@ function CalendarTaskDrawerForm({
         closeDisabled={mutation.isPending}
         size="md"
       >
-        <div className="flex items-center justify-between border-b border-border px-6 py-4 max-sm:px-gutter dark:border-gray-700">
-          <div className="min-w-0">
-            <h2
-              id={panelTitleId}
-              className="text-lg max-sm:text-base font-medium text-foreground dark:text-gray-100"
-            >
-              {titleLabel}
-            </h2>
-            <p className="mt-1 text-xs text-muted-foreground dark:text-muted-foreground">
-              Plan internal work on the shared operations calendar without
-              leaving the page.
-            </p>
+        <div className="border-b border-border px-6 pt-4 pb-2 max-sm:px-gutter">
+          <div className="relative max-sm:[&_h1]:pr-12">
+            <PageHeader
+              title={<span id={panelTitleId}>{titleLabel}</span>}
+              subtitle={
+                <p className="text-muted-foreground">
+                  Plan internal work on the shared operations calendar without
+                  leaving the page.
+                </p>
+              }
+              right={
+                <button
+                  type="button"
+                  onClick={() => void close()}
+                  disabled={mutation.isPending}
+                  className="btn-secondary-round transition max-sm:absolute max-sm:right-0 max-sm:top-0"
+                  aria-label="Close panel"
+                >
+                  <EcorideCloseIcon sx={{ fontSize: 16 }} />
+                </button>
+              }
+            />
           </div>
-          <button
-            type="button"
-            onClick={() => void close()}
-            disabled={mutation.isPending}
-            className="shrink-0 rounded p-1 max-sm:flex max-sm:h-11 max-sm:w-11 max-sm:items-center max-sm:justify-center text-muted-foreground hover:bg-gray-100 hover:text-foreground dark:text-muted-foreground dark:hover:bg-gray-800"
-            aria-label="Close panel"
-          >
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
         </div>
 
         <form
@@ -414,16 +412,14 @@ function CalendarTaskDrawerForm({
           className="flex flex-1 flex-col gap-5 px-6 pt-5 max-sm:px-gutter"
         >
           {errorMessage ? (
-            <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 max-sm:!rounded-none max-sm:bg-transparent max-sm:p-0 dark:bg-red-900/30 dark:text-red-300">
-              {errorMessage}
-            </div>
+            <InlineNotice tone="error">{errorMessage}</InlineNotice>
           ) : null}
           {mode === 'edit' &&
           (taskQuery.isError || (taskQuery.isSuccess && !scopeMatches)) ? (
-            <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 max-sm:!rounded-none max-sm:bg-transparent max-sm:p-0 dark:bg-red-900/30 dark:text-red-300">
+            <InlineNotice tone="error">
               This task is unavailable in the current company or your access has
               changed.
-            </div>
+            </InlineNotice>
           ) : null}
           {mode === 'edit' &&
           taskQuery.isSuccess &&
@@ -446,9 +442,10 @@ function CalendarTaskDrawerForm({
           ) : null}
 
           {mode === 'edit' && taskQuery.isLoading ? (
-            <div className="rounded-md bg-gray-50 p-3 text-xs text-muted-foreground max-sm:!rounded-none max-sm:bg-transparent max-sm:p-0 dark:bg-gray-800 dark:text-gray-300">
-              Loading task details...
-            </div>
+            <DataState
+              kind="loading"
+              label="Loading task details..."
+            />
           ) : null}
 
           <fieldset
@@ -456,45 +453,34 @@ function CalendarTaskDrawerForm({
             className="contents"
           >
             <div>
-              <label
-                className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300"
-                htmlFor="calendar-task-title"
-              >
-                Title <span className="text-red-500">*</span>
-              </label>
-              <InputControl
+              <TextInputField
                 id="calendar-task-title"
-                type="text"
+                label="Title *"
                 required
                 maxLength={160}
                 value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 max-sm:min-h-11 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                onChange={setTitle}
                 placeholder="e.g. Review onboarding backlog"
               />
               {validation.title ? (
-                <p className="mt-1 text-xs text-red-800 dark:text-red-300">
+                <InlineNotice
+                  tone="error"
+                  className="mt-1"
+                >
                   {validation.title}
-                </p>
+                </InlineNotice>
               ) : null}
             </div>
 
-            <div>
-              <label
-                className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300"
-                htmlFor="calendar-task-description"
-              >
-                Description
-              </label>
-              <TextAreaControl
-                id="calendar-task-description"
-                rows={4}
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                className="w-full resize-none rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-                placeholder="Add context, dependencies, or expected outcomes."
-              />
-            </div>
+            <TextAreaField
+              id="calendar-task-description"
+              label="Description"
+              rows={4}
+              value={description}
+              onChange={setDescription}
+              inputClassName="resize-none"
+              placeholder="Add context, dependencies, or expected outcomes."
+            />
 
             <DataSelector
               label="Company (optional)"
@@ -555,9 +541,12 @@ function CalendarTaskDrawerForm({
                   inputClassName="w-full"
                 />
                 {validation.end ? (
-                  <p className="mt-1 text-xs text-red-800 dark:text-red-300">
+                  <InlineNotice
+                    tone="error"
+                    className="mt-1"
+                  >
                     {validation.end}
-                  </p>
+                  </InlineNotice>
                 ) : null}
               </div>
             </div>
@@ -581,9 +570,7 @@ function CalendarTaskDrawerForm({
                   }))}
                 />
                 {validation.owner ? (
-                  <p className="text-xs text-red-800 dark:text-red-300">
-                    {validation.owner}
-                  </p>
+                  <InlineNotice tone="error">{validation.owner}</InlineNotice>
                 ) : null}
               </div>
 
@@ -602,49 +589,41 @@ function CalendarTaskDrawerForm({
             <div>
               <div className="mb-2 flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-medium text-gray-700 dark:text-gray-300">
-                    Watchers
-                  </p>
-                  <p className="text-xs text-muted-foreground dark:text-muted-foreground">
+                  <p className={FORM_LABEL_CLASS}>Watchers</p>
+                  <p className="text-xs text-muted-foreground">
                     Optional collaborators who should see this task in their
                     calendar feed.
                   </p>
                 </div>
-                <span className="shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-white/5 dark:text-white/70">
+                <span className={`${CARDED_NUMBERS} shrink-0 whitespace-nowrap`}>
                   {watcherAdminIds.length} selected
                 </span>
               </div>
 
-              <div className="max-h-56 space-y-2 overflow-y-auto rounded-lg border border-border bg-slate-50/70 p-3 max-sm:space-y-0 max-sm:divide-y max-sm:divide-border max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 dark:border-gray-700 dark:bg-gray-800/60">
+              <div className="max-h-56 divide-y divide-border overflow-y-auto border-y border-border">
                 {availableWatchers.length === 0 ? (
-                  <p className="text-xs text-muted-foreground dark:text-muted-foreground">
+                  <p className="py-2 text-xs text-muted-foreground">
                     No additional admin or super admin users available.
                   </p>
                 ) : (
-                  availableWatchers.map((admin) => {
-                    const checked = watcherAdminIds.includes(admin.id);
-                    return (
-                      <label
-                        key={admin.id}
-                        className="flex cursor-pointer items-start gap-2 rounded-lg border border-transparent bg-white px-3 py-2 max-sm:min-h-11 max-sm:!rounded-none max-sm:bg-transparent max-sm:px-0 hover:border-gray-200 dark:bg-gray-900/60 dark:hover:border-gray-700"
-                      >
-                        <InputControl
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleWatcher(admin.id)}
-                          className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                        />
-                        <span className="min-w-0">
-                          <span className="block text-xs font-medium text-foreground dark:text-gray-100">
+                  availableWatchers.map((admin) => (
+                    <CheckboxField
+                      key={admin.id}
+                      className="py-2"
+                      checked={watcherAdminIds.includes(admin.id)}
+                      onChange={() => toggleWatcher(admin.id)}
+                      label={
+                        <>
+                          <span className="block font-medium">
                             {admin.fullName}
                           </span>
-                          <span className="block text-xs text-muted-foreground dark:text-muted-foreground">
+                          <span className="block text-muted-foreground">
                             {admin.email} · {admin.adminRole}
                           </span>
-                        </span>
-                      </label>
-                    );
-                  })
+                        </>
+                      }
+                    />
+                  ))
                 )}
               </div>
             </div>
@@ -657,7 +636,7 @@ function CalendarTaskDrawerForm({
               type="button"
               onClick={() => void close()}
               disabled={mutation.isPending}
-              className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2 max-sm:min-h-11 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+              className="btn-secondary flex-1"
             >
               Cancel
             </button>
@@ -671,7 +650,7 @@ function CalendarTaskDrawerForm({
                 assignableAdminsQuery.isLoading ||
                 (mode === 'edit' && taskQuery.isLoading)
               }
-              className="flex-1 rounded-lg bg-blue-600 px-4 py-2 max-sm:min-h-11 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              className="btn-green flex-1"
             >
               {mutation.isPending
                 ? 'Saving…'
