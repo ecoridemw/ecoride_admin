@@ -13,13 +13,17 @@ import {
   DataCard,
   DataCardHeader,
   DataPagination,
-  InputControl,
+  DataState,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   PageHeader,
   ResponsiveDataSurface,
   RowActionsMenu,
+  SearchInputControl,
   SelectorMenu,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
@@ -36,7 +40,6 @@ import {
   type FavoriteRelationsQuery,
 } from '../../favorite-drivers-api';
 import { formatDate } from '../../utils/formatters';
-import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 
 const statusOptions = [
   { value: 'all', label: 'All relations' },
@@ -177,7 +180,7 @@ export default function RelationsPage() {
       <DataCard>
         <DataCardHeader>
           <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_180px]">
-            <InputControl
+            <SearchInputControl
               aria-label="Search relations"
               placeholder="Search riders or drivers by name, phone or email"
               value={search}
@@ -210,26 +213,23 @@ export default function RelationsPage() {
           </div>
         </DataCardHeader>
         {unavailable ? (
-          <div
-            className="py-8 text-center text-sm max-sm:text-xs text-muted-foreground"
-            role={query.isError ? 'alert' : 'status'}
-          >
-            {query.isPending ? (
-              'Loading relations…'
-            ) : query.isError ? (
-              <>
-                <p>Could not load relationships.</p>
-                <button
-                  className="btn-secondary mt-2"
-                  onClick={() => void query.refetch()}
-                >
-                  Retry
-                </button>
-              </>
-            ) : (
-              'No relationships match this search.'
-            )}
-          </div>
+          query.isPending ? (
+            <DataState
+              kind="loading"
+              label="Loading relations…"
+            />
+          ) : query.isError ? (
+            <DataState
+              kind="error"
+              message="Could not load relationships."
+              onRetry={() => void query.refetch()}
+            />
+          ) : (
+            <DataState
+              kind="empty"
+              title="No relationships match this search."
+            />
+          )
         ) : (
           <ResponsiveDataSurface
             mobile={data.items.map((relation) => (
@@ -290,9 +290,7 @@ export default function RelationsPage() {
                       <StandardHeadCell className="text-left">
                         Added / requested
                       </StandardHeadCell>
-                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
-                        Actions
-                      </StandardHeadCell>
+                      <StandardActionsHead />
                     </tr>
                   </StandardTableHead>
                   <tbody>
@@ -325,9 +323,9 @@ export default function RelationsPage() {
                         <td className="px-4 py-2">
                           {formatDate(relation.createdAt)}
                         </td>
-                        <td className="px-4 py-2 text-right">
+                        <StandardActionsCell>
                           {actions(relation)}
-                        </td>
+                        </StandardActionsCell>
                       </tr>
                     ))}
                   </tbody>
@@ -362,10 +360,10 @@ export default function RelationsPage() {
             >
               {actionLabel(selected)}?
             </h2>
-            <p className="text-sm max-sm:text-xs text-muted-foreground">
+            <p className="admin-text-caption">
               {selected.riderName} · {selected.driverName}
             </p>
-            <p className="text-sm max-sm:text-xs text-muted-foreground">
+            <p className="admin-text-caption">
               {selected.status === 'active'
                 ? 'Remove this favorite relationship?'
                 : 'Cancel this pending favorite request?'}{' '}
@@ -373,13 +371,10 @@ export default function RelationsPage() {
             </p>
             {mutation.isError && (
               <div className="space-y-2">
-                <p
-                  role="alert"
-                  className="text-sm max-sm:text-xs text-destructive"
-                >
+                <InlineNotice tone="error">
                   The relationship could not be updated. Refresh Relations and
                   try again.
-                </p>
+                </InlineNotice>
                 <button
                   className="btn-secondary"
                   onClick={() => {
