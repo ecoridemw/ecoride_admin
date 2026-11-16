@@ -45,6 +45,8 @@ import {
   MetricsGrid,
   MetricsGridFive,
   MetricCard,
+  InlineNotice,
+  DataState,
 } from '../../components';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { useAuth } from '../../context/auth-context';
@@ -1782,13 +1784,19 @@ export default function SystemConfigsPage() {
       </div> */}
 
       {confirmChangesMutation.isError ? (
-        <div className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
+        <InlineNotice
+          tone="error"
+          className="mb-3"
+        >
           Failed to confirm pending changes.
-        </div>
+        </InlineNotice>
       ) : null}
 
       {confirmChangesMutation.isSuccess && confirmChangesMutation.data ? (
-        <div className="mb-3 rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-800 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
+        <InlineNotice
+          tone="success"
+          className="mb-3"
+        >
           Applied {confirmChangesMutation.data.appliedSummaries.length} staged
           change
           {confirmChangesMutation.data.appliedSummaries.length === 1 ? '' : 's'}
@@ -1801,13 +1809,16 @@ export default function SystemConfigsPage() {
               ? ` Email sent to ${confirmChangesMutation.data.emailRecipients.length} recipient${confirmChangesMutation.data.emailRecipients.length === 1 ? '' : 's'}.`
               : ' Email was requested but not sent.'
             : ' Email not requested.'}
-        </div>
+        </InlineNotice>
       ) : null}
 
       {confirmChangesMutation.data?.conflictCount ? (
-        <div className="mb-3 rounded-md border border-orange-200 bg-orange-50 px-3 py-2 text-xs text-orange-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
+        <InlineNotice
+          tone="warning"
+          className="mb-3"
+        >
           {confirmChangesMutation.data.conflicts.join(' | ')}
-        </div>
+        </InlineNotice>
       ) : null}
 
       {activeTab === 'maps_limits' && <GoogleMapsLimitsSettings />}
@@ -1959,24 +1970,30 @@ export default function SystemConfigsPage() {
           ) : null} */}
 
           {configsLoading ? (
-            <p>Loading configurations...</p>
+            <DataState
+              kind="loading"
+              label="Loading configurations"
+            />
           ) : filteredDisplayConfigs.length === 0 ? (
-            <div className="admin-panel p-8 text-center space-y-3 max-sm:!rounded-none max-sm:!border-0 max-sm:!shadow-none max-sm:p-4">
-              <p className="text-sm max-sm:text-xs text-muted-foreground">
-                {configSearchInput.trim()
+            <DataState
+              kind="empty"
+              title={
+                configSearchInput.trim()
                   ? `No configurations match "${configSearchInput.trim()}"${selectedConfigCategory !== 'all' ? ` in ${selectedConfigCategory}` : ''}.`
-                  : 'No configurations are persisted in this category.'}
-              </p>
-              {configSearchInput.trim() ? (
-                <button
-                  type="button"
-                  onClick={() => setConfigSearchInput('')}
-                  className="btn-secondary text-xs"
-                >
-                  Clear search
-                </button>
-              ) : null}
-            </div>
+                  : 'No configurations are persisted in this category.'
+              }
+              action={
+                configSearchInput.trim() ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfigSearchInput('')}
+                    className="btn-secondary text-xs"
+                  >
+                    Clear search
+                  </button>
+                ) : undefined
+              }
+            />
           ) : (
             // ResponsiveDataSurface is a custom component that takes care of rendering a table on desktop and a card layout on mobile. It accepts two props: 'mobile' and 'desktop', which are the respective JSX elements to render for each view.
             <ResponsiveDataSurface
@@ -2265,16 +2282,16 @@ export default function SystemConfigsPage() {
           </div>
 
           {pricingLoading ? (
-            <p>Loading pricing rules...</p>
+            <DataState
+              kind="loading"
+              label="Loading pricing rules"
+            />
           ) : !displayPricingRules.length ? (
-            <div className="admin-panel p-8 text-center max-sm:!rounded-none max-sm:!border-0 max-sm:!shadow-none max-sm:p-4">
-              <p className="text-muted-foreground">
-                No pricing rules configured yet.
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Add a pricing rule to set base fare, per km rate, etc.
-              </p>
-            </div>
+            <DataState
+              kind="empty"
+              title="No pricing rules configured yet."
+              description="Add a pricing rule to set base fare, per km rate, etc."
+            />
           ) : (
             <div className="space-y-4">
               {displayPricingRules.map((rule) => (
@@ -2575,13 +2592,15 @@ export default function SystemConfigsPage() {
             className="border-0 bg-transparent shadow-none"
             mobile={
               paymentProvidersLoading ? (
-                <p className="admin-mobile-data-card text-xs text-muted-foreground">
-                  Loading mobile money providers…
-                </p>
+                <DataState
+                  kind="loading"
+                  label="Loading mobile money providers"
+                />
               ) : !paymentProviders.length ? (
-                <p className="admin-mobile-data-card text-xs text-muted-foreground">
-                  No mobile money providers found.
-                </p>
+                <DataState
+                  kind="empty"
+                  title="No mobile money providers found."
+                />
               ) : (
                 paymentProviders.map((provider) => (
                   <div
@@ -2660,20 +2679,20 @@ export default function SystemConfigsPage() {
                   <tbody className="divide-y divide-border">
                     {paymentProvidersLoading ? (
                       <tr>
-                        <td
-                          colSpan={5}
-                          className="p-8 text-center text-xs text-muted-foreground"
-                        >
-                          Loading mobile money providers…
+                        <td colSpan={5}>
+                          <DataState
+                            kind="loading"
+                            label="Loading mobile money providers"
+                          />
                         </td>
                       </tr>
                     ) : !paymentProviders.length ? (
                       <tr>
-                        <td
-                          colSpan={5}
-                          className="p-8 text-center text-xs text-muted-foreground"
-                        >
-                          No mobile money providers found.
+                        <td colSpan={5}>
+                          <DataState
+                            kind="empty"
+                            title="No mobile money providers found."
+                          />
                         </td>
                       </tr>
                     ) : (
@@ -2749,9 +2768,12 @@ export default function SystemConfigsPage() {
                   {editingConfig ? 'Edit Configuration' : 'Add Configuration'}
                 </h3>
                 {configFormError ? (
-                  <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
+                  <InlineNotice
+                    tone="error"
+                    className="mb-4"
+                  >
                     {configFormError}
-                  </div>
+                  </InlineNotice>
                 ) : null}
                 <div className="mb-4 border-t border-border px-gutter -mx-gutter">
                   <label className="mb-2 pt-4 block text-xs font-medium text-foreground">
@@ -3614,13 +3636,15 @@ export default function SystemConfigsPage() {
             </div>
             <div className="max-h-[70dvh] overflow-y-auto p-5 max-sm:p-4">
               {changelogLoading ? (
-                <p className="text-sm max-sm:text-xs text-muted-foreground">
-                  Loading changelog...
-                </p>
+                <DataState
+                  kind="loading"
+                  label="Loading changelog"
+                />
               ) : changelogEntries.length === 0 ? (
-                <p className="text-sm max-sm:text-xs text-muted-foreground">
-                  No changelog entries found.
-                </p>
+                <DataState
+                  kind="empty"
+                  title="No changelog entries found."
+                />
               ) : (
                 <div className="space-y-3">
                   {changelogEntries.map((entry) => (
@@ -3688,9 +3712,10 @@ function DriverAppVersionPolicySection() {
 
   if (isLoading || !form) {
     return (
-      <div className="p-12 text-center text-xs text-muted-foreground">
-        Loading driver app version policy...
-      </div>
+      <DataState
+        kind="loading"
+        label="Loading driver app version policy"
+      />
     );
   }
 
@@ -3699,9 +3724,9 @@ function DriverAppVersionPolicySection() {
   return (
     <div className="space-y-4">
       {saveSuccess && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 font-medium max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
+        <InlineNotice tone="success">
           ✓ Driver App Version Policy updated successfully.
-        </div>
+        </InlineNotice>
       )}
 
       {/* Main Policy Card */}
