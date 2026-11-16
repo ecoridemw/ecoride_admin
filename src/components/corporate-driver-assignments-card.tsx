@@ -21,11 +21,15 @@ import { CheckboxField, TextAreaField, TextInputField } from './form-controls';
 import { DataSelector } from './data-selector';
 import {
   DataCard,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
   TableSurface,
 } from './data-page-primitives';
+import { DataState } from './data-state';
+import { InlineNotice } from './inline-notice';
 import { ResponsiveDataSurface } from './responsive-data-surface';
 import { StatusPill } from './status-pill';
 
@@ -160,26 +164,22 @@ export function CorporateDriverAssignmentsCard({
       </div>
 
       {error ? (
-        <p
-          className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-xs"
-          role="alert"
-        >
+        <InlineNotice tone="error">
           {error.message ||
             'The corporate driver operation could not be completed.'}
-        </p>
+        </InlineNotice>
       ) : null}
 
       {assignments.isLoading ? (
-        <p
-          className="py-8 text-center text-sm text-muted-foreground max-sm:text-xs"
-          role="status"
-        >
-          Loading driver assignments...
-        </p>
+        <DataState
+          kind="loading"
+          label="Loading driver assignments..."
+        />
       ) : (assignments.data?.length ?? 0) === 0 ? (
-        <p className="rounded-md border border-dashed border-border p-6 text-center text-xs text-muted-foreground max-sm:!rounded-none max-sm:border-0 max-sm:px-0">
-          No drivers have served or been assigned to this company yet.
-        </p>
+        <DataState
+          kind="empty"
+          title="No drivers have served or been assigned to this company yet."
+        />
       ) : (
         <ResponsiveDataSurface
           className="border-0 bg-transparent shadow-none"
@@ -216,7 +216,7 @@ export function CorporateDriverAssignmentsCard({
                   <p className="admin-mobile-stat-label">Started</p>
                   <p className="admin-mobile-stat-value font-mono">
                     {driver.assignmentStartedAt
-                      ? formatDate(driver.assignmentStartedAt)
+                      ? formatDate(driver.assignmentStartedAt, { mode: 'date' })
                       : '—'}
                   </p>
                 </div>
@@ -282,7 +282,7 @@ export function CorporateDriverAssignmentsCard({
                     <StandardHeadCell>Corporate access</StandardHeadCell>
                     <StandardHeadCell>Started</StandardHeadCell>
                     <StandardHeadCell>Reason / next action</StandardHeadCell>
-                    <StandardHeadCell>Actions</StandardHeadCell>
+                    <StandardActionsHead />
                   </tr>
                 </StandardTableHead>
                 <tbody className="divide-y divide-border">
@@ -318,7 +318,9 @@ export function CorporateDriverAssignmentsCard({
                         className="px-4 py-2 text-xs font-mono"
                       >
                         {driver.assignmentStartedAt
-                          ? formatDate(driver.assignmentStartedAt)
+                          ? formatDate(driver.assignmentStartedAt, {
+                              mode: 'date',
+                            })
                           : '—'}
                       </td>
                       <td className="max-w-[260px] px-4 py-2 text-xs">
@@ -329,7 +331,7 @@ export function CorporateDriverAssignmentsCard({
                           </p>
                         ) : null}
                       </td>
-                      <td className="px-4 py-2">
+                      <StandardActionsCell>
                         <div className="flex gap-2">
                           <button
                             type="button"
@@ -367,7 +369,7 @@ export function CorporateDriverAssignmentsCard({
                             Access
                           </button>
                         </div>
-                      </td>
+                      </StandardActionsCell>
                     </tr>
                   ))}
                 </tbody>
@@ -377,7 +379,7 @@ export function CorporateDriverAssignmentsCard({
         />
       )}
 
-      <div className="space-y-3 rounded-lg border border-border p-4 max-sm:!rounded-none max-sm:border-0 max-sm:border-t max-sm:px-0">
+      <div className="space-y-3 border-t border-border pt-4">
         <div>
           <h3 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
             Set the active company-first pool
@@ -393,16 +395,17 @@ export function CorporateDriverAssignmentsCard({
           onChange={setSearch}
           placeholder="Driver name or phone"
         />
-        <div className="max-h-64 space-y-1 overflow-y-auto rounded-md border border-border p-2 max-sm:!rounded-none max-sm:border-x-0 max-sm:px-0">
+        <div className="max-h-64 divide-y divide-border overflow-y-auto border-y border-border">
           {candidates.isLoading ? (
-            <p className="p-4 text-center text-xs text-muted-foreground">
-              Loading eligible drivers...
-            </p>
+            <DataState
+              kind="loading"
+              label="Loading eligible drivers..."
+            />
           ) : null}
           {visibleCandidates.map((driver) => (
             <CheckboxField
               key={driver.driverId}
-              className="justify-between rounded p-2 hover:bg-muted"
+              className="justify-between p-2 hover:bg-muted"
               label={
                 <span>
                   <span className="font-medium">{driver.fullName}</span>
@@ -449,11 +452,11 @@ export function CorporateDriverAssignmentsCard({
             <div>
               <h3
                 id={panelTitleId + '-1'}
-                className="text-lg font-medium max-sm:text-base"
+                className="admin-text-title"
               >
                 {assignmentDraft.driver.fullName}
               </h3>
-              <p className="text-sm text-muted-foreground max-sm:text-xs">
+              <p className="text-xs text-muted-foreground">
                 Update only the selected company assignment and priority.
               </p>
             </div>
@@ -511,7 +514,9 @@ export function CorporateDriverAssignmentsCard({
                 rows={3}
               />
             </div>
-            <div className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}>
+            <div
+              className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}
+            >
               <button
                 type="button"
                 className="btn-secondary"
@@ -542,11 +547,11 @@ export function CorporateDriverAssignmentsCard({
             <div>
               <h3
                 id={panelTitleId + '-2'}
-                className="text-lg font-medium max-sm:text-base"
+                className="admin-text-title"
               >
                 Corporate access · {accessDraft.driver.fullName}
               </h3>
-              <p className="text-sm text-muted-foreground max-sm:text-xs">
+              <p className="text-xs text-muted-foreground">
                 This applies across corporate partners only. Ordinary ride
                 eligibility is unchanged.
               </p>
@@ -610,7 +615,9 @@ export function CorporateDriverAssignmentsCard({
                 />
               </div>
             ) : null}
-            <div className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}>
+            <div
+              className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}
+            >
               <button
                 type="button"
                 className="btn-secondary"
