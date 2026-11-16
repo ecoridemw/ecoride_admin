@@ -1,4 +1,5 @@
 import { PhoneInputControl } from '@/components/phone-input-control';
+import axios from 'axios';
 import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { GoogleMapsLimitsSettings } from './google-maps-limits-settings';
@@ -29,6 +30,7 @@ import {
   getSystemConfigurations,
   setPaymentProviderActive,
   getDriverAppVersionPolicy,
+  getDriverAppVersionPolicyStatus,
   updateDriverAppVersionPolicy,
   type AdminDocumentSlug,
 } from '../../api';
@@ -68,7 +70,12 @@ import {
   imageUploadSizeUnits,
   validateImageUploadSize,
 } from '../../utils/image-upload-config';
-import type { DriverAppVersionPolicy } from '../../types';
+import type {
+  DriverAppEnforcementMode,
+  DriverAppVersionPolicy,
+} from '../../types';
+import { ClickableSelectorTab } from '../../components/clickable-selector-tabs';
+import { useAdminDialog } from '../../context/admin-dialog-context';
 import { EcorideAddIcon } from '@/icons-barrel';
 import {
   PAGE_TAB_NAV,
@@ -3653,6 +3660,47 @@ export default function SystemConfigsPage() {
   );
 }
 
+type PolicySaveError = { field: 'android' | 'ios' | 'general'; message: string };
+
+/** Only a 400 validation answer supplies detail; anything else gets a stable message. */
+function driverAppPolicySaveError(error: unknown): PolicySaveError {
+  const fallback = 'Could not save the policy. Try again.';
+  if (!axios.isAxiosError(error) || error.response?.status !== 400) {
+    return { field: 'general', message: fallback };
+  }
+  const data: unknown = error.response.data;
+  let message = '';
+  if (data && typeof data === 'object') {
+    const body = data as Record<string, unknown>;
+    const errors = body.errors;
+    if (errors && typeof errors === 'object') {
+      message = Object.values(errors as Record<string, unknown>)
+        .flat()
+        .filter((entry): entry is string => typeof entry === 'string')
+        .join(' ');
+    }
+    if (!message) {
+      const direct = body.error ?? body.message ?? body.detail ?? body.title;
+      if (typeof direct === 'string') message = direct;
+    }
+  } else if (typeof data === 'string') {
+    message = data;
+  }
+  message = message.trim();
+  if (!message) return { field: 'general', message: fallback };
+  const mentionsIos = /(^|[^a-z])ios([^a-z]|$)|versionios|minimumios/i.test(
+    message,
+  );
+  const mentionsAndroid = /android/i.test(message);
+  const field =
+    mentionsIos && !mentionsAndroid
+      ? 'ios'
+      : mentionsAndroid && !mentionsIos
+        ? 'android'
+        : 'general';
+  return { field, message };
+}
+
 function DriverAppVersionPolicySection() {
   const queryClient = useQueryClient();
   const { data: policy, isLoading } = useQuery({
@@ -3660,8 +3708,17 @@ function DriverAppVersionPolicySection() {
     queryFn: getDriverAppVersionPolicy,
   });
 
+  // Counts come from the status endpoint; older APIs have none, so the counts stay hidden.
+  const { data: status } = useQuery({
+    queryKey: [...adminQueryKeys.configs.driverAppVersionPolicy, 'status'],
+    queryFn: getDriverAppVersionPolicyStatus,
+    retry: false,
+  });
+  const dialog = useAdminDialog();
+
   const [form, setForm] = useState<DriverAppVersionPolicy | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [saveError, setSaveError] = useState<PolicySaveError | null>(null);
 
   useEffect(() => {
     if (policy) {
@@ -3672,8 +3729,10 @@ function DriverAppVersionPolicySection() {
   const updateMutation = useMutation({
     mutationFn: (data: DriverAppVersionPolicy) =>
       updateDriverAppVersionPolicy(data),
+    onError: (error) => setSaveError(driverAppPolicySaveError(error)),
     onSuccess: (updated) => {
       setForm(updated);
+      setSaveError(null);
       setSaveSuccess(true);
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.configs.driverAppVersionPolicy,
@@ -3695,6 +3754,33 @@ function DriverAppVersionPolicySection() {
   }
 
   const currentRef = form.currentVersion.trim() || 'Not configured';
+  const enforcementMode: DriverAppEnforcementMode =
+    form.enforcementMode ?? (form.enforceMinVersion ? 'strict' : 'loose');
+
+  const changeEnforcementMode = async (next: DriverAppEnforcementMode) => {
+    if (next === enforcementMode) return;
+    if (next === 'strict') {
+      const offDispatch = status
+        ? status.outdatedAndroid + status.outdatedIos + status.unknownVersion
+        : null;
+      const confirmed = await dialog.confirm(
+        offDispatch === null
+          ? "Strict takes drivers on outdated versions, and drivers who report no version, off dispatch. They can't go online or receive rides until they update. The change applies when you save the policy."
+          : `Strict takes ${offDispatch} ${offDispatch === 1 ? 'driver' : 'drivers'} off dispatch (${status?.outdatedAndroid} Android and ${status?.outdatedIos} iOS below the minimum, ${status?.unknownVersion} with no reported version). They can't go online or receive rides until they update. The change applies when you save the policy.`,
+        { title: 'Switch to Strict?', confirmLabel: 'Switch to Strict' },
+      );
+      if (confirmed !== true) return;
+    }
+    setForm((current) =>
+      current
+        ? {
+            ...current,
+            enforcementMode: next,
+            enforceMinVersion: next === 'strict',
+          }
+        : current,
+    );
+  };
 
   return (
     <div className="space-y-4">
@@ -3725,6 +3811,7 @@ function DriverAppVersionPolicySection() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            setSaveError(null);
             updateMutation.mutate(form);
           }}
           className="space-y-4 text-xs"
@@ -3768,9 +3855,18 @@ function DriverAppVersionPolicySection() {
                 className="input w-full font-mono"
                 required
               />
-              <span className="text-xs text-muted-foreground mt-1 block">
-                Android drivers below this are gated
-              </span>
+              {saveError?.field === 'android' ? (
+                <p
+                  role="alert"
+                  className="text-xs text-destructive mt-1"
+                >
+                  {saveError.message}
+                </p>
+              ) : (
+                <span className="text-xs text-muted-foreground mt-1 block">
+                  Android drivers below this are gated
+                </span>
+              )}
             </div>
 
             <div>
@@ -3789,9 +3885,18 @@ function DriverAppVersionPolicySection() {
                 className="input w-full font-mono"
                 required
               />
-              <span className="text-xs text-muted-foreground mt-1 block">
-                iOS drivers below this are gated
-              </span>
+              {saveError?.field === 'ios' ? (
+                <p
+                  role="alert"
+                  className="text-xs text-destructive mt-1"
+                >
+                  {saveError.message}
+                </p>
+              ) : (
+                <span className="text-xs text-muted-foreground mt-1 block">
+                  iOS drivers below this are gated
+                </span>
+              )}
             </div>
           </div>
 
@@ -3857,32 +3962,43 @@ function DriverAppVersionPolicySection() {
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            <InputControl
-              type="checkbox"
-              id="enforceMin"
-              checked={form.enforceMinVersion}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  enforceMinVersion: e.target.checked,
-                })
-              }
-              className="h-4 w-4 rounded text-primary"
+          <div>
+            <span className={`mb-1 ${FORM_LABEL_CLASS}`}>
+              Version Gate Enforcement
+            </span>
+            <ClickableSelectorTab<DriverAppEnforcementMode>
+              items={[
+                { value: 'loose', label: 'Loose' },
+                { value: 'strict', label: 'Strict' },
+              ]}
+              activeValue={enforcementMode}
+              onChange={(mode) => void changeEnforcementMode(mode)}
+              ariaLabel="Version gate enforcement mode"
             />
-            <label
-              htmlFor="enforceMin"
-              className="cursor-pointer"
-            >
-              <span className="font-medium block text-foreground">
-                Strict Version Gate Enforcement
+            <span className="text-xs text-muted-foreground mt-1 block">
+              {enforcementMode === 'strict'
+                ? "Outdated drivers can't go online or receive rides, and still get the 07:00 reminder."
+                : 'Outdated drivers get an update reminder every day at 07:00.'}
+            </span>
+            {status && (
+              <span className="text-xs text-muted-foreground mt-1 block">
+                {status.outdatedAndroid} Android and {status.outdatedIos} iOS
+                drivers are below the minimum; {status.unknownVersion} report no
+                version.
+                {status.nextReminderUtc &&
+                  ` Next reminder: ${formatDate(status.nextReminderUtc)}.`}
               </span>
-              <span className="text-muted-foreground text-[11px]">
-                When checked, drivers on outdated versions will be automatically
-                blocked from going online or receiving ride requests.
-              </span>
-            </label>
+            )}
           </div>
+
+          {saveError?.field === 'general' && (
+            <p
+              role="alert"
+              className="text-xs text-destructive"
+            >
+              {saveError.message}
+            </p>
+          )}
 
           <div className="flex justify-end pt-0">
             <button
