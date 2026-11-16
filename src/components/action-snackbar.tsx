@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTheme } from '@mui/material/styles';
-import { EcorideErrorIcon, EcorideInfoIcon } from '@/icons-barrel';
+import {
+  EcorideErrorIcon,
+  EcorideInfoIcon,
+  EcorideSuccessIcon,
+} from '@/icons-barrel';
 
 export interface ActionSnackbarMessage {
-  tone: 'error' | 'info';
+  tone: 'error' | 'info' | 'success';
   title: string;
   description: string;
 }
@@ -36,7 +40,12 @@ export function ActionSnackbar({
   }, [duration, onDismiss]);
 
   if (!host) return null;
-  const Icon = tone === 'error' ? EcorideErrorIcon : EcorideInfoIcon;
+  const Icon =
+    tone === 'error'
+      ? EcorideErrorIcon
+      : tone === 'success'
+        ? EcorideSuccessIcon
+        : EcorideInfoIcon;
   return createPortal(
     <div
       data-action-snackbar={tone}
@@ -46,7 +55,9 @@ export function ActionSnackbar({
       className={`pointer-events-none fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] left-1/2 flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 items-start gap-2 rounded-[12px] border px-4 py-3 shadow-lg ${
         tone === 'error'
           ? 'border-red-200 bg-red-100 text-red-600'
-          : 'border-border bg-white text-foreground'
+          : tone === 'success'
+            ? 'border-green-200 bg-green-100 text-green-700'
+            : 'border-border bg-white text-foreground'
       }`}
       style={{ zIndex: theme.zIndex.snackbar }}
     >
