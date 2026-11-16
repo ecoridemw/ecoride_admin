@@ -48,6 +48,8 @@ import type { DailyMetricPoint } from '../../types';
 import HotspotHeatmap from '../../components/hotspot-heatmap';
 import { MalawiClock } from '../../components/malawi-clock';
 import {
+  BorderedPageSection,
+  BorderedPageSectionHeader,
   MetricCard,
   MetricsGridFive,
   PageHeader,
@@ -63,8 +65,6 @@ import { formatDate, formatMK, toChartNumber } from '../../utils/formatters';
 // import { EcorideArrowRightIcon } from '@/icons-barrel'; // dashboard sections
 
 // const DASHBOARD_LIVE_ACTIVITY_LIMIT = 20; // dashboard sections
-const TOP_STATS_CLASS =
-  'text-sm max-sm:text-xs font-medium text-foreground mb-1';
 const TOP_KPI_CLASS_EXTRA = 'flex flex-col justify-between bg-white gap-4 py-4';
 const TOP_PIE_CLASS =
   'flex-row space-y-2 items-center justify-between bg-white py-4 md:pl-5 max-sm:flex max-sm:space-y-0';
@@ -742,27 +742,24 @@ export default function DashboardPage() {
       </div> */}
 
       {/* Overview KPIs */}
-      <div
-        className="
-        grid grid-cols-1
-        border-t border-border
-        divide-y md:divide-y-0 md:divide-x divide-border
-        md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,0.7fr)_minmax(0,0.7fr)] 
-        -mx-gutter px-gutter gap-0 md:gap-4"
+      <BorderedPageSection
+        padding="none"
+        divideCells
+        className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,0.7fr)_minmax(0,0.7fr)] gap-0 md:gap-4"
       >
         {/* Rides Today */}
         <div className={TOP_KPI_CLASS_EXTRA}>
           <div>
-            <div className="flex items-start justify-between gap-2 max-sm:items-center">
-              <h3 className={TOP_STATS_CLASS}>
-                {ridesPeriod.preset === 'today'
-                  ? 'Rides Today'
-                  : 'Ride Requests'}
-              </h3>
-              <DashboardViewLink to="/rides-activity">
-                View Rides
-              </DashboardViewLink>
-            </div>
+            <BorderedPageSectionHeader
+              title={
+                ridesPeriod.preset === 'today' ? 'Rides Today' : 'Ride Requests'
+              }
+              right={
+                <DashboardViewLink to="/rides-activity">
+                  View Rides
+                </DashboardViewLink>
+              }
+            />
             <AdminPeriodSelector
               label="Dashboard rides"
               value={ridesPeriod}
@@ -819,16 +816,18 @@ export default function DashboardPage() {
         {/* Earnings Today */}
         <div className={`${TOP_KPI_CLASS_EXTRA} md:pl-5`}>
           <div>
-            <div className="flex items-start justify-between gap-2 max-sm:items-center">
-              <h3 className={TOP_STATS_CLASS}>
-                {earningsPeriod.preset === 'today'
+            <BorderedPageSectionHeader
+              title={
+                earningsPeriod.preset === 'today'
                   ? 'Earnings Today'
-                  : 'Earnings'}
-              </h3>
-              <DashboardViewLink to="/finances">
-                View Finances
-              </DashboardViewLink>
-            </div>
+                  : 'Earnings'
+              }
+              right={
+                <DashboardViewLink to="/finances">
+                  View Finances
+                </DashboardViewLink>
+              }
+            />
             <AdminPeriodSelector
               label="Dashboard earnings"
               value={earningsPeriod}
@@ -874,7 +873,7 @@ export default function DashboardPage() {
         {/* Driver Approvals Pie Chart */}
         <div className={TOP_PIE_CLASS}>
           <div className="flex flex-col justify-center">
-            <h3 className={TOP_STATS_CLASS}>Drivers Approved</h3>
+            <BorderedPageSectionHeader title="Drivers Approved" />
             {/* <div className="text-[11px] text-muted-foreground mb-2">Approval rate breakdown</div> */}
 
             <div className="mt-0 space-y-1">
@@ -949,7 +948,7 @@ export default function DashboardPage() {
         {/* Registration Fees Pie Chart */}
         <div className={TOP_PIE_CLASS}>
           <div className="flex flex-col justify-center">
-            <h3 className={TOP_STATS_CLASS}>Registrations Paid</h3>
+            <BorderedPageSectionHeader title="Registrations Paid" />
             {/* <div className="text-[11px] text-muted-foreground mb-2">Fee payment rate</div> */}
 
             <div className="mt-0 space-y-1">
@@ -1017,10 +1016,10 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
-      </div>
+      </BorderedPageSection>
 
       {/* Rides Charts */}
-      <div className="grid grid-cols-1 border-t border-border lg:grid-cols-12 gap-2 -mx-gutter px-gutter pt-5">
+      <BorderedPageSection className="grid grid-cols-1 lg:grid-cols-12 gap-2">
         {chartData && (
           <div className="lg:col-span-12 overflow-hidden bg-white">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -1243,7 +1242,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setMapCity('blantyre')}
-                className={`px-2 py-0.5.5 text-xs font-medium transition-colors ${
+                className={`px-2 py-0.5 text-xs font-medium transition-colors ${
                   mapCity === 'blantyre'
                     ? 'bg-[#FF0000] text-white'
                     : 'text-gray-700 hover:bg-gray-100'
@@ -1254,7 +1253,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setMapCity('lilongwe')}
-                className={`px-2 py-0.5.5 text-xs font-medium transition-colors ${
+                className={`px-2 py-0.5 text-xs font-medium transition-colors ${
                   mapCity === 'lilongwe'
                     ? 'bg-[#FF0000] text-white'
                     : 'text-gray-700 hover:bg-gray-100'
@@ -1266,7 +1265,7 @@ export default function DashboardPage() {
           </div>
           <AdminLiveMap center={mapCenters[mapCity]} zoom={12} />
         </div> */}
-      </div>
+      </BorderedPageSection>
 
       {/* Hotspot Heatmap */}
       <div
@@ -1538,7 +1537,7 @@ export default function DashboardPage() {
         //         type="button"
         //         className="btn-secondary"
         //         onClick={() => navigate('/rides-activity')}
-        //         // className="px-2 py-0.5.5 text-xs font-medium border border-gray-300 text-gray-700 hover:bg-gray-100"
+        //         // className="px-2 py-0.5 text-xs font-medium border border-gray-300 text-gray-700 hover:bg-gray-100"
         //       >
         //         View all rides activity
         //         <EcorideArrowRightIcon

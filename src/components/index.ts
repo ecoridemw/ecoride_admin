@@ -9,6 +9,14 @@ export {
   TextAreaField,
   TextInputField,
 } from './form-controls';
+export {
+  BorderedPageSection,
+  BorderedPageSectionHeader,
+} from './bordered-page-section';
+export type {
+  BorderedPageSectionDividers,
+  BorderedPageSectionPadding,
+} from './bordered-page-section';
 export { ContactCell, formatContactValue } from './contact-cell';
 export { EmailListField, parseEmailEntries } from './email-list-field';
 export type { ParsedEmailEntries } from './email-list-field';
