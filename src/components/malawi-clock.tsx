@@ -46,7 +46,7 @@ export function MalawiClock() {
       <span className="block text-xs text-muted-foreground">Malawi time</span>
       <time
         dateTime={now.toISOString()}
-        className="block text-base sm:text-lg font-medium tabular-nums text-foreground"
+        className="admin-text-metric block tabular-nums"
       >
         {time}
       </time>
