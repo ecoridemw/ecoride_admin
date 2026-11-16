@@ -130,6 +130,7 @@ These rules come from the product owner and override any generic UI habit. Audit
 1. **No rounded cards.**
    - Never draw rounded or boxed cards or panels to group content: no `rounded-*` combined with `border`/`bg-*` around sections, list items, step items, notices or metric groups.
    - Separate content with dividers, as on the Dashboard: `border-t`, `border-b` or `border-r` with `border-border`, or `divide-y divide-border`.
+   - `BorderedPageSection` (`src/components/bordered-page-section.tsx`) is the standard bordered section: a full-bleed block with divider borders, the page gutter as padding, an optional heading row (title plus right slot) and optional dividers between cells. Use it instead of hand-writing `border-t border-border -mx-gutter px-gutter ...`; use `DataCard` for filters and tables and `MetricsGrid`/`MetricCard` for metric tiles.
    - Rounding is allowed only on controls: buttons, inputs, selects, pills/badges, segmented controls, menus and `AdminSidePanel`.
    - Inline notices are plain text in the semantic colour, with `role="alert"` or `role="status"` as appropriate, not tinted boxes.
 2. **Tab navigation fits its content.** `ScrollableTabNav` is never full width. Always wrap it exactly like comparable pages:
