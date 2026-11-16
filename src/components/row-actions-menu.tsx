@@ -10,8 +10,19 @@ import {
 import { createPortal } from 'react-dom';
 import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined';
 
+/**
+ * Class set of the actions column head (sticky to the right edge, 84 px).
+ * New tables use `StandardActionsHead` / `StandardActionsCell` from
+ * `data-page-primitives`, which are built on this constant and on
+ * `sticky-actions-cell`; pass it to `StandardHeadCell` only in code that has
+ * not moved to the pair yet.
+ */
 export const TABLE_STYLE_ROW_ACTIONS =
   'sticky-actions-head w-[84px] text-right';
+
+/** Class set of an actions cell: sticky to the right edge, right-aligned. */
+export const TABLE_STYLE_ROW_ACTIONS_CELL =
+  'sticky-actions-cell px-4 py-2 text-right';
 
 export type RowActionItem = {
   label: string;
