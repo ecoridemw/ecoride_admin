@@ -324,7 +324,7 @@ export function SendDriverUpdateSmsDialog({
           ) : null}
 
           {/* Intelligence summary */}
-          <div className="grid grid-cols-3 gap-2 text-xs max-sm:grid-cols-2 sm:border-y sm:border-border sm:py-3">
+          <div className="grid grid-cols-3 gap-2 text-xs max-sm:grid-cols-2 sm:border-b sm:border-border sm:pb-3">
             <div className="max-sm:col-span-2">
               <div className="admin-text-caption uppercase">Driver</div>
               <div className="font-medium text-foreground truncate">
