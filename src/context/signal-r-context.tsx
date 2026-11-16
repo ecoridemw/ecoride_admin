@@ -650,8 +650,8 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
           <div
             className={
               toast.critical
-                ? 'rounded-[12px] border border-red-200 bg-red-100 p-4 text-red-600 shadow-lg max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-gutter max-sm:py-3 max-sm:shadow-none'
-                : 'rounded-[12px] border border-border bg-white p-4 text-foreground shadow-lg max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-gutter max-sm:py-3 max-sm:shadow-none'
+                ? 'rounded-[12px] border border-red-200 bg-red-100 p-4 text-red-600 shadow-lg max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-gutter max-sm:py-3 max-sm:!shadow-none'
+                : 'rounded-[12px] border border-border bg-white p-4 text-foreground shadow-lg max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-gutter max-sm:py-3 max-sm:!shadow-none'
             }
           >
             <div className="flex items-start justify-between gap-4">
