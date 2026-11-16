@@ -1173,7 +1173,7 @@ function NormalPromotionsPage() {
         right={
           <button
             onClick={openCreateModal}
-            className="btn-green flex items-center gap-2"
+            className="btn-green flex items-center gap-2 max-sm:w-full max-sm:justify-center"
           >
             <EcorideAddIcon sx={{ fontSize: 16 }} />
             Create New Promotion
@@ -1585,13 +1585,13 @@ function NormalPromotionsPage() {
             })}
             desktop={
               <TableSurface id="table-promotions-list">
-                <StandardTable className="w-full min-w-[1334px] table-fixed text-sm">
+                <StandardTable className="w-full min-w-[1100px] table-fixed text-sm">
                   <StandardTableHead>
                     <tr>
-                      <StandardHeadCell className="w-[260px]">
+                      <StandardHeadCell className="w-[220px]">
                         Promotion
                       </StandardHeadCell>
-                      <StandardHeadCell className="w-[120px]">
+                      <StandardHeadCell className="w-[110px]">
                         Code
                       </StandardHeadCell>
                       {/* <th className="px-4 py-4 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -1600,30 +1600,30 @@ function NormalPromotionsPage() {
                   <th className="px-4 py-4 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     Usage
                   </th> */}
-                      <StandardHeadCell className="w-[110px]">
+                      <StandardHeadCell className="w-[100px]">
                         Status
                       </StandardHeadCell>
                       <StandardHeadCell
                         numeric
-                        className="w-[110px]"
+                        className="w-[115px]"
                       >
                         Redemptions
                       </StandardHeadCell>
-                      <StandardHeadCell className="w-[170px]">
+                      <StandardHeadCell className="w-[130px]">
                         Eligible Ride Types
                       </StandardHeadCell>
-                      <StandardHeadCell className="w-[160px]">
+                      <StandardHeadCell className="w-[120px]">
                         Eligible Payment Methods
                       </StandardHeadCell>
                       <StandardHeadCell
                         numeric
-                        className="w-[140px]"
+                        className="w-[120px]"
                       >
                         <span title="Lifetime discounts on completed rides">
                           Discount Impact
                         </span>
                       </StandardHeadCell>
-                      <StandardHeadCell className="w-[180px]">
+                      <StandardHeadCell className="w-[170px]">
                         Valid Until
                       </StandardHeadCell>
                       <StandardActionsHead />
@@ -1651,16 +1651,16 @@ function NormalPromotionsPage() {
                             role="button"
                             aria-label={`View promotion ${promo.title}`}
                           >
-                            <td className="px-4 py-2 whitespace-nowrap">
+                            <td className="px-4 py-2 whitespace-nowrap overflow-hidden">
                               <div className="flex items-center">
-                                <span className="text-2xl mr-3">
+                                <span className="text-2xl mr-3 shrink-0">
                                   {promo.icon || '🎉'}
                                 </span>
-                                <div>
-                                  <div className="font-medium text-foreground">
+                                <div className="min-w-0">
+                                  <div className="font-medium text-foreground truncate">
                                     {promo.title}
                                   </div>
-                                  <div className="text-xs text-muted-foreground max-w-xs truncate">
+                                  <div className="text-xs text-muted-foreground truncate">
                                     {promo.description}
                                   </div>
                                 </div>

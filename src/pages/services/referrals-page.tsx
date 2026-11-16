@@ -306,7 +306,7 @@ export default function ReferralsPage() {
             desktop={
               <TableSurface id="table-referrals-list">
                 <StandardTable
-                  className="w-full min-w-[1700px] table-fixed text-sm"
+                  className="w-full min-w-[1100px] table-fixed text-sm"
                   sortMode="server"
                   sort={sort}
                   onSortChange={(next) => {
@@ -318,51 +318,51 @@ export default function ReferralsPage() {
                     <tr>
                       <StandardHeadCell
                         sortKey="referrer"
-                        className="w-[220px]"
+                        className="w-[160px]"
                       >
                         Referrer
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="referred"
-                        className="w-[220px]"
+                        className="w-[160px]"
                       >
                         Referred Rider
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="code"
-                        className="w-[140px]"
+                        className="w-[115px]"
                       >
                         Referral Code
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="status"
-                        className="w-[140px]"
+                        className="w-[95px]"
                       >
                         Status
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="referrer_reward"
                         numeric
-                        className="w-[150px]"
+                        className="w-[110px]"
                       >
                         Referrer Reward
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="referred_reward"
                         numeric
-                        className="w-[150px]"
+                        className="w-[110px]"
                       >
                         Rider Reward
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="created_at"
-                        className="w-[240px]"
+                        className="w-[168px]"
                       >
                         Referred At
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="completed_at"
-                        className="w-[240px]"
+                        className="w-[168px]"
                       >
                         Credited At
                       </StandardHeadCell>
