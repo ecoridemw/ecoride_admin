@@ -597,20 +597,20 @@ export default function AllTransactionsPage() {
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="intent"
-                        className="min-w-[140px]"
+                        className="min-w-[120px]"
                       >
                         Intent
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="customer"
-                        className="min-w-[150px]"
+                        className="min-w-[140px]"
                       >
                         Customer
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="amount"
                         numeric
-                        className="w-[140px]"
+                        className="w-[130px]"
                       >
                         Amount
                       </StandardHeadCell>
@@ -622,19 +622,19 @@ export default function AllTransactionsPage() {
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="fulfilment"
-                        className="w-[120px]"
+                        className="w-[110px]"
                       >
                         Fulfilment
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="provider"
-                        className="w-[240px]"
+                        className="w-[200px]"
                       >
                         Provider & Reference
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="case"
-                        className="w-[100px]"
+                        className="w-[90px]"
                       >
                         Case
                       </StandardHeadCell>
@@ -735,7 +735,7 @@ export default function AllTransactionsPage() {
                               )}
                             </div>
                             <div
-                              className="max-w-[240px] truncate text-muted-foreground"
+                              className="max-w-[200px] truncate text-muted-foreground"
                               title={item.reference ?? undefined}
                             >
                               {item.reference || '—'}
