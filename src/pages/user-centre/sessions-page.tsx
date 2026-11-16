@@ -36,7 +36,11 @@ import {
   PAGE_TAB_WRAPPER,
 } from '../../components/shared-classes-2';
 import { adminPollingTiers } from '../../utils/admin-query';
-import { formatDate, formatStatus } from '../../utils/formatters';
+import {
+  formatDate,
+  formatOsLabel,
+  formatStatus,
+} from '../../utils/formatters';
 
 const views: AdminSessionView[] = ['all', 'rider', 'driver', 'admin'];
 const appLabels: Record<string, string> = {
@@ -64,6 +68,13 @@ function sessionRawModel(session: AdminSession): string | null {
     return identity.rawModel;
   }
   return null;
+}
+
+/** OS line for the catalogue name, so the OS shows once beside it. */
+function sessionOsLabel(session: AdminSession): string | null {
+  const identity = session.deviceIdentity;
+  if (!identity?.displayName) return null;
+  return formatOsLabel(identity.platform, identity.osVersion);
 }
 
 function userLink(session: AdminSession): string | null {
@@ -256,6 +267,11 @@ export default function SessionsPage() {
                         session.device ??
                         '—'}
                     </p>
+                    {sessionOsLabel(session) ? (
+                      <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                        {sessionOsLabel(session)}
+                      </p>
+                    ) : null}
                     {sessionRawModel(session) ? (
                       <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
                         {sessionRawModel(session)}
@@ -337,6 +353,12 @@ export default function SessionsPage() {
                           {session.deviceIdentity?.displayName ??
                             session.device ??
                             '—'}
+                          {sessionOsLabel(session) ? (
+                            <span className="text-muted-foreground">
+                              {' · '}
+                              {sessionOsLabel(session)}
+                            </span>
+                          ) : null}
                         </td>
                         <td className="px-4 py-2">
                           {formatDate(session.lastActiveAt)}
