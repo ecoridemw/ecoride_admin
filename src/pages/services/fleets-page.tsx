@@ -267,7 +267,7 @@ export default function FleetsPage() {
 
       {/* Empty state */}
       {!isLoading && fleets?.length === 0 && (
-        <div className="admin-panel text-center py-12">
+        <div className="admin-panel text-center py-12 max-sm:!rounded-none max-sm:border-x-0 max-sm:!shadow-none">
           <EcorideFleetsIcon
             sx={{ fontSize: 60 }}
             className="mx-auto text-muted-foreground"
@@ -290,7 +290,7 @@ export default function FleetsPage() {
 
       {/* Fleets grid */}
       {fleets && fleets.length > 0 && filteredFleets.length === 0 && (
-        <div className="admin-panel py-12 text-center">
+        <div className="admin-panel py-12 text-center max-sm:!rounded-none max-sm:border-x-0 max-sm:!shadow-none">
           <p className="text-xs text-foreground">
             No fleets match your current search/filter.
           </p>
@@ -337,7 +337,7 @@ export default function FleetsPage() {
                       current === 'asc' ? 'desc' : 'asc',
                     )
                   }
-                  className="text-green-600 text-xs mb-1 underline font-medium"
+                  className="text-green-600 text-xs mb-1 underline font-medium max-sm:mb-0 max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
                 >
                   {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
                 </button>
@@ -580,7 +580,7 @@ export default function FleetsPage() {
           size="sm"
         >
           <div
-            className="w-full overflow-y-auto border border-border bg-card p-6 space-y-4 min-h-full"
+            className="w-full overflow-y-auto border border-border bg-card p-6 space-y-4 min-h-full max-sm:border-0"
             onClick={(event) => event.stopPropagation()}
           >
             <h3
@@ -779,11 +779,11 @@ function FleetDetailModal({
       >
         {/* Header */}
         <div className="p-4">
-          <div className="flex items-start justify-between">
-            <div>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
               <h3
                 id={panelTitleId + '-1'}
-                className="text-xl font-medium text-foreground"
+                className="text-xl max-sm:text-base font-medium text-foreground"
               >
                 {fleet.fleetName}
               </h3>
@@ -793,7 +793,8 @@ function FleetDetailModal({
             </div>
             <button
               onClick={onClose}
-              className="p-2 hover:bg-gray-100 rounded-lg"
+              className="shrink-0 p-2 hover:bg-gray-100 rounded-lg max-sm:flex max-sm:min-h-11 max-sm:min-w-11 max-sm:items-center max-sm:justify-center"
+              aria-label="Close panel"
             >
               <EcorideCloseIcon
                 sx={{ fontSize: 18 }}
@@ -805,25 +806,25 @@ function FleetDetailModal({
           {/* Fleet info */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-2">
             <div>
-              <p className="text-2xl font-medium text-accent-600">
+              <p className="text-2xl max-sm:text-base max-sm:leading-6 font-medium text-accent-600">
                 {fleet.totalVehicles}
               </p>
               <p className="text-xs text-muted-foreground">Total Vehicles</p>
             </div>
             <div>
-              <p className="text-2xl font-medium text-green-600">
+              <p className="text-2xl max-sm:text-base max-sm:leading-6 font-medium text-green-600">
                 {fleet.activeVehicles ?? 0}
               </p>
               <p className="text-xs text-muted-foreground">Active Vehicles</p>
             </div>
             <div>
-              <p className="text-2xl font-medium text-accent-600">
+              <p className="text-2xl max-sm:text-base max-sm:leading-6 font-medium text-accent-600">
                 {fleet.totalDrivers}
               </p>
               <p className="text-xs text-muted-foreground">Total Drivers</p>
             </div>
             <div>
-              <p className="text-2xl font-medium text-green-600">
+              <p className="text-2xl max-sm:text-base max-sm:leading-6 font-medium text-green-600">
                 {fleet.activeDrivers ?? 0}
               </p>
               <p className="text-xs text-muted-foreground">Active Drivers</p>
@@ -859,13 +860,13 @@ function FleetDetailModal({
               )}
 
               {vehicles && vehicles.length > 0 && (
-                <div className="space-y-3">
+                <div className="space-y-3 max-sm:space-y-0 max-sm:divide-y max-sm:divide-border">
                   {vehicles.map((vehicle) => (
                     <div
                       key={vehicle.id}
-                      className="bg-gray-50 rounded-lg p-4 flex items-center justify-between"
+                      className="bg-gray-50 rounded-lg p-4 flex items-center justify-between gap-2 max-sm:!rounded-none max-sm:bg-transparent max-sm:px-0 max-sm:text-xs"
                     >
-                      <div>
+                      <div className="min-w-0">
                         <p className="font-medium text-foreground">
                           {vehicle.year} {vehicle.make} {vehicle.model}
                         </p>
@@ -877,7 +878,7 @@ function FleetDetailModal({
                           Code: {vehicle.vehicleCode}
                         </p>
                       </div>
-                      <div className="text-right">
+                      <div className="shrink-0 text-right">
                         <span
                           className={`badge ${vehicle.isActive ? 'badge-green' : 'badge-gray'}`}
                         >
@@ -912,13 +913,13 @@ function FleetDetailModal({
               )}
 
               {drivers && drivers.length > 0 && (
-                <div className="space-y-3">
+                <div className="space-y-3 max-sm:space-y-0 max-sm:divide-y max-sm:divide-border">
                   {drivers.map((driver) => (
                     <div
                       key={driver.id}
-                      className="bg-gray-50 rounded-lg p-4 flex items-center justify-between"
+                      className="bg-gray-50 rounded-lg p-4 flex items-center justify-between gap-2 max-sm:!rounded-none max-sm:bg-transparent max-sm:px-0 max-sm:text-xs"
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         {driver.profilePictureUrl ? (
                           <img
                             src={driver.profilePictureUrl}
@@ -940,7 +941,7 @@ function FleetDetailModal({
                           </p>
                         </div>
                       </div>
-                      <div className="text-right">
+                      <div className="shrink-0 text-right">
                         <span
                           className={`badge ${driver.status === 'online' ? 'badge-green' : 'badge-gray'}`}
                         >
@@ -962,7 +963,7 @@ function FleetDetailModal({
         <div className="p-4 ">
           <button
             onClick={onClose}
-            className="w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
+            className="w-full px-4 py-2 max-sm:min-h-11 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
           >
             Close
           </button>
