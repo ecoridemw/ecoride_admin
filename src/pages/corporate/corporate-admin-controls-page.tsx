@@ -239,7 +239,7 @@ export default function CorporateAdminControlsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="border-b border-border -mx-5 pb-2 px-5">
+      <div className="border-b border-border -mx-gutter pb-2 px-gutter">
         <PageHeader
           title="Policies & Cost controls"
           subtitle="Set company travel rules, cost centre coding, budget limits, and approval decision rules."
@@ -264,9 +264,11 @@ export default function CorporateAdminControlsPage() {
       >
         {/* <div className="border border-border p-4 rounded-lg"> */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div>
-              <h2 className="font-medium">Travel policy</h2>
+          <div className="flex items-center gap-2 max-sm:min-w-0 max-sm:flex-1">
+            <div className="max-sm:min-w-0 max-sm:flex-1">
+              <h2 className="font-medium max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
+                Travel policy
+              </h2>
               <p className="mt-0 text-xs text-foreground">
                 Rules enforced by the API during fare calculation and dispatch.
               </p>
@@ -277,7 +279,7 @@ export default function CorporateAdminControlsPage() {
           </StatusPill>
         </div>
 
-        <div className="mt-4 grid gap-4 grid-cols-2 md:grid-cols-3">
+        <div className="mt-4 grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
           <NumberInputField
             label="Maximum fare (MWK)"
             value={policy.maximumFare}
@@ -379,7 +381,7 @@ export default function CorporateAdminControlsPage() {
               (label, day) => (
                 <CheckboxField
                   key={label}
-                  className="rounded-lg border border-border p-3 text-xs"
+                  className="rounded-lg border border-border p-3 text-xs max-sm:!rounded-none max-sm:border-0 max-sm:p-0"
                   label={label}
                   checked={policy.allowedDays.includes(day)}
                   onChange={() =>
@@ -401,7 +403,7 @@ export default function CorporateAdminControlsPage() {
           locality labels supplied by the rider app.
         </p> */}
 
-        <div className="mt-4 rounded-lg border border-border p-3">
+        <div className="mt-4 rounded-lg border border-border p-3 max-sm:!rounded-none max-sm:border-0 max-sm:p-0">
           <CheckboxField
             label="Should riders have to enter ride descriptions for review?"
             checked={policy.enablePerRideDetails}
@@ -438,7 +440,7 @@ export default function CorporateAdminControlsPage() {
             ).map(([key, label]) => (
               <CheckboxField
                 key={key}
-                className="rounded-xl border border-border p-3 text-xs"
+                className="rounded-xl border border-border p-3 text-xs max-sm:!rounded-none max-sm:border-0 max-sm:p-0"
                 label={label}
                 checked={Boolean(policy[key])}
                 onChange={() => toggle(key)}
@@ -474,16 +476,18 @@ export default function CorporateAdminControlsPage() {
       </DataCard>
 
       {/* Cost Centres & Projects and Budget Controls Grid */}
-      <section className="grid lg:gap-10 lg:grid-cols-2 border-y border-border -mx-5 pt-5 px-5">
+      <section className="grid lg:gap-10 lg:grid-cols-2 border-y border-border -mx-gutter pt-5 px-gutter">
         {/* Cost Centres & Projects Card */}
         <DataCard id="table-corporate-cost-centres">
           <div>
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-medium">Cost centres &amp; projects</h2>
+            <div className="flex items-center justify-between gap-2 max-sm:[&>h2]:flex-1">
+              <h2 className="font-medium max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
+                Cost centres &amp; projects
+              </h2>
               {/* <CorporateHelpButton onClick={() => setHelpTopic("cost_centres")} /> */}
             </div>
 
-            <div className="mt-2 grid gap-4 grid-cols-2">
+            <div className="mt-2 grid gap-4 grid-cols-1 sm:grid-cols-2">
               <TextInputField
                 label="Code"
                 value={centre.code}
@@ -554,7 +558,7 @@ export default function CorporateAdminControlsPage() {
                 key={item.id}
                 className="flex items-center justify-between gap-2 py-3"
               >
-                <div>
+                <div className="min-w-0 break-words">
                   <p className="font-medium">
                     {item.code} · {item.name}
                   </p>
@@ -563,7 +567,7 @@ export default function CorporateAdminControlsPage() {
                     {item.projectCode ? ` · ${item.projectCode}` : ''}
                   </p>
                 </div>
-                <span className="text-xs font-medium">
+                <span className="shrink-0 text-xs font-medium">
                   {item.monthlyBudget
                     ? formatMoney(item.monthlyBudget, 'MWK')
                     : 'No cap'}
@@ -579,12 +583,14 @@ export default function CorporateAdminControlsPage() {
           className="-mt-8 lg:mt-0"
         >
           <div>
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="font-medium">Budget controls</h2>
+            <div className="flex items-center justify-between gap-4 max-sm:[&>h2]:flex-1">
+              <h2 className="font-medium max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
+                Budget controls
+              </h2>
               {/* <CorporateHelpButton onClick={() => setHelpTopic("budget_controls")} /> */}
             </div>
 
-            <div className="mt-2 grid gap-4 grid-cols-2">
+            <div className="mt-2 grid gap-4 grid-cols-1 sm:grid-cols-2">
               {/* Upgraded Scope SelectorMenu Primitive */}
               <div className="grid gap-1">
                 <span className="text-xs text-foreground">Scope</span>
@@ -695,14 +701,14 @@ export default function CorporateAdminControlsPage() {
             </button>
           </div>
 
-          <div className="mt-4 space-y-4">
+          <div className="mt-4 space-y-4 max-sm:space-y-0 max-sm:divide-y max-sm:divide-border">
             {budgetsQuery.data?.map((item) => (
               <div
                 key={item.id}
-                className="rounded-xl border border-border p-3"
+                className="rounded-xl border border-border p-3 max-sm:!rounded-none max-sm:border-0 max-sm:px-0"
               >
                 <div className="flex justify-between gap-2">
-                  <p className="font-medium capitalize">
+                  <p className="min-w-0 break-words font-medium capitalize max-sm:text-xs">
                     {item.scopeType}
                     {item.scopeReference ? ` · ${item.scopeReference}` : ''}
                   </p>
@@ -734,9 +740,11 @@ export default function CorporateAdminControlsPage() {
       {/* Pending Approvals Section */}
       <DataCard>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div>
-              <h2 className="font-medium">Pending approvals</h2>
+          <div className="flex min-w-0 items-center gap-2 max-sm:flex-wrap">
+            <div className="min-w-0 max-sm:w-full">
+              <h2 className="font-medium max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
+                Pending approvals
+              </h2>
               <p className="text-xs text-muted-foreground">
                 Human decisions for fare thresholds and travel policy
                 exceptions.
@@ -756,7 +764,9 @@ export default function CorporateAdminControlsPage() {
               className="flex flex-col justify-between gap-2 py-4 md:flex-row md:items-center"
             >
               <div>
-                <p className="font-medium">{item.reason}</p>
+                <p className="break-words font-medium max-sm:text-xs">
+                  {item.reason}
+                </p>
                 <p className="text-xs text-muted-foreground">
                   {item.triggerType.replace(/_/g, ' ')} ·{' '}
                   {item.estimatedFare
@@ -768,7 +778,7 @@ export default function CorporateAdminControlsPage() {
                   </span>
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   className="btn-secondary"
                   onClick={() =>
