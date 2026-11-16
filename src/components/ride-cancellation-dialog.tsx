@@ -68,7 +68,7 @@ export function RideCancellationDialog({
               </p>
             </div>
           </div>
-          <div className="grid gap-2 border-y border-border py-4 text-xs sm:grid-cols-2">
+          <div className="grid items-center gap-2 border-y border-border py-4 text-xs sm:grid-cols-2">
             <p>
               <span className="font-medium">Ride:</span>{' '}
               <span className="font-mono">{ride.id}</span>
