@@ -342,20 +342,20 @@ export default function GrantAdminPage() {
 
   return (
     <div>
-      <div className="border-b border-border pb-3 px-5 -mx-5">
+      <div className="border-b border-border pb-3 px-gutter -mx-gutter">
         <PageHeader
           title="Grant Admin"
           subtitle="Grant and manage admin access for platform administration."
         />
 
         {error && (
-          <div className="my-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+          <div className="my-4 p-4 bg-red-50 border border-red-200 rounded-lg max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
             <p className="text-xs text-red-600">{error}</p>
           </div>
         )}
 
         {result && (
-          <div className="my-4 p-4 bg-green-50 border border-green-200 rounded-lg">
+          <div className="my-4 p-4 bg-green-50 border border-green-200 rounded-lg max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
             <p className="text-xs text-green-700">
               {result.created
                 ? 'Admin account created.'
@@ -365,7 +365,9 @@ export default function GrantAdminPage() {
             {result.temporaryPassword && (
               <p className="mt-2 text-xs text-green-700">
                 Temporary password:{' '}
-                <span className="font-mono">{result.temporaryPassword}</span>
+                <span className="break-all font-mono">
+                  {result.temporaryPassword}
+                </span>
               </p>
             )}
             {resultNote && (
@@ -388,7 +390,7 @@ export default function GrantAdminPage() {
         )}
 
         {preview?.notice ? (
-          <div className="my-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
+          <div className="my-4 rounded-lg border border-amber-200 bg-amber-50 p-4 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-medium text-amber-800">
                 {preview.notice}
@@ -421,7 +423,7 @@ export default function GrantAdminPage() {
         ) : null}
 
         {preview?.existingAdminAccountFound ? (
-          <div className="my-4 rounded-lg border border-sky-200 bg-sky-50 p-4">
+          <div className="my-4 rounded-lg border border-sky-200 bg-sky-50 p-4 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
             <p className="text-xs text-sky-800">
               An admin account already exists for this person
               {preview.existingAdminEmail
@@ -741,7 +743,7 @@ export default function GrantAdminPage() {
               </p>
             </div>
             {error ? (
-              <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+              <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
                 {error}
               </p>
             ) : null}
