@@ -32,6 +32,7 @@ import {
   MetricsGrid,
   DataSelector,
   PageHeader,
+  ResponsiveDataSurface,
   ScrollableTabNav,
   SelectorMenu,
   type ScrollableTabNavItem,
@@ -52,6 +53,7 @@ import type {
   RefundToWalletResult,
 } from '../../types';
 import { EcorideSearchIcon } from '@/icons-barrel';
+import { PAGE_TAB_NAV, PAGE_TAB_WRAPPER } from '@/components/shared-classes-2';
 
 function formatStatus(value: string | null | undefined): string {
   if (!value) return '—';
@@ -468,9 +470,9 @@ export default function CriticalityCentrePage() {
           onClose={() => setPaymentInvestigation(null)}
         />
       )}
-      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+      <div className={PAGE_TAB_WRAPPER}>
         <ScrollableTabNav
-          className="px-5"
+          className={PAGE_TAB_NAV}
           items={tabs}
           activeValue={status}
           onChange={setStatus}
@@ -495,24 +497,36 @@ export default function CriticalityCentrePage() {
         <MetricCard
           label="Open cases"
           value={counts.open}
-          note="Crrently unresolved or open cases"
+          note={
+            <span className="max-sm:hidden">
+              Crrently unresolved or open cases
+            </span>
+          }
         />
         <MetricCard
           label="Priority 0: Safety pings"
           value={counts.p0}
-          note="Open driver safety pings needing immediate contact"
+          note={
+            <span className="max-sm:hidden">
+              Open driver safety pings needing immediate contact
+            </span>
+          }
         />
         <MetricCard
           label="Priority 1: Money at risk"
           value={counts.p1}
-          note="Most risky cases for customer loss"
+          note={
+            <span className="max-sm:hidden">
+              Most risky cases for customer loss
+            </span>
+          }
         />
       </MetricsGrid>
 
       {/* Search and Filter Controls */}
       {allCasesQuery.isError && (
         <div
-          className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-700"
+          className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-700 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
           role="alert"
         >
           Unable to refresh criticality cases.
@@ -547,7 +561,7 @@ export default function CriticalityCentrePage() {
           />
         </form>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:w-auto">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-center sm:w-auto">
           <SelectorMenu
             menuRef={severityMenu.menuRef}
             isOpen={severityMenu.isOpen}
@@ -582,92 +596,171 @@ export default function CriticalityCentrePage() {
         </div>
       </div>
 
-      <>
-        <TableSurface id="table-criticality-cases">
-          <StandardTable className="w-full min-w-[1080px] text-xs">
-            <StandardTableHead>
-              <tr>
-                <StandardHeadCell>Last Audit</StandardHeadCell>
-                <StandardHeadCell>Case</StandardHeadCell>
-                <StandardHeadCell>Severity</StandardHeadCell>
-                <StandardHeadCell>Category</StandardHeadCell>
-                <StandardHeadCell>Customer</StandardHeadCell>
-                <StandardHeadCell>Amount at risk</StandardHeadCell>
-                <StandardHeadCell>Status</StandardHeadCell>
-              </tr>
-            </StandardTableHead>
-            <tbody>
-              {allCasesQuery.isLoading ? (
-                <tr>
-                  <td
-                    colSpan={7}
-                    className="p-8 text-center text-xs text-muted-foreground"
-                  >
-                    Loading criticality cases…
-                  </td>
-                </tr>
-              ) : displayedCases.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={7}
-                    className="p-8 text-center text-xs text-muted-foreground"
-                  >
-                    No criticality cases found matching filters.
-                  </td>
-                </tr>
-              ) : (
-                displayedCases.map((item) => (
-                  <tr
-                    key={item.id}
-                    onClick={() =>
-                      item.category === 'fare_dispute'
-                        ? navigateToFareDispute(item.id)
-                        : setParams({ case: item.id })
-                    }
-                    className="cursor-pointer border-t border-border hover:bg-muted/40"
-                  >
-                    <td
-                      data-sort-type="date"
-                      data-sort-value={item.updatedAt ?? ''}
-                      className="px-4 py-2 text-xs font-mono"
-                    >
-                      {formatDate(item.updatedAt)}
-                    </td>
-                    <td className="px-4 py-2 font-medium">
+      <ResponsiveDataSurface
+        mobile={
+          allCasesQuery.isLoading ? (
+            <p className="admin-text-caption p-4 text-center">
+              Loading criticality cases…
+            </p>
+          ) : displayedCases.length === 0 ? (
+            <p className="admin-text-caption p-4 text-center">
+              No criticality cases found matching filters.
+            </p>
+          ) : (
+            displayedCases.map((item) => (
+              <div
+                key={item.id}
+                role="button"
+                tabIndex={0}
+                aria-label={`Open case CR-${item.caseNumber}`}
+                onClick={() =>
+                  item.category === 'fare_dispute'
+                    ? navigateToFareDispute(item.id)
+                    : setParams({ case: item.id })
+                }
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter') return;
+                  if (item.category === 'fare_dispute')
+                    navigateToFareDispute(item.id);
+                  else setParams({ case: item.id });
+                }}
+                className="admin-mobile-data-card cursor-pointer focus:bg-muted/40 focus:outline-none"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="admin-text-body font-medium">
                       CR-{item.caseNumber}
-                    </td>
-                    <td className="px-4 py-3 uppercase font-medium text-red-600">
-                      {item.severity}
-                    </td>
-                    <td className="px-4 py-2 capitalize">
+                      <span className="ml-2 uppercase text-red-600">
+                        {item.severity}
+                      </span>
+                    </p>
+                    <p className="admin-text-caption truncate capitalize">
                       {item.category.split('_').join(' ')}
-                    </td>
-                    <td className="px-4 py-2">
-                      <div className="font-medium text-foreground">
-                        {item.userName || item.userEmail}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {item.maskedPhone || 'No phone'} ·{' '}
-                        {item.phoneVerified ? 'verified' : 'unverified'}
-                      </div>
-                    </td>
-                    <td className="px-4 py-2 font-medium text-foreground">
+                    </p>
+                  </div>
+                  <span
+                    className={`whitespace-nowrap ${statusPill(item.status)}`}
+                  >
+                    {formatStatus(item.status)}
+                  </span>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
+                  <div className="col-span-2 min-w-0">
+                    <p className="admin-mobile-stat-label">Customer</p>
+                    <p className="admin-mobile-stat-value truncate font-medium">
+                      {item.userName || item.userEmail}
+                    </p>
+                    <p className="admin-mobile-stat-label truncate">
+                      {item.maskedPhone || 'No phone'} ·{' '}
+                      {item.phoneVerified ? 'verified' : 'unverified'}
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Amount at risk</p>
+                    <p className="admin-mobile-stat-value font-medium">
                       {item.amountAtRisk == null
                         ? '—'
                         : formatMoney(item.amountAtRisk, item.currency)}
-                    </td>
-                    <td className="px-4 py-2 capitalize">
-                      <span className={statusPill(item.status)}>
-                        {formatStatus(item.status)}
-                      </span>
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Last audit</p>
+                    <p className="admin-mobile-stat-value font-mono">
+                      {formatDate(item.updatedAt)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))
+          )
+        }
+        desktop={
+          <TableSurface id="table-criticality-cases">
+            <StandardTable className="w-full min-w-[1080px] text-xs">
+              <StandardTableHead>
+                <tr>
+                  <StandardHeadCell>Last Audit</StandardHeadCell>
+                  <StandardHeadCell>Case</StandardHeadCell>
+                  <StandardHeadCell>Severity</StandardHeadCell>
+                  <StandardHeadCell>Category</StandardHeadCell>
+                  <StandardHeadCell>Customer</StandardHeadCell>
+                  <StandardHeadCell>Amount at risk</StandardHeadCell>
+                  <StandardHeadCell>Status</StandardHeadCell>
+                </tr>
+              </StandardTableHead>
+              <tbody>
+                {allCasesQuery.isLoading ? (
+                  <tr>
+                    <td
+                      colSpan={7}
+                      className="p-8 text-center text-xs text-muted-foreground"
+                    >
+                      Loading criticality cases…
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </StandardTable>
-        </TableSurface>
-      </>
+                ) : displayedCases.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={7}
+                      className="p-8 text-center text-xs text-muted-foreground"
+                    >
+                      No criticality cases found matching filters.
+                    </td>
+                  </tr>
+                ) : (
+                  displayedCases.map((item) => (
+                    <tr
+                      key={item.id}
+                      onClick={() =>
+                        item.category === 'fare_dispute'
+                          ? navigateToFareDispute(item.id)
+                          : setParams({ case: item.id })
+                      }
+                      className="cursor-pointer border-t border-border hover:bg-muted/40"
+                    >
+                      <td
+                        data-sort-type="date"
+                        data-sort-value={item.updatedAt ?? ''}
+                        className="px-4 py-2 text-xs font-mono"
+                      >
+                        {formatDate(item.updatedAt)}
+                      </td>
+                      <td className="px-4 py-2 font-medium">
+                        CR-{item.caseNumber}
+                      </td>
+                      <td className="px-4 py-3 uppercase font-medium text-red-600">
+                        {item.severity}
+                      </td>
+                      <td className="px-4 py-2 capitalize">
+                        {item.category.split('_').join(' ')}
+                      </td>
+                      <td className="px-4 py-2">
+                        <div className="font-medium text-foreground">
+                          {item.userName || item.userEmail}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {item.maskedPhone || 'No phone'} ·{' '}
+                          {item.phoneVerified ? 'verified' : 'unverified'}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2 font-medium text-foreground">
+                        {item.amountAtRisk == null
+                          ? '—'
+                          : formatMoney(item.amountAtRisk, item.currency)}
+                      </td>
+                      <td className="px-4 py-2 capitalize">
+                        <span className={statusPill(item.status)}>
+                          {formatStatus(item.status)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </StandardTable>
+          </TableSurface>
+        }
+      />
 
       {selectedId && detail.data?.category === 'fare_dispute' ? (
         // Fare disputes have their own page.
@@ -683,24 +776,24 @@ export default function CriticalityCentrePage() {
           size="md"
         >
           <section
-            className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full"
+            className="w-full space-y-4 overflow-y-auto border border-border bg-card p-4 text-card-foreground min-h-full sm:p-6"
 
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex justify-between">
-              <div>
+            <div className="flex justify-between gap-2">
+              <div className="min-w-0">
                 <h2
                   id="criticality-case-title"
-                  className="text-lg font-medium"
+                  className="text-lg font-medium max-sm:text-base"
                 >
                   CR-{detail.data.caseNumber}
                 </h2>
-                <p className="text-xs text-muted-foreground">
+                <p className="break-words text-xs text-muted-foreground">
                   {detail.data.summary}
                 </p>
               </div>
               <button
-                className="btn-secondary"
+                className="btn-secondary shrink-0"
                 aria-label="Close case portal"
                 onClick={() => void closeCase()}
                 disabled={
@@ -796,7 +889,7 @@ export default function CriticalityCentrePage() {
             </div>
 
             {isRegistrationRefund ? (
-              <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs">
+              <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs max-sm:!rounded-none max-sm:border-0 max-sm:border-t max-sm:bg-transparent max-sm:px-0">
                 <p className="font-medium text-foreground">
                   Driver registration fee rejection
                 </p>
@@ -814,7 +907,7 @@ export default function CriticalityCentrePage() {
             ) : null}
 
             {isSafetyPing ? (
-              <div className="mt-4 rounded border border-border p-3 text-xs">
+              <div className="mt-4 rounded border border-border p-3 text-xs max-sm:!rounded-none max-sm:border-0 max-sm:border-t max-sm:px-0">
                 <p className="font-medium text-foreground">
                   Driver contact & ping location
                 </p>
@@ -866,7 +959,7 @@ export default function CriticalityCentrePage() {
             ) : null}
 
             {canRefundToSource && canRetrySourceRefund ? (
-              <div className="mt-4 rounded border border-border p-3">
+              <div className="mt-4 rounded border border-border p-3 max-sm:!rounded-none max-sm:border-0 max-sm:border-t max-sm:px-0">
                 <div className="block text-xs font-medium">
                   Notify {isRegistrationRefund ? 'driver' : 'rider'} by
                 </div>
@@ -1030,12 +1123,12 @@ export default function CriticalityCentrePage() {
             )}
 
             {!isSafetyPing && actionMessage ? (
-              <p className="mt-3 rounded border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
+              <p className="mt-3 rounded border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-blue-700">
                 {actionMessage}
               </p>
             ) : null}
             {!isSafetyPing && actionError ? (
-              <p className="mt-3 rounded border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+              <p className="mt-3 rounded border border-red-200 bg-red-50 p-3 text-xs text-red-800 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-red-700">
                 {actionErrorMessage || 'The refund could not be submitted.'}
               </p>
             ) : null}
@@ -1089,11 +1182,13 @@ export default function CriticalityCentrePage() {
                 />
               </>
             )}
-            <h3 className="mt-6 font-medium">Audit timeline</h3>
-            <div className="mt-2 space-y-2">
+            <h3 className="mt-6 font-medium max-sm:border-b max-sm:border-border max-sm:pb-2 max-sm:text-xs">
+              Audit timeline
+            </h3>
+            <div className="mt-2 space-y-2 max-sm:space-y-0 max-sm:divide-y max-sm:divide-border">
               <div
                 key="date-recorded"
-                className="rounded border border-border p-3 text-xs"
+                className="rounded border border-border p-3 text-xs max-sm:!rounded-none max-sm:border-0 max-sm:px-0"
               >
                 <div className="font-medium capitalize">date recorded</div>
                 <div className="text-xs font-mono text-muted-foreground">
@@ -1103,7 +1198,7 @@ export default function CriticalityCentrePage() {
               {detail.data.events.map((event) => (
                 <div
                   key={event.id}
-                  className="rounded border border-border p-3 text-xs"
+                  className="rounded border border-border p-3 text-xs max-sm:!rounded-none max-sm:border-0 max-sm:px-0"
                 >
                   <div className="font-medium capitalize">
                     {event.eventType.split('_').join(' ')}

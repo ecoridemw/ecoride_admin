@@ -418,7 +418,7 @@ export function AdminMessageWidgetEditor({
                 <span className="text-xs font-medium text-foreground">
                   {index + 1}. {BLOCK_TITLES[block.type]}
                 </span>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     className="btn-secondary"
@@ -462,7 +462,7 @@ export function AdminMessageWidgetEditor({
                         className="aspect-[3/2] w-full object-cover"
                       />
                     ) : (
-                      <div className="flex aspect-[3/2] w-full items-center justify-center border border-dashed border-border text-[11px] text-muted-foreground">
+                      <div className="flex aspect-[3/2] w-full items-center justify-center border border-dashed border-border text-[11px] max-sm:text-xs text-muted-foreground">
                         3:2 image
                       </div>
                     )}
@@ -500,7 +500,7 @@ export function AdminMessageWidgetEditor({
                     </label>
                     <span
                       id={feedbackId}
-                      className={`block text-[11px] ${error ? 'text-destructive' : 'text-muted-foreground'}`}
+                      className={`block text-[11px] max-sm:text-xs ${error ? 'text-destructive' : 'text-muted-foreground'}`}
                     >
                       {error ||
                         (block.details
@@ -547,7 +547,7 @@ export function AdminMessageWidgetEditor({
                   />
                   <span
                     id={feedbackId}
-                    className="flex justify-between text-[11px]"
+                    className="flex justify-between text-[11px] max-sm:text-xs"
                   >
                     <span
                       className={
@@ -643,7 +643,7 @@ export function AdminMessageWidgetEditor({
                   <div className="flex items-center justify-between gap-2">
                     <span
                       id={feedbackId}
-                      className={`text-[11px] ${error ? 'text-destructive' : 'text-muted-foreground'}`}
+                      className={`text-[11px] max-sm:text-xs ${error ? 'text-destructive' : 'text-muted-foreground'}`}
                     >
                       {error ||
                         `${block.items.length}/${WIDGET_LIMITS.listItems} rows`}
@@ -674,7 +674,7 @@ export function AdminMessageWidgetEditor({
       </ol>
       {validation.formError ? (
         <p
-          className="text-[11px] text-destructive"
+          className="text-[11px] max-sm:text-xs text-destructive"
           role="alert"
         >
           {validation.formError}
@@ -719,7 +719,7 @@ export function AdminMessageWidgetEditor({
               )
             }
           />
-          <span className="mt-1 block text-[11px] text-muted-foreground">
+          <span className="mt-1 block text-[11px] max-sm:text-xs text-muted-foreground">
             {draft.actionKind === 'route'
               ? `Shown as “${label.trim() || DEFAULT_ROUTE_LABEL} →”. Closes the dialog, then opens the page.`
               : 'Closes the dialog.'}
@@ -730,7 +730,7 @@ export function AdminMessageWidgetEditor({
             {routePicker}
             {validation.actionError ? (
               <span
-                className="mt-1 block text-[11px] text-destructive"
+                className="mt-1 block text-[11px] max-sm:text-xs text-destructive"
                 role="alert"
               >
                 {validation.actionError}

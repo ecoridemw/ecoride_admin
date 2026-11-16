@@ -6,6 +6,7 @@ import { useQueryErrorNotice } from '../hooks/use-query-error-notice';
 import { ActionSnackbar, type ActionSnackbarMessage } from './action-snackbar';
 import { AdminUserDetailsDialog } from './admin-user-details-dialog';
 import { FieldHelpButton } from './field-help-button';
+import { ResponsiveDataSurface } from './responsive-data-surface';
 import {
   DataPagination,
   StandardHeadCell,
@@ -173,10 +174,37 @@ export function CampaignAuditLog({
           entry.allocationIds?.some((id) => allocationIds.includes(id)))),
   );
   const totalPages = Math.max(1, Math.ceil((query.data?.totalCount ?? 0) / 20));
+  const linksFor = (entry: AdminActionLogEntry) => {
+    const payloadId =
+      field(entry.changes, 'batchId') ?? field(entry.changes, 'drawBatchId');
+    return [
+      ...new Set([
+        ...(allocationIds.includes(entry.entityId) ? [entry.entityId] : []),
+        ...(typeof payloadId === 'string' && allocationIds.includes(payloadId)
+          ? [payloadId]
+          : []),
+        ...(entry.allocationIds ?? []).filter((id) =>
+          allocationIds.includes(id),
+        ),
+      ]),
+    ];
+  };
+  const allocationButton = (id: string) => (
+    <button
+      key={id}
+      type="button"
+      className={auditLink}
+      disabled={revokedIds.includes(id)}
+      onClick={() => onAllocation?.(id)}
+    >
+      Allocation {allocationIds.indexOf(id) + 1}
+      {revokedIds.includes(id) ? ' · Revoked' : ''}
+    </button>
+  );
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-1">
-        <h4 className="text-sm font-medium text-foreground">
+        <h4 className="text-sm font-medium text-foreground max-sm:text-xs">
           {reward ? 'Allocation audit log' : 'Promotion audit log'}
         </h4>
         <FieldHelpButton
@@ -184,165 +212,220 @@ export function CampaignAuditLog({
           description="Actions show the administrator and time recorded when they happened. Review and verification entries do not mean credit has moved. Older changes may have no audit record. Regular administrators can see only their own recorded actions."
         />
       </div>
-      <TableSurface>
-        <StandardTable
-          className="w-full min-w-[980px] text-xs"
-          sortMode="server"
-          sort={sort}
-          onSortChange={(next) => {
-            setSort(next);
-            setPage(1);
-          }}
-        >
-          <StandardTableHead>
-            <tr>
-              <StandardHeadCell
-                className="text-left"
-                sortKey="actedAt"
+      <ResponsiveDataSurface
+        mobile={
+          query.isPending ? (
+            <p className="admin-text-caption py-4">Loading audit log…</p>
+          ) : query.isError ? (
+            <div className="py-4">
+              <button
+                className="btn-secondary"
+                type="button"
+                onClick={() => void query.refetch()}
               >
-                Time
-              </StandardHeadCell>
-              <StandardHeadCell
-                className="text-left"
-                sortKey="action"
-              >
-                Action
-              </StandardHeadCell>
-              <StandardHeadCell className="text-left">
-                Administrator
-              </StandardHeadCell>
-              {reward && (
-                <>
-                  <StandardHeadCell className="text-left">
-                    Allocation
-                  </StandardHeadCell>
-                  <StandardHeadCell className="text-left">
-                    Awards
-                  </StandardHeadCell>
-                </>
-              )}
-              <StandardHeadCell className="text-left">Details</StandardHeadCell>
-            </tr>
-          </StandardTableHead>
-          <tbody className="divide-y divide-border">
-            {query.isPending ? (
-              <tr>
-                <td
-                  colSpan={reward ? 6 : 4}
-                  className="p-4 text-muted-foreground"
+                Retry audit log
+              </button>
+            </div>
+          ) : rows.length === 0 ? (
+            <p className="admin-text-caption py-4">
+              No recorded actions available.
+            </p>
+          ) : (
+            rows.map((entry) => {
+              const links = linksFor(entry);
+              return (
+                <div
+                  key={entry.id}
+                  className="admin-mobile-data-card"
                 >
-                  Loading audit log…
-                </td>
-              </tr>
-            ) : query.isError ? (
-              <tr>
-                <td
-                  colSpan={reward ? 6 : 4}
-                  className="p-4"
-                >
-                  <button
-                    className="btn-secondary"
-                    type="button"
-                    onClick={() => void query.refetch()}
-                  >
-                    Retry audit log
-                  </button>
-                </td>
-              </tr>
-            ) : rows.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={reward ? 6 : 4}
-                  className="p-4 text-muted-foreground"
-                >
-                  No recorded actions available.
-                </td>
-              </tr>
-            ) : (
-              rows.map((entry) => {
-                const payloadId =
-                  field(entry.changes, 'batchId') ??
-                  field(entry.changes, 'drawBatchId');
-                const links = [
-                  ...new Set([
-                    ...(allocationIds.includes(entry.entityId)
-                      ? [entry.entityId]
-                      : []),
-                    ...(typeof payloadId === 'string' &&
-                    allocationIds.includes(payloadId)
-                      ? [payloadId]
-                      : []),
-                    ...(entry.allocationIds ?? []).filter((id) =>
-                      allocationIds.includes(id),
-                    ),
-                  ]),
-                ];
-                return (
-                  <tr key={entry.id}>
-                    <td
-                      className="px-4 py-2 font-mono text-muted-foreground"
-                      data-sort-type="date"
-                      data-sort-value={entry.actedAt}
-                    >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="admin-text-body min-w-0 font-medium">
+                      {formatStatus(entry.action)}
+                    </p>
+                    <p className="admin-mobile-stat-value shrink-0 font-mono">
                       {formatDate(entry.actedAt)}
-                    </td>
-                    <td className="px-4 py-2">{formatStatus(entry.action)}</td>
-                    <td className="px-4 py-2">
-                      {entry.actorId ? (
-                        <button
-                          type="button"
-                          className={auditLink}
-                          onClick={() => setAdminId(entry.actorId!)}
-                        >
-                          {entry.actorName || 'Administrator'}
-                        </button>
-                      ) : (
-                        'Not recorded'
-                      )}
-                    </td>
-                    {reward && (
-                      <>
-                        <td className="px-4 py-2">
-                          <div className="flex flex-col items-start gap-1">
-                            {links.length
-                              ? links.map((id) => (
-                                  <button
-                                    key={id}
-                                    type="button"
-                                    className={auditLink}
-                                    disabled={revokedIds.includes(id)}
-                                    onClick={() => onAllocation?.(id)}
-                                  >
-                                    Allocation {allocationIds.indexOf(id) + 1}
-                                    {revokedIds.includes(id)
-                                      ? ' · Revoked'
-                                      : ''}
-                                  </button>
-                                ))
-                              : '—'}
-                          </div>
-                        </td>
-                        <td className="px-4 py-2">{count(entry) ?? '—'}</td>
-                      </>
+                    </p>
+                  </div>
+                  <p className="admin-text-caption">
+                    {entry.actorId ? (
+                      <button
+                        type="button"
+                        className={auditLink}
+                        onClick={() => setAdminId(entry.actorId!)}
+                      >
+                        {entry.actorName || 'Administrator'}
+                      </button>
+                    ) : (
+                      'Not recorded'
                     )}
-                    <td className="px-4 py-2 text-muted-foreground">
-                      <div className="flex items-center gap-1">
-                        {description(entry, reward)}
-                        {!reward && promotionChanges(entry) && (
-                          <FieldHelpButton
-                            title="Promotion changes"
-                            description={promotionChanges(entry)}
-                          />
-                        )}
+                  </p>
+                  {reward && (links.length > 0 || count(entry) != null) ? (
+                    <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
+                      <div className="min-w-0">
+                        <p className="admin-mobile-stat-label">Allocation</p>
+                        <div className="flex flex-col items-start gap-1 admin-mobile-stat-value">
+                          {links.length ? links.map(allocationButton) : '—'}
+                        </div>
                       </div>
+                      <div className="min-w-0">
+                        <p className="admin-mobile-stat-label">Awards</p>
+                        <p className="admin-mobile-stat-value">
+                          {count(entry) ?? '—'}
+                        </p>
+                      </div>
+                    </div>
+                  ) : null}
+                  <div className="admin-text-caption mt-2 flex items-start gap-1 break-words">
+                    {description(entry, reward)}
+                    {!reward && promotionChanges(entry) && (
+                      <FieldHelpButton
+                        title="Promotion changes"
+                        description={promotionChanges(entry)}
+                      />
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )
+        }
+        desktop={
+          <TableSurface>
+            <StandardTable
+              className="w-full min-w-[980px] text-xs"
+              sortMode="server"
+              sort={sort}
+              onSortChange={(next) => {
+                setSort(next);
+                setPage(1);
+              }}
+            >
+              <StandardTableHead>
+                <tr>
+                  <StandardHeadCell
+                    className="text-left"
+                    sortKey="actedAt"
+                  >
+                    Time
+                  </StandardHeadCell>
+                  <StandardHeadCell
+                    className="text-left"
+                    sortKey="action"
+                  >
+                    Action
+                  </StandardHeadCell>
+                  <StandardHeadCell className="text-left">
+                    Administrator
+                  </StandardHeadCell>
+                  {reward && (
+                    <>
+                      <StandardHeadCell className="text-left">
+                        Allocation
+                      </StandardHeadCell>
+                      <StandardHeadCell className="text-left">
+                        Awards
+                      </StandardHeadCell>
+                    </>
+                  )}
+                  <StandardHeadCell className="text-left">
+                    Details
+                  </StandardHeadCell>
+                </tr>
+              </StandardTableHead>
+              <tbody className="divide-y divide-border">
+                {query.isPending ? (
+                  <tr>
+                    <td
+                      colSpan={reward ? 6 : 4}
+                      className="p-4 text-muted-foreground"
+                    >
+                      Loading audit log…
                     </td>
                   </tr>
-                );
-              })
-            )}
-          </tbody>
-        </StandardTable>
-      </TableSurface>
+                ) : query.isError ? (
+                  <tr>
+                    <td
+                      colSpan={reward ? 6 : 4}
+                      className="p-4"
+                    >
+                      <button
+                        className="btn-secondary"
+                        type="button"
+                        onClick={() => void query.refetch()}
+                      >
+                        Retry audit log
+                      </button>
+                    </td>
+                  </tr>
+                ) : rows.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={reward ? 6 : 4}
+                      className="p-4 text-muted-foreground"
+                    >
+                      No recorded actions available.
+                    </td>
+                  </tr>
+                ) : (
+                  rows.map((entry) => {
+                    const links = linksFor(entry);
+                    return (
+                      <tr key={entry.id}>
+                        <td
+                          className="px-4 py-2 font-mono text-muted-foreground"
+                          data-sort-type="date"
+                          data-sort-value={entry.actedAt}
+                        >
+                          {formatDate(entry.actedAt)}
+                        </td>
+                        <td className="px-4 py-2">
+                          {formatStatus(entry.action)}
+                        </td>
+                        <td className="px-4 py-2">
+                          {entry.actorId ? (
+                            <button
+                              type="button"
+                              className={auditLink}
+                              onClick={() => setAdminId(entry.actorId!)}
+                            >
+                              {entry.actorName || 'Administrator'}
+                            </button>
+                          ) : (
+                            'Not recorded'
+                          )}
+                        </td>
+                        {reward && (
+                          <>
+                            <td className="px-4 py-2">
+                              <div className="flex flex-col items-start gap-1">
+                                {links.length
+                                  ? links.map(allocationButton)
+                                  : '—'}
+                              </div>
+                            </td>
+                            <td className="px-4 py-2">{count(entry) ?? '—'}</td>
+                          </>
+                        )}
+                        <td className="px-4 py-2 text-muted-foreground">
+                          <div className="flex items-center gap-1">
+                            {description(entry, reward)}
+                            {!reward && promotionChanges(entry) && (
+                              <FieldHelpButton
+                                title="Promotion changes"
+                                description={promotionChanges(entry)}
+                              />
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </StandardTable>
+          </TableSurface>
+        }
+      />
       {query.data && (
         <DataPagination
           page={page}
