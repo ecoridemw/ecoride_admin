@@ -7,7 +7,11 @@ import { PhoneInputControl } from '@/components/phone-input-control';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useId } from 'react';
 import { useAdminDialog } from '../../context/admin-dialog-context';
-import { InputControl, TextAreaControl } from '../../components/form-controls';
+import {
+  FORM_LABEL_CLASS,
+  InputControl,
+  TextAreaControl,
+} from '../../components/form-controls';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -21,7 +25,19 @@ import {
   sendDriverAppUpdateSms,
   driverRegistrationError,
 } from '../../api';
-import { DateInputField, PageHeader, ScrollableTabNav } from '../../components';
+import CircularProgress from '@mui/material/CircularProgress';
+import CropOutlinedIcon from '@mui/icons-material/CropOutlined';
+import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
+import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
+import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
+import { EcorideDeleteIcon, EcorideSuccessIcon } from '@/icons-barrel';
+import {
+  DateInputField,
+  InlineNotice,
+  PageHeader,
+  ScrollableTabNav,
+  StatusPill,
+} from '../../components';
 import {
   PAGE_TAB_NAV,
   PAGE_TAB_WRAPPER,
@@ -1430,66 +1446,66 @@ export default function RegisterDriverPage() {
           ariaLabel="Register driver"
         />
       </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div className="mt-4 mb-3">
         {/* Header */}
-        <div>
-          <PageHeader
-            title="Register New Driver"
-            subtitle={`Type: ${registrationType.toUpperCase()}`}
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {draftStatus && (
-            <span className="text-xs font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
-              {draftStatus}
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => refreshAssets.mutate()}
-            disabled={refreshAssets.isPending}
-            className="btn-secondary text-xs py-1.5 px-3"
-          >
-            {refreshAssets.isPending
-              ? 'Refreshing car assets…'
-              : 'Refresh car assets'}
-          </button>
-          <button
-            type="button"
-            onClick={() => void persistDraftNow()}
-            disabled={savingDraft}
-            className="btn-secondary text-xs py-1.5 px-3"
-            title="Save current progress as draft"
-          >
-            {savingDraft ? 'Saving draft…' : 'Save Draft'}
-          </button>
-          <button
-            type="button"
-            onClick={clearDraft}
-            className="btn-secondary text-xs py-1.5 px-3 text-red-600 hover:text-red-700"
-            title="Clear saved draft"
-          >
-            Clear Draft
-          </button>
-          {isModal && (
-            <button
-              type="button"
-              onClick={handleClose}
-              className="btn-secondary text-xs py-1.5 px-3"
-            >
-              Close
-            </button>
-          )}
-        </div>
+        <PageHeader
+          title="Register New Driver"
+          subtitle={`Type: ${registrationType.toUpperCase()}`}
+          right={
+            <div className="flex flex-wrap items-center gap-2">
+              {draftStatus && (
+                <span className="text-xs font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                  {draftStatus}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => refreshAssets.mutate()}
+                disabled={refreshAssets.isPending}
+                className="btn-secondary text-xs py-1.5 px-3"
+              >
+                {refreshAssets.isPending
+                  ? 'Refreshing car assets…'
+                  : 'Refresh car assets'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void persistDraftNow()}
+                disabled={savingDraft}
+                className="btn-secondary text-xs py-1.5 px-3"
+                title="Save current progress as draft"
+              >
+                {savingDraft ? 'Saving draft…' : 'Save Draft'}
+              </button>
+              <button
+                type="button"
+                onClick={clearDraft}
+                className="btn-secondary text-xs py-1.5 px-3 text-red-600 hover:text-red-700"
+                title="Clear saved draft"
+              >
+                Clear Draft
+              </button>
+              {isModal && (
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="btn-secondary text-xs py-1.5 px-3"
+                >
+                  Close
+                </button>
+              )}
+            </div>
+          }
+        />
       </div>
 
       {error && (
-        <div
-          role="alert"
-          className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
+        <InlineNotice
+          tone="error"
+          className="mb-4 whitespace-pre-line"
         >
-          <p className="text-xs text-red-600 whitespace-pre-line">{error}</p>
-        </div>
+          {error}
+        </InlineNotice>
       )}
 
       {tab === 'drafts' && (
@@ -1518,7 +1534,7 @@ export default function RegisterDriverPage() {
 
           {/* Profile Picture Upload & Crop */}
           <div className="">
-            <label className="block text-xs font-medium text-foreground mb-1">
+            <label className={`${FORM_LABEL_CLASS} mb-1`}>
               Driver Profile Picture (Optional)
             </label>
             <InputControl
@@ -1536,7 +1552,7 @@ export default function RegisterDriverPage() {
               className="hidden"
             />
             {profilePictureFile ? (
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 rounded-xl border border-border bg-card max-sm:!rounded-none max-sm:!shadow-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-y border-border py-3">
                 <div className="flex items-center gap-2">
                   {profilePicturePreviewUrl ? (
                     <div className="relative w-14 h-14 rounded-full overflow-hidden border-2 border-primary/20 bg-slate-900 shrink-0">
@@ -1547,7 +1563,7 @@ export default function RegisterDriverPage() {
                       />
                     </div>
                   ) : (
-                    <div className="w-14 h-14 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-medium text-xs shrink-0">
+                    <div className="w-14 h-14 rounded-full bg-muted text-foreground flex items-center justify-center font-medium text-xs shrink-0">
                       IMG
                     </div>
                   )}
@@ -1556,11 +1572,11 @@ export default function RegisterDriverPage() {
                       <p className="text-xs font-medium text-foreground truncate max-w-[160px] sm:max-w-[220px]">
                         {profilePictureFile.name}
                       </p>
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] max-sm:text-[11px] font-medium bg-green-100 text-green-800">
+                      <StatusPill tone="success">
                         {profilePicturePreviewUrl
                           ? 'Cropped Photo (1:1)'
                           : 'Image Attached'}
-                      </span>
+                      </StatusPill>
                     </div>
                     <p className="text-[11px] text-muted-foreground mt-0.5">
                       {formatDocumentBytes(profilePictureFile.size)}
@@ -1574,19 +1590,10 @@ export default function RegisterDriverPage() {
                     className="btn-secondary text-xs flex items-center gap-2 py-1 px-2.5"
                     title="Adjust crop and zoom"
                   >
-                    <svg
-                      className="w-3.5 h-3.5 text-muted-foreground"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                      />
-                    </svg>
+                    <CropOutlinedIcon
+                      sx={{ fontSize: 16 }}
+                      className="text-muted-foreground"
+                    />
                     <span>Crop</span>
                   </button>
                   <button
@@ -1595,19 +1602,10 @@ export default function RegisterDriverPage() {
                     className="btn-secondary text-xs flex items-center gap-2 py-1 px-2.5"
                     title="Replace image"
                   >
-                    <svg
-                      className="w-3.5 h-3.5 text-muted-foreground"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                      />
-                    </svg>
+                    <FileUploadOutlinedIcon
+                      sx={{ fontSize: 16 }}
+                      className="text-muted-foreground"
+                    />
                     <span>Replace</span>
                   </button>
                   <button
@@ -1617,38 +1615,14 @@ export default function RegisterDriverPage() {
                     title="Remove profile picture"
                     aria-label="Remove profile picture"
                   >
-                    <svg
-                      className="w-4 h-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                      />
-                    </svg>
+                    <EcorideDeleteIcon sx={{ fontSize: 16 }} />
                   </button>
                 </div>
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <div className="w-14 h-14 rounded-full border border-dashed border-gray-300 flex items-center justify-center text-muted-foreground bg-white shrink-0">
-                  <svg
-                    className="w-6 h-6"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={1.5}
-                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                    />
-                  </svg>
+                <div className="w-14 h-14 rounded-full border border-dashed border-gray-300 flex items-center justify-center text-muted-foreground bg-card shrink-0">
+                  <PersonOutlineOutlinedIcon sx={{ fontSize: 16 }} />
                 </div>
                 <div>
                   <button
@@ -1656,19 +1630,10 @@ export default function RegisterDriverPage() {
                     onClick={() => profilePictureInputRef.current?.click()}
                     className="btn-secondary inline-flex items-center gap-2 text-xs py-1.5 px-3"
                   >
-                    <svg
-                      className="w-3.5 h-3.5 text-muted-foreground"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                      />
-                    </svg>
+                    <FileUploadOutlinedIcon
+                      sx={{ fontSize: 16 }}
+                      className="text-muted-foreground"
+                    />
                     <span>Upload Profile Picture</span>
                   </button>
                   <div className="flex items-center gap-2">
@@ -1692,9 +1657,7 @@ export default function RegisterDriverPage() {
 
           <div className="grid grid-cols-2 max-sm:grid-cols-1 md:grid-cols-4 gap-2 pt-2">
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1">
-                First Name *
-              </label>
+              <label className={`${FORM_LABEL_CLASS} mb-1`}>First Name *</label>
               <InputControl
                 helpTitle="First Name"
                 helpText="Auto-formatted to Title Case"
@@ -1710,9 +1673,7 @@ export default function RegisterDriverPage() {
               {renderFieldError('firstName')}
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1">
-                Last Name *
-              </label>
+              <label className={`${FORM_LABEL_CLASS} mb-1`}>Last Name *</label>
               <InputControl
                 helpTitle="Last Name"
                 helpText="Auto-formatted to Title Case"
@@ -1728,7 +1689,7 @@ export default function RegisterDriverPage() {
               {renderFieldError('lastName')}
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1">
+              <label className={`${FORM_LABEL_CLASS} mb-1`}>
                 Email Address *
               </label>
               <InputControl
@@ -1750,9 +1711,7 @@ export default function RegisterDriverPage() {
               {renderFieldError('email')}
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1">
-                Phone Number
-              </label>
+              <label className={`${FORM_LABEL_CLASS} mb-1`}>Phone Number</label>
               <PhoneInputControl
                 aria-label="Phone number"
                 value={formData.phone || ''}
@@ -1767,7 +1726,7 @@ export default function RegisterDriverPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1">
+              <label className={`${FORM_LABEL_CLASS} mb-1`}>
                 National ID / Passport Number *
               </label>
               <InputControl
@@ -1785,7 +1744,7 @@ export default function RegisterDriverPage() {
               {renderFieldError('nationalId')}
             </div>
             <div className="md:col-span-2">
-              <label className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
+              <label className="flex items-center gap-2 py-3 sm:border-y sm:border-border">
                 <InputControl
                   type="checkbox"
                   checked={Boolean(formData.isCorporateDriver)}
@@ -1815,7 +1774,7 @@ export default function RegisterDriverPage() {
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>
                   Driver License Number *
                 </label>
                 <InputControl
@@ -1845,7 +1804,7 @@ export default function RegisterDriverPage() {
                 {renderFieldError('licenseExpiry')}
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-foreground mb-1">
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>
                   License Document Scan (Optional)
                 </label>
                 <InputControl
@@ -1863,7 +1822,7 @@ export default function RegisterDriverPage() {
                   id="licenseFileInput"
                 />
                 {licenseFile ? (
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 rounded-xl border border-border bg-gray-50 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-y border-border py-3">
                     <div className="flex items-center gap-2">
                       {licensePreviewUrl ? (
                         <div className="relative w-20 aspect-[16/10] rounded-md overflow-hidden border border-border bg-slate-900 shrink-0">
@@ -1874,7 +1833,7 @@ export default function RegisterDriverPage() {
                           />
                         </div>
                       ) : (
-                        <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-medium text-xs shrink-0">
+                        <div className="w-10 h-10 rounded-lg bg-muted text-foreground flex items-center justify-center font-medium text-xs shrink-0">
                           PDF
                         </div>
                       )}
@@ -1883,11 +1842,11 @@ export default function RegisterDriverPage() {
                           <p className="text-xs font-medium text-foreground truncate max-w-[200px] sm:max-w-[280px]">
                             {licenseFile.name}
                           </p>
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] max-sm:text-[11px] font-medium bg-green-100 text-green-800">
+                          <StatusPill tone="success">
                             {licensePreviewUrl
                               ? 'Cropped (16:10)'
                               : 'PDF Attached'}
-                          </span>
+                          </StatusPill>
                         </div>
                         <p className="text-[11px] text-muted-foreground mt-0.5">
                           {formatDocumentBytes(licenseFile.size)}
@@ -1904,19 +1863,10 @@ export default function RegisterDriverPage() {
                           className="btn-secondary text-xs flex items-center gap-2 py-1 px-2.5"
                           title="Adjust crop and rotation"
                         >
-                          <svg
-                            className="w-3.5 h-3.5 text-muted-foreground"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                            />
-                          </svg>
+                          <CropOutlinedIcon
+                            sx={{ fontSize: 16 }}
+                            className="text-muted-foreground"
+                          />
                           <span>Crop</span>
                         </button>
                       ) : null}
@@ -1926,19 +1876,10 @@ export default function RegisterDriverPage() {
                         className="btn-secondary text-xs flex items-center gap-2 py-1 px-2.5"
                         title="Replace file"
                       >
-                        <svg
-                          className="w-3.5 h-3.5 text-muted-foreground"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                          />
-                        </svg>
+                        <FileUploadOutlinedIcon
+                          sx={{ fontSize: 16 }}
+                          className="text-muted-foreground"
+                        />
                         <span>Replace</span>
                       </button>
                       <button
@@ -1948,19 +1889,7 @@ export default function RegisterDriverPage() {
                         title="Remove document"
                         aria-label="Remove license file"
                       >
-                        <svg
-                          className="w-4 h-4"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                          />
-                        </svg>
+                        <EcorideDeleteIcon sx={{ fontSize: 16 }} />
                       </button>
                     </div>
                   </div>
@@ -1970,19 +1899,10 @@ export default function RegisterDriverPage() {
                       htmlFor="licenseFileInput"
                       className="btn-secondary cursor-pointer inline-flex items-center gap-2"
                     >
-                      <svg
-                        className="w-4 h-4 text-muted-foreground"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                        />
-                      </svg>
+                      <FileUploadOutlinedIcon
+                        sx={{ fontSize: 16 }}
+                        className="text-muted-foreground"
+                      />
                       <span>Upload License Scan</span>
                     </label>
                     <div className="flex items-center gap-2">
@@ -2034,7 +1954,7 @@ export default function RegisterDriverPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <div className="flex-1 flex-col items-center gap-2">
-                    <label className="block text-xs font-medium text-foreground mb-1">
+                    <label className={`${FORM_LABEL_CLASS} mb-1`}>
                       Amount (MWK)
                     </label>
                     <InputControl
@@ -2055,7 +1975,7 @@ export default function RegisterDriverPage() {
                     />
                   </div>
                   {/* <div className="flex-1 md:col-span-2">
-                    <label className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
+                    <label className="flex items-center gap-2 py-3 sm:border-y sm:border-border">
                       <InputControl
                         type="checkbox"
                         checked={!!formData.registrationFeePaid}
@@ -2077,7 +1997,7 @@ export default function RegisterDriverPage() {
                 </p>
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-foreground mb-1">
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>
                   Notes (optional)
                 </label>
                 <TextAreaControl
@@ -2119,7 +2039,7 @@ export default function RegisterDriverPage() {
               <div>
                 <label
                   htmlFor="vehicleMake"
-                  className="block text-xs font-medium text-foreground mb-1"
+                  className={`${FORM_LABEL_CLASS} mb-1`}
                 >
                   Make *
                 </label>
@@ -2159,7 +2079,7 @@ export default function RegisterDriverPage() {
               <div>
                 <label
                   htmlFor="vehicleModel"
-                  className="block text-xs font-medium text-foreground mb-1"
+                  className={`${FORM_LABEL_CLASS} mb-1`}
                 >
                   Model *
                 </label>
@@ -2186,7 +2106,7 @@ export default function RegisterDriverPage() {
               <div>
                 <label
                   htmlFor="vehicleYear"
-                  className="block text-xs font-medium text-foreground mb-1"
+                  className={`${FORM_LABEL_CLASS} mb-1`}
                 >
                   Year *
                 </label>
@@ -2209,7 +2129,7 @@ export default function RegisterDriverPage() {
               <div>
                 <label
                   htmlFor="vehicleColor"
-                  className="block text-xs font-medium text-foreground mb-1"
+                  className={`${FORM_LABEL_CLASS} mb-1`}
                 >
                   Color *
                 </label>
@@ -2230,7 +2150,7 @@ export default function RegisterDriverPage() {
 
               {/* License Plate */}
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>
                   License Plate *
                 </label>
                 <InputControl
@@ -2255,7 +2175,7 @@ export default function RegisterDriverPage() {
               <div>
                 <label
                   htmlFor="licensePlateColor"
-                  className="block text-xs font-medium text-foreground mb-1"
+                  className={`${FORM_LABEL_CLASS} mb-1`}
                 >
                   License Plate Color *
                 </label>
@@ -2281,7 +2201,7 @@ export default function RegisterDriverPage() {
               <div>
                 <label
                   htmlFor="vehicleType"
-                  className="block text-xs font-medium text-foreground mb-1"
+                  className={`${FORM_LABEL_CLASS} mb-1`}
                 >
                   Vehicle Type *
                 </label>
@@ -2312,7 +2232,7 @@ export default function RegisterDriverPage() {
               <div>
                 <label
                   htmlFor="vehicleCapacity"
-                  className="block text-xs font-medium text-foreground mb-1"
+                  className={`${FORM_LABEL_CLASS} mb-1`}
                 >
                   Passenger Capacity *
                 </label>
@@ -2373,28 +2293,19 @@ export default function RegisterDriverPage() {
             {includeComplianceDocs && (
               <div className="space-y-4">
                 {/* Certificate of Fitness (COF) */}
-                <div className="p-4 bg-gray-50 rounded-lg border border-border max-sm:!rounded-none max-sm:!shadow-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+                <div className="border-y border-border py-4">
                   <h3 className="text-md font-medium text-foreground mb-3 flex items-center gap-2">
-                    <svg
-                      className="w-5 h-5 text-blue-600"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
+                    <EcorideSuccessIcon
+                      sx={{ fontSize: 16 }}
+                      className="text-muted-foreground"
+                    />
                     Certificate of Fitness (COF)
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div>
                       <label
                         htmlFor="cofNumber"
-                        className="block text-xs font-medium text-foreground mb-1"
+                        className={`${FORM_LABEL_CLASS} mb-1`}
                       >
                         COF Number
                       </label>
@@ -2428,7 +2339,7 @@ export default function RegisterDriverPage() {
                     <div className="md:col-span-2">
                       <label
                         htmlFor="cofFile"
-                        className="block text-xs font-medium text-foreground mb-1"
+                        className={`${FORM_LABEL_CLASS} mb-1`}
                       >
                         COF File (Image or PDF)
                       </label>
@@ -2447,7 +2358,7 @@ export default function RegisterDriverPage() {
                         className="hidden"
                       />
                       {cofFile ? (
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 rounded-xl border border-border bg-white max-sm:!rounded-none max-sm:!shadow-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-y border-border py-3">
                           <div className="flex items-center gap-2">
                             {cofPreviewUrl ? (
                               <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-border bg-slate-900 shrink-0">
@@ -2458,7 +2369,7 @@ export default function RegisterDriverPage() {
                                 />
                               </div>
                             ) : (
-                              <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-medium text-xs shrink-0">
+                              <div className="w-10 h-10 rounded-lg bg-muted text-foreground flex items-center justify-center font-medium text-xs shrink-0">
                                 PDF
                               </div>
                             )}
@@ -2467,11 +2378,11 @@ export default function RegisterDriverPage() {
                                 <p className="text-xs font-medium text-foreground truncate max-w-[200px] sm:max-w-[280px]">
                                   {cofFile.name}
                                 </p>
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] max-sm:text-[11px] font-medium bg-green-100 text-green-800">
+                                <StatusPill tone="success">
                                   {cofPreviewUrl
                                     ? 'Cropped Badge (1:1)'
                                     : 'PDF Attached'}
-                                </span>
+                                </StatusPill>
                               </div>
                               <p className="text-[11px] text-muted-foreground mt-0.5">
                                 {formatDocumentBytes(cofFile.size)}
@@ -2488,19 +2399,10 @@ export default function RegisterDriverPage() {
                                 className="btn-secondary text-xs flex items-center gap-2 py-1 px-2.5"
                                 title="Adjust crop and rotation"
                               >
-                                <svg
-                                  className="w-3.5 h-3.5 text-muted-foreground"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                  />
-                                </svg>
+                                <CropOutlinedIcon
+                                  sx={{ fontSize: 16 }}
+                                  className="text-muted-foreground"
+                                />
                                 <span>Crop</span>
                               </button>
                             ) : null}
@@ -2510,19 +2412,10 @@ export default function RegisterDriverPage() {
                               className="btn-secondary text-xs flex items-center gap-2 py-1 px-2.5"
                               title="Replace file"
                             >
-                              <svg
-                                className="w-3.5 h-3.5 text-muted-foreground"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                                />
-                              </svg>
+                              <FileUploadOutlinedIcon
+                                sx={{ fontSize: 16 }}
+                                className="text-muted-foreground"
+                              />
                               <span>Replace</span>
                             </button>
                             <button
@@ -2532,19 +2425,7 @@ export default function RegisterDriverPage() {
                               title="Remove document"
                               aria-label="Remove COF file"
                             >
-                              <svg
-                                className="w-4 h-4"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                />
-                              </svg>
+                              <EcorideDeleteIcon sx={{ fontSize: 16 }} />
                             </button>
                           </div>
                         </div>
@@ -2555,24 +2436,16 @@ export default function RegisterDriverPage() {
                             onClick={() => cofInputRef.current?.click()}
                             className="btn-secondary inline-flex items-center gap-2"
                           >
-                            <svg
-                              className="w-4 h-4 text-muted-foreground"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                              />
-                            </svg>
+                            <FileUploadOutlinedIcon
+                              sx={{ fontSize: 16 }}
+                              className="text-muted-foreground"
+                            />
                             <span>Upload COF Document</span>
                           </button>
                           <div className="flex items-center gap-2">
                             <span className={TIP_CLASS}>
-                              JPEG, PNG, WebP, GIF · compressed to 2MB · PDF max 2MB
+                              JPEG, PNG, WebP, GIF · compressed to 2MB · PDF max
+                              2MB
                             </span>
                             <FieldHelpButton
                               title="COF document upload"
@@ -2591,28 +2464,19 @@ export default function RegisterDriverPage() {
                 </div>
 
                 {/* Insurance Badge */}
-                <div className="p-4 bg-gray-50 rounded-lg border border-border max-sm:!rounded-none max-sm:!shadow-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+                <div className="border-y border-border py-4">
                   <h3 className="text-md font-medium text-foreground mb-3 flex items-center gap-2">
-                    <svg
-                      className="w-5 h-5 text-green-600"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-                      />
-                    </svg>
+                    <VerifiedUserOutlinedIcon
+                      sx={{ fontSize: 16 }}
+                      className="text-muted-foreground"
+                    />
                     Insurance Badge
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div>
                       <label
                         htmlFor="insuranceNumber"
-                        className="block text-xs font-medium text-foreground mb-1"
+                        className={`${FORM_LABEL_CLASS} mb-1`}
                       >
                         Insurance Number
                       </label>
@@ -2633,7 +2497,7 @@ export default function RegisterDriverPage() {
                     <div>
                       <label
                         htmlFor="insuranceProvider"
-                        className="block text-xs font-medium text-foreground mb-1"
+                        className={`${FORM_LABEL_CLASS} mb-1`}
                       >
                         Insurance Provider
                       </label>
@@ -2669,7 +2533,7 @@ export default function RegisterDriverPage() {
                     <div>
                       <label
                         htmlFor="insuranceFile"
-                        className="block text-xs font-medium text-foreground mb-1"
+                        className={`${FORM_LABEL_CLASS} mb-1`}
                       >
                         Insurance File (Image or PDF)
                       </label>
@@ -2688,7 +2552,7 @@ export default function RegisterDriverPage() {
                         className="hidden"
                       />
                       {insuranceFile ? (
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 rounded-xl border border-border bg-white max-sm:!rounded-none max-sm:!shadow-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-y border-border py-3">
                           <div className="flex items-center gap-2">
                             {insurancePreviewUrl ? (
                               <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-border bg-slate-900 shrink-0">
@@ -2699,7 +2563,7 @@ export default function RegisterDriverPage() {
                                 />
                               </div>
                             ) : (
-                              <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-medium text-xs shrink-0">
+                              <div className="w-10 h-10 rounded-lg bg-muted text-foreground flex items-center justify-center font-medium text-xs shrink-0">
                                 PDF
                               </div>
                             )}
@@ -2708,11 +2572,11 @@ export default function RegisterDriverPage() {
                                 <p className="text-xs font-medium text-foreground truncate max-w-[160px] sm:max-w-[220px]">
                                   {insuranceFile.name}
                                 </p>
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] max-sm:text-[11px] font-medium bg-green-100 text-green-800">
+                                <StatusPill tone="success">
                                   {insurancePreviewUrl
                                     ? 'Cropped Badge (1:1)'
                                     : 'PDF Attached'}
-                                </span>
+                                </StatusPill>
                               </div>
                               <p className="text-[11px] text-muted-foreground mt-0.5">
                                 {formatDocumentBytes(insuranceFile.size)}
@@ -2729,19 +2593,10 @@ export default function RegisterDriverPage() {
                                 className="btn-secondary text-xs flex items-center gap-2 py-1 px-2.5"
                                 title="Adjust crop and rotation"
                               >
-                                <svg
-                                  className="w-3.5 h-3.5 text-muted-foreground"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                  />
-                                </svg>
+                                <CropOutlinedIcon
+                                  sx={{ fontSize: 16 }}
+                                  className="text-muted-foreground"
+                                />
                                 <span>Crop</span>
                               </button>
                             ) : null}
@@ -2751,19 +2606,10 @@ export default function RegisterDriverPage() {
                               className="btn-secondary text-xs flex items-center gap-2 py-1 px-2.5"
                               title="Replace file"
                             >
-                              <svg
-                                className="w-3.5 h-3.5 text-muted-foreground"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                                />
-                              </svg>
+                              <FileUploadOutlinedIcon
+                                sx={{ fontSize: 16 }}
+                                className="text-muted-foreground"
+                              />
                               <span>Replace</span>
                             </button>
                             <button
@@ -2773,19 +2619,7 @@ export default function RegisterDriverPage() {
                               title="Remove document"
                               aria-label="Remove insurance file"
                             >
-                              <svg
-                                className="w-4 h-4"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                />
-                              </svg>
+                              <EcorideDeleteIcon sx={{ fontSize: 16 }} />
                             </button>
                           </div>
                         </div>
@@ -2796,24 +2630,16 @@ export default function RegisterDriverPage() {
                             onClick={() => insuranceInputRef.current?.click()}
                             className="btn-secondary inline-flex items-center gap-2"
                           >
-                            <svg
-                              className="w-4 h-4 text-muted-foreground"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                              />
-                            </svg>
+                            <FileUploadOutlinedIcon
+                              sx={{ fontSize: 16 }}
+                              className="text-muted-foreground"
+                            />
                             <span>Upload Insurance Badge</span>
                           </button>
                           <div className="flex items-center gap-2">
                             <span className={TIP_CLASS}>
-                              JPEG, PNG, WebP, GIF · compressed to 2MB · PDF max 2MB
+                              JPEG, PNG, WebP, GIF · compressed to 2MB · PDF max
+                              2MB
                             </span>
                             <FieldHelpButton
                               title="Insurance badge upload"
@@ -2831,14 +2657,12 @@ export default function RegisterDriverPage() {
                   </div>
                 </div>
 
-                <div role="status" className="p-3 bg-amber-50 rounded-lg border border-amber-200 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
-                  <p className="text-xs text-amber-800">
-                    <strong>Note:</strong> Documents added during registration
-                    will require admin approval before the driver can go online.
-                    Drivers must have valid COF and Insurance documents to
-                    accept rides.
-                  </p>
-                </div>
+                <InlineNotice tone="warning">
+                  <strong>Note:</strong> Documents added during registration
+                  will require admin approval before the driver can go online.
+                  Drivers must have valid COF and Insurance documents to accept
+                  rides.
+                </InlineNotice>
               </div>
             )}
 
@@ -2863,7 +2687,7 @@ export default function RegisterDriverPage() {
             </p>
           </div>
 
-          <div className="p-3.5 bg-muted/40 rounded-xl border border-border space-y-3 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
+          <div className="space-y-3 border-y border-border py-3.5">
             <div className="flex flex-wrap items-center gap-12">
               <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-foreground select-none">
                 <InputControl
@@ -2873,9 +2697,7 @@ export default function RegisterDriverPage() {
                   className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 h-4 w-4"
                 />
                 <div className="flex items-center gap-2">
-                  {/* <svg className="w-4 h-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                  </svg> */}
+                  {/* <EcoridePhoneIcon sx={{ fontSize: 16 }} className="text-muted-foreground" /> */}
                   <span>Phone (SMS)</span>
                 </div>
               </label>
@@ -2888,9 +2710,7 @@ export default function RegisterDriverPage() {
                   className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 h-4 w-4"
                 />
                 <div className="flex items-center gap-2">
-                  {/* <svg className="w-4 h-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                  </svg> */}
+                  {/* <EcorideEmailOutlinedIcon sx={{ fontSize: 16 }} className="text-muted-foreground" /> */}
                   <span>Email</span>
                 </div>
               </label>
@@ -2921,25 +2741,10 @@ export default function RegisterDriverPage() {
           >
             {mutation.isPending ? (
               <>
-                <svg
-                  className="animate-spin h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  ></circle>
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  ></path>
-                </svg>
+                <CircularProgress
+                  size={16}
+                  color="inherit"
+                />
                 Registering...
               </>
             ) : (
@@ -2978,7 +2783,7 @@ export default function RegisterDriverPage() {
             Register driver
           </h2>
           <div
-            className="w-full overflow-y-auto bg-white p-4 min-h-full"
+            className="w-full overflow-y-auto bg-card p-4 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             {content}

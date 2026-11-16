@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { Fragment, useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import { InputControl, TextAreaControl } from '../../components/form-controls';
@@ -13,32 +13,52 @@ import {
   reviewVehicleRequest,
 } from '../../api';
 import {
+  DataCard,
+  DataCardHeader,
+  DataState,
   DateInputField,
+  InlineNotice,
   PageHeader,
+  ResponsiveDataSurface,
   RowActionsMenu,
   ScrollableTabNav,
+  SearchInputControl,
+  StandardActionsCell,
+  StandardActionsHead,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  StatusPill,
+  TableSurface,
+  type RowActionItem,
   type ScrollableTabNavItem,
+  type StatusPillTone,
 } from '../../components';
 import { SchedulingPanel } from '../../components/scheduling-panel';
-import { PANEL_BOTTOM_STYLE } from '../../components/shared-classes-2';
+import {
+  LINK_STYLE_1,
+  PAGE_TAB_NAV,
+  PAGE_TAB_WRAPPER,
+  PANEL_BOTTOM_STYLE,
+} from '../../components/shared-classes-2';
+import { EcorideExpandLessIcon, EcorideExpandMoreIcon } from '@/icons-barrel';
 import { useAuth } from '../../context/auth-context';
-import type {
-  DriverVehicleRequest,
-  Vehicle,
-  VehicleRequestStatus,
-} from '../../types';
+import type { DriverVehicleRequest, Vehicle } from '../../types';
 import { hasAdminTier } from '../../utils/admin-access';
-import { formatDate as formatAdminDate } from '../../utils/formatters';
+import { formatDate } from '../../utils/formatters';
 import { adminQueryKeys } from '../../utils/admin-query';
 
 type TabStatus = 'pending' | 'reviewed';
 
-// Phones: tinted bordered boxes become plain text or sections (product layout rule 1).
-// The global .rounded-* rule is !important, so the radius override carries `!`.
-const PHONE_PLAIN_NOTICE =
-  'max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0';
-const PHONE_PLAIN_SECTION =
-  'max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0';
+const REQUEST_TYPE_PILLS: Record<
+  string,
+  { label: string; tone: StatusPillTone }
+> = {
+  add: { label: 'Add Vehicle', tone: 'info' },
+  update: { label: 'Update Vehicle', tone: 'brand' },
+  remove: { label: 'Remove Vehicle', tone: 'neutral' },
+  link_fleet: { label: 'Link Fleet', tone: 'neutral' },
+};
 
 // Inline document image preview component
 function DocImagePreview({ src, alt }: { src?: string | null; alt: string }) {
@@ -54,7 +74,7 @@ function DocImagePreview({ src, alt }: { src?: string | null; alt: string }) {
       </p>
     );
   return (
-    <div className="w-[300px] max-w-full overflow-hidden rounded-lg border-[3px] border-border bg-white">
+    <div className="w-[300px] max-w-full overflow-hidden rounded-lg border-[3px] border-border bg-card">
       <div className="aspect-square">
         <img
           src={src}
@@ -263,57 +283,6 @@ export default function VehicleApprovalsPage() {
     });
   };
 
-  const formatDate = (dateStr: string) => {
-    return formatAdminDate(dateStr);
-  };
-
-  const getStatusBadge = (status: VehicleRequestStatus) => {
-    const classes = {
-      pending: 'bg-yellow-100 text-yellow-800',
-      approved: 'bg-green-100 text-green-800',
-      rejected: 'bg-red-100 text-red-800',
-    };
-    return (
-      <span
-        className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${classes[status]}`}
-      >
-        {status.charAt(0).toUpperCase() + status.slice(1)}
-      </span>
-    );
-  };
-
-  const getRequestTypeBadge = (type: string) => {
-    const labels: Record<string, { label: string; color: string }> = {
-      add: {
-        label: 'Add Vehicle',
-        color: 'bg-blue-100 text-blue-800',
-      },
-      update: {
-        label: 'Update Vehicle',
-        color: 'bg-purple-100 text-purple-800',
-      },
-      remove: {
-        label: 'Remove Vehicle',
-        color: 'bg-gray-100 text-foreground',
-      },
-      link_fleet: {
-        label: 'Link Fleet',
-        color: 'bg-indigo-100 text-indigo-800',
-      },
-    };
-    const config = labels[type] || {
-      label: type,
-      color: 'bg-gray-100 text-foreground',
-    };
-    return (
-      <span
-        className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${config.color}`}
-      >
-        {config.label}
-      </span>
-    );
-  };
-
   const currentRequests =
     activeTab === 'pending' ? pendingRequests : reviewedRequests;
 
@@ -429,239 +398,426 @@ export default function VehicleApprovalsPage() {
     return null;
   };
 
+  const expiryTextClass = (expiry: string) =>
+    new Date(expiry) < new Date()
+      ? 'text-destructive'
+      : new Date(expiry) < new Date(Date.now() + 60 * 86400_000)
+        ? 'text-[color:var(--status-warning-fg)]'
+        : 'text-foreground';
+
+  const rowActionItems = (
+    request: DriverVehicleRequest,
+    withOpenRecord: boolean,
+  ): RowActionItem[] => [
+    ...(withOpenRecord
+      ? [
+          {
+            label: 'Open Driver Record',
+            onSelect: () => navigate(`/drivers/${request.driverId}`),
+          },
+        ]
+      : []),
+    ...(request.status === 'pending' && canApproveVehicleRequests
+      ? [
+          {
+            label: 'Approve',
+            disabled: approveMutation.isPending,
+            onSelect: () => handleApprove(request),
+          },
+          {
+            label: 'Reject',
+            tone: 'danger' as const,
+            disabled: rejectMutation.isPending,
+            onSelect: () => openRejectModal(request),
+          },
+        ]
+      : []),
+    ...(request.status === 'pending' || request.status === 'approved'
+      ? [
+          {
+            label: 'Schedule Inspection',
+            onSelect: () =>
+              setInspectionTarget({
+                driverId: request.driverId,
+                driverName: request.driverName,
+              }),
+          },
+        ]
+      : []),
+  ];
+
+  const toggleExpanded = (requestId: string) =>
+    setExpandedRequestId((current) =>
+      current === requestId ? null : requestId,
+    );
+
+  const requestTypePill = (type: string) => {
+    const config = REQUEST_TYPE_PILLS[type] ?? {
+      label: type,
+      tone: 'neutral' as const,
+    };
+    return <StatusPill tone={config.tone}>{config.label}</StatusPill>;
+  };
+
+  const driverActivePill = (request: DriverVehicleRequest) =>
+    request.isDriverActive !== undefined ? (
+      <StatusPill status={request.isDriverActive ? 'active' : 'inactive'}>
+        {request.isDriverActive ? 'Active Driver' : 'Inactive Driver'}
+      </StatusPill>
+    ) : null;
+
+  // Expanded details, shared by the phone row and the desktop table row.
+  const renderRequestDetails = (request: DriverVehicleRequest) => (
+    <div className="space-y-3 pt-1">
+      {/* Vehicle Details */}
+      {(request.make || request.vehicleCode || request.licensePlate) && (
+        <div className="border-t border-border pt-3">
+          <p className="admin-text-section mb-1">Vehicle Details</p>
+          <div className="grid grid-cols-2 gap-1 text-xs">
+            {request.vehicleCode && (
+              <div>
+                <span className="text-muted-foreground">Code:</span>{' '}
+                <span className="font-medium">{request.vehicleCode}</span>
+              </div>
+            )}
+            {request.make && (
+              <div>
+                <span className="text-muted-foreground">Make:</span>{' '}
+                <span className="font-medium">{request.make}</span>
+              </div>
+            )}
+            {request.model && (
+              <div>
+                <span className="text-muted-foreground">Model:</span>{' '}
+                <span className="font-medium">{request.model}</span>
+              </div>
+            )}
+            {request.year && (
+              <div>
+                <span className="text-muted-foreground">Year:</span>{' '}
+                <span className="font-medium">{request.year}</span>
+              </div>
+            )}
+            {request.color && (
+              <div>
+                <span className="text-muted-foreground">Color:</span>{' '}
+                <span className="font-medium">{request.color}</span>
+              </div>
+            )}
+            {request.licensePlate && (
+              <div>
+                <span className="text-muted-foreground">License:</span>{' '}
+                <span className="font-medium">{request.licensePlate}</span>
+              </div>
+            )}
+            {request.vehicleType && (
+              <div>
+                <span className="text-muted-foreground">Type:</span>{' '}
+                <span className="font-medium">{request.vehicleType}</span>
+              </div>
+            )}
+            {request.capacity && (
+              <div>
+                <span className="text-muted-foreground">Capacity:</span>{' '}
+                <span className="font-medium">
+                  {request.capacity} passengers
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Compliance Documents — COF + Insurance badges */}
+      {(request.cofPictureUrl ||
+        request.cofNumber ||
+        request.cofExpiryDate ||
+        request.insurancePictureUrl ||
+        request.insuranceNumber ||
+        request.insuranceDocumentExpiryDate) && (
+        <div className="grid grid-cols-1 gap-4 border-t border-border pt-3 sm:grid-cols-2">
+          {/* COF */}
+          <div>
+            <p className="admin-text-section mb-1">Certificate of Fitness</p>
+            {request.cofNumber || request.cofExpiryDate ? (
+              <div className="text-xs text-muted-foreground space-y-1 mb-2">
+                {request.cofNumber && (
+                  <p>
+                    Number:{' '}
+                    <span className="font-medium text-foreground">
+                      {request.cofNumber}
+                    </span>
+                  </p>
+                )}
+                {request.cofExpiryDate && (
+                  <p>
+                    Expires:{' '}
+                    <span
+                      className={`font-medium ${expiryTextClass(request.cofExpiryDate)}`}
+                    >
+                      {formatDate(request.cofExpiryDate)}
+                    </span>
+                  </p>
+                )}
+              </div>
+            ) : null}
+            <DocImagePreview
+              src={request.cofPictureUrl}
+              alt="Certificate of Fitness"
+            />
+            {request.cofPictureUrl && (
+              <a
+                href={request.cofPictureUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`mt-1 inline-block ${LINK_STYLE_1}`}
+              >
+                View full document
+              </a>
+            )}
+          </div>
+
+          {/* Insurance */}
+          <div>
+            <p className="admin-text-section mb-1">
+              Insurance Badge{' '}
+              {request.insuranceProvider && (
+                <span>
+                  Provider:{' '}
+                  <span className="font-medium text-foreground">
+                    {request.insuranceProvider}
+                  </span>
+                </span>
+              )}
+            </p>
+            {request.insuranceNumber || request.insuranceDocumentExpiryDate ? (
+              <div className="text-xs text-muted-foreground space-y-1 mb-2">
+                {request.insuranceNumber && (
+                  <p>
+                    Number:{' '}
+                    <span className="font-medium text-foreground">
+                      {request.insuranceNumber}
+                    </span>
+                  </p>
+                )}
+                {request.insuranceDocumentExpiryDate && (
+                  <p>
+                    Expires:{' '}
+                    <span
+                      className={`font-medium ${expiryTextClass(request.insuranceDocumentExpiryDate)}`}
+                    >
+                      {formatDate(request.insuranceDocumentExpiryDate)}
+                    </span>
+                  </p>
+                )}
+              </div>
+            ) : null}
+            <DocImagePreview
+              src={request.insurancePictureUrl}
+              alt="Insurance Badge"
+            />
+            {request.insurancePictureUrl && (
+              <a
+                href={request.insurancePictureUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`mt-1 inline-block ${LINK_STYLE_1}`}
+              >
+                View full document
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Reviewed info */}
+      {request.reviewedAt && (
+        <p className="text-xs text-muted-foreground">
+          Reviewed{' '}
+          <span className="font-mono">{formatDate(request.reviewedAt)}</span>
+          {request.reviewedByName && ` by ${request.reviewedByName}`}
+        </p>
+      )}
+    </div>
+  );
+
   return (
     <div className="space-y-4">
+      {/* Tabs */}
+      <div className={PAGE_TAB_WRAPPER}>
+        <ScrollableTabNav
+          className={PAGE_TAB_NAV}
+          items={tabs}
+          activeValue={activeTab}
+          onChange={setActiveTab}
+        />
+      </div>
+
       {/* Header */}
       <PageHeader
         title="Vehicle Requests"
         subtitle="Review and approve driver vehicle additions, updates, and removals."
       />
 
-      {/* Tabs */}
-      <ScrollableTabNav
-        className="mb-2 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between"
-        items={tabs}
-        activeValue={activeTab}
-        onChange={setActiveTab}
-      />
-
-      {/* Filters */}
-      <div className="mb-1 flex w-full flex-col gap-4">
-        <div className="flex flex-col gap-2 md:flex-row md:items-end">
-          <div className="relative w-full md:flex-1">
-            <InputControl
+      <DataCard>
+        {/* Filters */}
+        <DataCardHeader>
+          <div className="flex flex-col gap-2 md:flex-row md:items-end">
+            <SearchInputControl
               value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
+              onValueChange={setSearchTerm}
               placeholder="Search by driver, make, plate, notes..."
-              className="input rounded-full"
-              style={{ paddingLeft: '2.6rem' }}
+              wrapperClassName="md:flex-1"
             />
-            <svg
-              className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+
+            <div className="grid grid-cols-2 gap-2 sm:contents">
+              <DateInputField
+                id="vehicle-requests-from-date"
+                label="From"
+                value={fromDate}
+                onChange={setFromDate}
+                inputClassName="input h-10"
+                containerClassName="w-full md:w-44"
+              />
+              <DateInputField
+                id="vehicle-requests-to-date"
+                label="To"
+                value={toDate}
+                onChange={setToDate}
+                inputClassName="input h-10"
+                containerClassName="w-full md:w-44"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                setFromDate('');
+                setToDate('');
+              }}
+              className={`btn-tertiary text-xs ${
+                !searchTerm && !fromDate && !toDate ? 'max-sm:hidden' : ''
+              }`}
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
+              Clear filters
+            </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:contents">
-          <DateInputField
-            id="vehicle-requests-from-date"
-            label="From"
-            value={fromDate}
-            onChange={setFromDate}
-            inputClassName="input h-10"
-            containerClassName="w-full md:w-44"
-          />
-          <DateInputField
-            id="vehicle-requests-to-date"
-            label="To"
-            value={toDate}
-            onChange={setToDate}
-            inputClassName="input h-10"
-            containerClassName="w-full md:w-44"
-          />
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setSearchTerm('');
-              setFromDate('');
-              setToDate('');
-            }}
-            className={`btn-tertiary text-xs ${
-              !searchTerm && !fromDate && !toDate ? 'max-sm:hidden' : ''
-            }`}
-          >
-            Clear filters
-          </button>
-        </div>
-
-        <p className="text-xs text-muted-foreground">
-          Showing {filteredRequests.length} request
-          {filteredRequests.length === 1 ? '' : 's'}
-        </p>
-
-        {batchError && (
-          <div
-            role="alert"
-            className={`rounded-lg border border-red-200 bg-red-50 px-3 py-2 ${PHONE_PLAIN_NOTICE}`}
-          >
-            <p className="text-xs text-red-700">{batchError}</p>
-          </div>
-        )}
-
-        {batchMessage && (
-          <div
-            role="status"
-            className={`rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 ${PHONE_PLAIN_NOTICE}`}
-          >
-            <p className="text-xs text-emerald-700">{batchMessage}</p>
-          </div>
-        )}
-
-        {activeTab === 'pending' && selectableRequests.length > 0 && (
-          <div className="flex flex-col gap-2 rounded-lg border border-border bg-white p-3 sm:flex-row sm:items-center sm:justify-between max-sm:!rounded-none max-sm:border-x-0 max-sm:px-0">
-            <label className="flex items-center gap-2 text-xs font-medium text-gray-700">
-              <InputControl
-                type="checkbox"
-                checked={allSelectableRequestsSelected}
-                onChange={toggleAllSelectableRequests}
-                className="h-4 w-4 rounded border-gray-300 text-accent-600 focus:ring-accent-500"
-              />
-              Select all {selectableRequests.length} pending request
-              {selectableRequests.length === 1 ? '' : 's'}
-            </label>
-
-            {selectedRequests.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-muted-foreground">
-                  {selectedRequests.length} selected
-                </span>
-                <button
-                  type="button"
-                  onClick={handleBatchApprove}
-                  disabled={batchReviewMutation.isPending}
-                  className="btn-green text-xs disabled:opacity-50"
-                >
-                  {batchReviewMutation.isPending
-                    ? 'Approving...'
-                    : 'Approve Selected'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBatchError('');
-                    setShowBatchRejectModal(true);
-                  }}
-                  disabled={batchReviewMutation.isPending}
-                  className="rounded-lg border border-red-200 px-3 py-2 max-sm:min-h-11 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
-                >
-                  Reject Selected
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Loading */}
-      {pendingLoading && (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent-600"></div>
-        </div>
-      )}
-
-      {/* Empty state */}
-      {!pendingLoading && filteredRequests.length === 0 && (
-        <div className="text-center py-12">
-          <svg
-            className="mx-auto h-12 w-12 text-muted-foreground"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
-          <h3 className="mt-2 text-xs font-medium text-foreground">
-            {activeTab === 'pending'
-              ? 'No pending requests'
-              : 'No reviewed requests'}
-          </h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {activeTab === 'pending'
-              ? 'All vehicle requests have been processed.'
-              : 'Vehicle requests you review will appear here.'}
+          <p className="text-xs text-muted-foreground">
+            Showing {filteredRequests.length} request
+            {filteredRequests.length === 1 ? '' : 's'}
           </p>
-        </div>
-      )}
 
-      {/* Request cards */}
-      {filteredRequests.length > 0 && (
-        <div
-          id="table-vehicle-approvals"
-          className="grid gap-4 max-sm:gap-0"
-        >
-          {filteredRequests.map((request) => (
-            <div
-              key={request.id}
-              className="bg-white border border-border rounded-xl p-4 hover:shadow-md transition-shadow max-sm:!rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:px-0 max-sm:!shadow-none"
-            >
-              <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-                {request.status === 'pending' && canApproveVehicleRequests && (
-                  <div className="pt-1">
-                    <InputControl
-                      type="checkbox"
-                      checked={selectedRequestIds.has(request.id)}
-                      onChange={() => toggleRequestSelection(request.id)}
-                      onClick={(event) => event.stopPropagation()}
-                      className="h-4 w-4 rounded border-gray-300 text-accent-600 focus:ring-accent-500"
-                      aria-label={`Select vehicle request from ${request.driverName || 'driver'}`}
-                    />
-                  </div>
-                )}
-                {/* Request info */}
-                <div className="flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {getRequestTypeBadge(request.requestType)}
-                    {getStatusBadge(request.status)}
-                    {request.isFleetVehicle && (
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
-                        Fleet Vehicle
-                      </span>
-                    )}
-                    {/* Driver active status pill */}
-                    {request.isDriverActive !== undefined && (
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${request.isDriverActive ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}
-                      >
-                        {request.isDriverActive
-                          ? 'Active Driver'
-                          : 'Inactive Driver'}
-                      </span>
-                    )}
-                  </div>
+          {batchError && <InlineNotice tone="error">{batchError}</InlineNotice>}
 
-                  {/* Header */}
-                  <div className="flex flex-wrap items-start justify-between gap-4">
+          {batchMessage && (
+            <InlineNotice tone="success">{batchMessage}</InlineNotice>
+          )}
+
+          {activeTab === 'pending' && selectableRequests.length > 0 && (
+            <div className="flex flex-col gap-2 border-y border-border py-3 sm:flex-row sm:items-center sm:justify-between">
+              <label className="flex items-center gap-2 text-xs font-medium text-foreground">
+                <InputControl
+                  type="checkbox"
+                  checked={allSelectableRequestsSelected}
+                  onChange={toggleAllSelectableRequests}
+                  className="h-4 w-4 rounded border-gray-300 text-accent-600 focus:ring-accent-500"
+                />
+                Select all {selectableRequests.length} pending request
+                {selectableRequests.length === 1 ? '' : 's'}
+              </label>
+
+              {selectedRequests.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-muted-foreground">
+                    {selectedRequests.length} selected
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleBatchApprove}
+                    disabled={batchReviewMutation.isPending}
+                    className="btn-green text-xs disabled:opacity-50"
+                  >
+                    {batchReviewMutation.isPending
+                      ? 'Approving...'
+                      : 'Approve Selected'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBatchError('');
+                      setShowBatchRejectModal(true);
+                    }}
+                    disabled={batchReviewMutation.isPending}
+                    className="btn-danger text-xs disabled:opacity-50"
+                  >
+                    Reject Selected
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </DataCardHeader>
+
+        {/* Loading */}
+        {pendingLoading && <DataState kind="loading" />}
+
+        {/* Empty state */}
+        {!pendingLoading && filteredRequests.length === 0 && (
+          <DataState
+            kind="empty"
+            title={
+              activeTab === 'pending'
+                ? 'No pending requests'
+                : 'No reviewed requests'
+            }
+            description={
+              activeTab === 'pending'
+                ? 'All vehicle requests have been processed.'
+                : 'Vehicle requests you review will appear here.'
+            }
+          />
+        )}
+
+        {/* Requests: phone rows below sm, standard table from sm */}
+        {filteredRequests.length > 0 && (
+          <ResponsiveDataSurface
+            id="table-vehicle-approvals"
+            mobile={filteredRequests.map((request) => (
+              <div
+                key={request.id}
+                className="admin-mobile-data-card text-xs"
+              >
+                <div className="flex flex-col gap-4">
+                  {request.status === 'pending' &&
+                    canApproveVehicleRequests && (
+                      <div className="pt-1">
+                        <InputControl
+                          type="checkbox"
+                          checked={selectedRequestIds.has(request.id)}
+                          onChange={() => toggleRequestSelection(request.id)}
+                          onClick={(event) => event.stopPropagation()}
+                          className="h-4 w-4 rounded border-gray-300 text-accent-600 focus:ring-accent-500"
+                          aria-label={`Select vehicle request from ${request.driverName || 'driver'}`}
+                        />
+                      </div>
+                    )}
+                  {/* Request info */}
+                  <div className="flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {requestTypePill(request.requestType)}
+                      <StatusPill status={request.status} />
+                      {request.isFleetVehicle && (
+                        <StatusPill tone="info">Fleet Vehicle</StatusPill>
+                      )}
+                      {driverActivePill(request)}
+                    </div>
+
                     <div>
-                      {/* Name */}
                       <button
                         type="button"
                         onClick={() => setContextDriverId(request.driverId)}
-                        className="text-left mt-1 text-sm max-sm:text-xs max-sm:min-h-11 font-medium text-foreground underline decoration-transparent transition hover:text-accent-700 hover:decoration-accent-400"
+                        className="text-left mt-1 text-xs max-sm:min-h-11 font-medium text-foreground underline decoration-transparent transition hover:text-accent-700 hover:decoration-accent-400"
                       >
                         {request.driverName || 'Unknown Driver'}
                       </button>
@@ -672,331 +828,212 @@ export default function VehicleApprovalsPage() {
                         </span>
                       </p>
                     </div>
-                    {/* <Link
-                      to={`/drivers/${request.driverId}`}
-                      className="text-xs font-medium text-accent-700 hover:text-accent-900"
-                    >
-                      Open driver record
-                    </Link> */}
+
+                    {/* Notes — always visible */}
+                    {request.notes && (
+                      <div className="text-xs">
+                        <span className="text-muted-foreground">Notes:</span>{' '}
+                        <span className="text-foreground">{request.notes}</span>
+                      </div>
+                    )}
+
+                    {/* Rejection reason */}
+                    {request.status === 'rejected' &&
+                      request.rejectionReason && (
+                        <InlineNotice tone="error">
+                          <strong>Rejection reason:</strong>{' '}
+                          {request.rejectionReason}
+                        </InlineNotice>
+                      )}
+
+                    {/* View details toggle */}
+                    <div className="flex flex-wrap gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleExpanded(request.id)}
+                        className="btn-secondary text-xs max-sm:min-h-11"
+                      >
+                        {expandedRequestId === request.id
+                          ? 'Hide details'
+                          : 'View details'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/drivers/${request.driverId}`)}
+                        className="btn-secondary text-xs max-sm:min-h-11"
+                      >
+                        Open Driver Record
+                      </button>
+                    </div>
+
+                    {expandedRequestId === request.id &&
+                      renderRequestDetails(request)}
                   </div>
 
-                  {/* Notes — always visible */}
-                  {request.notes && (
-                    <div className="text-xs">
-                      <span className="text-muted-foreground">Notes:</span>{' '}
-                      <span className="text-gray-700">{request.notes}</span>
-                    </div>
-                  )}
-
-                  {/* Rejection reason */}
-                  {request.status === 'rejected' && request.rejectionReason && (
-                    <div className={`bg-red-50 border border-red-200 rounded-lg px-3 py-2 flex items-center ${PHONE_PLAIN_NOTICE}`}>
-                      <p className="text-xs text-red-800">
-                        <strong>Rejection reason:</strong>{' '}
-                        {request.rejectionReason}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* View details toggle */}
-                  <div className="flex flex-wrap gap-2 pt-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedRequestId((current) =>
-                          current === request.id ? null : request.id,
-                        )
-                      }
-                      className="rounded-lg border border-gray-300 px-3 py-2 max-sm:min-h-11 text-xs font-medium text-gray-700 hover:bg-gray-50"
-                    >
-                      {expandedRequestId === request.id
-                        ? 'Hide details'
-                        : 'View details'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/drivers/${request.driverId}`)}
-                      className="rounded-lg border border-gray-300 px-3 py-2 max-sm:min-h-11 text-xs font-medium text-gray-700 hover:bg-gray-50"
-                    >
-                      Open Driver Record
-                    </button>
-                  </div>
-
-                  {/* Expandable details */}
-                  {expandedRequestId === request.id && (
-                    <div className="space-y-2 pt-1">
-                      {/* Vehicle Details */}
-                      {(request.make ||
-                        request.vehicleCode ||
-                        request.licensePlate) && (
-                        <div className={`bg-gray-50 rounded-lg p-4 ${PHONE_PLAIN_SECTION}`}>
-                          <p className="text-sm max-sm:text-xs font-medium text-gray-700 mb-1">
-                            Vehicle Details
-                          </p>
-                          <div className="grid grid-cols-2 gap-1 text-xs">
-                            {request.vehicleCode && (
-                              <div>
-                                <span className="text-muted-foreground">
-                                  Code:
-                                </span>{' '}
-                                <span className="font-medium">
-                                  {request.vehicleCode}
-                                </span>
-                              </div>
-                            )}
-                            {request.make && (
-                              <div>
-                                <span className="text-muted-foreground">
-                                  Make:
-                                </span>{' '}
-                                <span className="font-medium">
-                                  {request.make}
-                                </span>
-                              </div>
-                            )}
-                            {request.model && (
-                              <div>
-                                <span className="text-muted-foreground">
-                                  Model:
-                                </span>{' '}
-                                <span className="font-medium">
-                                  {request.model}
-                                </span>
-                              </div>
-                            )}
-                            {request.year && (
-                              <div>
-                                <span className="text-muted-foreground">
-                                  Year:
-                                </span>{' '}
-                                <span className="font-medium">
-                                  {request.year}
-                                </span>
-                              </div>
-                            )}
-                            {request.color && (
-                              <div>
-                                <span className="text-muted-foreground">
-                                  Color:
-                                </span>{' '}
-                                <span className="font-medium">
-                                  {request.color}
-                                </span>
-                              </div>
-                            )}
-                            {request.licensePlate && (
-                              <div>
-                                <span className="text-muted-foreground">
-                                  License:
-                                </span>{' '}
-                                <span className="font-medium">
-                                  {request.licensePlate}
-                                </span>
-                              </div>
-                            )}
-                            {request.vehicleType && (
-                              <div>
-                                <span className="text-muted-foreground">
-                                  Type:
-                                </span>{' '}
-                                <span className="font-medium">
-                                  {request.vehicleType}
-                                </span>
-                              </div>
-                            )}
-                            {request.capacity && (
-                              <div>
-                                <span className="text-muted-foreground">
-                                  Capacity:
-                                </span>{' '}
-                                <span className="font-medium">
-                                  {request.capacity} passengers
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Compliance Documents — COF + Insurance badges */}
-                      {(request.cofPictureUrl ||
-                        request.cofNumber ||
-                        request.cofExpiryDate ||
-                        request.insurancePictureUrl ||
-                        request.insuranceNumber ||
-                        request.insuranceDocumentExpiryDate) && (
-                        <div>
-                          {/* <h4 className="text-xs font-medium text-foreground mb-2">Compliance Documents</h4> */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            {/* COF */}
-                            <div className={`bg-gray-50 rounded-lg px-4 pt-3 pb-4 ${PHONE_PLAIN_SECTION}`}>
-                              <p className="text-sm max-sm:text-xs font-medium text-gray-700 mb-1">
-                                Certificate of Fitness
-                              </p>
-                              {request.cofNumber || request.cofExpiryDate ? (
-                                <div className="text-xs text-muted-foreground space-y-1 mb-2">
-                                  {request.cofNumber && (
-                                    <p>
-                                      Number:{' '}
-                                      <span className="font-medium text-gray-700">
-                                        {request.cofNumber}
-                                      </span>
-                                    </p>
-                                  )}
-                                  {request.cofExpiryDate && (
-                                    <p>
-                                      Expires:{' '}
-                                      <span
-                                        className={`font-medium ${new Date(request.cofExpiryDate) < new Date() ? 'text-red-600' : new Date(request.cofExpiryDate) < new Date(Date.now() + 60 * 86400_000) ? 'text-amber-600' : 'text-gray-700'}`}
-                                      >
-                                        {formatAdminDate(request.cofExpiryDate)}
-                                      </span>
-                                    </p>
-                                  )}
-                                </div>
-                              ) : null}
-                              <DocImagePreview
-                                src={request.cofPictureUrl}
-                                alt="Certificate of Fitness"
-                              />
-                              {request.cofPictureUrl && (
-                                <a
-                                  href={request.cofPictureUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="mt-1 inline-block text-xs text-blue-600 underline hover:text-blue-800"
-                                >
-                                  View full document
-                                </a>
-                              )}
-                            </div>
-
-                            {/* Insurance */}
-                            <div className={`bg-gray-50 rounded-lg p-3 ${PHONE_PLAIN_SECTION}`}>
-                              <p className="text-sm max-sm:text-xs font-medium text-gray-700 mb-1">
-                                Insurance Badge{' '}
-                                {request.insuranceProvider && (
-                                  <span>
-                                    Provider:{' '}
-                                    <span className="font-medium text-gray-700">
-                                      {request.insuranceProvider}
-                                    </span>
-                                  </span>
-                                )}
-                              </p>
-                              {request.insuranceNumber ||
-                              request.insuranceDocumentExpiryDate ? (
-                                <div className="text-xs text-muted-foreground space-y-1 mb-2">
-                                  {request.insuranceNumber && (
-                                    <p>
-                                      Number:{' '}
-                                      <span className="font-medium text-gray-700">
-                                        {request.insuranceNumber}
-                                      </span>
-                                    </p>
-                                  )}
-                                  {request.insuranceDocumentExpiryDate && (
-                                    <p>
-                                      Expires:{' '}
-                                      <span
-                                        className={`font-medium ${new Date(request.insuranceDocumentExpiryDate) < new Date() ? 'text-red-600' : new Date(request.insuranceDocumentExpiryDate) < new Date(Date.now() + 60 * 86400_000) ? 'text-amber-600' : 'text-gray-700'}`}
-                                      >
-                                        {formatAdminDate(
-                                          request.insuranceDocumentExpiryDate,
-                                        )}
-                                      </span>
-                                    </p>
-                                  )}
-                                </div>
-                              ) : null}
-                              <DocImagePreview
-                                src={request.insurancePictureUrl}
-                                alt="Insurance Badge"
-                              />
-                              {request.insurancePictureUrl && (
-                                <a
-                                  href={request.insurancePictureUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="mt-1 inline-block text-xs text-blue-600 underline hover:text-blue-800"
-                                >
-                                  View full document
-                                </a>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Reviewed info */}
-                      {request.reviewedAt && (
-                        <p className="text-xs text-muted-foreground">
-                          Reviewed{' '}
-                          <span className="font-mono">
-                            {formatDate(request.reviewedAt)}
-                          </span>
-                          {request.reviewedByName &&
-                            ` by ${request.reviewedByName}`}
-                        </p>
-                      )}
+                  {/* Actions */}
+                  {rowActionItems(request, false).length > 0 && (
+                    <div className="flex justify-end">
+                      <RowActionsMenu items={rowActionItems(request, false)} />
                     </div>
                   )}
                 </div>
-
-                {/* Actions */}
-                {request.status === 'pending' && (
-                  <div className="flex justify-end">
-                    <RowActionsMenu
-                      items={[
-                        ...(canApproveVehicleRequests
-                          ? [
-                              {
-                                label: 'Approve',
-                                disabled: approveMutation.isPending,
-                                onSelect: () => handleApprove(request),
-                              },
-                              {
-                                label: 'Reject',
-                                tone: 'danger' as const,
-                                disabled: rejectMutation.isPending,
-                                onSelect: () => openRejectModal(request),
-                              },
-                            ]
-                          : []),
-                        {
-                          label: 'Schedule Inspection',
-                          onSelect: () =>
-                            setInspectionTarget({
-                              driverId: request.driverId,
-                              driverName: request.driverName,
-                            }),
-                        },
-                      ]}
-                    />
-                  </div>
-                )}
-
-                {request.status === 'approved' && (
-                  <div className="flex justify-end">
-                    <RowActionsMenu
-                      items={[
-                        {
-                          label: 'Schedule Inspection',
-                          onSelect: () =>
-                            setInspectionTarget({
-                              driverId: request.driverId,
-                              driverName: request.driverName,
-                            }),
-                        },
-                      ]}
-                    />
-                  </div>
-                )}
               </div>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+            desktop={
+              <TableSurface>
+                <StandardTable id="vehicle-approvals-table">
+                  <StandardTableHead>
+                    <tr>
+                      <StandardHeadCell
+                        className="w-24"
+                        sortable={false}
+                      >
+                        <span className="sr-only">Select and expand</span>
+                      </StandardHeadCell>
+                      <StandardHeadCell>Request</StandardHeadCell>
+                      <StandardHeadCell>Driver</StandardHeadCell>
+                      <StandardHeadCell>Vehicle</StandardHeadCell>
+                      <StandardHeadCell>Submitted</StandardHeadCell>
+                      <StandardHeadCell>Status</StandardHeadCell>
+                      <StandardHeadCell>Notes</StandardHeadCell>
+                      <StandardActionsHead />
+                    </tr>
+                  </StandardTableHead>
+                  <tbody>
+                    {filteredRequests.map((request) => {
+                      const isExpanded = expandedRequestId === request.id;
+                      const vehicleSummary = [
+                        [request.make, request.model].filter(Boolean).join(' '),
+                        request.licensePlate,
+                      ]
+                        .filter(Boolean)
+                        .join(' • ');
+                      return (
+                        <Fragment key={request.id}>
+                          <tr className="border-t border-border align-top text-xs">
+                            <td className="px-4 py-2">
+                              <div className="flex items-center gap-1">
+                                {request.status === 'pending' &&
+                                  canApproveVehicleRequests && (
+                                    <InputControl
+                                      type="checkbox"
+                                      checked={selectedRequestIds.has(
+                                        request.id,
+                                      )}
+                                      onChange={() =>
+                                        toggleRequestSelection(request.id)
+                                      }
+                                      onClick={(event) =>
+                                        event.stopPropagation()
+                                      }
+                                      className="h-4 w-4 rounded border-gray-300 text-accent-600 focus:ring-accent-500"
+                                      aria-label={`Select vehicle request from ${request.driverName || 'driver'}`}
+                                    />
+                                  )}
+                                <button
+                                  type="button"
+                                  onClick={() => toggleExpanded(request.id)}
+                                  className="admin-icon-button p-1"
+                                  aria-expanded={isExpanded}
+                                  aria-label={
+                                    isExpanded ? 'Hide details' : 'View details'
+                                  }
+                                  title={
+                                    isExpanded ? 'Hide details' : 'View details'
+                                  }
+                                >
+                                  {isExpanded ? (
+                                    <EcorideExpandLessIcon
+                                      sx={{ fontSize: 16 }}
+                                    />
+                                  ) : (
+                                    <EcorideExpandMoreIcon
+                                      sx={{ fontSize: 16 }}
+                                    />
+                                  )}
+                                </button>
+                              </div>
+                            </td>
+                            <td className="px-4 py-2">
+                              <div className="flex flex-wrap items-center gap-1">
+                                {requestTypePill(request.requestType)}
+                                {request.isFleetVehicle && (
+                                  <StatusPill tone="info">
+                                    Fleet Vehicle
+                                  </StatusPill>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-4 py-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setContextDriverId(request.driverId)
+                                }
+                                className="text-left font-medium text-foreground underline decoration-transparent transition hover:text-accent-700 hover:decoration-accent-400"
+                              >
+                                {request.driverName || 'Unknown Driver'}
+                              </button>
+                              {request.isDriverActive !== undefined && (
+                                <div className="mt-1">
+                                  {driverActivePill(request)}
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-4 py-2 break-words">
+                              {vehicleSummary || '—'}
+                            </td>
+                            <td
+                              className="px-4 py-2 font-mono"
+                              data-sort-value={request.createdAt}
+                              data-sort-type="date"
+                            >
+                              {formatDate(request.createdAt)}
+                            </td>
+                            <td className="px-4 py-2">
+                              <StatusPill status={request.status} />
+                            </td>
+                            <td className="px-4 py-2 break-words">
+                              {request.notes && (
+                                <p className="text-foreground">
+                                  {request.notes}
+                                </p>
+                              )}
+                              {request.status === 'rejected' &&
+                                request.rejectionReason && (
+                                  <p className="text-destructive">
+                                    <strong>Rejection reason:</strong>{' '}
+                                    {request.rejectionReason}
+                                  </p>
+                                )}
+                            </td>
+                            <StandardActionsCell>
+                              <RowActionsMenu
+                                items={rowActionItems(request, true)}
+                                ariaLabel={`Actions for ${request.driverName || 'driver'}`}
+                              />
+                            </StandardActionsCell>
+                          </tr>
+                          {isExpanded && (
+                            <tr className="text-xs">
+                              <td
+                                colSpan={8}
+                                className="px-4 pb-3"
+                              >
+                                {renderRequestDetails(request)}
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </StandardTable>
+              </TableSurface>
+            }
+          />
+        )}
+      </DataCard>
 
       {/* Batch Reject Modal */}
       {showBatchRejectModal && (
@@ -1009,7 +1046,7 @@ export default function VehicleApprovalsPage() {
           size="sm"
         >
           <div
-            className="w-full border border-border bg-card p-4 min-h-full max-sm:border-0"
+            className="w-full bg-card p-4 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <h3
@@ -1030,7 +1067,12 @@ export default function VehicleApprovalsPage() {
               className="input mb-3 h-24 w-full resize-none"
             />
             {batchError && (
-              <p className="mt-2 text-xs text-red-600">{batchError}</p>
+              <InlineNotice
+                tone="error"
+                className="mt-2"
+              >
+                {batchError}
+              </InlineNotice>
             )}
             <div className={PANEL_BOTTOM_STYLE}>
               <button
@@ -1070,7 +1112,7 @@ export default function VehicleApprovalsPage() {
           size="sm"
         >
           <div
-            className="w-full border border-border bg-card p-4 min-h-full max-sm:border-0"
+            className="w-full bg-card p-4 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <h3
@@ -1139,7 +1181,7 @@ export default function VehicleApprovalsPage() {
           size="xl"
         >
           <div
-            className="w-full overflow-y-auto bg-white p-5 min-h-full"
+            className="w-full overflow-y-auto bg-card p-5 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-4 flex items-start justify-between gap-4">
@@ -1162,7 +1204,7 @@ export default function VehicleApprovalsPage() {
               <button
                 type="button"
                 onClick={() => setContextDriverId(null)}
-                className="shrink-0 rounded-lg border border-gray-300 px-3 py-2 max-sm:min-h-11 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                className="btn-secondary shrink-0 text-xs max-sm:min-h-11"
               >
                 Close
               </button>
@@ -1175,17 +1217,17 @@ export default function VehicleApprovalsPage() {
             )}
 
             {contextDriverError && (
-              <p role="alert" className={`rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 ${PHONE_PLAIN_NOTICE}`}>
+              <InlineNotice tone="error">
                 Failed to load driver context:{' '}
                 {(contextDriverError as Error).message || 'Unknown error'}
-              </p>
+              </InlineNotice>
             )}
 
             {/* Returned JSX */}
             {contextDriver && (
               <div className="space-y-4">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <div className={`rounded-lg border border-border bg-gray-50 p-3 ${PHONE_PLAIN_NOTICE}`}>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:border-y sm:border-border sm:py-3">
+                  <div>
                     <p className="text-xs text-muted-foreground">
                       Driver Status
                     </p>
@@ -1193,7 +1235,7 @@ export default function VehicleApprovalsPage() {
                       {contextDriver.status}
                     </p>
                   </div>
-                  <div className={`rounded-lg border border-border bg-gray-50 p-3 ${PHONE_PLAIN_NOTICE}`}>
+                  <div>
                     <p className="text-xs text-muted-foreground">
                       Total Rides (Driver)
                     </p>
@@ -1201,7 +1243,7 @@ export default function VehicleApprovalsPage() {
                       {contextDriver.totalTrips.toLocaleString()}
                     </p>
                   </div>
-                  <div className={`rounded-lg border border-border bg-gray-50 p-3 ${PHONE_PLAIN_NOTICE}`}>
+                  <div>
                     <p className="text-xs text-muted-foreground">
                       Cars Owned/Driven
                     </p>
@@ -1212,7 +1254,7 @@ export default function VehicleApprovalsPage() {
                 </div>
 
                 {/* Owned/Driven Cars */}
-                <div className="rounded-lg">
+                <div>
                   <h4 className="mb-2 text-sm max-sm:text-xs font-medium text-foreground">
                     Owned/Driven Cars
                   </h4>
@@ -1227,18 +1269,18 @@ export default function VehicleApprovalsPage() {
                         return (
                           <div
                             key={vehicle.id}
-                            className={`rounded-md border border-border bg-gray-50 p-3 ${PHONE_PLAIN_NOTICE} max-sm:border-t max-sm:pt-2`}
+                            className="border-t border-border pt-2"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <p className="text-sm max-sm:text-xs font-medium text-foreground">
                                 {vehicle.year} {vehicle.make} {vehicle.model} •{' '}
                                 {vehicle.licensePlate}
                               </p>
-                              <span
-                                className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${vehicle.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700'}`}
+                              <StatusPill
+                                tone={vehicle.isActive ? 'success' : 'neutral'}
                               >
                                 {vehicle.isActive ? 'Active' : 'Inactive'}
-                              </span>
+                              </StatusPill>
                             </div>
                             <p className="mt-1 text-xs text-muted-foreground">
                               Type: {vehicle.vehicleType} • Capacity:{' '}
@@ -1255,7 +1297,7 @@ export default function VehicleApprovalsPage() {
                 </div>
 
                 {/* Vehicle request history */}
-                <div className="rounded-lg">
+                <div>
                   <h4 className="mb-2 text-sm max-sm:text-xs font-medium text-foreground">
                     Vehicle Request History
                   </h4>
@@ -1270,7 +1312,7 @@ export default function VehicleApprovalsPage() {
                         .map((request) => (
                           <div
                             key={request.id}
-                            className={`rounded-md border border-border bg-gray-50 p-3 ${PHONE_PLAIN_NOTICE} max-sm:border-t max-sm:pt-2`}
+                            className="border-t border-border pt-2"
                           >
                             <p className="text-xs font-medium text-foreground">
                               {request.requestType.toUpperCase()} •{' '}
