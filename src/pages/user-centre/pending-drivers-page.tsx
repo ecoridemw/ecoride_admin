@@ -52,6 +52,10 @@ import {
   MetricCard,
 } from '../../components';
 import { SchedulingPanel } from '../../components/scheduling-panel';
+import {
+  PAGE_TAB_NAV,
+  PAGE_TAB_WRAPPER,
+} from '../../components/shared-classes-2';
 import { useAuth } from '../../context/auth-context';
 // import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type {
@@ -148,7 +152,7 @@ function DriverReviewMetadata({ driver }: { driver: DriverSummary }) {
     summaryReviewedAt || (review.data && getDriverReviewedAt(review.data));
 
   return (
-    <div className="mt-3 rounded-lg border border-border bg-gray-50 p-2 text-xs text-foreground">
+    <div className={`mt-3 rounded-lg border border-border bg-gray-50 p-2 text-xs text-foreground ${PHONE_PLAIN_NOTICE}`}>
       <span className="font-medium text-foreground">Reviewed:</span>{' '}
       <span className="font-mono text-xs">
         {reviewedAt
@@ -182,12 +186,12 @@ function DocImagePreview({ src, alt }: { src?: string | null; alt: string }) {
       </p>
     );
   return (
-    <div className="overflow-hidden rounded-lg bg-white w-[256px]">
+    <div className="w-[256px] max-w-full overflow-hidden rounded-lg bg-white">
       <div className="aspect-square">
         <img
           src={src}
           alt={alt}
-          className="h-[256px] w-[256px] object-cover object-center"
+          className="h-full w-full object-cover object-center"
           onError={() => setFailed(true)}
         />
       </div>
@@ -196,6 +200,15 @@ function DocImagePreview({ src, alt }: { src?: string | null; alt: string }) {
 }
 
 type ReviewStatus = 'pending' | 'reviewed';
+
+// Phones: tinted bordered notice and info boxes become plain text in the semantic colour
+// (product layout rule 1). The global .rounded-* and .bg-*.border rules are !important or
+// later in the cascade, so the overrides carry `!`. From `sm` up these add nothing.
+const PHONE_PLAIN_NOTICE =
+  'max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0';
+// Phones: an inline form box becomes a plain section under a divider.
+const PHONE_PLAIN_SECTION =
+  'max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:border-t max-sm:border-border max-sm:bg-transparent max-sm:px-0 max-sm:pb-0';
 
 export default function PendingDriversPage() {
   const panelTitleId = useId();
@@ -1587,7 +1600,7 @@ export default function PendingDriversPage() {
         href={href!}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center rounded-full border border-primary-200 bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700 transition-colors hover:border-primary-300 hover:bg-primary-100 dark:border-[var(--admin-dark-border)] dark:bg-transparent dark:text-white dark:hover:bg-white/5"
+        className="inline-flex items-center rounded-full border border-primary-200 bg-primary-50 px-2 py-0.5 max-sm:min-h-11 max-sm:px-3 text-xs font-medium text-primary-700 transition-colors hover:border-primary-300 hover:bg-primary-100 dark:border-[var(--admin-dark-border)] dark:bg-transparent dark:text-white dark:hover:bg-white/5"
       >
         {label}
       </a>
@@ -1603,24 +1616,33 @@ export default function PendingDriversPage() {
 
   if (driversLoadError && activeTab === 'drivers') {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <p className="text-red-600">Failed to load drivers</p>
+      <div
+        role="alert"
+        className={`bg-red-50 border border-red-200 rounded-lg p-4 ${PHONE_PLAIN_NOTICE}`}
+      >
+        <p className="text-red-600 max-sm:text-xs">Failed to load drivers</p>
       </div>
     );
   }
 
   if (docsLoadError && activeTab === 'documents') {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <p className="text-red-600">Failed to load pending documents</p>
+      <div
+        role="alert"
+        className={`bg-red-50 border border-red-200 rounded-lg p-4 ${PHONE_PLAIN_NOTICE}`}
+      >
+        <p className="text-red-600 max-sm:text-xs">Failed to load pending documents</p>
       </div>
     );
   }
 
   if (corporateLoadErrorCombined && activeTab === 'corporate') {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <p className="text-red-600">Failed to load corporate driver requests</p>
+      <div
+        role="alert"
+        className={`bg-red-50 border border-red-200 rounded-lg p-4 ${PHONE_PLAIN_NOTICE}`}
+      >
+        <p className="text-red-600 max-sm:text-xs">Failed to load corporate driver requests</p>
       </div>
     );
   }
@@ -1628,9 +1650,9 @@ export default function PendingDriversPage() {
   return (
     <div className="space-y-2">
       {/* Scrollable Tabs */}
-      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+      <div className={PAGE_TAB_WRAPPER}>
         <ScrollableTabNav
-          className="px-5"
+          className={PAGE_TAB_NAV}
           items={tabs}
           activeValue={activeTab}
           onChange={setActiveTab}
@@ -1694,7 +1716,7 @@ export default function PendingDriversPage() {
             </div>
           </form>
 
-          <div className="grid w-full gap-2 md:w-auto md:grid-cols-2">
+          <div className="grid w-full gap-2 max-sm:grid-cols-2 md:w-auto md:grid-cols-2">
             <DateInputField
               id="pending-approvals-from-date"
               label="From"
@@ -1720,7 +1742,9 @@ export default function PendingDriversPage() {
               setFromDate('');
               setToDate('');
             }}
-            className="btn-tertiary text-xs"
+            className={`btn-tertiary text-xs max-sm:w-full ${
+              !searchTerm && !fromDate && !toDate ? 'max-sm:hidden' : ''
+            }`}
           >
             Clear filters
           </button>
@@ -1730,19 +1754,28 @@ export default function PendingDriversPage() {
       {activeTab === 'drivers' && (
         <div>
           {error && (
-            <div className="mb-2 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div
+              role="alert"
+              className={`mb-2 p-4 bg-red-50 border border-red-200 rounded-lg ${PHONE_PLAIN_NOTICE}`}
+            >
               <p className="text-xs text-red-600">{error}</p>
             </div>
           )}
 
           {batchError && (
-            <div className="mb-2 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div
+              role="alert"
+              className={`mb-2 p-4 bg-red-50 border border-red-200 rounded-lg ${PHONE_PLAIN_NOTICE}`}
+            >
               <p className="text-xs text-red-600">{batchError}</p>
             </div>
           )}
 
           {batchSuccess && (
-            <div className="mb-2 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between">
+            <div
+          role="status"
+          className={`mb-2 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between ${PHONE_PLAIN_NOTICE}`}
+        >
               <p className="text-xs text-green-700">{batchSuccess}</p>
               <button
                 onClick={() => setBatchSuccess('')}
@@ -1758,7 +1791,7 @@ export default function PendingDriversPage() {
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
             </div>
           ) : filteredDrivers.length === 0 ? (
-            <div className="card text-center py-12">
+            <div className="card text-center py-12 max-sm:!border-r-0 max-sm:!shadow-none max-sm:!px-0">
               <EcorideSuccessIcon
                 sx={{ fontSize: 48 }}
                 className="mx-auto text-green-400"
@@ -1790,7 +1823,7 @@ export default function PendingDriversPage() {
               {canApproveDriverRequests &&
                 reviewStatus === 'pending' &&
                 filteredDrivers.length > 0 && (
-                  <div className="mb-5 flex items-center gap-2">
+                  <div className="mb-5 max-sm:mb-2 flex items-center gap-2">
                     <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
                       <InputControl
                         type="checkbox"
@@ -1817,7 +1850,7 @@ export default function PendingDriversPage() {
               {canApproveDriverRequests &&
                 reviewStatus === 'pending' &&
                 selectedDriverIds.size > 0 && (
-                  <div className="admin-panel mb-5 relative left-0 right-0 z-30 px-4 py-2">
+                  <div className="admin-panel mb-5 max-sm:mb-3 relative left-0 right-0 z-30 px-4 py-2 max-sm:!rounded-none max-sm:!shadow-none max-sm:!border-x-0 max-sm:!bg-transparent max-sm:px-0">
                     <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-2">
                       <span className="text-xs font-medium text-foreground">
                         {selectedDriverIds.size} driver
@@ -1893,35 +1926,37 @@ export default function PendingDriversPage() {
               {/* Pending Drivers */}
               <ResponsiveDataSurface
                 id="table-pending-driver-approvals"
-                className="border-t rounded-[0px] border-border -mx-5 px-5 bg-transparent"
+                className="border-t rounded-[0px] max-sm:!rounded-none border-border -mx-gutter px-gutter bg-transparent"
                 mobileClassName="space-y-0"
                 desktopClassName="space-y-0"
                 mobile={filteredDrivers.map((driver) => (
                   <div
                     key={driver.id}
-                    className={`card ${selectedDriverIds.has(driver.id) ? 'ring-2 ring-blue-500' : ''}`}
+                    className={`admin-mobile-data-card text-xs ${selectedDriverIds.has(driver.id) ? 'border-l-4 border-blue-500 pl-2' : ''}`}
                   >
                     <div className="flex items-center gap-2">
                       {canApproveDriverRequests &&
                         reviewStatus === 'pending' && (
-                          <InputControl
-                            type="checkbox"
-                            className="h-4 w-4 shrink-0 rounded border-gray-300"
-                            checked={selectedDriverIds.has(driver.id)}
-                            onChange={() => toggleDriverSelection(driver.id)}
-                            aria-label={`Select ${driver.fullName}`}
-                          />
+                          <label className="flex h-11 w-11 shrink-0 items-center">
+                            <InputControl
+                              type="checkbox"
+                              className="h-4 w-4 shrink-0 rounded border-gray-300"
+                              checked={selectedDriverIds.has(driver.id)}
+                              onChange={() => toggleDriverSelection(driver.id)}
+                              aria-label={`Select ${driver.fullName}`}
+                            />
+                          </label>
                         )}
                       <Link
                         to={`/drivers/${driver.id}`}
-                        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary-100"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-100"
                         aria-label={`View ${driver.fullName}`}
                       >
                         {driver.profilePictureUrl ? (
                           <img
                             src={driver.profilePictureUrl}
                             alt=""
-                            className="h-16 w-16 rounded-full object-cover"
+                            className="h-11 w-11 rounded-full object-cover"
                           />
                         ) : (
                           <span className="text-xs font-medium text-primary-700">
@@ -1936,21 +1971,16 @@ export default function PendingDriversPage() {
                           state={{
                             driverIds: filteredDrivers.map((item) => item.id),
                           }}
-                          className="block text-xs font-medium text-foreground hover:text-primary-600"
+                          className="inline-flex min-h-11 items-center text-xs font-medium text-foreground [overflow-wrap:anywhere] hover:text-primary-600"
                         >
                           {driver.fullName}
                         </Link>
                         {driver.approvalStatus === 'pending_approval' ? (
-                          <>
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              Pending account review
-                            </p>
-                            <span className="inline-flex items-center justify-center self-start text-xs text-muted-foreground">
-                              Pending account review
-                            </span>
-                          </>
+                          <p className="-mt-2 text-xs text-muted-foreground">
+                            Pending account review
+                          </p>
                         ) : (
-                          <div className="mt-1 flex flex-wrap items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2 pb-1">
                             <span
                               className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
                                 driver.approvalStatus === 'approved'
@@ -1967,50 +1997,50 @@ export default function PendingDriversPage() {
                       </div>
                     </div>
 
-                    <div className="mt-4 grid gap-2">
-                      <div>
+                    <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
+                      <div className="col-span-2 min-w-0">
                         <p className="admin-mobile-stat-label">Email Address</p>
                         <p className="admin-mobile-stat-value break-all font-mono">
                           {driver.email}
                         </p>
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <p className="admin-mobile-stat-label">Phone No.</p>
                         <p className="admin-mobile-stat-value break-all font-mono">
                           {driver.phone}
                         </p>
                       </div>
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        <div>
-                          <p className="admin-mobile-stat-label">
-                            National ID/Passport
-                          </p>
-                          <p className="admin-mobile-stat-value break-all font-mono">
-                            {driver.nationalId || 'Not provided'}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="admin-mobile-stat-label">
-                            Driver&apos;s License
-                          </p>
-                          <p className="admin-mobile-stat-value break-all font-mono">
-                            {driver.licenseNumber}
-                          </p>
-                        </div>
+                      <div className="min-w-0">
+                        <p className="admin-mobile-stat-label">
+                          National ID/Passport
+                        </p>
+                        <p className="admin-mobile-stat-value break-all font-mono">
+                          {driver.nationalId || 'Not provided'}
+                        </p>
                       </div>
-                      <div>
+                      <div className="min-w-0">
+                        <p className="admin-mobile-stat-label">
+                          Driver&apos;s License
+                        </p>
+                        <p className="admin-mobile-stat-value break-all font-mono">
+                          {driver.licenseNumber}
+                        </p>
+                      </div>
+                      <div className="min-w-0">
                         <p className="admin-mobile-stat-label">Registered</p>
                         <p className="admin-mobile-stat-value font-mono">
                           {formatDateTime(driver.createdAt)}
                         </p>
-                        <p className="admin-mobile-stat-label mt-2">
+                      </div>
+                      <div className="col-span-2 min-w-0">
+                        <p className="admin-mobile-stat-label">
                           Registration origin
                         </p>
                         <p className="admin-mobile-stat-value break-all">
                           {formatRegistrationOrigin(driver)}
                         </p>
                       </div>
-                      <div>
+                      <div className="col-span-2 min-w-0">
                         <p className="admin-mobile-stat-label">
                           Registration Fee
                         </p>
@@ -2042,7 +2072,7 @@ export default function PendingDriversPage() {
                       </div>
                     </div>
 
-                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
                       {renderDocumentPill(
                         "Driver's License",
                         driver.licenseUrl,
@@ -2058,7 +2088,7 @@ export default function PendingDriversPage() {
                       <DriverReviewMetadata driver={driver} />
                     )}
 
-                    <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-1">
+                    <div className="mt-2 flex flex-wrap items-center justify-end gap-y-1">
                       {canApproveDriverRequests ? (
                         <>
                           {renderAssignedPill(driver.id)}
@@ -2081,7 +2111,9 @@ export default function PendingDriversPage() {
                     </div>
 
                     {rejectingDriverId === driver.id && (
-                      <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
+                      <div
+                        className={`mt-3 rounded-lg border border-red-200 bg-red-50 p-4 ${PHONE_PLAIN_SECTION}`}
+                      >
                         <h4 className="mb-2 font-medium text-red-800">
                           Reject {driver.fullName}
                         </h4>
@@ -2103,7 +2135,7 @@ export default function PendingDriversPage() {
                           }
                           options={registrationCorrectionOptions}
                         />
-                        <p className="mb-3 rounded-lg border border-red-200 bg-card p-3 text-xs text-foreground">
+                        <p className="mb-3 rounded-lg border border-red-200 bg-card p-3 text-xs text-foreground max-sm:!rounded-none max-sm:border-0 max-sm:p-0">
                           {driver.registrationFeeStatus !== 'paid'
                             ? 'No registration fee was paid; no refund will be created.'
                             : driver.registrationFeeSettlementMode ===
@@ -2403,19 +2435,28 @@ export default function PendingDriversPage() {
         <div>
           {/* Error */}
           {docError && (
-            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div
+              role="alert"
+              className={`mb-4 p-4 bg-red-50 border border-red-200 rounded-lg ${PHONE_PLAIN_NOTICE}`}
+            >
               <p className="text-xs text-red-600">{docError}</p>
             </div>
           )}
 
           {batchDocError && (
-            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div
+              role="alert"
+              className={`mb-4 p-4 bg-red-50 border border-red-200 rounded-lg ${PHONE_PLAIN_NOTICE}`}
+            >
               <p className="text-xs text-red-600">{batchDocError}</p>
             </div>
           )}
 
           {batchDocSuccess && (
-            <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between">
+            <div
+          role="status"
+          className={`mb-4 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between ${PHONE_PLAIN_NOTICE}`}
+        >
               <p className="text-xs text-green-700">{batchDocSuccess}</p>
               <button
                 onClick={() => setBatchDocSuccess('')}
@@ -2432,7 +2473,7 @@ export default function PendingDriversPage() {
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
             </div>
           ) : filteredDocuments.length === 0 ? (
-            <div className="card text-center py-12">
+            <div className="card text-center py-12 max-sm:!border-r-0 max-sm:!shadow-none max-sm:!px-0">
               <EcorideSuccessIcon
                 sx={{ fontSize: 48 }}
                 className="mx-auto text-green-400"
@@ -2447,7 +2488,7 @@ export default function PendingDriversPage() {
           ) : (
             <>
               {canApproveDocumentRequests && filteredDocuments.length > 0 && (
-                <div className="mb-5 flex items-center gap-2">
+                <div className="mb-5 max-sm:mb-2 flex items-center gap-2">
                   <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
                     <InputControl
                       type="checkbox"
@@ -2471,7 +2512,7 @@ export default function PendingDriversPage() {
               )}
 
               {canApproveDocumentRequests && selectedDocumentIds.size > 0 && (
-                <div className="admin-panel mb-5 relative left-0 right-0 z-30 px-4 py-2">
+                <div className="admin-panel mb-5 max-sm:mb-3 relative left-0 right-0 z-30 px-4 py-2 max-sm:!rounded-none max-sm:!shadow-none max-sm:!border-x-0 max-sm:!bg-transparent max-sm:px-0">
                   <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-2">
                     <span className="text-xs font-medium text-foreground">
                       {selectedDocumentIds.size} document
@@ -2733,19 +2774,28 @@ export default function PendingDriversPage() {
       {activeTab === 'corporate' && (
         <div>
           {corporateError && (
-            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div
+              role="alert"
+              className={`mb-4 p-4 bg-red-50 border border-red-200 rounded-lg ${PHONE_PLAIN_NOTICE}`}
+            >
               <p className="text-xs text-red-600">{corporateError}</p>
             </div>
           )}
 
           {batchCorporateError && (
-            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div
+              role="alert"
+              className={`mb-4 p-4 bg-red-50 border border-red-200 rounded-lg ${PHONE_PLAIN_NOTICE}`}
+            >
               <p className="text-xs text-red-600">{batchCorporateError}</p>
             </div>
           )}
 
           {batchCorporateSuccess && (
-            <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between">
+            <div
+          role="status"
+          className={`mb-4 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between ${PHONE_PLAIN_NOTICE}`}
+        >
               <p className="text-xs text-green-700">{batchCorporateSuccess}</p>
               <button
                 onClick={() => setBatchCorporateSuccess('')}
@@ -2761,7 +2811,7 @@ export default function PendingDriversPage() {
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
             </div>
           ) : filteredCorporateRequests.length === 0 ? (
-            <div className="card text-center py-12">
+            <div className="card text-center py-12 max-sm:!border-r-0 max-sm:!shadow-none max-sm:!px-0">
               <EcorideSuccessIcon
                 sx={{ fontSize: 48 }}
                 className="mx-auto text-green-400"
@@ -2782,7 +2832,7 @@ export default function PendingDriversPage() {
               {canReviewCorporate &&
                 reviewStatus === 'pending' &&
                 filteredCorporateRequests.length > 0 && (
-                  <div className="mb-5 flex items-center gap-2">
+                  <div className="mb-5 max-sm:mb-2 flex items-center gap-2">
                     <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
                       <InputControl
                         type="checkbox"
@@ -2808,7 +2858,7 @@ export default function PendingDriversPage() {
               {canReviewCorporate &&
                 reviewStatus === 'pending' &&
                 selectedCorporateIds.size > 0 && (
-                  <div className="admin-panel mb-5 relative left-0 right-0 z-30 px-4 py-2">
+                  <div className="admin-panel mb-5 max-sm:mb-3 relative left-0 right-0 z-30 px-4 py-2 max-sm:!rounded-none max-sm:!shadow-none max-sm:!border-x-0 max-sm:!bg-transparent max-sm:px-0">
                     <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-2">
                       <span className="text-xs font-medium text-foreground">
                         {selectedCorporateIds.size} request
@@ -2857,7 +2907,7 @@ export default function PendingDriversPage() {
               {/* Pending Corporate Approvals */}
               <ResponsiveDataSurface
                 id="table-pending-document-approvals"
-                className="border-t rounded-[0px] border-border -mx-5 px-5 bg-transparent"
+                className="border-t rounded-[0px] max-sm:!rounded-none border-border -mx-gutter px-gutter bg-transparent"
                 mobileClassName="space-y-0"
                 desktopClassName="space-y-0"
                 mobile={filteredCorporateRequests.map(
@@ -3355,13 +3405,19 @@ export default function PendingDriversPage() {
       {activeTab === 'vehicles' && (
         <div className="mb-4">
           {batchVehicleError && (
-            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div
+              role="alert"
+              className={`mb-4 p-4 bg-red-50 border border-red-200 rounded-lg ${PHONE_PLAIN_NOTICE}`}
+            >
               <p className="text-xs text-red-600">{batchVehicleError}</p>
             </div>
           )}
 
           {batchVehicleSuccess && (
-            <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between">
+            <div
+          role="status"
+          className={`mb-4 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between ${PHONE_PLAIN_NOTICE}`}
+        >
               <p className="text-xs text-green-700">{batchVehicleSuccess}</p>
               <button
                 onClick={() => setBatchVehicleSuccess('')}
@@ -3377,7 +3433,7 @@ export default function PendingDriversPage() {
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
             </div>
           ) : filteredVehicleRequests.length === 0 ? (
-            <div className="card text-center py-12">
+            <div className="card text-center py-12 max-sm:!border-r-0 max-sm:!shadow-none max-sm:!px-0">
               <EcorideSuccessIcon
                 sx={{ fontSize: 48 }}
                 className="mx-auto text-green-400"
@@ -3399,7 +3455,7 @@ export default function PendingDriversPage() {
               {canApproveVehicleRequests &&
                 reviewStatus === 'pending' &&
                 filteredVehicleRequests.length > 0 && (
-                  <div className="mb-5 flex items-center gap-2">
+                  <div className="mb-5 max-sm:mb-2 flex items-center gap-2">
                     <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
                       <InputControl
                         type="checkbox"
@@ -3426,7 +3482,7 @@ export default function PendingDriversPage() {
               {canApproveVehicleRequests &&
                 reviewStatus === 'pending' &&
                 selectedVehicleRequestIds.size > 0 && (
-                  <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-2">
+                  <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-2 max-sm:!rounded-none max-sm:!shadow-none max-sm:!border-x-0 max-sm:!bg-transparent max-sm:px-0">
                     <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-2">
                       <span className="text-xs font-medium text-foreground">
                         {selectedVehicleRequestIds.size} request
