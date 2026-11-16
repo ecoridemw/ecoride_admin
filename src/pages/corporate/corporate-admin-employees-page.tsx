@@ -643,25 +643,35 @@ export default function CorporateAdminEmployeesPage() {
                       <StandardHeadCell sortKey="last_name">
                         Employee
                       </StandardHeadCell>
-                      <StandardHeadCell>Department</StandardHeadCell>
-                      <StandardHeadCell className="w-[260px]">
+                      <StandardHeadCell className="text-left">
+                        Department
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[240px] text-left">
                         Contact
                       </StandardHeadCell>
-                      <StandardHeadCell>Link by</StandardHeadCell>
-                      <StandardHeadCell>Account</StandardHeadCell>
+                      <StandardHeadCell className="w-[84px] text-left">
+                        Link by
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[104px] text-left">
+                        Account
+                      </StandardHeadCell>
                       <StandardHeadCell
                         numeric
                         sortKey="total_rides"
+                        className="w-[72px]"
                       >
                         Rides
                       </StandardHeadCell>
                       <StandardHeadCell
                         numeric
                         sortKey="total_spend"
+                        className="w-[128px]"
                       >
                         Spend
                       </StandardHeadCell>
-                      <StandardHeadCell>Eligibility</StandardHeadCell>
+                      <StandardHeadCell className="w-[104px] text-left">
+                        Eligibility
+                      </StandardHeadCell>
                       <StandardActionsHead />
                     </tr>
                   </StandardTableHead>
