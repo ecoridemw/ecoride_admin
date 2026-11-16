@@ -3,20 +3,25 @@ import { FieldHelpButton } from './field-help-button';
 import {
   DataCard,
   DataCardHeader,
+  DataState,
   DateInputField,
+  InlineNotice,
   MetricCard,
-  MetricsGridFive,
+  MetricsGrid,
   ResponsiveDataSurface,
   RowActionsMenu,
+  SearchInputControl,
   SelectorMenu,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  StatusPill,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from './index';
-import { InputControl } from './form-controls';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
-import { EcorideSearchIcon } from '@/icons-barrel';
 import { CreationDrafts } from './creation-drafts';
 import { saveCreationDraft, type CreationDraft } from '../creation-drafts-api';
 import { RiderImportPreview } from './rider-import-preview';
@@ -94,16 +99,6 @@ function rewardStatus(campaign: SpecialRewardCampaign) {
     : new Date(campaign.endsAt).getTime() <= Date.now()
       ? 'expired'
       : campaign.status;
-}
-function rewardBadge(campaign: SpecialRewardCampaign) {
-  const status = rewardStatus(campaign);
-  return ['expired', 'stopped'].includes(status)
-    ? 'badge-red'
-    : status === 'active'
-      ? 'badge-green'
-      : ['paused', 'draft'].includes(status)
-        ? 'badge-yellow'
-        : 'badge-blue';
 }
 
 function rewardError(error: unknown) {
@@ -654,10 +649,7 @@ function CampaignForm({
             </p>
           )}
           {budgetTooLow && (
-            <p
-              role="alert"
-              className="text-xs text-destructive"
-            >
+            <InlineNotice tone="error">
               {reallocationCampaign
                 ? 'Reduce the award count. Untouched credit covers '
                 : `Increase the budget to at least ${formatMoney(requiredBudget)} or reduce the award count. Your current budget covers `}
@@ -666,11 +658,11 @@ function CampaignForm({
                 Math.floor(budgetCents / prizeCents),
               ).toLocaleString()}{' '}
               awards at {formatMoney(Number(prize))} each.
-            </p>
+            </InlineNotice>
           )}
           {dateField('Starts at', start, setStart)}
           {dateField('Ends at', end, setEnd)}
-          {dateError && <p className="text-xs text-destructive">{dateError}</p>}
+          {dateError && <InlineNotice tone="error">{dateError}</InlineNotice>}
 
           {kind === 'targeted' ? (
             <WalletRecipientSelector
@@ -903,7 +895,7 @@ function AdditionalRewardRiders({
       closeDisabled={review.isPending || matching}
       onClose={() => void close()}
     >
-      <div className="relative flex w-full flex-col bg-white px-4 pt-4 min-h-full">
+      <div className="relative flex w-full flex-col bg-card px-4 pt-4 min-h-full">
         <div className="mb-4 flex items-center justify-between gap-2">
           <h3
             id="additional-reward-riders-title"
@@ -1173,7 +1165,7 @@ function CampaignEditor({
       closeDisabled={save.isPending}
       size="md"
     >
-      <div className="relative flex w-full flex-col bg-white px-4 pt-4 min-h-full">
+      <div className="relative flex w-full flex-col bg-card px-4 pt-4 min-h-full">
         <div className="mb-4 -mx-4 flex items-center justify-between gap-2 border-b border-border px-4 pb-4">
           <h3
             id="special-reward-edit-title"
@@ -1262,12 +1254,7 @@ function CampaignEditor({
               />
             </div>
             {budgetError && (
-              <p
-                role="alert"
-                className="text-xs text-destructive"
-              >
-                {budgetError}
-              </p>
+              <InlineNotice tone="error">{budgetError}</InlineNotice>
             )}
             <TextInputField
               id="edit-reward-awards"
@@ -1308,14 +1295,7 @@ function CampaignEditor({
             </p>
             {dates('Starts at', start, setStart, !canEditTerms)}
             {dates('Ends at', end, setEnd)}
-            {dateError && (
-              <p
-                role="alert"
-                className="text-xs text-destructive"
-              >
-                {dateError}
-              </p>
-            )}
+            {dateError && <InlineNotice tone="error">{dateError}</InlineNotice>}
             <p className="text-xs text-muted-foreground">
               The end date controls further issuance. Issued credit and existing
               claim-link deadlines stay unchanged. Editing does not resume
@@ -1661,7 +1641,7 @@ function CampaignReview({
       className={
         inline
           ? 'space-y-5 bg-background/80 p-4 text-foreground'
-          : 'relative flex w-full flex-col bg-white px-4 pt-4 min-h-full'
+          : 'relative flex w-full flex-col bg-card px-4 pt-4 min-h-full'
       }
       onClick={(event) => event.stopPropagation()}
     >
@@ -1698,9 +1678,12 @@ function CampaignReview({
                         : 'Random raffle'}
                 </span>
               </div>
-              <span className={`badge ${rewardBadge(campaign)} ml-auto`}>
+              <StatusPill
+                status={rewardStatus(campaign)}
+                className="ml-auto"
+              >
                 {formatStatus(rewardStatus(campaign))}
-              </span>
+              </StatusPill>
             </div>
             <div className="my-4 flex flex-wrap items-center gap-2 border-b border-border -mx-4 px-4 pb-4">
               <button
@@ -1871,7 +1854,7 @@ function CampaignReview({
         {canManage &&
           campaign.status !== 'stopped' &&
           (confirmAction ? (
-            <div className="space-y-2 rounded-md border border-border p-4 gap-2 bg-muted max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
+            <div className="space-y-2">
               <p className="text-xs">
                 {confirmAction === 'pause'
                   ? 'Pause this reward? Further awards and unused credited balances will be frozen until resumed.'
@@ -2061,7 +2044,6 @@ export function SpecialRewards() {
       upload: 'Uploaded list',
       raffle: 'Random raffle',
     })[item.rewardType];
-  const badge = rewardBadge;
   const visible = (campaigns.data ?? []).filter(
     (item) =>
       (!search.trim() ||
@@ -2138,7 +2120,7 @@ export function SpecialRewards() {
       className="space-y-4"
       aria-label="Special wallet rewards"
     >
-      <MetricsGridFive>
+      <MetricsGrid gridSize={5}>
         <MetricCard
           label="Visible Rewards"
           value={visible.length}
@@ -2187,25 +2169,18 @@ export function SpecialRewards() {
             </span>
           }
         />
-      </MetricsGridFive>
+      </MetricsGrid>
       <DataCard>
         <DataCardHeader>
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-1 gap-2 max-sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_220px_176px_176px] lg:items-end">
-              <div className="relative w-full max-sm:col-span-2">
-                <InputControl
-                  type="text"
-                  placeholder="Search by reward name or type..."
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  className="input-corporate rounded-full"
-                  style={{ paddingLeft: '2.6rem' }}
-                />
-                <EcorideSearchIcon
-                  sx={{ fontSize: 16 }}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                />
-              </div>
+              <SearchInputControl
+                aria-label="Search rewards"
+                placeholder="Search by reward name or type..."
+                value={search}
+                onValueChange={setSearch}
+                wrapperClassName="max-sm:col-span-2"
+              />
               <div className="max-sm:col-span-2">
                 <SelectorMenu
                   menuRef={statusMenu.menuRef}
@@ -2282,33 +2257,22 @@ export function SpecialRewards() {
           </div>
         </DataCardHeader>
         {campaigns.isPending ? (
-          <div
-            className="flex justify-center py-12"
-            role="status"
-            aria-label="Loading Special rewards"
-          >
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
-          </div>
+          <DataState
+            kind="loading"
+            label="Loading rewards"
+          />
         ) : campaigns.isError ? (
-          <div className="px-4 py-3">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => void campaigns.refetch()}
-            >
-              Retry loading rewards
-            </button>
-          </div>
+          <DataState
+            kind="error"
+            message="Rewards could not be loaded."
+            onRetry={() => void campaigns.refetch()}
+          />
         ) : visible.length === 0 ? (
-          <div className="card text-center py-12 max-sm:border-0 max-sm:px-0">
-            <div className="mb-4 text-2xl sm:text-4xl">🎉</div>
-            <h3 className="mb-2 text-base font-medium text-foreground sm:text-lg">
-              No matching rewards
-            </h3>
-            <p className="text-muted-foreground mb-4">
-              Create a reward or adjust the filters.
-            </p>
-          </div>
+          <DataState
+            kind="empty"
+            title="No matching rewards"
+            description="Create a reward or adjust the filters."
+          />
         ) : (
           <ResponsiveDataSurface
             mobile={visible.map((item) => (
@@ -2342,9 +2306,9 @@ export function SpecialRewards() {
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className={`badge ${badge(item)}`}>
+                      <StatusPill status={state(item)}>
                         {formatStatus(state(item))}
-                      </span>
+                      </StatusPill>
                       <RowActionsMenu items={actions(item)} />
                     </div>
                   </div>
@@ -2388,36 +2352,40 @@ export function SpecialRewards() {
                 <StandardTable>
                   <StandardTableHead>
                     <tr>
-                      <StandardHeadCell className="w-[320px]">
+                      <StandardHeadCell className="w-[280px]">
                         Reward
                       </StandardHeadCell>
-                      <StandardHeadCell className="w-[150px]">
+                      <StandardHeadCell className="w-[130px]">
                         Awards
                       </StandardHeadCell>
-                      <StandardHeadCell className="w-[140px]">
+                      <StandardHeadCell className="w-[120px]">
                         Status
                       </StandardHeadCell>
-                      <StandardHeadCell className="w-[160px]">
+                      <StandardHeadCell
+                        className="w-[130px]"
+                        numeric
+                      >
                         Reward Budget
                       </StandardHeadCell>
-                      <StandardHeadCell className="w-[160px]">
+                      <StandardHeadCell
+                        className="w-[130px]"
+                        numeric
+                      >
                         <span title="Lifetime reward credit consumed on rides">
                           Discount Impact
                         </span>
                       </StandardHeadCell>
-                      <StandardHeadCell className="w-[150px]">
+                      <StandardHeadCell className="w-[110px]">
                         Valid Until
                       </StandardHeadCell>
-                      <StandardHeadCell className="sticky-actions-head w-[170px] text-right">
-                        Actions
-                      </StandardHeadCell>
+                      <StandardActionsHead />
                     </tr>
                   </StandardTableHead>
                   <tbody className="divide-y divide-border">
                     {visible.map((item) => (
                       <Fragment key={item.id}>
                         <tr
-                          className="cursor-pointer hover:bg-gray-50"
+                          className="cursor-pointer hover:bg-muted/40"
                           onClick={() => open(item.id)}
                           tabIndex={0}
                           role="button"
@@ -2434,7 +2402,12 @@ export function SpecialRewards() {
                         >
                           <td className="px-4 py-2 whitespace-nowrap">
                             <div className="flex items-center">
-                              <span className="text-2xl mr-3">🎉</span>
+                              <span
+                                aria-hidden="true"
+                                className="mr-2 text-base"
+                              >
+                                🎉
+                              </span>
                               <div>
                                 <div className="font-medium text-foreground">
                                   {item.name}
@@ -2453,19 +2426,19 @@ export function SpecialRewards() {
                             </div>
                           </td>
                           <td className="px-4 py-2 whitespace-nowrap">
-                            <span className={`badge ${badge(item)}`}>
+                            <StatusPill status={state(item)}>
                               {formatStatus(state(item))}
-                            </span>
+                            </StatusPill>
                           </td>
                           <td
-                            className="px-4 py-2 whitespace-nowrap text-xs"
+                            className={`whitespace-nowrap px-4 py-2 text-xs ${TABLE_NUMERIC_CELL}`}
                             data-sort-type="number"
                             data-sort-value={item.budget}
                           >
                             {formatMoney(item.budget)}
                           </td>
                           <td
-                            className="px-4 py-2 whitespace-nowrap text-xs"
+                            className={`whitespace-nowrap px-4 py-2 text-xs ${TABLE_NUMERIC_CELL}`}
                             data-sort-type="number"
                             data-sort-value={item.discountImpactMwk ?? ''}
                             title="Lifetime reward credit consumed on rides"
@@ -2478,12 +2451,13 @@ export function SpecialRewards() {
                             data-sort-type="date"
                             data-sort-value={item.endsAt}
                             className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground"
+                            title={formatDate(item.endsAt)}
                           >
-                            {formatDate(item.endsAt)}
+                            {formatDate(item.endsAt, { mode: 'date' })}
                           </td>
-                          <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right text-xs font-medium">
+                          <StandardActionsCell className="whitespace-nowrap text-xs font-medium">
                             <RowActionsMenu items={actions(item)} />
-                          </td>
+                          </StandardActionsCell>
                         </tr>
                         {expandedId === item.id && desktopLayout && (
                           <tr className="bg-muted/30">
