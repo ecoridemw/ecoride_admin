@@ -38,6 +38,7 @@ import type {
 import { formatDate, formatMoney } from '../utils/formatters';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import {
+  BorderedPageSection,
   DataCard,
   DataCardHeader,
   DataPagination,
@@ -45,23 +46,29 @@ import {
   InlineNotice,
   LongPressTableRow,
   MetricCard,
-  MetricsGridFive,
+  MetricsGrid,
   PageHeader,
   ResponsiveDataSurface,
   RowActionsMenu,
   ScrollableTabNav,
+  SearchInputControl,
   SelectorMenu,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
   StatusPill,
   TableSurface,
   TargetedDisbursementDialog,
+  TABLE_NUMERIC_CELL,
   type ScrollableTabNavItem,
 } from '.';
-import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
-import { EcorideSearchIcon } from '@/icons-barrel';
-import { InputControl, TextAreaControl } from './form-controls';
+import {
+  FORM_LABEL_CLASS,
+  InputControl,
+  TextAreaControl,
+} from './form-controls';
 import { DriverOwingForgivenessDialog } from './driver-owing-forgiveness-dialog';
 import {
   LINK_STYLE_1,
@@ -80,7 +87,7 @@ type ActionDialog =
 
 const PAGE_SIZE = 25;
 
-const HEADING_CLASS = 'mb-1 text-sm max-sm:text-xs font-medium text-foreground';
+const HEADING_CLASS = 'admin-text-section mb-1';
 
 const operationQueryKeys = {
   payouts: (status: string, method: string, source: string, page: number) =>
@@ -733,7 +740,7 @@ export function DriverDisbursementOperations({
       {/* <Pag>
           <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
             <div>
-              <h2 className="text-base max-sm:text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">Settlement operations</h2>
+              <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">Settlement operations</h2>
               <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
                 Provider initiation only reserves funds. A verified provider success or independently approved manual bank record posts the ledger debit.
               </p>
@@ -759,7 +766,7 @@ export function DriverDisbursementOperations({
       {/* </div> */}
       {/* </DataCardHeader> */}
 
-      <MetricsGridFive>
+      <MetricsGrid gridSize={5}>
         <MetricCard
           label="Disbursement records"
           value={(payoutsQuery.data?.totalCount ?? 0).toLocaleString()}
@@ -822,7 +829,7 @@ export function DriverDisbursementOperations({
           value={pendingImports.toLocaleString()}
           note={<span className="max-sm:hidden">awaiting manual approval</span>}
         />
-      </MetricsGridFive>
+      </MetricsGrid>
 
       {/* <DataCard>
       </DataCard> */}
@@ -832,7 +839,7 @@ export function DriverDisbursementOperations({
           <DataCardHeader>
             <div className="flex flex-col gap-2 xl:flex-row xl:items-start xl:justify-between">
               <div>
-                <h2 className="text-base max-sm:text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">
+                <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
                   Disbursement feed
                 </h2>
                 <p className="text-xs text-muted-foreground">
@@ -996,7 +1003,8 @@ export function DriverDisbursementOperations({
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="amount"
-                          className="w-[150px] text-right"
+                          numeric
+                          className="w-[150px]"
                         >
                           Amount
                         </StandardHeadCell>
@@ -1006,12 +1014,10 @@ export function DriverDisbursementOperations({
                         >
                           Date disbursed
                         </StandardHeadCell>
-                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
-                          Actions
-                        </StandardHeadCell>
+                        <StandardActionsHead />
                       </tr>
                     </StandardTableHead>
-                    <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+                    <tbody className="divide-y divide-border bg-card">
                       {payoutItems.map((item) => {
                         const id = item.id.replace('driver_disbursement:', '');
                         return (
@@ -1044,7 +1050,9 @@ export function DriverDisbursementOperations({
                             <td className="truncate px-4 py-2 text-xs text-muted-foreground">
                               {item.reference ?? '—'}
                             </td>
-                            <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
+                            <td
+                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-xs font-medium text-foreground`}
+                            >
                               {formatMoney(item.amount, item.currency)}
                             </td>
                             <td
@@ -1054,11 +1062,11 @@ export function DriverDisbursementOperations({
                             >
                               {formatDate(item.disbursedAt)}
                             </td>
-                            <td className="sticky-actions-cell px-4 py-2 text-right">
+                            <StandardActionsCell>
                               <RowActionsMenu
                                 items={disbursementActions(id, item.status)}
                               />
-                            </td>
+                            </StandardActionsCell>
                           </tr>
                         );
                       })}
@@ -1088,7 +1096,7 @@ export function DriverDisbursementOperations({
           <DataCardHeader>
             <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
               <div>
-                <h2 className="text-base max-sm:text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">
+                <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
                   Driver financial positions
                 </h2>
                 <p className="text-xs text-muted-foreground">
@@ -1103,21 +1111,16 @@ export function DriverDisbursementOperations({
                     setPositionSearch(positionSearchInput);
                     setPositionPage(1);
                   }}
-                  className="relative w-full sm:w-[240px]"
+                  className="w-full sm:w-[240px]"
                 >
-                  <InputControl
-                    type="text"
+                  <SearchInputControl
                     value={positionSearchInput}
-                    onChange={(event) =>
-                      setPositionSearchInput(event.target.value)
-                    }
+                    onValueChange={setPositionSearchInput}
+                    onClear={() => {
+                      setPositionSearch('');
+                      setPositionPage(1);
+                    }}
                     placeholder="Search name, email, phone"
-                    className="input-corporate rounded-full py-1 text-xs"
-                    style={{ paddingLeft: '2.2rem' }}
-                  />
-                  <EcorideSearchIcon
-                    sx={{ fontSize: 14 }}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                   />
                 </form>
                 <SelectorMenu
@@ -1231,7 +1234,7 @@ export function DriverDisbursementOperations({
                     </div>
                     {!driver.eligibleForDisbursement &&
                     driver.position === 'owed' ? (
-                      <p className="mt-2 text-xs text-amber-700">
+                      <p className="mt-2 text-xs text-[color:var(--status-warning-fg)]">
                         {driver.ineligibilityReason}
                       </p>
                     ) : null}
@@ -1296,10 +1299,16 @@ export function DriverDisbursementOperations({
                         <StandardHeadCell className="w-[64px]">
                           Position
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[84px] text-right">
+                        <StandardHeadCell
+                          numeric
+                          className="w-[84px]"
+                        >
                           Net balance
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[84px] text-right">
+                        <StandardHeadCell
+                          numeric
+                          className="w-[84px]"
+                        >
                           Available
                         </StandardHeadCell>
                         <StandardHeadCell className="w-[112px]">
@@ -1308,12 +1317,10 @@ export function DriverDisbursementOperations({
                         <StandardHeadCell className="w-[212px]">
                           Eligibility
                         </StandardHeadCell>
-                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
-                          Actions
-                        </StandardHeadCell>
+                        <StandardActionsHead />
                       </tr>
                     </StandardTableHead>
-                    <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+                    <tbody className="divide-y divide-border bg-card">
                       {financialPositions.map((driver) => {
                         const selected = selectedDriverIds.has(driver.driverId);
                         return (
@@ -1348,10 +1355,14 @@ export function DriverDisbursementOperations({
                             <td className="px-4 py-2">
                               <StatusPill status={driver.position} />
                             </td>
-                            <td className="px-4 py-2 text-right text-xs font-medium">
+                            <td
+                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-xs font-medium`}
+                            >
                               {formatMoney(Math.abs(driver.currentNetBalance))}
                             </td>
-                            <td className="px-4 py-2 text-right text-xs font-medium">
+                            <td
+                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-xs font-medium`}
+                            >
                               {formatMoney(
                                 Math.max(0, driver.matureAvailableBalance),
                               )}
@@ -1376,16 +1387,16 @@ export function DriverDisbursementOperations({
                             </td>
                             <td className="px-4 py-2 text-xs">
                               {driver.eligibleForDisbursement ? (
-                                <span className="font-medium text-emerald-700">
+                                <span className="font-medium text-[color:var(--status-success-fg)]">
                                   Eligible
                                 </span>
                               ) : (
-                                <span className="text-amber-700">
+                                <span className="text-[color:var(--status-warning-fg)]">
                                   {driver.ineligibilityReason ?? 'Not eligible'}
                                 </span>
                               )}
                             </td>
-                            <td className="sticky-actions-cell px-4 py-2 text-right">
+                            <StandardActionsCell>
                               <RowActionsMenu
                                 items={[
                                   {
@@ -1413,7 +1424,7 @@ export function DriverDisbursementOperations({
                                     : []),
                                 ]}
                               />
-                            </td>
+                            </StandardActionsCell>
                           </LongPressTableRow>
                         );
                       })}
@@ -1462,7 +1473,7 @@ export function DriverDisbursementOperations({
         <DataCard>
           <DataCardHeader>
             <div>
-              <h2 className="text-base max-sm:text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">
+              <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
                 Payout batches
               </h2>
               <p className="text-xs text-muted-foreground">
@@ -1539,21 +1550,28 @@ export function DriverDisbursementOperations({
                         <StandardHeadCell className="w-[126px]">
                           Status
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[114px] text-right">
+                        <StandardHeadCell
+                          numeric
+                          className="w-[114px]"
+                        >
                           Drivers in batch
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[160px] text-right">
+                        <StandardHeadCell
+                          numeric
+                          className="w-[160px]"
+                        >
                           Succeeded batch value
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[160px] text-right">
+                        <StandardHeadCell
+                          numeric
+                          className="w-[160px]"
+                        >
                           Failed batch value
                         </StandardHeadCell>
-                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
-                          Actions
-                        </StandardHeadCell>
+                        <StandardActionsHead />
                       </tr>
                     </StandardTableHead>
-                    <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+                    <tbody className="divide-y divide-border bg-card">
                       {batches.map((batch) => (
                         <tr
                           key={batch.id}
@@ -1581,16 +1599,22 @@ export function DriverDisbursementOperations({
                               {formatStatus(batch.status)}
                             </StatusPill>
                           </td>
-                          <td className="px-4 py-2 text-right text-xs font-medium">
+                          <td
+                            className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-xs font-medium`}
+                          >
                             {batch.eligibleDriverCount}
                           </td>
-                          <td className="px-4 py-2 text-right text-xs font-medium text-emerald-700">
+                          <td
+                            className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-xs font-medium text-[color:var(--status-success-fg)]`}
+                          >
                             {formatMoney(batch.totalSucceededMwk)}
                           </td>
-                          <td className="px-4 py-2 text-right text-xs font-medium text-red-700">
+                          <td
+                            className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-xs font-medium text-[color:var(--status-danger-fg)]`}
+                          >
                             {formatMoney(batch.totalFailedMwk)}
                           </td>
-                          <td className="sticky-actions-cell px-4 py-2 text-right">
+                          <StandardActionsCell>
                             <RowActionsMenu
                               items={[
                                 {
@@ -1600,7 +1624,7 @@ export function DriverDisbursementOperations({
                                 },
                               ]}
                             />
-                          </td>
+                          </StandardActionsCell>
                         </tr>
                       ))}
                     </tbody>
@@ -1618,7 +1642,7 @@ export function DriverDisbursementOperations({
             <DataCardHeader>
               <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
                 <div>
-                  <h2 className="text-base max-sm:text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">
+                  <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
                     Manual bank disbursement CSV
                   </h2>
                   <p className="text-xs text-muted-foreground">
@@ -1657,8 +1681,13 @@ export function DriverDisbursementOperations({
                 </div>
               </div>
             </DataCardHeader>
-            <div className="grid gap-2 md:grid-cols-3">
-              <div className="admin-panel-muted p-3">
+            <BorderedPageSection
+              dividers="both"
+              padding="none"
+              divideCells
+              className="grid md:grid-cols-3"
+            >
+              <div className="py-3 md:px-4 md:first:pl-0 md:last:pr-0">
                 <div className="text-xs font-medium text-foreground">
                   1. Validate
                 </div>
@@ -1666,7 +1695,7 @@ export function DriverDisbursementOperations({
                   Uploading previews rows without changing balances.
                 </div>
               </div>
-              <div className="admin-panel-muted p-3">
+              <div className="py-3 md:px-4 md:first:pl-0 md:last:pr-0">
                 <div className="text-xs font-medium text-foreground">
                   2. Submit
                 </div>
@@ -1674,7 +1703,7 @@ export function DriverDisbursementOperations({
                   Only a fully valid import can enter the approval queue.
                 </div>
               </div>
-              <div className="admin-panel-muted p-3">
+              <div className="py-3 md:px-4 md:first:pl-0 md:last:pr-0">
                 <div className="text-xs font-medium text-foreground">
                   3. Approve
                 </div>
@@ -1682,7 +1711,7 @@ export function DriverDisbursementOperations({
                   A separate super administrator posts ledger debits.
                 </div>
               </div>
-            </div>
+            </BorderedPageSection>
           </DataCard>
 
           {selectedImport ? (
@@ -1691,7 +1720,7 @@ export function DriverDisbursementOperations({
                 <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm max-sm:text-xs font-medium text-foreground">
+                      <h3 className="admin-text-section">
                         {selectedImport.fileName}
                       </h3>
                       <StatusPill status={selectedImport.status}>
@@ -1797,11 +1826,11 @@ export function DriverDisbursementOperations({
                       <div className="col-span-2 min-w-0">
                         <p className="admin-mobile-stat-label">Validation</p>
                         {row.isValid ? (
-                          <p className="admin-mobile-stat-value font-medium text-emerald-700">
+                          <p className="admin-mobile-stat-value font-medium text-[color:var(--status-success-fg)]">
                             Valid
                           </p>
                         ) : (
-                          <p className="admin-mobile-stat-value break-words text-red-700">
+                          <p className="admin-mobile-stat-value break-words text-[color:var(--status-danger-fg)]">
                             {row.validationErrors.join('; ')}
                           </p>
                         )}
@@ -1826,12 +1855,15 @@ export function DriverDisbursementOperations({
                           <StandardHeadCell className="w-[300px]">
                             Validation
                           </StandardHeadCell>
-                          <StandardHeadCell className="w-[150px] text-right">
+                          <StandardHeadCell
+                            numeric
+                            className="w-[150px]"
+                          >
                             Amount
                           </StandardHeadCell>
                         </tr>
                       </StandardTableHead>
-                      <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+                      <tbody className="divide-y divide-border bg-card">
                         {selectedImport.rows.map((row) => (
                           <tr key={row.id}>
                             <td className="px-4 py-2 text-xs text-muted-foreground">
@@ -1853,16 +1885,18 @@ export function DriverDisbursementOperations({
                             </td>
                             <td className="px-4 py-2 text-xs">
                               {row.isValid ? (
-                                <span className="font-medium text-emerald-700">
+                                <span className="font-medium text-[color:var(--status-success-fg)]">
                                   Valid
                                 </span>
                               ) : (
-                                <span className="text-red-700">
+                                <span className="text-[color:var(--status-danger-fg)]">
                                   {row.validationErrors.join('; ')}
                                 </span>
                               )}
                             </td>
-                            <td className="px-4 py-2 text-right text-sm max-sm:text-xs font-medium">
+                            <td
+                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-sm max-sm:text-xs font-medium`}
+                            >
                               {formatMoney(row.amountMwk)}
                             </td>
                           </tr>
@@ -1878,7 +1912,7 @@ export function DriverDisbursementOperations({
           <DataCard>
             <DataCardHeader>
               <div>
-                <h2 className="text-base max-sm:text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">
+                <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
                   Import history
                 </h2>
                 <p className="text-xs text-muted-foreground">
@@ -1944,21 +1978,25 @@ export function DriverDisbursementOperations({
                           <StandardHeadCell className="w-[150px]">
                             Status
                           </StandardHeadCell>
-                          <StandardHeadCell className="w-[120px] text-right">
+                          <StandardHeadCell
+                            numeric
+                            className="w-[120px]"
+                          >
                             Rows
                           </StandardHeadCell>
-                          <StandardHeadCell className="w-[170px] text-right">
+                          <StandardHeadCell
+                            numeric
+                            className="w-[170px]"
+                          >
                             Amount
                           </StandardHeadCell>
                           <StandardHeadCell className="w-[220px]">
                             Uploaded by
                           </StandardHeadCell>
-                          <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
-                            Actions
-                          </StandardHeadCell>
+                          <StandardActionsHead />
                         </tr>
                       </StandardTableHead>
-                      <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+                      <tbody className="divide-y divide-border bg-card">
                         {imports.map((item) => (
                           <tr
                             key={item.id}
@@ -1981,16 +2019,20 @@ export function DriverDisbursementOperations({
                                 {formatStatus(item.status)}
                               </StatusPill>
                             </td>
-                            <td className="px-4 py-2 text-right text-sm max-sm:text-xs">
+                            <td
+                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-sm max-sm:text-xs`}
+                            >
                               {item.totalRows}
                             </td>
-                            <td className="px-4 py-2 text-right text-sm max-sm:text-xs font-medium">
+                            <td
+                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-sm max-sm:text-xs font-medium`}
+                            >
                               {formatMoney(item.totalAmountMwk)}
                             </td>
                             <td className="px-4 py-2 text-xs text-muted-foreground">
                               {item.uploadedBy}
                             </td>
-                            <td className="sticky-actions-cell px-4 py-2 text-right">
+                            <StandardActionsCell>
                               <RowActionsMenu
                                 items={[
                                   {
@@ -2000,7 +2042,7 @@ export function DriverDisbursementOperations({
                                   },
                                 ]}
                               />
-                            </td>
+                            </StandardActionsCell>
                           </tr>
                         ))}
                       </tbody>
@@ -2020,7 +2062,7 @@ export function DriverDisbursementOperations({
           size="xl"
         >
           <div
-            className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full"
+            className="w-full overflow-y-auto bg-card min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2 border-b border-border p-5 max-sm:p-4">
@@ -2107,13 +2149,22 @@ export function DriverDisbursementOperations({
                           <StandardHeadCell className="w-[280px]">
                             Driver
                           </StandardHeadCell>
-                          <StandardHeadCell className="w-[170px] text-right">
+                          <StandardHeadCell
+                            numeric
+                            className="w-[170px]"
+                          >
                             Mature balance
                           </StandardHeadCell>
-                          <StandardHeadCell className="w-[170px] text-right">
+                          <StandardHeadCell
+                            numeric
+                            className="w-[170px]"
+                          >
                             Reserved
                           </StandardHeadCell>
-                          <StandardHeadCell className="w-[170px] text-right">
+                          <StandardHeadCell
+                            numeric
+                            className="w-[170px]"
+                          >
                             Proposed payout
                           </StandardHeadCell>
                         </tr>
@@ -2128,13 +2179,19 @@ export function DriverDisbursementOperations({
                                 'text-sm max-sm:text-xs font-medium',
                               )}
                             </td>
-                            <td className="px-4 py-2 text-right text-sm max-sm:text-xs">
+                            <td
+                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-sm max-sm:text-xs`}
+                            >
                               {formatMoney(candidate.matureAvailableBalance)}
                             </td>
-                            <td className="px-4 py-2 text-right text-sm max-sm:text-xs">
+                            <td
+                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-sm max-sm:text-xs`}
+                            >
                               {formatMoney(candidate.pendingReservedAmount)}
                             </td>
-                            <td className="px-4 py-2 text-right text-sm max-sm:text-xs font-medium">
+                            <td
+                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-sm max-sm:text-xs font-medium`}
+                            >
                               {formatMoney(candidate.proposedAmountMwk)}
                             </td>
                           </tr>
@@ -2188,10 +2245,14 @@ export function DriverDisbursementOperations({
           size="lg"
         >
           <aside
-            className="h-full w-full bg-white p-4 dark:bg-slate-950 min-h-full"
+            className="h-full w-full bg-card p-4 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-2 border-b border-border pb-4 px-gutter -mx-gutter">
+            <BorderedPageSection
+              dividers="bottom"
+              padding="none"
+              className="flex items-start justify-between gap-2 pb-4"
+            >
               <div className="min-w-0">
                 <h3
                   id={panelTitleId + '-2'}
@@ -2221,7 +2282,7 @@ export function DriverDisbursementOperations({
               >
                 Close
               </button>
-            </div>
+            </BorderedPageSection>
 
             <section aria-labelledby="disbursment-details-heading">
               <h3
@@ -2397,7 +2458,7 @@ export function DriverDisbursementOperations({
           size="md"
         >
           <aside
-            className="h-full w-full overflow-y-auto bg-white p-5 dark:bg-slate-950 min-h-full"
+            className="h-full w-full overflow-y-auto bg-card p-5 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2">
@@ -2420,12 +2481,12 @@ export function DriverDisbursementOperations({
                 Close
               </button>
             </div>
-            <div className="mt-5 space-y-2">
+            <div className="mt-5 divide-y divide-border border-b border-border">
               {selectedBatch.disbursements.map((item) => (
                 <button
                   type="button"
                   key={item.id}
-                  className="admin-panel-muted flex w-full items-center justify-between gap-4 p-3 text-left hover:bg-muted max-sm:!rounded-none max-sm:!border-0 max-sm:!border-b max-sm:!bg-transparent max-sm:px-0"
+                  className="flex w-full items-center justify-between gap-4 py-3 text-left hover:bg-muted/40"
                   onClick={() => {
                     setSelectedBatch(null);
                     loadDisbursementMutation.mutate(item.id);
@@ -2466,7 +2527,7 @@ export function DriverDisbursementOperations({
           size="sm"
         >
           <div
-            className="flex min-h-full w-full flex-col bg-white px-4 dark:bg-slate-950"
+            className="flex min-h-full w-full flex-col bg-card px-4"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="-mx-4 border-b border-border px-4 py-5 max-sm:py-4">
@@ -2493,7 +2554,7 @@ export function DriverDisbursementOperations({
             <div className="space-y-4 py-5 max-sm:py-4">
               {actionDialog.kind === 'resolve' ? (
                 <div>
-                  <label className="mb-2 block text-xs font-medium text-gray-700">
+                  <label className={`${FORM_LABEL_CLASS} mb-1`}>
                     Resolution
                   </label>
                   <SelectorMenu
@@ -2517,7 +2578,7 @@ export function DriverDisbursementOperations({
               {actionDialog.kind !== 'execute' ? (
                 <>
                   <div>
-                    <label className="mb-2 block text-xs font-medium text-gray-700">
+                    <label className={`${FORM_LABEL_CLASS} mb-1`}>
                       Evidence and reason
                     </label>
                     <TextAreaControl
@@ -2529,7 +2590,7 @@ export function DriverDisbursementOperations({
                   </div>
                   {actionDialog.kind === 'resolve' ? (
                     <div>
-                      <label className="mb-2 block text-xs font-medium text-gray-700">
+                      <label className={`${FORM_LABEL_CLASS} mb-1`}>
                         Provider reference (optional)
                       </label>
                       <InputControl
