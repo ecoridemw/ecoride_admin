@@ -8,13 +8,17 @@ import {
   saveEcorideBankAccount,
 } from '../api';
 import type { CorporatePolicy, EcorideBankAccount } from '../types';
+import { BorderedPageSection } from './bordered-page-section';
 import {
   DataCard,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
   TableSurface,
 } from './data-page-primitives';
+import { InlineNotice } from './inline-notice';
 import { DataSelector } from './data-selector';
 import { ResponsiveDataSurface } from './responsive-data-surface';
 import {
@@ -118,24 +122,21 @@ export function CorporateBillingSettings() {
   return (
     <div className="grid gap-10 max-sm:gap-4 xl:grid-cols-2">
       {settingsError ? (
-        <p
-          className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-xs xl:col-span-2"
-          role="alert"
+        <InlineNotice
+          tone="error"
+          className="xl:col-span-2"
         >
           {settingsError.message ||
             'Corporate billing settings could not be updated.'}
-        </p>
+        </InlineNotice>
       ) : null}
       <DataCard>
-        <div className="border-t border-border -mx-gutter px-gutter pt-4">
-          <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
-            Per-company travel and invoice policy
-          </h2>
+        <BorderedPageSection title="Per-company travel and invoice policy">
           <p className="mt-0 text-xs text-muted-foreground">
             The company rates override standard pricing. Leave rates blank to
             use default Ecoride Luxury rates.
           </p>
-        </div>
+        </BorderedPageSection>
         <DataSelector
           label="Corporate company"
           value={companyId}
@@ -261,15 +262,12 @@ export function CorporateBillingSettings() {
       </DataCard>
 
       <DataCard>
-        <div className="border-t border-border -mx-gutter px-gutter pt-4">
-          <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
-            Ecoride bank accounts
-          </h2>
+        <BorderedPageSection title="Ecoride bank accounts">
           <p className="mt-0 text-xs text-muted-foreground">
             Active accounts appear on corporate invoices and payment
             instructions. Full numbers are visible only to administrators.
           </p>
-        </div>
+        </BorderedPageSection>
         <ResponsiveDataSurface
           className="border-0 bg-transparent shadow-none"
           mobile={(banks.data ?? []).map((account) => (
@@ -325,7 +323,7 @@ export function CorporateBillingSettings() {
                     <StandardHeadCell>Branch</StandardHeadCell>
                     <StandardHeadCell>Account</StandardHeadCell>
                     <StandardHeadCell>Status</StandardHeadCell>
-                    <StandardHeadCell>Action</StandardHeadCell>
+                    <StandardActionsHead>Action</StandardActionsHead>
                   </tr>
                 </StandardTableHead>
                 <tbody className="divide-y divide-border">
@@ -351,7 +349,7 @@ export function CorporateBillingSettings() {
                           status={account.isActive ? 'active' : 'inactive'}
                         />
                       </td>
-                      <td className="px-4 py-2">
+                      <StandardActionsCell>
                         <button
                           type="button"
                           className="btn-outline"
@@ -371,7 +369,7 @@ export function CorporateBillingSettings() {
                         >
                           Edit
                         </button>
-                      </td>
+                      </StandardActionsCell>
                     </tr>
                   ))}
                 </tbody>
