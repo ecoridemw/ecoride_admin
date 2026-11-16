@@ -1,3 +1,5 @@
+import { UserFacingError } from './user-facing-error';
+
 export const MARKETING_SHOWCASE_ASPECT_RATIO = 2;
 export const MARKETING_SHOWCASE_MIN_WIDTH = 200;
 export const MARKETING_SHOWCASE_MIN_HEIGHT = 100;
@@ -106,7 +108,7 @@ export async function prepareMarketingImageSource(
   file: File,
 ): Promise<MarketingImageSource> {
   const fileError = validateMarketingImageFile(file);
-  if (fileError) throw new Error(fileError);
+  if (fileError) throw new UserFacingError(fileError);
 
   const objectUrl = URL.createObjectURL(file);
   try {
@@ -121,14 +123,18 @@ export async function prepareMarketingImageSource(
           height: image.naturalHeight,
         });
       image.onerror = () =>
-        reject(new Error('The selected file is not a valid, decodable image.'));
+        reject(
+          new UserFacingError(
+            'The selected file is not a valid, decodable image.',
+          ),
+        );
       image.src = objectUrl;
     });
     const dimensionError = validateMarketingImageDimensions(
       dimensions.width,
       dimensions.height,
     );
-    if (dimensionError) throw new Error(dimensionError);
+    if (dimensionError) throw new UserFacingError(dimensionError);
     return { file, objectUrl, ...dimensions };
   } catch (error) {
     URL.revokeObjectURL(objectUrl);
@@ -261,7 +267,7 @@ export async function exportMarketingShowcaseCrop(
   }
 
   if (blob.size > MARKETING_SHOWCASE_MAX_BYTES) {
-    throw new Error(
+    throw new UserFacingError(
       'The cropped image could not be reduced below 5 MB. Try a less detailed source image.',
     );
   }

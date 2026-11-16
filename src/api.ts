@@ -160,6 +160,11 @@ import type {
   AdminDriverTrackingSnapshot,
 } from './types';
 import { portalScope } from './config/portal-scope';
+import {
+  UserFacingError,
+  getUserFacingError,
+  readApiErrorText,
+} from './utils/user-facing-error';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
 import { createRequestId } from './utils/request-id';
 import { storagePrefix } from './config/portal-scope';
@@ -167,6 +172,8 @@ import {
   parseAdminDriverMapLocationsResponse,
   parseAdminDriverTrackingSnapshot,
 } from './utils/admin-driver-tracking';
+
+export { UserFacingError, getUserFacingError };
 
 const ADMIN_TOKEN_STORAGE_KEY = `${storagePrefix}_token`;
 const ADMIN_REFRESH_TOKEN_STORAGE_KEY = `${storagePrefix}_refresh_token`;
@@ -179,18 +186,16 @@ type RetryableRequestConfig = InternalAxiosRequestConfig & {
 
 function toApiError(error: unknown, fallbackMessage: string): Error {
   if (axios.isAxiosError(error)) {
-    const apiMessage =
-      error.response?.data?.error ?? error.response?.data?.message;
-    if (typeof apiMessage === 'string' && apiMessage.trim()) {
-      return new Error(apiMessage);
-    }
+    const apiMessage = readApiErrorText(error.response?.data);
+    if (apiMessage)
+      return new UserFacingError(apiMessage, error.response?.status);
   }
 
   if (error instanceof Error && error.message.trim()) {
     return error;
   }
 
-  return new Error(fallbackMessage);
+  return new UserFacingError(fallbackMessage);
 }
 
 function stripTrailingSlash(url: string) {
@@ -313,7 +318,7 @@ function shouldAttemptRefresh(url?: string) {
 
 function assertAdminUser(user: User) {
   if (!isAdminPortalUser(user)) {
-    throw new Error('Access denied. Admin privileges required.');
+    throw new UserFacingError('Access denied. Admin privileges required.');
   }
 
   if (!user.adminRole) {
@@ -423,7 +428,7 @@ export async function getValidAdminAccessToken(
   const token = getStoredAdminToken();
   const refreshToken = getStoredAdminRefreshToken();
   if (!token || !refreshToken)
-    throw new Error('Your session expired. Please sign in again.');
+    throw new UserFacingError('Your session expired. Please sign in again.');
   const expiresAt = Date.parse(getStoredAdminExpiresAt() ?? '');
   if (
     !forceRefresh &&
@@ -439,7 +444,7 @@ export async function getValidAdminAccessToken(
   } catch (error) {
     if (!getStoredAdminToken()) {
       notifyAdminSessionExpired();
-      throw new Error('Your session expired. Please sign in again.');
+      throw new UserFacingError('Your session expired. Please sign in again.');
     }
     throw error;
   }
@@ -850,7 +855,9 @@ export async function getCharts(
     typeof query !== 'number' &&
     response.data.timezone !== 'Africa/Blantyre'
   ) {
-    throw new Error('Dashboard period reporting is temporarily unavailable.');
+    throw new UserFacingError(
+      'Dashboard period reporting is temporarily unavailable.',
+    );
   }
   if (
     typeof query !== 'number' &&
@@ -861,7 +868,9 @@ export async function getCharts(
       !Array.isArray(response.data.driverRegistrationsPerHour) ||
       !Array.isArray(response.data.driverApprovalsPerHour))
   ) {
-    throw new Error('Dashboard hourly reporting is temporarily unavailable.');
+    throw new UserFacingError(
+      'Dashboard hourly reporting is temporarily unavailable.',
+    );
   }
   return response.data;
 }
@@ -1288,7 +1297,7 @@ export async function revealPayoutAccount(
   }>(`/admin/finances/${path}`);
   const number = response.data.unmaskedAccountNumber;
   if (typeof number !== 'string' || !number.trim()) {
-    throw new Error('The payout account number is unavailable.');
+    throw new UserFacingError('The payout account number is unavailable.');
   }
   return number;
 }
@@ -1598,7 +1607,7 @@ export async function getVehicleCatalogAssets(): Promise<VehicleCatalogAssets> {
     data = await loadLegacyVehicleCatalogAssets();
   }
   if (!isVehicleCatalogAssets(data))
-    throw new Error('Car assets are unavailable. Please retry.');
+    throw new UserFacingError('Car assets are unavailable. Please retry.');
   return data;
 }
 
@@ -3302,7 +3311,7 @@ export async function getAdminRideEvidence(
       item.ride.id.toLowerCase() === rideId.toLowerCase(),
   );
   if (!match || match.activityType !== 'ride')
-    throw new Error('Ride evidence is unavailable.');
+    throw new UserFacingError('Ride evidence is unavailable.');
   return match.ride;
 }
 
@@ -3740,7 +3749,9 @@ export async function createMarketingShowcase(
   } catch (error) {
     if (axios.isAxiosError(error) && error.response?.status === 400)
       throw toApiError(error, 'Unable to save showcase.');
-    throw new Error('Unable to save showcase. Refresh the page and try again.');
+    throw new UserFacingError(
+      'Unable to save showcase. Refresh the page and try again.',
+    );
   }
 }
 export async function updateMarketingShowcase(
@@ -3758,10 +3769,12 @@ export async function updateMarketingShowcase(
     if (axios.isAxiosError(error) && error.response?.status === 400)
       throw toApiError(error, 'Unable to save showcase.');
     if (axios.isAxiosError(error) && error.response?.status === 404)
-      throw new Error(
+      throw new UserFacingError(
         'This showcase no longer exists. Refresh the page and try again.',
       );
-    throw new Error('Unable to save showcase. Refresh the page and try again.');
+    throw new UserFacingError(
+      'Unable to save showcase. Refresh the page and try again.',
+    );
   }
 }
 export async function deactivateMarketingShowcase(id: string): Promise<void> {
@@ -6072,7 +6085,7 @@ export async function sendPendingApprovalsReminder(
     if (axios.isAxiosError(error) && error.response?.status === 409) {
       throw toApiError(error, 'Operations email is not configured.');
     }
-    throw new Error(
+    throw new UserFacingError(
       'Could not queue the operations reminder. Please try again.',
     );
   }
