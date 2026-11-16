@@ -5,6 +5,7 @@ import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import { useQueryErrorNotice } from '../hooks/use-query-error-notice';
 import { ActionSnackbar, type ActionSnackbarMessage } from './action-snackbar';
 import { AdminUserDetailsDialog } from './admin-user-details-dialog';
+import { DataState } from './data-state';
 import { FieldHelpButton } from './field-help-button';
 import { ResponsiveDataSurface } from './responsive-data-surface';
 import {
@@ -12,6 +13,7 @@ import {
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  TABLE_NUMERIC_CELL,
   TableSurface,
   type StandardTableSort,
 } from './data-page-primitives';
@@ -204,7 +206,7 @@ export function CampaignAuditLog({
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-1">
-        <h4 className="text-sm font-medium text-foreground max-sm:text-xs">
+        <h4 className="admin-text-section">
           {reward ? 'Allocation audit log' : 'Promotion audit log'}
         </h4>
         <FieldHelpButton
@@ -215,21 +217,21 @@ export function CampaignAuditLog({
       <ResponsiveDataSurface
         mobile={
           query.isPending ? (
-            <p className="admin-text-caption py-4">Loading audit log…</p>
+            <DataState
+              kind="loading"
+              label="Loading audit log…"
+            />
           ) : query.isError ? (
-            <div className="py-4">
-              <button
-                className="btn-secondary"
-                type="button"
-                onClick={() => void query.refetch()}
-              >
-                Retry audit log
-              </button>
-            </div>
+            <DataState
+              kind="error"
+              message="The audit log is unavailable."
+              onRetry={() => void query.refetch()}
+            />
           ) : rows.length === 0 ? (
-            <p className="admin-text-caption py-4">
-              No recorded actions available.
-            </p>
+            <DataState
+              kind="empty"
+              title="No recorded actions available."
+            />
           ) : (
             rows.map((entry) => {
               const links = linksFor(entry);
@@ -322,9 +324,7 @@ export function CampaignAuditLog({
                       <StandardHeadCell className="text-left">
                         Allocation
                       </StandardHeadCell>
-                      <StandardHeadCell className="text-left">
-                        Awards
-                      </StandardHeadCell>
+                      <StandardHeadCell numeric>Awards</StandardHeadCell>
                     </>
                   )}
                   <StandardHeadCell className="text-left">
@@ -335,35 +335,30 @@ export function CampaignAuditLog({
               <tbody className="divide-y divide-border">
                 {query.isPending ? (
                   <tr>
-                    <td
-                      colSpan={reward ? 6 : 4}
-                      className="p-4 text-muted-foreground"
-                    >
-                      Loading audit log…
+                    <td colSpan={reward ? 6 : 4}>
+                      <DataState
+                        kind="loading"
+                        label="Loading audit log…"
+                      />
                     </td>
                   </tr>
                 ) : query.isError ? (
                   <tr>
-                    <td
-                      colSpan={reward ? 6 : 4}
-                      className="p-4"
-                    >
-                      <button
-                        className="btn-secondary"
-                        type="button"
-                        onClick={() => void query.refetch()}
-                      >
-                        Retry audit log
-                      </button>
+                    <td colSpan={reward ? 6 : 4}>
+                      <DataState
+                        kind="error"
+                        message="The audit log is unavailable."
+                        onRetry={() => void query.refetch()}
+                      />
                     </td>
                   </tr>
                 ) : rows.length === 0 ? (
                   <tr>
-                    <td
-                      colSpan={reward ? 6 : 4}
-                      className="p-4 text-muted-foreground"
-                    >
-                      No recorded actions available.
+                    <td colSpan={reward ? 6 : 4}>
+                      <DataState
+                        kind="empty"
+                        title="No recorded actions available."
+                      />
                     </td>
                   </tr>
                 ) : (
@@ -403,7 +398,9 @@ export function CampaignAuditLog({
                                   : '—'}
                               </div>
                             </td>
-                            <td className="px-4 py-2">{count(entry) ?? '—'}</td>
+                            <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
+                              {count(entry) ?? '—'}
+                            </td>
                           </>
                         )}
                         <td className="px-4 py-2 text-muted-foreground">

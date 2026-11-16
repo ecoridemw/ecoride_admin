@@ -51,7 +51,7 @@ export function DetailSection({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium text-foreground max-sm:text-xs max-sm:border-b max-sm:border-border max-sm:pb-2">
+      <p className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
         {title}
       </p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -70,7 +70,7 @@ export function DetailSectionFive({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium text-foreground max-sm:text-xs max-sm:border-b max-sm:border-border max-sm:pb-2">
+      <p className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
         {title}
       </p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-5">
@@ -89,7 +89,7 @@ export function DetailSectionThree({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium text-foreground max-sm:text-xs max-sm:border-b max-sm:border-border max-sm:pb-2">
+      <p className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
         {title}
       </p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-3">
