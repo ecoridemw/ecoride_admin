@@ -238,7 +238,7 @@ export function MarketingShowcaseImageCropDialog({
     >
       <div
         ref={dialogRef}
-        className="w-full overflow-hidden flex flex-col my-auto min-h-full"
+        className="w-full overflow-hidden flex flex-col my-auto min-h-full max-sm:overflow-visible"
         aria-describedby="marketing-crop-description"
         onClick={(event) => event.stopPropagation()}
       >
@@ -419,7 +419,7 @@ export function MarketingShowcaseImageCropDialog({
           </label>
         </div>
 
-        <div className="grid gap-2 rounded-md border border-border bg-muted/25 p-4 text-xs sm:grid-cols-3 mx-4 mt-1">
+        <div className="grid gap-2 rounded-md border border-border bg-muted/25 p-4 text-xs sm:grid-cols-3 mx-4 mt-1 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
           <div>
             <span className="block text-muted-foreground">Source</span>
             <span className="font-medium text-foreground">
@@ -449,14 +449,16 @@ export function MarketingShowcaseImageCropDialog({
 
         {error ? (
           <p
-            className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive"
+            className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive max-sm:mx-4 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-xs"
             role="alert"
           >
             {error}
           </p>
         ) : null}
 
-        <div className={PANEL_BOTTOM_STYLE}>
+        <div
+          className={`${PANEL_BOTTOM_STYLE} max-sm:sticky max-sm:bottom-0 max-sm:z-10`}
+        >
           <button
             type="button"
             className="btn-secondary"
