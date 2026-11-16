@@ -470,7 +470,7 @@ export function SendDriverUpdateSmsDialog({
         </div>
 
         {/* Actions */}
-        <div className={`${PANEL_BOTTOM_STYLE} mt-auto`}>
+        <div className={`${PANEL_BOTTOM_STYLE} !mt-auto`}>
           <button
             type="button"
             onClick={onClose}
