@@ -31,6 +31,21 @@ Repository conventions take precedence over generic React conventions unless the
 - Historical versions and tags such as `1.0.0.54` and `1.0.4.7` remain unchanged. Do not rename old notes or tags, or reinterpret their digits.
 - This is the admin product release scheme, not npm's three-component package version in `package.json`.
 
+### Build numbering under issue-and-PR development
+
+These rules apply when work runs through issues and pull requests (the issue-and-pr-based-development principles).
+
+- **One build per pull request:** every pull request merged into `main` is one build. Pull requests into other branches don't count, for example "Merge main into corporate". Documentation-only and comments-only pull requests count.
+- **The next version** is the last versioned build plus the number of pull requests merged into `main` since it.
+  - Example: `1.04.015` plus 54 merged pull requests is `1.04.069`.
+  - The rollover rule above still applies: build `099` rolls into the next minor.
+- **Notes:**
+  - Each merged pull request has its own `.commits/<version>.md` mini note. Write it in the pull request when you can.
+  - When bumping a batch, give each merged pull request without a note the next free numbers, in merge order (`mergedAt`).
+  - Never renumber, rename or delete an existing note, even if its number doesn't follow merge order.
+- **The bump:** do it in one pull request when asked. The admin portal has no runtime version constant. The note range and, on the owner's request, a tag are the record. A pull request that only bumps the version, adds notes or changes versioning documentation is not itself a build.
+- **To find the count:** list merge commits with `git log --merges --first-parent <last-version-commit>..origin/main`. Cross-check them against `gh pr list --state merged`, keeping only pull requests whose base is `main`.
+
 ### Commit notes
 
 - Every build attempt gets a note at `.commits/<version>.md`, written with the `create-commit-notes-markdown` skill. The API repository's `.commits/` notes are the reference for structure.
