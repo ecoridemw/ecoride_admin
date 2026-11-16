@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PageHeader } from '../../components';
+import { InlineNotice, PageHeader } from '../../components';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { FARE_DISPUTE_STEPS } from '../../components/fare-dispute-guide';
 import { StepSelector } from '../../components/step-selector';
@@ -93,7 +93,7 @@ export default function FareDisputeGuidePage() {
             </p>
             <h2
               id="fare-dispute-guide-step-title"
-              className="text-sm font-medium text-foreground max-sm:text-xs"
+              className="admin-text-section"
             >
               {step.title}
             </h2>
@@ -112,9 +112,7 @@ export default function FareDisputeGuidePage() {
             </p>
           ))}
           <div>
-            <h3 className="text-xs font-medium text-foreground">
-              What to check
-            </h3>
+            <h3 className="admin-text-section">What to check</h3>
             <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-foreground">
               {step.checklist.map((point) => (
                 <li key={point}>{point}</li>
@@ -122,12 +120,7 @@ export default function FareDisputeGuidePage() {
             </ul>
           </div>
           {step.note ? (
-            <p
-              role="note"
-              className="text-xs text-amber-600"
-            >
-              {step.note}
-            </p>
+            <InlineNotice tone="warning">{step.note}</InlineNotice>
           ) : null}
           <div className="flex flex-wrap justify-end gap-2">
             <button
@@ -160,7 +153,7 @@ export default function FareDisputeGuidePage() {
             <div className="flex items-center justify-between gap-2">
               <h2
                 id="fare-dispute-guide-enlarged-title"
-                className="min-w-0 text-sm font-medium text-foreground max-sm:text-xs"
+                className="admin-text-section min-w-0"
               >
                 Step {index + 1}: {step.title}
               </h2>

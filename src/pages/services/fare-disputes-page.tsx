@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { getCriticalityCases, getFareDisputeSummary } from '../../api';
 import {
+  DataState,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   PageHeader,
@@ -12,6 +14,8 @@ import {
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  StatusPill,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from '../../components';
 import { PAGE_TAB_NAV, PAGE_TAB_WRAPPER } from '@/components/shared-classes-2';
@@ -133,12 +137,9 @@ export default function FareDisputesPage() {
         }
       />
       {summary.isError ? (
-        <p
-          role="alert"
-          className="text-xs text-red-700"
-        >
+        <InlineNotice tone="error">
           Dispute metrics could not be loaded.
-        </p>
+        </InlineNotice>
       ) : null}
       <MetricsGrid gridSize={3}>
         <MetricCard
@@ -210,27 +211,21 @@ export default function FareDisputesPage() {
       <ResponsiveDataSurface
         mobile={
           cases.isLoading ? (
-            <p className="admin-text-caption p-4 text-center">
-              Loading fare disputes…
-            </p>
+            <DataState
+              kind="loading"
+              label="Loading fare disputes…"
+            />
           ) : cases.isError ? (
-            <p
-              role="alert"
-              className="admin-text-body p-4 text-center text-red-700"
-            >
-              Fare disputes could not be loaded.{' '}
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => void cases.refetch()}
-              >
-                Retry
-              </button>
-            </p>
+            <DataState
+              kind="error"
+              message="Fare disputes could not be loaded."
+              onRetry={() => void cases.refetch()}
+            />
           ) : displayed.length === 0 ? (
-            <p className="admin-text-caption p-4 text-center">
-              No fare disputes in this stage.
-            </p>
+            <DataState
+              kind="empty"
+              title="No fare disputes in this stage."
+            />
           ) : (
             displayed.map((item) => (
               <div
@@ -255,15 +250,12 @@ export default function FareDisputesPage() {
                         '—'}
                     </p>
                   </div>
-                  <span
-                    className={`whitespace-nowrap ${
-                      CLOSED.includes(item.status)
-                        ? 'badge badge-green'
-                        : 'badge badge-yellow'
-                    }`}
+                  <StatusPill
+                    status={item.status}
+                    className="whitespace-nowrap"
                   >
                     {formatStatus(item.status)}
-                  </span>
+                  </StatusPill>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
                   <div className="min-w-0">
@@ -314,14 +306,19 @@ export default function FareDisputesPage() {
         }
         desktop={
           <TableSurface id="table-fare-disputes">
-            <StandardTable className="w-full min-w-[1280px] table-fixed text-xs">
+            <StandardTable className="w-full min-w-[1080px] table-fixed text-xs">
               <StandardTableHead>
                 <tr>
                   <StandardHeadCell className="w-24">Case</StandardHeadCell>
-                  <StandardHeadCell className="w-32">
+                  <StandardHeadCell className="w-28">
                     Complaint
                   </StandardHeadCell>
-                  <StandardHeadCell className="w-28">Reported</StandardHeadCell>
+                  <StandardHeadCell
+                    className="w-28"
+                    numeric
+                  >
+                    Reported
+                  </StandardHeadCell>
                   <StandardHeadCell>Rider</StandardHeadCell>
                   <StandardHeadCell>Driver</StandardHeadCell>
                   <StandardHeadCell>Opened by</StandardHeadCell>
@@ -330,44 +327,37 @@ export default function FareDisputesPage() {
                     Contributors
                   </StandardHeadCell>
                   <StandardHeadCell className="w-40">Status</StandardHeadCell>
-                  <StandardHeadCell className="w-40">Opened</StandardHeadCell>
-                  <StandardHeadCell className="w-40">Updated</StandardHeadCell>
+                  <StandardHeadCell className="w-32">Opened</StandardHeadCell>
+                  <StandardHeadCell className="w-32">Updated</StandardHeadCell>
                 </tr>
               </StandardTableHead>
               <tbody>
                 {cases.isLoading ? (
                   <tr>
-                    <td
-                      colSpan={11}
-                      className="p-8 text-center text-muted-foreground"
-                    >
-                      Loading fare disputes…
+                    <td colSpan={11}>
+                      <DataState
+                        kind="loading"
+                        label="Loading fare disputes…"
+                      />
                     </td>
                   </tr>
                 ) : cases.isError ? (
                   <tr>
-                    <td
-                      colSpan={11}
-                      role="alert"
-                      className="p-8 text-center text-red-700"
-                    >
-                      Fare disputes could not be loaded.{' '}
-                      <button
-                        type="button"
-                        className="btn-secondary text-xs"
-                        onClick={() => void cases.refetch()}
-                      >
-                        Retry
-                      </button>
+                    <td colSpan={11}>
+                      <DataState
+                        kind="error"
+                        message="Fare disputes could not be loaded."
+                        onRetry={() => void cases.refetch()}
+                      />
                     </td>
                   </tr>
                 ) : displayed.length === 0 ? (
                   <tr>
-                    <td
-                      colSpan={11}
-                      className="p-8 text-center text-muted-foreground"
-                    >
-                      No fare disputes in this stage.
+                    <td colSpan={11}>
+                      <DataState
+                        kind="empty"
+                        title="No fare disputes in this stage."
+                      />
                     </td>
                   </tr>
                 ) : (
@@ -392,7 +382,7 @@ export default function FareDisputesPage() {
                       <td
                         data-sort-type="number"
                         data-sort-value={item.fareDispute?.reportedAmount ?? 0}
-                        className="px-4 py-2 font-medium"
+                        className={`px-4 py-2 font-medium ${TABLE_NUMERIC_CELL}`}
                       >
                         {item.fareDispute?.reportedAmount == null
                           ? '—'
@@ -401,31 +391,43 @@ export default function FareDisputesPage() {
                               item.currency,
                             )}
                       </td>
-                      <td className="truncate px-4 py-2">
+                      <td
+                        className="truncate px-4 py-2"
+                        title={actorNames(item, 'rider')}
+                      >
                         {actorNames(item, 'rider')}
                       </td>
-                      <td className="truncate px-4 py-2">
+                      <td
+                        className="truncate px-4 py-2"
+                        title={actorNames(item, 'driver')}
+                      >
                         {actorNames(item, 'driver')}
                       </td>
-                      <td className="truncate px-4 py-2">
+                      <td
+                        className="truncate px-4 py-2"
+                        title={actorNames(item, 'opened_by')}
+                      >
                         {actorNames(item, 'opened_by')}
                       </td>
-                      <td className="truncate px-4 py-2">
+                      <td
+                        className="truncate px-4 py-2"
+                        title={actorNames(item, 'owner')}
+                      >
                         {actorNames(item, 'owner')}
                       </td>
-                      <td className="truncate px-4 py-2">
+                      <td
+                        className="truncate px-4 py-2"
+                        title={actorNames(item, 'contributor')}
+                      >
                         {actorNames(item, 'contributor')}
                       </td>
                       <td className="px-4 py-2">
-                        <span
-                          className={`whitespace-nowrap ${
-                            CLOSED.includes(item.status)
-                              ? 'badge badge-green'
-                              : 'badge badge-yellow'
-                          }`}
+                        <StatusPill
+                          status={item.status}
+                          className="whitespace-nowrap"
                         >
                           {formatStatus(item.status)}
-                        </span>
+                        </StatusPill>
                       </td>
                       <td
                         data-sort-type="date"
