@@ -6,10 +6,17 @@ import {
   getAdminRideEvidence,
   getCriticalityCases,
 } from '../../api';
-import { PageHeader, SelectorMenu } from '../../components';
+import {
+  BorderedPageSection,
+  DataState,
+  InlineNotice,
+  PageHeader,
+  SelectorMenu,
+} from '../../components';
 import { DetailItem } from '../../components/detail-item';
 import { FieldHelpButton } from '../../components/field-help-button';
 import {
+  FORM_LABEL_CLASS,
   NumberInputField,
   TextAreaField,
 } from '../../components/form-controls';
@@ -98,149 +105,140 @@ export default function FareDisputeNewPage() {
         }
       />
       {!rideId ? (
-        <p className="text-sm text-muted-foreground max-sm:text-xs">
-          Choose a ride in Rides Activity and select “Open fare dispute”.
-        </p>
+        <DataState
+          kind="empty"
+          title="Choose a ride in Rides Activity and select “Open fare dispute”."
+        />
       ) : (
-        <form
-          data-tour="page-content"
-          className="-mx-gutter max-w-2xl space-y-4 border-t border-border px-gutter pt-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (
-              valid &&
-              existing.isSuccess &&
-              !existingCase &&
-              !mutation.isPending &&
-              !submitting.current
-            ) {
-              submitting.current = true;
-              mutation.mutate();
-            }
-          }}
-        >
-          <div className="grid grid-cols-2 gap-4">
-            <DetailItem
-              label="Rider"
-              value={
-                ride.isLoading ? 'Loading…' : (ride.data?.riderName ?? '—')
+        <BorderedPageSection className="max-w-2xl">
+          <form
+            data-tour="page-content"
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (
+                valid &&
+                existing.isSuccess &&
+                !existingCase &&
+                !mutation.isPending &&
+                !submitting.current
+              ) {
+                submitting.current = true;
+                mutation.mutate();
               }
-            />
-            <DetailItem
-              label="Recorded service fare"
-              value={
-                ride.data
-                  ? formatMoney(
-                      ride.data.serviceFare ?? ride.data.originalFare ?? null,
-                    )
-                  : '—'
-              }
-            />
-          </div>
-          {existing.isPending ? (
-            <p
-              role="status"
-              className="text-xs text-muted-foreground"
-            >
-              Checking existing disputes…
-            </p>
-          ) : existing.isError ? (
-            <p
-              role="alert"
-              className="text-xs text-destructive"
-            >
-              Existing disputes could not be checked.{' '}
-              <button
-                type="button"
-                className="btn-secondary text-xs"
-                onClick={() => void existing.refetch()}
-              >
-                Retry
-              </button>
-            </p>
-          ) : existingCase ? (
-            <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">
-                This ride already has a dispute. Add evidence or reopen it to
-                keep the history in one case.
-              </p>
-              <Link
-                className="btn-secondary text-xs"
-                to={`/fare-disputes/${encodeURIComponent(existingCase.id)}`}
-              >
-                Open existing dispute CR-
-                {existingCase.caseNumber}
-              </Link>
-            </div>
-          ) : (
-            <>
-              <div>
-                <p className="mb-1 block text-xs font-medium text-foreground">
-                  Complaint type
-                </p>
-                <SelectorMenu
-                  {...complaintMenu}
-                  onToggle={complaintMenu.toggleMenu}
-                  ariaLabel="Complaint type"
-                  selectedLabel={
-                    complaints.find((item) => item.value === complaintType)
-                      ?.label ?? 'Choose complaint'
-                  }
-                  options={complaints}
-                  onSelect={(value) => {
-                    setComplaintType(value);
-                    complaintMenu.closeMenu();
-                  }}
-                />
-              </div>
-              <TextAreaField
-                label="Complaint description (required)"
-                value={description}
-                onChange={setDescription}
-                rows={4}
+            }}
+          >
+            <div className="grid grid-cols-2 gap-4">
+              <DetailItem
+                label="Rider"
+                value={
+                  ride.isLoading ? 'Loading…' : (ride.data?.riderName ?? '—')
+                }
               />
-              {description.length > 2000 && (
-                <p
-                  role="alert"
-                  className="text-xs text-destructive"
-                >
-                  Use at most 2000 characters.
+              <DetailItem
+                label="Recorded service fare"
+                value={
+                  ride.data
+                    ? formatMoney(
+                        ride.data.serviceFare ?? ride.data.originalFare ?? null,
+                      )
+                    : '—'
+                }
+              />
+            </div>
+            {existing.isPending ? (
+              <DataState
+                kind="loading"
+                label="Checking existing disputes…"
+              />
+            ) : existing.isError ? (
+              <InlineNotice
+                tone="error"
+                action={{
+                  label: 'Retry',
+                  onClick: () => void existing.refetch(),
+                }}
+              >
+                Existing disputes could not be checked.
+              </InlineNotice>
+            ) : existingCase ? (
+              <div className="space-y-3">
+                <p className="text-xs text-muted-foreground">
+                  This ride already has a dispute. Add evidence or reopen it to
+                  keep the history in one case.
                 </p>
-              )}
-              <div className="flex items-end gap-2">
-                <div className="flex-1">
-                  <NumberInputField
-                    label="Amount reported by the rider (MWK, optional)"
-                    value={reportedAmount}
-                    onChange={setReportedAmount}
-                    min={0}
-                    max={100000000}
+                <Link
+                  className="btn-secondary text-xs"
+                  to={`/fare-disputes/${encodeURIComponent(existingCase.id)}`}
+                >
+                  Open existing dispute CR-
+                  {existingCase.caseNumber}
+                </Link>
+              </div>
+            ) : (
+              <>
+                <div>
+                  <p className={`${FORM_LABEL_CLASS} mb-1`}>Complaint type</p>
+                  <SelectorMenu
+                    {...complaintMenu}
+                    onToggle={complaintMenu.toggleMenu}
+                    ariaLabel="Complaint type"
+                    selectedLabel={
+                      complaints.find((item) => item.value === complaintType)
+                        ?.label ?? 'Choose complaint'
+                    }
+                    options={complaints}
+                    onSelect={(value) => {
+                      setComplaintType(value);
+                      complaintMenu.closeMenu();
+                    }}
                   />
                 </div>
-                <FieldHelpButton
-                  title="Reported amount"
-                  description="What the rider says they were charged or overcharged. It is evidence for the review, not an approved refund."
+                <TextAreaField
+                  label="Complaint description (required)"
+                  value={description}
+                  onChange={setDescription}
+                  rows={4}
                 />
-              </div>
-              {mutation.isError && (
-                <p
-                  role="alert"
-                  className="text-xs text-destructive"
+                {description.length > 2000 && (
+                  <InlineNotice tone="error">
+                    Use at most 2000 characters.
+                  </InlineNotice>
+                )}
+                <div className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <NumberInputField
+                      label="Amount reported by the rider (MWK, optional)"
+                      value={reportedAmount}
+                      onChange={setReportedAmount}
+                      min={0}
+                      max={100000000}
+                    />
+                  </div>
+                  <FieldHelpButton
+                    title="Reported amount"
+                    description="What the rider says they were charged or overcharged. It is evidence for the review, not an approved refund."
+                  />
+                </div>
+                {mutation.isError && (
+                  <InlineNotice tone="error">
+                    The dispute could not be opened. Your entries are kept;
+                    retry or check the existing cases.
+                  </InlineNotice>
+                )}
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  disabled={!valid || mutation.isPending}
                 >
-                  The dispute could not be opened. Your entries are kept; retry
-                  or check the existing cases.
-                </p>
-              )}
-              <button
-                type="submit"
-                className="btn-primary"
-                disabled={!valid || mutation.isPending}
-              >
-                {mutation.isPending ? 'Opening dispute…' : 'Open dispute case'}
-              </button>
-            </>
-          )}
-        </form>
+                  {mutation.isPending
+                    ? 'Opening dispute…'
+                    : 'Open dispute case'}
+                </button>
+              </>
+            )}
+          </form>
+        </BorderedPageSection>
       )}
     </div>
   );
