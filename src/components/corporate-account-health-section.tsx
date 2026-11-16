@@ -24,11 +24,16 @@ import {
   DataCard,
   MetricCard,
   MetricsGrid,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from './data-page-primitives';
+import { DataState } from './data-state';
+import { InlineNotice } from './inline-notice';
 import { ResponsiveDataSurface } from './responsive-data-surface';
 import { StatusPill } from './status-pill';
 import { CalendarTaskDrawer } from './calendar-task-drawer';
@@ -125,25 +130,25 @@ export function CorporateAccountHealthSection({
         Usage counts require recorded company evidence.
       </p>
       {!validPeriod ? (
-        <p className="text-xs text-red-800 dark:text-red-300">
+        <InlineNotice tone="error">
           Choose both dates in chronological order.
-        </p>
+        </InlineNotice>
       ) : healthQuery.isError || (healthQuery.isSuccess && !health) ? (
-        <div className="space-y-2 rounded-md bg-red-50 p-3 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300 max-sm:!rounded-none max-sm:bg-transparent max-sm:p-0 max-sm:dark:bg-transparent">
-          <p>
-            Account usage could not be loaded. Your access or the company may
-            have changed.
-          </p>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => void healthQuery.refetch()}
-          >
-            Retry account usage
-          </button>
-        </div>
+        <InlineNotice
+          tone="error"
+          action={{
+            label: 'Retry account usage',
+            onClick: () => void healthQuery.refetch(),
+          }}
+        >
+          Account usage could not be loaded. Your access or the company may have
+          changed.
+        </InlineNotice>
       ) : !health ? (
-        <p className="text-xs text-muted-foreground">Loading account usage…</p>
+        <DataState
+          kind="loading"
+          label="Loading account usage…"
+        />
       ) : (
         <>
           <MetricsGrid>
@@ -258,9 +263,10 @@ export function CorporateAccountHealthSection({
                     </div>
                   ))
                 ) : (
-                  <p className="py-3 text-xs text-muted-foreground">
-                    No employee usage attention records.
-                  </p>
+                  <DataState
+                    kind="empty"
+                    title="No employee usage attention records."
+                  />
                 )
               }
               desktop={
@@ -316,11 +322,11 @@ export function CorporateAccountHealthSection({
                       ))}
                       {!health.employeeUsage.length ? (
                         <tr>
-                          <td
-                            colSpan={5}
-                            className="px-4 py-3 text-muted-foreground"
-                          >
-                            No employee usage attention records.
+                          <td colSpan={5}>
+                            <DataState
+                              kind="empty"
+                              title="No employee usage attention records."
+                            />
                           </td>
                         </tr>
                       ) : null}
@@ -428,9 +434,10 @@ export function CorporateAccountHealthSection({
                       </div>
                     ))
                 ) : (
-                  <p className="py-3 text-xs text-muted-foreground">
-                    No explicitly linked open cases.
-                  </p>
+                  <DataState
+                    kind="empty"
+                    title="No explicitly linked open cases."
+                  />
                 )
               }
               desktop={
@@ -481,11 +488,11 @@ export function CorporateAccountHealthSection({
                         ))}
                       {!health.trackedCases.length ? (
                         <tr>
-                          <td
-                            colSpan={4}
-                            className="px-4 py-3 text-muted-foreground"
-                          >
-                            No explicitly linked open cases.
+                          <td colSpan={4}>
+                            <DataState
+                              kind="empty"
+                              title="No explicitly linked open cases."
+                            />
                           </td>
                         </tr>
                       ) : null}
@@ -553,16 +560,18 @@ export function CorporateAccountHealthSection({
                         >
                           <StandardTableHead>
                             <tr>
-                              {[
-                                'Day · Malawi time',
-                                'Requests',
-                                'Completed',
-                                'Recorded spend',
-                              ].map((label) => (
-                                <StandardHeadCell key={label}>
-                                  {label}
-                                </StandardHeadCell>
-                              ))}
+                              <StandardHeadCell>
+                                Day · Malawi time
+                              </StandardHeadCell>
+                              <StandardHeadCell numeric>
+                                Requests
+                              </StandardHeadCell>
+                              <StandardHeadCell numeric>
+                                Completed
+                              </StandardHeadCell>
+                              <StandardHeadCell numeric>
+                                Recorded spend
+                              </StandardHeadCell>
                             </tr>
                           </StandardTableHead>
                           <tbody className="divide-y divide-border">
@@ -571,11 +580,19 @@ export function CorporateAccountHealthSection({
                                 <td className="px-4 py-2">
                                   {formatDate(day.date)}
                                 </td>
-                                <td className="px-4 py-2">{day.rides}</td>
-                                <td className="px-4 py-2">
+                                <td
+                                  className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}
+                                >
+                                  {day.rides}
+                                </td>
+                                <td
+                                  className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}
+                                >
                                   {day.completedRides}
                                 </td>
-                                <td className="px-4 py-2">
+                                <td
+                                  className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}
+                                >
                                   {formatMK(day.spend)}
                                 </td>
                               </tr>
@@ -627,20 +644,20 @@ export function CorporateAccountHealthSection({
           excluded.
         </p>
         {tasksQuery.isError || (tasksQuery.isSuccess && !tasks) ? (
-          <div className="space-y-2 rounded-md bg-red-50 p-3 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300 max-sm:!rounded-none max-sm:bg-transparent max-sm:p-0 max-sm:dark:bg-transparent">
-            <p>Visible company follow-ups could not be loaded.</p>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => void tasksQuery.refetch()}
-            >
-              Retry follow-ups
-            </button>
-          </div>
+          <InlineNotice
+            tone="error"
+            action={{
+              label: 'Retry follow-ups',
+              onClick: () => void tasksQuery.refetch(),
+            }}
+          >
+            Visible company follow-ups could not be loaded.
+          </InlineNotice>
         ) : !tasks ? (
-          <p className="text-xs text-muted-foreground">
-            Loading visible follow-ups…
-          </p>
+          <DataState
+            kind="loading"
+            label="Loading visible follow-ups…"
+          />
         ) : (
           <>
             <p className="text-xs text-muted-foreground">
@@ -693,9 +710,10 @@ export function CorporateAccountHealthSection({
                     </div>
                   ))
                 ) : (
-                  <p className="py-3 text-xs text-muted-foreground">
-                    No visible active company tasks.
-                  </p>
+                  <DataState
+                    kind="empty"
+                    title="No visible active company tasks."
+                  />
                 )
               }
               desktop={
@@ -706,13 +724,14 @@ export function CorporateAccountHealthSection({
                   >
                     <StandardTableHead>
                       <tr>
-                        {['Task', 'Start', 'Owner', 'Status', 'Action'].map(
-                          (label) => (
-                            <StandardHeadCell key={label}>
-                              {label}
-                            </StandardHeadCell>
-                          ),
-                        )}
+                        {['Task', 'Start', 'Owner', 'Status'].map((label) => (
+                          <StandardHeadCell key={label}>
+                            {label}
+                          </StandardHeadCell>
+                        ))}
+                        <StandardActionsHead className="!w-[120px]">
+                          Action
+                        </StandardActionsHead>
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border">
@@ -737,7 +756,7 @@ export function CorporateAccountHealthSection({
                           <td className="px-4 py-2">
                             <StatusPill status={task.status} />
                           </td>
-                          <td className="px-4 py-2">
+                          <StandardActionsCell>
                             <button
                               type="button"
                               className="btn-secondary"
@@ -750,16 +769,16 @@ export function CorporateAccountHealthSection({
                             >
                               {task.canEdit ? 'Edit task' : 'View task'}
                             </button>
-                          </td>
+                          </StandardActionsCell>
                         </tr>
                       ))}
                       {!tasks.length ? (
                         <tr>
-                          <td
-                            colSpan={5}
-                            className="px-4 py-3 text-muted-foreground"
-                          >
-                            No visible active company tasks.
+                          <td colSpan={5}>
+                            <DataState
+                              kind="empty"
+                              title="No visible active company tasks."
+                            />
                           </td>
                         </tr>
                       ) : null}
