@@ -2,8 +2,20 @@ export const SUBTITLE_STYLE_3 = 'text-sm max-sm:text-xs font-medium text-foregro
 export const SUBTITLE_STYLE_2 = 'text-base max-sm:text-xs font-medium text-foreground';
 export const SUBTITLE_STYLE_4_SUPER = 'text-xl max-sm:text-base font-medium text-foreground';
 export const TITLE_STYLE_1 = 'text-lg max-sm:text-base font-medium text-foreground';
+/**
+ * Footer of a side panel (Save, Cancel and other actions). Put it in an element with this class as the
+ * LAST child of the panel's scrolling content and it stays on the bottom edge of the `AdminSidePanel` while
+ * the form scrolls above it, at every width.
+ * - `sticky bottom-0` needs the panel itself to be the scroll container, so `.admin-panel-footer` is also the
+ *   hook for the `index.css` rules that stop the wrappers around it (`min-h-full` + `overflow-y-auto` /
+ *   `overflow-hidden`) from shrinking and scrolling on their own.
+ * - `!bottom-0` replaces the older per-panel `max-sm:bottom-[-1rem]` offsets that hid the footer padding.
+ * - `-mx-4 px-4` bleeds the bar to the panel edges (the panel content sits on `p-4`; phones use the 16px gutter).
+ * - Phones add the bottom safe-area inset to the padding so the buttons clear the home indicator.
+ * An opaque `bg-muted` keeps scrolled content from showing through. Do not add `sticky` in the consumer.
+ */
 export const PANEL_BOTTOM_STYLE =
-  'flex justify-end gap-2 bg-muted border-y border-border py-4 px-4 -mx-4';
+  'admin-panel-footer sticky !bottom-0 z-10 flex justify-end gap-2 bg-muted border-y border-border py-4 px-4 -mx-4 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom,0px))]';
 export const GRID_STYLE_PROMOS =
   'grid grid-cols-1 gap-2 sm:grid-cols-2 pt-4 pb-2 border-t border-border px-4 -mx-4';
 export const GRID_STYLE_PROMOS_NO_BORDER =
