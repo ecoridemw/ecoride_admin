@@ -510,6 +510,22 @@ export interface DriverPerformance {
   };
 }
 
+/** Device identity from the API (ecoride #148); null or absent on older APIs. */
+export interface DeviceIdentity {
+  platform: string | null;
+  manufacturer: string | null;
+  rawModel: string | null;
+  brand: string | null;
+  marketingName: string | null;
+  displayName: string | null;
+  label: string | null;
+  nameSource: 'catalogue' | 'raw' | 'fallback' | (string & {});
+  osVersion: string | null;
+  appVersion: string | null;
+  source: 'readiness_report' | 'session' | (string & {});
+  asOfUtc: string | null;
+}
+
 export interface Driver {
   suspendedAt?: string | null;
   suspendedUntil?: string | null;
@@ -575,6 +591,7 @@ export interface Driver {
   platform?: 'ios' | 'android' | 'web' | string;
   appVersion?: string;
   deviceModel?: string;
+  deviceIdentity?: DeviceIdentity | null;
   operatingSystem?: string;
   lastSeenAt?: string;
   isVersionOutdated?: boolean;
@@ -761,6 +778,7 @@ export interface DriverSummary {
   platform?: 'ios' | 'android' | 'web' | string;
   appVersion?: string;
   deviceModel?: string;
+  deviceIdentity?: DeviceIdentity | null;
   operatingSystem?: string;
   lastSeenAt?: string;
   isVersionOutdated?: boolean;
@@ -1090,6 +1108,7 @@ export interface RiderDetails {
   lastRideAtSAST?: string;
   platform?: 'ios' | 'android';
   appVersion?: string;
+  deviceIdentity?: DeviceIdentity | null;
   rides: RiderRideSummary[];
 }
 

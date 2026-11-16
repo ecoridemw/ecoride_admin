@@ -56,6 +56,7 @@ import { ActionSnackbar } from '../../components/action-snackbar';
 import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type {
+  DeviceIdentity,
   DriverFinancialPositionCandidate,
   DriverSummary,
   ListDriversQuery,
@@ -1119,6 +1120,7 @@ export default function DriversPage() {
                           platform={driver.platform}
                           appVersion={driver.appVersion}
                           referenceVersion={currentDriverAppVersion}
+                          deviceIdentity={driver.deviceIdentity}
                         />
                       </div>
                       <div className="min-w-0">
@@ -1385,6 +1387,7 @@ export default function DriversPage() {
                               platform={driver.platform}
                               appVersion={driver.appVersion}
                               referenceVersion={currentDriverAppVersion}
+                              deviceIdentity={driver.deviceIdentity}
                             />
                           </td>
                           {/* Access Status Cell */}
@@ -1611,11 +1614,20 @@ function DriverPlatformValue({
   platform,
   appVersion,
   referenceVersion,
+  deviceIdentity,
 }: {
   platform?: string;
   appVersion?: string;
   referenceVersion: string | null;
+  deviceIdentity?: DeviceIdentity | null;
 }) {
+  const deviceName = deviceIdentity?.displayName ?? null;
+  const rawModel =
+    deviceIdentity?.nameSource === 'catalogue' &&
+    deviceIdentity.rawModel &&
+    deviceIdentity.rawModel !== deviceName
+      ? deviceIdentity.rawModel
+      : null;
   const normPlatform = (platform || '').toLowerCase();
   const Icon =
     normPlatform.includes('ios') || normPlatform.includes('apple')
@@ -1660,6 +1672,14 @@ function DriverPlatformValue({
       ) : appVersion ? (
         <span className="text-xs font-medium text-muted-foreground">
           Policy unavailable
+        </span>
+      ) : null}
+      {deviceName ? (
+        <span
+          className="text-xs text-muted-foreground [overflow-wrap:anywhere]"
+          title={rawModel ?? undefined}
+        >
+          {deviceName}
         </span>
       ) : null}
     </div>

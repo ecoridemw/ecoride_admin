@@ -1,5 +1,5 @@
 import { isVehicleCatalogAssets } from './utils/vehicle-catalog-validation';
-import type { CorporateAccountHealthResponse } from './types';
+import type { CorporateAccountHealthResponse, DeviceIdentity } from './types';
 import type { VehicleCatalogAssets, VehicleCatalogRefresh } from './types';
 import type {
   AdminRideRating,
@@ -2025,6 +2025,8 @@ export interface AdminDriverAppSettingsDevice {
     apiLevel: number | null;
     capabilities: string[];
     pushTokenUpdatedAt: string | null;
+    /** Absent on APIs older than the device catalogue. */
+    identity?: DeviceIdentity | null;
   };
   presence: {
     requestedOnline: boolean;

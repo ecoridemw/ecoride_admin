@@ -68,6 +68,7 @@ import {
 } from '../../api';
 import { SelectorMenu } from '../../components/selector-menu';
 import type {
+  DeviceIdentity,
   DriverVehicleRequest,
   DriverFinancialPositionCandidate,
   DriverRegistrationCorrectionCode,
@@ -388,7 +389,19 @@ function useDriverAppSettings(driverId: string | undefined) {
 
 /** Model only: enough to tell reported devices apart (identity lives in the Intelligence card). */
 function reportedDeviceName(device: AdminDriverAppSettingsDevice): string {
-  return device.device.model || device.device.manufacturer || 'Unknown device';
+  return (
+    device.device.identity?.displayName ??
+    (device.device.model || device.device.manufacturer || 'Unknown device')
+  );
+}
+
+/** Raw model code, shown only when the catalogue renamed it. */
+function renamedRawModel(identity?: DeviceIdentity | null): string | null {
+  return identity?.nameSource === 'catalogue' &&
+    identity.rawModel &&
+    identity.rawModel !== identity.displayName
+    ? identity.rawModel
+    : null;
 }
 
 function DriverAppSettingsCard({ driverId }: { driverId: string }) {
@@ -455,6 +468,11 @@ function DriverAppSettingsCard({ driverId }: { driverId: string }) {
                     <h3 className="text-xs font-medium text-foreground">
                       {deviceName}
                     </h3>
+                    {renamedRawModel(device.device.identity) ? (
+                      <span className="text-xs text-muted-foreground">
+                        {renamedRawModel(device.device.identity)}
+                      </span>
+                    ) : null}
                     {device.isCurrent ? (
                       <StatusPill tone="info">Latest</StatusPill>
                     ) : null}
@@ -2160,8 +2178,14 @@ export default function DriverDetailPage() {
                 Device Hardware / Model
               </dt>
               <dd className="text-xs text-foreground font-medium">
-                {deviceIdentity.deviceModel || '—'}
+                {driver?.deviceIdentity?.displayName ??
+                  (deviceIdentity.deviceModel || '—')}
               </dd>
+              {renamedRawModel(driver?.deviceIdentity) ? (
+                <dd className="text-xs text-muted-foreground">
+                  {renamedRawModel(driver?.deviceIdentity)}
+                </dd>
+              ) : null}
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">
