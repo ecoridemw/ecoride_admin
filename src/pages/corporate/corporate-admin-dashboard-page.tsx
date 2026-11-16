@@ -456,7 +456,7 @@ export default function CorporateAdminDashboardPage() {
                   key={item.type}
                   type="button"
                   onClick={() => navigate(item.route)}
-                  className="w-full py-3 text-left hover:bg-muted"
+                  className="w-full !rounded-none py-3 text-left hover:bg-muted"
                 >
                   <p className="text-xs font-medium text-foreground">
                     {item.title}
