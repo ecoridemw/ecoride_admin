@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import {
@@ -111,7 +112,7 @@ export function RideCompletionDialog({
       size="md"
     >
       <form
-        className="space-y-4 p-6"
+        className="space-y-4 p-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (canSubmit) mutation.mutate();
@@ -350,7 +351,7 @@ export function RideCompletionDialog({
           </p>
         ) : null}
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
           <button
             type="button"
             className="btn-secondary"
