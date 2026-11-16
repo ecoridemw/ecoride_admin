@@ -280,7 +280,9 @@ export function MetricCard({
       </span>
       <span className="text-xs">{label}</span>
       {note ? (
-        <div className="mt-0.5 text-xs text-muted-foreground">{note}</div>
+        <div className="mt-0.5 text-xs text-muted-foreground max-sm:hidden">
+          {note}
+        </div>
       ) : null}
     </div>
   );
