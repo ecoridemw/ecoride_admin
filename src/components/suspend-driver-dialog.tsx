@@ -5,7 +5,8 @@ import { suspendDriver } from '../api';
 import { AdminSidePanel } from './admin-side-panel';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { DataSelector } from './data-selector';
-import { TextAreaControl } from './form-controls';
+import { FORM_LABEL_CLASS, TextAreaControl } from './form-controls';
+import { InlineNotice } from './inline-notice';
 import { formatDate } from '../utils/formatters';
 
 export function SuspendDriverDialog({
@@ -99,7 +100,7 @@ export function SuspendDriverDialog({
           <div>
             <label
               htmlFor={reasonId}
-              className="mb-1 block text-xs font-medium text-foreground"
+              className={`mb-1 ${FORM_LABEL_CLASS}`}
             >
               Reason
             </label>
@@ -126,13 +127,10 @@ export function SuspendDriverDialog({
             )}
           </div>
           {mutation.isError && (
-            <p
-              role="alert"
-              className="text-xs text-destructive"
-            >
+            <InlineNotice tone="error">
               Unable to suspend this driver. Refresh their details to check for
               an existing suspension, then try again.
-            </p>
+            </InlineNotice>
           )}
         </div>
         <div className={`${PANEL_BOTTOM_STYLE} mt-auto max-sm:flex-wrap`}>

@@ -15,7 +15,8 @@ import type {
 } from '../types';
 import { AdminSidePanel } from './admin-side-panel';
 import { DataSelector } from './data-selector';
-import { TextAreaControl } from './form-controls';
+import { FORM_LABEL_CLASS, TextAreaControl } from './form-controls';
+import { InlineNotice } from './inline-notice';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import { formatDate } from '../utils/formatters';
@@ -270,7 +271,7 @@ export function RevokeAndBlockDriverDialog({
               <div>
                 <label
                   htmlFor={notesId}
-                  className="mb-1 block text-xs font-medium text-foreground"
+                  className={`mb-1 ${FORM_LABEL_CLASS}`}
                 >
                   Audit / resolution notes
                 </label>
@@ -310,7 +311,7 @@ export function RevokeAndBlockDriverDialog({
               <div>
                 <label
                   htmlFor={reasonId}
-                  className="mb-1 block text-xs font-medium text-foreground"
+                  className={`mb-1 ${FORM_LABEL_CLASS}`}
                 >
                   Reason
                 </label>
@@ -419,13 +420,10 @@ export function RevokeAndBlockDriverDialog({
                 </div>
               </dl>
               {blockedByExisting && (
-                <p
-                  role="alert"
-                  className="text-xs text-destructive"
-                >
+                <InlineNotice tone="error">
                   This driver already has an active block. Lift it before
                   applying a new one.
-                </p>
+                </InlineNotice>
               )}
               {otp ? (
                 <div className="space-y-3">
@@ -455,12 +453,9 @@ export function RevokeAndBlockDriverDialog({
             </>
           )}
           {error && (
-            <p
-              role="alert"
-              className="text-xs text-destructive"
-            >
+            <InlineNotice tone="error">
               {apiErrorMessage(error, errorText)}
-            </p>
+            </InlineNotice>
           )}
         </div>
         <div className={`${PANEL_BOTTOM_STYLE} mt-auto max-sm:flex-wrap`}>
