@@ -22,6 +22,10 @@ import {
   driverRegistrationError,
 } from '../../api';
 import { DateInputField, PageHeader, ScrollableTabNav } from '../../components';
+import {
+  PAGE_TAB_NAV,
+  PAGE_TAB_WRAPPER,
+} from '../../components/shared-classes-2';
 import { CreationDrafts } from '../../components/creation-drafts';
 import {
   creationDraftError,
@@ -84,7 +88,7 @@ const DRIVER_FILE_LABELS: Record<DriverRegistrationFileField, string> = {
   insurance: 'insurance badge',
 };
 type RegisterDriverTab = 'register' | 'drafts';
-const CARD_CLASS = '-mx-5 border-t border-border px-5 pt-4 pb-5';
+const CARD_CLASS = '-mx-gutter border-t border-border px-gutter pt-4 pb-5';
 const TIP_CLASS = 'mt-1 text-[11px] text-muted-foreground';
 const FIELD_ERROR_CLASS = 'mt-1.5 text-xs text-red-600 font-medium';
 // API field paths shown beside their inputs; any other field error is listed in the page error.
@@ -1417,9 +1421,9 @@ export default function RegisterDriverPage() {
 
   const content = (
     <div className="">
-      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+      <div className={PAGE_TAB_WRAPPER}>
         <ScrollableTabNav
-          className="px-5"
+          className={PAGE_TAB_NAV}
           items={tabs}
           activeValue={tab}
           onChange={setTab}
@@ -1434,7 +1438,7 @@ export default function RegisterDriverPage() {
             subtitle={`Type: ${registrationType.toUpperCase()}`}
           />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {draftStatus && (
             <span className="text-xs font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
               {draftStatus}
@@ -1480,7 +1484,10 @@ export default function RegisterDriverPage() {
       </div>
 
       {error && (
-        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+        <div
+          role="alert"
+          className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
+        >
           <p className="text-xs text-red-600 whitespace-pre-line">{error}</p>
         </div>
       )}
@@ -1529,7 +1536,7 @@ export default function RegisterDriverPage() {
               className="hidden"
             />
             {profilePictureFile ? (
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 rounded-xl border border-border bg-card">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 rounded-xl border border-border bg-card max-sm:!rounded-none max-sm:!shadow-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
                 <div className="flex items-center gap-2">
                   {profilePicturePreviewUrl ? (
                     <div className="relative w-14 h-14 rounded-full overflow-hidden border-2 border-primary/20 bg-slate-900 shrink-0">
@@ -1549,7 +1556,7 @@ export default function RegisterDriverPage() {
                       <p className="text-xs font-medium text-foreground truncate max-w-[160px] sm:max-w-[220px]">
                         {profilePictureFile.name}
                       </p>
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] max-sm:text-[11px] font-medium bg-green-100 text-green-800">
                         {profilePicturePreviewUrl
                           ? 'Cropped Photo (1:1)'
                           : 'Image Attached'}
@@ -1683,7 +1690,7 @@ export default function RegisterDriverPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-2">
+          <div className="grid grid-cols-2 max-sm:grid-cols-1 md:grid-cols-4 gap-2 pt-2">
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">
                 First Name *
@@ -1778,7 +1785,7 @@ export default function RegisterDriverPage() {
               {renderFieldError('nationalId')}
             </div>
             <div className="md:col-span-2">
-              <label className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50">
+              <label className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
                 <InputControl
                   type="checkbox"
                   checked={Boolean(formData.isCorporateDriver)}
@@ -1856,7 +1863,7 @@ export default function RegisterDriverPage() {
                   id="licenseFileInput"
                 />
                 {licenseFile ? (
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 rounded-xl border border-border bg-gray-50">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 rounded-xl border border-border bg-gray-50 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
                     <div className="flex items-center gap-2">
                       {licensePreviewUrl ? (
                         <div className="relative w-20 aspect-[16/10] rounded-md overflow-hidden border border-border bg-slate-900 shrink-0">
@@ -1876,7 +1883,7 @@ export default function RegisterDriverPage() {
                           <p className="text-xs font-medium text-foreground truncate max-w-[200px] sm:max-w-[280px]">
                             {licenseFile.name}
                           </p>
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] max-sm:text-[11px] font-medium bg-green-100 text-green-800">
                             {licensePreviewUrl
                               ? 'Cropped (16:10)'
                               : 'PDF Attached'}
@@ -2048,7 +2055,7 @@ export default function RegisterDriverPage() {
                     />
                   </div>
                   {/* <div className="flex-1 md:col-span-2">
-                    <label className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50">
+                    <label className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0">
                       <InputControl
                         type="checkbox"
                         checked={!!formData.registrationFeePaid}
@@ -2107,7 +2114,7 @@ export default function RegisterDriverPage() {
           </div>
 
           {includeVehicle && (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 max-sm:grid-cols-1 md:grid-cols-4 gap-2">
               {/* Make Dropdown */}
               <div>
                 <label
@@ -2366,7 +2373,7 @@ export default function RegisterDriverPage() {
             {includeComplianceDocs && (
               <div className="space-y-4">
                 {/* Certificate of Fitness (COF) */}
-                <div className="p-4 bg-gray-50 rounded-lg border border-border">
+                <div className="p-4 bg-gray-50 rounded-lg border border-border max-sm:!rounded-none max-sm:!shadow-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
                   <h3 className="text-md font-medium text-foreground mb-3 flex items-center gap-2">
                     <svg
                       className="w-5 h-5 text-blue-600"
@@ -2440,7 +2447,7 @@ export default function RegisterDriverPage() {
                         className="hidden"
                       />
                       {cofFile ? (
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 rounded-xl border border-border bg-white">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 rounded-xl border border-border bg-white max-sm:!rounded-none max-sm:!shadow-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
                           <div className="flex items-center gap-2">
                             {cofPreviewUrl ? (
                               <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-border bg-slate-900 shrink-0">
@@ -2460,7 +2467,7 @@ export default function RegisterDriverPage() {
                                 <p className="text-xs font-medium text-foreground truncate max-w-[200px] sm:max-w-[280px]">
                                   {cofFile.name}
                                 </p>
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800">
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] max-sm:text-[11px] font-medium bg-green-100 text-green-800">
                                   {cofPreviewUrl
                                     ? 'Cropped Badge (1:1)'
                                     : 'PDF Attached'}
@@ -2584,7 +2591,7 @@ export default function RegisterDriverPage() {
                 </div>
 
                 {/* Insurance Badge */}
-                <div className="p-4 bg-gray-50 rounded-lg border border-border">
+                <div className="p-4 bg-gray-50 rounded-lg border border-border max-sm:!rounded-none max-sm:!shadow-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
                   <h3 className="text-md font-medium text-foreground mb-3 flex items-center gap-2">
                     <svg
                       className="w-5 h-5 text-green-600"
@@ -2681,7 +2688,7 @@ export default function RegisterDriverPage() {
                         className="hidden"
                       />
                       {insuranceFile ? (
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 rounded-xl border border-border bg-white">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-3 rounded-xl border border-border bg-white max-sm:!rounded-none max-sm:!shadow-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
                           <div className="flex items-center gap-2">
                             {insurancePreviewUrl ? (
                               <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-border bg-slate-900 shrink-0">
@@ -2701,7 +2708,7 @@ export default function RegisterDriverPage() {
                                 <p className="text-xs font-medium text-foreground truncate max-w-[160px] sm:max-w-[220px]">
                                   {insuranceFile.name}
                                 </p>
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800">
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] max-sm:text-[11px] font-medium bg-green-100 text-green-800">
                                   {insurancePreviewUrl
                                     ? 'Cropped Badge (1:1)'
                                     : 'PDF Attached'}
@@ -2824,7 +2831,7 @@ export default function RegisterDriverPage() {
                   </div>
                 </div>
 
-                <div className="p-3 bg-amber-50 rounded-lg border border-amber-200">
+                <div role="status" className="p-3 bg-amber-50 rounded-lg border border-amber-200 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
                   <p className="text-xs text-amber-800">
                     <strong>Note:</strong> Documents added during registration
                     will require admin approval before the driver can go online.
@@ -2856,7 +2863,7 @@ export default function RegisterDriverPage() {
             </p>
           </div>
 
-          <div className="p-3.5 bg-muted/40 rounded-xl border border-border space-y-3">
+          <div className="p-3.5 bg-muted/40 rounded-xl border border-border space-y-3 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0">
             <div className="flex flex-wrap items-center gap-12">
               <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-foreground select-none">
                 <InputControl
@@ -2899,7 +2906,7 @@ export default function RegisterDriverPage() {
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex items-center justify-end gap-2 max-sm:[&>button]:flex-1">
           <button
             type="button"
             onClick={() => navigate('/drivers')}

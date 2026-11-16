@@ -4368,7 +4368,7 @@ export default function PendingDriversPage() {
                         return (
                           <div
                             key={vehicle.id}
-                            className="rounded-md border border-border bg-gray-50 dark:bg-slate-800 p-3 max-sm:!rounded-none max-sm:border-0 max-sm:border-t max-sm:bg-transparent max-sm:px-0"
+                            className="rounded-md border border-border bg-gray-50 dark:bg-slate-800 p-3 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:border-t max-sm:bg-transparent max-sm:px-0"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <p className="text-xs font-medium text-foreground">
@@ -4408,7 +4408,7 @@ export default function PendingDriversPage() {
                       {driverContextVehicleRequests.slice(0, 8).map((req) => (
                         <div
                           key={req.id}
-                          className="rounded-md border border-border bg-gray-50 dark:bg-slate-800 p-3 max-sm:!rounded-none max-sm:border-0 max-sm:border-t max-sm:bg-transparent max-sm:px-0"
+                          className="rounded-md border border-border bg-gray-50 dark:bg-slate-800 p-3 max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:border-t max-sm:bg-transparent max-sm:px-0"
                         >
                           <p className="text-xs font-medium text-foreground">
                             {req.requestType.toUpperCase()} request • Plate:{' '}
