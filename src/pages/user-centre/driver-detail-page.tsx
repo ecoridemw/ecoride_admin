@@ -1516,7 +1516,7 @@ export default function DriverDetailPage() {
           size="md"
         >
           <div
-            className="w-full space-y-4 overflow-y-auto border border-border bg-card p-5 text-card-foreground min-h-full"
+            className="w-full space-y-4 border border-border bg-card p-4 text-card-foreground min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <h3
@@ -1577,7 +1577,7 @@ export default function DriverDetailPage() {
               className="input w-full h-32 resize-none"
               placeholder="Enter rejection reason..."
             />
-            <div className="flex justify-end gap-2 mt-4">
+            <div className={PANEL_BOTTOM_STYLE}>
               <button
                 onClick={() => {
                   setShowRejectModal(false);
@@ -2746,7 +2746,7 @@ function PendingVehicleRequestPanel({
       closeDisabled={busy}
     >
       <div
-        className="w-full space-y-4 overflow-y-auto border border-border bg-card p-5 text-card-foreground min-h-full"
+        className="w-full space-y-4 border border-border bg-card p-4 text-card-foreground min-h-full"
         onClick={(event) => event.stopPropagation()}
       >
         <PageHeader
@@ -4081,7 +4081,7 @@ function AddVehicleModal({
       size="lg"
     >
       <div
-        className="w-full overflow-y-auto bg-white p-4 min-h-full"
+        className="w-full bg-white p-4 min-h-full"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-4 gap-2 sm:flex-row sm:items-start sm:justify-between">

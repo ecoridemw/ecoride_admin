@@ -27,6 +27,7 @@ import {
   TableSurface,
 } from '../../components';
 import { ActionSnackbar } from '../../components/action-snackbar';
+import { PANEL_BOTTOM_STYLE } from '../../components/shared-classes-2';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import {
   getFavoriteRelations,
@@ -354,7 +355,7 @@ export default function RelationsPage() {
             if (!mutation.isPending) setSelected(null);
           }}
         >
-          <div className="space-y-4 p-6">
+          <div className="space-y-4 p-4">
             <h2
               id="relation-confirm-title"
               className="text-base font-medium text-foreground"
@@ -391,7 +392,7 @@ export default function RelationsPage() {
                 </button>
               </div>
             )}
-            <div className="flex justify-end gap-2 border-t border-border pt-4 max-sm:[&>button]:flex-1">
+            <div className={PANEL_BOTTOM_STYLE}>
               <button
                 className="btn-secondary"
                 disabled={mutation.isPending}

@@ -55,6 +55,7 @@ import { SchedulingPanel } from '../../components/scheduling-panel';
 import {
   PAGE_TAB_NAV,
   PAGE_TAB_WRAPPER,
+  PANEL_BOTTOM_STYLE,
 } from '../../components/shared-classes-2';
 import { useAuth } from '../../context/auth-context';
 // import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
@@ -3975,7 +3976,7 @@ export default function PendingDriversPage() {
           }}
           size="md"
         >
-          <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full max-sm:border-0">
+          <div className="w-full space-y-4 border border-border bg-card p-4 text-card-foreground min-h-full max-sm:border-0">
             <h3
               id={panelTitleId + '-1'}
               className="mb-2 text-base font-medium text-foreground"
@@ -4014,7 +4015,7 @@ export default function PendingDriversPage() {
             {batchError && (
               <p className="mb-2 text-xs text-red-600">{batchError}</p>
             )}
-            <div className="flex gap-2">
+            <div className={PANEL_BOTTOM_STYLE}>
               <button
                 onClick={() => {
                   setShowBatchRejectModal(false);
@@ -4022,7 +4023,7 @@ export default function PendingDriversPage() {
                   setBatchRejectionCorrectionCode('support');
                   setBatchError('');
                 }}
-                className="btn-secondary flex-1 text-xs"
+                className="btn-secondary text-xs"
               >
                 Cancel
               </button>
@@ -4031,7 +4032,7 @@ export default function PendingDriversPage() {
                 disabled={
                   batchRejectMutation.isPending || !batchRejectReason.trim()
                 }
-                className="btn-danger flex-1 text-xs"
+                className="btn-danger text-xs"
               >
                 {batchRejectMutation.isPending
                   ? 'Rejecting…'
@@ -4052,7 +4053,7 @@ export default function PendingDriversPage() {
           }}
           size="sm"
         >
-          <div className="w-full border border-border bg-card p-6 min-h-full max-sm:border-0">
+          <div className="w-full border border-border bg-card p-4 min-h-full max-sm:border-0">
             <h3
               id={panelTitleId + '-2'}
               className="mb-2 text-base font-medium text-foreground"
@@ -4072,14 +4073,14 @@ export default function PendingDriversPage() {
             {batchDocError && (
               <p className="mb-2 text-xs text-red-600">{batchDocError}</p>
             )}
-            <div className="flex gap-2">
+            <div className={PANEL_BOTTOM_STYLE}>
               <button
                 onClick={() => {
                   setShowBatchDocRejectModal(false);
                   setBatchDocRejectReason('');
                   setBatchDocError('');
                 }}
-                className="btn-secondary flex-1 text-xs"
+                className="btn-secondary text-xs"
               >
                 Cancel
               </button>
@@ -4089,7 +4090,7 @@ export default function PendingDriversPage() {
                   batchRejectDocumentsMutation.isPending ||
                   !batchDocRejectReason.trim()
                 }
-                className="btn-danger flex-1 text-xs"
+                className="btn-danger text-xs"
               >
                 {batchRejectDocumentsMutation.isPending
                   ? 'Rejecting...'
@@ -4110,7 +4111,7 @@ export default function PendingDriversPage() {
           }}
           size="sm"
         >
-          <div className="w-full border border-border bg-card p-6 min-h-full max-sm:border-0">
+          <div className="w-full border border-border bg-card p-4 min-h-full max-sm:border-0">
             <h3
               id={panelTitleId + '-3'}
               className="mb-2 text-base font-medium text-foreground"
@@ -4131,14 +4132,14 @@ export default function PendingDriversPage() {
             {batchCorporateError && (
               <p className="mb-2 text-xs text-red-600">{batchCorporateError}</p>
             )}
-            <div className="flex gap-2">
+            <div className={PANEL_BOTTOM_STYLE}>
               <button
                 onClick={() => {
                   setShowBatchCorporateRejectModal(false);
                   setBatchCorporateRejectReason('');
                   setBatchCorporateError('');
                 }}
-                className="btn-secondary flex-1 text-xs"
+                className="btn-secondary text-xs"
               >
                 Cancel
               </button>
@@ -4148,7 +4149,7 @@ export default function PendingDriversPage() {
                   batchRejectCorporateMutation.isPending ||
                   !batchCorporateRejectReason.trim()
                 }
-                className="btn-danger flex-1 text-xs"
+                className="btn-danger text-xs"
               >
                 {batchRejectCorporateMutation.isPending
                   ? 'Rejecting...'
@@ -4169,7 +4170,7 @@ export default function PendingDriversPage() {
           }}
           size="sm"
         >
-          <div className="w-full border border-border bg-card p-6 min-h-full max-sm:border-0">
+          <div className="w-full border border-border bg-card p-4 min-h-full max-sm:border-0">
             <h3
               id={panelTitleId + '-4'}
               className="mb-2 text-base font-medium text-foreground"
@@ -4188,14 +4189,14 @@ export default function PendingDriversPage() {
             {batchVehicleError && (
               <p className="mb-2 text-xs text-red-600">{batchVehicleError}</p>
             )}
-            <div className="flex gap-2">
+            <div className={PANEL_BOTTOM_STYLE}>
               <button
                 onClick={() => {
                   setShowBatchVehicleRejectModal(false);
                   setBatchVehicleRejectionReason('');
                   setBatchVehicleError('');
                 }}
-                className="btn-secondary flex-1 text-xs"
+                className="btn-secondary text-xs"
               >
                 Cancel
               </button>
@@ -4205,7 +4206,7 @@ export default function PendingDriversPage() {
                   batchReviewVehicleMutation.isPending ||
                   !batchVehicleRejectionReason.trim()
                 }
-                className="btn-danger flex-1 text-xs"
+                className="btn-danger text-xs"
               >
                 {batchReviewVehicleMutation.isPending
                   ? 'Rejecting…'
@@ -4226,7 +4227,7 @@ export default function PendingDriversPage() {
           }}
           size="sm"
         >
-          <div className="w-full border border-border bg-card p-6 min-h-full max-sm:border-0">
+          <div className="w-full border border-border bg-card p-4 min-h-full max-sm:border-0">
             <h3
               id={panelTitleId + '-5'}
               className="mb-2 text-base font-medium text-foreground"
@@ -4243,14 +4244,14 @@ export default function PendingDriversPage() {
               className="input mb-3 h-24 w-full resize-none"
               placeholder="Rejection reason…"
             />
-            <div className="flex gap-2">
+            <div className={PANEL_BOTTOM_STYLE}>
               <button
                 onClick={() => {
                   setShowVehicleRejectModal(false);
                   setVehicleRejectionReason('');
                   setSelectedVehicleRequest(null);
                 }}
-                className="btn-secondary flex-1 text-xs"
+                className="btn-secondary text-xs"
               >
                 Cancel
               </button>
@@ -4260,7 +4261,7 @@ export default function PendingDriversPage() {
                   rejectVehicleMutation.isPending ||
                   !vehicleRejectionReason.trim()
                 }
-                className="btn-danger flex-1 text-xs"
+                className="btn-danger text-xs"
               >
                 {rejectVehicleMutation.isPending
                   ? 'Rejecting…'
