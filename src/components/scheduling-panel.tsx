@@ -1,6 +1,10 @@
 import { useId } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
-import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
+import {
+  CARDED_NUMBERS,
+  LINK_STYLE_1,
+  PANEL_BOTTOM_STYLE,
+} from './shared-classes-2';
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { GoogleMap, MarkerF, useJsApiLoader } from '@react-google-maps/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,7 +23,19 @@ import type {
 } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
 import { EcorideCloseIcon } from '@/icons-barrel';
-import { InputControl, TextAreaControl } from './form-controls';
+import {
+  CheckboxField,
+  FORM_LABEL_CLASS,
+  TextAreaField,
+  TextInputField,
+} from './form-controls';
+import { PageHeader } from './data-page-primitives';
+import { DataState } from './data-state';
+import { InlineNotice } from './inline-notice';
+import {
+  ScrollableTabNav,
+  type ScrollableTabNavItem,
+} from './scrollable-tab-nav';
 import { DateInputField } from './date-controls';
 
 type CityKey = 'blantyre' | 'lilongwe' | 'zomba' | 'mzuzu' | 'mangochi';
@@ -65,6 +81,12 @@ const CITY_CONFIGS: CityConfig[] = [
 ];
 
 const DEFAULT_CITY = CITY_CONFIGS[0];
+
+const notificationChannelItems: Array<ScrollableTabNavItem<'push' | 'email'>> =
+  [
+    { value: 'push', label: 'Push to phone' },
+    { value: 'email', label: 'Email only' },
+  ];
 const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? '';
 
 function buildGoogleMapsLink(lat: number, lng: number) {
@@ -454,33 +476,38 @@ export function SchedulingPanel({
         size="md"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border pl-4 pr-2 py-2 max-sm:pl-gutter dark:border-gray-700">
-          <h2
-            id={panelTitleId}
-            className="min-w-0 text-lg max-sm:text-base font-medium text-foreground dark:text-gray-100"
-          >
-            {isEditMode
-              ? 'Edit Verification Appointment'
-              : 'Schedule Verification Appointment'}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="shrink-0 rounded p-1 max-sm:flex max-sm:h-11 max-sm:w-11 max-sm:items-center max-sm:justify-center text-muted-foreground hover:bg-gray-100 hover:text-foreground dark:hover:bg-gray-800 dark:text-muted-foreground"
-            aria-label="Close panel"
-          >
-            <EcorideCloseIcon sx={{ fontSize: 24 }} />
-          </button>
+        <div className="border-b border-border px-4 pt-4 pb-2 max-sm:px-gutter">
+          <div className="relative max-sm:[&_h1]:pr-12">
+            <PageHeader
+              title={
+                <span id={panelTitleId}>
+                  {isEditMode
+                    ? 'Edit Verification Appointment'
+                    : 'Schedule Verification Appointment'}
+                </span>
+              }
+              right={
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="btn-secondary-round transition max-sm:absolute max-sm:right-0 max-sm:top-0 max-sm:w-11"
+                  aria-label="Close panel"
+                >
+                  <EcorideCloseIcon sx={{ fontSize: 16 }} />
+                </button>
+              }
+            />
+          </div>
         </div>
 
         {/* Driver summary */}
-        <div className="border-b border-gray-100 bg-blue-50 px-4 py-2 max-sm:px-gutter dark:border-gray-700 dark:bg-blue-950/30">
-          <p className="text-xs font-medium text-blue-800 dark:text-blue-300">
+        <div className="border-b border-border px-4 py-2 max-sm:px-gutter">
+          <p className="text-xs font-medium text-foreground">
             {selectedDriverIds.length} driver
             {selectedDriverIds.length !== 1 ? 's' : ''} selected
           </p>
           {displayNames.length > 0 && (
-            <p className="mt-0.5 text-xs text-blue-600 dark:text-blue-400">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               {displayNames.join(', ')}
               {remainingSelectedDrivers > 0 &&
                 ` and ${remainingSelectedDrivers} more`}
@@ -494,48 +521,44 @@ export function SchedulingPanel({
           noValidate
           className="flex flex-1 flex-col gap-2 px-4 pt-2 max-sm:px-gutter"
         >
-          {errorMsg && (
-            <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 max-sm:!rounded-none max-sm:bg-transparent max-sm:p-0 dark:bg-red-900/30 dark:text-red-300">
-              {errorMsg}
-            </div>
-          )}
+          {errorMsg && <InlineNotice tone="error">{errorMsg}</InlineNotice>}
 
           {meetingQuery.isLoading ? (
-            <div className="rounded-md bg-gray-50 p-3 text-xs text-muted-foreground max-sm:!rounded-none max-sm:bg-transparent max-sm:p-0 dark:bg-gray-800 dark:text-gray-300">
-              Loading meeting details...
-            </div>
+            <DataState
+              kind="loading"
+              label="Loading meeting details..."
+            />
           ) : null}
 
           {driverOptionsLoading ? (
-            <div className="rounded-md bg-gray-50 p-3 text-xs text-muted-foreground max-sm:!rounded-none max-sm:bg-transparent max-sm:p-0 dark:bg-gray-800 dark:text-gray-300">
-              Loading available drivers...
-            </div>
+            <DataState
+              kind="loading"
+              label="Loading available drivers..."
+            />
           ) : driverOptionsError ? (
-            <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 max-sm:!rounded-none max-sm:bg-transparent max-sm:p-0 dark:bg-red-900/30 dark:text-red-300">
+            <InlineNotice tone="error">
               Unable to load available drivers right now. {driverOptionsError}
-            </div>
+            </InlineNotice>
           ) : driverOptions ? (
             <div>
               <div className="mb-4 flex items-center justify-between gap-2">
                 {/* Drivers header */}
                 <div>
-                  <p className="text-base max-sm:text-xs mb-1 font-medium text-gray-700 dark:text-gray-300">
-                    Drivers
-                  </p>
-                  <p className="text-xs text-muted-foreground dark:text-muted-foreground max-w-[220px] lg:max-w-[280px]">
+                  <p className="admin-text-section mb-1">Drivers</p>
+                  <p className="text-xs text-muted-foreground max-w-[220px] lg:max-w-[280px]">
                     {isEditMode
                       ? 'Update invitees for this meeting. Uncheck a current attendee to remove them on save.'
                       : 'Choose which drivers should be invited from the calendar.'}
                   </p>
                 </div>
-                <span className="rounded-full text-sm max-sm:text-[11px] bg-slate-100 px-3 py-2 max-sm:py-1 text-[11px] font-medium text-slate-700 dark:bg-white/5 dark:text-white/70">
+                <span className={CARDED_NUMBERS}>
                   {selectedDriverIds.length} selected
                 </span>
               </div>
 
-              <div className="max-h-44 space-y-2 overflow-y-auto rounded-[22px] border border-border bg-slate-50/70 px-1 py-1 max-sm:space-y-0 max-sm:divide-y max-sm:divide-border max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 dark:border-gray-700 dark:bg-gray-800/60">
+              <div className="max-h-44 divide-y divide-border overflow-y-auto border-y border-border">
                 {mergedDriverOptions.length === 0 ? (
-                  <p className="text-xs text-muted-foreground dark:text-muted-foreground">
+                  <p className="py-2 text-xs text-muted-foreground">
                     No inspection-eligible drivers are currently available.
                   </p>
                 ) : (
@@ -545,53 +568,52 @@ export function SchedulingPanel({
                       driver.isExistingAttendee && !checked;
 
                     return (
-                      <label
+                      <CheckboxField
                         key={driver.driverId}
-                        className="flex cursor-pointer items-center gap-2 rounded-[18px] max-sm:!rounded-none border border-transparent bg-white max-sm:bg-transparent px-2 max-sm:px-0 py-0.5.5 max-sm:min-h-11 hover:bg-red-600/20 dark:bg-gray-900/60 dark:hover:bg-gray-600"
-                      >
-                        <InputControl
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => {
-                            setSelectedDriverIds((current) =>
-                              current.includes(driver.driverId)
-                                ? current.filter(
-                                    (driverId) => driverId !== driver.driverId,
-                                  )
-                                : [...current, driver.driverId],
-                            );
-                          }}
-                          className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                        />
-                        <span className="min-w-0">
-                          <span className="block text-xs font-medium text-foreground dark:text-gray-100">
-                            {driver.name}
-                          </span>
-                          <span className="block text-xs text-muted-foreground dark:text-muted-foreground">
-                            {driver.approvalStatus
-                              ? formatLabelValue(driver.approvalStatus)
-                              : 'Invited attendee'}
-                            {driver.alreadyInvited &&
-                            driver.lastMeetingInvitedTo
-                              ? ` · already invited to ${driver.lastMeetingInvitedTo}`
-                              : ''}
-                            {driver.isExistingAttendee && checked
-                              ? ' · currently invited'
-                              : ''}
-                            {pendingRemoval ? ' · will be removed on save' : ''}
-                          </span>
-                        </span>
-                      </label>
+                        className="py-2"
+                        checked={checked}
+                        onChange={() => {
+                          setSelectedDriverIds((current) =>
+                            current.includes(driver.driverId)
+                              ? current.filter(
+                                  (driverId) => driverId !== driver.driverId,
+                                )
+                              : [...current, driver.driverId],
+                          );
+                        }}
+                        label={
+                          <>
+                            <span className="block font-medium">
+                              {driver.name}
+                            </span>
+                            <span className="block text-muted-foreground">
+                              {driver.approvalStatus
+                                ? formatLabelValue(driver.approvalStatus)
+                                : 'Invited attendee'}
+                              {driver.alreadyInvited &&
+                              driver.lastMeetingInvitedTo
+                                ? ` · already invited to ${driver.lastMeetingInvitedTo}`
+                                : ''}
+                              {driver.isExistingAttendee && checked
+                                ? ' · currently invited'
+                                : ''}
+                              {pendingRemoval
+                                ? ' · will be removed on save'
+                                : ''}
+                            </span>
+                          </>
+                        }
+                      />
                     );
                   })
                 )}
               </div>
             </div>
           ) : (
-            <div className="rounded-md bg-amber-50 p-3 text-xs text-amber-800 max-sm:!rounded-none max-sm:bg-transparent max-sm:p-0 dark:bg-amber-900/20 dark:text-amber-300">
+            <InlineNotice tone="warning">
               Driver options are not available in this context. Selected drivers
               will still be scheduled.
-            </div>
+            </InlineNotice>
           )}
 
           {/* Date & Time */}
@@ -625,86 +647,45 @@ export function SchedulingPanel({
             />
           </div>
 
-          <div>
-            <label
-              className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300"
-              htmlFor="sp-reason"
-            >
-              Inspection Reason <span className="text-red-500">*</span>
-            </label>
-            <InputControl
-              id="sp-reason"
-              type="text"
-              required
-              maxLength={160}
-              placeholder="e.g. Vehicle inspection"
-              value={inspectionReason}
-              onChange={(e) => setInspectionReason(e.target.value)}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 max-sm:min-h-11 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-            />
-          </div>
+          <TextInputField
+            id="sp-reason"
+            label="Inspection Reason *"
+            required
+            maxLength={160}
+            placeholder="e.g. Vehicle inspection"
+            value={inspectionReason}
+            onChange={setInspectionReason}
+          />
 
           {/* Location name */}
-          <div>
-            <label
-              className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300"
-              htmlFor="sp-location"
-            >
-              Location Name <span className="text-red-500">*</span>
-            </label>
-            <InputControl
-              id="sp-location"
-              type="text"
-              required
-              placeholder="e.g. Ecoride HQ — Boardroom 2"
-              value={locationName}
-              onChange={(e) => setLocationName(e.target.value)}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 max-sm:min-h-11 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-            />
-          </div>
+          <TextInputField
+            id="sp-location"
+            label="Location Name *"
+            required
+            placeholder="e.g. Ecoride HQ — Boardroom 2"
+            value={locationName}
+            onChange={setLocationName}
+          />
 
           {/* Address */}
-          <div>
-            <label
-              className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300"
-              htmlFor="sp-address"
-            >
-              Address (optional)
-            </label>
-            <InputControl
-              id="sp-address"
-              type="text"
-              placeholder="Street address or landmark"
-              value={locationAddress}
-              onChange={(e) => setLocationAddress(e.target.value)}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 max-sm:min-h-11 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-            />
-          </div>
+          <TextInputField
+            id="sp-address"
+            label="Address (optional)"
+            placeholder="Street address or landmark"
+            value={locationAddress}
+            onChange={setLocationAddress}
+          />
 
           <div>
-            <p className="mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">
-              Driver Notification Channel{' '}
-              <span className="text-red-500">*</span>
+            <p className={`mb-1 ${FORM_LABEL_CLASS}`}>
+              Driver Notification Channel *
             </p>
-            <div className="inline-flex overflow-hidden rounded-md border border-gray-300 dark:border-gray-600">
-              {(['push', 'email'] as const).map((channel) => {
-                const selected = driverNotificationChannel === channel;
-                return (
-                  <button
-                    key={channel}
-                    type="button"
-                    onClick={() => setDriverNotificationChannel(channel)}
-                    className={`px-3 py-2 max-sm:min-h-11 text-xs font-medium transition-colors ${
-                      selected
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-white text-muted-foreground hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
-                    }`}
-                  >
-                    {channel === 'push' ? 'Push to phone' : 'Email only'}
-                  </button>
-                );
-              })}
-            </div>
+            <ScrollableTabNav
+              items={notificationChannelItems}
+              activeValue={driverNotificationChannel}
+              onChange={setDriverNotificationChannel}
+              ariaLabel="Driver notification channel"
+            />
             <p className="mt-1 text-xs text-muted-foreground">
               Choose exactly one driver-facing delivery channel. Push is
               intended for the in-app home banner flow.
@@ -713,7 +694,7 @@ export function SchedulingPanel({
 
           {/* Map */}
           <div>
-            <p className="mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">
+            <p className={`mb-1 ${FORM_LABEL_CLASS}`}>
               Google Maps Location{' '}
               <span className="font-normal text-muted-foreground">
                 (click map or drag marker)
@@ -728,33 +709,43 @@ export function SchedulingPanel({
                   key={city.key}
                   type="button"
                   onClick={() => handleCitySelect(city.key)}
-                  className={`px-2 py-0.5 max-sm:min-h-11 max-sm:px-3 rounded-full text-xs font-medium transition-colors ${
-                    selectedCity === city.key
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'bg-gray-100 text-muted-foreground hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
-                  }`}
+                  className={
+                    selectedCity === city.key ? 'btn-green' : 'btn-secondary'
+                  }
                 >
                   {city.label}
                 </button>
               ))}
             </div>
-            <div className="h-[240px] overflow-hidden rounded-lg border border-border max-sm:!rounded-none max-sm:border-x-0 dark:border-gray-700">
+            <div className="h-[240px] overflow-hidden border-y border-border">
               {!GOOGLE_MAPS_API_KEY ? (
-                <div className="flex h-full items-center justify-center bg-gray-50 px-4 text-center text-xs text-muted-foreground dark:bg-gray-800 dark:text-muted-foreground">
-                  Add{' '}
-                  <span className="mx-1 font-medium">
-                    VITE_GOOGLE_MAPS_API_KEY
-                  </span>{' '}
-                  to enable Google Maps in the scheduler.
+                <div className="flex h-full items-center justify-center">
+                  <DataState
+                    kind="empty"
+                    title={
+                      <>
+                        Add{' '}
+                        <span className="mx-1 font-medium">
+                          VITE_GOOGLE_MAPS_API_KEY
+                        </span>{' '}
+                        to enable Google Maps in the scheduler.
+                      </>
+                    }
+                  />
                 </div>
               ) : loadError ? (
-                <div className="flex h-full items-center justify-center bg-red-50 px-4 text-center text-xs text-red-600 dark:bg-red-950/30 dark:text-red-300">
-                  Failed to load Google Maps. Check the API key and allowed
-                  referrers.
+                <div className="flex h-full items-center justify-center">
+                  <DataState
+                    kind="error"
+                    message="Failed to load Google Maps. Check the API key and allowed referrers."
+                  />
                 </div>
               ) : !isMapLoaded ? (
-                <div className="flex h-full items-center justify-center bg-gray-50 px-4 text-center text-xs text-muted-foreground dark:bg-gray-800 dark:text-muted-foreground">
-                  Loading Google Maps…
+                <div className="flex h-full items-center justify-center">
+                  <DataState
+                    kind="loading"
+                    label="Loading Google Maps…"
+                  />
                 </div>
               ) : (
                 <GoogleMap
@@ -808,7 +799,7 @@ export function SchedulingPanel({
                   href={buildGoogleMapsLink(lat, lng)}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs font-medium text-blue-600 max-sm:inline-flex max-sm:min-h-11 max-sm:items-center hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                  className={`${LINK_STYLE_1} max-sm:inline-flex max-sm:min-h-11 max-sm:items-center`}
                 >
                   Open in Google Maps
                 </a>
@@ -817,24 +808,17 @@ export function SchedulingPanel({
           </div>
 
           {/* Notes */}
-          <div>
-            <label
-              className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300"
-              htmlFor="sp-notes"
-            >
-              Notes (optional)
-            </label>
-            <TextAreaControl
-              id="sp-notes"
-              rows={3}
-              placeholder="Any additional info sent to the drivers…"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className="w-full resize-none rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-            />
-          </div>
+          <TextAreaField
+            id="sp-notes"
+            label="Notes (optional)"
+            rows={3}
+            placeholder="Any additional info sent to the drivers…"
+            value={notes}
+            onChange={setNotes}
+            inputClassName="resize-none"
+          />
 
-          <p className="text-xs text-muted-foreground dark:text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {isEditMode
               ? 'Saving updates will sync invitees. New invitees are added and unchecked current invitees are removed when supported by backend.'
               : 'After scheduling, drivers will receive either a push notification or an email based on the selected channel.'}
@@ -845,7 +829,7 @@ export function SchedulingPanel({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2 max-sm:min-h-11 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+              className="btn-secondary flex-1"
             >
               Cancel
             </button>
@@ -856,7 +840,7 @@ export function SchedulingPanel({
                 meetingQuery.isLoading ||
                 driverOptionsLoading
               }
-              className="flex-1 rounded-lg bg-blue-600 px-4 py-2 max-sm:min-h-11 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              className="btn-green flex-1"
             >
               {mutation.isPending
                 ? isEditMode
