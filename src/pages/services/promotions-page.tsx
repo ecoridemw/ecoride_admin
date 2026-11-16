@@ -1155,27 +1155,35 @@ function NormalPromotionsPage() {
         <MetricCard
           label="Visible Promotions"
           value={filteredPromotions.length}
-          note="based on current filters"
+          note={<span className="max-sm:hidden">based on current filters</span>}
         />
         <MetricCard
           label="Active Promotions"
           value={activeCount}
-          note="currently redeemable"
+          note={<span className="max-sm:hidden">currently redeemable</span>}
         />
         <MetricCard
           label="Expired Promos"
           value={expiredCount}
-          note="past expiry date"
+          note={<span className="max-sm:hidden">past expiry date</span>}
         />
         <MetricCard
           label="Lifetime allowance uses"
           value={isLoading ? '—' : totalRedemptions.toLocaleString()}
-          note="current counters for visible promotions"
+          note={
+            <span className="max-sm:hidden">
+              current counters for visible promotions
+            </span>
+          }
         />
         <MetricCard
           label="Completed promo rides"
           value={completedImpact?.totalRedemptions.toLocaleString() ?? '—'}
-          note="within the selected completion period"
+          note={
+            <span className="max-sm:hidden">
+              within the selected completion period
+            </span>
+          }
         />
         <MetricCard
           label="Promotion discount granted"
@@ -1184,7 +1192,11 @@ function NormalPromotionsPage() {
               ? formatMoney(completedImpact.totalDiscountMwk)
               : '—'
           }
-          note="nominal discount on completed rides"
+          note={
+            <span className="max-sm:hidden">
+              nominal discount on completed rides
+            </span>
+          }
         />
         <MetricCard
           label="Completed service fare"
@@ -1193,7 +1205,11 @@ function NormalPromotionsPage() {
               ? '—'
               : formatMoney(completedImpact.completedServiceFareMwk)
           }
-          note="gross service fare before funding"
+          note={
+            <span className="max-sm:hidden">
+              gross service fare before funding
+            </span>
+          }
         />
         <MetricCard
           label="Completed rider payable"
@@ -1202,7 +1218,11 @@ function NormalPromotionsPage() {
               ? '—'
               : formatMoney(completedImpact.completedRiderPayableMwk)
           }
-          note="recorded payable after funding"
+          note={
+            <span className="max-sm:hidden">
+              recorded payable after funding
+            </span>
+          }
         />
       </MetricsGrid>
       <AdminPeriodSelector
@@ -1268,10 +1288,10 @@ function NormalPromotionsPage() {
       <DataCard>
         <DataCardHeader>
           <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-2 lg:grid-cols-[192px_minmax(0,1fr)_140px_176px_176px_96px] lg:items-end">
+            <div className="grid grid-cols-1 gap-2 max-sm:grid-cols-2 lg:grid-cols-[192px_minmax(0,1fr)_140px_176px_176px_96px] lg:items-end">
               <button
                 onClick={openCreateModal}
-                className="btn-green flex items-center gap-2"
+                className="btn-green flex items-center gap-2 max-sm:col-span-2"
               >
                 <svg
                   className="w-5 h-5"
@@ -1288,7 +1308,7 @@ function NormalPromotionsPage() {
                 </svg>
                 Create New Promotion
               </button>
-              <div className="relative w-full">
+              <div className="relative w-full max-sm:col-span-2">
                 <InputControl
                   type="text"
                   placeholder="Search by code, title, or description..."
@@ -1303,7 +1323,7 @@ function NormalPromotionsPage() {
                 />
               </div>
 
-              <div>
+              <div className="max-sm:col-span-2">
                 <SelectorMenu
                   menuRef={statusFilterMenu.menuRef}
                   isOpen={statusFilterMenu.isOpen}
@@ -1361,7 +1381,7 @@ function NormalPromotionsPage() {
                   setFromDate('');
                   setToDate('');
                 }}
-                className="btn-secondary text-xs"
+                className="btn-secondary text-xs max-sm:col-span-2"
               >
                 Clear filters
               </button>
@@ -1396,7 +1416,7 @@ function NormalPromotionsPage() {
             unavailable.
           </p>
         )}
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground max-sm:hidden">
           Open a promotion's performance report for frozen commission, recorded
           subsidy and snapshot coverage. Commission less recorded subsidy
           excludes unrecorded provider and operating costs.
@@ -1463,13 +1483,13 @@ function NormalPromotionsPage() {
                       <div className="flex min-w-0 items-start gap-2">
                         <span className="text-2xl">{promo.icon || '🎉'}</span>
                         <div className="min-w-0">
-                          <div className="truncate text-sm font-medium text-foreground">
+                          <div className="truncate text-sm font-medium text-foreground max-sm:text-xs">
                             {promo.title}
                           </div>
                           <div className="mt-1 truncate text-xs text-muted-foreground">
                             {promo.description}
                           </div>
-                          <code className="mt-2 inline-flex rounded bg-gray-700 px-2 py-0.5 font-mono text-xs text-gray-700">
+                          <code className="mt-2 inline-flex rounded bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
                             {promo.code}
                           </code>
                         </div>
@@ -1534,7 +1554,7 @@ function NormalPromotionsPage() {
                           : formatMoney(promo.discountImpactMwk)}
                       </p>
                     </div>
-                    <div className="mt-4 flex items-center justify-end border-t border-gray-700 pt-3">
+                    <div className="mt-4 flex items-center justify-end border-t border-border pt-3">
                       <RowActionsMenu
                         items={[
                           auditAction(promo),
@@ -1804,7 +1824,7 @@ function NormalPromotionsPage() {
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between mb-4 border-b border-border -mx-4 px-4 pb-4">
-              <div className="flex items-center gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <h3
                   id={panelTitleId + '-1'}
                   className={SUBTITLE_STYLE_2}
@@ -1869,7 +1889,7 @@ function NormalPromotionsPage() {
                 className="space-y-3"
               >
                 {formError && (
-                  <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-red-600 text-xs">
+                  <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-red-600 text-xs max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
                     {formError}
                   </div>
                 )}
@@ -2185,7 +2205,7 @@ function NormalPromotionsPage() {
                           max="7"
                           required
                         />
-                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                        <p className="text-[10px] max-sm:text-xs text-muted-foreground mt-0.5">
                           1=Mon, 4=Thu, 7=Sun
                         </p>
                       </div>
@@ -2208,7 +2228,7 @@ function NormalPromotionsPage() {
                           max="7"
                           required
                         />
-                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                        <p className="text-[10px] max-sm:text-xs text-muted-foreground mt-0.5">
                           e.g. 4 to 7 = Thu–Sun
                         </p>
                       </div>
@@ -2236,7 +2256,7 @@ function NormalPromotionsPage() {
                           max="31"
                           required
                         />
-                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                        <p className="text-[10px] max-sm:text-xs text-muted-foreground mt-0.5">
                           Day of month (1–31)
                         </p>
                       </div>
@@ -2259,7 +2279,7 @@ function NormalPromotionsPage() {
                           max="31"
                           required
                         />
-                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                        <p className="text-[10px] max-sm:text-xs text-muted-foreground mt-0.5">
                           Days 28–31 end month
                         </p>
                       </div>
@@ -2493,10 +2513,12 @@ function NormalPromotionsPage() {
                 )}
 
                 {/* Form Actions */}
-                <div className={PANEL_BOTTOM_STYLE}>
+                <div
+                  className={`${PANEL_BOTTOM_STYLE} max-sm:flex-col max-sm:items-stretch`}
+                >
                   <div>
                     {modalMode === 'create' && (
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 max-sm:flex-wrap">
                         <button
                           type="button"
                           onClick={persistDraftNow}
@@ -2522,7 +2544,7 @@ function NormalPromotionsPage() {
                       </div>
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 max-sm:flex-wrap">
                     <button
                       type="button"
                       onClick={closeModal}
