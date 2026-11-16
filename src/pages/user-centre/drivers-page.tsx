@@ -215,16 +215,21 @@ function DriversLiveOverview() {
     <BorderedPageSection
       id={LIVE_OVERVIEW_ID}
       padding="none"
-      className="grid lg:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]"
     >
-      <div className="flex min-w-0 flex-col border-b border-border lg:border-b-0 lg:border-r -mb-4">
-        <HotspotHeatmap
-          variant="compact"
-          defaultZoom={12}
-          className="flex-1"
-        />
+      <div
+        role="region"
+        aria-label="Live map and driver leaderboard"
+        className="-mx-gutter grid lg:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]"
+      >
+        <div className="flex min-w-0 flex-col border-b border-border lg:border-b-0 lg:border-r -mb-4">
+          <HotspotHeatmap
+            variant="compact"
+            defaultZoom={12}
+            className="flex-1"
+          />
+        </div>
+        <DriverLeaderboard />
       </div>
-      <DriverLeaderboard />
     </BorderedPageSection>
   );
 }
@@ -1188,7 +1193,7 @@ export default function DriversPage() {
                           />
                         </StandardHeadCell>
                         <StandardHeadCell
-                          className="w-[190px] cursor-pointer select-none hover:text-foreground"
+                          className="w-[160px] cursor-pointer select-none hover:text-foreground"
                           sortKey="name"
                         >
                           <span className="inline-flex items-center gap-1">
@@ -1202,11 +1207,11 @@ export default function DriversPage() {
                         </span> */}
                           </span>
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[90px] text-left">
+                        <StandardHeadCell className="w-[100px] text-left">
                           Status
                         </StandardHeadCell>
                         <StandardHeadCell
-                          className="w-[110px] cursor-pointer select-none hover:text-foreground"
+                          className="w-[104px] cursor-pointer select-none hover:text-foreground"
                           sortKey="app_version"
                         >
                           <span className="inline-flex items-center gap-1">
@@ -1220,10 +1225,10 @@ export default function DriversPage() {
                         </span> */}
                           </span>
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[130px] text-left">
+                        <StandardHeadCell className="w-[120px] text-left">
                           Access Status
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[110px] text-left cursor-pointer select-none">
+                        <StandardHeadCell className="w-[112px] text-left cursor-pointer select-none">
                           Driver Type
                         </StandardHeadCell>
                         {/* <StandardHeadCell className="w-[54px]" sortKey="vehicles"> */}
@@ -1239,7 +1244,7 @@ export default function DriversPage() {
                         {/* </span> */}
                         {/* </StandardHeadCell> */}
                         <StandardHeadCell
-                          className="w-[130px] cursor-pointer select-none hover:text-foreground"
+                          className="w-[140px] cursor-pointer select-none hover:text-foreground"
                           numeric
                           sortKey="performance"
                         >
@@ -1257,12 +1262,12 @@ export default function DriversPage() {
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="earnings"
-                          className="w-[130px]"
+                          className="w-[126px]"
                           numeric
                         >
                           Earnings
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[150px] text-left">
+                        <StandardHeadCell className="w-[124px] text-left">
                           Financial Position
                         </StandardHeadCell>
                         <StandardActionsHead />
@@ -1413,7 +1418,9 @@ export default function DriversPage() {
                         {driver.vehicleCount}
                       </td> */}
                           {/* Rating (Trips) */}
-                          <td className={`px-4 py-2 text-xs ${TABLE_NUMERIC_CELL}`}>
+                          <td
+                            className={`whitespace-nowrap px-4 py-2 text-xs ${TABLE_NUMERIC_CELL}`}
+                          >
                             <div className="inline-flex items-center justify-end gap-1 font-medium">
                               <StatusPill tone="warning">
                                 ★ {driver.rating.toFixed(2)}
