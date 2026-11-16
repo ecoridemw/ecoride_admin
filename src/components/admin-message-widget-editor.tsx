@@ -7,10 +7,12 @@ import {
 } from '../api';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
 import {
+  FORM_LABEL_CLASS,
   HiddenFileInput,
   InputControl,
   TextAreaControl,
 } from './form-controls';
+import { InlineNotice } from './inline-notice';
 import { MarketingShowcaseImageCropDialog } from './marketing-showcase-image-crop-dialog';
 import { SelectorMenu } from './selector-menu';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
@@ -462,7 +464,7 @@ export function AdminMessageWidgetEditor({
                         className="aspect-[3/2] w-full object-cover"
                       />
                     ) : (
-                      <div className="flex aspect-[3/2] w-full items-center justify-center border border-dashed border-border text-[11px] max-sm:text-xs text-muted-foreground">
+                      <div className="flex aspect-[3/2] w-full items-center justify-center border border-dashed border-border admin-text-caption">
                         3:2 image
                       </div>
                     )}
@@ -476,7 +478,7 @@ export function AdminMessageWidgetEditor({
                   </div>
                   <div className="space-y-2">
                     <label className="block">
-                      <span className="mb-1 block text-xs font-medium text-foreground">
+                      <span className={`mb-1 ${FORM_LABEL_CLASS}`}>
                         Alt text
                       </span>
                       <InputControl
@@ -500,7 +502,7 @@ export function AdminMessageWidgetEditor({
                     </label>
                     <span
                       id={feedbackId}
-                      className={`block text-[11px] max-sm:text-xs ${error ? 'text-destructive' : 'text-muted-foreground'}`}
+                      className={`block text-xs ${error ? 'text-destructive' : 'text-muted-foreground'}`}
                     >
                       {error ||
                         (block.details
@@ -547,7 +549,7 @@ export function AdminMessageWidgetEditor({
                   />
                   <span
                     id={feedbackId}
-                    className="flex justify-between text-[11px] max-sm:text-xs"
+                    className="flex justify-between text-xs"
                   >
                     <span
                       className={
@@ -643,7 +645,7 @@ export function AdminMessageWidgetEditor({
                   <div className="flex items-center justify-between gap-2">
                     <span
                       id={feedbackId}
-                      className={`text-[11px] max-sm:text-xs ${error ? 'text-destructive' : 'text-muted-foreground'}`}
+                      className={`text-xs ${error ? 'text-destructive' : 'text-muted-foreground'}`}
                     >
                       {error ||
                         `${block.items.length}/${WIDGET_LIMITS.listItems} rows`}
@@ -673,12 +675,7 @@ export function AdminMessageWidgetEditor({
         })}
       </ol>
       {validation.formError ? (
-        <p
-          className="text-[11px] max-sm:text-xs text-destructive"
-          role="alert"
-        >
-          {validation.formError}
-        </p>
+        <InlineNotice tone="error">{validation.formError}</InlineNotice>
       ) : null}
 
       <div className="space-y-2">
@@ -693,9 +690,7 @@ export function AdminMessageWidgetEditor({
           onChange={(actionKind) => onChange({ ...draft, actionKind })}
         />
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-foreground">
-            Button label
-          </span>
+          <span className={`mb-1 ${FORM_LABEL_CLASS}`}>Button label</span>
           <InputControl
             value={label}
             maxLength={WIDGET_LIMITS.label}
@@ -719,7 +714,7 @@ export function AdminMessageWidgetEditor({
               )
             }
           />
-          <span className="mt-1 block text-[11px] max-sm:text-xs text-muted-foreground">
+          <span className="admin-text-caption mt-1 block">
             {draft.actionKind === 'route'
               ? `Shown as “${label.trim() || DEFAULT_ROUTE_LABEL} →”. Closes the dialog, then opens the page.`
               : 'Closes the dialog.'}
@@ -729,12 +724,12 @@ export function AdminMessageWidgetEditor({
           <div>
             {routePicker}
             {validation.actionError ? (
-              <span
-                className="mt-1 block text-[11px] max-sm:text-xs text-destructive"
-                role="alert"
+              <InlineNotice
+                tone="error"
+                className="mt-1"
               >
                 {validation.actionError}
-              </span>
+              </InlineNotice>
             ) : null}
           </div>
         ) : null}
