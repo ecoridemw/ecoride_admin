@@ -51,6 +51,7 @@ const statusToneMap: Record<string, StatusPillTone> = {
   processing: 'warning',
   restricted: 'warning',
   requested: 'warning',
+  busy: 'warning',
   unlinked: 'warning',
   offline: 'neutral',
   ended: 'neutral',
