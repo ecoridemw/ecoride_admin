@@ -6,6 +6,7 @@ import { AdminSidePanel } from './admin-side-panel';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { TextAreaField } from './form-controls';
 import { ActionSnackbar } from './action-snackbar';
+import { StatusPill } from './status-pill';
 
 export function canCancelRide(status: string): boolean {
   return !!status && !['completed', 'cancelled'].includes(status.toLowerCase());
@@ -49,8 +50,8 @@ export function RideCancellationDialog({
           }}
         >
           <div className="flex items-start gap-2">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/40">
-              <CancelOutlinedIcon sx={{ fontSize: 22 }} />
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--status-danger-bg)] text-[color:var(--status-danger-fg)]">
+              <CancelOutlinedIcon sx={{ fontSize: 16 }} />
             </span>
             <div>
               <h2
@@ -67,7 +68,7 @@ export function RideCancellationDialog({
               </p>
             </div>
           </div>
-          <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 max-sm:!rounded-none max-sm:border-x-0 max-sm:bg-transparent max-sm:px-0 text-xs sm:grid-cols-2">
+          <div className="grid gap-2 border-y border-border py-4 text-xs sm:grid-cols-2">
             <p>
               <span className="font-medium">Ride:</span>{' '}
               <span className="font-mono">{ride.id}</span>
@@ -82,7 +83,7 @@ export function RideCancellationDialog({
             </p>
             <p>
               <span className="font-medium">Status:</span>{' '}
-              {ride.status.replace(/_/g, ' ')}
+              <StatusPill status={ride.status} />
             </p>
           </div>
           <TextAreaField
