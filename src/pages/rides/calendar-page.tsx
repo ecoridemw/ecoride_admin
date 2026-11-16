@@ -783,28 +783,26 @@ export default function CalendarPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2 xl:flex-row xl:items-center xl:justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <ScrollableTabNav
                   items={viewItems}
                   activeValue={viewMode}
                   onChange={handleViewChange}
                   ariaLabel="Calendar view"
                 />
-                <div className="flex w-full flex-col gap-2 xl:w-auto xl:flex-row xl:items-center justify-end">
-                  <SearchInputControl
-                    value={searchQuery}
-                    onChange={(event) => setSearchQuery(event.target.value)}
-                    placeholder="Search title, driver, status, location..."
-                    wrapperClassName="min-w-0 xl:w-[320px]"
-                  />
-                  <ScrollableTabNav
-                    items={statusItems}
-                    activeValue={statusFilter}
-                    onChange={setStatusFilter}
-                    ariaLabel="Status filter"
-                  />
-                </div>
+                <ScrollableTabNav
+                  items={statusItems}
+                  activeValue={statusFilter}
+                  onChange={setStatusFilter}
+                  ariaLabel="Status filter"
+                />
               </div>
+              <SearchInputControl
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search title, driver, status, location..."
+                wrapperClassName="min-w-0 xl:w-[320px]"
+              />
             </div>
 
             <div className="mt-4 overflow-hidden">
@@ -908,7 +906,7 @@ export default function CalendarPage() {
                         key={event.id}
                         type="button"
                         onClick={() => focusEvent(event)}
-                        className="w-full py-3 text-left transition hover:bg-muted"
+                        className="w-full !rounded-none py-3 text-left transition hover:bg-muted"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
@@ -999,7 +997,7 @@ export default function CalendarPage() {
                       key={event.id}
                       type="button"
                       onClick={() => setSelectedEventId(event.id)}
-                      className="w-full py-3 text-left hover:bg-muted"
+                      className="w-full !rounded-none py-3 text-left hover:bg-muted"
                     >
                       <p className="text-xs font-medium text-foreground">
                         {event.title}
