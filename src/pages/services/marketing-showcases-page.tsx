@@ -2375,14 +2375,14 @@ export default function MarketingShowcasesPage() {
                     <div className={'flex items-center gap-2'}>
                       <button
                         type="button"
-                        className="btn-secondary text-sm"
+                        className="btn-secondary text-sm max-sm:text-xs"
                         onClick={closeModal}
                       >
                         Cancel
                       </button>
                       <button
                         disabled={save.isPending}
-                        className="btn-green flex items-center gap-2 text-sm font-medium disabled:opacity-40"
+                        className="btn-green flex items-center gap-2 text-sm font-medium max-sm:text-xs disabled:opacity-40"
                       >
                         {save.isPending
                           ? 'Saving showcase...'
