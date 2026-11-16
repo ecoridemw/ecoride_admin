@@ -112,7 +112,7 @@ export function AssignActorPanel({
       closeDisabled={mutation.isPending}
       size="md"
     >
-      <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full">
+      <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full max-sm:border-0">
         <h3
           id={titleId}
           className="mb-2 text-base font-medium text-foreground"
