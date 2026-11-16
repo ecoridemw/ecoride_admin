@@ -245,13 +245,13 @@ export function DriverDocumentCropDialog({
     >
       <div
         ref={dialogRef}
-        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full max-sm:border-0"
 
         aria-describedby="driver-doc-crop-description"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
-          <div>
+          <div className="min-w-0">
             <h3
               id="driver-doc-crop-title"
               className="text-base font-medium text-foreground"
@@ -323,8 +323,8 @@ export function DriverDocumentCropDialog({
         </div>
 
         {/* Quick adjustments (Rotate, Reset) */}
-        <div className="flex items-center justify-between border-b border-border pb-3">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between gap-2 border-b border-border pb-3 max-sm:flex-wrap">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               className="btn-secondary text-xs flex items-center gap-1.5 py-1 px-2.5"
@@ -456,7 +456,7 @@ export function DriverDocumentCropDialog({
         </div>
 
         {/* Metadata summary */}
-        <div className="grid gap-2 rounded-xl border border-border bg-muted/30 p-3 text-xs sm:grid-cols-3">
+        <div className="grid gap-2 rounded-xl border border-border bg-muted/30 p-3 text-xs sm:grid-cols-3 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
           <div>
             <span className="block text-muted-foreground">Original Photo</span>
             <span className="font-medium text-foreground">
@@ -479,7 +479,7 @@ export function DriverDocumentCropDialog({
 
         {error ? (
           <p
-            className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive"
+            className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-xs"
             role="alert"
           >
             {error}
@@ -492,7 +492,7 @@ export function DriverDocumentCropDialog({
             {onUseOriginal ? (
               <button
                 type="button"
-                className="text-xs text-muted-foreground hover:text-foreground underline"
+                className="text-xs text-muted-foreground hover:text-foreground underline max-sm:min-h-11"
                 disabled={processing}
                 onClick={() => void handleSkipCrop()}
               >
@@ -500,7 +500,7 @@ export function DriverDocumentCropDialog({
               </button>
             ) : null}
           </div>
-          <div className="flex gap-2 w-full sm:w-auto justify-end">
+          <div className="flex gap-2 w-full sm:w-auto justify-end max-sm:[&>button]:flex-1">
             <button
               type="button"
               className="btn-secondary"
