@@ -83,6 +83,7 @@ const statusToneMap: Record<string, StatusPillTone> = {
   action_pending: 'warning',
   waiting_external: 'warning',
   verifying: 'warning',
+  confirmed: 'warning',
   corporate_admin: 'warning',
   processing: 'warning',
   draft: 'warning',
