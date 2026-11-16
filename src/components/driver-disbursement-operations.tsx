@@ -2489,7 +2489,7 @@ export function DriverDisbursementOperations({
                 <button
                   type="button"
                   key={item.id}
-                  className="flex w-full items-center justify-between gap-4 py-3 text-left hover:bg-muted/40"
+                  className="flex w-full items-center justify-between gap-4 !rounded-none py-3 text-left hover:bg-muted/40"
                   onClick={() => {
                     setSelectedBatch(null);
                     loadDisbursementMutation.mutate(item.id);
