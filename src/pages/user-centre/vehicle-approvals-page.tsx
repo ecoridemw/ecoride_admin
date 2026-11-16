@@ -32,6 +32,13 @@ import { adminQueryKeys } from '../../utils/admin-query';
 
 type TabStatus = 'pending' | 'reviewed';
 
+// Phones: tinted bordered boxes become plain text or sections (product layout rule 1).
+// The global .rounded-* rule is !important, so the radius override carries `!`.
+const PHONE_PLAIN_NOTICE =
+  'max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0';
+const PHONE_PLAIN_SECTION =
+  'max-sm:!rounded-none max-sm:!shadow-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0';
+
 // Inline document image preview component
 function DocImagePreview({ src, alt }: { src?: string | null; alt: string }) {
   const [failed, setFailed] = useState(false);
@@ -46,12 +53,12 @@ function DocImagePreview({ src, alt }: { src?: string | null; alt: string }) {
       </p>
     );
   return (
-    <div className="overflow-hidden rounded-lg border-[3px] border-border bg-white w-[300px]">
+    <div className="w-[300px] max-w-full overflow-hidden rounded-lg border-[3px] border-border bg-white">
       <div className="aspect-square">
         <img
           src={src}
           alt={alt}
-          className="h-[300px] w-[300px] object-cover object-center"
+          className="h-full w-full object-cover object-center"
           onError={() => setFailed(true)}
         />
       </div>
@@ -463,6 +470,7 @@ export default function VehicleApprovalsPage() {
             </svg>
           </div>
 
+          <div className="grid grid-cols-2 gap-2 sm:contents">
           <DateInputField
             id="vehicle-requests-from-date"
             label="From"
@@ -479,6 +487,7 @@ export default function VehicleApprovalsPage() {
             inputClassName="input h-10"
             containerClassName="w-full md:w-44"
           />
+          </div>
           <button
             type="button"
             onClick={() => {
@@ -486,7 +495,9 @@ export default function VehicleApprovalsPage() {
               setFromDate('');
               setToDate('');
             }}
-            className="btn-tertiary text-xs"
+            className={`btn-tertiary text-xs ${
+              !searchTerm && !fromDate && !toDate ? 'max-sm:hidden' : ''
+            }`}
           >
             Clear filters
           </button>
@@ -498,19 +509,25 @@ export default function VehicleApprovalsPage() {
         </p>
 
         {batchError && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2">
+          <div
+            role="alert"
+            className={`rounded-lg border border-red-200 bg-red-50 px-3 py-2 ${PHONE_PLAIN_NOTICE}`}
+          >
             <p className="text-xs text-red-700">{batchError}</p>
           </div>
         )}
 
         {batchMessage && (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+          <div
+            role="status"
+            className={`rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 ${PHONE_PLAIN_NOTICE}`}
+          >
             <p className="text-xs text-emerald-700">{batchMessage}</p>
           </div>
         )}
 
         {activeTab === 'pending' && selectableRequests.length > 0 && (
-          <div className="flex flex-col gap-2 rounded-lg border border-border bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 rounded-lg border border-border bg-white p-3 sm:flex-row sm:items-center sm:justify-between max-sm:!rounded-none max-sm:border-x-0 max-sm:px-0">
             <label className="flex items-center gap-2 text-xs font-medium text-gray-700">
               <InputControl
                 type="checkbox"
@@ -544,7 +561,7 @@ export default function VehicleApprovalsPage() {
                     setShowBatchRejectModal(true);
                   }}
                   disabled={batchReviewMutation.isPending}
-                  className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                  className="rounded-lg border border-red-200 px-3 py-2 max-sm:min-h-11 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
                 >
                   Reject Selected
                 </button>
@@ -594,12 +611,12 @@ export default function VehicleApprovalsPage() {
       {filteredRequests.length > 0 && (
         <div
           id="table-vehicle-approvals"
-          className="grid gap-4"
+          className="grid gap-4 max-sm:gap-0"
         >
           {filteredRequests.map((request) => (
             <div
               key={request.id}
-              className="bg-white border border-border rounded-xl p-4 hover:shadow-md transition-shadow"
+              className="bg-white border border-border rounded-xl p-4 hover:shadow-md transition-shadow max-sm:!rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:px-0 max-sm:!shadow-none"
             >
               <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                 {request.status === 'pending' && canApproveVehicleRequests && (
@@ -643,7 +660,7 @@ export default function VehicleApprovalsPage() {
                       <button
                         type="button"
                         onClick={() => setContextDriverId(request.driverId)}
-                        className="text-left mt-1 text-sm font-medium text-foreground underline decoration-transparent transition hover:text-accent-700 hover:decoration-accent-400"
+                        className="text-left mt-1 text-sm max-sm:text-xs max-sm:min-h-11 font-medium text-foreground underline decoration-transparent transition hover:text-accent-700 hover:decoration-accent-400"
                       >
                         {request.driverName || 'Unknown Driver'}
                       </button>
@@ -672,7 +689,7 @@ export default function VehicleApprovalsPage() {
 
                   {/* Rejection reason */}
                   {request.status === 'rejected' && request.rejectionReason && (
-                    <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 flex items-center">
+                    <div className={`bg-red-50 border border-red-200 rounded-lg px-3 py-2 flex items-center ${PHONE_PLAIN_NOTICE}`}>
                       <p className="text-xs text-red-800">
                         <strong>Rejection reason:</strong>{' '}
                         {request.rejectionReason}
@@ -689,7 +706,7 @@ export default function VehicleApprovalsPage() {
                           current === request.id ? null : request.id,
                         )
                       }
-                      className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                      className="rounded-lg border border-gray-300 px-3 py-2 max-sm:min-h-11 text-xs font-medium text-gray-700 hover:bg-gray-50"
                     >
                       {expandedRequestId === request.id
                         ? 'Hide details'
@@ -698,7 +715,7 @@ export default function VehicleApprovalsPage() {
                     <button
                       type="button"
                       onClick={() => navigate(`/drivers/${request.driverId}`)}
-                      className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                      className="rounded-lg border border-gray-300 px-3 py-2 max-sm:min-h-11 text-xs font-medium text-gray-700 hover:bg-gray-50"
                     >
                       Open Driver Record
                     </button>
@@ -711,8 +728,8 @@ export default function VehicleApprovalsPage() {
                       {(request.make ||
                         request.vehicleCode ||
                         request.licensePlate) && (
-                        <div className="bg-gray-50 rounded-lg p-4">
-                          <p className="text-sm font-medium text-gray-700 mb-1">
+                        <div className={`bg-gray-50 rounded-lg p-4 ${PHONE_PLAIN_SECTION}`}>
+                          <p className="text-sm max-sm:text-xs font-medium text-gray-700 mb-1">
                             Vehicle Details
                           </p>
                           <div className="grid grid-cols-2 gap-1 text-xs">
@@ -811,8 +828,8 @@ export default function VehicleApprovalsPage() {
                           {/* <h4 className="text-xs font-medium text-foreground mb-2">Compliance Documents</h4> */}
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {/* COF */}
-                            <div className="bg-gray-50 rounded-lg px-4 pt-3 pb-4">
-                              <p className="text-sm font-medium text-gray-700 mb-1">
+                            <div className={`bg-gray-50 rounded-lg px-4 pt-3 pb-4 ${PHONE_PLAIN_SECTION}`}>
+                              <p className="text-sm max-sm:text-xs font-medium text-gray-700 mb-1">
                                 Certificate of Fitness
                               </p>
                               {request.cofNumber || request.cofExpiryDate ? (
@@ -854,8 +871,8 @@ export default function VehicleApprovalsPage() {
                             </div>
 
                             {/* Insurance */}
-                            <div className="bg-gray-50 rounded-lg p-3">
-                              <p className="text-sm font-medium text-gray-700 mb-1">
+                            <div className={`bg-gray-50 rounded-lg p-3 ${PHONE_PLAIN_SECTION}`}>
+                              <p className="text-sm max-sm:text-xs font-medium text-gray-700 mb-1">
                                 Insurance Badge{' '}
                                 {request.insuranceProvider && (
                                   <span>
@@ -991,7 +1008,7 @@ export default function VehicleApprovalsPage() {
           size="sm"
         >
           <div
-            className="w-full overflow-y-auto border border-border bg-card p-6 min-h-full"
+            className="w-full overflow-y-auto border border-border bg-card p-6 min-h-full max-sm:border-0"
             onClick={(event) => event.stopPropagation()}
           >
             <h3
@@ -1052,7 +1069,7 @@ export default function VehicleApprovalsPage() {
           size="sm"
         >
           <div
-            className="w-full overflow-y-auto border border-border bg-card p-6 min-h-full"
+            className="w-full overflow-y-auto border border-border bg-card p-6 min-h-full max-sm:border-0"
             onClick={(event) => event.stopPropagation()}
           >
             <h3
@@ -1125,13 +1142,13 @@ export default function VehicleApprovalsPage() {
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-4 flex items-start justify-between gap-4">
-              <div>
+              <div className="min-w-0 max-sm:[overflow-wrap:anywhere]">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Driver Context
                 </p>
                 <h3
                   id={panelTitleId + '-3'}
-                  className="text-xl font-medium text-foreground"
+                  className="text-xl max-sm:text-base font-medium text-foreground"
                 >
                   {contextDriver?.fullName || 'Loading driver...'}
                 </h3>
@@ -1144,7 +1161,7 @@ export default function VehicleApprovalsPage() {
               <button
                 type="button"
                 onClick={() => setContextDriverId(null)}
-                className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                className="shrink-0 rounded-lg border border-gray-300 px-3 py-2 max-sm:min-h-11 text-xs font-medium text-gray-700 hover:bg-gray-50"
               >
                 Close
               </button>
@@ -1157,7 +1174,7 @@ export default function VehicleApprovalsPage() {
             )}
 
             {contextDriverError && (
-              <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+              <p role="alert" className={`rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 ${PHONE_PLAIN_NOTICE}`}>
                 Failed to load driver context:{' '}
                 {(contextDriverError as Error).message || 'Unknown error'}
               </p>
@@ -1167,27 +1184,27 @@ export default function VehicleApprovalsPage() {
             {contextDriver && (
               <div className="space-y-4">
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <div className="rounded-lg border border-border bg-gray-50 p-3">
+                  <div className={`rounded-lg border border-border bg-gray-50 p-3 ${PHONE_PLAIN_NOTICE}`}>
                     <p className="text-xs text-muted-foreground">
                       Driver Status
                     </p>
-                    <p className="text-sm font-medium text-foreground">
+                    <p className="text-sm max-sm:text-xs font-medium text-foreground">
                       {contextDriver.status}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-border bg-gray-50 p-3">
+                  <div className={`rounded-lg border border-border bg-gray-50 p-3 ${PHONE_PLAIN_NOTICE}`}>
                     <p className="text-xs text-muted-foreground">
                       Total Rides (Driver)
                     </p>
-                    <p className="text-sm font-medium text-foreground">
+                    <p className="text-sm max-sm:text-xs font-medium text-foreground">
                       {contextDriver.totalTrips.toLocaleString()}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-border bg-gray-50 p-3">
+                  <div className={`rounded-lg border border-border bg-gray-50 p-3 ${PHONE_PLAIN_NOTICE}`}>
                     <p className="text-xs text-muted-foreground">
                       Cars Owned/Driven
                     </p>
-                    <p className="text-sm font-medium text-foreground">
+                    <p className="text-sm max-sm:text-xs font-medium text-foreground">
                       {contextDriver.vehicles.length}
                     </p>
                   </div>
@@ -1195,7 +1212,7 @@ export default function VehicleApprovalsPage() {
 
                 {/* Owned/Driven Cars */}
                 <div className="rounded-lg">
-                  <h4 className="mb-2 text-sm font-medium text-foreground">
+                  <h4 className="mb-2 text-sm max-sm:text-xs font-medium text-foreground">
                     Owned/Driven Cars
                   </h4>
                   {contextDriver.vehicles.length === 0 ? (
@@ -1209,10 +1226,10 @@ export default function VehicleApprovalsPage() {
                         return (
                           <div
                             key={vehicle.id}
-                            className="rounded-md border border-border bg-gray-50 p-3"
+                            className={`rounded-md border border-border bg-gray-50 p-3 ${PHONE_PLAIN_NOTICE} max-sm:border-t max-sm:pt-2`}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <p className="text-sm font-medium text-foreground">
+                              <p className="text-sm max-sm:text-xs font-medium text-foreground">
                                 {vehicle.year} {vehicle.make} {vehicle.model} •{' '}
                                 {vehicle.licensePlate}
                               </p>
@@ -1238,7 +1255,7 @@ export default function VehicleApprovalsPage() {
 
                 {/* Vehicle request history */}
                 <div className="rounded-lg">
-                  <h4 className="mb-2 text-sm font-medium text-foreground">
+                  <h4 className="mb-2 text-sm max-sm:text-xs font-medium text-foreground">
                     Vehicle Request History
                   </h4>
                   {driverContextVehicleRequests.length === 0 ? (
@@ -1252,7 +1269,7 @@ export default function VehicleApprovalsPage() {
                         .map((request) => (
                           <div
                             key={request.id}
-                            className="rounded-md border border-border bg-gray-50 p-3"
+                            className={`rounded-md border border-border bg-gray-50 p-3 ${PHONE_PLAIN_NOTICE} max-sm:border-t max-sm:pt-2`}
                           >
                             <p className="text-xs font-medium text-foreground">
                               {request.requestType.toUpperCase()} •{' '}
