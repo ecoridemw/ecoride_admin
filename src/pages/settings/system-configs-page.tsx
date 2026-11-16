@@ -2,7 +2,12 @@ import { PhoneInputControl } from '@/components/phone-input-control';
 import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { GoogleMapsLimitsSettings } from './google-maps-limits-settings';
-import { InputControl, TextAreaControl } from '../../components/form-controls';
+import {
+  FORM_LABEL_CLASS,
+  InputControl,
+  SearchInputControl,
+  TextAreaControl,
+} from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -35,6 +40,8 @@ import {
   RowActionsMenu,
   ScrollableTabNav,
   SelectorMenu,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
@@ -48,6 +55,7 @@ import {
   InlineNotice,
   DataState,
   StatusPill,
+  BorderedPageSection,
 } from '../../components';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { useAuth } from '../../context/auth-context';
@@ -61,11 +69,7 @@ import {
   validateImageUploadSize,
 } from '../../utils/image-upload-config';
 import type { DriverAppVersionPolicy } from '../../types';
-import {
-  EcorideAddIcon,
-  EcorideCloseIcon,
-  EcorideSearchIcon,
-} from '@/icons-barrel';
+import { EcorideAddIcon } from '@/icons-barrel';
 import {
   PAGE_TAB_NAV,
   PAGE_TAB_WRAPPER,
@@ -1751,14 +1755,50 @@ export default function SystemConfigsPage() {
         title="System Configurations"
         subtitle="Manage system-wide settings and pricing rules."
         right={
-          documentSlug ? (
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setOpenDocument(documentSlug)}
-            >
-              Documentation
-            </button>
+          documentSlug || activeTab === 'configs' || activeTab === 'pricing' ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {documentSlug ? (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setOpenDocument(documentSlug)}
+                >
+                  Documentation
+                </button>
+              ) : null}
+              {activeTab === 'configs' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetConfigForm();
+                    setIsConfigModalOpen(true);
+                  }}
+                  className="btn-green"
+                >
+                  <EcorideAddIcon
+                    aria-hidden="true"
+                    sx={{ fontSize: 16 }}
+                  />
+                  Add Configuration
+                </button>
+              ) : null}
+              {activeTab === 'pricing' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetPricingForm();
+                    setIsPricingModalOpen(true);
+                  }}
+                  className="btn-green"
+                >
+                  <EcorideAddIcon
+                    aria-hidden="true"
+                    sx={{ fontSize: 16 }}
+                  />
+                  Add Pricing Rule
+                </button>
+              ) : null}
+            </div>
           ) : undefined
         }
       />
@@ -1836,42 +1876,13 @@ export default function SystemConfigsPage() {
                 wrapperClassName="w-full sm:w-72"
                 menuClassName="max-h-80 overflow-y-auto"
               />
-              <div className="relative w-full sm:w-72 lg:w-80">
-                <InputControl
-                  type="text"
-                  placeholder="Search config names or descriptions..."
-                  value={configSearchInput}
-                  onChange={(event) => setConfigSearchInput(event.target.value)}
-                  className="input-corporate rounded-full pr-8"
-                  style={{ paddingLeft: '2.6rem' }}
-                  aria-label="Search configurations by name or description"
-                />
-                <EcorideSearchIcon
-                  sx={{ fontSize: 16 }}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-                />
-                {configSearchInput ? (
-                  <button
-                    type="button"
-                    onClick={() => setConfigSearchInput('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                    title="Clear search"
-                    aria-label="Clear search"
-                  >
-                    <EcorideCloseIcon sx={{ fontSize: 16 }} />
-                  </button>
-                ) : null}
-              </div>
-              <button
-                onClick={() => {
-                  resetConfigForm();
-                  setIsConfigModalOpen(true);
-                }}
-                className="btn-blue inline-flex h-9 items-center justify-center gap-2 px-4 text-xs font-medium whitespace-nowrap"
-              >
-                <EcorideAddIcon sx={{ fontSize: 18 }} />
-                Add Configuration
-              </button>
+              <SearchInputControl
+                wrapperClassName="sm:w-72 lg:w-80"
+                placeholder="Search config names or descriptions..."
+                value={configSearchInput}
+                onValueChange={setConfigSearchInput}
+                aria-label="Search configurations by name or description"
+              />
             </div>
             {/* Confirmations */}
             <div className="flex justify-end items-center gap-2 shrink-0">
@@ -2011,7 +2022,7 @@ export default function SystemConfigsPage() {
                           <ConfigValue value={config.value} />
                         </p>
                         {!config.isActive && config.effectiveValue ? (
-                          <p className="mt-1 text-xs font-medium text-blue-700">
+                          <p className="mt-1 text-xs font-medium text-[color:var(--status-info-fg)]">
                             Effective fallback:{' '}
                             <ConfigValue value={config.effectiveValue} />
                           </p>
@@ -2040,7 +2051,7 @@ export default function SystemConfigsPage() {
                       </p>
                     ) : null}
 
-                    <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
+                    <div className="mt-4 flex items-center justify-end border-t border-border pt-3">
                       <RowActionsMenu
                         items={[
                           {
@@ -2097,10 +2108,10 @@ export default function SystemConfigsPage() {
                         <StandardHeadCell className="w-[200px]">
                           Key
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[250px]">
+                        <StandardHeadCell className="w-[230px]">
                           Value
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[350px]">
+                        <StandardHeadCell className="w-[300px]">
                           Description
                         </StandardHeadCell>
                         <StandardHeadCell className="w-[120px]">
@@ -2109,15 +2120,10 @@ export default function SystemConfigsPage() {
                         <StandardHeadCell className="w-[180px]">
                           Last Changed
                         </StandardHeadCell>
-                        <StandardHeadCell
-                          className="sticky-actions-head w-[96px] text-right"
-                          sortable={false}
-                        >
-                          Actions
-                        </StandardHeadCell>
+                        <StandardActionsHead />
                       </tr>
                     </StandardTableHead>
-                    <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+                    <tbody className="divide-y divide-border bg-card">
                       {filteredDisplayConfigs.map((config) => {
                         const catalogueEntry = catalogueByKey.get(config.key);
                         return (
@@ -2142,7 +2148,7 @@ export default function SystemConfigsPage() {
                                 <ConfigValue value={config.value} />
                               </div>
                               {!config.isActive && config.effectiveValue ? (
-                                <div className="mt-1 whitespace-nowrap text-xs font-medium text-blue-700">
+                                <div className="mt-1 whitespace-nowrap text-xs font-medium text-[color:var(--status-info-fg)]">
                                   Effective:{' '}
                                   <ConfigValue value={config.effectiveValue} />
                                 </div>
@@ -2177,7 +2183,7 @@ export default function SystemConfigsPage() {
                             >
                               {formatDate(config.updatedAt || config.createdAt)}
                             </td>
-                            <td className="sticky-actions-cell whitespace-nowrap px-4 py-2 text-right text-xs font-medium">
+                            <StandardActionsCell className="whitespace-nowrap text-xs font-medium">
                               <RowActionsMenu
                                 items={[
                                   {
@@ -2222,7 +2228,7 @@ export default function SystemConfigsPage() {
                                     : []),
                                 ]}
                               />
-                            </td>
+                            </StandardActionsCell>
                           </tr>
                         );
                       })}
@@ -2237,18 +2243,7 @@ export default function SystemConfigsPage() {
 
       {activeTab === 'pricing' && (
         <div>
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <button
-              onClick={() => {
-                resetPricingForm();
-                setIsPricingModalOpen(true);
-              }}
-              className="btn-blue inline-flex items-center gap-2 px-4 py-2 text-xs font-medium"
-            >
-              <EcorideAddIcon sx={{ fontSize: 18 }} />
-              Add Pricing Rule
-            </button>
-
+          <div className="mb-4 flex items-center justify-end gap-2">
             <div className="flex items-center gap-2">
               <span className="px-2 py-0.5 text-xs font-medium text-foreground">
                 Pending Changes: {pendingTotal}
@@ -2282,13 +2277,14 @@ export default function SystemConfigsPage() {
           ) : (
             <div className="space-y-4">
               {displayPricingRules.map((rule) => (
-                <div
+                <BorderedPageSection
                   key={rule.id}
-                  className={`admin-panel border p-5 max-sm:!rounded-none max-sm:!border-x-0 max-sm:!shadow-none max-sm:!bg-transparent max-sm:px-0 ${rule.isActive ? 'border-green-600' : 'border-border'}`}
+                  dividers="both"
+                  padding="y"
                 >
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base max-sm:text-xs font-medium text-foreground">
+                      <h3 className="admin-text-section">
                         {RIDE_TYPE_LABELS[rule.rideType] || rule.rideType}
                       </h3>
                       <StatusPill status={rule.isActive ? 'active' : 'inactive'}>
@@ -2426,10 +2422,7 @@ export default function SystemConfigsPage() {
                         WAITING_FEE_FIELDS[index].defaultValue;
                       return (
                         <>
-                          <div className="-mx-5 border-t border-border px-5 pt-4 max-sm:mx-0 max-sm:px-0">
-                            <h4 className="text-sm max-sm:text-xs font-medium text-foreground">
-                              Cancellation Penalty
-                            </h4>
+                          <BorderedPageSection title="Cancellation Penalty">
                             <p className="mt-0 text-xs text-muted-foreground">
                               Charged to the rider&apos;s wallet when they
                               cancel after the free window and the driver has
@@ -2439,7 +2432,7 @@ export default function SystemConfigsPage() {
                                 ? null
                                 : ' Super admin only: read-only for your account.'}
                             </p>
-                          </div>
+                          </BorderedPageSection>
                           <MetricsGridFive extraClass="mb-3">
                             <MetricCard
                               label="Penalty"
@@ -2500,16 +2493,13 @@ export default function SystemConfigsPage() {
                               }
                             />
                           </MetricsGridFive>
-                          <div className="-mx-5 border-t border-border px-5 pt-4 max-sm:mx-0 max-sm:px-0">
-                            <h4 className="text-sm max-sm:text-xs font-medium text-foreground">
-                              Waiting Fee
-                            </h4>
+                          <BorderedPageSection title="Waiting Fee">
                             <p className="mt-0 text-xs text-muted-foreground">
                               Charged when the driver waits at pickup beyond the
                               free period. Applies to all ride types; commission
                               applies.
                             </p>
-                          </div>
+                          </BorderedPageSection>
                           <MetricsGridFive extraClass="mb-3">
                             <MetricCard
                               label="Waiting Fee"
@@ -2545,7 +2535,7 @@ export default function SystemConfigsPage() {
                     {' '}
                     {formatDate(rule.updatedAt)}
                   </span>
-                </div>
+                </BorderedPageSection>
               ))}
             </div>
           )}
@@ -2554,25 +2544,24 @@ export default function SystemConfigsPage() {
 
       {activeTab === 'mobile_money' && (
         <div className="space-y-3">
-          <div className="-mx-gutter flex items-start justify-between gap-4 border-t border-border px-gutter pt-5">
-            <div>
-              <h2 className="text-sm max-sm:text-xs font-medium text-foreground">
-                Mobile Money Providers
-              </h2>
-              <p className="mt-0 text-xs text-muted-foreground">
-                Enable or disable supported mobile money operators used for
-                rider payments and collections.
-              </p>
-            </div>
-            {toggleProviderMutation.isPending ? (
-              <span
-                role="status"
-                className="shrink-0 text-xs text-muted-foreground"
-              >
-                Updating…
-              </span>
-            ) : null}
-          </div>
+          <BorderedPageSection
+            title="Mobile Money Providers"
+            right={
+              toggleProviderMutation.isPending ? (
+                <span
+                  role="status"
+                  className="shrink-0 text-xs text-muted-foreground"
+                >
+                  Updating…
+                </span>
+              ) : undefined
+            }
+          >
+            <p className="mt-0 text-xs text-muted-foreground">
+              Enable or disable supported mobile money operators used for rider
+              payments and collections.
+            </p>
+          </BorderedPageSection>
 
           <ResponsiveDataSurface
             className="border-0 bg-transparent shadow-none"
@@ -2739,14 +2728,14 @@ export default function SystemConfigsPage() {
           size="md"
         >
           <div
-            className="relative flex w-full flex-col bg-white text-left min-h-full"
+            className="relative flex w-full flex-col bg-card text-left min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <form
               onSubmit={handleSubmitConfig}
               className="flex flex-1 flex-col"
             >
-              <div className="bg-white p-4 sm:p-5">
+              <div className="bg-card p-4 sm:p-5">
                 <h3
                   id={panelTitleId + '-1'}
                   className="mb-4 text-base font-medium text-foreground"
@@ -2762,7 +2751,7 @@ export default function SystemConfigsPage() {
                   </InlineNotice>
                 ) : null}
                 <div className="mb-4 border-t border-border px-gutter -mx-gutter">
-                  <label className="mb-2 pt-4 block text-xs font-medium text-foreground">
+                  <label className={`mb-2 pt-4 ${FORM_LABEL_CLASS}`}>
                     Key
                   </label>
                   {editingConfig ? (
@@ -2816,7 +2805,7 @@ export default function SystemConfigsPage() {
                   )}
                 </div>
                 <div className="mb-4">
-                  <label className="mb-2 block text-xs font-medium text-foreground">
+                  <label className={`mb-2 ${FORM_LABEL_CLASS}`}>
                     Value
                   </label>
                   <ConfigValueInput
@@ -2849,7 +2838,7 @@ export default function SystemConfigsPage() {
                   />
                 </div>
                 <div className="mb-4">
-                  <label className="mb-2 block text-xs font-medium text-foreground">
+                  <label className={`mb-2 ${FORM_LABEL_CLASS}`}>
                     Description
                   </label>
                   <InputControl
@@ -2867,7 +2856,7 @@ export default function SystemConfigsPage() {
                   />
                 </div>
                 <div className="mb-4">
-                  <label className="mb-2 block text-xs font-medium text-foreground">
+                  <label className={`mb-2 ${FORM_LABEL_CLASS}`}>
                     Data Type
                   </label>
                   {configForm.key === imageUploadSizeKey ? (
@@ -2908,7 +2897,7 @@ export default function SystemConfigsPage() {
                       })
                     }
                   />
-                  <label className="text-xs font-medium text-foreground">
+                  <label className={FORM_LABEL_CLASS}>
                     Active
                   </label>
                 </div>
@@ -2940,14 +2929,14 @@ export default function SystemConfigsPage() {
           size="md"
         >
           <div
-            className="relative flex w-full flex-col bg-white text-left min-h-full"
+            className="relative flex w-full flex-col bg-card text-left min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <form
               onSubmit={handleSubmitPricing}
               className="flex flex-1 flex-col"
             >
-              <div className="bg-white p-4 sm:p-4">
+              <div className="bg-card p-4 sm:p-4">
                 <h3
                   id={panelTitleId + '-2'}
                   className="mb-4 text-base font-medium text-foreground"
@@ -2956,7 +2945,7 @@ export default function SystemConfigsPage() {
                 </h3>
 
                 <div className="mb-4 border-t border-border px-gutter -mx-gutter">
-                  <label className="mb-2 mt-4 block text-xs font-medium text-foreground">
+                  <label className={`mb-2 mt-4 ${FORM_LABEL_CLASS}`}>
                     Ride Type
                   </label>
                   <SelectorMenu
@@ -2980,7 +2969,7 @@ export default function SystemConfigsPage() {
 
                 <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-2 block text-xs font-medium text-foreground">
+                    <label className={`mb-2 ${FORM_LABEL_CLASS}`}>
                       Base Fare (MWK)
                     </label>
                     <InputControl
@@ -2998,7 +2987,7 @@ export default function SystemConfigsPage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-medium text-foreground">
+                    <label className={`mb-2 ${FORM_LABEL_CLASS}`}>
                       Per KM Rate (MWK)
                     </label>
                     <InputControl
@@ -3017,7 +3006,7 @@ export default function SystemConfigsPage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-medium text-foreground">
+                    <label className={`mb-2 ${FORM_LABEL_CLASS}`}>
                       Per Minute Rate (MWK)
                     </label>
                     <InputControl
@@ -3036,7 +3025,7 @@ export default function SystemConfigsPage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-medium text-foreground">
+                    <label className={`mb-2 ${FORM_LABEL_CLASS}`}>
                       Minimum Fare (MWK)
                     </label>
                     <InputControl
@@ -3055,7 +3044,7 @@ export default function SystemConfigsPage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-medium text-foreground">
+                    <label className={`mb-2 ${FORM_LABEL_CLASS}`}>
                       Surge Multiplier
                     </label>
                     <InputControl
@@ -3074,7 +3063,7 @@ export default function SystemConfigsPage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-medium text-foreground">
+                    <label className={`mb-2 ${FORM_LABEL_CLASS}`}>
                       Luxury Markup %
                     </label>
                     <InputControl
@@ -3105,7 +3094,7 @@ export default function SystemConfigsPage() {
                       })
                     }
                     helperText="Leave blank for immediate effect"
-                    labelClassName="mb-2 text-xs font-medium text-foreground"
+                    labelClassName="mb-2"
                     inputClassName="input-corporate"
                   />
                   <DateInputField
@@ -3118,7 +3107,7 @@ export default function SystemConfigsPage() {
                       })
                     }
                     helperText="Leave blank for no end date"
-                    labelClassName="mb-2 text-xs font-medium text-foreground"
+                    labelClassName="mb-2"
                     inputClassName="input-corporate"
                   />
                 </div>
@@ -3136,7 +3125,7 @@ export default function SystemConfigsPage() {
                       })
                     }
                   />
-                  <label className="text-xs font-medium text-foreground">
+                  <label className={FORM_LABEL_CLASS}>
                     Active
                   </label>
                 </div>
@@ -3169,7 +3158,7 @@ export default function SystemConfigsPage() {
           size="md"
         >
           <div
-            className="relative flex w-full flex-col bg-white text-left min-h-full"
+            className="relative flex w-full flex-col bg-card text-left min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <form
@@ -3177,7 +3166,7 @@ export default function SystemConfigsPage() {
               noValidate
               className="flex flex-1 flex-col"
             >
-              <div className="bg-white p-4 sm:p-4">
+              <div className="bg-card p-4 sm:p-4">
                 <h3
                   id={panelTitleId + '-4'}
                   className="mb-4 text-base font-medium text-foreground"
@@ -3188,7 +3177,7 @@ export default function SystemConfigsPage() {
                 </h3>
 
                 <div className="mb-4 border-t border-border px-gutter -mx-gutter">
-                  <label className="mb-2 mt-4 block text-xs font-medium text-foreground">
+                  <label className={`mb-2 mt-4 ${FORM_LABEL_CLASS}`}>
                     Values
                   </label>
                   <DataSelector
@@ -3223,7 +3212,7 @@ export default function SystemConfigsPage() {
 
                 <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-2 block text-xs font-medium text-foreground">
+                    <label className={`mb-2 ${FORM_LABEL_CLASS}`}>
                       Penalty
                     </label>
                     <DataSelector
@@ -3253,7 +3242,7 @@ export default function SystemConfigsPage() {
                   <div>
                     <label
                       htmlFor={`${panelTitleId}-ServiceFarePercent`}
-                      className="mb-2 block text-xs font-medium text-foreground"
+                      className={`mb-2 ${FORM_LABEL_CLASS}`}
                     >
                       Service Fare Share (%)
                     </label>
@@ -3294,7 +3283,7 @@ export default function SystemConfigsPage() {
                   <div>
                     <label
                       htmlFor={`${panelTitleId}-ApproachThresholdPercent`}
-                      className="mb-2 block text-xs font-medium text-foreground"
+                      className={`mb-2 ${FORM_LABEL_CLASS}`}
                     >
                       Approach Threshold (%)
                     </label>
@@ -3335,7 +3324,7 @@ export default function SystemConfigsPage() {
                     ) : null}
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-medium text-foreground">
+                    <label className={`mb-2 ${FORM_LABEL_CLASS}`}>
                       Penalty Base
                     </label>
                     <DataSelector
@@ -3378,7 +3367,7 @@ export default function SystemConfigsPage() {
                   <div>
                     <label
                       htmlFor={`${panelTitleId}-FixedBaseAmount`}
-                      className="mb-2 block text-xs font-medium text-foreground"
+                      className={`mb-2 ${FORM_LABEL_CLASS}`}
                     >
                       Fixed Base (MWK)
                     </label>
@@ -3419,7 +3408,7 @@ export default function SystemConfigsPage() {
                   <div>
                     <label
                       htmlFor={`${panelTitleId}-FreeWindowSeconds`}
-                      className="mb-2 block text-xs font-medium text-foreground"
+                      className={`mb-2 ${FORM_LABEL_CLASS}`}
                     >
                       Free Cancellation Window (seconds)
                     </label>
@@ -3491,7 +3480,7 @@ export default function SystemConfigsPage() {
           size="md"
         >
           <div
-            className="relative flex w-full flex-col bg-white text-left min-h-full"
+            className="relative flex w-full flex-col bg-card text-left min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <form
@@ -3499,7 +3488,7 @@ export default function SystemConfigsPage() {
               noValidate
               className="flex flex-1 flex-col"
             >
-              <div className="bg-white p-4 sm:p-4">
+              <div className="bg-card p-4 sm:p-4">
                 <h3
                   id={panelTitleId + '-5'}
                   className="mb-4 text-base font-medium text-foreground"
@@ -3508,7 +3497,7 @@ export default function SystemConfigsPage() {
                 </h3>
 
                 <div className="mb-4 border-t border-border px-gutter -mx-gutter">
-                  <label className="mb-2 mt-4 block text-xs font-medium text-foreground">
+                  <label className={`mb-2 mt-4 ${FORM_LABEL_CLASS}`}>
                     Waiting Fee
                   </label>
                   <DataSelector
@@ -3536,7 +3525,7 @@ export default function SystemConfigsPage() {
                     <div key={field.key}>
                       <label
                         htmlFor={`${panelTitleId}-${field.key}`}
-                        className="mb-2 block text-xs font-medium text-foreground"
+                        className={`mb-2 ${FORM_LABEL_CLASS}`}
                       >
                         {field.label}
                       </label>
@@ -3603,7 +3592,7 @@ export default function SystemConfigsPage() {
           size="md"
         >
           <div
-            className="relative w-full overflow-hidden bg-white min-h-full"
+            className="relative w-full overflow-hidden bg-card min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-border px-gutter py-3">
@@ -3717,26 +3706,21 @@ function DriverAppVersionPolicySection() {
 
       {/* Main Policy Card */}
       <div className="space-y-2">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-border pt-5 gap-2 -mx-gutter px-gutter">
-          <div>
-            <h3 className="text-xsm font-medium text-foreground">
-              Driver App Version Control & Enforcement
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Define standard release version reference (
-              <span className="font-mono font-medium text-primary">
-                {currentRef}
-              </span>
-              ), platform minimum required versions, and SMS download links.
-            </p>
-          </div>
+        <BorderedPageSection title="Driver App Version Control & Enforcement">
+          <p className="text-xs text-muted-foreground">
+            Define standard release version reference (
+            <span className="font-mono font-medium text-primary">
+              {currentRef}
+            </span>
+            ), platform minimum required versions, and SMS download links.
+          </p>
           <StatusPill
             tone="info"
-            className="self-start sm:self-auto"
+            className="mt-2"
           >
             Current Version: v{currentRef}
           </StatusPill>
-        </div>
+        </BorderedPageSection>
 
         <form
           onSubmit={(e) => {
@@ -3747,7 +3731,7 @@ function DriverAppVersionPolicySection() {
         >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block font-medium text-foreground mb-1">
+              <label className={`mb-1 ${FORM_LABEL_CLASS}`}>
                 Standard Current Driver Version
               </label>
               <InputControl
@@ -3769,7 +3753,7 @@ function DriverAppVersionPolicySection() {
             </div>
 
             <div>
-              <label className="block font-medium text-foreground mb-1">
+              <label className={`mb-1 ${FORM_LABEL_CLASS}`}>
                 Min Required Android Version
               </label>
               <InputControl
@@ -3790,7 +3774,7 @@ function DriverAppVersionPolicySection() {
             </div>
 
             <div>
-              <label className="block font-medium text-foreground mb-1">
+              <label className={`mb-1 ${FORM_LABEL_CLASS}`}>
                 Min Required iOS Version
               </label>
               <InputControl
@@ -3813,7 +3797,7 @@ function DriverAppVersionPolicySection() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block font-medium text-foreground mb-1">
+              <label className={`mb-1 ${FORM_LABEL_CLASS}`}>
                 Android Driver App Download URL
               </label>
               <InputControl
@@ -3834,7 +3818,7 @@ function DriverAppVersionPolicySection() {
             </div>
 
             <div>
-              <label className="block font-medium text-foreground mb-1">
+              <label className={`mb-1 ${FORM_LABEL_CLASS}`}>
                 iOS Driver App Download URL
               </label>
               <InputControl
@@ -3856,7 +3840,7 @@ function DriverAppVersionPolicySection() {
           </div>
 
           <div>
-            <label className="block font-medium text-foreground mb-1">
+            <label className={`mb-1 ${FORM_LABEL_CLASS}`}>
               Mandatory Version Update Message
             </label>
             <TextAreaControl
@@ -3873,7 +3857,7 @@ function DriverAppVersionPolicySection() {
             />
           </div>
 
-          <div className="flex items-center gap-2 p-3 rounded-lg border border-border bg-gray-50 dark:bg-slate-900 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
+          <div className="flex items-center gap-2">
             <InputControl
               type="checkbox"
               id="enforceMin"
