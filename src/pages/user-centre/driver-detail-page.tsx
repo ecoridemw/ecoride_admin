@@ -3,6 +3,7 @@ import { PayoutAccountNumber } from '../../components/payout-account-number';
 import {
   formatMK,
   formatMKDecimal,
+  formatOsLabel,
   formatRegistrationOrigin,
 } from '../../utils/formatters';
 import { DriverActivityDrawer } from '../../components/driver-activity-drawer';
@@ -774,16 +775,10 @@ export default function DriverDetailPage() {
           platform: reportedDevice.device.platform ?? driver?.platform,
           deviceModel: reportedDevice.device.model ?? driver?.deviceModel,
           operatingSystem:
-            [
-              reportedDevice.device.platform === 'ios'
-                ? 'iOS'
-                : reportedDevice.device.platform === 'android'
-                  ? 'Android'
-                  : reportedDevice.device.platform,
+            formatOsLabel(
+              reportedDevice.device.platform,
               reportedDevice.device.osVersion,
-            ]
-              .filter(Boolean)
-              .join(' ') || driver?.operatingSystem,
+            ) || driver?.operatingSystem,
           asOf: reportedDevice.receivedAtUtc,
         }
       : {

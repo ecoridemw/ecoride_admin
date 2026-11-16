@@ -50,6 +50,7 @@ import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import {
   formatDate as formatDateTime,
   formatMKDecimal,
+  formatOsLabel,
 } from '../../utils/formatters';
 import { PAGE_TAB_NAV, PAGE_TAB_WRAPPER } from '@/components/shared-classes-2';
 
@@ -632,12 +633,10 @@ function ApiErrorCaller({
       : undefined;
   const device =
     [
-      [
+      formatOsLabel(
         metadataText(metadata, 'devicePlatform'),
         metadataText(metadata, 'deviceOsVersion'),
-      ]
-        .filter(Boolean)
-        .join(' '),
+      ),
       deviceMarketingName ?? rawDeviceModel,
     ]
       .filter(Boolean)

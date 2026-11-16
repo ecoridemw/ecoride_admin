@@ -105,6 +105,28 @@ export function formatStatus(
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
+/**
+ * One "platform + OS" label for a device, with the platform named once. The OS text
+ * from the API or a device report often already starts with the platform ("iOS 26.5"),
+ * so the platform is only prefixed when the OS text does not already begin with it
+ * (case-insensitive). `ios` and `android` print as `iOS` and `Android`.
+ */
+export function formatOsLabel(
+  platform: string | null | undefined,
+  osVersion: string | null | undefined,
+): string | null {
+  const os = osVersion?.trim() ?? '';
+  const rawPlatform = platform?.trim() ?? '';
+  const lower = rawPlatform.toLowerCase();
+  const platformLabel =
+    lower === 'ios' ? 'iOS' : lower === 'android' ? 'Android' : rawPlatform;
+  if (!os) return platformLabel || null;
+  if (!platformLabel) return os;
+  return os.toLowerCase().startsWith(platformLabel.toLowerCase())
+    ? os
+    : `${platformLabel} ${os}`;
+}
+
 export function formatLocalDateTimeForInput(date: Date): string {
   const y = date.getFullYear();
   const m = pad2(date.getMonth() + 1);
