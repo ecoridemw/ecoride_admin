@@ -156,6 +156,13 @@ type SharedInputProps = Omit<
   inputClassName?: string;
 };
 
+/**
+ * The one label style of every shared field (AGENTS.md, Labels). Vertical
+ * spacing (`mb-1`) belongs to the label or to the row that holds it.
+ */
+export const FORM_LABEL_TEXT_CLASS = 'text-xs text-foreground';
+export const FORM_LABEL_CLASS = `block ${FORM_LABEL_TEXT_CLASS}`;
+
 export function TextInputField({
   label,
   value,
@@ -189,10 +196,7 @@ export function TextInputField({
       <div className="mb-1 flex items-center justify-between gap-2">
         <label
           htmlFor={inputId}
-          className={joinClasses(
-            'block text-xs text-foreground',
-            labelClassName,
-          )}
+          className={joinClasses(FORM_LABEL_CLASS, labelClassName)}
         >
           {label}
         </label>
@@ -286,12 +290,7 @@ export function NumberInputField({
   return (
     <label className={joinClasses('block min-w-0', containerClassName)}>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span
-          className={joinClasses(
-            'block text-xs text-muted-foreground',
-            labelClassName,
-          )}
-        >
+        <span className={joinClasses(FORM_LABEL_CLASS, labelClassName)}>
           {label}
         </span>
         {showUnlock ? (
@@ -357,10 +356,7 @@ export function TextAreaField({
     <Container className={joinClasses('block min-w-0', containerClassName)}>
       <Label
         htmlFor={helpText ? inputId : undefined}
-        className={joinClasses(
-          'mb-1 block text-xs font-medium text-muted-foreground',
-          labelClassName,
-        )}
+        className={joinClasses('mb-1', FORM_LABEL_CLASS, labelClassName)}
       >
         {label}
       </Label>
@@ -393,7 +389,8 @@ export function CheckboxField({
   return (
     <label
       className={joinClasses(
-        'flex cursor-pointer items-center gap-2 text-xs text-foreground max-sm:min-h-11',
+        'flex cursor-pointer items-center gap-2 max-sm:min-h-11',
+        FORM_LABEL_TEXT_CLASS,
         disabled && 'cursor-not-allowed opacity-60',
         className,
       )}
