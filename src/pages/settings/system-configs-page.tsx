@@ -47,12 +47,13 @@ import {
   MetricCard,
   InlineNotice,
   DataState,
+  StatusPill,
 } from '../../components';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { useAuth } from '../../context/auth-context';
 import { hasAdminTier } from '../../utils/admin-access';
 import { adminQueryKeys } from '../../utils/admin-query';
-import { formatDate } from '../../utils/formatters';
+import { formatDate, formatMKDecimal } from '../../utils/formatters';
 import { formatConfigName } from '../../utils/system-config-display';
 import {
   imageUploadSizeKey,
@@ -365,9 +366,9 @@ function formatWindowSeconds(value: string): string {
 
 function FlagBadge({ on }: { on: boolean }) {
   return (
-    <span className={`badge text-xs ${on ? 'badge-deep-green' : 'badge-red'}`}>
+    <StatusPill status={on ? 'active' : 'inactive'}>
       {on ? 'On' : 'Off'}
-    </span>
+    </StatusPill>
   );
 }
 
@@ -847,21 +848,13 @@ function ConfigValueInput({
   );
 }
 
-function pendingBadge(operation: 'create' | 'update' | 'delete') {
-  if (operation === 'create') return 'badge-blue';
-  if (operation === 'delete') return 'badge-red';
-  return 'badge-gray';
-}
-
 function ConfigValue({ value }: { value: string }) {
   const normalized = value.trim().toLowerCase();
   if (normalized === 'true' || normalized === 'false') {
     return (
-      <span
-        className={`badge text-xs ${normalized === 'true' ? 'badge-deep-green' : 'badge-red'}`}
-      >
+      <StatusPill status={normalized === 'true' ? 'active' : 'inactive'}>
         {normalized === 'true' ? 'True' : 'False'}
-      </span>
+      </StatusPill>
     );
   }
   return <>{value}</>;
@@ -2025,19 +2018,15 @@ export default function SystemConfigsPage() {
                         ) : null}
                       </div>
                       <div className="flex flex-col items-end gap-1">
-                        <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-xs ${config.isActive ? 'badge-green' : 'badge-yellow'}`}
-                        >
+                        <StatusPill status={config.isActive ? 'active' : 'pending'}>
                           {config.isActive
                             ? 'Database Override'
                             : `${config.effectiveSource ?? 'Environment'} Fallback`}
-                        </span>
+                        </StatusPill>
                         {config.pendingOperation ? (
-                          <span
-                            className={`inline-flex rounded-full px-2 py-0.5 text-xs ${pendingBadge(config.pendingOperation)}`}
-                          >
+                          <StatusPill status="pending">
                             Pending {config.pendingOperation}
-                          </span>
+                          </StatusPill>
                         ) : null}
                         <span className="text-[11px] text-muted-foreground whitespace-nowrap">
                           {formatDate(config.updatedAt || config.createdAt)}
@@ -2165,19 +2154,17 @@ export default function SystemConfigsPage() {
                             {/* Status pill */}
                             <td className="px-4 py-2 whitespace-nowrap text-xs">
                               <div className="flex items-center gap-2">
-                                <span
-                                  className={`inline-flex rounded-full px-2 py-0.5 text-xs ${config.isActive ? 'badge-green' : 'badge-yellow'}`}
+                                <StatusPill
+                                  status={config.isActive ? 'active' : 'pending'}
                                 >
                                   {config.isActive
                                     ? 'Database override'
                                     : `${config.effectiveSource ?? 'environment'} fallback`}
-                                </span>
+                                </StatusPill>
                                 {config.pendingOperation ? (
-                                  <span
-                                    className={`inline-flex rounded-full px-2 py-0.5 text-xs badge-primary ${pendingBadge(config.pendingOperation)}`}
-                                  >
+                                  <StatusPill status="pending">
                                     Pending {config.pendingOperation}
-                                  </span>
+                                  </StatusPill>
                                 ) : null}
                               </div>
                             </td>
@@ -2304,17 +2291,13 @@ export default function SystemConfigsPage() {
                       <h3 className="text-base max-sm:text-xs font-medium text-foreground">
                         {RIDE_TYPE_LABELS[rule.rideType] || rule.rideType}
                       </h3>
-                      <span
-                        className={`rounded-full font-medium px-2 py-0.5 text-xs ${rule.isActive ? 'badge-green' : 'badge-yellow'}`}
-                      >
+                      <StatusPill status={rule.isActive ? 'active' : 'inactive'}>
                         {rule.isActive ? 'Active' : 'Inactive'}
-                      </span>
+                      </StatusPill>
                       {rule.pendingOperation ? (
-                        <span
-                          className={`rounded-full font-medium  px-2 py-0.5 text-xs ${pendingBadge(rule.pendingOperation)}`}
-                        >
+                        <StatusPill status="pending">
                           Pending {rule.pendingOperation}
-                        </span>
+                        </StatusPill>
                       ) : null}
                     </div>
                     <div>
@@ -2389,19 +2372,19 @@ export default function SystemConfigsPage() {
                   <MetricsGrid>
                     <MetricCard
                       label="Base Fare"
-                      value={`MWK ${rule.baseFare.toLocaleString()}`}
+                      value={formatMKDecimal(rule.baseFare)}
                     />
                     <MetricCard
                       label="Per Km Rate"
-                      value={`MWK ${rule.perKmRate.toLocaleString()}`}
+                      value={formatMKDecimal(rule.perKmRate)}
                     />
                     <MetricCard
                       label="Per Minute Rate"
-                      value={`MWK ${rule.perMinuteRate.toLocaleString()}`}
+                      value={formatMKDecimal(rule.perMinuteRate)}
                     />
                     <MetricCard
                       label="Minimum Fare"
-                      value={`MWK ${rule.minimumFare.toLocaleString()}`}
+                      value={formatMKDecimal(rule.minimumFare)}
                     />
                   </MetricsGrid>
                   <MetricsGrid extraClass="pt-4 mb-3">
@@ -2415,12 +2398,13 @@ export default function SystemConfigsPage() {
                     />
                     <MetricCard
                       label="Effective From"
-                      value={formatDate(rule.effectiveFrom)}
+                      value={formatDate(rule.effectiveFrom, { mode: 'date' })}
                     />
                     <MetricCard
                       label="Effective Until"
                       value={formatDate(rule.effectiveUntil, {
                         emptyText: 'No end date',
+                        mode: 'date',
                       })}
                     />
                   </MetricsGrid>
@@ -2477,12 +2461,14 @@ export default function SystemConfigsPage() {
                             />
                             <MetricCard
                               label="Penalty Base"
-                              value={`MWK ${Number(
-                                // No active rule: the API uses the fixed base.
-                                fixedSource || !activeRule
-                                  ? penalty.values.FixedBaseAmount
-                                  : activeRule.baseFare,
-                              ).toLocaleString()}`}
+                              value={formatMKDecimal(
+                                Number(
+                                  // No active rule: the API uses the fixed base.
+                                  fixedSource || !activeRule
+                                    ? penalty.values.FixedBaseAmount
+                                    : activeRule.baseFare,
+                                ),
+                              )}
                               note={
                                 <span className="max-sm:hidden">
                                   {fixedSource
@@ -2544,11 +2530,11 @@ export default function SystemConfigsPage() {
                             />
                             <MetricCard
                               label="First Tier Fee"
-                              value={`MWK ${Number(waitingValue(2)).toLocaleString()}`}
+                              value={formatMKDecimal(Number(waitingValue(2)))}
                             />
                             <MetricCard
                               label="Second Tier Fee"
-                              value={`MWK ${Number(waitingValue(3)).toLocaleString()}`}
+                              value={formatMKDecimal(Number(waitingValue(3)))}
                             />
                           </MetricsGridFive>
                         </>
@@ -2612,11 +2598,11 @@ export default function SystemConfigsPage() {
                         {provider.name}
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
-                        <span
-                          className={`badge ${provider.isActive ? 'badge-green' : 'badge-red'}`}
+                        <StatusPill
+                          status={provider.isActive ? 'active' : 'inactive'}
                         >
                           {provider.isActive ? 'Active' : 'Inactive'}
-                        </span>
+                        </StatusPill>
                         <InputControl
                           type="checkbox"
                           checked={provider.isActive}
@@ -2715,11 +2701,11 @@ export default function SystemConfigsPage() {
                           </td>
                           <td className="px-4 py-3">
                             <label className="flex items-center justify-end gap-2">
-                              <span
-                                className={`badge ${provider.isActive ? 'badge-green' : 'badge-red'}`}
+                              <StatusPill
+                                status={provider.isActive ? 'active' : 'inactive'}
                               >
                                 {provider.isActive ? 'Active' : 'Inactive'}
-                              </span>
+                              </StatusPill>
                               <InputControl
                                 type="checkbox"
                                 checked={provider.isActive}
@@ -3370,7 +3356,7 @@ export default function SystemConfigsPage() {
                               penaltyRule.rideType,
                             );
                             return activeRule
-                              ? `Active rule base fare (MWK ${activeRule.baseFare.toLocaleString()})`
+                              ? `Active rule base fare (${formatMKDecimal(activeRule.baseFare)})`
                               : 'Active rule base fare (none: fixed)';
                           })(),
                         },
@@ -3744,9 +3730,12 @@ function DriverAppVersionPolicySection() {
               ), platform minimum required versions, and SMS download links.
             </p>
           </div>
-          <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium badge-blue self-start sm:self-auto">
+          <StatusPill
+            tone="info"
+            className="self-start sm:self-auto"
+          >
             Current Version: v{currentRef}
-          </span>
+          </StatusPill>
         </div>
 
         <form
