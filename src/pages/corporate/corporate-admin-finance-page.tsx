@@ -250,7 +250,9 @@ export default function CorporateAdminFinancePage() {
                         className="hover:bg-muted/40"
                       >
                         <td className="px-4 py-2">
-                          <p className="font-medium">{invoice.invoiceNumber}</p>
+                          <p className="whitespace-nowrap font-medium">
+                            {invoice.invoiceNumber}
+                          </p>
                           <p className="text-xs text-muted-foreground">
                             {invoice.rideCount} completed rides
                           </p>
@@ -263,22 +265,28 @@ export default function CorporateAdminFinancePage() {
                           {formatDate(invoice.periodStart, { mode: 'date' })} –{' '}
                           {formatDate(invoice.periodEnd, { mode: 'date' })}
                         </td>
-                        <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap`}
+                        >
                           {invoice.totalDistanceKm.toFixed(1)} km
                         </td>
-                        <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap`}
+                        >
                           {formatMoney(invoice.perKilometreRate, 'MWK')}
                         </td>
-                        <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap`}
+                        >
                           {formatMoney(invoice.vatAmount, 'MWK')}
                         </td>
                         <td
-                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} font-medium`}
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap font-medium`}
                         >
                           {formatMoney(invoice.total, 'MWK')}
                         </td>
                         <td
-                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} font-medium`}
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap font-medium`}
                         >
                           {formatMoney(invoice.balanceDue, 'MWK')}
                         </td>
@@ -449,7 +457,7 @@ export default function CorporateAdminFinancePage() {
                               </span>
                             </td>
                             <td
-                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} font-medium`}
+                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap font-medium`}
                             >
                               {formatMoney(payment.amount, 'MWK')}
                             </td>
