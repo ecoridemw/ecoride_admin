@@ -22,6 +22,7 @@ import {
   type AdminMessageRecipient,
   type AdminMessageRiderActionType,
   type CreateAdminMessageCampaignRequest,
+  getUserFacingError,
 } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
 import { createRequestId } from '../utils/request-id';
@@ -451,9 +452,9 @@ export function SendCustomMessageDialog({
       );
       onClose();
     },
-    onError: (error: Error) =>
+    onError: (error) =>
       setErrorMessage(
-        `${queuedBatches.current} of ${sendPlan.current?.length ?? 0} batches queued. ${error.message || 'Unable to queue this message.'} Retry to continue without resending queued batches.`,
+        `${queuedBatches.current} of ${sendPlan.current?.length ?? 0} batches queued. ${getUserFacingError(error, 'Unable to queue this message.')} Retry to continue without resending queued batches.`,
       ),
   });
 
@@ -529,9 +530,9 @@ export function SendCustomMessageDialog({
       });
       setSelected(next);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Unable to select all recipients.';
-      setErrorMessage(message);
+      setErrorMessage(
+        getUserFacingError(err, 'Unable to select all recipients.'),
+      );
     } finally {
       setIsLoadingAll(false);
     }

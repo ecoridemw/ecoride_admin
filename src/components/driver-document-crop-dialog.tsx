@@ -1,4 +1,5 @@
 import { AdminSidePanel } from './admin-side-panel';
+import { getUserFacingError } from '../api';
 import {
   useEffect,
   useMemo,
@@ -182,9 +183,7 @@ export function DriverDocumentCropDialog({
       await onConfirm(processed);
     } catch (cropError) {
       setError(
-        cropError instanceof Error
-          ? cropError.message
-          : 'Unable to crop this document image.',
+        getUserFacingError(cropError, 'Unable to crop this document image.'),
       );
       setProcessing(false);
     }
@@ -196,9 +195,7 @@ export function DriverDocumentCropDialog({
       try {
         await onUseOriginal(source.file);
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : 'Failed to use original image.',
-        );
+        setError(getUserFacingError(err, 'Failed to use original image.'));
         setProcessing(false);
       }
     }

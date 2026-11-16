@@ -1,4 +1,5 @@
 import { ADMIN_APP_VERSION } from '../../utils/app-release';
+import { getUserFacingError } from '../../api';
 import {
   FORM_LABEL_CLASS,
   InputControl,
@@ -169,11 +170,9 @@ export default function LoginPage() {
       setCurrentTime(Date.now());
       setError('');
     } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError('Login failed. Please check your credentials');
-      }
+      setError(
+        getUserFacingError(err, 'Login failed. Please check your credentials'),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -200,11 +199,9 @@ export default function LoginPage() {
       await verifyLoginOtp(loginChallenge.challengeToken, otpValue);
       navigate('/');
     } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError('OTP verification failed. Please try again');
-      }
+      setError(
+        getUserFacingError(err, 'OTP verification failed. Please try again'),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -237,11 +234,7 @@ export default function LoginPage() {
       resetOtpDigits();
       setCurrentTime(Date.now());
     } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError('Unable to resend the OTP right now');
-      }
+      setError(getUserFacingError(err, 'Unable to resend the OTP right now'));
     } finally {
       setIsResending(false);
     }

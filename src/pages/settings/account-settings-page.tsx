@@ -11,6 +11,7 @@ import {
   resetAdminPassword,
   updateAdminMe,
   uploadAdminMyProfilePicture,
+  getUserFacingError,
 } from '../../api';
 import {
   BorderedPageSection,
@@ -48,7 +49,7 @@ function getInitials(firstName: string, lastName: string) {
 }
 
 function getErrorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
+  return getUserFacingError(error, fallback);
 }
 
 export default function AccountSettingsPage() {

@@ -4,6 +4,7 @@ import {
   type AdminMessageWidget,
   type AdminMessageWidgetBlock,
   type AdminMessageWidgetTextStyle,
+  getUserFacingError,
 } from '../api';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
 import {
@@ -332,10 +333,10 @@ export function AdminMessageWidgetEditor({
     } catch (selectionError) {
       setSelectionErrors((current) => ({
         ...current,
-        [blockId]:
-          selectionError instanceof Error
-            ? selectionError.message
-            : 'Unable to read the selected image.',
+        [blockId]: getUserFacingError(
+          selectionError,
+          'Unable to read the selected image.',
+        ),
       }));
     }
   };

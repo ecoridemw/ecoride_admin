@@ -6,6 +6,7 @@ import {
   restrictDriverAccess,
   liftDriverRestriction,
   sendDriverAppUpdateSms,
+  getUserFacingError,
 } from '../api';
 import type {
   DriverCapability,
@@ -127,8 +128,8 @@ export function RestrictDriverAccessDialog({
       onSuccess?.(`Driver access restricted successfully.`);
       onClose();
     },
-    onError: (err: Error) =>
-      setErrorMsg(err.message || 'Failed to restrict driver access.'),
+    onError: (err) =>
+      setErrorMsg(getUserFacingError(err, 'Failed to restrict driver access.')),
   });
 
   const liftMutation = useMutation({
@@ -147,8 +148,10 @@ export function RestrictDriverAccessDialog({
       onSuccess?.('Driver access restriction lifted successfully.');
       onClose();
     },
-    onError: (err: Error) =>
-      setErrorMsg(err.message || 'Failed to lift driver restriction.'),
+    onError: (err) =>
+      setErrorMsg(
+        getUserFacingError(err, 'Failed to lift driver restriction.'),
+      ),
   });
 
   const toggleCapability = (cap: DriverCapability) => {

@@ -24,6 +24,7 @@ import {
   updatePromotion,
   stopPromotion,
   getPromoStats,
+  getUserFacingError,
 } from '../../api';
 import {
   DataCard,
@@ -748,8 +749,8 @@ function NormalPromotionsPage() {
       );
       closeModal();
     },
-    onError: (err: Error) => {
-      setFormError(err.message || 'Failed to update promotion');
+    onError: (err) => {
+      setFormError(getUserFacingError(err, 'Failed to update promotion'));
     },
   });
 

@@ -15,6 +15,7 @@ import {
   inviteDriversToMeeting,
   removeDriversFromMeeting,
   updateVerificationMeeting,
+  getUserFacingError,
 } from '../api';
 import type {
   CreateVerificationMeetingRequest,
@@ -368,8 +369,8 @@ export function SchedulingPanel({
 
       onScheduled?.();
     },
-    onError: (err: Error) => {
-      setErrorMsg(err.message || 'Failed to schedule meeting.');
+    onError: (err) => {
+      setErrorMsg(getUserFacingError(err, 'Failed to schedule meeting.'));
     },
   });
 

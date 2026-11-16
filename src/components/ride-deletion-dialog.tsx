@@ -6,6 +6,7 @@ import {
   deleteAdminRide,
   requestAdminRideDeletionOtp,
   type AdminLiveRide,
+  getUserFacingError,
 } from '../api';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import {
@@ -18,14 +19,8 @@ import {
   // SUBTITLE_STYLE_3,
 } from './shared-classes-2';
 
-type ApiError = {
-  response?: { data?: { error?: string } };
-  message?: string;
-};
-
 function getErrorMessage(error: unknown, fallback: string): string {
-  const apiError = error as ApiError;
-  return apiError.response?.data?.error ?? apiError.message ?? fallback;
+  return getUserFacingError(error, fallback);
 }
 
 export function RideDeletionDialog({

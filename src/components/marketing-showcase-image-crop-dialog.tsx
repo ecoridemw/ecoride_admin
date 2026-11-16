@@ -1,4 +1,5 @@
 import { AdminSidePanel } from './admin-side-panel';
+import { getUserFacingError } from '../api';
 import {
   useEffect,
   useMemo,
@@ -218,11 +219,7 @@ export function MarketingShowcaseImageCropDialog({
       );
       await onConfirm(processed);
     } catch (cropError) {
-      setError(
-        cropError instanceof Error
-          ? cropError.message
-          : 'Unable to crop this image.',
-      );
+      setError(getUserFacingError(cropError, 'Unable to crop this image.'));
       setProcessing(false);
     }
   };

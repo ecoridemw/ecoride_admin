@@ -9,6 +9,7 @@ import {
   type ApprovalAssignmentKind,
   type AssignPendingApprovalsResult,
   type PendingApprovalAssignment,
+  getUserFacingError,
 } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
 import { createRequestId } from '../utils/request-id';
@@ -97,8 +98,13 @@ export function AssignActorPanel({
         'the selected actor';
       onAssigned(result, name);
     },
-    onError: (mutationError: Error) => {
-      setError(mutationError.message);
+    onError: (mutationError) => {
+      setError(
+        getUserFacingError(
+          mutationError,
+          'The assignment could not be saved. Try again.',
+        ),
+      );
     },
   });
 

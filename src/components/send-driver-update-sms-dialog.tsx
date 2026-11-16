@@ -3,7 +3,7 @@ import { AdminSidePanel } from './admin-side-panel';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { sendDriverAppUpdateSms } from '../api';
+import { sendDriverAppUpdateSms, getUserFacingError } from '../api';
 import type { SendDriverUpdateSmsResponse } from '../types';
 import {
   buildVersionUpdateSmsText,
@@ -275,8 +275,8 @@ export function SendDriverUpdateSmsDialog({
       );
       onClose();
     },
-    onError: (err: Error) =>
-      setErrorMsg(err.message || 'Failed to send update SMS.'),
+    onError: (err) =>
+      setErrorMsg(getUserFacingError(err, 'Failed to send update SMS.')),
   });
 
   const handleResetTemplate = (newTargetVer: string) => {

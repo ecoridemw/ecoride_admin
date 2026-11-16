@@ -6,6 +6,7 @@ import {
   getEcorideBankAccounts,
   saveAdminCorporateTravelPolicy,
   saveEcorideBankAccount,
+  getUserFacingError,
 } from '../api';
 import type { CorporatePolicy, EcorideBankAccount } from '../types';
 import { BorderedPageSection } from './bordered-page-section';
@@ -126,8 +127,10 @@ export function CorporateBillingSettings() {
           tone="error"
           className="xl:col-span-2"
         >
-          {settingsError.message ||
-            'Corporate billing settings could not be updated.'}
+          {getUserFacingError(
+            settingsError,
+            'Corporate billing settings could not be updated.',
+          )}
         </InlineNotice>
       ) : null}
       <DataCard>
