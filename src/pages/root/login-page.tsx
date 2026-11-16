@@ -1,5 +1,9 @@
 import { ADMIN_APP_VERSION } from '../../utils/app-release';
-import { InputControl } from '../../components/form-controls';
+import {
+  FORM_LABEL_CLASS,
+  InputControl,
+} from '../../components/form-controls';
+import { InlineNotice } from '../../components/inline-notice';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHeader } from '../../components/data-page-primitives';
@@ -27,8 +31,6 @@ const EcorideIcon = () => (
     className="w-16 h-16 object-contain"
   />
 );
-
-const INPUT_LABEL_CLASS = 'block text-xs font-medium text-foreground mb-1.5';
 
 // const EmailIcon = (props: any) => (
 //   <EcorideEmailIcon sx={{ color: 'gray', fontSize: 16 }} {...props} />
@@ -319,98 +321,51 @@ export default function LoginPage() {
 
           <div className="w-full">
             <div className="mb-8">
-              {!loginChallenge ? (
-                <PageHeader
-                  title={`Ecoride ${portalName} Portal`}
-                  subtitle="Sign in to continue to your workspace."
-                  props={{
-                    className: '!text-2xl max-sm:!text-base text-foreground',
-                  }}
-                  microProps={{
-                    className: 'mt-2 text-muted-foreground text-sm max-sm:text-xs',
-                  }}
-                  align="left"
-                />
-              ) : (
-                <PageHeader
-                  title={`Ecoride ${portalName} Portal`}
-                  subtitle={`Verify your login attempt by entering the OTP we sent to ${challengeDestination}`}
-                  props={{
-                    className: '!text-2xl max-sm:!text-base text-foreground',
-                  }}
-                  microProps={{
-                    className: 'mt-2 text-muted-foreground text-sm max-sm:text-xs',
-                  }}
-                  align="left"
-                />
-              )}
+              <PageHeader
+                title={`Ecoride ${portalName} Portal`}
+                subtitle={
+                  loginChallenge
+                    ? `Verify your login attempt by entering the OTP we sent to ${challengeDestination}`
+                    : 'Sign in to continue to your workspace.'
+                }
+                align="left"
+              />
             </div>
 
             {pendingExistingChallenge && (
-              <div className="mb-4 rounded-[12px] border border-red-100 bg-red-50 p-4 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <div className="flex min-w-0 flex-1 items-center gap-2">
-                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-red-100 max-sm:h-5 max-sm:w-5 max-sm:!rounded-none max-sm:bg-transparent">
-                      <svg
-                        className="h-5 w-5 text-red-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                        />
-                      </svg>
-                    </div>
-                    <p className="text-sm max-sm:text-xs text-red-700">
-                      An OTP has already been sent.{' '}
-                      {resendAvailableInSeconds > 0
-                        ? `You can request a new code in ${resendAvailableInSeconds} ${
-                            resendAvailableInSeconds === 1
-                              ? 'second'
-                              : 'seconds'
-                          }.`
-                        : 'You can request a new code now.'}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleVerifyExistingOtp}
-                    disabled={challengeExpiresInSeconds <= 0}
-                    className="btn-login inline-flex flex-shrink-0 items-center justify-center px-5 max-sm:w-full disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    Verify
-                  </button>
-                </div>
+              <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+                <InlineNotice
+                  tone="error"
+                  icon
+                  className="min-w-0 flex-1"
+                >
+                  An OTP has already been sent.{' '}
+                  {resendAvailableInSeconds > 0
+                    ? `You can request a new code in ${resendAvailableInSeconds} ${
+                        resendAvailableInSeconds === 1 ? 'second' : 'seconds'
+                      }.`
+                    : 'You can request a new code now.'}
+                </InlineNotice>
+                <button
+                  type="button"
+                  onClick={handleVerifyExistingOtp}
+                  disabled={challengeExpiresInSeconds <= 0}
+                  className="btn-login inline-flex flex-shrink-0 items-center justify-center px-5 max-sm:w-full disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Verify
+                </button>
               </div>
             )}
 
             {/* Error Message */}
             {error && (
-              <div className="mb-4 p-4 bg-red-50 border border-red-100 rounded-[12px] max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
-                <div className="flex items-center gap-2">
-                  <div className="w-10 h-10 bg-red-100 rounded-[12px] flex items-center justify-center flex-shrink-0 max-sm:h-5 max-sm:w-5 max-sm:!rounded-none max-sm:bg-transparent">
-                    <svg
-                      className="w-5 h-5 text-red-600"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                  </div>
-                  <p className="text-red-700 text-sm max-sm:text-xs">{error}</p>
-                </div>
-              </div>
+              <InlineNotice
+                tone="error"
+                icon
+                className="mb-4"
+              >
+                {error}
+              </InlineNotice>
             )}
 
             <form
@@ -419,7 +374,7 @@ export default function LoginPage() {
             >
               {loginChallenge ? (
                 <>
-                  <div className="rounded-[12px] border border-slate-200 bg-slate-50 p-4 max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
+                  <div>
                     <div className="flex items-center justify-center gap-2">
                       <div>
                         {/* <p className="text-sm font-medium text-slate-700">
@@ -444,7 +399,7 @@ export default function LoginPage() {
                     </div>
 
                     <div className="mt-4 flex flex-col items-center justify-center gap-2 text-xs space-y-0">
-                      <div className="text-slate-500 text-center">
+                      <div className="text-muted-foreground text-center">
                         {challengeExpiresInSeconds > 0
                           ? `This code expires in ${formatOtpCountdown(challengeExpiresInSeconds)}`
                           : 'This code has expired. Sign in again to request a new one'}
@@ -501,7 +456,7 @@ export default function LoginPage() {
                   <div>
                     <label
                       htmlFor="login-email"
-                      className={INPUT_LABEL_CLASS}
+                      className={`${FORM_LABEL_CLASS} mb-1`}
                     >
                       Email Address
                     </label>
@@ -526,7 +481,7 @@ export default function LoginPage() {
                   <div>
                     <label
                       htmlFor="login-password"
-                      className={INPUT_LABEL_CLASS}
+                      className={`${FORM_LABEL_CLASS} mb-1`}
                     >
                       Password
                     </label>
@@ -576,7 +531,7 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="btn-primary !bg-[#17202e] hover:!bg-[#253040] !px-5 !h-10 !text-sm max-sm:!h-11 max-sm:!text-xs !shadow-none"
+                    className="btn-primary"
                   >
                     {isLoading ? (
                       <>
