@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { InputControl } from './form-controls';
 import {
   StandardHeadCell,
@@ -129,7 +130,7 @@ export function StandardColumnPicker({
           size="sm"
           onClose={() => setOpen(false)}
         >
-          <div className="flex min-h-full flex-col p-6 max-sm:p-4">
+          <div className="flex min-h-full flex-col px-6 pt-6 max-sm:px-4 max-sm:pt-4">
             <h2
               id={titleId}
               className="text-lg max-sm:text-base font-medium text-foreground"
@@ -165,7 +166,7 @@ export function StandardColumnPicker({
                 </label>
               ))}
             </div>
-            <div className="flex justify-end gap-2 border-t border-border pt-4">
+            <div className={`${PANEL_BOTTOM_STYLE} !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}>
               <button
                 type="button"
                 className="btn-secondary"

@@ -456,9 +456,7 @@ export function MarketingShowcaseImageCropDialog({
           </p>
         ) : null}
 
-        <div
-          className={`${PANEL_BOTTOM_STYLE} max-sm:sticky max-sm:bottom-0 max-sm:z-10`}
-        >
+        <div className={`${PANEL_BOTTOM_STYLE} !mx-0`}>
           <button
             type="button"
             className="btn-secondary"
@@ -469,7 +467,7 @@ export function MarketingShowcaseImageCropDialog({
           </button>
           <button
             type="button"
-            className="btn-primary mr-4"
+            className="btn-primary"
             disabled={processing}
             onClick={() => void applyCrop()}
           >

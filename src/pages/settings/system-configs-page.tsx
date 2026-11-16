@@ -2734,10 +2734,13 @@ export default function SystemConfigsPage() {
           size="md"
         >
           <div
-            className="relative w-full overflow-y-auto bg-white text-left min-h-full"
+            className="relative flex w-full flex-col bg-white text-left min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
-            <form onSubmit={handleSubmitConfig}>
+            <form
+              onSubmit={handleSubmitConfig}
+              className="flex flex-1 flex-col"
+            >
               <div className="bg-white p-4 sm:p-5">
                 <h3
                   id={panelTitleId + '-1'}
@@ -2902,7 +2905,7 @@ export default function SystemConfigsPage() {
                   </label>
                 </div>
               </div>
-              <div className={`${PANEL_BOTTOM_STYLE}`}>
+              <div className={`${PANEL_BOTTOM_STYLE} mt-auto !mx-0 sm:!px-5`}>
                 <button
                   type="submit"
                   className="btn-green"
@@ -2912,7 +2915,7 @@ export default function SystemConfigsPage() {
                 <button
                   type="button"
                   onClick={() => setIsConfigModalOpen(false)}
-                  className="btn-outline mr-4"
+                  className="btn-outline"
                 >
                   Cancel
                 </button>
@@ -2929,10 +2932,13 @@ export default function SystemConfigsPage() {
           size="md"
         >
           <div
-            className="relative w-full overflow-y-auto bg-white text-left min-h-full"
+            className="relative flex w-full flex-col bg-white text-left min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
-            <form onSubmit={handleSubmitPricing}>
+            <form
+              onSubmit={handleSubmitPricing}
+              className="flex flex-1 flex-col"
+            >
               <div className="bg-white p-4 sm:p-4">
                 <h3
                   id={panelTitleId + '-2'}
@@ -3128,7 +3134,7 @@ export default function SystemConfigsPage() {
                 </div>
               </div>
 
-              <div className={PANEL_BOTTOM_STYLE}>
+              <div className={`${PANEL_BOTTOM_STYLE} mt-auto !mx-0`}>
                 <button
                   type="submit"
                   className="btn-green"
@@ -3138,7 +3144,7 @@ export default function SystemConfigsPage() {
                 <button
                   type="button"
                   onClick={() => setIsPricingModalOpen(false)}
-                  className="btn-outline mr-4"
+                  className="btn-outline"
                 >
                   Cancel
                 </button>
@@ -3155,12 +3161,13 @@ export default function SystemConfigsPage() {
           size="md"
         >
           <div
-            className="relative w-full overflow-y-auto bg-white text-left min-h-full"
+            className="relative flex w-full flex-col bg-white text-left min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <form
               onSubmit={handleStagePenalty}
               noValidate
+              className="flex flex-1 flex-col"
             >
               <div className="bg-white p-4 sm:p-4">
                 <h3
@@ -3449,7 +3456,7 @@ export default function SystemConfigsPage() {
                 </p>
               </div>
 
-              <div className={PANEL_BOTTOM_STYLE}>
+              <div className={`${PANEL_BOTTOM_STYLE} mt-auto !mx-0`}>
                 <button
                   type="submit"
                   className="btn-green"
@@ -3459,7 +3466,7 @@ export default function SystemConfigsPage() {
                 <button
                   type="button"
                   onClick={closePenaltyPanel}
-                  className="btn-outline mr-4"
+                  className="btn-outline"
                 >
                   Cancel
                 </button>
@@ -3476,12 +3483,13 @@ export default function SystemConfigsPage() {
           size="md"
         >
           <div
-            className="relative w-full overflow-y-auto bg-white text-left min-h-full"
+            className="relative flex w-full flex-col bg-white text-left min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <form
               onSubmit={handleStageWaitingFee}
               noValidate
+              className="flex flex-1 flex-col"
             >
               <div className="bg-white p-4 sm:p-4">
                 <h3
@@ -3560,7 +3568,7 @@ export default function SystemConfigsPage() {
                 </div>
               </div>
 
-              <div className={PANEL_BOTTOM_STYLE}>
+              <div className={`${PANEL_BOTTOM_STYLE} mt-auto !mx-0`}>
                 <button
                   type="submit"
                   className="btn-green"
@@ -3570,7 +3578,7 @@ export default function SystemConfigsPage() {
                 <button
                   type="button"
                   onClick={() => setIsWaitingFeeOpen(false)}
-                  className="btn-outline mr-4"
+                  className="btn-outline"
                 >
                   Cancel
                 </button>

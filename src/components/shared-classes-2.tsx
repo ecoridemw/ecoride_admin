@@ -12,10 +12,11 @@ export const TITLE_STYLE_1 = 'text-lg max-sm:text-base font-medium text-foregrou
  * - `!bottom-0` replaces the older per-panel `max-sm:bottom-[-1rem]` offsets that hid the footer padding.
  * - `-mx-4 px-4` bleeds the bar to the panel edges (the panel content sits on `p-4`; phones use the 16px gutter).
  * - Phones add the bottom safe-area inset to the padding so the buttons clear the home indicator.
+ * `mt-auto` pins the footer to the bottom of a short panel when its wrapper is a flex column.
  * An opaque `bg-muted` keeps scrolled content from showing through. Do not add `sticky` in the consumer.
  */
 export const PANEL_BOTTOM_STYLE =
-  'admin-panel-footer sticky !bottom-0 z-10 flex justify-end gap-2 bg-muted border-y border-border py-4 px-4 -mx-4 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom,0px))]';
+  'admin-panel-footer sticky !bottom-0 z-10 mt-auto flex justify-end gap-2 bg-muted border-y border-border py-4 px-4 -mx-4 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom,0px))]';
 export const GRID_STYLE_PROMOS =
   'grid grid-cols-1 gap-2 sm:grid-cols-2 pt-4 pb-2 border-t border-border px-4 -mx-4';
 export const GRID_STYLE_PROMOS_NO_BORDER =

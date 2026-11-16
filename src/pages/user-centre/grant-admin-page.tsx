@@ -1,4 +1,5 @@
 import { AdminSidePanel } from '../../components/admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from '../../components/shared-classes-2';
 import { InputControl, TextInputField } from '../../components/form-controls';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
@@ -726,7 +727,7 @@ export default function GrantAdminPage() {
           closeDisabled={isSubmitting}
         >
           <section
-            className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+            className="flex w-full flex-col border border-border bg-card px-6 pt-6 text-card-foreground space-y-4 min-h-full"
 
             onClick={(event) => event.stopPropagation()}
           >
@@ -754,7 +755,7 @@ export default function GrantAdminPage() {
               disabled={isSubmitting}
               extraClasses="otp-code-input-alt"
             />
-            <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+            <div className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 flex-wrap max-sm:!-mx-gutter max-sm:!px-gutter`}>
               <button
                 type="button"
                 className="btn-secondary"

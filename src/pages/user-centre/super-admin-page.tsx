@@ -796,7 +796,7 @@ export default function SuperAdminPage() {
           size="sm"
         >
           <div
-            className="w-full bg-white p-4 min-h-full"
+            className="flex w-full flex-col bg-white px-4 pt-4 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-4">
@@ -855,7 +855,7 @@ export default function SuperAdminPage() {
               </p>
             )}
 
-            <div className="mt-5 flex gap-2">
+            <div className={`${PANEL_BOTTOM_STYLE} mt-auto`}>
               <button
                 type="button"
                 onClick={() => setEditingAdminUser(null)}
@@ -979,7 +979,7 @@ function AdminCredentialPanel({
       closeDisabled={pending}
       size="sm"
     >
-      <div className="flex min-h-full flex-col gap-4 bg-card p-4">
+      <div className="flex min-h-full flex-col gap-4 bg-card px-4 pt-4">
         <div>
           <h2
             id={titleId}
@@ -1018,7 +1018,7 @@ function AdminCredentialPanel({
           </>
         ) : (
           <form
-            className="space-y-4"
+            className="flex flex-1 flex-col space-y-4"
             onSubmit={(event) => void submit(event)}
           >
             {action === 'set' && (
@@ -1083,7 +1083,7 @@ function AdminCredentialPanel({
                 {pending ? 'Sending…' : 'Send verification code'}
               </button>
             )}
-            <div className={PANEL_BOTTOM_STYLE}>
+            <div className={`${PANEL_BOTTOM_STYLE} !mt-auto`}>
               <button
                 type="button"
                 className="btn-secondary"
