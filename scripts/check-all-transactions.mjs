@@ -120,7 +120,7 @@ try {
   await page.evaluate(()=>{window.failDrawer=false;}); await click('Retry'); await waitText('Fixture Driver 0');
   await page.evaluate(()=>{window.failList=true;}); await click('All time'); await waitText('Transactions could not be loaded.');
   assert.equal(await page.evaluate(()=>document.body.textContent.includes('internal-secret')),false);
-  await page.evaluate(()=>{window.failList=false;}); await click('Retry'); await waitText('daily-2026-09-25');
+  await page.evaluate(()=>{window.failList=false;}); await click('Try again'); await waitText('daily-2026-09-25');
   assert.deepEqual(errors,[]);
   console.log('PASS: period bounds, summary scope, paging, P2P, inline payout drawers, keyboard actions and safe retries (1440px/768px).');
   console.log('Screenshots: '+temporary);
