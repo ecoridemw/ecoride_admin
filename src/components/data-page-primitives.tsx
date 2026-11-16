@@ -220,19 +220,28 @@ export function PageHeader({
   );
 }
 
+// Literal class names so Tailwind generates every column count.
+const METRICS_GRID_COLUMNS = {
+  3: 'xl:grid-cols-3',
+  4: 'xl:grid-cols-4',
+  5: 'xl:grid-cols-5',
+} as const;
+
+export type MetricsGridSize = keyof typeof METRICS_GRID_COLUMNS;
+
 export function MetricsGrid({
   extraClass,
-  gridSize,
+  gridSize = 4,
   children,
 }: {
   extraClass?: string;
-  gridSize?: number;
+  gridSize?: MetricsGridSize;
   children: ReactNode;
 }) {
   return (
     <div
       data-tour="page-metrics"
-      className={`grid grid-cols-2 max-[359px]:grid-cols-1 gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-${gridSize || 4} ${extraClass || 'border-t border-border pt-4'} -mx-gutter px-gutter [&>*]:min-w-0`}
+      className={`grid grid-cols-2 max-[359px]:grid-cols-1 gap-3 sm:gap-4 sm:grid-cols-2 ${METRICS_GRID_COLUMNS[gridSize]} ${extraClass || 'border-t border-border pt-4'} -mx-gutter px-gutter [&>*]:min-w-0`}
     >
       {children}
     </div>
@@ -247,12 +256,12 @@ export function MetricsGridFive({
   children: ReactNode;
 }) {
   return (
-    <div
-      data-tour="page-metrics"
-      className={`grid grid-cols-2 max-[359px]:grid-cols-1 gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-5 ${extraClass || 'border-t border-border'} pt-4 -mx-gutter px-gutter [&>*]:min-w-0`}
+    <MetricsGrid
+      gridSize={5}
+      extraClass={`${extraClass || 'border-t border-border'} pt-4`}
     >
       {children}
-    </div>
+    </MetricsGrid>
   );
 }
 
@@ -279,10 +288,8 @@ export function MetricCard({
       {/* <div className="mb-1 flex items-center gap-2 text-muted-foreground">
         {icon ? <span className="text-primary">{icon}</span> : null}
       </div> */}
-      <span className="break-words text-base font-medium text-foreground sm:text-xl">
-        {value}
-      </span>
-      <span className="text-xs">{label}</span>
+      <span className="admin-text-metric break-words">{value}</span>
+      <span className="admin-text-body">{label}</span>
       {note ? (
         <div className="mt-0.5 text-xs text-muted-foreground max-sm:hidden">
           {note}
