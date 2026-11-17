@@ -70,6 +70,7 @@ import {
   type AdminLiveRide,
   type AdminRideSpeedLog,
   type AdminRideSpeedLogPoint,
+  type AdminRideSpeedLogTimeSeries,
   getUserFacingError,
 } from '../../api';
 import { openExternalTrackingLink } from '../../utils/external-tracking-link';
@@ -389,6 +390,7 @@ const SPEED_LOG_LIVE_STATUSES = new Set([
 ]);
 
 type SpeedLogView = 'trip' | 'assignment';
+type SpeedLogMetric = 'time' | 'distance';
 
 type SpeedLogDatum = {
   km: number;
@@ -423,6 +425,89 @@ function speedLogSeries(
     });
   });
   return data;
+}
+
+type SpeedLogTimeDatum = {
+  seconds: number;
+  approachKmh?: number | null;
+  tripKmh?: number | null;
+  /** Clock time of the bucket's last sample. */
+  at?: string;
+};
+
+/**
+ * True when two consecutive time buckets are a tracking gap: a step wider than
+ * max(2 × bucketSeconds, 60 s). A derived series (bucketSeconds 0) has no bucket size and a
+ * stopped vehicle adds no distance points, so it never breaks.
+ */
+function isSpeedLogTimeGap(
+  previousSeconds: number,
+  nextSeconds: number,
+  bucketSeconds: number,
+): boolean {
+  return (
+    bucketSeconds > 0 &&
+    nextSeconds - previousSeconds > Math.max(2 * bucketSeconds, 60)
+  );
+}
+
+/**
+ * Plots one phase of the time view from `offsetSeconds`, inserting a null at each tracking
+ * gap so the line breaks there (connectNulls={false}) instead of bridging it.
+ */
+function speedLogTimeSeries(
+  series: AdminRideSpeedLogTimeSeries,
+  offsetSeconds: number,
+  key: 'approachKmh' | 'tripKmh',
+): SpeedLogTimeDatum[] {
+  const data: SpeedLogTimeDatum[] = [];
+  series.points.forEach((point, index) => {
+    const previous = series.points[index - 1];
+    if (
+      previous &&
+      isSpeedLogTimeGap(
+        previous.elapsedSeconds,
+        point.elapsedSeconds,
+        series.bucketSeconds,
+      )
+    )
+      data.push({
+        seconds:
+          offsetSeconds + previous.elapsedSeconds + series.bucketSeconds / 2,
+        [key]: null,
+      });
+    data.push({
+      seconds: offsetSeconds + point.elapsedSeconds,
+      [key]: point.avgSpeedKmh,
+      at: point.lastSampleAt,
+    });
+  });
+  return data;
+}
+
+/** Elapsed time as m:ss, or h:mm:ss from one hour. */
+function formatSpeedLogElapsed(seconds: number): string {
+  const total = Math.max(0, Math.round(seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const rest = String(total % 60).padStart(2, '0');
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}`
+    : `${minutes}:${rest}`;
+}
+
+const SPEED_LOG_TIME_TICK_STEPS = [60, 120, 300, 600, 900, 1800, 3600, 7200];
+
+/** Ticks from 0 at a whole-minute step that keeps the axis to about eight labels. */
+function speedLogTimeTicks(axisMaxSeconds: number): number[] {
+  const step =
+    SPEED_LOG_TIME_TICK_STEPS.find(
+      (candidate) => axisMaxSeconds / candidate <= 8,
+    ) ?? SPEED_LOG_TIME_TICK_STEPS[SPEED_LOG_TIME_TICK_STEPS.length - 1];
+  return Array.from(
+    { length: Math.floor(axisMaxSeconds / step) + 1 },
+    (_, index) => index * step,
+  );
 }
 
 /** Max, Min and sample-weighted Average over the visible phases. */
@@ -469,6 +554,7 @@ export function RideSpeedLog({
   const isLiveTrip = SPEED_LOG_LIVE_STATUSES.has(ride.status.toLowerCase());
   const surface = useTableSurfaceWidth();
   const [view, setView] = useState<SpeedLogView>('assignment');
+  const [metric, setMetric] = useState<SpeedLogMetric>('time');
   const query = useQuery({
     queryKey: adminQueryKeys.rideActivity.speedLog(ride.id),
     queryFn: ({ signal }) => getAdminRideSpeedLog(ride.id, signal),
@@ -487,6 +573,30 @@ export function RideSpeedLog({
   const approachOffset = showApproach ? approach.distanceMeters : 0;
   const hasPoints = tripPoints.length > 0 || showApproach;
   if (!alwaysShow && !isLiveTrip && !hasPoints && !approach) return null;
+
+  // An API without `time` (older build) opens the distance view and disables "Time-based".
+  const tripTime = log?.time ?? undefined;
+  const approachTime = showApproach ? (approach.time ?? undefined) : undefined;
+  const timeUnavailable =
+    !!log &&
+    !log.time &&
+    !log.approach?.time &&
+    (tripPoints.length > 0 || !!approach);
+  const isTime = metric === 'time' && !timeUnavailable;
+  const hasTimePoints =
+    !!tripTime?.points.length || !!approachTime?.points.length;
+  const isApproximate = !!tripTime?.isDerived || !!approachTime?.isDerived;
+  const viewItems: RowActionItem[] = [
+    {
+      label: isTime ? '✓ Time-based' : 'Time-based',
+      disabled: timeUnavailable,
+      onSelect: () => setMetric('time'),
+    },
+    {
+      label: isTime ? 'Distance-based' : '✓ Distance-based',
+      onSelect: () => setMetric('distance'),
+    },
+  ];
 
   const tripAxisMeters =
     tripPoints.length || !showApproach
@@ -507,12 +617,50 @@ export function RideSpeedLog({
   const pointCount =
     tripPoints.length + (showApproach ? approach.points.length : 0);
 
+  const timeOffset = approachTime?.durationSeconds ?? 0;
+  const tripTimeAxis =
+    tripTime?.points.length || !approachTime
+      ? (tripTime?.axisMaxSeconds ?? 0)
+      : 0;
+  const axisMaxSeconds = Math.max(
+    60,
+    Math.ceil((timeOffset + tripTimeAxis) / 60) * 60,
+  );
+  const timeData: SpeedLogTimeDatum[] = [
+    ...(approachTime ? speedLogTimeSeries(approachTime, 0, 'approachKmh') : []),
+    ...(tripTime ? speedLogTimeSeries(tripTime, timeOffset, 'tripKmh') : []),
+  ];
+  const timeStats = approachTime
+    ? combinedSpeedStats([approachTime.stats, tripTime?.stats])
+    : tripTime?.stats;
+  const timePointCount =
+    (tripTime?.points.length ?? 0) + (approachTime?.points.length ?? 0);
+  const timeBucketSeconds =
+    tripTime?.bucketSeconds ?? approachTime?.bucketSeconds ?? 0;
+  const chartData: Array<SpeedLogDatum | SpeedLogTimeDatum> = isTime
+    ? timeData
+    : data;
+  const visibleStats = isTime ? timeStats : stats;
+  const visibleHasPoints = isTime ? hasTimePoints : hasPoints;
+  const visibleShowApproach = isTime ? !!approachTime : showApproach;
+
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm max-sm:text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">
           Speed Log
+          <RowActionsMenu
+            triggerLabel={isTime ? 'Time-based' : 'Distance-based'}
+            ariaLabel={`Speed log view: ${isTime ? 'Time-based' : 'Distance-based'}`}
+            triggerClassName="btn-secondary inline-flex items-center gap-2"
+            items={viewItems}
+          />
           {isLive ? <StatusPill status="accepted">Live</StatusPill> : null}
+          {isTime && isApproximate ? (
+            <span className="text-xs font-normal text-muted-foreground">
+              Approximate
+            </span>
+          ) : null}
         </p>
         <ClickableSelectorTab
           ariaLabel="Speed log range"
@@ -542,7 +690,7 @@ export function RideSpeedLog({
           message="Could not load the speed log."
           onRetry={() => void query.refetch()}
         />
-      ) : !hasPoints ? (
+      ) : !visibleHasPoints ? (
         <DataState
           kind="empty"
           title={
@@ -556,15 +704,15 @@ export function RideSpeedLog({
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 xl:grid-cols-4">
             <DetailItem
               label="Max Speed"
-              value={formatSpeed(stats?.maxSpeedKmh)}
+              value={formatSpeed(visibleStats?.maxSpeedKmh)}
             />
             <DetailItem
               label="Min Speed"
-              value={formatSpeed(stats?.minSpeedKmh)}
+              value={formatSpeed(visibleStats?.minSpeedKmh)}
             />
             <DetailItem
               label="Average Speed"
-              value={formatSpeed(stats?.averageSpeedKmh)}
+              value={formatSpeed(visibleStats?.averageSpeedKmh)}
             />
             {log?.coverageHealthy === false ? (
               <DetailItem
@@ -584,14 +732,18 @@ export function RideSpeedLog({
                 : undefined
             }
             role="img"
-            aria-label={`Speed log: average speed in km/h for each ${bucketMeters} m, ${showApproach ? 'acceptance to pickup in green, then pickup to drop-off in red' : 'pickup to drop-off'}, ${pointCount} points, up to ${axisMaxKm.toFixed(1)} km.`}
+            aria-label={
+              isTime
+                ? `Speed log over time: average speed in km/h ${isApproximate ? 'at the time of each distance point, approximate' : `for each ${timeBucketSeconds} s`}, ${approachTime ? 'acceptance to pickup in green, then pickup to drop-off in red' : 'pickup to drop-off'}, ${timePointCount} points, up to ${formatSpeedLogElapsed(axisMaxSeconds)}.`
+                : `Speed log: average speed in km/h for each ${bucketMeters} m, ${showApproach ? 'acceptance to pickup in green, then pickup to drop-off in red' : 'pickup to drop-off'}, ${pointCount} points, up to ${axisMaxKm.toFixed(1)} km.`
+            }
           >
             <ResponsiveContainer
               width="100%"
               height="100%"
             >
               <LineChart
-                data={data}
+                data={chartData}
                 margin={{
                   top: 12,
                   right: 12,
@@ -606,14 +758,20 @@ export function RideSpeedLog({
                   vertical={false}
                 />
                 <XAxis
-                  dataKey="km"
+                  dataKey={isTime ? 'seconds' : 'km'}
                   type="number"
-                  domain={[0, axisMaxKm]}
-                  ticks={speedLogTicks(axisMaxKm)}
+                  domain={[0, isTime ? axisMaxSeconds : axisMaxKm]}
+                  ticks={
+                    isTime
+                      ? speedLogTimeTicks(axisMaxSeconds)
+                      : speedLogTicks(axisMaxKm)
+                  }
                   interval="preserveStartEnd"
                   minTickGap={16}
-                  tickFormatter={(value: number) => value.toFixed(2)}
-                  unit=" km"
+                  tickFormatter={(value: number) =>
+                    isTime ? formatSpeedLogElapsed(value) : value.toFixed(2)
+                  }
+                  unit={isTime ? undefined : ' km'}
                   tickLine={false}
                   axisLine={false}
                   tick={{
@@ -635,18 +793,21 @@ export function RideSpeedLog({
                 <Tooltip
                   content={({ active, payload }) => {
                     const entry = payload?.[0]?.payload as
-                      SpeedLogDatum | undefined;
+                      | (Partial<SpeedLogDatum> & Partial<SpeedLogTimeDatum>)
+                      | undefined;
                     const kmh = entry?.approachKmh ?? entry?.tripKmh;
                     if (!active || !entry || kmh == null) return null;
                     return (
                       <div className="rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground">
-                        {`${entry.km.toFixed(1)} km · ${kmh.toFixed(1)} km/h`}
+                        {isTime
+                          ? `${formatSpeedLogElapsed(entry.seconds ?? 0)} · ${kmh.toFixed(1)} km/h · ${formatDate(entry.at)}`
+                          : `${(entry.km ?? 0).toFixed(1)} km · ${kmh.toFixed(1)} km/h`}
                       </div>
                     );
                   }}
                 />
-                {showApproach ? <Legend /> : null}
-                {showApproach ? (
+                {visibleShowApproach ? <Legend /> : null}
+                {visibleShowApproach ? (
                   <Line
                     type="linear"
                     dataKey="approachKmh"
