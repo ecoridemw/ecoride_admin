@@ -617,7 +617,19 @@ export function RideSpeedLog({
   const pointCount =
     tripPoints.length + (showApproach ? approach.points.length : 0);
 
-  const timeOffset = approachTime?.durationSeconds ?? 0;
+  // The trip sits at its real start after acceptance, so a wait at pickup shows as a gap.
+  // Without two usable origins it follows the approach directly.
+  const originGapSeconds =
+    approachTime && tripTime
+      ? (Date.parse(tripTime.startedAt) - Date.parse(approachTime.startedAt)) /
+        1000
+      : Number.NaN;
+  const timeOffset = approachTime
+    ? Math.max(
+        approachTime.durationSeconds,
+        Number.isFinite(originGapSeconds) ? originGapSeconds : 0,
+      )
+    : 0;
   const tripTimeAxis =
     tripTime?.points.length || !approachTime
       ? (tripTime?.axisMaxSeconds ?? 0)
