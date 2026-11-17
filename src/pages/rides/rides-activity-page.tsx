@@ -437,7 +437,7 @@ type SpeedLogTimeDatum = {
 
 /**
  * True when two consecutive time buckets are a tracking gap: a step wider than
- * max(2 × bucketSeconds, 60 s). A derived series (bucketSeconds 0) has no bucket size and a
+ * max(2 × bucketSeconds, 30 s). A derived series (bucketSeconds 0) has no bucket size and a
  * stopped vehicle adds no distance points, so it never breaks.
  */
 function isSpeedLogTimeGap(
@@ -447,7 +447,7 @@ function isSpeedLogTimeGap(
 ): boolean {
   return (
     bucketSeconds > 0 &&
-    nextSeconds - previousSeconds > Math.max(2 * bucketSeconds, 60)
+    nextSeconds - previousSeconds > Math.max(2 * bucketSeconds, 30)
   );
 }
 
@@ -498,12 +498,18 @@ function formatSpeedLogElapsed(seconds: number): string {
 
 const SPEED_LOG_TIME_TICK_STEPS = [60, 120, 300, 600, 900, 1800, 3600, 7200];
 
-/** Ticks from 0 at a whole-minute step that keeps the axis to about eight labels. */
-function speedLogTimeTicks(axisMaxSeconds: number): number[] {
-  const step =
+/** The whole-minute tick step that keeps the axis to about eight labels. */
+function speedLogTimeStep(axisMaxSeconds: number): number {
+  return (
     SPEED_LOG_TIME_TICK_STEPS.find(
       (candidate) => axisMaxSeconds / candidate <= 8,
-    ) ?? SPEED_LOG_TIME_TICK_STEPS[SPEED_LOG_TIME_TICK_STEPS.length - 1];
+    ) ?? SPEED_LOG_TIME_TICK_STEPS[SPEED_LOG_TIME_TICK_STEPS.length - 1]
+  );
+}
+
+/** Ticks from 0 to the axis end; the axis end is a multiple of the step. */
+function speedLogTimeTicks(axisMaxSeconds: number): number[] {
+  const step = speedLogTimeStep(axisMaxSeconds);
   return Array.from(
     { length: Math.floor(axisMaxSeconds / step) + 1 },
     (_, index) => index * step,
@@ -574,14 +580,12 @@ export function RideSpeedLog({
   const hasPoints = tripPoints.length > 0 || showApproach;
   if (!alwaysShow && !isLiveTrip && !hasPoints && !approach) return null;
 
-  // An API without `time` (older build) opens the distance view and disables "Time-based".
+  // An API without the `time` field (older build) opens the distance view and disables
+  // "Time-based". A null `time` is the current API with no samples yet.
   const tripTime = log?.time ?? undefined;
   const approachTime = showApproach ? (approach.time ?? undefined) : undefined;
   const timeUnavailable =
-    !!log &&
-    !log.time &&
-    !log.approach?.time &&
-    (tripPoints.length > 0 || !!approach);
+    !!log && log.time === undefined && !log.approach?.time;
   const isTime = metric === 'time' && !timeUnavailable;
   const hasTimePoints =
     !!tripTime?.points.length || !!approachTime?.points.length;
@@ -634,10 +638,13 @@ export function RideSpeedLog({
     tripTime?.points.length || !approachTime
       ? (tripTime?.axisMaxSeconds ?? 0)
       : 0;
-  const axisMaxSeconds = Math.max(
+  const rawAxisSeconds = Math.max(
     60,
     Math.ceil((timeOffset + tripTimeAxis) / 60) * 60,
   );
+  // The axis ends on a tick.
+  const timeStep = speedLogTimeStep(rawAxisSeconds);
+  const axisMaxSeconds = Math.ceil(rawAxisSeconds / timeStep) * timeStep;
   const timeData: SpeedLogTimeDatum[] = [
     ...(approachTime ? speedLogTimeSeries(approachTime, 0, 'approachKmh') : []),
     ...(tripTime ? speedLogTimeSeries(tripTime, timeOffset, 'tripKmh') : []),
