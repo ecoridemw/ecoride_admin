@@ -3139,6 +3139,31 @@ export interface AdminRideSpeedLogPoint {
   lastSampleAt: string;
 }
 
+/** One time bucket of the speed log; elapsedSeconds is the bucket end, counted from the series' startedAt. Speeds are km/h. */
+export interface AdminRideSpeedLogTimePoint {
+  elapsedSeconds: number;
+  avgSpeedKmh: number;
+  maxSpeedKmh: number;
+  minSpeedKmh: number;
+  samples: number;
+  lastSampleAt: string;
+}
+
+/** Time-keyed speed log of one phase. `isDerived` is true when built from the distance points (approximate). */
+export interface AdminRideSpeedLogTimeSeries {
+  /** 0 for a derived series. */
+  bucketSeconds: number;
+  /** Origin of elapsedSeconds. */
+  startedAt: string;
+  /** Origin → last sample. */
+  durationSeconds: number;
+  /** Rounded up to a 60 s tick. */
+  axisMaxSeconds: number;
+  isDerived: boolean;
+  points: AdminRideSpeedLogTimePoint[];
+  stats: AdminRideSpeedLog['stats'];
+}
+
 /** One phase of the speed log (contract §2.6); points sit on 0 → distanceMeters. */
 export interface AdminRideSpeedLogPhase {
   bucketMeters: number;
@@ -3147,6 +3172,8 @@ export interface AdminRideSpeedLogPhase {
   axisMaxMeters: number;
   points: AdminRideSpeedLogPoint[];
   stats: AdminRideSpeedLog['stats'];
+  /** Time series for acceptance → pickup; absent on older APIs. */
+  time?: AdminRideSpeedLogTimeSeries | null;
 }
 
 /** Live speed log for one ride (7Nov26 live telemetry contract §2.2). */
@@ -3172,6 +3199,8 @@ export interface AdminRideSpeedLog {
   updatedAt: string | null;
   /** Acceptance → pickup (contract §2.6). The top-level fields are pickup → drop-off. */
   approach?: AdminRideSpeedLogPhase | null;
+  /** Time series for pickup → drop-off; absent on older APIs, null when there are no samples. */
+  time?: AdminRideSpeedLogTimeSeries | null;
 }
 
 /** Bucketed live speed log; an empty points list means no samples yet. */
