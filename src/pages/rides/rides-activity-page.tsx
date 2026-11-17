@@ -659,7 +659,7 @@ export function RideSpeedLog({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-2 text-sm max-sm:text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">
+        <p className="flex flex-wrap items-center gap-2 text-sm max-sm:text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">
           Speed Log
           <RowActionsMenu
             triggerLabel={isTime ? 'Time-based' : 'Distance-based'}
