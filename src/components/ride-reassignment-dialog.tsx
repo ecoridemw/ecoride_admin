@@ -111,6 +111,8 @@ export function RideReassignmentDialog({
     (option) => option.rideType === chosenType,
   );
   const currency = options.data?.currency ?? 'MWK';
+  const chosenFare =
+    chosen?.fare == null ? '—' : formatMoney(chosen.fare, currency);
   const requestOtp = useMutation({
     mutationFn: () =>
       redispatch
@@ -313,8 +315,8 @@ export function RideReassignmentDialog({
                 <p>
                   <span className="font-medium">Fare:</span>{' '}
                   {tierChanged
-                    ? `${formatMoney(options.data.currentFare, currency)} to ${formatMoney(chosen.fare, currency)}`
-                    : formatMoney(chosen.fare, currency)}
+                    ? `${formatMoney(options.data.currentFare, currency)} to ${chosenFare}`
+                    : chosenFare}
                 </p>
                 {tierChanged && (
                   <>

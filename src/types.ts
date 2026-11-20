@@ -3534,7 +3534,7 @@ export interface RedispatchTierOption {
   label: string;
   available: boolean;
   unavailableReason: string | null;
-  fare: number;
+  fare: number | null;
   promoKept: boolean;
   promoDiscount: number;
   walletReservedBefore: number;
