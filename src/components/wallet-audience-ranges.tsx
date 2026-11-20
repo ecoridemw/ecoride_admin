@@ -25,7 +25,7 @@ export function WalletAudienceRanges({
       {walletAudienceRangeFields.map(([label, min, max]) => (
         <fieldset
           key={min}
-          className="rounded-[12px] border border-muted bg-muted px-4 pt-2 pb-4"
+          className="min-w-0 px-0 pt-2 pb-2"
         >
           <legend className={SUBTITLE_STYLE_3}>{label}</legend>
           <div className="grid grid-cols-2 gap-2">

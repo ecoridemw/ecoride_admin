@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
@@ -342,11 +343,11 @@ export function CorporateHelpPortal({
     >
       {/* Backdrop click handler */}
 
-      <div className="relative z-10 flex w-full flex-col overflow-hidden border border-border bg-card min-h-full">
+      <div className="relative z-10 flex w-full flex-col border border-border bg-card min-h-full max-sm:border-0">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border bg-muted/40 p-6">
-          <div className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 p-6 max-sm:px-gutter max-sm:py-4">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <TopicIcon sx={{ fontSize: 22 }} />
             </div>
             <div>
@@ -372,10 +373,10 @@ export function CorporateHelpPortal({
         </div>
 
         {/* Content body */}
-        <div className="space-y-6 overflow-y-auto p-6 text-sm text-foreground">
+        <div className="space-y-6 overflow-y-auto p-6 text-sm text-foreground max-sm:overflow-visible max-sm:px-gutter">
           {/* Overview */}
           <div className="text-xs leading-relaxed text-foreground">
-            <h3 className="text-xs font-medium text-foreground">
+            <h3 className="text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">
               Purpose of this Feature
             </h3>
             <p className="mt-2 text-xs text-muted-foreground leading-snug">
@@ -385,14 +386,14 @@ export function CorporateHelpPortal({
 
           {/* Key Points */}
           <div className="space-y-2">
-            <h3 className="text-xs font-medium text-foreground">
+            <h3 className="text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">
               Core Capabilities &amp; Governance Rules
             </h3>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 max-sm:gap-0 max-sm:divide-y max-sm:divide-border sm:grid-cols-2">
               {topicData.keyPoints.map((point) => (
                 <div
                   key={point.label}
-                  className="rounded-xl border border-border bg-background p-4 shadow-2xs"
+                  className="rounded-xl border border-border bg-background p-4 shadow-2xs max-sm:!rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:py-3 max-sm:shadow-none"
                 >
                   <p className="text-xs font-medium text-foreground">
                     {point.label}
@@ -407,7 +408,7 @@ export function CorporateHelpPortal({
 
           {/* Best Practices */}
           <div className="space-y-2">
-            <h3 className="text-xs font-medium text-foreground">
+            <h3 className="text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">
               Recommended Administrative Practices
             </h3>
             <ul className="space-y-2">
@@ -427,8 +428,8 @@ export function CorporateHelpPortal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-border bg-muted/30 p-6">
-          <span className="text-xs font-medium text-foreground">
+        <div className={`${PANEL_BOTTOM_STYLE} mt-auto !mx-0 items-center max-sm:flex-wrap max-sm:!px-gutter sm:!px-6`}>
+          <span className="mr-auto text-xs font-medium text-foreground">
             Ecoride Corporate Governance &amp; Administration System
           </span>
           <button

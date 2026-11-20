@@ -41,12 +41,12 @@ export function MalawiClock() {
       type="button"
       title={`Switch to ${nextFormat} clock`}
       onClick={() => setTwelveHour((current) => !current)}
-      className="text-left sm:text-right focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+      className="text-left max-sm:min-h-11 sm:text-right focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
     >
       <span className="block text-xs text-muted-foreground">Malawi time</span>
       <time
         dateTime={now.toISOString()}
-        className="block text-lg font-medium tabular-nums text-foreground"
+        className="admin-text-metric block tabular-nums"
       >
         {time}
       </time>

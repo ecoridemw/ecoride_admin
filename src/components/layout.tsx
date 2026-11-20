@@ -64,7 +64,8 @@ import { usePageRefresh } from '../context/page-refresh-context';
 import { GlobalSearchModal } from './global-search-modal';
 import { SearchInputControl } from './form-controls';
 import {
-  // EcorideMenuIcon,
+  EcorideMenuIcon,
+  EcorideSearchIcon,
   EcorideNotificationsActiveIcon,
   EcorideCloseIcon,
 } from '@/icons-barrel';
@@ -358,7 +359,7 @@ export default function Layout() {
         {/* Sidebar Header */}
         <div
           className={`
-            flex py-5 border-b border-border shrink-0 
+            flex py-0 h-14 sm:h-auto sm:py-5 border-b border-border shrink-0 
             items-center justify-between pl-2 pr-5  ${isCollapsed ? 'lg:justify-center' : ''} transition-all
             `}
         >
@@ -577,7 +578,7 @@ export default function Layout() {
                   onClick={() =>
                     setCriticalActionsExpanded(!criticalActionsExpanded)
                   }
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 max-sm:min-h-11 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Critical Actions</span>
                   {criticalActionsExpanded ? (
@@ -623,7 +624,7 @@ export default function Layout() {
               <div className="space-y-0">
                 <button
                   onClick={() => setUserCentreExpanded(!userCentreExpanded)}
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 max-sm:min-h-11 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                 >
                   <span>User Centre</span>
                   {userCentreExpanded ? (
@@ -692,7 +693,7 @@ export default function Layout() {
               <div className="space-y-0">
                 <button
                   onClick={() => setFinancesExpanded(!financesExpanded)}
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 max-sm:min-h-11 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Finances</span>
                   {financesExpanded ? (
@@ -750,7 +751,7 @@ export default function Layout() {
                   onClick={() =>
                     setRidesActivityExpanded(!ridesActivityExpanded)
                   }
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 max-sm:min-h-11 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Rides Activity ({totalRidesAllStatuses})</span>
                   {ridesActivityExpanded ? (
@@ -796,7 +797,7 @@ export default function Layout() {
               <div className="space-y-0">
                 <button
                   onClick={() => setServicesExpanded(!servicesExpanded)}
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 max-sm:min-h-11 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Services</span>
                   {servicesExpanded ? (
@@ -872,7 +873,7 @@ export default function Layout() {
                     onClick={() =>
                       setControlCentreExpanded(!controlCentreExpanded)
                     }
-                    className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
+                    className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 max-sm:min-h-11 text-left text-xs text-teal-600 font-medium hover:text-foreground ${isCollapsed ? 'hidden' : ''}`}
                   >
                     <span>Control Centre</span>
                     {controlCentreExpanded ? (
@@ -955,7 +956,7 @@ export default function Layout() {
               accountNavActive
                 ? 'bg-teal-300 text-slate-900 border-teal-300'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-            } ${isCollapsed ? 'justify-center p-2' : 'px-4 py-2'}`}
+            } ${isCollapsed ? 'justify-center p-2' : 'px-4 py-2 max-sm:min-h-11'}`}
             title="Account settings"
           >
             {/* Picture or initials */}
@@ -996,18 +997,20 @@ export default function Layout() {
         {/* Top Header Bar (Unified for Desktop & Mobile - Matching Requested Screenshot Design) */}
         <header
           data-tour="app-shell-actions"
-          className="sticky top-0 z-20 flex py-5 shrink-0 items-center justify-between border-b border-border bg-card px-5"
+          className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-gutter py-0 sm:h-auto sm:px-5 sm:py-5"
         >
           {/* Left: Navigation Toggle & Search Bar Trigger */}
           <div className="flex items-center gap-2 min-w-0">
-            {/* Menu */}
-            {/* <button
+            {/* Menu: phones only. From sm up the avatar button below opens the drawer. */}
+            <button
+              type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="rounded-full border-border p-1.5 hover:bg-muted lg:hidden text-foreground"
-              aria-label="Open menu"
+              className="btn-secondary-round transition sm:hidden"
+              aria-label="Open navigation menu"
+              title="Open navigation menu"
             >
               <EcorideMenuIcon sx={{ fontSize: 16 }} />
-            </button> */}
+            </button>
 
             {/* Navigation Back Button */}
             <button
@@ -1018,6 +1021,17 @@ export default function Layout() {
               aria-label="Go back to previous page"
             >
               <ArrowBackRoundedIcon sx={{ fontSize: 16 }} />
+            </button>
+
+            {/* Phones: icon trigger for the same global search modal (the pill below needs lg). */}
+            <button
+              type="button"
+              onClick={() => setIsSearchModalOpen(true)}
+              className="btn-secondary-round transition sm:hidden"
+              aria-label="Search pages and tables"
+              title="Search pages and tables"
+            >
+              <EcorideSearchIcon sx={{ fontSize: 16 }} />
             </button>
 
             {/* Global Search Bar Input Trigger using SearchInputControl */}
@@ -1050,7 +1064,7 @@ export default function Layout() {
             {/* <div className="h-5 w-px bg-border/80 mx-0.5" aria-hidden="true" /> */}
 
             {/* Page-Level Data Refresh Button */}
-            <div className=" hidden lg:block">
+            <div className="hidden max-sm:block lg:block">
               <button
                 type="button"
                 onClick={refreshPageData}
@@ -1068,7 +1082,7 @@ export default function Layout() {
           </div>
 
           {/* Right: Notifications, Refresh Button, Profile Avatar */}
-          <div className="flex items-center gap-2.5 flex-shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
             <button
               type="button"
               onClick={replayCurrentTour}
@@ -1090,7 +1104,7 @@ export default function Layout() {
             >
               <EcorideNotificationsActiveIcon sx={{ fontSize: 16 }} />
               {unifiedUnreadCount > 0 ? (
-                <span className="absolute -top-1.5 -right-1.5 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-teal-600 px-1 text-[10px] font-medium leading-none text-white shadow-sm ring-2 ring-card pointer-events-none">
+                <span className="absolute -top-1.5 -right-1.5 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-teal-600 px-1 text-[10px] max-sm:text-[11px] font-medium leading-none text-white shadow-sm ring-2 ring-card pointer-events-none">
                   {unifiedUnreadCount > 99 ? '99+' : unifiedUnreadCount}
                 </span>
               ) : null}
@@ -1104,7 +1118,7 @@ export default function Layout() {
                   ? () => navigate('/account')
                   : () => setMobileMenuOpen(true)
               }
-              className="btn-clear overflow-hidden hover:ring-2 hover:ring-primary/40 transition"
+              className="btn-clear overflow-hidden hover:ring-2 hover:ring-primary/40 transition max-sm:hidden"
               title={isDesktop ? 'Account settings' : 'Open navigation menu'}
               aria-label={
                 isDesktop ? 'Account settings' : 'Open navigation menu'
@@ -1132,7 +1146,7 @@ export default function Layout() {
             onClick={() => setIsNotificationCenterOpen(false)}
           >
             <div
-              className="admin-popover-enter absolute right-4 top-20 w-[min(92vw,24rem)]"
+              className="admin-popover-enter absolute right-4 top-16 w-[min(92vw,24rem)] sm:top-20"
               onClick={(event) => event.stopPropagation()}
             >
               <NotificationCenterPanel
@@ -1339,7 +1353,7 @@ function SidebarNavLink({
       aria-current={computedIsActive ? 'page' : false}
       data-sidebar-active={computedIsActive ? 'true' : undefined}
       className={`
-        relative mx-4 flex items-center gap-2 rounded-md border px-2 py-2 text-xs transition-all
+        relative mx-4 flex items-center gap-2 rounded-md border px-2 py-2 max-sm:min-h-11 text-xs transition-all
         ${collapsed ? 'justify-center px-2' : ''}
         ${
           computedIsActive
@@ -1351,11 +1365,11 @@ function SidebarNavLink({
       {children}
       {badge !== undefined && badge !== 0 ? (
         collapsed ? (
-          <span className="absolute -right-1 -top-1 inline-flex min-h-4 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1 text-[9px] font-medium text-white">
+          <span className="absolute -right-1 -top-1 inline-flex min-h-4 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1 text-[9px] max-sm:text-[11px] font-medium text-white">
             {badge}
           </span>
         ) : (
-          <span className="ml-auto inline-flex min-h-4 min-w-[20px] px-1.5 items-center justify-center rounded-md bg-teal-600 text-[9px] font-medium text-white">
+          <span className="ml-auto inline-flex min-h-4 min-w-[20px] px-1.5 items-center justify-center rounded-md bg-teal-600 text-[9px] max-sm:text-[11px] font-medium text-white">
             {badge}
           </span>
         )

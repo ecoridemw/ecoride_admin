@@ -1,17 +1,28 @@
 import { AdminSidePanel } from './admin-side-panel';
-import { useEffect, useRef, useState } from 'react';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   adminReassignRide,
   adminRedispatchRide,
   requestRideRedispatchOtp,
+  getRideRedispatchOptions,
   getRideReassignmentDrivers,
   requestRideReassignmentOtp,
   type AdminLiveRide,
   type AdminRideReassignmentOtp,
 } from '../api';
 import { DataSelector } from './data-selector';
-import { TextAreaField, TextInputField } from './form-controls';
+import { DataState } from './data-state';
+import {
+  FORM_LABEL_CLASS,
+  SearchInputControl,
+  TextAreaField,
+} from './form-controls';
+import { InlineNotice } from './inline-notice';
+import { StatusPill } from './status-pill';
+import { formatMoney } from '../utils/formatters';
+import type { RedispatchSettlement } from '../types';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 
 export function canReassignRide(
@@ -33,6 +44,13 @@ export function canReassignRide(
     ].includes(status.toLowerCase())
   );
 }
+
+const SETTLEMENT_TEXT: Record<RedispatchSettlement, string> = {
+  none: 'No payment adjustment.',
+  refund_wallet: 'refunded to the rider wallet.',
+  refund_mobile_money: 'refunded to the rider mobile money account.',
+  additional_fare: 'additional fare to collect from the rider.',
+};
 
 function publicError(error: unknown) {
   const response = (
@@ -80,10 +98,29 @@ export function RideReassignmentDialog({
     queryFn: ({ signal }) => getRideReassignmentDrivers(ride.id, term, signal),
     enabled: !challenge && !redispatch,
   });
+  const options = useQuery({
+    queryKey: ['rideRedispatchOptions', ride.id],
+    queryFn: ({ signal }) => getRideRedispatchOptions(ride.id, signal),
+    enabled: redispatch,
+  });
+  const [tier, setTier] = useState('');
+  const currentType = options.data?.currentType ?? '';
+  const chosenType = tier || currentType;
+  const tierChanged = !!currentType && chosenType !== currentType;
+  const chosen = options.data?.options.find(
+    (option) => option.rideType === chosenType,
+  );
+  const currency = options.data?.currency ?? 'MWK';
+  const chosenFare =
+    chosen?.fare == null ? '—' : formatMoney(chosen.fare, currency);
   const requestOtp = useMutation({
     mutationFn: () =>
       redispatch
-        ? requestRideRedispatchOtp(ride.id, reason.trim())
+        ? requestRideRedispatchOtp(
+            ride.id,
+            reason.trim(),
+            tierChanged ? chosenType : undefined,
+          )
         : requestRideReassignmentOtp(ride.id, driverId, reason.trim()),
     onSuccess: (value) => {
       setChallenge(value);
@@ -112,6 +149,7 @@ export function RideReassignmentDialog({
     onError: (value) => setError(publicError(value)),
   });
   const busy = requestOtp.isPending || reassign.isPending;
+  const searchId = useId();
 
   const selected = drivers.data?.find((driver) => driver.driverId === driverId);
   return (
@@ -124,7 +162,7 @@ export function RideReassignmentDialog({
       <div
         ref={dialog}
         tabIndex={-1}
-        className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full"
+        className="w-full space-y-4 bg-card p-4 text-card-foreground min-h-full"
         onKeyDown={(event) => {
           if (event.key === 'Escape' && open) {
             event.preventDefault();
@@ -139,7 +177,7 @@ export function RideReassignmentDialog({
         >
           {redispatch ? 'Re-Dispatch Ride' : 'Reassign ride'}
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm max-sm:text-xs text-muted-foreground">
           {redispatch
             ? 'Start a fresh search for an eligible driver. Previous dispatch history will be retained.'
             : 'Offer this ride to the selected driver first. If they decline or the offer expires, other eligible drivers will be offered the ride.'}{' '}
@@ -147,7 +185,7 @@ export function RideReassignmentDialog({
           driver will be notified that the ride has been removed from their
           assignments.
         </p>
-        <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
+        <div className="grid items-center gap-2 border-y border-border py-4 text-xs sm:grid-cols-2">
           <p>
             <span className="font-medium">Ride:</span>{' '}
             <span className="font-mono">{ride.id}</span>
@@ -157,12 +195,11 @@ export function RideReassignmentDialog({
             {ride.driverName || 'Unassigned'}
           </p>
           <p>
-            <span className="font-medium">Rider:</span>{' '}
-            {ride.riderName || '—'}
+            <span className="font-medium">Rider:</span> {ride.riderName || '—'}
           </p>
           <p>
             <span className="font-medium">Status:</span>{' '}
-            {ride.status.replace(/_/g, ' ')}
+            <StatusPill status={ride.status} />
           </p>
         </div>
         {!redispatch && (
@@ -186,17 +223,27 @@ export function RideReassignmentDialog({
               }
             }}
           >
-            <TextInputField
-              label="Search drivers by name or phone"
-              value={search}
-              disabled={busy || !!challenge}
-              onChange={(value) => {
-                setSearch(value);
-                setDriverId('');
-                setOpen(true);
-              }}
-              onFocus={() => setOpen(true)}
-            />
+            <div className="min-w-0">
+              <label
+                htmlFor={searchId}
+                className={`mb-1 ${FORM_LABEL_CLASS}`}
+              >
+                Search drivers by name or phone
+              </label>
+              <SearchInputControl
+                id={searchId}
+                value={search}
+                disabled={busy || !!challenge}
+                onValueChange={(value) => {
+                  if (busy || challenge) return;
+                  setSearch(value);
+                  setDriverId('');
+                  setOpen(true);
+                }}
+                onFocus={() => setOpen(true)}
+                placeholder="Name or phone"
+              />
+            </div>
             <DataSelector
               label="New driver"
               value={driverId}
@@ -225,26 +272,98 @@ export function RideReassignmentDialog({
             {!drivers.isFetching &&
               !drivers.isError &&
               drivers.data?.length === 0 && (
-                <p className="text-xs text-muted-foreground">
-                  No eligible drivers match this search.
-                </p>
+                <DataState
+                  kind="empty"
+                  title="No eligible drivers match this search."
+                  className="!py-3"
+                />
               )}
             {drivers.isError && (
-              <p
-                className="text-xs text-red-700"
-                role="alert"
+              <InlineNotice
+                tone="error"
+                action={{
+                  label: 'Retry search',
+                  onClick: () => void drivers.refetch(),
+                }}
               >
-                Driver search is unavailable.{' '}
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => void drivers.refetch()}
-                >
-                  Retry search
-                </button>
-              </p>
+                Driver search is unavailable.
+              </InlineNotice>
             )}
           </div>
+        )}
+        {redispatch && options.data && (
+          <div className="space-y-3">
+            <DataSelector
+              label="Ride tier"
+              value={chosenType}
+              onChange={setTier}
+              disabled={busy || !!challenge}
+              options={options.data.options.map((option) => ({
+                value: option.rideType,
+                label: `${option.label}${
+                  option.rideType === currentType ? ' (current)' : ''
+                }${
+                  option.available
+                    ? ''
+                    : ` · Unavailable: ${option.unavailableReason ?? 'not offered'}`
+                }`,
+                disabled: !option.available,
+              }))}
+            />
+            {chosen && (
+              <div className="space-y-1 text-xs">
+                <p>
+                  <span className="font-medium">Fare:</span>{' '}
+                  {tierChanged
+                    ? `${formatMoney(options.data.currentFare, currency)} to ${chosenFare}`
+                    : chosenFare}
+                </p>
+                {tierChanged && (
+                  <>
+                    <p>
+                      <span className="font-medium">Promo:</span>{' '}
+                      {chosen.promoDiscount > 0 || chosen.promoKept
+                        ? chosen.promoKept
+                          ? `kept (${formatMoney(chosen.promoDiscount, currency)} off)`
+                          : 'dropped'
+                        : 'none applied'}
+                    </p>
+                    <p>
+                      <span className="font-medium">Wallet reserved:</span>{' '}
+                      {formatMoney(chosen.walletReservedBefore, currency)} to{' '}
+                      {formatMoney(chosen.walletReservedAfter, currency)}
+                    </p>
+                    <p>
+                      <span className="font-medium">Settlement:</span>{' '}
+                      {chosen.settlement === 'none'
+                        ? SETTLEMENT_TEXT.none
+                        : `${formatMoney(chosen.settlementAmount, currency)} ${SETTLEMENT_TEXT[chosen.settlement]}`}
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+            {tierChanged && chosen && (
+              <InlineNotice tone="warning">
+                This changes the ride tier from{' '}
+                {options.data.options.find((o) => o.rideType === currentType)
+                  ?.label ?? currentType}{' '}
+                to {chosen.label}. The fare is repriced when you confirm.
+              </InlineNotice>
+            )}
+          </div>
+        )}
+        {redispatch && options.isError && (
+          <InlineNotice
+            tone="error"
+            action={{
+              label: 'Retry',
+              onClick: () => void options.refetch(),
+            }}
+          >
+            Tier options are unavailable. Re-dispatch on the current tier is
+            still possible.
+          </InlineNotice>
         )}
         <TextAreaField
           label={
@@ -255,20 +374,17 @@ export function RideReassignmentDialog({
           disabled={busy || !!challenge}
         />
         {selected?.status === 'offline' && (
-          <p className="text-sm text-muted-foreground">
+          <InlineNotice tone="info">
             This driver is offline. They must receive and accept the offer;
             otherwise dispatch continues to other eligible drivers.
-          </p>
+          </InlineNotice>
         )}
         {challenge && (
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
+            <InlineNotice tone="info">
               Enter the 6-digit code sent to{' '}
-              <span className="font-medium text-foreground">
-                {challenge.emailHint}
-              </span>
-              .
-            </p>
+              <span className="font-medium">{challenge.emailHint}</span>.
+            </InlineNotice>
             <OtpCodeInput
               digits={digits}
               onDigitsChange={setDigits}
@@ -278,15 +394,8 @@ export function RideReassignmentDialog({
             />
           </div>
         )}
-        {error && (
-          <p
-            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
-            role="alert"
-          >
-            {error}
-          </p>
-        )}
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        {error && <InlineNotice tone="error">{error}</InlineNotice>}
+        <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
           <button
             type="button"
             className="btn-secondary"

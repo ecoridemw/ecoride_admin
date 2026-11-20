@@ -9,6 +9,14 @@ export {
   TextAreaField,
   TextInputField,
 } from './form-controls';
+export {
+  BorderedPageSection,
+  BorderedPageSectionHeader,
+} from './bordered-page-section';
+export type {
+  BorderedPageSectionDividers,
+  BorderedPageSectionPadding,
+} from './bordered-page-section';
 export { ContactCell, formatContactValue } from './contact-cell';
 export { EmailListField, parseEmailEntries } from './email-list-field';
 export type { ParsedEmailEntries } from './email-list-field';
@@ -50,6 +58,10 @@ export {
   CORPORATE_HELP_TOPICS,
 } from './corporate-help-portal';
 export type { CorporateHelpTopic } from './corporate-help-portal';
+export { InlineNotice } from './inline-notice';
+export type { InlineNoticeAction, InlineNoticeTone } from './inline-notice';
+export { DataState } from './data-state';
+export type { DataStateProps } from './data-state';
 export { StatusPill, getStatusPillTone } from './status-pill';
 export type { StatusPillTone } from './status-pill';
 export {
@@ -65,7 +77,11 @@ export {
   StandardHeadCell,
   DataPagination,
   toTitleCase,
+  StandardActionsHead,
+  StandardActionsCell,
+  TABLE_NUMERIC_CELL,
 } from './data-page-primitives';
+export type { MetricsGridSize } from './data-page-primitives';
 export { RootFeatureItem } from './root-page-primitives';
 export type { RootFeatureItemProps } from './root-page-primitives';
 export { ClickableSelectorTab } from './clickable-selector-tabs';

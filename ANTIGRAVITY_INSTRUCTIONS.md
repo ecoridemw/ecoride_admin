@@ -1,5 +1,7 @@
 # ANTIGRAVITY INSTRUCTIONS & WORKING RULES
 
+@AGENTS.md
+
 > **CRITICAL: READ THESE RULES BEFORE EXECUTING ANY COMMAND OR EDITING ANY FILE.**
 > These instructions are non-negotiable and apply to every coding session.
 

@@ -1,1 +1,1 @@
-export const ADMIN_APP_VERSION = '1.0.4';
+export const ADMIN_APP_VERSION = '1.04.078';

@@ -3,8 +3,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import { suspendDriver } from '../api';
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { DataSelector } from './data-selector';
-import { TextAreaControl } from './form-controls';
+import { FORM_LABEL_CLASS, TextAreaControl } from './form-controls';
+import { InlineNotice } from './inline-notice';
 import { formatDate } from '../utils/formatters';
 
 export function SuspendDriverDialog({
@@ -46,18 +48,18 @@ export function SuspendDriverDialog({
       size="md"
     >
       <form
-        className="min-h-full bg-card text-card-foreground"
+        className="flex min-h-full flex-col bg-card px-4 text-card-foreground"
         onSubmit={(event) => {
           event.preventDefault();
           setSubmitted(true);
           if (validReason && !mutation.isPending) mutation.mutate();
         }}
       >
-        <div className="flex items-center justify-between gap-4 border-b border-border p-5">
+        <div className="-mx-4 flex items-center justify-between gap-4 border-b border-border px-4 py-5">
           <div>
             <h2
               id={titleId}
-              className="text-lg font-medium"
+              className="text-lg font-medium max-sm:text-base"
             >
               Temporarily Suspend Driver
             </h2>
@@ -65,7 +67,7 @@ export function SuspendDriverDialog({
           </div>
           <button
             type="button"
-            className="admin-icon-button"
+            className="admin-icon-button max-sm:!h-11 max-sm:!w-11"
             onClick={onClose}
             disabled={mutation.isPending}
             aria-label="Close suspension"
@@ -73,7 +75,7 @@ export function SuspendDriverDialog({
             <CloseOutlinedIcon sx={{ fontSize: 18 }} />
           </button>
         </div>
-        <div className="space-y-4 p-5">
+        <div className="space-y-4 py-5">
           <p className="text-xs text-muted-foreground">
             The driver will not receive or accept new ride requests during this
             period. An existing ride can finish. Access resumes when the
@@ -98,7 +100,7 @@ export function SuspendDriverDialog({
           <div>
             <label
               htmlFor={reasonId}
-              className="mb-1 block text-xs font-medium text-foreground"
+              className={`mb-1 ${FORM_LABEL_CLASS}`}
             >
               Reason
             </label>
@@ -125,16 +127,13 @@ export function SuspendDriverDialog({
             )}
           </div>
           {mutation.isError && (
-            <p
-              role="alert"
-              className="text-xs text-destructive"
-            >
+            <InlineNotice tone="error">
               Unable to suspend this driver. Refresh their details to check for
               an existing suspension, then try again.
-            </p>
+            </InlineNotice>
           )}
         </div>
-        <div className="flex justify-end gap-2 border-t border-border p-5">
+        <div className={`${PANEL_BOTTOM_STYLE} mt-auto max-sm:flex-wrap`}>
           <button
             type="button"
             className="btn-secondary"

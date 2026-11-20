@@ -1,6 +1,7 @@
 import { isVehicleCatalogAssets } from './utils/vehicle-catalog-validation';
-import type { CorporateAccountHealthResponse } from './types';
+import type { CorporateAccountHealthResponse, DeviceIdentity } from './types';
 import type { VehicleCatalogAssets, VehicleCatalogRefresh } from './types';
+import type { RedispatchOptionsResponse, RedispatchTierOption } from './types';
 import type {
   AdminRideRating,
   DriverPerformanceMetric,
@@ -76,7 +77,9 @@ import type {
   RestrictDriverAccessRequest,
   SendDriverUpdateSmsRequest,
   SendDriverUpdateSmsResponse,
+  DriverAppEnforcementMode,
   DriverAppVersionPolicy,
+  DriverAppVersionPolicyStatus,
   GoogleMapsPlatformLimitsResponse,
   ResendUsage,
   ChangeAdminPasswordRequest,
@@ -158,6 +161,11 @@ import type {
   AdminDriverTrackingSnapshot,
 } from './types';
 import { portalScope } from './config/portal-scope';
+import {
+  UserFacingError,
+  getUserFacingError,
+  readApiErrorText,
+} from './utils/user-facing-error';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
 import { createRequestId } from './utils/request-id';
 import { storagePrefix } from './config/portal-scope';
@@ -165,6 +173,8 @@ import {
   parseAdminDriverMapLocationsResponse,
   parseAdminDriverTrackingSnapshot,
 } from './utils/admin-driver-tracking';
+
+export { UserFacingError, getUserFacingError };
 
 const ADMIN_TOKEN_STORAGE_KEY = `${storagePrefix}_token`;
 const ADMIN_REFRESH_TOKEN_STORAGE_KEY = `${storagePrefix}_refresh_token`;
@@ -177,18 +187,16 @@ type RetryableRequestConfig = InternalAxiosRequestConfig & {
 
 function toApiError(error: unknown, fallbackMessage: string): Error {
   if (axios.isAxiosError(error)) {
-    const apiMessage =
-      error.response?.data?.error ?? error.response?.data?.message;
-    if (typeof apiMessage === 'string' && apiMessage.trim()) {
-      return new Error(apiMessage);
-    }
+    const apiMessage = readApiErrorText(error.response?.data);
+    if (apiMessage)
+      return new UserFacingError(apiMessage, error.response?.status);
   }
 
   if (error instanceof Error && error.message.trim()) {
     return error;
   }
 
-  return new Error(fallbackMessage);
+  return new UserFacingError(fallbackMessage);
 }
 
 function stripTrailingSlash(url: string) {
@@ -311,7 +319,7 @@ function shouldAttemptRefresh(url?: string) {
 
 function assertAdminUser(user: User) {
   if (!isAdminPortalUser(user)) {
-    throw new Error('Access denied. Admin privileges required.');
+    throw new UserFacingError('Access denied. Admin privileges required.');
   }
 
   if (!user.adminRole) {
@@ -421,7 +429,7 @@ export async function getValidAdminAccessToken(
   const token = getStoredAdminToken();
   const refreshToken = getStoredAdminRefreshToken();
   if (!token || !refreshToken)
-    throw new Error('Your session expired. Please sign in again.');
+    throw new UserFacingError('Your session expired. Please sign in again.');
   const expiresAt = Date.parse(getStoredAdminExpiresAt() ?? '');
   if (
     !forceRefresh &&
@@ -437,7 +445,7 @@ export async function getValidAdminAccessToken(
   } catch (error) {
     if (!getStoredAdminToken()) {
       notifyAdminSessionExpired();
-      throw new Error('Your session expired. Please sign in again.');
+      throw new UserFacingError('Your session expired. Please sign in again.');
     }
     throw error;
   }
@@ -848,7 +856,9 @@ export async function getCharts(
     typeof query !== 'number' &&
     response.data.timezone !== 'Africa/Blantyre'
   ) {
-    throw new Error('Dashboard period reporting is temporarily unavailable.');
+    throw new UserFacingError(
+      'Dashboard period reporting is temporarily unavailable.',
+    );
   }
   if (
     typeof query !== 'number' &&
@@ -859,7 +869,9 @@ export async function getCharts(
       !Array.isArray(response.data.driverRegistrationsPerHour) ||
       !Array.isArray(response.data.driverApprovalsPerHour))
   ) {
-    throw new Error('Dashboard hourly reporting is temporarily unavailable.');
+    throw new UserFacingError(
+      'Dashboard hourly reporting is temporarily unavailable.',
+    );
   }
   return response.data;
 }
@@ -1286,7 +1298,7 @@ export async function revealPayoutAccount(
   }>(`/admin/finances/${path}`);
   const number = response.data.unmaskedAccountNumber;
   if (typeof number !== 'string' || !number.trim()) {
-    throw new Error('The payout account number is unavailable.');
+    throw new UserFacingError('The payout account number is unavailable.');
   }
   return number;
 }
@@ -1596,7 +1608,7 @@ export async function getVehicleCatalogAssets(): Promise<VehicleCatalogAssets> {
     data = await loadLegacyVehicleCatalogAssets();
   }
   if (!isVehicleCatalogAssets(data))
-    throw new Error('Car assets are unavailable. Please retry.');
+    throw new UserFacingError('Car assets are unavailable. Please retry.');
   return data;
 }
 
@@ -2025,6 +2037,8 @@ export interface AdminDriverAppSettingsDevice {
     apiLevel: number | null;
     capabilities: string[];
     pushTokenUpdatedAt: string | null;
+    /** Absent on APIs older than the device catalogue. */
+    identity?: DeviceIdentity | null;
   };
   presence: {
     requestedOnline: boolean;
@@ -2626,6 +2640,17 @@ export type AdminRideMapPositionsResponse = {
   positions: AdminRideMapPosition[];
 };
 
+export interface RiderCancellationAssessment {
+  reason: string;
+  progressPercent?: number | null;
+  approachThresholdPercent?: number | null;
+  driverPositionAgeSeconds?: number | null;
+  secondsSinceApproachStart?: number | null;
+  expectedArrivalSeconds?: number | null;
+  expectedArrivalSource?: string | null;
+  isDriverLate: boolean;
+}
+
 export type AdminLiveRide = {
   adjustments?: AdminRideAdjustment[];
   actualDropoffLatitude?: number | null;
@@ -2713,6 +2738,8 @@ export type AdminLiveRide = {
   driverCancellationPenaltyApplied?: boolean;
   /** MWK charged to the rider for cancelling after most of the approach; null when none. */
   riderCancellationFee?: number | null;
+  /** Why a rider cancellation was or was not charged; null for older cancellations. */
+  riderCancellationAssessment?: RiderCancellationAssessment | null;
   /** Server-measured metres driven from acceptance to pickup or a pre-pickup ending. */
   approachDistanceMeters?: number | null;
   waitingFeeForgivenAt?: string | null;
@@ -3126,6 +3153,31 @@ export interface AdminRideSpeedLogPoint {
   lastSampleAt: string;
 }
 
+/** One time bucket of the speed log; elapsedSeconds is the bucket end, counted from the series' startedAt. Speeds are km/h. */
+export interface AdminRideSpeedLogTimePoint {
+  elapsedSeconds: number;
+  avgSpeedKmh: number;
+  maxSpeedKmh: number;
+  minSpeedKmh: number;
+  samples: number;
+  lastSampleAt: string;
+}
+
+/** Time-keyed speed log of one phase. `isDerived` is true when built from the distance points (approximate). */
+export interface AdminRideSpeedLogTimeSeries {
+  /** 0 for a derived series. */
+  bucketSeconds: number;
+  /** Origin of elapsedSeconds. */
+  startedAt: string;
+  /** Origin → last sample. */
+  durationSeconds: number;
+  /** Rounded up to a 60 s tick. */
+  axisMaxSeconds: number;
+  isDerived: boolean;
+  points: AdminRideSpeedLogTimePoint[];
+  stats: AdminRideSpeedLog['stats'];
+}
+
 /** One phase of the speed log (contract §2.6); points sit on 0 → distanceMeters. */
 export interface AdminRideSpeedLogPhase {
   bucketMeters: number;
@@ -3134,6 +3186,8 @@ export interface AdminRideSpeedLogPhase {
   axisMaxMeters: number;
   points: AdminRideSpeedLogPoint[];
   stats: AdminRideSpeedLog['stats'];
+  /** Time series for acceptance → pickup; absent on older APIs. */
+  time?: AdminRideSpeedLogTimeSeries | null;
 }
 
 /** Live speed log for one ride (7Nov26 live telemetry contract §2.2). */
@@ -3159,6 +3213,8 @@ export interface AdminRideSpeedLog {
   updatedAt: string | null;
   /** Acceptance → pickup (contract §2.6). The top-level fields are pickup → drop-off. */
   approach?: AdminRideSpeedLogPhase | null;
+  /** Time series for pickup → drop-off; absent on older APIs, null when there are no samples. */
+  time?: AdminRideSpeedLogTimeSeries | null;
 }
 
 /** Bucketed live speed log; an empty points list means no samples yet. */
@@ -3298,7 +3354,7 @@ export async function getAdminRideEvidence(
       item.ride.id.toLowerCase() === rideId.toLowerCase(),
   );
   if (!match || match.activityType !== 'ride')
-    throw new Error('Ride evidence is unavailable.');
+    throw new UserFacingError('Ride evidence is unavailable.');
   return match.ride;
 }
 
@@ -3446,6 +3502,7 @@ export type AdminRideReassignmentOtp = {
   challengeId: string;
   emailHint: string;
   expiresAt: string;
+  quote?: RedispatchTierOption | null;
 };
 export async function getRideReassignmentDrivers(
   rideId: string,
@@ -3736,7 +3793,9 @@ export async function createMarketingShowcase(
   } catch (error) {
     if (axios.isAxiosError(error) && error.response?.status === 400)
       throw toApiError(error, 'Unable to save showcase.');
-    throw new Error('Unable to save showcase. Refresh the page and try again.');
+    throw new UserFacingError(
+      'Unable to save showcase. Refresh the page and try again.',
+    );
   }
 }
 export async function updateMarketingShowcase(
@@ -3754,10 +3813,12 @@ export async function updateMarketingShowcase(
     if (axios.isAxiosError(error) && error.response?.status === 400)
       throw toApiError(error, 'Unable to save showcase.');
     if (axios.isAxiosError(error) && error.response?.status === 404)
-      throw new Error(
+      throw new UserFacingError(
         'This showcase no longer exists. Refresh the page and try again.',
       );
-    throw new Error('Unable to save showcase. Refresh the page and try again.');
+    throw new UserFacingError(
+      'Unable to save showcase. Refresh the page and try again.',
+    );
   }
 }
 export async function deactivateMarketingShowcase(id: string): Promise<void> {
@@ -5815,12 +5876,46 @@ async function updateDriverAppConfiguration(
   }
 }
 
+/** Reads `enforcementMode`, or derives it from the legacy `enforceMinVersion` flag on older APIs. */
+export function resolveDriverAppEnforcementMode(
+  policy: Pick<DriverAppVersionPolicy, 'enforcementMode' | 'enforceMinVersion'>,
+): DriverAppEnforcementMode {
+  const mode = String(policy.enforcementMode ?? '').toLowerCase();
+  if (mode === 'strict' || mode === 'loose') return mode;
+  return policy.enforceMinVersion ? 'strict' : 'loose';
+}
+
+function withDriverAppEnforcementMode(
+  policy: DriverAppVersionPolicy,
+): DriverAppVersionPolicy {
+  const enforcementMode = resolveDriverAppEnforcementMode(policy);
+  return {
+    ...policy,
+    enforcementMode,
+    enforceMinVersion: enforcementMode === 'strict',
+  };
+}
+
+/** Live outdated-driver counts. Resolves to null when the API has no status endpoint (older API). */
+export async function getDriverAppVersionPolicyStatus(): Promise<DriverAppVersionPolicyStatus | null> {
+  try {
+    const res = await api.get<DriverAppVersionPolicyStatus>(
+      '/admin/system-configurations/driver-app-version-policy/status',
+    );
+    const data = res.data;
+    if (!data || typeof data.outdatedAndroid !== 'number') return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 export async function getDriverAppVersionPolicy(): Promise<DriverAppVersionPolicy> {
   try {
     const res = await api.get<DriverAppVersionPolicy>(
       '/admin/system-configurations/driver-app-version-policy',
     );
-    return res.data;
+    return withDriverAppEnforcementMode(res.data);
   } catch {
     // Fallback if dedicated endpoint is pending backend update
     const configs = await getSystemConfigurations();
@@ -5880,6 +5975,7 @@ export async function getDriverAppVersionPolicy(): Promise<DriverAppVersionPolic
       latestVersionAndroid: latestAndroid,
       latestVersionIos: latestIos,
       enforceMinVersion: enforce,
+      enforcementMode: enforce ? 'strict' : 'loose',
       mandatoryUpdateMessage: message,
       androidDownloadUrl: androidUrl,
       iosDownloadUrl: iosUrl,
@@ -5888,15 +5984,25 @@ export async function getDriverAppVersionPolicy(): Promise<DriverAppVersionPolic
 }
 
 export async function updateDriverAppVersionPolicy(
-  policy: DriverAppVersionPolicy,
+  input: DriverAppVersionPolicy,
 ): Promise<DriverAppVersionPolicy> {
+  // Send both fields: `enforcementMode` for the new API, `enforceMinVersion` for older ones.
+  const policy = withDriverAppEnforcementMode(input);
   try {
     const res = await api.put<DriverAppVersionPolicy>(
       '/admin/system-configurations/driver-app-version-policy',
       policy,
     );
-    return res.data;
-  } catch {
+    return withDriverAppEnforcementMode({ ...policy, ...res.data });
+  } catch (error) {
+    // A validation rejection (for example an unparsable minimum version) must reach the form,
+    // not be retried through the legacy keys.
+    if (
+      axios.isAxiosError(error) &&
+      (error.response?.status === 400 || error.response?.status === 422)
+    ) {
+      throw error;
+    }
     // Mixed-deployment fallback: canonical keys first, legacy aliases only if
     // the older API cannot resolve the new route key yet.
     await updateDriverAppConfiguration(
@@ -6023,7 +6129,7 @@ export async function sendPendingApprovalsReminder(
     if (axios.isAxiosError(error) && error.response?.status === 409) {
       throw toApiError(error, 'Operations email is not configured.');
     }
-    throw new Error(
+    throw new UserFacingError(
       'Could not queue the operations reminder. Please try again.',
     );
   }
@@ -7006,11 +7112,23 @@ export async function getRideAuditHistory(
 export async function requestRideRedispatchOtp(
   id: string,
   reason: string,
+  rideType?: string,
 ): Promise<AdminRideReassignmentOtp> {
   return (
     await api.post<AdminRideReassignmentOtp>(
       `/admin/rides/${id}/redispatch-otp`,
-      { reason },
+      rideType ? { reason, rideType } : { reason },
+    )
+  ).data;
+}
+export async function getRideRedispatchOptions(
+  id: string,
+  signal?: AbortSignal,
+): Promise<RedispatchOptionsResponse> {
+  return (
+    await api.get<RedispatchOptionsResponse>(
+      `/admin/rides/${id}/redispatch-options`,
+      { signal },
     )
   ).data;
 }

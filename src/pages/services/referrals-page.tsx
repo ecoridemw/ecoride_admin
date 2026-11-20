@@ -7,25 +7,30 @@ import {
   DataCard,
   DataCardHeader,
   DataPagination,
+  DataState,
   DateInputField,
+  InlineNotice,
   MetricCard,
-  MetricsGridFive,
+  MetricsGrid,
   PageHeader,
   ResponsiveDataSurface,
   RowActionsMenu,
+  SearchInputControl,
   SelectorMenu,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  StatusPill,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from '../../components';
-import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import type { StandardTableSort } from '../../components/data-page-primitives';
-import { InputControl } from '../../components/form-controls';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { adminPollingTiers } from '../../utils/admin-query';
 import { formatDate, formatMoney } from '../../utils/formatters';
-import { EcorideCloseIcon, EcorideSearchIcon } from '@/icons-barrel';
+import { EcorideCloseIcon } from '@/icons-barrel';
 import {
   PANEL_BOTTOM_STYLE,
   // SUBTITLE_STYLE_3,
@@ -38,17 +43,8 @@ const statusOptions = [
   { value: 'expired', label: 'Expired' },
 ];
 const PAGE_SIZE = 25;
-const referralStatus = (value: string) => ({
-  label: statusOptions.find((option) => option.value === value)?.label ?? value,
-  className:
-    value === 'completed'
-      ? 'badge-green'
-      : value === 'pending'
-        ? 'badge-yellow'
-        : value === 'expired'
-          ? 'badge-red'
-          : 'badge-gray',
-});
+const referralStatusLabel = (value: string) =>
+  statusOptions.find((option) => option.value === value)?.label ?? value;
 
 export default function ReferralsPage() {
   const panelTitleId = useId();
@@ -110,15 +106,20 @@ export default function ReferralsPage() {
     phone?: string | null,
   ) => (
     <div>
-      <div className="font-medium text-foreground">{name || '—'}</div>
+      <div className="font-medium text-foreground max-sm:text-xs">
+        {name || '—'}
+      </div>
       <div className="text-xs text-muted-foreground">
         {handle || phone || '—'}
       </div>
     </div>
   );
   const badge = (item: AdminReferral) => {
-    const status = referralStatus(item.status);
-    return <span className={`badge ${status.className}`}>{status.label}</span>;
+    return (
+      <StatusPill status={item.status}>
+        {referralStatusLabel(item.status)}
+      </StatusPill>
+    );
   };
   const openOnKey = (
     event: React.KeyboardEvent<HTMLElement>,
@@ -138,7 +139,7 @@ export default function ReferralsPage() {
         title="Referrals"
         subtitle="Track referral codes, invited riders and credited referral rewards."
       />
-      <MetricsGridFive>
+      <MetricsGrid gridSize={5}>
         <MetricCard
           label="Total Referrals"
           value={metric(summary?.totalReferrals)}
@@ -164,28 +165,21 @@ export default function ReferralsPage() {
           value={summary ? formatMoney(summary.rewardsCreditedMwk) : '—'}
           note="all time for referrers and riders"
         />
-      </MetricsGridFive>
+      </MetricsGrid>
       <DataCard>
         <DataCardHeader>
           <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_220px_176px_176px] lg:items-end">
-              <div className="relative w-full">
-                <InputControl
-                  className="input-corporate rounded-full"
-                  style={{ paddingLeft: '2.6rem' }}
-                  placeholder="Search by code, name, phone or wallet handle..."
-                  aria-label="Search referrals"
-                  value={search}
-                  onChange={(event) => {
-                    setSearch(event.target.value);
-                    setPage(1);
-                  }}
-                />
-                <EcorideSearchIcon
-                  sx={{ fontSize: 16 }}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                />
-              </div>
+            <div className="grid grid-cols-1 gap-2 max-sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_220px_176px_176px] lg:items-end">
+              <SearchInputControl
+                wrapperClassName="max-sm:col-span-2"
+                placeholder="Search by code, name, phone or wallet handle..."
+                aria-label="Search referrals"
+                value={search}
+                onValueChange={(value) => {
+                  setSearch(value);
+                  setPage(1);
+                }}
+              />
               <SelectorMenu
                 menuRef={statusMenu.menuRef}
                 isOpen={statusMenu.isOpen}
@@ -196,7 +190,7 @@ export default function ReferralsPage() {
                 }
                 options={statusOptions}
                 onToggle={statusMenu.toggleMenu}
-                wrapperClassName="w-full"
+                wrapperClassName="w-full max-sm:col-span-2"
                 onSelect={(value) => {
                   setStatus(value);
                   setPage(1);
@@ -224,14 +218,7 @@ export default function ReferralsPage() {
                 inputClassName="input-corporate"
               />
             </div>
-            {rangeError && (
-              <p
-                className="text-xs text-red-600"
-                role="alert"
-              >
-                {rangeError}
-              </p>
-            )}
+            {rangeError && <InlineNotice tone="error">{rangeError}</InlineNotice>}
             <div>
               <button
                 type="button"
@@ -244,27 +231,21 @@ export default function ReferralsPage() {
           </div>
         </DataCardHeader>
         {query.isPending && !rangeError ? (
-          <p className="p-8 text-center text-xs text-muted-foreground">
-            Loading referrals...
-          </p>
+          <DataState
+            kind="loading"
+            label="Loading referrals"
+          />
         ) : query.isError ? (
-          <p
-            className="p-8 text-center text-xs text-red-600"
-            role="alert"
-          >
-            Unable to load referrals.{' '}
-            <button
-              type="button"
-              className="btn-secondary text-xs"
-              onClick={() => void query.refetch()}
-            >
-              Retry
-            </button>
-          </p>
+          <DataState
+            kind="error"
+            message="Unable to load referrals."
+            onRetry={() => void query.refetch()}
+          />
         ) : items.length === 0 ? (
-          <p className="p-8 text-center text-xs text-muted-foreground">
-            No referrals found matching filters.
-          </p>
+          <DataState
+            kind="empty"
+            title="No referrals found matching filters."
+          />
         ) : (
           <ResponsiveDataSurface
             mobile={items.map((item) => (
@@ -288,7 +269,20 @@ export default function ReferralsPage() {
                       Referred by {item.referrerName}
                     </p>
                   </div>
-                  {badge(item)}
+                  <div
+                    className="flex shrink-0 items-center gap-2"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    {badge(item)}
+                    <RowActionsMenu
+                      items={[
+                        {
+                          label: 'View details',
+                          onSelect: () => setSelected(item),
+                        },
+                      ]}
+                    />
+                  </div>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   {[
@@ -307,22 +301,12 @@ export default function ReferralsPage() {
                     </div>
                   ))}
                 </div>
-                <div className="mt-4 flex items-center justify-end border-t border-gray-700 pt-3">
-                  <RowActionsMenu
-                    items={[
-                      {
-                        label: 'View details',
-                        onSelect: () => setSelected(item),
-                      },
-                    ]}
-                  />
-                </div>
               </div>
             ))}
             desktop={
               <TableSurface id="table-referrals-list">
                 <StandardTable
-                  className="w-full min-w-[1700px] table-fixed text-sm"
+                  className="w-full min-w-[1100px] table-fixed text-sm"
                   sortMode="server"
                   sort={sort}
                   onSortChange={(next) => {
@@ -334,65 +318,62 @@ export default function ReferralsPage() {
                     <tr>
                       <StandardHeadCell
                         sortKey="referrer"
-                        className="w-[220px]"
+                        className="w-[160px]"
                       >
                         Referrer
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="referred"
-                        className="w-[220px]"
+                        className="w-[160px]"
                       >
                         Referred Rider
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="code"
-                        className="w-[140px]"
+                        className="w-[115px]"
                       >
                         Referral Code
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="status"
-                        className="w-[140px]"
+                        className="w-[95px]"
                       >
                         Status
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="referrer_reward"
-                        className="w-[150px]"
+                        numeric
+                        className="w-[110px]"
                       >
                         Referrer Reward
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="referred_reward"
-                        className="w-[150px]"
+                        numeric
+                        className="w-[110px]"
                       >
                         Rider Reward
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="created_at"
-                        className="w-[240px]"
+                        className="w-[168px]"
                       >
                         Referred At
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="completed_at"
-                        className="w-[240px]"
+                        className="w-[168px]"
                       >
                         Credited At
                       </StandardHeadCell>
-                      <StandardHeadCell
-                        sortable={false}
-                        className={TABLE_STYLE_ROW_ACTIONS}
-                      >
-                        Actions
-                      </StandardHeadCell>
+                      <StandardActionsHead />
                     </tr>
                   </StandardTableHead>
                   <tbody className="divide-y divide-border">
                     {items.map((item) => (
                       <tr
                         key={item.id}
-                        className="cursor-pointer hover:bg-gray-50"
+                        className="cursor-pointer hover:bg-muted/40"
                         role="button"
                         tabIndex={0}
                         aria-label={`View referral ${item.code} for ${item.referredName}`}
@@ -419,10 +400,14 @@ export default function ReferralsPage() {
                           </code>
                         </td>
                         <td className="px-4 py-2">{badge(item)}</td>
-                        <td className="px-4 py-2 whitespace-nowrap text-xs">
+                        <td
+                          className={`px-4 py-2 whitespace-nowrap text-xs ${TABLE_NUMERIC_CELL}`}
+                        >
                           {formatMoney(item.referrerReward)}
                         </td>
-                        <td className="px-4 py-2 whitespace-nowrap text-xs">
+                        <td
+                          className={`px-4 py-2 whitespace-nowrap text-xs ${TABLE_NUMERIC_CELL}`}
+                        >
                           {formatMoney(item.referredReward)}
                         </td>
                         <td className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground">
@@ -433,7 +418,7 @@ export default function ReferralsPage() {
                             ? formatDate(item.completedAt)
                             : '—'}
                         </td>
-                        <td className="sticky-actions-cell px-4 py-2 text-right">
+                        <StandardActionsCell>
                           <RowActionsMenu
                             items={[
                               {
@@ -442,7 +427,7 @@ export default function ReferralsPage() {
                               },
                             ]}
                           />
-                        </td>
+                        </StandardActionsCell>
                       </tr>
                     ))}
                   </tbody>
@@ -469,33 +454,35 @@ export default function ReferralsPage() {
           onClose={() => setSelected(null)}
           size="md"
         >
-          <div className="relative w-full overflow-y-auto bg-card p-4 min-h-full">
+          <div className="relative flex w-full flex-col bg-card px-4 pt-4 min-h-full">
             {/* <div className="border-b border-border mb-4"> */}
-            <PageHeader
-              title="Referral Details"
-              subtitle={
-                <div className="flex items-center gap-2">
-                  <p className="text-xs text-muted-foreground">
-                    View referral details
-                  </p>
-                  {/* {editing === 'new' && draftStatus && (
+            <div className="relative max-sm:[&_h1]:pr-12">
+              <PageHeader
+                title="Referral Details"
+                subtitle={
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs text-muted-foreground">
+                      View referral details
+                    </p>
+                    {/* {editing === 'new' && draftStatus && (
                       <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
                         {draftStatus}
                       </span>
                     )} */}
-                </div>
-              }
-              right={
-                <button
-                  type="button"
-                  className="btn-secondary-round transition"
-                  aria-label="Close"
-                  onClick={() => setSelected(null)}
-                >
-                  <EcorideCloseIcon sx={{ fontSize: 20 }} />
-                </button>
-              }
-            />
+                  </div>
+                }
+                right={
+                  <button
+                    type="button"
+                    className="btn-secondary-round transition max-sm:absolute max-sm:right-0 max-sm:top-0"
+                    aria-label="Close"
+                    onClick={() => setSelected(null)}
+                  >
+                    <EcorideCloseIcon sx={{ fontSize: 20 }} />
+                  </button>
+                }
+              />
+            </div>
 
             {/* <h3
                 id={panelTitleId}
@@ -512,11 +499,11 @@ export default function ReferralsPage() {
                 <EcorideCloseIcon sx={{ fontSize: 20 }} />
               </button> */}
             {/* </div> */}
-            <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2 border-t border-border mt-4 mb-4 -mx-4 px-4 pt-4">
+            <dl className="grid grid-cols-1 gap-2 max-sm:grid-cols-2 sm:grid-cols-2 border-t border-border mt-4 mb-4 -mx-4 px-4 pt-4">
               {[
                 ['Referral Code', selected.code],
                 ['Code Status', selected.codeIsActive ? 'Active' : 'Inactive'],
-                ['Status', referralStatus(selected.status).label],
+                ['Status', referralStatusLabel(selected.status)],
                 ['Referred At', formatDate(selected.createdAt)],
                 [
                   'Credited At',
@@ -547,13 +534,13 @@ export default function ReferralsPage() {
                   <dt className="text-xs text-muted-foreground mb-1">
                     {label}
                   </dt>
-                  <dd className="text-sm text-foreground break-words">
+                  <dd className="text-sm text-foreground break-words max-sm:text-xs">
                     {value || '—'}
                   </dd>
                 </div>
               ))}
             </dl>
-            <div className={PANEL_BOTTOM_STYLE}>
+            <div className={`${PANEL_BOTTOM_STYLE} mt-auto max-sm:flex-wrap`}>
               <button
                 type="button"
                 className="btn-secondary"

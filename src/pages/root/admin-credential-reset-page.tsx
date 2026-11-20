@@ -1,6 +1,8 @@
 import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { PageHeader } from '../../components/data-page-primitives';
+import { InlineNotice } from '../../components/inline-notice';
 import { TextInputField } from '../../components/form-controls';
 import { redeemAdminCredentialReset } from '../../api';
 import { useAuth } from '../../context/auth-context';
@@ -65,24 +67,19 @@ export default function AdminCredentialResetPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-lg">
+    <main className="flex min-h-screen items-center justify-center px-4 py-8 max-sm:items-start max-sm:px-0 max-sm:py-0">
+      <div className="w-full max-w-md bg-card p-6 max-sm:min-h-screen max-sm:px-gutter">
         <img
           src={logo}
           alt="Ecoride"
           className="mb-4 h-12 w-12"
         />
-        <h1 className="text-xl font-medium text-foreground">
-          Set your admin password
-        </h1>
+        <PageHeader title="Set your admin password" />
         {complete ? (
           <div className="mt-4 space-y-4">
-            <p
-              role="status"
-              className="text-sm text-foreground"
-            >
+            <InlineNotice tone="success">
               Your password is set. You can now sign in with it.
-            </p>
+            </InlineNotice>
             <button
               type="button"
               className="btn-primary"
@@ -93,12 +90,9 @@ export default function AdminCredentialResetPage() {
           </div>
         ) : !link.resetId || !link.token ? (
           <div className="mt-4 space-y-4">
-            <p
-              role="alert"
-              className="text-sm text-red-700"
-            >
+            <InlineNotice tone="error">
               This reset link is incomplete. Ask a super admin for a new one.
-            </p>
+            </InlineNotice>
             <Link
               to="/login"
               className="btn-secondary inline-flex"
@@ -111,13 +105,12 @@ export default function AdminCredentialResetPage() {
             className="mt-4 space-y-4"
             onSubmit={(event) => void submit(event)}
           >
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm max-sm:text-xs text-muted-foreground">
               Choose a new password to restore your admin access. This link can
               be used once.
             </p>
             <TextInputField
               label="New password"
-              labelClassName="block text-xs font-medium text-foreground mb-1"
               type="password"
               autoComplete="new-password"
               value={password}
@@ -130,7 +123,6 @@ export default function AdminCredentialResetPage() {
             />
             <TextInputField
               label="Confirm new password"
-              labelClassName="block text-xs font-medium text-foreground mb-1"
               type="password"
               autoComplete="new-password"
               value={confirmPassword}
@@ -141,15 +133,8 @@ export default function AdminCredentialResetPage() {
               disabled={pending}
               allowClear={false}
             />
-            {error && (
-              <p
-                role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
-              >
-                {error}
-              </p>
-            )}
-            <div className="flex items-center justify-between gap-2">
+            {error && <InlineNotice tone="error">{error}</InlineNotice>}
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Link
                 to="/login"
                 className="btn-secondary inline-flex"

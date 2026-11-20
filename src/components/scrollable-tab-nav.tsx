@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useScrollFade } from '../hooks/use-scroll-fade';
 
 function joinClasses(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
@@ -35,12 +36,17 @@ export function ScrollableTabNav<Value extends string>({
   showZeroCount?: boolean;
   ariaLabel?: string;
 }) {
+  const { ref: scrollerRef, fadeProps } = useScrollFade();
   return (
     <div
       data-tour="page-tabs"
       className={joinClasses('min-w-0', className)}
     >
-      <div className="admin-hide-scrollbar overflow-x-auto overscroll-x-contain">
+      <div
+        ref={scrollerRef}
+        {...fadeProps}
+        className="admin-hide-scrollbar admin-scroll-fade overflow-x-auto overscroll-x-contain"
+      >
         <div
           className={joinClasses(
             'tab-list tab-list-standard min-w-max pb-0',
@@ -110,10 +116,7 @@ export function ScrollableTabNav<Value extends string>({
                 <span>{item.label}</span>
                 {showCount ? (
                   <span
-                    className={joinClasses(
-                      'ml-2 inline-flex items-center justify-center rounded-full bg-teal-600 text-[10px] font-medium leading-none text-white',
-                      (item.count ?? 0) > 9 ? 'h-4 px-1.5' : 'h-4 px-1.5',
-                    )}
+                    className="ml-2 inline-flex h-4 items-center justify-center rounded-full bg-teal-600 px-1.5 text-[11px] font-medium leading-none text-white"
                   >
                     {item.count}
                   </span>

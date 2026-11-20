@@ -4,6 +4,8 @@ import { getGoogleMapsPlatformLimits } from '../../api';
 import {
   DataCard,
   DataCardHeader,
+  DataState,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   ResponsiveDataSurface,
@@ -12,6 +14,7 @@ import {
   StandardTable,
   StandardTableHead,
   StatusPill,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from '../../components';
 import { DetailItem } from '../../components/detail-item';
@@ -19,7 +22,6 @@ import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate } from '../../utils/formatters';
 import type { GoogleMapsQuotaLimit } from '../../types';
-import type { StatusPillTone } from '../../components/status-pill';
 
 function MonitoringStatus({ status }: { status: string }) {
   const labels: Record<string, string> = {
@@ -30,19 +32,7 @@ function MonitoringStatus({ status }: { status: string }) {
     authenticated: 'Authenticated',
     not_enabled: 'Not enabled',
   };
-  const tones: Record<string, StatusPillTone> = {
-    live: 'success',
-    authenticated: 'success',
-    partial: 'warning',
-    no_data: 'neutral',
-    unavailable: 'danger',
-    not_enabled: 'neutral',
-  };
-  return (
-    <StatusPill tone={tones[status] ?? 'neutral'}>
-      {labels[status] ?? status}
-    </StatusPill>
-  );
+  return <StatusPill status={status}>{labels[status] ?? status}</StatusPill>;
 }
 
 const count = (value: number | null | undefined) =>
@@ -115,22 +105,23 @@ export function GoogleMapsLimitsSettings() {
 
   if (isLoading)
     return (
-      <div className="admin-panel p-8 text-center text-sm text-muted-foreground">
-        Reading Google Cloud quotas and usage…
-      </div>
+      <DataState
+        kind="loading"
+        label="Reading Google Cloud quotas and usage…"
+      />
     );
   if (!snapshot)
     return (
       <DataCard>
-        <div
-          className="space-y-2"
-          role="alert"
-        >
-          <p className="text-xs text-muted-foreground">
+        <div className="space-y-2">
+          <InlineNotice
+            tone={isError ? 'error' : 'warning'}
+            role="alert"
+          >
             {isError
               ? 'Maps monitoring could not be loaded. Please retry.'
               : 'Live Maps monitoring requires the updated API. Static limits are not shown.'}
-          </p>
+          </InlineNotice>
           {refreshButton}
         </div>
       </DataCard>
@@ -148,7 +139,7 @@ export function GoogleMapsLimitsSettings() {
           }
           note={
             <StatusPill
-              tone={snapshot.isProjectIdConfigured ? 'success' : 'warning'}
+              status={snapshot.isProjectIdConfigured ? 'verified' : 'pending'}
             >
               {snapshot.isProjectIdConfigured
                 ? 'Project verified'
@@ -163,17 +154,25 @@ export function GoogleMapsLimitsSettings() {
               ? 'Authenticated'
               : 'Unavailable'
           }
-          note={snapshot.credentialSource}
+          note={
+            <span className="max-sm:hidden">{snapshot.credentialSource}</span>
+          }
         />
         <MetricCard
           label="Reported requests · last 24 hours"
           value={totalRequests == null ? 'No samples' : count(totalRequests)}
-          note={`${measured.length} of ${usage.length} services have samples`}
+          note={
+            <span className="max-sm:hidden">{`${measured.length} of ${usage.length} services have samples`}</span>
+          }
         />
         <MetricCard
           label="Reported errors · last 24 hours"
           value={totalErrors == null ? 'No samples' : count(totalErrors)}
-          note="Google-reported 4xx and 5xx responses"
+          note={
+            <span className="max-sm:hidden">
+              Google-reported 4xx and 5xx responses
+            </span>
+          }
         />
       </MetricsGrid>
 
@@ -181,9 +180,7 @@ export function GoogleMapsLimitsSettings() {
         <DataCardHeader>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-2">
-              <h3 className="text-sm font-medium text-foreground">
-                Google Cloud connection
-              </h3>
+              <h3 className="admin-text-section">Google Cloud connection</h3>
               <MonitoringStatus status={snapshot.dataStatus ?? 'unavailable'} />
               <p className="text-xs text-muted-foreground">
                 Snapshot: {formatDate(snapshot.checkedAtUtc)}
@@ -194,12 +191,9 @@ export function GoogleMapsLimitsSettings() {
           </div>
         </DataCardHeader>
         {isError && (
-          <p
-            className="text-xs text-muted-foreground"
-            role="alert"
-          >
+          <InlineNotice tone="error">
             Refresh failed. Showing the previous snapshot above.
-          </p>
+          </InlineNotice>
         )}
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
           <DetailItem
@@ -225,15 +219,14 @@ export function GoogleMapsLimitsSettings() {
             role="alert"
           >
             {snapshot.issues.map((issue, index) => (
-              <p
+              <InlineNotice
                 key={`${issue.scope}-${issue.code}-${index}`}
-                className="text-xs text-muted-foreground"
+                tone="warning"
+                role="alert"
               >
-                <span className="font-medium text-foreground">
-                  {issue.scope}:{' '}
-                </span>
+                <span className="font-medium">{issue.scope}: </span>
                 {issue.message}
-              </p>
+              </InlineNotice>
             ))}
           </div>
         )}
@@ -263,9 +256,7 @@ export function GoogleMapsLimitsSettings() {
 
       <DataCard>
         <DataCardHeader>
-          <h3 className="text-sm font-medium text-foreground">
-            Maps usage · last 24 hours
-          </h3>
+          <h3 className="admin-text-section">Maps usage · last 24 hours</h3>
           <p className="text-xs text-muted-foreground">
             Monitoring samples can arrive several minutes late. No samples means
             unknown usage, not zero. Request counts are not billed units or
@@ -273,9 +264,10 @@ export function GoogleMapsLimitsSettings() {
           </p>
         </DataCardHeader>
         {usage.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            No Maps usage data is available for this snapshot.
-          </p>
+          <DataState
+            kind="empty"
+            title="No Maps usage data is available for this snapshot."
+          />
         ) : (
           <ResponsiveDataSurface
             desktop={
@@ -284,8 +276,10 @@ export function GoogleMapsLimitsSettings() {
                   <StandardTableHead>
                     <tr>
                       <StandardHeadCell>Maps Service</StandardHeadCell>
-                      <StandardHeadCell>Requests</StandardHeadCell>
-                      <StandardHeadCell>Reported Errors</StandardHeadCell>
+                      <StandardHeadCell numeric>Requests</StandardHeadCell>
+                      <StandardHeadCell numeric>
+                        Reported Errors
+                      </StandardHeadCell>
                       <StandardHeadCell>Last Sample</StandardHeadCell>
                       <StandardHeadCell>Status</StandardHeadCell>
                     </tr>
@@ -301,10 +295,14 @@ export function GoogleMapsLimitsSettings() {
                             {item.serviceName}
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-xs font-mono">
+                        <td
+                          className={`px-4 py-3 text-xs font-mono ${TABLE_NUMERIC_CELL}`}
+                        >
                           {count(item.requests)}
                         </td>
-                        <td className="px-4 py-3 text-xs font-mono">
+                        <td
+                          className={`px-4 py-3 text-xs font-mono ${TABLE_NUMERIC_CELL}`}
+                        >
                           {count(item.errorRequests)}
                         </td>
                         <td
@@ -324,11 +322,11 @@ export function GoogleMapsLimitsSettings() {
               </TableSurface>
             }
             mobile={
-              <div className="space-y-3">
+              <>
                 {usage.map((item) => (
                   <div
                     key={item.serviceName}
-                    className="admin-panel space-y-3 p-4"
+                    className="admin-mobile-data-card space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-medium">
@@ -354,7 +352,7 @@ export function GoogleMapsLimitsSettings() {
                     />
                   </div>
                 ))}
-              </div>
+              </>
             }
           />
         )}
@@ -362,7 +360,7 @@ export function GoogleMapsLimitsSettings() {
 
       <DataCard>
         <DataCardHeader>
-          <h3 className="text-sm font-medium text-foreground">
+          <h3 className="admin-text-section">
             Effective quota limits · {limits.length} buckets
           </h3>
           <p className="text-xs text-muted-foreground">
@@ -391,10 +389,11 @@ export function GoogleMapsLimitsSettings() {
           </div>
         )}
         {limits.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            No live quota limits are available. No default ceilings are
-            substituted.
-          </p>
+          <DataState
+            kind="empty"
+            title="No live quota limits are available."
+            description="No default ceilings are substituted."
+          />
         ) : (
           <ResponsiveDataSurface
             desktop={
@@ -408,7 +407,10 @@ export function GoogleMapsLimitsSettings() {
                       <StandardHeadCell className="w-[220px]">
                         Quota Metric / Limit
                       </StandardHeadCell>
-                      <StandardHeadCell className="w-[140px]">
+                      <StandardHeadCell
+                        numeric
+                        className="w-[140px]"
+                      >
                         Effective / Default
                       </StandardHeadCell>
                       <StandardHeadCell className="w-[180px]">
@@ -426,9 +428,7 @@ export function GoogleMapsLimitsSettings() {
                     {limits.map((item) => (
                       <tr key={limitKey(item)}>
                         <td className="px-4 py-3 text-xs">
-                          <div className="font-medium">
-                            {item.serviceTitle}
-                          </div>
+                          <div className="font-medium">{item.serviceTitle}</div>
                           <div className="break-words text-muted-foreground">
                             {item.serviceName}
                           </div>
@@ -439,7 +439,9 @@ export function GoogleMapsLimitsSettings() {
                             {item.metricName}
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-xs font-mono">
+                        <td
+                          className={`px-4 py-3 text-xs font-mono ${TABLE_NUMERIC_CELL}`}
+                        >
                           {limitValue(item.maxLimit)} /{' '}
                           {limitValue(item.defaultLimit)}
                         </td>
@@ -470,11 +472,11 @@ export function GoogleMapsLimitsSettings() {
               </TableSurface>
             }
             mobile={
-              <div className="space-y-3">
+              <>
                 {limits.map((item) => (
                   <div
                     key={limitKey(item)}
-                    className="admin-panel space-y-3 p-4"
+                    className="admin-mobile-data-card space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-medium">
@@ -507,7 +509,7 @@ export function GoogleMapsLimitsSettings() {
                     />
                   </div>
                 ))}
-              </div>
+              </>
             }
           />
         )}
@@ -515,9 +517,7 @@ export function GoogleMapsLimitsSettings() {
 
       <DataCard>
         <DataCardHeader>
-          <h3 className="text-sm font-medium text-foreground">
-            Read access setup
-          </h3>
+          <h3 className="admin-text-section">Read access setup</h3>
         </DataCardHeader>
         <p className="text-xs text-muted-foreground">
           Use a service account with Service Usage Viewer and Monitoring Viewer

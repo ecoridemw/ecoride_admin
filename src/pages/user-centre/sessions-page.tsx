@@ -2,6 +2,7 @@ import {
   useEffect,
   useId,
   useState,
+  type FormEvent,
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
@@ -13,10 +14,11 @@ import {
   DataCard,
   DataCardHeader,
   DataPagination,
-  InputControl,
+  DataState,
   PageHeader,
   ResponsiveDataSurface,
   ScrollableTabNav,
+  SearchInputControl,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
@@ -30,8 +32,16 @@ import {
   type AdminSession,
   type AdminSessionView,
 } from '../../admin-sessions-api';
+import {
+  PAGE_TAB_NAV,
+  PAGE_TAB_WRAPPER,
+} from '../../components/shared-classes-2';
 import { adminPollingTiers } from '../../utils/admin-query';
-import { formatDate, formatStatus } from '../../utils/formatters';
+import {
+  formatDate,
+  formatOsLabel,
+  formatStatus,
+} from '../../utils/formatters';
 
 const views: AdminSessionView[] = ['all', 'rider', 'driver', 'admin'];
 const appLabels: Record<string, string> = {
@@ -46,6 +56,26 @@ const sessionsQueryKey = ['adminSessions'] as const;
 
 function appLabel(appSource: string) {
   return appLabels[appSource] ?? formatStatus(appSource);
+}
+
+/** Raw model code, shown only when the catalogue renamed it. */
+function sessionRawModel(session: AdminSession): string | null {
+  const identity = session.deviceIdentity;
+  if (
+    identity?.nameSource === 'catalogue' &&
+    identity.rawModel &&
+    identity.rawModel !== identity.displayName
+  ) {
+    return identity.rawModel;
+  }
+  return null;
+}
+
+/** OS line for the catalogue name, so the OS shows once beside it. */
+function sessionOsLabel(session: AdminSession): string | null {
+  const identity = session.deviceIdentity;
+  if (!identity?.displayName) return null;
+  return formatOsLabel(identity.platform, identity.osVersion);
 }
 
 function userLink(session: AdminSession): string | null {
@@ -72,6 +102,13 @@ export default function SessionsPage() {
       : 1;
   const pageSize = 25;
   const search = params.get('search') ?? '';
+  // Draft input; only a submit or clear commits it to the URL and query key.
+  const [searchInput, setSearchInput] = useState(search);
+  const [syncedSearch, setSyncedSearch] = useState(search);
+  if (syncedSearch !== search) {
+    setSyncedSearch(search);
+    setSearchInput(search);
+  }
   const [selected, setSelected] = useState<AdminSession | null>(null);
 
   function update(values: Record<string, string>) {
@@ -81,6 +118,18 @@ export default function SessionsPage() {
       else next.delete(key);
     }
     setParams(next, { replace: true });
+  }
+
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = searchInput.trim();
+    if (trimmed !== search) update({ search: trimmed, page: '1' });
+  }
+
+  // Emptying the draft (clear button, Backspace, select-all delete) applies at once.
+  function changeSearchInput(nextValue: string) {
+    setSearchInput(nextValue);
+    if (!nextValue && search) update({ search: '', page: '1' });
   }
 
   const counts = useQuery({
@@ -126,13 +175,13 @@ export default function SessionsPage() {
       <div className="min-w-0">
         {to ? (
           <Link
-            className="truncate font-medium text-blue-600 underline underline-offset-2 dark:text-blue-400"
+            className="truncate font-medium text-blue-600 underline underline-offset-2 dark:text-blue-400 max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:whitespace-normal max-sm:text-xs max-sm:[overflow-wrap:anywhere]"
             to={to}
           >
             {session.userName}
           </Link>
         ) : (
-          <span className="truncate font-medium text-foreground">
+          <span className="truncate font-medium text-foreground max-sm:whitespace-normal max-sm:text-xs max-sm:[overflow-wrap:anywhere]">
             {session.userName}
           </span>
         )}
@@ -165,9 +214,9 @@ export default function SessionsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+      <div className={PAGE_TAB_WRAPPER}>
         <ScrollableTabNav
-          className="px-5"
+          className={PAGE_TAB_NAV}
           items={tabs}
           activeValue={view}
           onChange={(nextView) => update({ view: nextView, page: '1' })}
@@ -179,74 +228,90 @@ export default function SessionsPage() {
       />
       <DataCard>
         <DataCardHeader>
-          <InputControl
-            aria-label="Search sessions"
-            placeholder="Search by name, email, phone, user id or session id"
-            value={search}
-            maxLength={200}
-            onChange={(event) =>
-              update({ search: event.target.value, page: '1' })
-            }
-            onClear={() => update({ search: '', page: '1' })}
-          />
+          <form onSubmit={submitSearch}>
+            <SearchInputControl
+              aria-label="Search sessions"
+              placeholder="Search by name, email, phone, user id or session id"
+              value={searchInput}
+              maxLength={200}
+              onValueChange={changeSearchInput}
+            />
+          </form>
         </DataCardHeader>
         {unavailable ? (
-          <div
-            className="py-8 text-center text-sm text-muted-foreground"
-            role={query.isError ? 'alert' : 'status'}
-          >
-            {query.isPending ? (
-              'Loading sessions…'
-            ) : query.isError ? (
-              <>
-                <p>Could not load sessions.</p>
-                <button
-                  className="btn-secondary mt-2"
-                  onClick={() => void query.refetch()}
-                >
-                  Retry
-                </button>
-              </>
-            ) : (
-              'No sessions match this search.'
-            )}
-          </div>
+          query.isPending ? (
+            <DataState
+              kind="loading"
+              label="Loading sessions…"
+            />
+          ) : query.isError ? (
+            <DataState
+              kind="error"
+              message="Could not load sessions."
+              onRetry={() => void query.refetch()}
+            />
+          ) : (
+            <DataState
+              kind="empty"
+              title="No sessions match this search."
+            />
+          )
         ) : (
           <ResponsiveDataSurface
             mobile={data.items.map((session) => (
               <div
                 key={session.sessionId}
-                className="cursor-pointer space-y-3 p-4 text-xs"
+                className="admin-mobile-data-card cursor-pointer text-xs"
                 {...rowTap(session)}
               >
-                <div>
-                  <p className="text-muted-foreground">User name</p>
-                  {identity(session)}
-                </div>
-                <div>
-                  <p className="text-muted-foreground">User id</p>
-                  <p className="break-all">{session.userId}</p>
-                </div>
-                {session.driverId && (
-                  <div>
-                    <p className="text-muted-foreground">Driver id</p>
-                    <p className="break-all">{session.driverId}</p>
+                {identity(session)}
+                <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">App</p>
+                    <p className="admin-mobile-stat-value">
+                      {appLabel(session.appSource)}
+                      {session.appVersion ? ` · ${session.appVersion}` : ''}
+                    </p>
                   </div>
-                )}
-                <div>
-                  <p className="text-muted-foreground">App</p>
-                  <p>
-                    {appLabel(session.appSource)}
-                    {session.appVersion ? ` · ${session.appVersion}` : ''}
-                  </p>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Last refreshed</p>
+                    <p className="admin-mobile-stat-value">
+                      {formatDate(session.lastActiveAt)}
+                    </p>
+                  </div>
+                  <div className="col-span-2 min-w-0">
+                    <p className="admin-mobile-stat-label">Device</p>
+                    <p className="admin-mobile-stat-value [overflow-wrap:anywhere]">
+                      {session.deviceIdentity?.displayName ??
+                        session.device ??
+                        '—'}
+                    </p>
+                    {sessionOsLabel(session) ? (
+                      <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                        {sessionOsLabel(session)}
+                      </p>
+                    ) : null}
+                    {sessionRawModel(session) ? (
+                      <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                        {sessionRawModel(session)}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="col-span-2 min-w-0">
+                    <p className="admin-mobile-stat-label">User id</p>
+                    <p className="admin-mobile-stat-value break-all">
+                      {session.userId}
+                    </p>
+                  </div>
+                  {session.driverId && (
+                    <div className="col-span-2 min-w-0">
+                      <p className="admin-mobile-stat-label">Driver id</p>
+                      <p className="admin-mobile-stat-value break-all">
+                        {session.driverId}
+                      </p>
+                    </div>
+                  )}
                 </div>
-                <div>
-                  <p className="text-muted-foreground">Device</p>
-                  <p>{session.device ?? '—'}</p>
-                </div>
-                <p className="text-muted-foreground">
-                  Last refreshed {formatDate(session.lastActiveAt)}
-                </p>
               </div>
             ))}
             desktop={
@@ -300,7 +365,20 @@ export default function SessionsPage() {
                         <td className="px-4 py-2">
                           {session.appVersion ?? '—'}
                         </td>
-                        <td className="px-4 py-2">{session.device ?? '—'}</td>
+                        <td
+                          className="px-4 py-2"
+                          title={sessionRawModel(session) ?? undefined}
+                        >
+                          {session.deviceIdentity?.displayName ??
+                            session.device ??
+                            '—'}
+                          {sessionOsLabel(session) ? (
+                            <span className="text-muted-foreground">
+                              {' · '}
+                              {sessionOsLabel(session)}
+                            </span>
+                          ) : null}
+                        </td>
                         <td className="px-4 py-2">
                           {formatDate(session.lastActiveAt)}
                         </td>
@@ -352,7 +430,7 @@ function SessionApiErrorsPanel({
       size="lg"
       onClose={onClose}
     >
-      <div className="space-y-4 p-6">
+      <div className="space-y-4 p-4">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2
@@ -361,7 +439,7 @@ function SessionApiErrorsPanel({
             >
               API errors
             </h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="admin-text-caption">
               {session.userName} · {appLabel(session.appSource)}
             </p>
           </div>
@@ -371,94 +449,134 @@ function SessionApiErrorsPanel({
             onClick={onClose}
             aria-label="Close API errors"
           >
-            <CloseOutlinedIcon sx={{ fontSize: 18 }} />
+            <CloseOutlinedIcon sx={{ fontSize: 16 }} />
           </button>
         </div>
         {errors.isPending ? (
-          <p
-            role="status"
-            className="py-8 text-center text-sm text-muted-foreground"
-          >
-            Loading API errors…
-          </p>
+          <DataState
+            kind="loading"
+            label="Loading API errors…"
+          />
         ) : errors.isError ? (
-          <div
-            role="alert"
-            className="py-8 text-center text-sm text-muted-foreground"
-          >
-            <p>Could not load API errors.</p>
-            <button
-              className="btn-secondary mt-2"
-              onClick={() => void errors.refetch()}
-            >
-              Retry
-            </button>
-          </div>
+          <DataState
+            kind="error"
+            message="Could not load API errors."
+            onRetry={() => void errors.refetch()}
+          />
         ) : !errors.data.length ? (
-          <p
-            role="status"
-            className="py-8 text-center text-sm text-muted-foreground"
-          >
-            No API or client errors recorded for this user.
-          </p>
+          <DataState
+            kind="empty"
+            title="No API or client errors recorded for this user."
+          />
         ) : (
-          <TableSurface>
-            <StandardTable
-              id="admin-session-api-errors"
-              className="w-full min-w-[640px] table-fixed text-sm"
-              sortMode="server"
-            >
-              <StandardTableHead>
-                <tr>
-                  <StandardHeadCell className="w-[160px] text-left">
-                    Time
-                  </StandardHeadCell>
-                  <StandardHeadCell className="w-[200px] text-left">
-                    Request
-                  </StandardHeadCell>
-                  <StandardHeadCell className="text-left">
-                    Error
-                  </StandardHeadCell>
-                </tr>
-              </StandardTableHead>
-              <tbody>
-                {errors.data.map((error) => (
-                  <tr
-                    key={error.messageId}
-                    className="border-t border-border align-top text-xs"
-                  >
-                    <td className="px-4 py-2">{formatDate(error.createdAt)}</td>
-                    <td className="break-words px-4 py-2">
-                      <p className="text-muted-foreground">
-                        {error.type === 'client_error'
-                          ? 'Client error'
-                          : 'API error'}
+          <ResponsiveDataSurface
+            mobile={errors.data.map((error) => (
+              <div
+                key={error.messageId}
+                className="admin-mobile-data-card text-xs"
+              >
+                <p className="text-xs font-medium text-foreground">
+                  {error.title}
+                </p>
+                <p className="admin-mobile-stat-label [overflow-wrap:anywhere]">
+                  {error.message}
+                </p>
+                <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Time</p>
+                    <p className="admin-mobile-stat-value">
+                      {formatDate(error.createdAt)}
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">
+                      {error.type === 'client_error'
+                        ? 'Client error'
+                        : 'API error'}
+                    </p>
+                    <p className="admin-mobile-stat-value font-medium">
+                      {[error.httpMethod, error.httpStatus]
+                        .filter(Boolean)
+                        .join(' ') || '—'}
+                    </p>
+                  </div>
+                  <div className="col-span-2 min-w-0">
+                    <p className="admin-mobile-stat-label">Endpoint</p>
+                    <p className="admin-mobile-stat-value break-all">
+                      {error.endpoint ?? '—'}
+                    </p>
+                  </div>
+                  {error.traceId && (
+                    <div className="col-span-2 min-w-0">
+                      <p className="admin-mobile-stat-label">Trace</p>
+                      <p className="admin-mobile-stat-value break-all">
+                        {error.traceId}
                       </p>
-                      <p className="font-medium text-foreground">
-                        {[error.httpMethod, error.httpStatus]
-                          .filter(Boolean)
-                          .join(' ') || '—'}
-                      </p>
-                      <p className="break-all text-muted-foreground">
-                        {error.endpoint ?? '—'}
-                      </p>
-                    </td>
-                    <td className="break-words px-4 py-2">
-                      <p className="font-medium text-foreground">
-                        {error.title}
-                      </p>
-                      <p className="text-muted-foreground">{error.message}</p>
-                      {error.traceId && (
-                        <p className="break-all text-muted-foreground">
-                          Trace {error.traceId}
-                        </p>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </StandardTable>
-          </TableSurface>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+            desktop={
+              <TableSurface>
+                <StandardTable
+                  id="admin-session-api-errors"
+                  className="w-full min-w-[640px] table-fixed text-sm"
+                  sortMode="server"
+                >
+                  <StandardTableHead>
+                    <tr>
+                      <StandardHeadCell className="w-[160px] text-left">
+                        Time
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[200px] text-left">
+                        Request
+                      </StandardHeadCell>
+                      <StandardHeadCell className="text-left">
+                        Error
+                      </StandardHeadCell>
+                    </tr>
+                  </StandardTableHead>
+                  <tbody>
+                    {errors.data.map((error) => (
+                      <tr
+                        key={error.messageId}
+                        className="border-t border-border align-top text-xs"
+                      >
+                        <td className="px-4 py-2">{formatDate(error.createdAt)}</td>
+                        <td className="break-words px-4 py-2">
+                          <p className="text-muted-foreground">
+                            {error.type === 'client_error'
+                              ? 'Client error'
+                              : 'API error'}
+                          </p>
+                          <p className="font-medium text-foreground">
+                            {[error.httpMethod, error.httpStatus]
+                              .filter(Boolean)
+                              .join(' ') || '—'}
+                          </p>
+                          <p className="break-all text-muted-foreground">
+                            {error.endpoint ?? '—'}
+                          </p>
+                        </td>
+                        <td className="break-words px-4 py-2">
+                          <p className="font-medium text-foreground">
+                            {error.title}
+                          </p>
+                          <p className="text-muted-foreground">{error.message}</p>
+                          {error.traceId && (
+                            <p className="break-all text-muted-foreground">
+                              Trace {error.traceId}
+                            </p>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </StandardTable>
+              </TableSurface>
+            }
+          />
         )}
       </div>
     </AdminSidePanel>

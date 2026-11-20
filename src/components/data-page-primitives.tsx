@@ -4,17 +4,28 @@ import {
   createContext,
   Fragment,
   isValidElement,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import type { ReactNode, MouseEventHandler } from 'react';
+import type {
+  ReactNode,
+  MouseEventHandler,
+  TdHTMLAttributes,
+  KeyboardEvent,
+  PointerEvent,
+} from 'react';
 import { Link } from 'react-router-dom';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
+import {
+  TABLE_STYLE_ROW_ACTIONS,
+  TABLE_STYLE_ROW_ACTIONS_CELL,
+} from './row-actions-menu';
 import {
   compareTableValues,
   type TableSortValue,
@@ -207,7 +218,7 @@ export function PageHeader({
       {right ? (
         <div
           data-tour="page-primary-action"
-          className="min-w-0 max-w-full"
+          className="min-w-0 max-w-full max-sm:w-full max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-2 max-sm:[&>.flex]:flex-wrap max-sm:[&>.inline-flex]:flex-wrap max-sm:[&>*]:min-w-0 max-sm:[&>*]:max-w-full"
         >
           {right}
         </div>
@@ -216,19 +227,28 @@ export function PageHeader({
   );
 }
 
+// Literal class names so Tailwind generates every column count.
+const METRICS_GRID_COLUMNS = {
+  3: 'xl:grid-cols-3',
+  4: 'xl:grid-cols-4',
+  5: 'xl:grid-cols-5',
+} as const;
+
+export type MetricsGridSize = keyof typeof METRICS_GRID_COLUMNS;
+
 export function MetricsGrid({
   extraClass,
-  gridSize,
+  gridSize = 4,
   children,
 }: {
   extraClass?: string;
-  gridSize?: number;
+  gridSize?: MetricsGridSize;
   children: ReactNode;
 }) {
   return (
     <div
       data-tour="page-metrics"
-      className={`grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-${gridSize || 4} ${extraClass || 'border-t border-border pt-4'} -mx-5 px-5`}
+      className={`grid grid-cols-2 max-[359px]:grid-cols-1 gap-3 sm:gap-4 sm:grid-cols-2 ${METRICS_GRID_COLUMNS[gridSize]} ${extraClass || 'border-t border-border pt-4'} -mx-gutter px-gutter [&>*]:min-w-0`}
     >
       {children}
     </div>
@@ -243,12 +263,12 @@ export function MetricsGridFive({
   children: ReactNode;
 }) {
   return (
-    <div
-      data-tour="page-metrics"
-      className={`grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-5 ${extraClass || 'border-t border-border'} pt-4 -mx-5 px-5`}
+    <MetricsGrid
+      gridSize={5}
+      extraClass={`${extraClass || 'border-t border-border'} pt-4`}
     >
       {children}
-    </div>
+    </MetricsGrid>
   );
 }
 
@@ -270,15 +290,17 @@ export function MetricCard({
 }) {
   const content = (
     <div
-      className={`bg-card flex flex-col shadow-0 space-y-0 pb-0.5 border-l-4 pl-3 text-left ${variant === 'favorite-driver' ? 'w-full border-primary-500' : 'border-teal-600'}`}
+      className={`bg-card flex min-w-0 flex-col shadow-0 space-y-0 pb-0.5 border-l-4 pl-3 text-left ${variant === 'favorite-driver' ? 'w-full border-primary-500' : 'border-teal-600'}`}
     >
       {/* <div className="mb-1 flex items-center gap-2 text-muted-foreground">
         {icon ? <span className="text-primary">{icon}</span> : null}
       </div> */}
-      <span className="text-xl font-medium text-foreground">{value}</span>
-      <span className="text-xs">{label}</span>
+      <span className="admin-text-metric break-words">{value}</span>
+      <span className="admin-text-body">{label}</span>
       {note ? (
-        <div className="mt-0.5 text-xs text-muted-foreground">{note}</div>
+        <div className="mt-0.5 text-xs text-muted-foreground max-sm:hidden">
+          {note}
+        </div>
       ) : null}
     </div>
   );
@@ -298,7 +320,7 @@ export function MetricCard({
     return (
       <button
         type="button"
-        className="cursor-pointer focus:outline-none"
+        className="min-w-0 cursor-pointer focus:outline-none"
         onClick={onClick}
       >
         {content}
@@ -333,7 +355,7 @@ export function DataCardHeader({ children }: { children: ReactNode }) {
   return (
     <div
       data-tour="page-filters"
-      className="space-y-3"
+      className="admin-filter-rows space-y-3"
     >
       {children}
     </div>
@@ -360,18 +382,78 @@ export function TableSurface({
   );
 }
 
+type TableResizeContextValue = {
+  enabled: boolean;
+  colWidths: number[] | null;
+  startResize: (columnIndex: number, clientX: number) => void;
+  nudgeColumn: (columnIndex: number, deltaPx: number) => void;
+  resetWidths: () => void;
+};
+
+const TableResizeContext = createContext<TableResizeContextValue | null>(null);
+
+const MIN_COL_WIDTH = 48;
+
+function countHeaderColumns(children: ReactNode): number {
+  const findInNode = (node: ReactNode): number => {
+    for (const child of Children.toArray(node)) {
+      if (!isValidElement<{ children?: ReactNode }>(child)) continue;
+      if (child.type === 'thead' || child.type === StandardTableHead) {
+        for (const theadChild of Children.toArray(child.props.children)) {
+          if (!isValidElement<{ children?: ReactNode }>(theadChild)) continue;
+          if (theadChild.type === 'tr') {
+            return Children.toArray(theadChild.props.children).length;
+          }
+          if (theadChild.type === Fragment) {
+            const nestedCount = findInNode(theadChild.props.children);
+            if (nestedCount > 0) return nestedCount;
+          }
+        }
+      }
+      if (child.type === 'tr') {
+        return Children.toArray(child.props.children).length;
+      }
+      if (child.type === Fragment) {
+        const nestedCount = findInNode(child.props.children);
+        if (nestedCount > 0) return nestedCount;
+      }
+    }
+    return 0;
+  };
+
+  return findInNode(children);
+}
+
 export function StandardTable({
   children,
-  className = 'w-full min-w-[980px] table-fixed text-sm',
+  className = 'w-full min-w-0 sm:min-w-[980px] table-fixed text-sm',
   id,
   sortMode = 'client',
   sort,
   onSortChange,
+  resizable = true,
 }: {
   children: ReactNode;
   className?: string;
   id?: string;
+  resizable?: boolean;
 } & StandardTableSorting) {
+  const tableRef = useRef<HTMLTableElement>(null);
+  const colRefs = useRef<Array<HTMLTableColElement | null>>([]);
+  const columnCount = useMemo(() => countHeaderColumns(children), [children]);
+  const [domColumnCount, setDomColumnCount] = useState(0);
+
+  useEffect(() => {
+    if (tableRef.current) {
+      const ths = tableRef.current.querySelectorAll('thead tr:first-child th');
+      if (ths.length > 0 && ths.length !== domColumnCount) {
+        setDomColumnCount(ths.length);
+      }
+    }
+  }, [children, domColumnCount]);
+
+  const activeColumnCount = columnCount > 0 ? columnCount : domColumnCount;
+
   const headerSignature = useMemo(() => {
     const thead = Children.toArray(children).find(
       (child) =>
@@ -382,6 +464,8 @@ export function StandardTable({
       textContent(thead).replace(/\s+/g, ' ').trim().toLowerCase() || 'table'
     );
   }, [children]);
+
+  // --- Sorting state ---
   const storageKey = `admin-table-sort:${window.location.pathname}:${id ?? headerSignature}`;
   const storedSort = useMemo(() => {
     try {
@@ -406,16 +490,19 @@ export function StandardTable({
     }
     return null;
   }, [storageKey]);
+
   const [sortColumn, setSortColumn] = useState<number | null>(
     () => storedSort?.column ?? null,
   );
   const [sortDirection, setSortDirection] = useState<SortDirection>(
     () => storedSort?.direction ?? 'ascending',
   );
+
   useEffect(() => {
     setSortColumn(storedSort?.column ?? null);
     setSortDirection(storedSort?.direction ?? 'ascending');
   }, [storageKey, storedSort]);
+
   useEffect(() => {
     if (sortMode !== 'client' || sortColumn === null) return;
     try {
@@ -430,6 +517,7 @@ export function StandardTable({
       // Sorting remains usable when browser storage is disabled or full.
     }
   }, [sortColumn, sortDirection, storageKey, sortMode]);
+
   const sortedChildren = useMemo(
     () =>
       Children.map(children, (child) => {
@@ -448,6 +536,7 @@ export function StandardTable({
       }),
     [children, sortColumn, sortDirection, sortMode],
   );
+
   const toggleColumn = (column: number, key?: string) => {
     if (sortMode === 'none') return;
     if (sortMode === 'server') {
@@ -471,23 +560,241 @@ export function StandardTable({
     setSortDirection('ascending');
   };
 
+  // --- Column resize state ---
+  const resizeStorageKey = `admin-table-cols:${window.location.pathname}:${id ?? headerSignature}`;
+
+  const readStoredWidths = useCallback((): number[] | null => {
+    if (!resizable) return null;
+    try {
+      const parsed = JSON.parse(localStorage.getItem(resizeStorageKey) ?? 'null');
+      if (
+        Array.isArray(parsed) &&
+        parsed.length > 0 &&
+        (activeColumnCount === 0 || parsed.length === activeColumnCount) &&
+        parsed.every((n) => typeof n === 'number' && n >= MIN_COL_WIDTH)
+      ) {
+        return parsed;
+      }
+    } catch {
+      // Storage unavailable
+    }
+    return null;
+  }, [resizable, resizeStorageKey, activeColumnCount]);
+
+  const [colWidths, setColWidths] = useState<number[] | null>(readStoredWidths);
+
+  useEffect(() => {
+    setColWidths(readStoredWidths());
+  }, [readStoredWidths]);
+
+  const dragStateRef = useRef<{
+    colIndex: number;
+    startX: number;
+    startWidth: number;
+    latestWidths: number[];
+  } | null>(null);
+
+  const measureCurrentWidths = useCallback((): number[] => {
+    if (colWidths && colWidths.length === activeColumnCount) return [...colWidths];
+    const ths = tableRef.current?.querySelectorAll('thead tr:first-child th');
+    if (!ths || ths.length === 0) return colWidths ?? [];
+    return Array.from(ths).map((th) =>
+      Math.max(MIN_COL_WIDTH, Math.round(th.getBoundingClientRect().width)),
+    );
+  }, [colWidths, activeColumnCount]);
+
+  const persistWidths = useCallback(
+    (nextWidths: number[]) => {
+      setColWidths(nextWidths);
+      try {
+        localStorage.setItem(resizeStorageKey, JSON.stringify(nextWidths));
+      } catch {
+        // Storage unavailable
+      }
+    },
+    [resizeStorageKey],
+  );
+
+  const resetWidths = useCallback(() => {
+    setColWidths(null);
+    try {
+      localStorage.removeItem(resizeStorageKey);
+    } catch {
+      // Storage unavailable
+    }
+    if (tableRef.current) {
+      tableRef.current.style.width = '';
+      tableRef.current.style.minWidth = '';
+      const ths = tableRef.current.querySelectorAll('thead tr:first-child th');
+      ths.forEach((th) => {
+        (th as HTMLElement).style.width = '';
+      });
+    }
+    colRefs.current.forEach((col) => {
+      if (col) col.style.width = '';
+    });
+  }, [resizeStorageKey]);
+
+  const startResize = useCallback(
+    (colIndex: number, clientX: number) => {
+      const ths = tableRef.current?.querySelectorAll('thead tr:first-child th');
+      const snapshot = measureCurrentWidths();
+      if (snapshot[colIndex] === undefined) return;
+
+      // Lock table layout immediately so dragging does not rubber-band other columns
+      if (tableRef.current) {
+        tableRef.current.style.width = 'max-content';
+        tableRef.current.style.minWidth = '100%';
+      }
+
+      // Lock all <col> and <th> elements to their current pixel snapshot before dragging
+      snapshot.forEach((w, idx) => {
+        const col = colRefs.current[idx];
+        if (col) col.style.width = `${w}px`;
+        if (ths && ths[idx]) {
+          (ths[idx] as HTMLElement).style.width = `${w}px`;
+        }
+      });
+
+      dragStateRef.current = {
+        colIndex,
+        startX: clientX,
+        startWidth: snapshot[colIndex],
+        latestWidths: snapshot,
+      };
+
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+
+      let hasDragged = false;
+
+      const handlePointerMove = (e: globalThis.PointerEvent) => {
+        const active = dragStateRef.current;
+        if (!active) return;
+        const delta = e.clientX - active.startX;
+        if (Math.abs(delta) > 3) {
+          hasDragged = true;
+        }
+        const nextWidth = Math.max(MIN_COL_WIDTH, Math.round(active.startWidth + delta));
+        active.latestWidths[active.colIndex] = nextWidth;
+
+        // Direct DOM update: zero React re-renders during drag
+        const targetCol = colRefs.current[active.colIndex];
+        if (targetCol) {
+          targetCol.style.width = `${nextWidth}px`;
+        }
+        const currentThs = tableRef.current?.querySelectorAll('thead tr:first-child th');
+        if (currentThs && currentThs[active.colIndex]) {
+          (currentThs[active.colIndex] as HTMLElement).style.width = `${nextWidth}px`;
+        }
+      };
+
+      const handlePointerUp = () => {
+        const active = dragStateRef.current;
+        dragStateRef.current = null;
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        window.removeEventListener('pointermove', handlePointerMove);
+        window.removeEventListener('pointerup', handlePointerUp);
+        window.removeEventListener('pointercancel', handlePointerUp);
+
+        if (hasDragged) {
+          const preventClick = (clickEvent: MouseEvent) => {
+            clickEvent.preventDefault();
+            clickEvent.stopPropagation();
+            window.removeEventListener('click', preventClick, true);
+          };
+          window.addEventListener('click', preventClick, true);
+          setTimeout(() => window.removeEventListener('click', preventClick, true), 100);
+        }
+
+        if (active) {
+          persistWidths([...active.latestWidths]);
+        }
+      };
+
+      window.addEventListener('pointermove', handlePointerMove);
+      window.addEventListener('pointerup', handlePointerUp);
+      window.addEventListener('pointercancel', handlePointerUp);
+    },
+    [measureCurrentWidths, persistWidths],
+  );
+
+  const nudgeColumn = useCallback(
+    (colIndex: number, deltaPx: number) => {
+      const snapshot = measureCurrentWidths();
+      if (snapshot[colIndex] === undefined) return;
+      snapshot[colIndex] = Math.max(MIN_COL_WIDTH, snapshot[colIndex] + deltaPx);
+
+      const targetCol = colRefs.current[colIndex];
+      if (targetCol) targetCol.style.width = `${snapshot[colIndex]}px`;
+
+      const ths = tableRef.current?.querySelectorAll('thead tr:first-child th');
+      if (ths && ths[colIndex]) {
+        (ths[colIndex] as HTMLElement).style.width = `${snapshot[colIndex]}px`;
+      }
+
+      persistWidths(snapshot);
+    },
+    [measureCurrentWidths, persistWidths],
+  );
+
+  useEffect(() => {
+    return () => {
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+  }, []);
+
+  const resizeContextValue = useMemo(
+    () => ({ enabled: resizable, colWidths, startResize, nudgeColumn, resetWidths }),
+    [resizable, colWidths, startResize, nudgeColumn, resetWidths],
+  );
+
   return (
-    <TableSortContext.Provider
-      value={{
-        mode: sortMode,
-        column: sortColumn,
-        key: sort?.key,
-        direction: sort?.direction ?? sortDirection,
-        toggleColumn,
-      }}
-    >
-      <table
-        id={id}
-        className={`standard-data-table w-full table-fixed ${className}`}
+    <TableResizeContext.Provider value={resizeContextValue}>
+      <TableSortContext.Provider
+        value={{
+          mode: sortMode,
+          column: sortColumn,
+          key: sort?.key,
+          direction: sort?.direction ?? sortDirection,
+          toggleColumn,
+        }}
       >
-        {sortedChildren}
-      </table>
-    </TableSortContext.Provider>
+        <table
+          ref={tableRef}
+          id={id}
+          style={
+            colWidths
+              ? { width: 'max-content', minWidth: '100%' }
+              : undefined
+          }
+          className={`standard-data-table table-fixed ${
+            colWidths ? 'w-max min-w-full' : 'w-full'
+          } ${className}`}
+        >
+          {resizable && activeColumnCount > 0 && (
+            <colgroup>
+              {Array.from({ length: activeColumnCount }, (_, idx) => (
+                <col
+                  key={idx}
+                  ref={(el) => {
+                    colRefs.current[idx] = el;
+                  }}
+                  style={
+                    colWidths?.[idx] !== undefined
+                      ? { width: `${colWidths[idx]}px` }
+                      : undefined
+                  }
+                />
+              ))}
+            </colgroup>
+          )}
+          {sortedChildren}
+        </table>
+      </TableSortContext.Provider>
+    </TableResizeContext.Provider>
   );
 }
 
@@ -499,46 +806,108 @@ export function StandardTableHead({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Class set of a body cell in a numeric column (amounts, counts, rates):
+ * right-aligned with equal-width digits so figures line up. Pair it with
+ * `<StandardHeadCell numeric>` on the column head.
+ */
+export const TABLE_NUMERIC_CELL = 'text-right tabular-nums';
+
 export function StandardHeadCell({
   children,
   className = '',
+  numeric = false,
   onClick,
   sortKey,
   sortable = true,
+  resizable = true,
 }: {
   children: ReactNode;
   className?: string;
+  /** Right-aligns the head for a numeric column; body cells use `TABLE_NUMERIC_CELL`. */
+  numeric?: boolean;
   onClick?: () => void;
   sortKey?: string;
   sortable?: boolean;
+  resizable?: boolean;
 }) {
   const headerRef = useRef<HTMLTableCellElement>(null);
   const sorting = useContext(TableSortContext);
-  const column = headerRef.current?.cellIndex ?? null;
+  const resizing = useContext(TableResizeContext);
+
+  const [cellIndex, setCellIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (headerRef.current && headerRef.current.cellIndex !== cellIndex) {
+      setCellIndex(headerRef.current.cellIndex);
+    }
+  }, [cellIndex]);
+
+  const activeCellIndex = cellIndex ?? headerRef.current?.cellIndex ?? null;
+
   const canSort =
     sortable &&
     (Boolean(onClick) ||
       (sorting?.mode === 'server'
         ? Boolean(sortKey)
         : sorting?.mode === 'client'));
+
   const isSorted =
     canSort &&
     (sorting?.mode === 'server'
       ? sorting.key === sortKey
-      : column !== null && sorting?.column === column);
+      : activeCellIndex !== null && sorting?.column === activeCellIndex);
+
   const direction = isSorted ? sorting?.direction : null;
 
-  const justifyClass = className.includes('text-right')
-    ? 'justify-end text-right'
-    : className.includes('text-center')
-      ? 'justify-center text-center'
-      : 'justify-start text-left';
+  const justifyClass =
+    numeric || className.includes('text-right')
+      ? 'justify-end text-right'
+      : className.includes('text-center')
+        ? 'justify-center text-center'
+        : 'justify-start text-left';
+
+  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const idx = activeCellIndex ?? headerRef.current?.cellIndex;
+    if (idx !== undefined && idx !== null && idx >= 0) {
+      resizing?.startResize(idx, e.clientX);
+    }
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const idx = activeCellIndex ?? headerRef.current?.cellIndex;
+    if (idx === undefined || idx === null || idx < 0) return;
+    const step = e.shiftKey ? 24 : 8;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      resizing?.nudgeColumn(idx, -step);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      resizing?.nudgeColumn(idx, step);
+    }
+  };
+
+  const handleDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    resizing?.resetWidths();
+  };
+
+  const showResizeHandle = Boolean(resizing?.enabled && resizable);
+  const colWidth =
+    activeCellIndex !== null && resizing?.colWidths
+      ? resizing.colWidths[activeCellIndex]
+      : undefined;
 
   return (
     <th
       ref={headerRef}
       aria-sort={direction ?? 'none'}
-      className={`px-4 py-2 text-xs font-medium tracking-wider ${className}`}
+      style={colWidth !== undefined ? { width: `${colWidth}px` } : undefined}
+      className={`relative px-4 py-2 text-xs font-medium tracking-wider ${numeric ? 'text-right' : ''} ${className}`}
     >
       {canSort ? (
         <button
@@ -548,17 +917,18 @@ export function StandardHeadCell({
               onClick();
               return;
             }
-            const cellIndex = headerRef.current?.cellIndex;
-            if (cellIndex !== undefined)
-              sorting?.toggleColumn(cellIndex, sortKey);
+            const idx = activeCellIndex ?? headerRef.current?.cellIndex;
+            if (idx !== undefined && idx !== null && idx >= 0) {
+              sorting?.toggleColumn(idx, sortKey);
+            }
           }}
-          className={`inline-flex w-full items-center gap-1 text-inherit hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${justifyClass}`}
+          className={`inline-flex w-full items-center gap-1 text-inherit hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary max-sm:min-h-11 ${justifyClass}`}
         >
-          <span>{children}</span>
+          <span className="truncate">{children}</span>
           {!onClick && (
             <span
               aria-hidden="true"
-              className={`text-sm normal-case ${isSorted ? 'text-primary' : 'text-muted-foreground/60'}`}
+              className={`shrink-0 text-xs sm:text-sm normal-case ${isSorted ? 'text-primary' : 'text-muted-foreground/60'}`}
             >
               {direction === 'ascending'
                 ? '↑'
@@ -569,9 +939,72 @@ export function StandardHeadCell({
           )}
         </button>
       ) : (
-        <span>{children}</span>
+        <span className="block truncate">{children}</span>
+      )}
+
+      {showResizeHandle && (
+        <div
+          role="separator"
+          tabIndex={0}
+          aria-orientation="vertical"
+          aria-label="Resize column"
+          aria-valuenow={colWidth}
+          aria-valuemin={MIN_COL_WIDTH}
+          onPointerDown={handlePointerDown}
+          onKeyDown={handleKeyDown}
+          onDoubleClick={handleDoubleClick}
+          onClick={(e) => e.stopPropagation()}
+          className="group absolute inset-y-0 right-0 z-20 flex w-2.5 cursor-col-resize touch-none select-none items-center justify-center focus:outline-none focus-visible:bg-primary/20"
+        >
+          <span
+            aria-hidden="true"
+            className="h-4 w-px bg-border transition-colors group-hover:w-0.5 group-hover:bg-primary group-active:bg-primary"
+          />
+        </div>
       )}
     </th>
+  );
+}
+
+/**
+ * Head of the actions column (the last column, holding `RowActionsMenu`):
+ * sticky to the right edge and not sortable.
+ */
+export function StandardActionsHead({
+  children = 'Actions',
+  className = '',
+  sortable = false,
+  resizable = false,
+}: {
+  children?: ReactNode;
+  className?: string;
+  sortable?: boolean;
+  resizable?: boolean;
+}) {
+  return (
+    <StandardHeadCell
+      className={`${TABLE_STYLE_ROW_ACTIONS} ${className}`}
+      sortable={sortable}
+      resizable={resizable}
+    >
+      {children}
+    </StandardHeadCell>
+  );
+}
+
+/** Body cell of the actions column, sticky to the right edge like its head. */
+export function StandardActionsCell({
+  children,
+  className = '',
+  ...cellProps
+}: TdHTMLAttributes<HTMLTableCellElement>) {
+  return (
+    <td
+      {...cellProps}
+      className={`${TABLE_STYLE_ROW_ACTIONS_CELL} ${className}`}
+    >
+      {children}
+    </td>
   );
 }
 
@@ -630,7 +1063,7 @@ export function DataPagination({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-2 max-sm:justify-between sm:gap-4">
         {pageSize !== undefined && onPageSizeChange && (
           <div
             ref={menu.menuRef}
@@ -640,7 +1073,7 @@ export function DataPagination({
             <button
               type="button"
               onClick={menu.toggleMenu}
-              className="btn-secondary inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground hover:bg-muted font-medium transition-colors"
+              className="btn-secondary inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 text-xs text-foreground hover:bg-muted font-medium transition-colors"
             >
               <span>{pageSize}</span>
               {menu.isOpen ? (
@@ -687,7 +1120,7 @@ export function DataPagination({
             type="button"
             onClick={onPrev}
             disabled={!canPrev}
-            className="admin-touch-target rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
+            className="admin-touch-target rounded-md border border-border bg-background px-2 max-sm:min-h-11 max-sm:px-4 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
           >
             Previous
           </button>
@@ -695,7 +1128,7 @@ export function DataPagination({
             type="button"
             onClick={onNext}
             disabled={!canNext}
-            className="admin-touch-target rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
+            className="admin-touch-target rounded-md border border-border bg-background px-2 max-sm:min-h-11 max-sm:px-4 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
           >
             Next
           </button>

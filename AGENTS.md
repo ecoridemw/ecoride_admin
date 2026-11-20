@@ -31,6 +31,21 @@ Repository conventions take precedence over generic React conventions unless the
 - Historical versions and tags such as `1.0.0.54` and `1.0.4.7` remain unchanged. Do not rename old notes or tags, or reinterpret their digits.
 - This is the admin product release scheme, not npm's three-component package version in `package.json`.
 
+### Build numbering under issue-and-PR development
+
+These rules apply when work runs through issues and pull requests (the issue-and-pr-based-development principles).
+
+- **One build per pull request:** every pull request merged into `main` is one build. Pull requests into other branches don't count, for example "Merge main into corporate". Documentation-only and comments-only pull requests count.
+- **The next version** is the last versioned build plus the number of pull requests merged into `main` since it.
+  - Example: `1.04.015` plus 54 merged pull requests is `1.04.069`.
+  - The rollover rule above still applies: build `099` rolls into the next minor.
+- **Notes:**
+  - Each merged pull request has its own `.commits/<version>.md` mini note. Write it in the pull request when you can.
+  - When bumping a batch, give each merged pull request without a note the next free numbers, in merge order (`mergedAt`).
+  - Never renumber, rename or delete an existing note, even if its number doesn't follow merge order.
+- **The bump:** do it in one pull request when asked. The admin portal has no runtime version constant. The note range and, on the owner's request, a tag are the record. A pull request that only bumps the version, adds notes or changes versioning documentation is not itself a build.
+- **To find the count:** list merge commits with `git log --merges --first-parent <last-version-commit>..origin/main`. Cross-check them against `gh pr list --state merged`, keeping only pull requests whose base is `main`.
+
 ### Commit notes
 
 - Every build attempt gets a note at `.commits/<version>.md`, written with the `create-commit-notes-markdown` skill. The API repository's `.commits/` notes are the reference for structure.
@@ -130,19 +145,21 @@ These rules come from the product owner and override any generic UI habit. Audit
 1. **No rounded cards.**
    - Never draw rounded or boxed cards or panels to group content: no `rounded-*` combined with `border`/`bg-*` around sections, list items, step items, notices or metric groups.
    - Separate content with dividers, as on the Dashboard: `border-t`, `border-b` or `border-r` with `border-border`, or `divide-y divide-border`.
+   - `BorderedPageSection` (`src/components/bordered-page-section.tsx`) is the standard bordered section: a full-bleed block with divider borders, the page gutter as padding, an optional heading row (title plus right slot) and optional dividers between cells. Use it instead of hand-writing `border-t border-border -mx-gutter px-gutter ...`; use `DataCard` for filters and tables and `MetricsGrid`/`MetricCard` for metric tiles.
    - Rounding is allowed only on controls: buttons, inputs, selects, pills/badges, segmented controls, menus and `AdminSidePanel`.
    - Inline notices are plain text in the semantic colour, with `role="alert"` or `role="status"` as appropriate, not tinted boxes.
 2. **Tab navigation fits its content.** `ScrollableTabNav` is never full width. Always wrap it exactly like comparable pages:
 
    ```tsx
-   <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
-     <ScrollableTabNav className="px-5" items={tabs} activeValue={view} onChange={setView} />
+   <div className={PAGE_TAB_WRAPPER}>
+     <ScrollableTabNav className={PAGE_TAB_NAV} items={tabs} activeValue={view} onChange={setView} />
    </div>
    ```
 
 3. **Lists of the same kind of object use a standard table.**
    - Records such as cases, disputes, payouts, audit events or timeline entries are shown with `TableSurface` + `StandardTable` + `StandardTableHead`/`StandardHeadCell`, with one row per object and one column per attribute.
    - Never present them as stacked cards, cards inside cards, or free-form divided blocks.
+   - **Phones (below the `sm` breakpoint, 640 px):** the same records render through `ResponsiveDataSurface`'s mobile rows (`admin-mobile-data-card`, divided rows on the gutter, no rounded boxes). Never show a table wider than the screen on a phone. Desktop keeps the standard table.
    - Rows that open a detail page are focusable and open on click or Enter.
 4. **No back links or eyebrows above the page header.**
    - Do not place a back link, breadcrumb, "← Parent" link or eyebrow text above `PageHeader`. The global header already has a back button.
@@ -157,7 +174,7 @@ All detail entry portals and modal dialogs across all platform sections (includi
 - **Modal surface**: reuse `src/components/admin-side-panel.tsx` for backdrop, responsive width, scroll locking, focus trapping/restoration, and nested Escape handling. Preserve the owning form's pending/dirty-close guards.
 - **Anchored controls**: menus, calendars, tooltips, and map popovers remain anchored controls. Portals inside a panel must remain in its DOM subtree so keyboard focus stays accessible.
 - **Form Inputs, Textareas, Selects**: Use central CSS primitives (`.input`, `.input-promotion`, `.input-corporate`) or `SelectorMenu` with `useDropdownMenu()`. Avoid ad-hoc unstyled elements.
-- **Labels**: `block text-xs font-semibold text-foreground mb-1`
+- **Labels**: `block text-xs text-foreground mb-1` (the `FORM_LABEL_CLASS` of the shared fields in `form-controls.tsx`: `block text-xs text-foreground`, with `mb-1` on the label or its row)
 - **Action Buttons**: Use standard button primitives (`.btn-primary`, `.btn-secondary`, `.btn-green`, `.btn-danger`).
 
 ### Date Formatting Standard (`DD-MM-YYYY`)

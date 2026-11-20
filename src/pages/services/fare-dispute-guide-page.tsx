@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PageHeader } from '../../components';
+import { InlineNotice, PageHeader } from '../../components';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { FARE_DISPUTE_STEPS } from '../../components/fare-dispute-guide';
 import { StepSelector } from '../../components/step-selector';
@@ -46,11 +46,11 @@ export default function FareDisputeGuidePage() {
 
       <section
         aria-labelledby="fare-dispute-guide-step-title"
-        className="-mx-5 !mt-0 grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+        className="-mx-gutter !mt-0 grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
       >
         <div
           data-tour="fare-dispute-guide-screenshot"
-          className="space-y-2 px-5 py-4"
+          className="space-y-2 px-gutter py-4"
         >
           {missing[screenshot] ? (
             <p className="py-16 text-center text-xs text-muted-foreground">
@@ -85,7 +85,7 @@ export default function FareDisputeGuidePage() {
 
         <div
           data-tour="fare-dispute-guide-text"
-          className="space-y-4 px-5 py-4"
+          className="space-y-4 px-gutter py-4"
         >
           <div>
             <p className="text-xs text-muted-foreground">
@@ -93,7 +93,7 @@ export default function FareDisputeGuidePage() {
             </p>
             <h2
               id="fare-dispute-guide-step-title"
-              className="text-sm font-medium text-foreground"
+              className="admin-text-section"
             >
               {step.title}
             </h2>
@@ -112,9 +112,7 @@ export default function FareDisputeGuidePage() {
             </p>
           ))}
           <div>
-            <h3 className="text-xs font-medium text-foreground">
-              What to check
-            </h3>
+            <h3 className="admin-text-section">What to check</h3>
             <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-foreground">
               {step.checklist.map((point) => (
                 <li key={point}>{point}</li>
@@ -122,14 +120,9 @@ export default function FareDisputeGuidePage() {
             </ul>
           </div>
           {step.note ? (
-            <p
-              role="note"
-              className="text-xs text-amber-600"
-            >
-              {step.note}
-            </p>
+            <InlineNotice tone="warning">{step.note}</InlineNotice>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <button
               type="button"
               className="btn-secondary text-xs"
@@ -156,17 +149,17 @@ export default function FareDisputeGuidePage() {
           onClose={() => setEnlarged(false)}
           size="full"
         >
-          <div className="space-y-3 p-5">
+          <div className="space-y-3 p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <h2
                 id="fare-dispute-guide-enlarged-title"
-                className="text-sm font-medium text-foreground"
+                className="admin-text-section min-w-0"
               >
                 Step {index + 1}: {step.title}
               </h2>
               <button
                 type="button"
-                className="btn-secondary text-xs"
+                className="btn-secondary shrink-0 text-xs"
                 onClick={() => setEnlarged(false)}
               >
                 Close

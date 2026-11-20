@@ -107,7 +107,7 @@ export function PendingRideBookingDialog({
       size="xl"
       closeDisabled={busy}
     >
-      <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-4 text-card-foreground min-h-full">
+      <div className="w-full space-y-4 border border-border bg-card p-4 text-card-foreground min-h-full">
         <div className="pb-2 border-b border-border px-4 -mx-4">
           <PageHeader
             title="Approve ride booking"
@@ -118,7 +118,7 @@ export function PendingRideBookingDialog({
           <p role="status">Loading booking…</p>
         ) : item.isError || !data ? (
           <p
-            className="text-sm text-red-700"
+            className="text-sm text-red-700 max-sm:text-xs"
             role="alert"
           >
             This pending booking could not be loaded.{' '}
@@ -239,13 +239,15 @@ export function PendingRideBookingDialog({
         )}
         {error && (
           <p
-            className="text-sm text-red-700"
+            className="text-sm text-red-700 max-sm:text-xs"
             role="alert"
           >
             {error}
           </p>
         )}
-        <div className={PANEL_BOTTOM_STYLE}>
+        <div
+          className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}
+        >
           {rejecting && canDecide ? (
             <>
               <button

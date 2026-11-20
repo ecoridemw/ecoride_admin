@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
+import { getUserFacingError } from '../../api';
 import { Link, useParams } from 'react-router-dom';
+import {
+  DataState,
+  InlineNotice,
+  PageHeader,
+  StatusPill,
+} from '../../components';
 import { CoordinateLink } from '../../components/coordinate-link';
 import DriverTrackingMap from '../../components/maps/driver-tracking-map';
 import { useAdminDriverTracking } from '../../hooks/use-admin-driver-tracking';
@@ -39,10 +46,6 @@ function formatEta(etaSeconds: number | null): string {
   return `${minutes} min`;
 }
 
-function getOnlineStatusBadge(status: string | undefined) {
-  return status === 'Online' ? 'badge badge-green' : 'badge badge-red';
-}
-
 export default function DriverLiveTrackingPage() {
   const { id } = useParams<{ id: string }>();
   const driverId = id && isValidUuid(id) ? id : undefined;
@@ -62,69 +65,62 @@ export default function DriverLiveTrackingPage() {
 
   if (!driverId) {
     return (
-      <section className="rounded-xl border border-border bg-card p-6 text-card-foreground">
-        <h1 className="text-lg font-medium text-foreground">
-          Invalid driver tracking link
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The driver identifier in this URL is not valid.
-        </p>
-        <Link
-          to="/"
-          className="btn-secondary mt-4 inline-flex text-xs"
-        >
-          Return to dashboard
-        </Link>
-      </section>
+      <div className="space-y-4">
+        <PageHeader
+          title="Invalid driver tracking link"
+          subtitle="The driver identifier in this URL is not valid."
+          right={
+            <Link
+              to="/"
+              className="btn-secondary inline-flex text-xs"
+            >
+              Return to dashboard
+            </Link>
+          }
+        />
+      </div>
     );
   }
 
   if (tracking.isLoading && !tracking.snapshot) {
     return (
-      <section className="grid h-[calc(100dvh-7rem)] min-h-[560px] place-items-center bg-background">
-        <div
-          className="text-center"
-          role="status"
-        >
-          <span
-            className="spinner h-7 w-7 border-2 text-foreground"
-            aria-hidden="true"
-          />
-          <p className="mt-3 text-sm text-muted-foreground">
-            Loading privileged driver tracking…
-          </p>
-        </div>
-      </section>
+      <DataState
+        kind="loading"
+        label="Loading privileged driver tracking…"
+      />
     );
   }
 
   if (tracking.error && !tracking.snapshot) {
     return (
-      <section className="grid h-[calc(100dvh-7rem)] min-h-[560px] place-items-center bg-background">
-        <div className="max-w-md rounded-xl border border-destructive/20 bg-card p-6 text-center">
-          <h1 className="text-lg font-medium text-foreground">
-            Driver tracking unavailable
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {tracking.error.message}
-          </p>
-          <div className="mt-4 flex justify-center gap-2">
-            <Link
-              to="/"
-              className="btn-secondary text-xs"
-            >
-              Back to dashboard
-            </Link>
-            <button
-              type="button"
-              className="btn-primary text-xs"
-              onClick={() => void tracking.resync()}
-            >
-              Retry
-            </button>
-          </div>
-        </div>
-      </section>
+      <div className="space-y-4">
+        <PageHeader
+          title="Driver tracking unavailable"
+          right={
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to="/"
+                className="btn-secondary text-xs"
+              >
+                Back to dashboard
+              </Link>
+              <button
+                type="button"
+                className="btn-primary text-xs"
+                onClick={() => void tracking.resync()}
+              >
+                Retry
+              </button>
+            </div>
+          }
+        />
+        <InlineNotice tone="error">
+          {getUserFacingError(
+            tracking.error,
+            'Driver tracking could not be loaded. Try again.',
+          )}
+        </InlineNotice>
+      </div>
     );
   }
 
@@ -137,99 +133,92 @@ export default function DriverLiveTrackingPage() {
 
   return (
     <section
-      className="-m-4 flex h-[calc(100dvh-4.8rem)] min-h-[640px] flex-col overflow-hidden bg-background lg:-m-5"
+      className="-m-4 flex h-[calc(100dvh-4.8rem)] min-h-[640px] flex-col overflow-hidden bg-background max-sm:h-auto max-sm:min-h-0 max-sm:overflow-visible lg:-m-5"
       data-tour="page-content"
     >
-      <header
-        className="z-30 flex flex-col gap-2 border-b border-border bg-card px-4 py-3 text-card-foreground lg:flex-row lg:items-center lg:justify-between lg:px-5"
-        data-tour="page-header"
-      >
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <Link
-              to="/"
-              className="font-medium text-foreground hover:underline"
-            >
-              Hotspot map
-            </Link>
-            <span aria-hidden="true">/</span>
-            <Link
-              to={`/drivers/${driverId}`}
-              className="font-medium text-foreground hover:underline"
-            >
-              Driver profile
-            </Link>
-          </div>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <h1 className="truncate text-lg font-medium text-foreground">
-              {snapshot.driver.displayName}
-            </h1>
-            <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-              {formatStatus(snapshot.driver.operationalState)}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-foreground">
-              <span
-                className={`admin-tracking-connection-dot admin-tracking-connection-dot--${tracking.connectionStatus}`}
-                aria-hidden="true"
-              />
-              {connectionLabel}
-            </span>
-            {activeRide != null ? (
-              <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-                On ride · {formatStatus(activeRide.status)}
-              </span>
-            ) : (
-              <span
-                className={getOnlineStatusBadge(
-                  formatStatus(snapshot.driver.status),
-                )}
+      <div className="z-30 border-b border-border bg-card px-gutter pb-1 pt-3 text-card-foreground sm:px-4 lg:px-5">
+        <PageHeader
+          title={snapshot.driver.displayName}
+          subtitle={
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <StatusPill status={snapshot.driver.operationalState}>
+                {formatStatus(snapshot.driver.operationalState)}
+              </StatusPill>
+              <StatusPill
+                tone="neutral"
+                className="gap-1.5"
               >
-                {formatStatus(snapshot.driver.status)}
-              </span>
-            )}
-          </div>
-        </div>
+                <span
+                  className={`admin-tracking-connection-dot admin-tracking-connection-dot--${tracking.connectionStatus}`}
+                  aria-hidden="true"
+                />
+                {connectionLabel}
+              </StatusPill>
+              {activeRide != null ? (
+                <StatusPill tone="neutral">
+                  On ride · {formatStatus(activeRide.status)}
+                </StatusPill>
+              ) : (
+                <StatusPill status={snapshot.driver.status}>
+                  {formatStatus(snapshot.driver.status)}
+                </StatusPill>
+              )}
+            </div>
+          }
+          right={
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to={`/drivers/${driverId}`}
+                className="btn-secondary text-xs"
+              >
+                Driver profile
+              </Link>
+              <Link
+                to="/"
+                className="btn-secondary text-xs"
+              >
+                Hotspot map
+              </Link>
+              <button
+                type="button"
+                className="btn-green text-xs"
+                disabled={!activeRide && !snapshot.location}
+                onClick={() => {
+                  setFollowDriver(false);
+                  setOverviewRequest((value) => value + 1);
+                }}
+              >
+                {activeRide?.routePolyline ? 'Show route' : 'Trip locations'}
+              </button>
+              <button
+                type="button"
+                className={
+                  followDriver
+                    ? 'btn-primary text-xs'
+                    : 'btn-secondary text-xs'
+                }
+                aria-pressed={followDriver}
+                onClick={() => setFollowDriver((current) => !current)}
+              >
+                {followDriver ? 'Following driver' : 'Follow driver'}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary text-xs"
+                disabled={tracking.isRefetching}
+                onClick={() => void tracking.resync()}
+              >
+                {tracking.isRefetching ? 'Resyncing…' : 'Resync'}
+              </button>
+            </div>
+          }
+        />
+      </div>
 
-        <div
-          className="flex flex-wrap items-center gap-2"
-          data-tour="page-primary-action"
-        >
-          <button
-            type="button"
-            className="btn-green text-xs"
-            disabled={!activeRide && !snapshot.location}
-            onClick={() => {
-              setFollowDriver(false);
-              setOverviewRequest((value) => value + 1);
-            }}
-          >
-            {activeRide?.routePolyline ? 'Show route' : 'Trip locations'}
-          </button>
-          <button
-            type="button"
-            className={
-              followDriver ? 'btn-primary text-xs' : 'btn-secondary text-xs'
-            }
-            aria-pressed={followDriver}
-            onClick={() => setFollowDriver((current) => !current)}
-          >
-            {followDriver ? 'Following driver' : 'Follow driver'}
-          </button>
-          <button
-            type="button"
-            className="btn-secondary text-xs"
-            disabled={tracking.isRefetching}
-            onClick={() => void tracking.resync()}
-          >
-            {tracking.isRefetching ? 'Resyncing…' : 'Resync'}
-          </button>
-        </div>
-      </header>
-
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1 max-sm:flex-none">
         <div
           id="driver-live-tracking-map"
-          className="absolute inset-0"
+          className="absolute inset-0 max-sm:relative max-sm:inset-auto max-sm:h-[50dvh] max-sm:min-h-64"
           data-tour="page-data"
         >
           <DriverTrackingMap
@@ -243,7 +232,7 @@ export default function DriverLiveTrackingPage() {
 
         <aside
           id="driver-live-tracking-state"
-          className="absolute right-5 top-5 z-[1000] max-h-[calc(100%-1.5rem)] w-[min(360px,calc(100%-1.5rem))] overflow-y-auto rounded-xl border border-border bg-card/95 p-4 text-card-foreground shadow-xl backdrop-blur-sm"
+          className="absolute right-0 top-0 z-[1000] max-h-[calc(100%-1.5rem)] w-[min(360px,100%)] overflow-y-auto border-b border-l border-border bg-card p-4 text-card-foreground max-sm:static max-sm:max-h-none max-sm:w-auto max-sm:overflow-visible max-sm:border-0 max-sm:border-t max-sm:px-gutter"
         >
           {/* <div className="flex items-start justify-between gap-2">
             <div>
@@ -306,13 +295,13 @@ export default function DriverLiveTrackingPage() {
           </dl>
 
           {!snapshot.location && (
-            <p
-              className="mt-4 rounded-md border border-border bg-muted p-3 text-xs text-muted-foreground"
-              role="status"
+            <InlineNotice
+              tone="info"
+              className="mt-4"
             >
               This driver has no valid location fix yet. The map will update
               when the driver app reports one.
-            </p>
+            </InlineNotice>
           )}
 
           {activeRide ? (
@@ -322,7 +311,7 @@ export default function DriverLiveTrackingPage() {
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     Active ride
                   </p>
-                  <p className="mt-1 font-medium text-foreground">
+                  <p className="mt-1 font-medium text-foreground max-sm:text-xs">
                     {formatStatus(activeRide.status)}
                   </p>
                 </div>
@@ -397,12 +386,12 @@ export default function DriverLiveTrackingPage() {
           )}
 
           {tracking.subscriptionError && (
-            <p
-              className="mt-4 rounded-md border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive"
-              role="alert"
+            <InlineNotice
+              tone="error"
+              className="mt-4"
             >
               {tracking.subscriptionError}
-            </p>
+            </InlineNotice>
           )}
           {tracking.ignoredEventCount > 0 && (
             <p

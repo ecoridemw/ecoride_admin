@@ -2,12 +2,14 @@ import { useId, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AdminSidePanel } from './admin-side-panel';
 import { DataSelector } from './data-selector';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import {
   assignPendingApprovals,
   getApprovalAssignmentActors,
   type ApprovalAssignmentKind,
   type AssignPendingApprovalsResult,
   type PendingApprovalAssignment,
+  getUserFacingError,
 } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
 import { createRequestId } from '../utils/request-id';
@@ -96,8 +98,13 @@ export function AssignActorPanel({
         'the selected actor';
       onAssigned(result, name);
     },
-    onError: (mutationError: Error) => {
-      setError(mutationError.message);
+    onError: (mutationError) => {
+      setError(
+        getUserFacingError(
+          mutationError,
+          'The assignment could not be saved. Try again.',
+        ),
+      );
     },
   });
 
@@ -112,7 +119,7 @@ export function AssignActorPanel({
       closeDisabled={mutation.isPending}
       size="md"
     >
-      <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full">
+      <div className="w-full space-y-4 border border-border bg-card p-4 text-card-foreground min-h-full max-sm:border-0">
         <h3
           id={titleId}
           className="mb-2 text-base font-medium text-foreground"
@@ -183,12 +190,12 @@ export function AssignActorPanel({
           </p>
         ) : null}
 
-        <div className="flex gap-2">
+        <div className={PANEL_BOTTOM_STYLE}>
           <button
             type="button"
             onClick={close}
             disabled={mutation.isPending}
-            className="btn-secondary flex-1 text-xs"
+            className="btn-secondary text-xs"
           >
             Cancel
           </button>
@@ -202,7 +209,7 @@ export function AssignActorPanel({
               mutation.mutate();
             }}
             disabled={mutation.isPending || !assigneeId}
-            className="btn-primary flex-1 text-xs"
+            className="btn-primary text-xs"
           >
             {mutation.isPending ? 'Assigning…' : 'Assign'}
           </button>

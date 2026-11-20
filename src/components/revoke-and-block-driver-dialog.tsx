@@ -15,7 +15,9 @@ import type {
 } from '../types';
 import { AdminSidePanel } from './admin-side-panel';
 import { DataSelector } from './data-selector';
-import { TextAreaControl } from './form-controls';
+import { FORM_LABEL_CLASS, TextAreaControl } from './form-controls';
+import { InlineNotice } from './inline-notice';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import { formatDate } from '../utils/formatters';
 
@@ -198,7 +200,7 @@ export function RevokeAndBlockDriverDialog({
       size="md"
     >
       <form
-        className="min-h-full bg-card text-card-foreground"
+        className="flex min-h-full flex-col bg-card px-4 text-card-foreground"
         onSubmit={(event) => {
           event.preventDefault();
           if (busy) return;
@@ -216,11 +218,11 @@ export function RevokeAndBlockDriverDialog({
           }
         }}
       >
-        <div className="flex items-center justify-between gap-4 border-b border-border p-5">
+        <div className="-mx-4 flex items-center justify-between gap-4 border-b border-border px-4 py-5">
           <div>
             <h2
               id={titleId}
-              className="text-lg font-medium"
+              className="text-lg font-medium max-sm:text-base"
             >
               {lifting ? 'Lift Sign-in Block' : 'Revoke & Block Driver'}
             </h2>
@@ -228,7 +230,7 @@ export function RevokeAndBlockDriverDialog({
           </div>
           <button
             type="button"
-            className="admin-icon-button"
+            className="admin-icon-button max-sm:!h-11 max-sm:!w-11"
             onClick={onClose}
             disabled={busy}
             aria-label="Close revoke and block"
@@ -236,7 +238,7 @@ export function RevokeAndBlockDriverDialog({
             <CloseOutlinedIcon sx={{ fontSize: 18 }} />
           </button>
         </div>
-        <div className="space-y-4 p-5">
+        <div className="space-y-4 py-5">
           {lifting ? (
             <>
               <p className="text-xs text-muted-foreground">
@@ -269,7 +271,7 @@ export function RevokeAndBlockDriverDialog({
               <div>
                 <label
                   htmlFor={notesId}
-                  className="mb-1 block text-xs font-medium text-foreground"
+                  className={`mb-1 ${FORM_LABEL_CLASS}`}
                 >
                   Audit / resolution notes
                 </label>
@@ -309,7 +311,7 @@ export function RevokeAndBlockDriverDialog({
               <div>
                 <label
                   htmlFor={reasonId}
-                  className="mb-1 block text-xs font-medium text-foreground"
+                  className={`mb-1 ${FORM_LABEL_CLASS}`}
                 >
                   Reason
                 </label>
@@ -418,13 +420,10 @@ export function RevokeAndBlockDriverDialog({
                 </div>
               </dl>
               {blockedByExisting && (
-                <p
-                  role="alert"
-                  className="text-xs text-destructive"
-                >
+                <InlineNotice tone="error">
                   This driver already has an active block. Lift it before
                   applying a new one.
-                </p>
+                </InlineNotice>
               )}
               {otp ? (
                 <div className="space-y-3">
@@ -454,15 +453,12 @@ export function RevokeAndBlockDriverDialog({
             </>
           )}
           {error && (
-            <p
-              role="alert"
-              className="text-xs text-destructive"
-            >
+            <InlineNotice tone="error">
               {apiErrorMessage(error, errorText)}
-            </p>
+            </InlineNotice>
           )}
         </div>
-        <div className="flex justify-end gap-2 border-t border-border p-5">
+        <div className={`${PANEL_BOTTOM_STYLE} mt-auto max-sm:flex-wrap`}>
           <button
             type="button"
             className="btn-secondary"

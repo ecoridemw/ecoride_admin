@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HubConnectionState } from '@microsoft/signalr';
 import { useQuery } from '@tanstack/react-query';
-import { getAdminDriverTrackingSnapshot } from '../api';
+import {
+  UserFacingError,
+  getAdminDriverTrackingSnapshot,
+  getUserFacingError,
+} from '../api';
 import { useSignalR } from '../context/signal-r-context';
 import type {
   AdminDriverCoordinate,
@@ -260,12 +264,14 @@ export function useAdminDriverTracking(
     ignoredEventCount,
     isLoading: query.isLoading,
     isRefetching: query.isRefetching,
-    error:
-      query.error instanceof Error
-        ? query.error
-        : query.error
-          ? new Error('Unable to load driver tracking.')
-          : null,
+    error: query.error
+      ? new UserFacingError(
+          getUserFacingError(
+            query.error,
+            'Driver tracking could not be loaded. Try again.',
+          ),
+        )
+      : null,
     resync,
   };
 }

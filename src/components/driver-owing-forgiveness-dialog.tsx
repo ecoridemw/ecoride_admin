@@ -4,6 +4,7 @@ import {
   confirmDriverOwingForgiveness,
   previewDriverOwingForgiveness,
   requestDriverOwingForgivenessOtp,
+  getUserFacingError,
 } from '../api';
 import type {
   DriverFinancialPositionCandidate,
@@ -11,18 +12,16 @@ import type {
   WalletAllocationOtp,
 } from '../types';
 import { AdminSidePanel } from './admin-side-panel';
-import { TextAreaControl } from './form-controls';
+import { FORM_LABEL_CLASS, TextAreaControl } from './form-controls';
+import { InlineNotice } from './inline-notice';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import { createRequestId } from '../utils/request-id';
 import { formatMoney } from '../utils/formatters';
 import { MetricCard } from './data-page-primitives';
 
 function errorMessage(error: unknown, fallback: string) {
-  const response = error as {
-    response?: { data?: { error?: string } };
-    message?: string;
-  };
-  return response.response?.data?.error ?? response.message ?? fallback;
+  return getUserFacingError(error, fallback);
 }
 
 export function DriverOwingForgivenessDialog({
@@ -112,8 +111,8 @@ export function DriverOwingForgivenessDialog({
       closeDisabled={busy}
       size="md"
     >
-      <header className="flex items-start justify-between gap-2 border-b border-border p-5">
-        <div>
+      <header className="flex items-start justify-between gap-2 border-b border-border p-4">
+        <div className="min-w-0">
           <h2
             id="driver-owing-forgiveness-title"
             className="text-base font-medium text-foreground"
@@ -127,7 +126,7 @@ export function DriverOwingForgivenessDialog({
         </div>
         <button
           type="button"
-          className="btn-secondary"
+          className="btn-secondary shrink-0"
           onClick={onClose}
           disabled={busy}
         >
@@ -135,7 +134,7 @@ export function DriverOwingForgivenessDialog({
         </button>
       </header>
 
-      <div className="space-y-5 p-5">
+      <div className="space-y-5 p-4">
         <div className="space-y-2">
           {reviewItems.map((item) => (
             <MetricCard
@@ -146,20 +145,22 @@ export function DriverOwingForgivenessDialog({
             />
           ))}
         </div>
-        <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          <div className="font-medium">
-            {drivers.length} driver
-            {drivers.length === 1 ? '' : 's'} selected
-          </div>
-          <div className="mt-1">
-            Current reviewed amount: {formatMoney(total)}
-          </div>
-        </div>
+        <InlineNotice
+          tone="warning"
+          title={
+            <>
+              {drivers.length} driver
+              {drivers.length === 1 ? '' : 's'} selected
+            </>
+          }
+        >
+          Current reviewed amount: {formatMoney(total)}
+        </InlineNotice>
 
         {!operation ? (
           <div>
             <label
-              className="mb-2 block text-sm font-medium text-foreground"
+              className={`mb-1 ${FORM_LABEL_CLASS}`}
               htmlFor="driver-owing-reason"
             >
               Reason for forgiveness
@@ -179,7 +180,7 @@ export function DriverOwingForgivenessDialog({
             </p>
           </div>
         ) : (
-          <div className="rounded-md border border-border bg-muted/30 p-3 text-xs">
+          <div className="text-xs">
             <div className="font-medium text-foreground">Review reason</div>
             <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
               {operation.reason}
@@ -188,11 +189,11 @@ export function DriverOwingForgivenessDialog({
         )}
 
         {otp ? (
-          <div className="space-y-3 rounded-md border border-blue-200 bg-blue-50 p-3">
-            <p className="text-xs text-blue-900">
+          <div className="space-y-3">
+            <InlineNotice tone="info">
               Enter the {OTP_LENGTH}-digit code sent to{' '}
               <span className="font-medium">{otp.destinationMasked}</span>.
-            </p>
+            </InlineNotice>
             <OtpCodeInput
               digits={digits}
               onDigitsChange={setDigits}
@@ -204,18 +205,15 @@ export function DriverOwingForgivenessDialog({
         ) : null}
 
         {error ? (
-          <p
-            className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
-            role="alert"
-          >
+          <InlineNotice tone="error">
             {errorMessage(
               error,
               'The forgiveness action could not be completed.',
             )}
-          </p>
+          </InlineNotice>
         ) : null}
 
-        <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+        <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
           <button
             type="button"
             className="btn-secondary"

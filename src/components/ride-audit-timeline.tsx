@@ -15,6 +15,7 @@ import {
   TableSurface,
   toTitleCase,
 } from './data-page-primitives';
+import { ResponsiveDataSurface } from './responsive-data-surface';
 import { setSelectedRiderId } from '../utils/common-functions';
 
 const stageLabels: Record<string, string> = {
@@ -92,6 +93,45 @@ export function RideAuditTimeline({
     });
   };
 
+  const renderActor = (entry: AdminRideAuditEntry) => (
+    <>
+      {entry.actorType === 'admin' && entry.actorId ? (
+        <button
+          type="button"
+          className={actorLink}
+          onClick={() => onAdminSelected(entry.actorId!)}
+        >
+          {entry.actorName || 'Admin account'}
+        </button>
+      ) : entry.driverId ? (
+        <Link
+          className={actorLink}
+          to={`/drivers/${entry.driverId}`}
+        >
+          {entry.actorName || 'Driver'}
+        </Link>
+      ) : entry.actorId && entry.actorType !== 'system' ? (
+        <button
+          type="button"
+          className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+          onClick={(event) => {
+            event.stopPropagation();
+            handleSelectRider(entry.actorId ?? null);
+          }}
+        >
+          {entry.actorName || entry.actorType || '—'}
+          {/* {ride.riderName || 'Unknown rider'} */}
+        </button>
+      ) : (
+        <span>
+          {entry.actorType === 'system'
+            ? 'System'
+            : entry.actorName || entry.actorType || '—'}
+        </span>
+      )}
+    </>
+  );
+
   return (
     <div className="space-y-2">
       {forgiving && (
@@ -102,7 +142,9 @@ export function RideAuditTimeline({
       )}
       {showRatings && query.data && (
         <div className="space-y-2">
-          <p className="text-sm font-medium text-foreground">Ride Ratings</p>
+          <p className="text-sm font-medium text-foreground max-sm:text-xs max-sm:border-b max-sm:border-border max-sm:pb-2">
+            Ride Ratings
+          </p>
           {query.data.ratings === undefined ? (
             <p className="text-xs text-muted-foreground">
               Rating summaries are unavailable.
@@ -131,7 +173,7 @@ export function RideAuditTimeline({
                         ratings.map((rating) => (
                           <div
                             key={rating.eventId}
-                            className="inline-flex items-center break-words text-xs text-foreground gap-2"
+                            className="inline-flex items-center break-words text-xs text-foreground gap-2 max-sm:flex max-sm:flex-wrap"
                           >
                             <span className="text-foreground">
                               {rating.rating}/5
@@ -184,7 +226,7 @@ export function RideAuditTimeline({
           )}
         </div>
       )}
-      <p className="text-sm font-medium text-foreground pt-2">
+      <p className="text-sm font-medium text-foreground pt-2 max-sm:text-xs max-sm:border-b max-sm:border-border max-sm:pb-2">
         Ride Audit Timeline
       </p>
       {query.isLoading && (
@@ -193,7 +235,7 @@ export function RideAuditTimeline({
       {query.isError && (
         <p
           role="alert"
-          className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+          className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 max-sm:!rounded-none max-sm:bg-transparent max-sm:px-0 max-sm:text-xs"
         >
           Ride history is unavailable.{' '}
           <button
@@ -206,74 +248,66 @@ export function RideAuditTimeline({
         </p>
       )}
       {query.data && (
-        <TableSurface>
-          <StandardTable className="w-full min-w-[720px] text-xs">
-            <StandardTableHead>
-              <tr>
-                <StandardHeadCell>Date / Time</StandardHeadCell>
-                <StandardHeadCell>Stage / Action</StandardHeadCell>
-                <StandardHeadCell>By</StandardHeadCell>
-                <StandardHeadCell>Description</StandardHeadCell>
-              </tr>
-            </StandardTableHead>
-            <tbody className="divide-y divide-border">
-              {query.data.timeline.map((entry) => (
-                <tr key={entry.id}>
-                  <td
-                    className="px-4 py-2 font-mono"
-                    data-sort-type="date"
-                    data-sort-value={entry.occurredAt}
-                  >
-                    {formatDate(entry.occurredAt)}
-                  </td>
-                  <td className="px-4 py-2">
-                    {stageLabels[entry.eventType] ??
-                      toTitleCase(entry.eventType.replace(/_/g, ' '))}
-                  </td>
-                  <td className="px-4 py-2">
-                    {entry.actorType === 'admin' && entry.actorId ? (
-                      <button
-                        type="button"
-                        className={actorLink}
-                        onClick={() => onAdminSelected(entry.actorId!)}
+        <ResponsiveDataSurface
+          mobile={query.data.timeline.map((entry) => (
+            <div
+              key={entry.id}
+              className="admin-mobile-data-card"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="admin-text-body font-medium">
+                  {stageLabels[entry.eventType] ??
+                    toTitleCase(entry.eventType.replace(/_/g, ' '))}
+                </p>
+                <p className="admin-mobile-stat-value shrink-0 font-mono">
+                  {formatDate(entry.occurredAt)}
+                </p>
+              </div>
+              <p className="admin-text-caption mt-1">
+                By:{' '}
+                <span className="text-foreground">{renderActor(entry)}</span>
+              </p>
+              <p className="admin-text-caption mt-1 break-words">
+                <Description entry={entry} />
+              </p>
+            </div>
+          ))}
+          desktop={
+            <TableSurface>
+              <StandardTable className="w-full min-w-[720px] text-xs">
+                <StandardTableHead>
+                  <tr>
+                    <StandardHeadCell>Date / Time</StandardHeadCell>
+                    <StandardHeadCell>Stage / Action</StandardHeadCell>
+                    <StandardHeadCell>By</StandardHeadCell>
+                    <StandardHeadCell>Description</StandardHeadCell>
+                  </tr>
+                </StandardTableHead>
+                <tbody className="divide-y divide-border">
+                  {query.data.timeline.map((entry) => (
+                    <tr key={entry.id}>
+                      <td
+                        className="px-4 py-2 font-mono"
+                        data-sort-type="date"
+                        data-sort-value={entry.occurredAt}
                       >
-                        {entry.actorName || 'Admin account'}
-                      </button>
-                    ) : entry.driverId ? (
-                      <Link
-                        className={actorLink}
-                        to={`/drivers/${entry.driverId}`}
-                      >
-                        {entry.actorName || 'Driver'}
-                      </Link>
-                    ) : entry.actorId && entry.actorType !== 'system' ? (
-                      <button
-                        type="button"
-                        className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          handleSelectRider(entry.actorId ?? null);
-                        }}
-                      >
-                        {entry.actorName || entry.actorType || '—'}
-                        {/* {ride.riderName || 'Unknown rider'} */}
-                      </button>
-                    ) : (
-                      <span>
-                        {entry.actorType === 'system'
-                          ? 'System'
-                          : entry.actorName || entry.actorType || '—'}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-2 text-muted-foreground">
-                    <Description entry={entry} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </StandardTable>
-        </TableSurface>
+                        {formatDate(entry.occurredAt)}
+                      </td>
+                      <td className="px-4 py-2">
+                        {stageLabels[entry.eventType] ??
+                          toTitleCase(entry.eventType.replace(/_/g, ' '))}
+                      </td>
+                      <td className="px-4 py-2">{renderActor(entry)}</td>
+                      <td className="px-4 py-2 text-muted-foreground">
+                        <Description entry={entry} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </StandardTable>
+            </TableSurface>
+          }
+        />
       )}
     </div>
   );
@@ -282,7 +316,7 @@ export function RideAuditTimeline({
 export function RideRatingDetails({ rideId }: { rideId: string }) {
   const [adminId, setAdminId] = useState<string>();
   return (
-    <div className="space-y-4 bg-background/80 p-4">
+    <div className="space-y-4 bg-background/80 p-4 max-sm:px-0">
       <RideAuditTimeline
         rideId={rideId}
         onAdminSelected={setAdminId}

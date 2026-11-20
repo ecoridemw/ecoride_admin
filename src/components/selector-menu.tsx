@@ -3,6 +3,7 @@ import {
   useRef,
   useState,
   useEffect,
+  useLayoutEffect,
   type KeyboardEvent,
   type RefObject,
 } from 'react';
@@ -80,6 +81,7 @@ export function SelectorMenu({
     if (isOpen && searchPlaceholder) searchRef.current?.focus();
   }, [isOpen, searchPlaceholder]);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const isCompact = variant === 'compact';
 
@@ -98,6 +100,22 @@ export function SelectorMenu({
 
   const resolvedAlign =
     align ?? (isCompact ? 'right' : autoAlignRight ? 'right' : 'left');
+
+  // Phones: if the menu would cross a screen edge (for example from the right-hand
+  // column of a two-up filter row), slide it back inside with an 8px margin.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!isOpen || !panel) return;
+    panel.style.translate = '';
+    if (window.innerWidth >= 640) return;
+    const margin = 8;
+    const rect = panel.getBoundingClientRect();
+    let shift = 0;
+    if (rect.right > window.innerWidth - margin)
+      shift = window.innerWidth - margin - rect.right;
+    if (rect.left + shift < margin) shift = margin - rect.left;
+    if (shift !== 0) panel.style.translate = `${shift}px 0`;
+  }, [isOpen, resolvedAlign, search]);
 
   const focusOption = (index: number, direction: 1 | -1 = 1) => {
     if (visibleOptions.length === 0) return;
@@ -207,7 +225,12 @@ export function SelectorMenu({
               aria-hidden="true"
             />
           ) : null}
-          <span className="truncate">{selectedLabel}</span>
+          <span
+            className="min-w-0 truncate"
+            title={selectedLabel}
+          >
+            {selectedLabel}
+          </span>
         </span>
         <svg
           className={`h-4 w-4 flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}
@@ -233,6 +256,7 @@ export function SelectorMenu({
 
       {isOpen ? (
         <div
+          ref={panelRef}
           className={joinClasses(
             'selector-menu',
             resolvedAlign === 'right' ? 'right-0' : 'left-0',

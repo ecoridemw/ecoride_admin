@@ -81,7 +81,7 @@ export function DepartmentSelector({
         <div className="flex items-center gap-1.5">
           <InputControl
             type="text"
-            className="input-corporate w-full text-sm"
+            className="input-corporate w-full text-sm max-sm:min-w-0"
             placeholder="Type department name..."
             value={customInput}
             onChange={(e) => setCustomInput(e.target.value)}
@@ -97,14 +97,14 @@ export function DepartmentSelector({
           />
           <button
             type="button"
-            className="btn-primary py-1.5 px-3 text-xs"
+            className="btn-primary py-1.5 px-3 text-xs max-sm:shrink-0"
             onClick={handleCustomSubmit}
           >
             Set
           </button>
           <button
             type="button"
-            className="btn-secondary py-1.5 px-2 text-xs"
+            className="btn-secondary py-1.5 px-2 text-xs max-sm:shrink-0"
             onClick={() => setIsCustomMode(false)}
           >
             Cancel

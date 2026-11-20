@@ -16,16 +16,21 @@ import {
   CorporateHelpPortal,
   CorporatePeriodControls,
   DataCard,
+  DataState,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   PageHeader,
+  ResponsiveDataSurface,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  TABLE_NUMERIC_CELL,
   TableSurface,
   type CorporateHelpTopic,
 } from '../../components';
-import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { formatMK, toChartNumber } from '../../utils/formatters';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
@@ -49,15 +54,16 @@ export default function CorporateAdminDepartmentSpendingPage() {
   const overview = overviewQuery.data;
   if (overviewQuery.isLoading)
     return (
-      <div className="p-8 text-xs text-muted-foreground">
-        Loading department analysis...
-      </div>
+      <DataState
+        kind="loading"
+        label="Loading department analysis..."
+      />
     );
   if (overviewQuery.error || !overview)
     return (
-      <div className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-700">
+      <InlineNotice tone="error">
         Unable to load departmental spending.
-      </div>
+      </InlineNotice>
     );
 
   return (
@@ -84,29 +90,37 @@ export default function CorporateAdminDepartmentSpendingPage() {
         <MetricCard
           label="Company spend"
           value={formatMK(overview.totalSpend.value)}
-          note={`${overview.totalRides.value.toLocaleString()} requested rides`}
+          note={
+            <span className="max-sm:hidden">
+              {overview.totalRides.value.toLocaleString()} requested rides
+            </span>
+          }
         />
         <MetricCard
           label="Average fare"
           value={formatMK(overview.averageFare)}
-          note="completed rides only"
+          note={<span className="max-sm:hidden">completed rides only</span>}
         />
         <MetricCard
           label="Completed distance"
           value={`${overview.totalDistanceKm.toFixed(1)} km`}
-          note="selected period"
+          note={<span className="max-sm:hidden">selected period</span>}
         />
         <MetricCard
           label="Departments"
           value={overview.departments.length.toLocaleString()}
-          note="active employee departments"
+          note={
+            <span className="max-sm:hidden">active employee departments</span>
+          }
         />
       </MetricsGrid>
 
       <DataCard>
-        <div className="flex items-start justify-between">
-          <div>
-            <h2 className="text-sm font-medium">Spending comparison</h2>
+        <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0 max-sm:w-full">
+            <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
+              Spending comparison
+            </h2>
             <p className="mt-0 text-xs text-foreground">
               Top departments by completed-ride spend.
             </p>
@@ -118,7 +132,7 @@ export default function CorporateAdminDepartmentSpendingPage() {
             Manage employees
           </Link>
         </div>
-        <div className="mt-3 h-[320px]">
+        <div className="mt-3 h-[320px] max-sm:h-[220px]">
           <ResponsiveContainer
             width="100%"
             height="100%"
@@ -162,76 +176,74 @@ export default function CorporateAdminDepartmentSpendingPage() {
       </DataCard>
 
       <DataCard>
-        <div className="flex items-start justify-between">
-          <div>
-            <h2 className="text-sm font-medium">Department detail</h2>
+        <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0 max-sm:w-full">
+            <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
+              Department detail
+            </h2>
             <p className="mt-0 text-xs text-foreground">
               Select a department to inspect its people or rides.
             </p>
           </div>
         </div>
         {overview.departments.length === 0 ? (
-          <p className="mt-3 rounded-md border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
-            No department activity in this period.
-          </p>
+          <DataState
+            kind="empty"
+            title="No department activity in this period."
+          />
         ) : (
-          <TableSurface
-            id="table-corporate-department-spending"
-            className="mt-3"
-          >
-            <StandardTable className="w-full min-w-[900px] text-xs">
-              <StandardTableHead>
-                <tr>
-                  <StandardHeadCell>Department</StandardHeadCell>
-                  <StandardHeadCell className="text-right">
-                    Employees
-                  </StandardHeadCell>
-                  <StandardHeadCell className="text-right">
-                    Rides
-                  </StandardHeadCell>
-                  <StandardHeadCell className="text-right">
-                    Avg fare
-                  </StandardHeadCell>
-                  <StandardHeadCell className="text-right">
-                    Spend
-                  </StandardHeadCell>
-                  <StandardHeadCell className="text-right">
-                    Share
-                  </StandardHeadCell>
-                  <StandardHeadCell className="text-right">
-                    Prior period
-                  </StandardHeadCell>
-                  <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
-                    Actions
-                  </StandardHeadCell>
-                </tr>
-              </StandardTableHead>
-              <tbody className="divide-y divide-border">
-                {overview.departments.map((department) => (
-                  <tr
-                    key={department.department}
-                    className="hover:bg-muted/40 transition-colors"
-                  >
-                    <td className="px-4 py-2.5 font-medium">
+          <ResponsiveDataSurface
+            className="mt-3 border-0 bg-transparent shadow-none"
+            mobile={overview.departments.map((department) => (
+              <div
+                key={department.department}
+                className="admin-mobile-data-card"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="break-words text-xs font-medium text-foreground">
                       {department.department}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-xs">
-                      {department.employeeCount.toLocaleString()}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-xs">
-                      {department.rideCount.toLocaleString()}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      {formatMK(department.averageFare)}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-medium">
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {department.employeeCount.toLocaleString()} employees ·{' '}
+                      {department.rideCount.toLocaleString()} rides
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-secondary shrink-0 py-1 px-2.5 text-xs"
+                    onClick={() =>
+                      navigate(
+                        `/company-rides?department=${encodeURIComponent(department.department)}`,
+                      )
+                    }
+                  >
+                    View rides
+                  </button>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Spend</p>
+                    <p className="admin-mobile-stat-value font-medium">
                       {formatMK(department.totalSpend)}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Avg fare</p>
+                    <p className="admin-mobile-stat-value">
+                      {formatMK(department.averageFare)}
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Share</p>
+                    <p className="admin-mobile-stat-value">
                       {department.spendSharePercent.toFixed(1)}%
-                    </td>
-                    <td
-                      className={`px-4 py-2.5 text-right ${
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Prior period</p>
+                    <p
+                      className={`admin-mobile-stat-value ${
                         department.spendChangePercent > 0
                           ? 'text-emerald-700 font-medium'
                           : department.spendChangePercent < 0
@@ -241,25 +253,84 @@ export default function CorporateAdminDepartmentSpendingPage() {
                     >
                       {department.spendChangePercent > 0 ? '+' : ''}
                       {department.spendChangePercent.toFixed(1)}%
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <button
-                        type="button"
-                        className="btn-secondary py-1 px-2.5 text-xs"
-                        onClick={() =>
-                          navigate(
-                            `/company-rides?department=${encodeURIComponent(department.department)}`,
-                          )
-                        }
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+            desktop={
+              <TableSurface id="table-corporate-department-spending">
+                <StandardTable className="w-full min-w-[900px] text-xs">
+                  <StandardTableHead>
+                    <tr>
+                      <StandardHeadCell>Department</StandardHeadCell>
+                      <StandardHeadCell numeric>Employees</StandardHeadCell>
+                      <StandardHeadCell numeric>Rides</StandardHeadCell>
+                      <StandardHeadCell numeric>Avg fare</StandardHeadCell>
+                      <StandardHeadCell numeric>Spend</StandardHeadCell>
+                      <StandardHeadCell numeric>Share</StandardHeadCell>
+                      <StandardHeadCell numeric>Prior period</StandardHeadCell>
+                      <StandardActionsHead />
+                    </tr>
+                  </StandardTableHead>
+                  <tbody className="divide-y divide-border">
+                    {overview.departments.map((department) => (
+                      <tr
+                        key={department.department}
+                        className="hover:bg-muted/40 transition-colors"
                       >
-                        View rides
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </StandardTable>
-          </TableSurface>
+                        <td className="px-4 py-2 font-medium">
+                          {department.department}
+                        </td>
+                        <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
+                          {department.employeeCount.toLocaleString()}
+                        </td>
+                        <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
+                          {department.rideCount.toLocaleString()}
+                        </td>
+                        <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
+                          {formatMK(department.averageFare)}
+                        </td>
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} font-medium`}
+                        >
+                          {formatMK(department.totalSpend)}
+                        </td>
+                        <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
+                          {department.spendSharePercent.toFixed(1)}%
+                        </td>
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} ${
+                            department.spendChangePercent > 0
+                              ? 'text-emerald-700 font-medium'
+                              : department.spendChangePercent < 0
+                                ? 'text-red-700 font-medium'
+                                : ''
+                          }`}
+                        >
+                          {department.spendChangePercent > 0 ? '+' : ''}
+                          {department.spendChangePercent.toFixed(1)}%
+                        </td>
+                        <StandardActionsCell>
+                          <button
+                            type="button"
+                            className="btn-secondary py-1 px-2.5 text-xs"
+                            onClick={() =>
+                              navigate(
+                                `/company-rides?department=${encodeURIComponent(department.department)}`,
+                              )
+                            }
+                          >
+                            View rides
+                          </button>
+                        </StandardActionsCell>
+                      </tr>
+                    ))}
+                  </tbody>
+                </StandardTable>
+              </TableSurface>
+            }
+          />
         )}
       </DataCard>
 

@@ -1,6 +1,5 @@
 import { adminQueryKeys } from '../../utils/admin-query';
 import { useId } from 'react';
-import axios from 'axios';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { OtpCodeInput } from '../../components';
 import { useAdminDialog } from '../../context/admin-dialog-context';
@@ -10,7 +9,11 @@ import {
   getScopeLabel,
   getApprovalPrivilegeLabels,
 } from '../../utils/admin-user-display';
-import { InputControl, TextInputField } from '../../components/form-controls';
+import {
+  InputControl,
+  SearchInputControl,
+  TextInputField,
+} from '../../components/form-controls';
 import { useState, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
@@ -19,11 +22,14 @@ import {
   updateAdminUser,
   requestAdminCredentialOtp,
   manageAdminCredentials,
+  getUserFacingError,
 } from '../../api';
 import {
   ContactCell,
   DataCard,
   DataCardHeader,
+  DataState,
+  InlineNotice,
   LongPressTableRow,
   PageHeader,
   ResponsiveDataSurface,
@@ -31,12 +37,14 @@ import {
   ScrollableTabNav,
   type ScrollableTabNavItem,
   SelectorMenu,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  StatusPill,
   TableSurface,
 } from '../../components';
-import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type {
@@ -48,8 +56,12 @@ import type {
 } from '../../types';
 import { hasAdminTier } from '../../utils/admin-access';
 import { formatDate } from '../../utils/formatters';
-import { EcorideAddIcon, EcorideSearchIcon } from '@/icons-barrel';
-import { PANEL_BOTTOM_STYLE } from '@/components/shared-classes-2';
+import { EcorideAddIcon } from '@/icons-barrel';
+import {
+  PAGE_TAB_NAV,
+  PAGE_TAB_WRAPPER,
+  PANEL_BOTTOM_STYLE,
+} from '@/components/shared-classes-2';
 
 const adminRoleFilterOptions = [
   { value: '', label: 'All admin tiers' },
@@ -58,22 +70,6 @@ const adminRoleFilterOptions = [
   { value: 'fleet_manager', label: 'Fleet Manager' },
   { value: 'corporate_admin', label: 'Corporate Admin' },
 ];
-
-// Helper functions to convert admin role to display labels and badge colors
-
-// Assign badge colors based on admin role
-function getAdminRoleBadge(role: AdminUserSummary['adminRole']) {
-  switch (role) {
-    case 'super_admin':
-      return 'badge-red';
-    case 'fleet_manager':
-      return 'badge-green';
-    case 'corporate_admin':
-      return 'badge-yellow';
-    default:
-      return 'badge-blue';
-  }
-}
 
 function getInitials(user: AdminUserSummary) {
   const firstInitial = user.firstName?.[0] ?? '';
@@ -294,17 +290,18 @@ export default function SuperAdminPage() {
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 p-4">
-        <p className="text-red-600">Failed to load admin users</p>
-      </div>
+      <DataState
+        kind="error"
+        message="Failed to load admin users"
+      />
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+      <div className={PAGE_TAB_WRAPPER}>
         <ScrollableTabNav
-          className="px-5"
+          className={PAGE_TAB_NAV}
           items={tabs}
           activeValue={activeCategory}
           onChange={(val) => {
@@ -322,6 +319,15 @@ export default function SuperAdminPage() {
       <PageHeader
         title="Super Admin"
         subtitle="Review admin accounts, inspect details, and manage delegated approval privileges."
+        right={
+          <button
+            onClick={() => navigate('/grant-admin')}
+            className="btn-green flex items-center gap-2"
+          >
+            <EcorideAddIcon sx={{ fontSize: 16 }} />
+            Grant Admin Access
+          </button>
+        }
       />
       {/* </div> */}
 
@@ -330,32 +336,22 @@ export default function SuperAdminPage() {
           {/* Search & Filter */}
           <div className="w-full flex">
             <div className="flex flex-col md:flex-row gap-2 w-full">
-              {/* BTN */}
-              <button
-                onClick={() => navigate('/grant-admin')}
-                className="btn-green flex items-center gap-2"
-              >
-                <EcorideAddIcon sx={{ fontSize: 20 }} />
-                Grant Admin Access
-              </button>
               <form
                 onSubmit={handleSearch}
-                className="w-full md:w-3/4 lg:w-3/4"
+                className="w-full md:flex-1"
               >
-                <div className="relative w-full">
-                  <InputControl
-                    type="text"
-                    placeholder="Search by name, email, or phone..."
-                    value={searchInput}
-                    onChange={(event) => setSearchInput(event.target.value)}
-                    className="input-corporate rounded-full"
-                    style={{ paddingLeft: '2.6rem' }}
-                  />
-                  <EcorideSearchIcon
-                    sx={{ fontSize: 16 }}
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                  />
-                </div>
+                <SearchInputControl
+                  placeholder="Search by name, email, or phone..."
+                  value={searchInput}
+                  onValueChange={setSearchInput}
+                  onClear={() =>
+                    setQuery((previous) => ({
+                      ...previous,
+                      search: undefined,
+                      page: 1,
+                    }))
+                  }
+                />
               </form>
               <div className="w-full md:w-1/4 lg:w-1/4">
                 <SelectorMenu
@@ -376,11 +372,7 @@ export default function SuperAdminPage() {
         </DataCardHeader>
 
         {isLoading ? (
-          <div className="card p-0">
-            <div className="flex items-center justify-center h-64">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-            </div>
-          </div>
+          <DataState kind="loading" />
         ) : (
           <>
             <ResponsiveDataSurface
@@ -408,14 +400,12 @@ export default function SuperAdminPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="truncate text-sm font-medium text-foreground">
+                            <p className="truncate text-sm max-sm:text-xs font-medium text-foreground">
                               {adminUser.fullName || adminUser.email}
                             </p>
-                            <span
-                              className={`badge ${getAdminRoleBadge(adminUser.adminRole)}`}
-                            >
+                            <StatusPill status={adminUser.adminRole}>
                               {getAdminRoleLabel(adminUser.adminRole)}
-                            </span>
+                            </StatusPill>
                           </div>
                         </div>
                         <RowActionsMenu
@@ -446,11 +436,9 @@ export default function SuperAdminPage() {
                         {getApprovalPrivilegeLabels(adminUser).join(', ')}
                       </p>
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                        <span
-                          className={`badge ${adminUser.isActive ? 'badge-green' : 'badge-gray'}`}
-                        >
+                        <StatusPill status={adminUser.isActive ? 'active' : 'inactive'}>
                           {adminUser.isActive ? 'Active' : 'Inactive'}
-                        </span>
+                          </StatusPill>
                       </div>
                       <p className="mt-2 text-xs font-mono text-muted-foreground">
                         Created {formatDate(adminUser.createdAt)}
@@ -527,9 +515,7 @@ export default function SuperAdminPage() {
                         >
                           Last Admin Session
                         </StandardHeadCell>
-                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
-                          Actions
-                        </StandardHeadCell>
+                        <StandardActionsHead />
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border">
@@ -572,11 +558,9 @@ export default function SuperAdminPage() {
                             </div>
                           </td>
                           <td className="px-4 py-2 whitespace-nowrap">
-                            <span
-                              className={`badge ${getAdminRoleBadge(adminUser.adminRole)}`}
-                            >
+                            <StatusPill status={adminUser.adminRole}>
                               {getAdminRoleLabel(adminUser.adminRole)}
-                            </span>
+                            </StatusPill>
                           </td>
                           <td className="px-4 py-2 whitespace-nowrap text-xs text-muted-foreground">
                             {getScopeLabel(adminUser)}
@@ -585,11 +569,9 @@ export default function SuperAdminPage() {
                             {getApprovalPrivilegeLabels(adminUser).join(', ')}
                           </td>
                           <td className="px-4 py-2 whitespace-nowrap">
-                            <span
-                              className={`badge ${adminUser.isActive ? 'badge-green' : 'badge-gray'}`}
-                            >
+                            <StatusPill status={adminUser.isActive ? 'active' : 'inactive'}>
                               {adminUser.isActive ? 'Active' : 'Inactive'}
-                            </span>
+                              </StatusPill>
                           </td>
                           <td
                             data-sort-type="date"
@@ -605,7 +587,7 @@ export default function SuperAdminPage() {
                           >
                             {formatDate(adminUser.lastSessionAt)}
                           </td>
-                          <td className="sticky-actions-cell px-4 py-2 text-right">
+                          <StandardActionsCell>
                             <RowActionsMenu
                               open={openActionsAdminId === adminUser.id}
                               onOpenChange={(open) =>
@@ -618,9 +600,8 @@ export default function SuperAdminPage() {
                                 )
                               }
                               items={getAdminActions(adminUser)}
-                              triggerClassName="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
                             />
-                          </td>
+                          </StandardActionsCell>
                         </LongPressTableRow>
                       ))}
                     </tbody>
@@ -630,37 +611,23 @@ export default function SuperAdminPage() {
             />
 
             {filteredUsers.length === 0 && (
-              <div className="text-center py-12">
-                <svg
-                  className="mx-auto h-12 w-12 text-muted-foreground"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                </svg>
-                <h3 className="mt-2 text-xs font-medium text-foreground">
-                  No admin users found
-                </h3>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {query.search || query.adminRole || activeCategory !== 'all'
+              <DataState
+                kind="empty"
+                title="No admin users found"
+                description={
+                  query.search || query.adminRole || activeCategory !== 'all'
                     ? 'Try adjusting your search or filters.'
-                    : 'Grant admin access to see accounts listed here.'}
-                </p>
-                <div className="mt-6">
+                    : 'Grant admin access to see accounts listed here.'
+                }
+                action={
                   <Link
                     to="/grant-admin"
                     className="btn-green py-2"
                   >
                     Grant Admin Access
                   </Link>
-                </div>
-              </div>
+                }
+              />
             )}
 
             {data && data.totalPages > 1 && (
@@ -790,7 +757,7 @@ export default function SuperAdminPage() {
           size="sm"
         >
           <div
-            className="w-full bg-white p-4 min-h-full"
+            className="flex w-full flex-col bg-card px-4 pt-4 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-4">
@@ -799,7 +766,7 @@ export default function SuperAdminPage() {
               </p>
               <h3
                 id={panelTitleId + '-1'}
-                className="text-lg font-medium text-foreground"
+                className="text-lg max-sm:text-base font-medium text-foreground"
               >
                 {editingAdminUser.fullName || editingAdminUser.email}
               </h3>
@@ -843,13 +810,18 @@ export default function SuperAdminPage() {
             </div>
 
             {updateMutation.error && (
-              <p className="mt-3 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700">
-                {(updateMutation.error as Error).message ||
-                  'Failed to update admin user.'}
-              </p>
+              <InlineNotice
+                tone="error"
+                className="mt-3"
+              >
+                {getUserFacingError(
+                  updateMutation.error,
+                  'The privileges could not be updated. Try again.',
+                )}
+              </InlineNotice>
             )}
 
-            <div className="mt-5 flex gap-2">
+            <div className={`${PANEL_BOTTOM_STYLE} mt-auto`}>
               <button
                 type="button"
                 onClick={() => setEditingAdminUser(null)}
@@ -909,10 +881,7 @@ function AdminCredentialPanel({
         : 'Enter a new password for this admin user. Existing sessions will end. The email notification will not contain the password, so share it through a secure channel.';
 
   const errorMessage = (value: unknown, fallback: string) => {
-    if (axios.isAxiosError<{ error?: string }>(value)) {
-      return value.response?.data?.error ?? fallback;
-    }
-    return value instanceof Error ? value.message : fallback;
+    return getUserFacingError(value, fallback);
   };
 
   const requestCode = async () => {
@@ -973,11 +942,11 @@ function AdminCredentialPanel({
       closeDisabled={pending}
       size="sm"
     >
-      <div className="flex min-h-full flex-col gap-4 bg-card p-4">
+      <div className="flex min-h-full flex-col gap-4 bg-card px-4 pt-4">
         <div>
           <h2
             id={titleId}
-            className="text-lg font-medium text-foreground"
+            className="text-lg max-sm:text-base font-medium text-foreground"
           >
             {actionTitle}
           </h2>
@@ -985,23 +954,13 @@ function AdminCredentialPanel({
             {adminUser.fullName || adminUser.email} · {adminUser.email}
           </p>
         </div>
-        <p className="text-sm text-foreground">{description}</p>
+        <p className="text-sm max-sm:text-xs text-foreground">{description}</p>
         {error && (
-          <p
-            role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
-          >
-            {error}
-          </p>
+          <InlineNotice tone="error">{error}</InlineNotice>
         )}
         {success ? (
           <>
-            <p
-              role="status"
-              className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800"
-            >
-              {success}
-            </p>
+            <InlineNotice tone="success">{success}</InlineNotice>
             <button
               type="button"
               className="btn-primary self-end"
@@ -1012,14 +971,13 @@ function AdminCredentialPanel({
           </>
         ) : (
           <form
-            className="space-y-4"
+            className="flex flex-1 flex-col space-y-4"
             onSubmit={(event) => void submit(event)}
           >
             {action === 'set' && (
               <div className="space-y-3">
                 <TextInputField
                   label="New password"
-                  labelClassName="block text-xs font-medium text-foreground mb-1"
                   type="password"
                   autoComplete="new-password"
                   value={password}
@@ -1032,7 +990,6 @@ function AdminCredentialPanel({
                 />
                 <TextInputField
                   label="Confirm new password"
-                  labelClassName="block text-xs font-medium text-foreground mb-1"
                   type="password"
                   autoComplete="new-password"
                   value={confirmPassword}
@@ -1077,7 +1034,7 @@ function AdminCredentialPanel({
                 {pending ? 'Sending…' : 'Send verification code'}
               </button>
             )}
-            <div className={PANEL_BOTTOM_STYLE}>
+            <div className={`${PANEL_BOTTOM_STYLE} !mt-auto`}>
               <button
                 type="button"
                 className="btn-secondary"
@@ -1115,7 +1072,7 @@ function PrivilegeCheckbox({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-3 text-sm text-foreground hover:bg-gray-50">
+    <label className="flex min-h-11 cursor-pointer items-center gap-2 border-b border-border py-3 text-sm max-sm:text-xs text-foreground hover:bg-muted">
       <InputControl
         type="checkbox"
         checked={checked}

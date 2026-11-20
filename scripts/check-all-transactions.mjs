@@ -1,19 +1,29 @@
+// QA harness for the All Transactions page (period bounds, paging, P2P rows, inline payout drawers, retries).
+// Run from the repo root (it starts its own Vite server and headless Chromium; no dev server needed):
+//   PUPPETEER_EXECUTABLE_PATH="/path/to/chrome" node scripts/check-all-transactions.mjs
+// Browser: honours PUPPETEER_EXECUTABLE_PATH; otherwise falls back to the Playwright Chromium
+//   ~/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/... when present.
+// On a shared machine hold /tmp/ecoride-tests.lock (mkdir + pid file) while it runs.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import puppeteer from 'puppeteer';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const playwrightChrome = path.join(homedir(), 'Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing');
+const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH || (existsSync(playwrightChrome) ? playwrightChrome : undefined);
 const temporary = await fs.mkdtemp(path.join(tmpdir(), 'ecoride-all-transactions-'));
 const html = `<html><body><div id="root"></div><script type="module">
 import React from 'react'; import {createRoot} from 'react-dom/client';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {MemoryRouter} from 'react-router-dom';
 import AllTransactions from '/src/pages/finances/all-transactions-page.tsx';
+import {AuthContext} from '/src/context/auth-context-state.ts';
 import api from '/src/api.ts'; import '/src/index.css';
 const h=React.createElement; window.requests=[]; window.failList=false; window.failDrawer=false;
 const base={sourceType:'payment',direction:'in',intent:'wallet_topup',status:'completed',fulfilmentStatus:'not_applicable',amount:5000,currency:'MWK',userName:'Fixture Customer',maskedPhone:'+265•••••1234',occurredAt:'2026-09-25T06:00:00Z'};
@@ -36,7 +46,7 @@ api.defaults.adapter=async config=>{
  return {data:structuredClone(data),status:200,statusText:'OK',headers:{},config};
 };
 const cache=new QueryClient({defaultOptions:{queries:{retry:false}}}); window.cache=cache;
-createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client:cache},h(MemoryRouter,null,h(AllTransactions))));
+createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client:cache},h(AuthContext.Provider,{value:{user:{id:'admin-fixture',role:'admin',adminRole:'admin',accountContext:'admin'}}},h(MemoryRouter,null,h(AllTransactions)))));
 </script></body></html>`;
 const server = await createServer({ root, configFile: false, envDir: temporary, cacheDir: path.join(temporary, 'cache'),
   resolve: { alias: { '@': path.join(root, 'src') } }, plugins: [react(), { name: 'transactions-fixture', configureServer(server) {
@@ -47,7 +57,7 @@ const server = await createServer({ root, configFile: false, envDir: temporary, 
 let browser;
 try {
   await server.listen(); const base = server.resolvedUrls.local[0];
-  browser = await puppeteer.launch({ headless: true }); const page = await browser.newPage();
+  browser = await puppeteer.launch({ headless: true, executablePath }); const page = await browser.newPage();
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.setRequestInterception(true);
   page.on('request', request => new URL(request.url()).origin === new URL(base).origin ? request.continue() : request.abort());
@@ -120,7 +130,7 @@ try {
   await page.evaluate(()=>{window.failDrawer=false;}); await click('Retry'); await waitText('Fixture Driver 0');
   await page.evaluate(()=>{window.failList=true;}); await click('All time'); await waitText('Transactions could not be loaded.');
   assert.equal(await page.evaluate(()=>document.body.textContent.includes('internal-secret')),false);
-  await page.evaluate(()=>{window.failList=false;}); await click('Retry'); await waitText('daily-2026-09-25');
+  await page.evaluate(()=>{window.failList=false;}); await click('Try again'); await waitText('daily-2026-09-25');
   assert.deepEqual(errors,[]);
   console.log('PASS: period bounds, summary scope, paging, P2P, inline payout drawers, keyboard actions and safe retries (1440px/768px).');
   console.log('Screenshots: '+temporary);

@@ -15,18 +15,25 @@ import {
   buildHotspotsForRange,
   getAdminDriverMapLocations,
   getHotspotVisualization,
+  getUserFacingError,
 } from '../api';
-import { DateInputField, SelectorMenu } from './index';
+import {
+  BorderedPageSection,
+  DataState,
+  DateInputField,
+  SelectorMenu,
+} from './index';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { useDarkMode } from '../hooks/use-dark-mode';
 import AdminDriverMarkerLayer from './maps/admin-driver-marker-layer';
+import { PHONE_MAP_CONTROLS } from './maps/map-phone-classes';
 import type { AdminMapCity, Driver } from '../types';
 import {
   adminPollingTiers,
   adminQueryKeys,
   shouldRetryAdminQuery,
 } from '../utils/admin-query';
-import { formatDate, formatStatus } from '../utils/formatters';
+import { formatDate, formatMK, formatStatus } from '../utils/formatters';
 import { getLeafletTileConfig } from '../utils/map-tiles';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import type { HotspotVisualizationRequest, HotspotHexagon } from '../api';
@@ -200,7 +207,7 @@ function DismissibleMapNotice({
     >
       <button
         type="button"
-        className="admin-icon-button absolute right-1.5 top-1.5"
+        className="admin-icon-button absolute right-1.5 top-1.5 max-sm:h-11 max-sm:w-11"
         aria-label="Dismiss notice"
         onClick={onDismiss}
       >
@@ -367,9 +374,7 @@ export default function HotspotHeatmap({
       await refetch();
     } catch (buildFailure) {
       setBuildError(
-        buildFailure instanceof Error
-          ? buildFailure.message
-          : 'Failed to build hotspot aggregates.',
+        getUserFacingError(buildFailure, 'Failed to build hotspot aggregates.'),
       );
     } finally {
       setIsBuildingHotspots(false);
@@ -399,7 +404,7 @@ export default function HotspotHeatmap({
         return value.toFixed(0);
       case 'total_earnings':
       case 'avg_earnings':
-        return `MK ${value.toLocaleString('en-US', { minimumFractionDigits: 0 })}`;
+        return formatMK(value);
       case 'total_km':
       case 'avg_km':
         return `${value.toFixed(1)} km`;
@@ -412,27 +417,21 @@ export default function HotspotHeatmap({
   const getMetricLabel = (type: string): string =>
     hotspotMetricOptions.find((o) => o.value === type)?.label ?? type;
 
-  return (
-    <div
-      className={`${
-        isCompact
-          ? 'flex h-full flex-col bg-card px-5 text-card-foreground'
-          : '-mx-5 rounded-[0px] border-t border-border bg-card px-5 text-card-foreground'
-      } ${className}`}
-    >
+  const content = (
+    <>
       {/* Header */}
       {!isCompact && (
         <div className="pt-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
             <div>
-              <h2 className="text-xl sm:text-base md:text-lg font-medium text-foreground">
+              <h2 className="admin-text-section">
                 Hotspot Heatmap
               </h2>
               <p className="text-xs text-muted-foreground">
                 Visualize ride demand and driver activity across zones
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 className={
@@ -478,10 +477,10 @@ export default function HotspotHeatmap({
 
       {/* Filters */}
       {!isCompact && (
-        <div className="bg-muted/40 pb-1">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="admin-filter-rows bg-muted/40 pb-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {/* Metric Type */}
-            <div>
+            <div className="max-sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-foreground">
                 Metric
               </label>
@@ -501,7 +500,7 @@ export default function HotspotHeatmap({
             </div>
 
             {/* Resolution */}
-            <div>
+            <div className="max-sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-foreground">
                 Resolution
               </label>
@@ -551,7 +550,7 @@ export default function HotspotHeatmap({
           <button
             key={city.key}
             onClick={() => setSelectedCity(city.key)}
-            className={`px-2 py-0.5 rounded-full text-xs font-medium transition-colors ${
+            className={`px-2 py-0.5 max-sm:min-h-11 max-sm:px-3 rounded-full text-xs font-medium transition-colors ${
               selectedCity === city.key
                 ? 'bg-primary-600 text-white shadow-sm'
                 : 'border border-border bg-muted text-muted-foreground hover:text-foreground'
@@ -562,7 +561,7 @@ export default function HotspotHeatmap({
         ))}
       </div>
 
-      <div className="-mx-5 bg-card px-5 pb-1 text-card-foreground">
+      <div className="-mx-gutter bg-card px-gutter pb-1 text-card-foreground">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-0 block text-xs font-medium text-foreground">
@@ -574,7 +573,7 @@ export default function HotspotHeatmap({
                 <button
                   key={option.value}
                   type="button"
-                  className={`px-2 py-0.5 rounded-full text-xs font-medium transition-colors ${
+                  className={`px-2 py-0.5 max-sm:min-h-11 max-sm:px-3 rounded-full text-xs font-medium transition-colors ${
                     isSelected
                       ? 'bg-primary-600 text-white shadow-sm'
                       : 'border border-border bg-muted text-muted-foreground hover:text-foreground'
@@ -647,7 +646,7 @@ export default function HotspotHeatmap({
 
       {buildError && (
         <div
-          className="-mx-5 border-b border-destructive/20 bg-destructive/10 px-5 py-2 text-xs text-destructive"
+          className="-mx-gutter border-b border-destructive/20 bg-destructive/10 px-gutter py-2 text-xs text-destructive"
           role="alert"
         >
           Hotspot build failed: {buildError}
@@ -657,7 +656,7 @@ export default function HotspotHeatmap({
       {/* Compact: driver-only summary in place of the hotspot strip */}
       {isCompact && (
         <div
-          className="-mx-5 px-5 py-2 bg-teal-600/80 text-white text-xs flex flex-wrap gap-x-4 gap-y-1"
+          className="-mx-gutter px-gutter py-2 bg-teal-600/80 text-white text-xs flex flex-wrap gap-x-4 gap-y-1"
           aria-live="polite"
         >
           <span>
@@ -686,7 +685,7 @@ export default function HotspotHeatmap({
 
       {/* Debug strip */}
       {!isCompact && data?.debug && (
-        <div className="-mx-5 px-5 py-2 bg-teal-600/80 text-white text-xs flex flex-wrap gap-x-4 gap-y-1">
+        <div className="-mx-gutter px-gutter py-2 bg-teal-600/80 text-white text-xs flex flex-wrap gap-x-4 gap-y-1">
           <span>
             Range:{' '}
             <span className="font-medium">{data.debug.dateRangeUtc}</span>
@@ -736,47 +735,27 @@ export default function HotspotHeatmap({
       {/* Map Container */}
       {/* Compact fills the rest of its grid cell so the map meets the section's bottom edge. */}
       <div
-        className={`relative ${isCompact ? 'min-h-[480px] flex-1' : 'h-[540px]'}`}
+        className={`relative ${isCompact ? 'min-h-[480px] flex-1' : 'h-[540px] max-sm:h-[420px]'}`}
       >
         {/* Loading overlay */}
         {!isCompact && isLoading && !data && (
           <div className="absolute inset-0 z-[1000] flex items-center justify-center bg-card/70">
-            <div className="flex items-center gap-2">
-              <svg
-                className="animate-spin h-6 w-6 text-primary-600"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                ></circle>
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                ></path>
-              </svg>
-              <span className="text-muted-foreground">
-                Loading hotspot data...
-              </span>
-            </div>
+            <DataState
+              kind="loading"
+              label="Loading hotspot data"
+            />
           </div>
         )}
 
         {/* Error message */}
         {!isCompact && error instanceof Error && (
-          <div className="absolute left-3 top-3 z-[1000] max-w-sm rounded-lg border border-destructive/20 bg-card p-3 shadow-lg">
+          <div className="absolute left-3 top-3 z-[1000] max-w-sm rounded-lg border border-destructive/20 bg-card p-3 shadow-lg max-sm:inset-x-0 max-sm:top-0 max-sm:max-w-none max-sm:!rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:px-gutter max-sm:shadow-none">
             <div>
               <p className="text-sm font-medium text-foreground">
                 Hotspot layer unavailable
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {error.message}
+                The hotspot data could not be loaded. Try again in a moment.
               </p>
               <button
                 onClick={handleRefresh}
@@ -792,7 +771,7 @@ export default function HotspotHeatmap({
           showDrivers &&
           driverNoticeDismissedAt !== driverLocationsQuery.dataUpdatedAt && (
             <DismissibleMapNotice
-              className="absolute right-3 top-3 z-[1000] max-w-sm rounded-lg border border-border bg-card p-3 pr-9 shadow-lg"
+              className="absolute right-3 top-3 z-[1000] max-w-sm rounded-lg border border-border bg-card p-3 pr-9 shadow-lg max-sm:inset-x-0 max-sm:top-0 max-sm:max-w-none max-sm:!rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:pl-gutter max-sm:pr-14 max-sm:shadow-none"
               onDismiss={() =>
                 setDriverNoticeDismissedAt(driverLocationsQuery.dataUpdatedAt)
               }
@@ -820,7 +799,7 @@ export default function HotspotHeatmap({
         <MapContainer
           center={defaultCenter}
           zoom={defaultZoom}
-          className="h-full w-[calc(100%+2.5rem)] -ml-5"
+          className={`h-full w-[calc(100%+var(--page-gutter)*2)] -ml-gutter ${PHONE_MAP_CONTROLS}`}
           style={{ background: tileConfig.background }}
         >
           <AdminBasemapLayer isDarkMode={isDarkMode} />
@@ -916,7 +895,7 @@ export default function HotspotHeatmap({
 
       {/* Legend */}
       {!isCompact && (
-        <div className="-mx-5 rounded-b-[8px] bg-muted/40 px-5 pb-4 pt-3 lg:rounded-b-[8px]">
+        <div className="-mx-gutter rounded-b-[8px] bg-muted/40 px-gutter pb-4 pt-3 max-sm:rounded-none lg:rounded-b-[8px]">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             {/* Color scale with real 0→max labels */}
             <div className="flex items-center gap-2">
@@ -990,6 +969,21 @@ export default function HotspotHeatmap({
           </div>
         </div>
       )}
+    </>
+  );
+
+  return isCompact ? (
+    <div
+      className={`flex h-full flex-col bg-card px-gutter text-card-foreground ${className}`}
+    >
+      {content}
     </div>
+  ) : (
+    <BorderedPageSection
+      padding="none"
+      className={`bg-card text-card-foreground ${className}`}
+    >
+      {content}
+    </BorderedPageSection>
   );
 }

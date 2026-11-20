@@ -1,4 +1,5 @@
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { Link } from 'react-router-dom';
 import { useId } from 'react';
 import { useEffect, useMemo, useState } from 'react';
@@ -9,6 +10,7 @@ import {
   replaceAdminCorporateAllocatedDrivers,
   updateAdminCorporateDriverAccess,
   updateAdminCorporateDriverAssignment,
+  getUserFacingError,
 } from '../api';
 import type {
   CorporatePreferredDriver,
@@ -20,11 +22,16 @@ import { CheckboxField, TextAreaField, TextInputField } from './form-controls';
 import { DataSelector } from './data-selector';
 import {
   DataCard,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
   TableSurface,
 } from './data-page-primitives';
+import { DataState } from './data-state';
+import { InlineNotice } from './inline-notice';
+import { ResponsiveDataSurface } from './responsive-data-surface';
 import { StatusPill } from './status-pill';
 
 const assignmentStatusOptions = [
@@ -147,7 +154,9 @@ export function CorporateDriverAssignmentsCard({
   return (
     <DataCard>
       <div>
-        <h2 className="text-sm font-medium">Corporate driver assignments</h2>
+        <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
+          Corporate driver assignments
+        </h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Active company drivers receive eligible company requests first. If
           none are available, dispatch can use another enrolled corporate
@@ -156,128 +165,226 @@ export function CorporateDriverAssignmentsCard({
       </div>
 
       {error ? (
-        <p
-          className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-          role="alert"
-        >
-          {error.message ||
-            'The corporate driver operation could not be completed.'}
-        </p>
+        <InlineNotice tone="error">
+          {getUserFacingError(
+            error,
+            'The corporate driver operation could not be completed.',
+          )}
+        </InlineNotice>
       ) : null}
 
       {assignments.isLoading ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">
-          Loading driver assignments...
-        </p>
+        <DataState
+          kind="loading"
+          label="Loading driver assignments..."
+        />
       ) : (assignments.data?.length ?? 0) === 0 ? (
-        <p className="rounded-md border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
-          No drivers have served or been assigned to this company yet.
-        </p>
+        <DataState
+          kind="empty"
+          title="No drivers have served or been assigned to this company yet."
+        />
       ) : (
-        <TableSurface id="table-corporate-driver-assignments">
-          <StandardTable className="w-full min-w-[980px] text-sm">
-            <StandardTableHead>
-              <tr>
-                <StandardHeadCell>Driver</StandardHeadCell>
-                <StandardHeadCell>Assignment</StandardHeadCell>
-                <StandardHeadCell>Partner priority</StandardHeadCell>
-                <StandardHeadCell>Corporate access</StandardHeadCell>
-                <StandardHeadCell>Started</StandardHeadCell>
-                <StandardHeadCell>Reason / next action</StandardHeadCell>
-                <StandardHeadCell>Actions</StandardHeadCell>
-              </tr>
-            </StandardTableHead>
-            <tbody className="divide-y divide-border">
-              {assignments.data?.map((driver) => (
-                <tr
-                  key={driver.driverId}
-                  className="hover:bg-muted/40"
-                >
-                  <td className="px-4 py-2">
-                    <Link
-                      to={`/drivers/${encodeURIComponent(driver.driverId)}`}
-                      className="font-medium text-blue-600 underline dark:text-blue-400"
-                    >
-                      {driver.fullName}
-                    </Link>
-                    <p className="text-xs text-muted-foreground">
-                      {driver.rating.toFixed(1)} rating ·{' '}
-                      {driver.complianceStatus}
-                    </p>
-                  </td>
-                  <td className="px-4 py-2">
-                    <StatusPill status={driver.assignmentStatus} />
-                  </td>
-                  <td className="px-4 py-2">
-                    <StatusPill status={driver.priorityStatus} />
-                  </td>
-                  <td className="px-4 py-2">
-                    <StatusPill status={driver.corporateAccessStatus} />
-                  </td>
-                  <td
-                    data-sort-type="date"
-                    data-sort-value={driver.assignmentStartedAt ?? ''}
-                    className="px-4 py-2 text-xs font-mono"
+        <ResponsiveDataSurface
+          className="border-0 bg-transparent shadow-none"
+          mobile={(assignments.data ?? []).map((driver) => (
+            <div
+              key={driver.driverId}
+              className="admin-mobile-data-card"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <Link
+                    to={`/drivers/${encodeURIComponent(driver.driverId)}`}
+                    className="admin-touch-target inline-flex items-center break-words text-xs font-medium text-blue-600 underline dark:text-blue-400"
                   >
+                    {driver.fullName}
+                  </Link>
+                  <p className="text-xs text-muted-foreground">
+                    {driver.rating.toFixed(1)} rating ·{' '}
+                    {driver.complianceStatus}
+                  </p>
+                </div>
+                <StatusPill status={driver.assignmentStatus} />
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <div className="min-w-0">
+                  <p className="admin-mobile-stat-label">Partner priority</p>
+                  <StatusPill status={driver.priorityStatus} />
+                </div>
+                <div className="min-w-0">
+                  <p className="admin-mobile-stat-label">Corporate access</p>
+                  <StatusPill status={driver.corporateAccessStatus} />
+                </div>
+                <div className="min-w-0">
+                  <p className="admin-mobile-stat-label">Started</p>
+                  <p className="admin-mobile-stat-value font-mono">
                     {driver.assignmentStartedAt
-                      ? formatDate(driver.assignmentStartedAt)
+                      ? formatDate(driver.assignmentStartedAt, { mode: 'date' })
                       : '—'}
-                  </td>
-                  <td className="max-w-[260px] px-4 py-2 text-xs">
-                    <p>{driver.statusReason || '—'}</p>
-                    {driver.nextAction ? (
-                      <p className="mt-1 text-muted-foreground">
-                        Next: {driver.nextAction}
-                      </p>
-                    ) : null}
-                  </td>
-                  <td className="px-4 py-2">
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        onClick={() =>
-                          setAssignmentDraft({
-                            driver,
-                            assignmentStatus: driver.assignmentStatus,
-                            priorityStatus: driver.priorityStatus,
-                            statusReason: driver.statusReason ?? '',
-                            nextAction: driver.nextAction ?? '',
-                            complianceExpiresAt: driver.complianceExpiresAt,
-                          })
-                        }
+                  </p>
+                </div>
+                <div className="min-w-0">
+                  <p className="admin-mobile-stat-label">
+                    Reason / next action
+                  </p>
+                  <p className="admin-mobile-stat-value break-words">
+                    {driver.statusReason || '—'}
+                  </p>
+                  {driver.nextAction ? (
+                    <p className="admin-mobile-stat-label break-words">
+                      Next: {driver.nextAction}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() =>
+                    setAssignmentDraft({
+                      driver,
+                      assignmentStatus: driver.assignmentStatus,
+                      priorityStatus: driver.priorityStatus,
+                      statusReason: driver.statusReason ?? '',
+                      nextAction: driver.nextAction ?? '',
+                      complianceExpiresAt: driver.complianceExpiresAt,
+                    })
+                  }
+                >
+                  Assignment
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() =>
+                    setAccessDraft({
+                      driver,
+                      status: driver.corporateAccessStatus,
+                      restrictionCode:
+                        driver.corporateAccessRestrictionCode ?? '',
+                      restrictionMessage:
+                        driver.corporateAccessRestrictionMessage ?? '',
+                      nextAction: driver.corporateAccessNextAction ?? '',
+                    })
+                  }
+                >
+                  Access
+                </button>
+              </div>
+            </div>
+          ))}
+          desktop={
+            <TableSurface id="table-corporate-driver-assignments">
+              <StandardTable className="w-full min-w-[980px] text-sm">
+                <StandardTableHead>
+                  <tr>
+                    <StandardHeadCell>Driver</StandardHeadCell>
+                    <StandardHeadCell>Assignment</StandardHeadCell>
+                    <StandardHeadCell>Partner priority</StandardHeadCell>
+                    <StandardHeadCell>Corporate access</StandardHeadCell>
+                    <StandardHeadCell>Started</StandardHeadCell>
+                    <StandardHeadCell>Reason / next action</StandardHeadCell>
+                    <StandardActionsHead className="!w-[220px]" />
+                  </tr>
+                </StandardTableHead>
+                <tbody className="divide-y divide-border">
+                  {assignments.data?.map((driver) => (
+                    <tr
+                      key={driver.driverId}
+                      className="hover:bg-muted/40"
+                    >
+                      <td className="px-4 py-2">
+                        <Link
+                          to={`/drivers/${encodeURIComponent(driver.driverId)}`}
+                          className="font-medium text-blue-600 underline dark:text-blue-400"
+                        >
+                          {driver.fullName}
+                        </Link>
+                        <p className="text-xs text-muted-foreground">
+                          {driver.rating.toFixed(1)} rating ·{' '}
+                          {driver.complianceStatus}
+                        </p>
+                      </td>
+                      <td className="px-4 py-2">
+                        <StatusPill status={driver.assignmentStatus} />
+                      </td>
+                      <td className="px-4 py-2">
+                        <StatusPill status={driver.priorityStatus} />
+                      </td>
+                      <td className="px-4 py-2">
+                        <StatusPill status={driver.corporateAccessStatus} />
+                      </td>
+                      <td
+                        data-sort-type="date"
+                        data-sort-value={driver.assignmentStartedAt ?? ''}
+                        className="px-4 py-2 text-xs font-mono"
                       >
-                        Assignment
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        onClick={() =>
-                          setAccessDraft({
-                            driver,
-                            status: driver.corporateAccessStatus,
-                            restrictionCode:
-                              driver.corporateAccessRestrictionCode ?? '',
-                            restrictionMessage:
-                              driver.corporateAccessRestrictionMessage ?? '',
-                            nextAction: driver.corporateAccessNextAction ?? '',
-                          })
-                        }
-                      >
-                        Access
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </StandardTable>
-        </TableSurface>
+                        {driver.assignmentStartedAt
+                          ? formatDate(driver.assignmentStartedAt, {
+                              mode: 'date',
+                            })
+                          : '—'}
+                      </td>
+                      <td className="max-w-[260px] px-4 py-2 text-xs">
+                        <p>{driver.statusReason || '—'}</p>
+                        {driver.nextAction ? (
+                          <p className="mt-1 text-muted-foreground">
+                            Next: {driver.nextAction}
+                          </p>
+                        ) : null}
+                      </td>
+                      <StandardActionsCell>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            onClick={() =>
+                              setAssignmentDraft({
+                                driver,
+                                assignmentStatus: driver.assignmentStatus,
+                                priorityStatus: driver.priorityStatus,
+                                statusReason: driver.statusReason ?? '',
+                                nextAction: driver.nextAction ?? '',
+                                complianceExpiresAt: driver.complianceExpiresAt,
+                              })
+                            }
+                          >
+                            Assignment
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            onClick={() =>
+                              setAccessDraft({
+                                driver,
+                                status: driver.corporateAccessStatus,
+                                restrictionCode:
+                                  driver.corporateAccessRestrictionCode ?? '',
+                                restrictionMessage:
+                                  driver.corporateAccessRestrictionMessage ??
+                                  '',
+                                nextAction:
+                                  driver.corporateAccessNextAction ?? '',
+                              })
+                            }
+                          >
+                            Access
+                          </button>
+                        </div>
+                      </StandardActionsCell>
+                    </tr>
+                  ))}
+                </tbody>
+              </StandardTable>
+            </TableSurface>
+          }
+        />
       )}
 
-      <div className="space-y-3 rounded-lg border border-border p-4">
+      <div className="space-y-3 border-t border-border pt-4">
         <div>
-          <h3 className="text-sm font-medium">
+          <h3 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
             Set the active company-first pool
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -291,16 +398,17 @@ export function CorporateDriverAssignmentsCard({
           onChange={setSearch}
           placeholder="Driver name or phone"
         />
-        <div className="max-h-64 space-y-1 overflow-y-auto rounded-md border border-border p-2">
+        <div className="max-h-64 divide-y divide-border overflow-y-auto border-y border-border">
           {candidates.isLoading ? (
-            <p className="p-4 text-center text-xs text-muted-foreground">
-              Loading eligible drivers...
-            </p>
+            <DataState
+              kind="loading"
+              label="Loading eligible drivers..."
+            />
           ) : null}
           {visibleCandidates.map((driver) => (
             <CheckboxField
               key={driver.driverId}
-              className="justify-between rounded p-2 hover:bg-muted"
+              className="justify-between p-2 hover:bg-muted"
               label={
                 <span>
                   <span className="font-medium">{driver.fullName}</span>
@@ -320,7 +428,7 @@ export function CorporateDriverAssignmentsCard({
             />
           ))}
         </div>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">
             {selectedDriverIds.length} active company drivers
           </p>
@@ -343,15 +451,15 @@ export function CorporateDriverAssignmentsCard({
           onClose={() => setAssignmentDraft(null)}
           size="md"
         >
-          <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full">
+          <div className="flex w-full flex-col space-y-4 border border-border bg-card px-6 pt-6 text-card-foreground min-h-full max-sm:border-0">
             <div>
               <h3
                 id={panelTitleId + '-1'}
-                className="text-lg font-medium"
+                className="admin-text-title"
               >
                 {assignmentDraft.driver.fullName}
               </h3>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Update only the selected company assignment and priority.
               </p>
             </div>
@@ -409,7 +517,9 @@ export function CorporateDriverAssignmentsCard({
                 rows={3}
               />
             </div>
-            <div className="flex justify-end gap-2">
+            <div
+              className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}
+            >
               <button
                 type="button"
                 className="btn-secondary"
@@ -436,15 +546,15 @@ export function CorporateDriverAssignmentsCard({
           onClose={() => setAccessDraft(null)}
           size="md"
         >
-          <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full">
+          <div className="flex w-full flex-col space-y-4 border border-border bg-card px-6 pt-6 text-card-foreground min-h-full max-sm:border-0">
             <div>
               <h3
                 id={panelTitleId + '-2'}
-                className="text-lg font-medium"
+                className="admin-text-title"
               >
                 Corporate access · {accessDraft.driver.fullName}
               </h3>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 This applies across corporate partners only. Ordinary ride
                 eligibility is unchanged.
               </p>
@@ -508,7 +618,9 @@ export function CorporateDriverAssignmentsCard({
                 />
               </div>
             ) : null}
-            <div className="flex justify-end gap-2">
+            <div
+              className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}
+            >
               <button
                 type="button"
                 className="btn-secondary"

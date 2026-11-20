@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from '../../components/shared-classes-2';
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -21,19 +22,25 @@ import {
   DataCard,
   DataCardHeader,
   DataSelector,
+  DataState,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   PageHeader,
   ResponsiveDataSurface,
   RowActionsMenu,
+  SearchInputControl,
   SelectorMenu,
   CorporateHelpButton,
   CorporateHelpPortal,
   type CorporateHelpTopic,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
   StatusPill,
+  TABLE_NUMERIC_CELL,
   TableSurface,
   TextAreaField,
   TextInputField,
@@ -41,17 +48,13 @@ import {
   EmailListField,
   parseEmailEntries,
 } from '../../components';
-import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type {
   Company,
   CreateCompanyRequest,
   UpdateCompanyRequest,
 } from '../../types';
-import {
-  formatDate as formatAdminDate,
-  formatMoney,
-} from '../../utils/formatters';
+import { formatDate, formatMoney } from '../../utils/formatters';
 import { adminQueryKeys } from '../../utils/admin-query';
 import {
   EcorideAddIcon,
@@ -62,6 +65,7 @@ import {
   EcorideInfoIcon,
   // EcorideVisibilityIcon,
 } from '@/icons-barrel';
+import { FORM_LABEL_CLASS } from '../../components/form-controls';
 import { useNavigate } from 'react-router-dom';
 
 type ModalMode = 'create' | 'edit' | 'view' | 'upload' | 'admins' | null;
@@ -707,10 +711,6 @@ export default function CorporatePage() {
     }
   };
 
-  const formatCurrency = (amount: number) => {
-    return formatMoney(amount);
-  };
-
   const totalCorporateSpend = stats?.totalCorporateSpend ?? 0;
   const platformShareTotal = totalCorporateSpend * corporateCommissionRate;
   // const driverOrFleetShareTotal = totalCorporateSpend * (1 - corporateCommissionRate);
@@ -775,10 +775,23 @@ export default function CorporatePage() {
         title="Corporate Program"
         subtitle="Manage corporate clients and employee riders."
         right={
-          <CorporateHelpButton
-            onClick={() => setHelpTopic('travel_policy')}
-            label="Program Guidance"
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="btn-green"
+            >
+              <EcorideAddIcon
+                aria-hidden="true"
+                sx={{ fontSize: 16 }}
+              />
+              Add Company
+            </button>
+            <CorporateHelpButton
+              onClick={() => setHelpTopic('travel_policy')}
+              label="Program Guidance"
+            />
+          </div>
         }
       />
       {/* </div> */}
@@ -789,22 +802,32 @@ export default function CorporatePage() {
           <MetricCard
             label="Companies"
             value={stats.totalCompanies}
-            note="total onboarded organisations"
+            note={
+              <span className="max-sm:hidden">
+                total onboarded organisations
+              </span>
+            }
           />
           <MetricCard
             label="Corporate Users"
             value={stats.totalCorporateUsers}
-            note="all registered staff riders"
+            note={
+              <span className="max-sm:hidden">all registered staff riders</span>
+            }
           />
           <MetricCard
             label="Total Spend"
-            value={formatCurrency(stats.totalCorporateSpend)}
-            note="gross corporate fare value"
+            value={formatMoney(stats.totalCorporateSpend)}
+            note={
+              <span className="max-sm:hidden">gross corporate fare value</span>
+            }
           />
           <MetricCard
             label={`Our Earnings (${corporateCommissionPct}%)`}
-            value={formatCurrency(platformShareTotal)}
-            note="platform commission share"
+            value={formatMoney(platformShareTotal)}
+            note={
+              <span className="max-sm:hidden">platform commission share</span>
+            }
           />
         </MetricsGrid>
       )}
@@ -813,69 +836,37 @@ export default function CorporatePage() {
 
       {/* Loading */}
       {isLoading && (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin h-8 w-8 border-b-2 border-accent-600"></div>
-        </div>
+        <DataState
+          kind="loading"
+          label="Loading companies"
+        />
       )}
 
       {/* Empty state */}
       {!isLoading && companies?.length === 0 && (
-        <div className="text-center py-12 admin-panel">
-          <EcorideInfoIcon
-            sx={{ fontSize: 48 }}
-            className="mx-auto text-muted-foreground"
-          />
-          <h3 className="mt-2 text-xs font-medium text-foreground">
-            No companies yet
-          </h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Get started by adding a corporate client.
-          </p>
-          <button
-            onClick={openCreateModal}
-            className="mt-4 inline-flex items-center gap-2 btn-blue"
-          >
-            <EcorideAddIcon sx={{ fontSize: 20 }} />
-            Add Company
-          </button>
-        </div>
+        <DataState
+          kind="empty"
+          icon={<EcorideInfoIcon sx={{ fontSize: 16 }} />}
+          title="No companies yet"
+          description="Get started by adding a corporate client."
+        />
       )}
 
       {/* Companies list */}
-      {companies && companies.length > 0 && filteredCompanies.length === 0 && (
-        <div className="admin-panel py-10 text-center">
-          <p className="text-xs text-foreground">
-            No companies match your current search/filter.
-          </p>
-        </div>
-      )}
-
-      {companies && filteredCompanies.length > 0 && (
+      {companies && companies.length > 0 && (
         <DataCard>
           <div className="mb-2 flex w-full flex-col gap-2 md:flex-row md:items-end">
-            {/* Add Company Button */}
-            <button
-              onClick={openCreateModal}
-              className="inline-flex py-4 items-center gap-2 btn-blue"
-            >
-              <EcorideAddIcon sx={{ fontSize: 20 }} />
-              Add Company
-            </button>
-
-            <TextInputField
-              containerClassName="w-full md:flex-1"
-              label="Search companies"
+            <SearchInputControl
+              aria-label="Search companies"
+              wrapperClassName="md:flex-1"
               placeholder="Company, code, email, or phone"
               value={searchTerm}
-              onChange={setSearchTerm}
-              inputClassName="rounded-full"
+              onValueChange={setSearchTerm}
             />
 
             <div className="w-full md:w-56">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-medium text-foreground">
-                  Sort by
-                </label>
+                <label className={FORM_LABEL_CLASS}>Sort by</label>
                 <button
                   type="button"
                   onClick={() =>
@@ -906,230 +897,261 @@ export default function CorporatePage() {
           <DataCardHeader>
             <div className="sr-only">Corporate companies table</div>
           </DataCardHeader>
-          <ResponsiveDataSurface
-            mobile={filteredCompanies.map((company) => (
-              <div
-                key={company.id}
-                className="admin-mobile-data-card"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">
-                      {company.companyName}
-                    </p>
-                    <p className="truncate font-mono text-xs text-muted-foreground">
-                      {company.companyCode}
-                    </p>
-                    {company.contactEmail ? (
-                      <p className="truncate text-xs text-muted-foreground">
-                        {company.contactEmail}
-                        {company.contactEmails.length > 1
-                          ? ` +${company.contactEmails.length - 1}`
-                          : ''}
+          {filteredCompanies.length === 0 ? (
+            <DataState
+              kind="empty"
+              title="No companies match your current search/filter."
+            />
+          ) : (
+            <ResponsiveDataSurface
+              className="border-0 bg-transparent shadow-none"
+              mobile={filteredCompanies.map((company) => (
+                <div
+                  key={company.id}
+                  className="admin-mobile-data-card"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="break-words text-xs font-medium text-foreground">
+                        {company.companyName}
                       </p>
-                    ) : null}
+                      <p className="break-words font-mono text-xs text-muted-foreground">
+                        {company.companyCode}
+                      </p>
+                      {company.contactEmail ? (
+                        <p className="break-all text-xs text-muted-foreground">
+                          {company.contactEmail}
+                          {company.contactEmails.length > 1
+                            ? ` +${company.contactEmails.length - 1}`
+                            : ''}
+                        </p>
+                      ) : null}
+                    </div>
+                    <StatusPill
+                      status={company.isActive ? 'active' : 'inactive'}
+                    />
                   </div>
-                  <StatusPill
-                    status={company.isActive ? 'active' : 'inactive'}
-                  />
-                </div>
 
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <div>
-                    <p className="admin-mobile-stat-label">Employees</p>
-                    <p className="admin-mobile-stat-value font-medium">
-                      {company.totalEmployees}{' '}
-                      <span className="text-xs text-muted-foreground">
-                        ({company.activeEmployees} active)
-                      </span>
-                    </p>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <div>
+                      <p className="admin-mobile-stat-label">Employees</p>
+                      <p className="admin-mobile-stat-value font-medium">
+                        {company.totalEmployees}{' '}
+                        <span className="text-xs text-muted-foreground">
+                          ({company.activeEmployees} active)
+                        </span>
+                      </p>
+                    </div>
+                    <div>
+                      <p className="admin-mobile-stat-label">Rides</p>
+                      <p className="admin-mobile-stat-value font-medium">
+                        {company.totalRides}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="admin-mobile-stat-label">Total Spend</p>
+                      <p className="admin-mobile-stat-value font-medium">
+                        {formatMoney(company.totalSpend)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="admin-mobile-stat-label">Platform</p>
+                      <p className="admin-mobile-stat-value font-medium">
+                        {formatMoney(
+                          company.totalSpend * corporateCommissionRate,
+                        )}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Rides</p>
+
+                  <div className="mt-2">
+                    <p className="admin-mobile-stat-label">Driver/Fleet</p>
                     <p className="admin-mobile-stat-value font-medium">
-                      {company.totalRides}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Total Spend</p>
-                    <p className="admin-mobile-stat-value font-medium">
-                      {formatCurrency(company.totalSpend)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Platform</p>
-                    <p className="admin-mobile-stat-value font-medium">
-                      {formatCurrency(
-                        company.totalSpend * corporateCommissionRate,
+                      {formatMoney(
+                        company.totalSpend * (1 - corporateCommissionRate),
                       )}
                     </p>
                   </div>
-                </div>
 
-                <div className="mt-2">
-                  <p className="admin-mobile-stat-label">Driver/Fleet</p>
-                  <p className="admin-mobile-stat-value font-medium">
-                    {formatCurrency(
-                      company.totalSpend * (1 - corporateCommissionRate),
-                    )}
-                  </p>
+                  <div className="mt-4 flex items-center justify-end border-t border-border pt-3">
+                    <RowActionsMenu
+                      items={[
+                        {
+                          label: 'Billing & operations',
+                          onSelect: () => navigate(`/corporate/${company.id}`),
+                        },
+                        {
+                          label: 'Company profile',
+                          onSelect: () => openViewModal(company),
+                        },
+                        {
+                          label: 'Upload CSV',
+                          onSelect: () => openUploadModal(company),
+                        },
+                        {
+                          label: 'Edit',
+                          onSelect: () => openEditModal(company),
+                        },
+                        {
+                          label: 'Delete',
+                          tone: 'danger',
+                          onSelect: () => handleDelete(company),
+                        },
+                      ]}
+                    />
+                  </div>
                 </div>
-
-                <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
-                  <RowActionsMenu
-                    items={[
-                      {
-                        label: 'Billing & operations',
-                        onSelect: () => navigate(`/corporate/${company.id}`),
-                      },
-                      {
-                        label: 'Company profile',
-                        onSelect: () => openViewModal(company),
-                      },
-                      {
-                        label: 'Upload CSV',
-                        onSelect: () => openUploadModal(company),
-                      },
-                      {
-                        label: 'Edit',
-                        onSelect: () => openEditModal(company),
-                      },
-                      {
-                        label: 'Delete',
-                        tone: 'danger',
-                        onSelect: () => handleDelete(company),
-                      },
-                    ]}
-                  />
-                </div>
-              </div>
-            ))}
-            desktop={
-              <TableSurface id="table-corporate-companies">
-                <StandardTable>
-                  <StandardTableHead>
-                    <tr>
-                      <StandardHeadCell className="w-[270px]">
-                        Company
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[100px]">
-                        Code
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[140px]">
-                        Employees
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[80px]">
-                        Rides
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[120px]">
-                        Total Spend
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[140px]">
-                        Platform ({corporateCommissionPct}%)
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[160px]">
-                        Driver/Fleet ({driverFleetPct}%)
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[110px]">
-                        Status
-                      </StandardHeadCell>
-                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
-                        Actions
-                      </StandardHeadCell>
-                    </tr>
-                  </StandardTableHead>
-                  <tbody className="divide-y divide-border bg-card">
-                    {filteredCompanies.map((company) => (
-                      <tr
-                        key={company.id}
-                        className="hover:bg-gray-50"
-                      >
-                        <td className="px-4 py-2 whitespace-nowrap">
-                          <div>
-                            <p className="font-medium text-foreground">
-                              {company.companyName}
-                            </p>
-                            {company.contactEmail && (
-                              <p className="text-xs text-muted-foreground">
-                                {company.contactEmail}
-                                {company.contactEmails.length > 1
-                                  ? ` +${company.contactEmails.length - 1}`
-                                  : ''}
-                              </p>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-4 py-2 whitespace-nowrap">
-                          <span className="font-mono text-xs text-foreground">
-                            {company.companyCode}
-                          </span>
-                        </td>
-                        <td className="px-4 py-2 whitespace-nowrap">
-                          <span className="text-foreground">
-                            {company.totalEmployees}
-                          </span>
-                          <span className="text-muted-foreground text-xs">
-                            {' '}
-                            ({company.activeEmployees} active)
-                          </span>
-                        </td>
-                        <td className="px-4 py-2 whitespace-nowrap text-foreground">
-                          {company.totalRides}
-                        </td>
-                        <td className="px-4 py-2 whitespace-nowrap text-foreground">
-                          {formatCurrency(company.totalSpend)}
-                        </td>
-                        <td className="px-4 py-2 whitespace-nowrap text-foreground">
-                          {formatCurrency(
-                            company.totalSpend * corporateCommissionRate,
-                          )}
-                        </td>
-                        <td className="px-4 py-2 whitespace-nowrap text-foreground">
-                          {formatCurrency(
-                            company.totalSpend * (1 - corporateCommissionRate),
-                          )}
-                        </td>
-                        {/* Status pill */}
-                        <td className="px-4 py-2 whitespace-nowrap">
-                          <StatusPill
-                            status={company.isActive ? 'active' : 'inactive'}
-                          />
-                        </td>
-                        <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right">
-                          <RowActionsMenu
-                            items={[
-                              {
-                                label: 'Billing & operations',
-                                onSelect: () =>
-                                  navigate(`/corporate/${company.id}`),
-                              },
-                              {
-                                label: 'Company profile',
-                                onSelect: () => openViewModal(company),
-                              },
-                              {
-                                label: 'Upload CSV',
-                                onSelect: () => openUploadModal(company),
-                              },
-                              {
-                                label: 'Edit',
-                                onSelect: () => openEditModal(company),
-                              },
-                              {
-                                label: 'Delete',
-                                tone: 'danger',
-                                onSelect: () => handleDelete(company),
-                              },
-                            ]}
-                          />
-                        </td>
+              ))}
+              desktop={
+                <TableSurface id="table-corporate-companies">
+                  <StandardTable>
+                    <StandardTableHead>
+                      <tr>
+                        <StandardHeadCell className="w-[270px]">
+                          Company
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[100px]">
+                          Code
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          numeric
+                          className="w-[140px]"
+                        >
+                          Employees
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          numeric
+                          className="w-[80px]"
+                        >
+                          Rides
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          numeric
+                          className="w-[120px]"
+                        >
+                          Total Spend
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          numeric
+                          className="w-[140px]"
+                        >
+                          Platform ({corporateCommissionPct}%)
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          numeric
+                          className="w-[160px]"
+                        >
+                          Driver/Fleet ({driverFleetPct}%)
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[110px]">
+                          Status
+                        </StandardHeadCell>
+                        <StandardActionsHead />
                       </tr>
-                    ))}
-                  </tbody>
-                </StandardTable>
-              </TableSurface>
-            }
-          />
+                    </StandardTableHead>
+                    <tbody className="divide-y divide-border bg-card">
+                      {filteredCompanies.map((company) => (
+                        <tr
+                          key={company.id}
+                          className="hover:bg-muted/40"
+                        >
+                          <td className="px-4 py-2 whitespace-nowrap">
+                            <div>
+                              <p className="font-medium text-foreground">
+                                {company.companyName}
+                              </p>
+                              {company.contactEmail && (
+                                <p className="text-xs text-muted-foreground">
+                                  {company.contactEmail}
+                                  {company.contactEmails.length > 1
+                                    ? ` +${company.contactEmails.length - 1}`
+                                    : ''}
+                                </p>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-4 py-2 whitespace-nowrap">
+                            <span className="font-mono text-xs text-foreground">
+                              {company.companyCode}
+                            </span>
+                          </td>
+                          <td
+                            className={`px-4 py-2 whitespace-nowrap ${TABLE_NUMERIC_CELL}`}
+                          >
+                            <span className="text-foreground">
+                              {company.totalEmployees}
+                            </span>
+                            <span className="text-muted-foreground text-xs">
+                              {' '}
+                              ({company.activeEmployees} active)
+                            </span>
+                          </td>
+                          <td
+                            className={`px-4 py-2 whitespace-nowrap text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
+                            {company.totalRides}
+                          </td>
+                          <td
+                            className={`px-4 py-2 whitespace-nowrap text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
+                            {formatMoney(company.totalSpend)}
+                          </td>
+                          <td
+                            className={`px-4 py-2 whitespace-nowrap text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
+                            {formatMoney(
+                              company.totalSpend * corporateCommissionRate,
+                            )}
+                          </td>
+                          <td
+                            className={`px-4 py-2 whitespace-nowrap text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
+                            {formatMoney(
+                              company.totalSpend * (1 - corporateCommissionRate),
+                            )}
+                          </td>
+                          {/* Status pill */}
+                          <td className="px-4 py-2 whitespace-nowrap">
+                            <StatusPill
+                              status={company.isActive ? 'active' : 'inactive'}
+                            />
+                          </td>
+                          <StandardActionsCell className="whitespace-nowrap">
+                            <RowActionsMenu
+                              items={[
+                                {
+                                  label: 'Billing & operations',
+                                  onSelect: () =>
+                                    navigate(`/corporate/${company.id}`),
+                                },
+                                {
+                                  label: 'Company profile',
+                                  onSelect: () => openViewModal(company),
+                                },
+                                {
+                                  label: 'Upload CSV',
+                                  onSelect: () => openUploadModal(company),
+                                },
+                                {
+                                  label: 'Edit',
+                                  onSelect: () => openEditModal(company),
+                                },
+                                {
+                                  label: 'Delete',
+                                  tone: 'danger',
+                                  onSelect: () => handleDelete(company),
+                                },
+                              ]}
+                            />
+                          </StandardActionsCell>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </StandardTable>
+                </TableSurface>
+              }
+            />
+          )}
         </DataCard>
       )}
 
@@ -1147,11 +1169,11 @@ export default function CorporatePage() {
           size="md"
         >
           <div
-            className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+            className="flex w-full flex-col border border-border bg-card px-6 pt-6 text-card-foreground space-y-4 min-h-full max-sm:border-0"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3
                   id={panelTitleId + '-1'}
                   className="text-base font-medium text-foreground"
@@ -1159,24 +1181,17 @@ export default function CorporatePage() {
                   {modalMode === 'create' ? 'Add New Company' : 'Edit Company'}
                 </h3>
                 {modalMode === 'create' && draftStatus && (
-                  <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
-                    {draftStatus}
-                  </span>
+                  <StatusPill tone="neutral">{draftStatus}</StatusPill>
                 )}
               </div>
             </div>
 
             <form
               onSubmit={handleSubmit}
-              className="space-y-4"
+              className="flex flex-1 flex-col space-y-4"
             >
               {formError ? (
-                <p
-                  className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
-                  role="alert"
-                >
-                  {formError}
-                </p>
+                <InlineNotice tone="error">{formError}</InlineNotice>
               ) : null}
 
               <TextInputField
@@ -1193,12 +1208,12 @@ export default function CorporatePage() {
               />
 
               {modalMode === 'create' ? (
-                <section className="space-y-4 rounded-xl border border-border bg-muted/20 p-4">
+                <section className="space-y-4 border-t border-border pt-4">
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                       <h4
                         id="company-contacts-heading"
-                        className="text-sm font-medium text-foreground"
+                        className="admin-text-section"
                       >
                         Company contact people
                       </h4>
@@ -1208,12 +1223,20 @@ export default function CorporatePage() {
                       </p>
                     </div>
                     <span
-                      className={`badge shrink-0 ${savedCompanyContactCount === companyContacts.length ? 'badge-green' : 'badge-yellow'}`}
+                      className="shrink-0"
                       aria-live="polite"
                     >
-                      {savedCompanyContactCount === companyContacts.length
-                        ? `${savedCompanyContactCount} ${savedCompanyContactCount === 1 ? 'person' : 'people'} added`
-                        : `${savedCompanyContactCount} of ${companyContacts.length} ${companyContacts.length === 1 ? 'person' : 'people'} added`}
+                      <StatusPill
+                        tone={
+                          savedCompanyContactCount === companyContacts.length
+                            ? 'success'
+                            : 'warning'
+                        }
+                      >
+                        {savedCompanyContactCount === companyContacts.length
+                          ? `${savedCompanyContactCount} ${savedCompanyContactCount === 1 ? 'person' : 'people'} added`
+                          : `${savedCompanyContactCount} of ${companyContacts.length} ${companyContacts.length === 1 ? 'person' : 'people'} added`}
+                      </StatusPill>
                     </span>
                   </div>
 
@@ -1233,18 +1256,18 @@ export default function CorporatePage() {
                     disabled={createMutation.isPending}
                   />
 
-                  <div className="space-y-3">
+                  <div className="divide-y divide-border">
                     {companyContacts.map((contact, index) =>
                       contact.isSaved ? (
                         <article
                           key={contact.id}
-                          className="flex flex-col gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 sm:flex-row sm:items-center sm:justify-between"
+                          className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="badge badge-green">
+                              <StatusPill tone="success">
                                 Person {index + 1}
-                              </span>
+                              </StatusPill>
                               <p className="truncate text-xs font-medium text-foreground">
                                 {contact.firstName} {contact.lastName}
                               </p>
@@ -1272,7 +1295,7 @@ export default function CorporatePage() {
                       ) : (
                         <fieldset
                           key={contact.id}
-                          className="rounded-lg border border-border bg-card p-4"
+                          className="py-3"
                           disabled={createMutation.isPending}
                         >
                           <legend className="px-1 text-xs font-medium text-foreground">
@@ -1319,12 +1342,12 @@ export default function CorporatePage() {
                             />
                           </div>
                           {contact.error ? (
-                            <p
-                              className="mt-2 text-xs text-red-700"
-                              role="alert"
+                            <InlineNotice
+                              tone="error"
+                              className="mt-2"
                             >
                               {contact.error}
-                            </p>
+                            </InlineNotice>
                           ) : null}
                           <div className="mt-3 flex justify-end">
                             <button
@@ -1400,8 +1423,10 @@ export default function CorporatePage() {
                 placeholder="Company tax ID"
               />
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-5 border-t border-border">
-                <div>
+              <div
+                className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 items-center max-sm:flex-wrap max-sm:!-mx-gutter max-sm:!px-gutter`}
+              >
+                <div className="mr-auto">
                   {modalMode === 'create' && (
                     <div className="flex items-center gap-2">
                       <button
@@ -1462,7 +1487,7 @@ export default function CorporatePage() {
           size="xl"
           closeDisabled={isGrantingAdmins}
         >
-          <section className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full">
+          <section className="flex w-full flex-col border border-border bg-card px-6 pt-6 text-card-foreground space-y-4 min-h-full max-sm:border-0">
             <div>
               <h2
                 id="company-admin-onboarding-title"
@@ -1477,33 +1502,28 @@ export default function CorporatePage() {
             </div>
 
             {formError ? (
-              <p
-                className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
-                role="alert"
-              >
-                {formError}
-              </p>
+              <InlineNotice tone="error">{formError}</InlineNotice>
             ) : null}
 
             <form
               onSubmit={handleGrantCompanyAdmins}
-              className="space-y-4"
+              className="flex flex-1 flex-col space-y-4"
             >
-              <div className="space-y-3">
+              <div className="divide-y divide-border">
                 {adminDrafts.map((draft, index) => {
                   const locked =
                     draft.status === 'granted' || draft.status === 'granting';
                   return (
                     <fieldset
                       key={draft.email}
-                      className="rounded-lg border border-border p-4"
+                      className="py-3"
                       disabled={locked || isGrantingAdmins}
                     >
                       <legend className="px-1 text-xs font-medium text-foreground">
                         Administrator {index + 1}
                       </legend>
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                        <span className="inline-flex max-w-full break-all rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                           {draft.email}
                         </span>
                         <StatusPill
@@ -1576,22 +1596,30 @@ export default function CorporatePage() {
                         The temporary password uses the final four phone digits.
                       </p>
                       {draft.error ? (
-                        <p className="mt-2 text-xs text-red-700">
+                        <InlineNotice
+                          tone="error"
+                          className="mt-2"
+                        >
                           {draft.error}
-                        </p>
+                        </InlineNotice>
                       ) : null}
                       {draft.status === 'granted' ? (
-                        <p className="mt-2 text-xs text-emerald-700">
+                        <InlineNotice
+                          tone="success"
+                          className="mt-2"
+                        >
                           Corporate Admin access granted and the corporate
                           portal email was sent.
-                        </p>
+                        </InlineNotice>
                       ) : null}
                     </fieldset>
                   );
                 })}
               </div>
 
-              <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-5">
+              <div
+                className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 max-sm:flex-wrap max-sm:!-mx-gutter max-sm:!px-gutter`}
+              >
                 <button
                   type="button"
                   className="btn-secondary"
@@ -1655,10 +1683,6 @@ function CompanyDetailModal({
     queryFn: () => getCompanyUsers(company.id),
   });
 
-  const formatCurrency = (amount: number) => {
-    return formatMoney(amount);
-  };
-
   return (
     <AdminSidePanel
       labelledBy={panelTitleId + '-3'}
@@ -1666,16 +1690,16 @@ function CompanyDetailModal({
       size="md"
     >
       <div
-        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+        className="flex w-full flex-col border border-border bg-card px-6 pt-6 text-card-foreground space-y-4 min-h-full max-sm:border-0"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-4 border-b border-border">
-          <div className="flex items-start justify-between">
-            <div>
+        <div className="p-4 border-b border-border max-sm:px-0">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
               <h3
                 id={panelTitleId + '-3'}
-                className="text-xl font-medium text-foreground"
+                className="admin-text-title"
               >
                 {company.companyName}
               </h3>
@@ -1699,11 +1723,13 @@ function CompanyDetailModal({
               ) : null}
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="p-2 hover:bg-gray-100 rounded-lg"
+              aria-label="Close company details"
+              className="admin-touch-target inline-flex shrink-0 items-center justify-center p-2 hover:bg-muted rounded-lg max-sm:min-w-11"
             >
               <EcorideCloseIcon
-                sx={{ fontSize: 18 }}
+                sx={{ fontSize: 16 }}
                 className="text-muted-foreground"
               />
             </button>
@@ -1731,7 +1757,7 @@ function CompanyDetailModal({
             </div>
             <div>
               <p className="text-base font-medium text-accent-600">
-                {formatCurrency(company.totalSpend)}
+                {formatMoney(company.totalSpend)}
               </p>
               <p className="text-xs text-muted-foreground">Total Spend</p>
             </div>
@@ -1739,24 +1765,28 @@ function CompanyDetailModal({
         </div>
 
         {/* Users list */}
-        <div className="flex-1 overflow-y-auto p-4">
-          <h4 className="font-medium text-foreground mb-4">Corporate Users</h4>
+        <div className="flex-1 p-4 max-sm:px-0">
+          <h4 className="admin-text-section mb-4 max-sm:border-b max-sm:border-border max-sm:pb-2">
+            Corporate Users
+          </h4>
 
           {isLoading && (
-            <div className="flex justify-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent-600"></div>
-            </div>
+            <DataState
+              kind="loading"
+              label="Loading users"
+            />
           )}
 
           {!isLoading && users?.length === 0 && (
-            <p className="text-center text-muted-foreground py-8">
-              No users yet. Upload a CSV to add employees.
-            </p>
+            <DataState
+              kind="empty"
+              title="No users yet. Upload a CSV to add employees."
+            />
           )}
 
           {users && users.length > 0 && (
             <ResponsiveDataSurface
-              className="shadow-none"
+              className="border-0 bg-transparent shadow-none"
               mobile={users.map((user) => (
                 <div
                   key={user.id}
@@ -1764,7 +1794,7 @@ function CompanyDetailModal({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-foreground">
+                      <p className="break-words text-xs font-medium text-foreground">
                         {user.firstName} {user.lastName}
                       </p>
                       <ContactCell
@@ -1801,7 +1831,7 @@ function CompanyDetailModal({
                     <div className="col-span-2">
                       <p className="admin-mobile-stat-label">Spend</p>
                       <p className="admin-mobile-stat-value font-medium">
-                        {formatCurrency(user.totalSpend)}
+                        {formatMoney(user.totalSpend)}
                       </p>
                     </div>
                   </div>
@@ -1824,10 +1854,16 @@ function CompanyDetailModal({
                         <StandardHeadCell className="w-[120px]">
                           Linked
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[120px]">
+                        <StandardHeadCell
+                          numeric
+                          className="w-[120px]"
+                        >
                           Rides
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[120px]">
+                        <StandardHeadCell
+                          numeric
+                          className="w-[120px]"
+                        >
                           Spend
                         </StandardHeadCell>
                       </tr>
@@ -1866,11 +1902,15 @@ function CompanyDetailModal({
                               {user.isLinked ? 'Yes' : 'No'}
                             </StatusPill>
                           </td>
-                          <td className="px-4 py-2 text-xs text-foreground">
+                          <td
+                            className={`px-4 py-2 text-xs text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
                             {user.totalRides}
                           </td>
-                          <td className="px-4 py-2 text-xs text-foreground">
-                            {formatCurrency(user.totalSpend)}
+                          <td
+                            className={`px-4 py-2 text-xs text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
+                            {formatMoney(user.totalSpend)}
                           </td>
                         </tr>
                       ))}
@@ -1883,10 +1923,13 @@ function CompanyDetailModal({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-border">
+        <div
+          className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}
+        >
           <button
+            type="button"
             onClick={onClose}
-            className="w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
+            className="btn-secondary"
           >
             Close
           </button>
@@ -1959,10 +2002,6 @@ function CsvUploadModal({
     }
   };
 
-  const formatDate = (dateStr: string) => {
-    return formatAdminDate(dateStr);
-  };
-
   return (
     <AdminSidePanel
       labelledBy={panelTitleId + '-4'}
@@ -1970,16 +2009,16 @@ function CsvUploadModal({
       size="md"
     >
       <div
-        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+        className="flex w-full flex-col border border-border bg-card px-6 pt-6 text-card-foreground space-y-4 min-h-full max-sm:border-0"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-4 border-b border-border">
-          <div className="flex items-start justify-between">
-            <div>
+        <div className="p-4 border-b border-border max-sm:px-0">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
               <h3
                 id={panelTitleId + '-4'}
-                className="text-xl font-medium text-foreground"
+                className="admin-text-title"
               >
                 Upload Employee XLSX
               </h3>
@@ -1988,11 +2027,13 @@ function CsvUploadModal({
               </p>
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="p-2 hover:bg-gray-100 rounded-lg"
+              aria-label="Close employee upload"
+              className="admin-touch-target inline-flex shrink-0 items-center justify-center p-2 hover:bg-muted rounded-lg max-sm:min-w-11"
             >
               <EcorideCloseIcon
-                sx={{ fontSize: 18 }}
+                sx={{ fontSize: 16 }}
                 className="text-muted-foreground"
               />
             </button>
@@ -2000,29 +2041,20 @@ function CsvUploadModal({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 p-4 space-y-4 max-sm:px-0">
           {/* Download template */}
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-            <div className="flex items-start gap-2">
-              <EcorideInfoIcon
-                sx={{ fontSize: 18 }}
-                className="mt-0.5 text-blue-600"
-              />
-              <div className="flex-1">
-                <p className="text-xs text-blue-800">
-                  Download the XLSX template to see the required format. Include
-                  columns: phone, first_name, last_name, email, employee_id,
-                  department, job_title.
-                </p>
-                <button
-                  onClick={handleDownloadTemplate}
-                  className="mt-2 text-xs font-medium text-blue-600 hover:text-blue-800"
-                >
-                  Download Template →
-                </button>
-              </div>
-            </div>
-          </div>
+          <InlineNotice
+            tone="info"
+            icon
+            action={{
+              label: 'Download Template',
+              onClick: handleDownloadTemplate,
+            }}
+          >
+            Download the XLSX template to see the required format. Include
+            columns: phone, first_name, last_name, email, employee_id,
+            department, job_title.
+          </InlineNotice>
 
           {/* Upload area */}
           <div
@@ -2036,7 +2068,7 @@ function CsvUploadModal({
             className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${
               dragOver
                 ? 'border-accent-500 bg-accent-50'
-                : 'border-gray-300 hover:border-accent-400 hover:bg-gray-50'
+                : 'border-border hover:border-accent-400 hover:bg-muted/40'
             }`}
           >
             <HiddenFileInput
@@ -2046,7 +2078,7 @@ function CsvUploadModal({
               onFile={(file) => setSelectedFile(file)}
             />
             <EcorideArrowUpIcon
-              sx={{ fontSize: 48 }}
+              sx={{ fontSize: 16 }}
               className="mx-auto text-muted-foreground"
             />
             <p className="mt-2 text-xs text-foreground">
@@ -2058,14 +2090,14 @@ function CsvUploadModal({
 
           {/* Selected file */}
           {selectedFile && (
-            <div className="flex items-center justify-between bg-gray-50 rounded-lg p-4">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-3">
+              <div className="flex min-w-0 items-center gap-2">
                 <EcorideInfoIcon
-                  sx={{ fontSize: 28 }}
+                  sx={{ fontSize: 16 }}
                   className="text-accent-600"
                 />
                 <div>
-                  <p className="font-medium text-foreground">
+                  <p className="break-all font-medium text-foreground max-sm:text-xs">
                     {selectedFile.name}
                   </p>
                   <p className="text-xs text-muted-foreground">
@@ -2074,9 +2106,10 @@ function CsvUploadModal({
                 </div>
               </div>
               <button
+                type="button"
                 onClick={handleUpload}
                 disabled={uploadMutation.isPending}
-                className="px-4 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 disabled:opacity-50 font-medium text-xs"
+                className="btn-green"
               >
                 {uploadMutation.isPending ? 'Uploading...' : 'Upload'}
               </button>
@@ -2085,38 +2118,34 @@ function CsvUploadModal({
 
           {/* Upload result */}
           {uploadMutation.isSuccess && uploadMutation.data && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-              <p className="text-xs text-green-800">
-                ✓ Successfully processed {uploadMutation.data.successfulRows} of{' '}
-                {uploadMutation.data.totalRows} rows
-                {uploadMutation.data.failedRows > 0 &&
-                  ` (${uploadMutation.data.failedRows} failed)`}
-              </p>
-            </div>
+            <InlineNotice tone="success">
+              ✓ Successfully processed {uploadMutation.data.successfulRows} of{' '}
+              {uploadMutation.data.totalRows} rows
+              {uploadMutation.data.failedRows > 0 &&
+                ` (${uploadMutation.data.failedRows} failed)`}
+            </InlineNotice>
           )}
 
           {uploadMutation.isError && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <p className="text-xs text-red-800">
-                Failed to upload CSV. Please check the format and try again.
-              </p>
-            </div>
+            <InlineNotice tone="error">
+              Failed to upload CSV. Please check the format and try again.
+            </InlineNotice>
           )}
 
           {/* Import history */}
           {imports && imports.length > 0 && (
             <div>
-              <h4 className="font-medium text-foreground mb-3">
+              <h4 className="admin-text-section mb-3 max-sm:border-b max-sm:border-border max-sm:pb-2">
                 Import History
               </h4>
-              <div className="space-y-2">
+              <div className="divide-y divide-border">
                 {imports.slice(0, 5).map((imp) => (
                   <div
                     key={imp.id}
-                    className="flex items-center justify-between bg-gray-50 rounded-lg p-3 text-xs"
+                    className="flex items-center justify-between gap-2 py-3 text-xs"
                   >
-                    <div>
-                      <p className="font-medium text-foreground">
+                    <div className="min-w-0">
+                      <p className="break-all font-medium text-foreground">
                         {imp.filename}
                       </p>
                       <p className="text-xs font-mono text-muted-foreground">
@@ -2137,10 +2166,13 @@ function CsvUploadModal({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-border">
+        <div
+          className={`${PANEL_BOTTOM_STYLE} !mt-auto !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}
+        >
           <button
+            type="button"
             onClick={onClose}
-            className="w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
+            className="btn-secondary"
           >
             Close
           </button>

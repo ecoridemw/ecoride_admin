@@ -644,26 +644,30 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
 
       {toast && (
         <div
-          className="fixed bottom-4 right-4 z-50 max-w-sm"
-          role={toast.critical ? 'alert' : undefined}
+          className="fixed bottom-4 right-4 z-50 max-w-sm max-sm:inset-x-0 max-sm:bottom-0 max-sm:right-0 max-sm:max-w-none max-sm:pb-[env(safe-area-inset-bottom,0px)]"
+          role={toast.critical ? 'alert' : 'status'}
         >
           <div
             className={
               toast.critical
-                ? 'bg-red-50 border border-red-300 rounded-lg p-4'
-                : 'bg-white border border-border rounded-lg p-4'
+                ? 'rounded-[12px] border border-red-200 bg-red-100 p-4 text-red-600 shadow-lg max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-gutter max-sm:py-3 max-sm:!shadow-none'
+                : 'rounded-[12px] border border-border bg-white p-4 text-foreground shadow-lg max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-gutter max-sm:py-3 max-sm:!shadow-none'
             }
           >
             <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-sm font-medium text-foreground">
+              <div className="min-w-0 break-words">
+                <p className="text-sm max-sm:text-xs font-medium">
                   {toast.title}
                 </p>
-                <p className="text-sm text-muted-foreground">{toast.message}</p>
+                <p
+                  className={`mt-1 text-xs ${toast.critical ? '' : 'text-muted-foreground'}`}
+                >
+                  {toast.message}
+                </p>
               </div>
               <button
                 type="button"
-                className="text-muted-foreground hover:text-muted-foreground"
+                className="shrink-0 opacity-70 hover:opacity-100 max-sm:-m-3 max-sm:p-3"
                 onClick={() => setToast(null)}
                 aria-label="Dismiss notification"
               >

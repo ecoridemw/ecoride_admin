@@ -12,7 +12,17 @@ function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
 
+/**
+ * Money formatter for any currency. Use it when the currency comes from data.
+ * MWK output is the same string as `formatMK` (`MWK 1,234`, joined by a no-break space so the
+ * currency never wraps away from the amount in narrow cells) and never depends
+ * on the browser locale. A missing amount prints as zero. Other currencies keep
+ * the locale-aware Intl output with no decimals.
+ * For a known MWK amount that may be missing, prefer `formatMK` (missing -> em dash).
+ */
 export function formatMoney(amount: number | null, currency = 'MWK'): string {
+  if (currency.trim().toUpperCase() === 'MWK') return formatMK(amount ?? 0);
+
   try {
     return new Intl.NumberFormat(undefined, {
       style: 'currency',
@@ -27,7 +37,7 @@ export function formatMoney(amount: number | null, currency = 'MWK'): string {
 export function formatMK(value: number | null | undefined): string {
   if (value === null || value === undefined) return NO_VALUE;
 
-  return `MWK ${
+  return `MWK\u00a0${
     value?.toLocaleString('en-US', {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
@@ -38,7 +48,7 @@ export function formatMK(value: number | null | undefined): string {
 export function formatMKDecimal(value: number | null | undefined): string {
   if (value === null || value === undefined) return NO_VALUE;
 
-  return `MWK ${
+  return `MWK\u00a0${
     value?.toLocaleString('en-US', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
@@ -59,16 +69,25 @@ export function toChartNumber(value: unknown): number {
   return 0;
 }
 
+/**
+ * Admin date format. `mode: 'date'` returns `DD-MM-YYYY`; every other mode
+ * (and the default) returns `DD-MM-YYYY, HH:mm:ss`. Date-only strings such as
+ * `2026-11-01` are read as UTC midnight by `Date`; append `T12:00:00` first
+ * when the value is a calendar date.
+ */
 export function formatDate(
   dateStr: string | undefined | null,
-  { emptyText = NO_VALUE }: FormatDateOptions = {},
+  { emptyText = NO_VALUE, mode }: FormatDateOptions = {},
 ): string {
   if (!dateStr) return emptyText;
 
   const date = new Date(dateStr);
   if (Number.isNaN(date.getTime())) return emptyText;
 
-  return `${pad2(date.getDate())}-${pad2(date.getMonth() + 1)}-${date.getFullYear()}, ${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`;
+  const day = `${pad2(date.getDate())}-${pad2(date.getMonth() + 1)}-${date.getFullYear()}`;
+  if (mode === 'date') return day;
+
+  return `${day}, ${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`;
 }
 
 export const formatDateTime = formatDate;
@@ -84,6 +103,28 @@ export function formatStatus(
     .replace(/_/g, ' ')
     .trim()
     .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+/**
+ * One "platform + OS" label for a device, with the platform named once. The OS text
+ * from the API or a device report often already starts with the platform ("iOS 26.5"),
+ * so the platform is only prefixed when the OS text does not already begin with it
+ * (case-insensitive). `ios` and `android` print as `iOS` and `Android`.
+ */
+export function formatOsLabel(
+  platform: string | null | undefined,
+  osVersion: string | null | undefined,
+): string | null {
+  const os = osVersion?.trim() ?? '';
+  const rawPlatform = platform?.trim() ?? '';
+  const lower = rawPlatform.toLowerCase();
+  const platformLabel =
+    lower === 'ios' ? 'iOS' : lower === 'android' ? 'Android' : rawPlatform;
+  if (!os) return platformLabel || null;
+  if (!platformLabel) return os;
+  return os.toLowerCase().startsWith(platformLabel.toLowerCase())
+    ? os
+    : `${platformLabel} ${os}`;
 }
 
 export function formatLocalDateTimeForInput(date: Date): string {

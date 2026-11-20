@@ -1,5 +1,17 @@
 # Command Centre
 
+## Contents
+
+- [Command Centre](#command-centre)
+  - [Contents](#contents)
+  - [Dependabot Alerts](#dependabot-alerts)
+    - [Export all alerts as one JSON array](#export-all-alerts-as-one-json-array)
+    - [Count alerts by state/](#count-alerts-by-state)
+    - [List open alerts with package, severity, and patched version](#list-open-alerts-with-package-severity-and-patched-version)
+    - [Inspect full details for open alerts](#inspect-full-details-for-open-alerts)
+
+---
+
 ## Dependabot Alerts
 
 Run these commands from the `ecoride_admin` repository. They require an authenticated `gh` session with access to the repository's security alerts and `jq`. The export includes open and fixed alerts; later commands filter the saved results.

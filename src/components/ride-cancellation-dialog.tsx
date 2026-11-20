@@ -3,8 +3,10 @@ import { useMutation } from '@tanstack/react-query';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import { adminCancelRide, type AdminLiveRide } from '../api';
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { TextAreaField } from './form-controls';
 import { ActionSnackbar } from './action-snackbar';
+import { StatusPill } from './status-pill';
 
 export function canCancelRide(status: string): boolean {
   return !!status && !['completed', 'cancelled'].includes(status.toLowerCase());
@@ -36,7 +38,7 @@ export function RideCancellationDialog({
         size="md"
       >
         <form
-          className="space-y-4 p-6"
+          className="space-y-4 p-4"
           onSubmit={(event) => {
             event.preventDefault();
             if (
@@ -48,8 +50,8 @@ export function RideCancellationDialog({
           }}
         >
           <div className="flex items-start gap-2">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/40">
-              <CancelOutlinedIcon sx={{ fontSize: 22 }} />
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--status-danger-bg)] text-[color:var(--status-danger-fg)]">
+              <CancelOutlinedIcon sx={{ fontSize: 16 }} />
             </span>
             <div>
               <h2
@@ -58,7 +60,7 @@ export function RideCancellationDialog({
               >
                 Cancel ride?
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 text-sm max-sm:text-xs text-muted-foreground">
                 The ride will be marked Cancelled and kept in ride history. The
                 assigned driver will be released, applicable wallet reservations
                 and refunds handled, and your reason recorded. No cancellation
@@ -66,7 +68,7 @@ export function RideCancellationDialog({
               </p>
             </div>
           </div>
-          <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
+          <div className="grid items-center gap-2 border-y border-border py-4 text-xs sm:grid-cols-2">
             <p>
               <span className="font-medium">Ride:</span>{' '}
               <span className="font-mono">{ride.id}</span>
@@ -81,7 +83,7 @@ export function RideCancellationDialog({
             </p>
             <p>
               <span className="font-medium">Status:</span>{' '}
-              {ride.status.replace(/_/g, ' ')}
+              <StatusPill status={ride.status} />
             </p>
           </div>
           <TextAreaField
@@ -98,7 +100,7 @@ export function RideCancellationDialog({
             disabled={mutation.isPending}
             placeholder="Describe why this ride needs to be cancelled"
           />
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
             <button
               type="button"
               className="btn-secondary"

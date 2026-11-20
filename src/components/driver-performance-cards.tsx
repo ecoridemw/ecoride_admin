@@ -8,6 +8,7 @@ import type {
 } from '../types';
 import { formatMK } from '../utils/formatters';
 import { MetricCard, MetricsGridFive } from './data-page-primitives';
+import { InlineNotice } from './inline-notice';
 // import { ScrollableTabNav } from './scrollable-tab-nav';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
 
@@ -140,21 +141,15 @@ export function DriverPerformanceCards({
         />
       </MetricsGridFive>
       {query.isError ? (
-        <div
-          className="rounded-lg border border-red-200 bg-red-50 p-4"
-          role="alert"
+        <InlineNotice
+          tone="error"
+          action={{
+            label: 'Retry',
+            onClick: () => void query.refetch(),
+          }}
         >
-          <p className="text-xs text-red-600">
-            Driver performance is temporarily unavailable.
-          </p>
-          <button
-            type="button"
-            className="btn-secondary mt-2"
-            onClick={() => void query.refetch()}
-          >
-            Retry
-          </button>
-        </div>
+          Driver performance is temporarily unavailable.
+        </InlineNotice>
       ) : (
         <p
           className="text-xs text-muted-foreground"

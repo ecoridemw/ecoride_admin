@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { getUserFacingError } from '../api';
 import type { WorkBook } from 'xlsx';
 import {
   prepareRiderImport,
@@ -126,11 +127,7 @@ export function RiderImportPreview({
       setMapping(detectRiderColumns(columns));
     } catch (failure) {
       if (current === generation.current)
-        setError(
-          failure instanceof Error
-            ? failure.message
-            : 'The file could not be read.',
-        );
+        setError(getUserFacingError(failure, 'The file could not be read.'));
     } finally {
       if (current === generation.current) working(false);
     }
@@ -163,12 +160,7 @@ export function RiderImportPreview({
       setAcknowledgeSkipped(false);
       selection(next, ids, false, false, false);
     } catch (failure) {
-      if (current === generation.current)
-        setError(
-          failure instanceof Error && !('response' in failure)
-            ? failure.message
-            : importError(failure),
-        );
+      if (current === generation.current) setError(importError(failure));
     } finally {
       if (current === generation.current) working(false);
     }
@@ -211,20 +203,16 @@ export function RiderImportPreview({
     } catch (failure) {
       setSheet('');
       setMapping(emptyRiderMapping);
-      setError(
-        failure instanceof Error
-          ? failure.message
-          : 'Choose a valid worksheet.',
-      );
+      setError(getUserFacingError(failure, 'Choose a valid worksheet.'));
     }
   };
   const columns = workbook && sheet ? riderSheetColumns(workbook, sheet) : [];
   return (
     <fieldset
       disabled={disabled || busy}
-      className="space-y-3 rounded-lg border border-border p-4 bg-muted/20"
+      className="min-w-0 space-y-3 rounded-lg border border-border p-4 bg-muted/20 max-sm:border-0 max-sm:bg-transparent max-sm:px-0"
     >
-      <h3 className="text-sm font-medium">Upload rider list (CSV / XLSX)</h3>
+      <h3 className="admin-text-section">Upload rider list (CSV / XLSX)</h3>
       <p className="text-xs text-muted-foreground">
         Phone is matched first. When phone is blank, email is used. Preparing an
         account does not verify it or issue credit.
@@ -334,7 +322,7 @@ export function RiderImportPreview({
             </p>
           )}
           <div
-            className="max-h-64 overflow-auto divide-y divide-border rounded-md border border-border"
+            className="max-h-64 overflow-auto divide-y divide-border rounded-md border border-border max-sm:border-0"
             role="region"
             aria-label="Imported rider review"
           >

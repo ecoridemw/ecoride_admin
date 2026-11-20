@@ -4,22 +4,16 @@ import {
   getFareDisputeDriverPayouts,
   reverseDriverDisbursement,
   type FareDisputeDriverPayout,
+  getUserFacingError,
 } from '../api';
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { FieldHelpButton } from './field-help-button';
 import { TextAreaField } from './form-controls';
 import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 
 function errorMessage(error: unknown): string {
-  const value = error as {
-    response?: { data?: { error?: string } };
-    message?: string;
-  };
-  return (
-    value.response?.data?.error ??
-    value.message ??
-    'The payout could not be reversed.'
-  );
+  return getUserFacingError(error, 'The payout could not be reversed.');
 }
 
 /** Driver payouts for a fare dispute, with a clawback reversal linked to the case. */
@@ -64,10 +58,10 @@ export function FareDisputeDriverPayouts({
       data-tour="fare-dispute-payouts"
       className="space-y-2"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 max-sm:border-b max-sm:border-border max-sm:pb-2">
         <h2
           id="fare-dispute-payouts-title"
-          className="text-sm font-medium text-foreground"
+          className="text-sm font-medium text-foreground max-sm:text-xs"
         >
           Driver payouts
         </h2>
@@ -166,7 +160,7 @@ export function FareDisputeDriverPayouts({
           size="sm"
         >
           <form
-            className="space-y-4 p-5"
+            className="flex min-h-full flex-col space-y-4 px-4 pt-4 sm:px-5 sm:pt-5"
             onSubmit={(event) => {
               event.preventDefault();
               if (reason.trim() && !reverse.isPending) reverse.mutate(selected);
@@ -203,7 +197,7 @@ export function FareDisputeDriverPayouts({
                 {errorMessage(reverse.error)}
               </p>
             ) : null}
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <div className={`${PANEL_BOTTOM_STYLE} !mt-auto sm:!-mx-5 sm:!px-5`}>
               <button
                 type="button"
                 className="btn-secondary"

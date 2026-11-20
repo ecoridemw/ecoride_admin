@@ -28,7 +28,7 @@ export function FieldHelpButton({
       <button
         type="button"
         aria-label={`About ${title}`}
-        className={`shrink-0 p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors ${className}`}
+        className={`shrink-0 p-1 max-sm:p-[13px] max-sm:-mx-[9px] rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors ${className}`}
         onClick={(event) => {
           event.preventDefault();
           event.stopPropagation();

@@ -1,10 +1,15 @@
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { searchWalletAllocationAudience } from '../api';
 import type { WalletAudienceMember } from '../types';
 import { formatMoney } from '../utils/formatters';
-import { InputControl, TextInputField } from './form-controls';
+import {
+  FORM_LABEL_CLASS,
+  InputControl,
+  SearchInputControl,
+} from './form-controls';
 import { DataPagination } from './data-page-primitives';
+import { DataState } from './data-state';
 
 /** Uses the allocation panel's cross-page selection and recipient row shell. */
 export function WalletRecipientSelector({
@@ -16,6 +21,7 @@ export function WalletRecipientSelector({
   onChange: (members: WalletAudienceMember[]) => void;
   disabled?: boolean;
 }) {
+  const searchId = useId();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const term = useDeferredValue(search);
@@ -29,16 +35,24 @@ export function WalletRecipientSelector({
   return (
     <fieldset
       disabled={disabled}
-      className="space-y-3"
+      className="min-w-0 space-y-3"
     >
-      <TextInputField
-        label="Search name, wallet handle, phone, email or user ID"
-        value={search}
-        onChange={(value) => {
-          setSearch(value);
-          setPage(1);
-        }}
-      />
+      <div>
+        <label
+          htmlFor={searchId}
+          className={`mb-1 ${FORM_LABEL_CLASS}`}
+        >
+          Search name, wallet handle, phone, email or user ID
+        </label>
+        <SearchInputControl
+          id={searchId}
+          value={search}
+          onValueChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
+        />
+      </div>
       <div
         className="flex flex-wrap gap-2"
         aria-label="Selected riders"
@@ -58,26 +72,22 @@ export function WalletRecipientSelector({
         ))}
       </div>
       {audience.isFetching ? (
-        <p
-          role="status"
-          className="text-xs"
-        >
-          Searching riders…
-        </p>
+        <DataState
+          kind="loading"
+          label="Searching riders…"
+        />
       ) : audience.isError ? (
-        <p
-          role="alert"
-          className="text-xs text-destructive"
-        >
-          Rider search is unavailable. Try again.
-        </p>
+        <DataState
+          kind="error"
+          message="Rider search is unavailable. Try again."
+        />
       ) : (
         <>
           <p className="text-xs text-muted-foreground">
             {totalCount.toLocaleString()} eligible active riders. {value.length}{' '}
             selected across pages.
           </p>
-          <div className="divide-y divide-border rounded-md border border-border">
+          <div className="divide-y divide-border border-y border-border max-sm:border-y-0">
             {audience.data?.items.map((member) => (
               <label
                 key={member.userId}

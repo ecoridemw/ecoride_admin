@@ -69,6 +69,33 @@
   --admin-radius-tight: 6px;
   --admin-panel-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
   --admin-panel-shadow-strong: 0 6px 24px -16px rgba(15, 23, 42, 0.2);
+
+  /* Phone scale. Values here are the values from `sm` (640px) up, so tablets and
+     desktops keep their layout; the phone overrides follow this block. The scale
+     comes from the sidebar: 16/24 titles, 12/16 everything else, 16px gutter. */
+  --page-gutter: 1.25rem;
+  --touch-target: 2.75rem;
+  --text-title-size: 1rem;
+  --text-title-line: 1.5rem;
+  --text-metric-size: 1.25rem;
+  --text-metric-line: 1.75rem;
+  --text-section-size: 0.875rem;
+  --text-section-line: 1.25rem;
+  --text-body-size: 0.75rem;
+  --text-body-line: 1rem;
+  --text-badge-size: 0.75rem;
+  --text-badge-line: 1rem;
+}
+
+@media (max-width: 639px) {
+  :root {
+    --page-gutter: 1rem;
+    --text-metric-size: 1rem;
+    --text-metric-line: 1.5rem;
+    --text-section-size: 0.75rem;
+    --text-section-line: 1rem;
+    --text-badge-size: 0.6875rem;
+  }
 }
 
 html[data-portal-scope='corporate'] {
@@ -214,15 +241,6 @@ textarea:-webkit-autofill::first-line {
   line-height: 1.25rem !important;
 }
 
-.input {
-  @apply text-xs; /* change to text-base / text-lg as needed */
-}
-
-.input {
-  font-size: 0.875rem; /* 14px — change as needed */
-  line-height: 1;
-}
-
 html,
 body,
 #root {
@@ -251,6 +269,57 @@ body,
 
 .ecoride-data-label {
   @apply text-xs text-muted-foreground;
+}
+
+/* Text roles of the phone scale. Pages and shared components use these instead of
+   choosing a size per element, so one change here moves every page. */
+.admin-text-title {
+  font-size: var(--text-title-size);
+  line-height: var(--text-title-line);
+  font-weight: 500;
+  color: hsl(var(--foreground));
+}
+
+.admin-text-metric {
+  font-size: var(--text-metric-size);
+  line-height: var(--text-metric-line);
+  font-weight: 500;
+  color: hsl(var(--foreground));
+}
+
+/* Section heading: weight and a divider carry the hierarchy, not size. */
+.admin-text-section {
+  font-size: var(--text-section-size);
+  line-height: var(--text-section-line);
+  font-weight: 500;
+  color: hsl(var(--foreground));
+}
+
+.admin-section-heading {
+  font-size: var(--text-section-size);
+  line-height: var(--text-section-line);
+  font-weight: 500;
+  color: hsl(var(--foreground));
+  border-bottom: 1px solid hsl(var(--border));
+  padding-bottom: 0.5rem;
+}
+
+.admin-text-body {
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
+  color: hsl(var(--foreground));
+}
+
+.admin-text-caption {
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
+  color: hsl(var(--muted-foreground));
+}
+
+.admin-text-badge {
+  font-size: var(--text-badge-size);
+  line-height: var(--text-badge-line);
+  font-weight: 500;
 }
 
 body {
@@ -749,8 +818,9 @@ input[type='datetime-local'] {
   min-width: 0;
 }
 
-/* Prevent iOS Safari zoom on focus for touch devices */
-@media (hover: none) and (pointer: coarse) {
+/* Prevent iOS Safari zoom on focus for touch devices (tablets; phones follow the
+   12px scale below and only iOS Safari keeps 16px). */
+@media (hover: none) and (pointer: coarse) and (min-width: 640px) {
   input:not([type='checkbox']):not([type='radio']),
   select,
   textarea {
@@ -852,6 +922,9 @@ input[type='datetime-local'] {
   @apply inline-flex items-center justify-center whitespace-nowrap border-none text-foreground w-9 h-9 p-0 shrink-0 rounded-full font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs overflow-hidden;
 }
 
+/* Deprecated: `.btn` is not defined anywhere, so `btn btn-secondary` only works through .btn-secondary.
+   Write `btn-secondary` alone; do not add a .btn rule (it would change those 9 call sites). */
+/* Deprecated alias of .btn-secondary (identical rules). Do not use in new code; page tasks replace it. */
 .btn-tertiary {
   @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-muted-fg-bg-color text-foreground px-3 h-9 font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
   border-radius: var(--admin-radius);
@@ -891,6 +964,7 @@ input[type='datetime-local'] {
   border-radius: var(--admin-radius);
 }
 
+/* Deprecated alias of .btn-green (identical rules, 0 uses). Do not use in new code. */
 .btn-green-light {
   @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-green-600 text-white px-3 h-9 font-medium leading-none hover:bg-teal-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   background-color: var(--teal-card-bg);
@@ -906,6 +980,8 @@ input[type='datetime-local'] {
   box-shadow: 0 18px 40px -28px rgba(2, 85, 219, 0.7);
 }
 
+/* Deprecated alias of .btn-danger: same brand-red fill and radius, only the label colour differs
+   (text-foreground instead of white). Kept unchanged for existing users; new code uses .btn-danger. */
 .btn-red {
   @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border text-foreground px-3 h-9 font-medium leading-none hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   background-color: var(--brand-light);
@@ -1013,6 +1089,8 @@ input[type='datetime-local'] {
   );
 }
 
+/* One font size for .input: text-xs (12px / 16px line) in the @apply list below.
+   The phone and coarse-pointer rules raise it for iOS Safari; do not add another size here. */
 .input {
   /* 
      1. Increased duration (300ms) 
@@ -1131,12 +1209,6 @@ html.dark .input-login:focus {
   font-weight: 500;
 }
 
-.badge-green {
-  border-color: transparent;
-  background: var(--status-success-bg);
-  color: var(--status-success-fg);
-}
-
 .badge-deep-green {
   border-color: transparent;
   background: var(--status-success-bg-deep);
@@ -1155,43 +1227,19 @@ html.dark .input-login:focus {
   color: var(--status-danger-fg-deep);
 }
 
-.badge-yellow {
-  border-color: transparent;
-  background: var(--status-warning-bg);
-  color: var(--status-warning-fg);
-}
-
 .badge-deep-yellow {
   border-color: transparent;
   background: var(--status-warning-bg-deep);
   color: var(--status-warning-fg-deep);
 }
 
-.badge-red {
-  border-color: transparent;
-  background: var(--status-danger-bg);
-  color: var(--status-danger-fg);
-}
-
-.badge-gray {
-  border-color: transparent;
-  background: var(--status-neutral-bg);
-  color: var(--status-neutral-fg);
-}
-
-.badge-blue {
-  border-color: transparent;
-  background: var(--status-info-bg);
-  color: var(--status-info-fg);
-}
-
+.status-pill,
+.badge-green,
+.badge-yellow,
+.badge-red,
+.badge-gray,
+.badge-blue,
 .badge-primary {
-  border-color: transparent;
-  background: var(--status-brand-bg);
-  color: var(--status-brand-fg);
-}
-
-.status-pill {
   @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
   display: inline-flex;
   align-items: center;
@@ -1203,30 +1251,41 @@ html.dark .input-login:focus {
   line-height: 1.25rem;
 }
 
-.status-pill-success {
+.status-pill-success,
+.badge-green {
   background: var(--status-success-bg);
   color: var(--status-success-fg);
 }
-.status-pill-warning {
+.status-pill-warning,
+.badge-yellow {
   background: var(--status-warning-bg);
   color: var(--status-warning-fg);
 }
-.status-pill-danger {
+.status-pill-danger,
+.badge-red {
   background: var(--status-danger-bg);
   color: var(--status-danger-fg);
 }
-.status-pill-info {
+.status-pill-info,
+.badge-blue {
   background: var(--status-info-bg);
   color: var(--status-info-fg);
 }
-.status-pill-neutral {
+.status-pill-neutral,
+.badge-gray {
   background: var(--status-neutral-bg);
   color: var(--status-neutral-fg);
 }
-.status-pill-brand {
+.status-pill-brand,
+.badge-primary {
   background: var(--status-brand-bg);
   color: var(--status-brand-fg);
 }
+
+/* Deprecated aliases: .badge-green/-yellow/-red/-gray/-blue/-primary share the base rule and the
+   colour rules of .status-pill and .status-pill-success/-warning/-danger/-neutral/-info/-brand above,
+   so they render exactly as the pill on desktop. New code uses <StatusPill> or .status-pill-*.
+   The .badge-deep-* variants have no pill equivalent and stay as they are. */
 
 .selector-trigger {
   display: inline-flex;
@@ -1483,21 +1542,36 @@ html.dark .sticky-actions-cell {
   box-shadow: var(--admin-panel-shadow);
 }
 
+/* Mobile record rows (ResponsiveDataSurface mobile branch, phones only). Rows sit on
+   the page gutter, are separated by dividers and use the 12/16 text role. */
 .admin-mobile-data-card {
-  padding: 0.875rem;
+  padding: 0.75rem 0;
 }
 
 .admin-mobile-stat-label {
-  font-size: 0.6875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #9ca3af;
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
+  color: hsl(var(--muted-foreground));
 }
 
 .admin-mobile-stat-value {
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
-  color: #111827;
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
+  color: hsl(var(--foreground));
+}
+
+/* Filter rows: selects and date controls pair up two per row on phones, text search
+   boxes keep the full row. Only grids that are single-column on phones are touched. */
+@media (max-width: 639px) {
+  .admin-filter-rows > .grid.grid-cols-1 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-filter-rows
+    > .grid.grid-cols-1
+    > :has(input[type='text'], input[type='search'], input:not([type]), textarea) {
+    grid-column: 1 / -1;
+  }
 }
 
 .admin-icon-button {
@@ -1619,12 +1693,14 @@ html.dark .sticky-actions-cell {
   .tab-control,
   .selector-trigger,
   .selector-option,
+  .admin-icon-button,
   .admin-touch-target {
     min-height: 2.75rem;
   }
 
   .btn-clear,
-  .btn-secondary-round {
+  .btn-secondary-round,
+  .admin-icon-button {
     min-width: 2.75rem;
   }
 }
@@ -1659,4 +1735,183 @@ html.dark .date-input {
 html.dark .date-input::-webkit-calendar-picker-indicator {
   opacity: 0.9;
   filter: invert(1);
+}
+
+/* ============================================
+   PHONE CONTROLS (below 640px). Text on the 12/16 scale, 44px targets,
+   edge fade on scrolling strips, badge sizes. Nothing here applies from sm up.
+   ============================================ */
+@media (max-width: 639px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea,
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active,
+  html.dark input:-webkit-autofill,
+  html.dark input:-webkit-autofill:hover,
+  html.dark input:-webkit-autofill:focus,
+  html.dark input:-webkit-autofill:active,
+  input:-webkit-autofill::first-line,
+  .input,
+  .input-promotion,
+  .input-login,
+  .input-corporate,
+  .input-field,
+  .input-with-icon,
+  .input-with-icons {
+    font-size: var(--text-body-size) !important;
+    line-height: var(--text-body-line);
+  }
+
+  .input,
+  .input-promotion,
+  .input-login,
+  .input-corporate,
+  .input-field,
+  .input-with-icon,
+  .input-with-icons,
+  .date-range-tab {
+    min-height: var(--touch-target);
+  }
+
+  .date-range-tab {
+    height: var(--touch-target);
+  }
+
+  .date-range-tabs-list {
+    padding: 0.125rem;
+  }
+
+  /* A checkbox or radio keeps its 16px box; its label is the 44px hit area. */
+  label:has(> input[type='checkbox']),
+  label:has(> input[type='radio']) {
+    min-height: var(--touch-target);
+  }
+
+  .badge,
+  .status-pill {
+    font-size: var(--text-badge-size);
+    line-height: var(--text-badge-line);
+  }
+
+  /* Phones keep the 16px line of the 12px text these classes carried before they became pill aliases. */
+  .badge-green,
+  .badge-yellow,
+  .badge-red,
+  .badge-gray,
+  .badge-blue,
+  .badge-primary {
+    line-height: var(--text-badge-line);
+  }
+
+  .date-range-calendar {
+    right: auto;
+    left: 0;
+    width: min(21rem, 100%);
+  }
+
+  /* Edge fade on horizontally scrolling strips: only on the side that has more. */
+  .admin-scroll-fade[data-fade-end='true'] {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  }
+
+  .admin-scroll-fade[data-fade-start='true'] {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+    mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+  }
+
+  .admin-scroll-fade[data-fade-start='true'][data-fade-end='true'] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 2rem,
+      #000 calc(100% - 2rem),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 2rem,
+      #000 calc(100% - 2rem),
+      transparent
+    );
+  }
+}
+
+/* iOS Safari zooms the page when a focused field is under 16px: phones there keep 16px. */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 639px) {
+    input:not([type='checkbox']):not([type='radio']),
+    select,
+    textarea,
+    .input,
+    .input-promotion,
+    .input-login,
+    .input-corporate,
+    .input-field,
+    .input-with-icon,
+    .input-with-icons {
+      font-size: 16px !important;
+    }
+  }
+}
+
+/* Sticky side-panel footer (PANEL_BOTTOM_STYLE). The panel's content wrapper is a flex item of the scrolling
+   paper with `min-h-full`, so it used to shrink to the panel height and scroll on its own (or, with a nested
+   `overflow-y-auto` form, never scroll at all). Either way the footer's scroll container was not the panel and
+   `sticky bottom-0` had nothing to stick to. The wrappers around a footer now keep their content height
+   (`flex-shrink: 0`) and hand scrolling to the panel: auto/scroll -> visible (the panel scrolls), hidden ->
+   clip (same clipping, no scroll container). Wrappers with a `max-h-*` cap are real scrollers and stay. */
+.admin-side-panel > :has(.admin-panel-footer) {
+  flex-shrink: 0;
+}
+.admin-side-panel
+  :has(.admin-panel-footer):is(.overflow-y-auto, .overflow-auto):not([class*='max-h-']) {
+  overflow: visible;
+}
+.admin-side-panel
+  :has(.admin-panel-footer):is(.overflow-hidden):not([class*='max-h-']) {
+  overflow: clip;
+}
+
+/* ============================================
+   PHONE FEEDBACK AND PANELS (below 640px).
+   ============================================ */
+@media (max-width: 639px) {
+  /* Action snackbar: a full-width bar on the bottom edge, not a rounded bordered box.
+     The rule sits above the .bg-white.shadow-lg radius rule by using !important. */
+  [data-action-snackbar] {
+    width: 100%;
+    max-width: none;
+    border-width: 1px 0 0 0;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    bottom: 0;
+    padding-inline: var(--page-gutter);
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Side panels: direct content wrappers sit on the page gutter. */
+  .admin-side-panel > :is(.p-4, .p-5, .p-6, .px-4, .px-5, .px-6) {
+    padding-left: var(--page-gutter);
+    padding-right: var(--page-gutter);
+  }
+
+  /* A panel header row that holds a Close button keeps the button on screen:
+     the title shrinks and wraps instead of pushing the button past the edge. */
+  .admin-side-panel :has(> button[aria-label^='Close' i]) {
+    min-width: 0;
+  }
+
+  .admin-side-panel :has(> button[aria-label^='Close' i]) > :not(button) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-side-panel button[aria-label^='Close' i] {
+    flex-shrink: 0;
+  }
 }

@@ -90,7 +90,7 @@ export const InputControl = forwardRef<
             onClear?.();
           }}
           className={joinClasses(
-            'absolute top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors',
+            'absolute top-1/2 -translate-y-1/2 rounded-full p-0.5 max-sm:p-3 max-sm:-mx-[10px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors',
             helpText
               ? hasNativeTrailingControl
                 ? 'right-14'
@@ -156,6 +156,13 @@ type SharedInputProps = Omit<
   inputClassName?: string;
 };
 
+/**
+ * The one label style of every shared field (AGENTS.md, Labels). Vertical
+ * spacing (`mb-1`) belongs to the label or to the row that holds it.
+ */
+export const FORM_LABEL_TEXT_CLASS = 'text-xs text-foreground';
+export const FORM_LABEL_CLASS = `block ${FORM_LABEL_TEXT_CLASS}`;
+
 export function TextInputField({
   label,
   value,
@@ -189,10 +196,7 @@ export function TextInputField({
       <div className="mb-1 flex items-center justify-between gap-2">
         <label
           htmlFor={inputId}
-          className={joinClasses(
-            'block text-xs text-foreground',
-            labelClassName,
-          )}
+          className={joinClasses(FORM_LABEL_CLASS, labelClassName)}
         >
           {label}
         </label>
@@ -246,7 +250,7 @@ export function TextInputField({
               onChange('');
               onClear?.();
             }}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 max-sm:p-[15px] max-sm:-mx-[13px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             title="Clear text"
             onMouseDown={(event) => event.preventDefault()}
             tabIndex={-1}
@@ -286,12 +290,7 @@ export function NumberInputField({
   return (
     <label className={joinClasses('block min-w-0', containerClassName)}>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span
-          className={joinClasses(
-            'block text-xs text-muted-foreground',
-            labelClassName,
-          )}
-        >
+        <span className={joinClasses(FORM_LABEL_CLASS, labelClassName)}>
           {label}
         </span>
         {showUnlock ? (
@@ -357,10 +356,7 @@ export function TextAreaField({
     <Container className={joinClasses('block min-w-0', containerClassName)}>
       <Label
         htmlFor={helpText ? inputId : undefined}
-        className={joinClasses(
-          'mb-1 block text-xs font-medium text-muted-foreground',
-          labelClassName,
-        )}
+        className={joinClasses('mb-1', FORM_LABEL_CLASS, labelClassName)}
       >
         {label}
       </Label>
@@ -393,7 +389,8 @@ export function CheckboxField({
   return (
     <label
       className={joinClasses(
-        'flex cursor-pointer items-center gap-2 text-xs text-foreground',
+        'flex cursor-pointer items-center gap-2 max-sm:min-h-11',
+        FORM_LABEL_TEXT_CLASS,
         disabled && 'cursor-not-allowed opacity-60',
         className,
       )}
@@ -514,7 +511,7 @@ export const SearchInputControl = forwardRef<
               e.stopPropagation();
               handleClear();
             }}
-            className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="rounded-full p-1 max-sm:p-3.5 max-sm:-mx-2.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             title="Clear search"
             tabIndex={-1}
           >

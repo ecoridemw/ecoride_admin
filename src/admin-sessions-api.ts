@@ -1,4 +1,5 @@
 import api from './api';
+import type { DeviceIdentity } from './types';
 
 export type AdminSessionView = 'all' | 'rider' | 'driver' | 'admin';
 
@@ -18,6 +19,8 @@ export interface AdminSession {
   deviceModel: string | null;
   deviceOsVersion: string | null;
   device: string | null;
+  /** Absent on APIs older than the device catalogue. */
+  deviceIdentity?: DeviceIdentity | null;
   ipAddress: string | null;
   createdAt: string;
   /** The session's updated_at: sign-in and token refresh, not user activity. */

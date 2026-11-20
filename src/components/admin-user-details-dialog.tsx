@@ -22,6 +22,7 @@ import {
 } from './data-page-primitives';
 import { SUBTITLE_STYLE_3, TITLE_STYLE_1 } from './shared-classes-2';
 import { ProfilePicturePortal } from './profile-picture-portal';
+import { ResponsiveDataSurface } from './responsive-data-surface';
 
 function getInitials(name: string | undefined) {
   if (!name) return '';
@@ -80,15 +81,15 @@ export function AdminUserDetailsDialog({
         className="w-full overflow-y-auto bg-white p-5 min-h-full"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <div className="flex flex-row items-start gap-1">
+        <div className="mb-4 flex items-start justify-between gap-4 max-sm:gap-2">
+          <div className="flex min-w-0 flex-row items-start gap-1">
             {/* <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Admin Details
             </p> */}
             {user?.profilePictureUrl ? (
               <button
                 type="button"
-                className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full"
+                className="flex h-24 w-24 max-sm:h-16 max-sm:w-16 shrink-0 items-center justify-center overflow-hidden rounded-full"
                 onClick={() =>
                   setProfilePicture({
                     url: user?.profilePictureUrl,
@@ -100,20 +101,20 @@ export function AdminUserDetailsDialog({
                 <img
                   src={user?.profilePictureUrl}
                   alt=""
-                  className="h-24 w-24 rounded-full object-cover"
+                  className="h-24 w-24 max-sm:h-16 max-sm:w-16 rounded-full object-cover"
                 />
               </button>
             ) : (
               <button
                 type="button"
-                className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground"
+                className="flex h-24 w-24 max-sm:h-16 max-sm:w-16 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground"
                 onClick={() => setSelectedAdminId(user?.id)}
                 aria-label={`View ${user?.fullName}`}
               >
                 {getInitials(user?.fullName)}
               </button>
             )}
-            <div className="ml-3 flex flex-col items-start gap-1">
+            <div className="ml-3 flex min-w-0 flex-col items-start gap-1 max-sm:ml-2 [&_p]:break-all">
               <h2
                 id="admin-details-title"
                 className={TITLE_STYLE_1}
@@ -152,7 +153,7 @@ export function AdminUserDetailsDialog({
           <button
             type="button"
             onClick={onClose}
-            className="btn-secondary text-xs"
+            className="btn-secondary shrink-0 text-xs"
           >
             Close
           </button>
@@ -181,7 +182,7 @@ export function AdminUserDetailsDialog({
         {query.isError && (
           <p
             role="alert"
-            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 max-sm:rounded-none max-sm:bg-transparent max-sm:p-0 max-sm:text-xs"
           >
             Admin activity is unavailable.{' '}
             <button
@@ -234,50 +235,86 @@ export function AdminUserDetailsDialog({
                   : 'Ride actions visible to your admin role. Broader account history is restricted.'}
               </p>
             </div>
-            <TableSurface>
-              <StandardTable className="w-full min-w-[560px] text-xs">
-                <StandardTableHead>
-                  <tr>
-                    <StandardHeadCell>Date / Time</StandardHeadCell>
-                    <StandardHeadCell>Action</StandardHeadCell>
-                    <StandardHeadCell>Record</StandardHeadCell>
-                    <StandardHeadCell>Description</StandardHeadCell>
-                  </tr>
-                </StandardTableHead>
-                <tbody className="divide-y divide-border">
-                  {query.data.actions.map((action) => (
-                    <tr key={action.id}>
-                      <td
-                        className="px-4 py-2"
-                        data-sort-type="date"
-                        data-sort-value={action.occurredAt}
+            <ResponsiveDataSurface
+              className="border-0 bg-transparent shadow-none"
+              mobile={query.data.actions.map((action) => (
+                <div
+                  key={action.id}
+                  className="admin-mobile-data-card"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="min-w-0 break-words text-xs font-medium text-foreground">
+                      {toTitleCase(action.action.replace(/_/g, ' '))}
+                    </p>
+                    <p className="shrink-0 font-mono text-xs text-muted-foreground">
+                      {formatDate(action.occurredAt)}
+                    </p>
+                  </div>
+                  <p className="admin-mobile-stat-value">
+                    {action.entityType.toLowerCase() === 'ride' ? (
+                      <Link
+                        className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                        to={`/rides-activity?search=${action.entityId}`}
+                        onClick={onClose}
                       >
-                        {formatDate(action.occurredAt)}
-                      </td>
-                      <td className="px-4 py-2">
-                        {toTitleCase(action.action.replace(/_/g, ' '))}
-                      </td>
-                      <td className="px-4 py-2">
-                        {action.entityType.toLowerCase() === 'ride' ? (
-                          <Link
-                            className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                            to={`/rides-activity?search=${action.entityId}`}
-                            onClick={onClose}
+                        Ride {action.entityId.slice(0, 8)}
+                      </Link>
+                    ) : (
+                      action.entityType
+                    )}
+                  </p>
+                  <p className="admin-mobile-stat-label break-words">
+                    {action.description}
+                  </p>
+                </div>
+              ))}
+              desktop={
+                <TableSurface>
+                  <StandardTable className="w-full min-w-[560px] text-xs">
+                    <StandardTableHead>
+                      <tr>
+                        <StandardHeadCell>Date / Time</StandardHeadCell>
+                        <StandardHeadCell>Action</StandardHeadCell>
+                        <StandardHeadCell>Record</StandardHeadCell>
+                        <StandardHeadCell>Description</StandardHeadCell>
+                      </tr>
+                    </StandardTableHead>
+                    <tbody className="divide-y divide-border">
+                      {query.data.actions.map((action) => (
+                        <tr key={action.id}>
+                          <td
+                            className="px-4 py-2"
+                            data-sort-type="date"
+                            data-sort-value={action.occurredAt}
                           >
-                            Ride {action.entityId.slice(0, 8)}
-                          </Link>
-                        ) : (
-                          action.entityType
-                        )}
-                      </td>
-                      <td className="px-4 py-2 text-muted-foreground">
-                        {action.description}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </StandardTable>
-            </TableSurface>
+                            {formatDate(action.occurredAt)}
+                          </td>
+                          <td className="px-4 py-2">
+                            {toTitleCase(action.action.replace(/_/g, ' '))}
+                          </td>
+                          <td className="px-4 py-2">
+                            {action.entityType.toLowerCase() === 'ride' ? (
+                              <Link
+                                className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                                to={`/rides-activity?search=${action.entityId}`}
+                                onClick={onClose}
+                              >
+                                Ride {action.entityId.slice(0, 8)}
+                              </Link>
+                            ) : (
+                              action.entityType
+                            )}
+                          </td>
+                          <td className="px-4 py-2 text-muted-foreground">
+                            {action.description}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </StandardTable>
+                </TableSurface>
+              }
+            />
             {!query.data.actions.length && (
               <p className="text-xs text-muted-foreground">
                 No recorded actions are available.

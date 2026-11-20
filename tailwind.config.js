@@ -49,6 +49,11 @@ export default {
         plusjakartasans: ['"Plus Jakarta Sans"', 'sans-serif'],
         poppins: ['Poppins', 'sans-serif'],
       },
+      spacing: {
+        // Page gutter: 16px on phones, 20px from `sm` up (see --page-gutter in src/index.css).
+        // Use `-mx-gutter px-gutter` instead of `-mx-5 px-5` for full-bleed page blocks.
+        gutter: 'var(--page-gutter)',
+      },
       fontSize: {
         // Ensure consistent base font size
         base: ['1rem', { lineHeight: '1.5' }],

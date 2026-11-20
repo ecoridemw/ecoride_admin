@@ -11,27 +11,22 @@ import {
 import {
   CorporatePeriodControls,
   DataCard,
+  DataState,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   PageHeader,
+  ResponsiveDataSurface,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
   StatusPill,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from '../../components';
 import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMoney } from '../../utils/formatters';
-
-function paymentTone(
-  status: string,
-): 'success' | 'danger' | 'warning' | 'info' {
-  if (status === 'cleared' || status === 'paid') return 'success';
-  if (status === 'rejected' || status === 'overdue') return 'danger';
-  if (status === 'pending') return 'warning';
-  return 'info';
-}
 
 export default function CorporateAdminFinancePage() {
   const queryClient = useQueryClient();
@@ -87,27 +82,33 @@ export default function CorporateAdminFinancePage() {
       />
 
       {billing.error ? (
-        <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <InlineNotice tone="error">
           Unable to load the corporate finance ledger. Refresh the page or
           contact Ecoride operations.
-        </p>
+        </InlineNotice>
       ) : null}
 
       <MetricsGrid>
         <MetricCard
           label="Amount owed"
           value={formatMoney(data?.outstandingBalance ?? 0, 'MWK')}
-          note="open invoice balances"
+          note={<span className="max-sm:hidden">open invoice balances</span>}
         />
         <MetricCard
           label="Pending verification"
           value={formatMoney(data?.pendingPaymentsAmount ?? 0, 'MWK')}
-          note={`${data?.paymentsMade ?? 0} payments made`}
+          note={
+            <span className="max-sm:hidden">
+              {data?.paymentsMade ?? 0} payments made
+            </span>
+          }
         />
         <MetricCard
           label="Payments cleared"
           value={formatMoney(data?.clearedPaymentsAmount ?? 0, 'MWK')}
-          note={`${data?.paymentsCleared ?? 0} verified · ${formatMoney(data?.unappliedCredit ?? 0, 'MWK')} unapplied`}
+          note={
+            <span className="max-sm:hidden">{`${data?.paymentsCleared ?? 0} verified · ${formatMoney(data?.unappliedCredit ?? 0, 'MWK')} unapplied`}</span>
+          }
         />
         <MetricCard
           label="Available credit"
@@ -116,14 +117,16 @@ export default function CorporateAdminFinancePage() {
               ? 'Unlimited'
               : formatMoney(data.availableCredit, 'MWK')
           }
-          note={`Billing cycle: ${data?.billingCycle ?? '—'}`}
+          note={
+            <span className="max-sm:hidden">{`Billing cycle: ${data?.billingCycle ?? '—'}`}</span>
+          }
         />
       </MetricsGrid>
 
       <DataCard>
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-medium text-foreground">
+          <div className="min-w-0 max-sm:w-full">
+            <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
               Invoices and digital logbooks
             </h2>
             <p className="mt-0 text-xs text-foreground">
@@ -142,115 +145,198 @@ export default function CorporateAdminFinancePage() {
           </button>
         </div>
         {(data?.invoices.length ?? 0) === 0 && !billing.isLoading ? (
-          <p className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            No invoices were issued for this period.
-          </p>
+          <DataState
+            kind="empty"
+            title="No invoices were issued for this period."
+          />
         ) : (
-          <TableSurface id="table-corporate-finance-invoices">
-            <StandardTable className="w-full min-w-[1080px] text-sm">
-              <StandardTableHead>
-                <tr>
-                  <StandardHeadCell>Invoice</StandardHeadCell>
-                  <StandardHeadCell>Period</StandardHeadCell>
-                  <StandardHeadCell className="text-right">
-                    Distance
-                  </StandardHeadCell>
-                  <StandardHeadCell className="text-right">
-                    Rate / km
-                  </StandardHeadCell>
-                  <StandardHeadCell className="text-right">
-                    VAT
-                  </StandardHeadCell>
-                  <StandardHeadCell className="text-right">
-                    Total
-                  </StandardHeadCell>
-                  <StandardHeadCell className="text-right">
-                    Balance due
-                  </StandardHeadCell>
-                  <StandardHeadCell>Status</StandardHeadCell>
-                  <StandardHeadCell>Documents</StandardHeadCell>
-                </tr>
-              </StandardTableHead>
-              <tbody className="divide-y divide-border">
-                {data?.invoices.map((invoice) => (
-                  <tr
-                    key={invoice.id}
-                    className="hover:bg-muted/40"
-                  >
-                    <td className="px-4 py-2">
-                      <p className="font-medium">{invoice.invoiceNumber}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {invoice.rideCount} completed rides
-                      </p>
-                    </td>
-                    <td
-                      data-sort-type="date"
-                      data-sort-value={invoice.periodStart ?? ''}
-                      className="px-4 py-2 text-xs font-mono"
-                    >
-                      {formatDate(invoice.periodStart)} –{' '}
-                      {formatDate(invoice.periodEnd)}
-                    </td>
-                    <td className="px-4 py-2 text-right">
+          <ResponsiveDataSurface
+            className="border-0 bg-transparent shadow-none"
+            mobile={(data?.invoices ?? []).map((invoice) => (
+              <div
+                key={invoice.id}
+                className="admin-mobile-data-card"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="break-words text-xs font-medium text-foreground">
+                      {invoice.invoiceNumber}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {invoice.rideCount} completed rides ·{' '}
                       {invoice.totalDistanceKm.toFixed(1)} km
-                    </td>
-                    <td className="px-4 py-2 text-right">
-                      {formatMoney(invoice.perKilometreRate, 'MWK')}
-                    </td>
-                    <td className="px-4 py-2 text-right">
-                      {formatMoney(invoice.vatAmount, 'MWK')}
-                    </td>
-                    <td className="px-4 py-2 text-right font-medium">
+                    </p>
+                  </div>
+                  <StatusPill status={invoice.status}>
+                    {invoice.status}
+                  </StatusPill>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Total</p>
+                    <p className="admin-mobile-stat-value font-medium">
                       {formatMoney(invoice.total, 'MWK')}
-                    </td>
-                    <td className="px-4 py-2 text-right font-medium">
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Balance due</p>
+                    <p className="admin-mobile-stat-value font-medium">
                       {formatMoney(invoice.balanceDue, 'MWK')}
-                    </td>
-                    <td className="px-4 py-2">
-                      <StatusPill tone={paymentTone(invoice.status)}>
-                        {invoice.status}
-                      </StatusPill>
-                    </td>
-                    <td className="px-4 py-2">
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          onClick={() =>
-                            void downloadCorporateInvoice(
-                              invoice.id,
-                              invoice.invoiceNumber,
-                            )
-                          }
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Period</p>
+                    <p className="admin-mobile-stat-value font-mono">
+                      {formatDate(invoice.periodStart, { mode: 'date' })} –{' '}
+                      {formatDate(invoice.periodEnd, { mode: 'date' })}
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Rate / km · VAT</p>
+                    <p className="admin-mobile-stat-value">
+                      {formatMoney(invoice.perKilometreRate, 'MWK')} ·{' '}
+                      {formatMoney(invoice.vatAmount, 'MWK')}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={() =>
+                      void downloadCorporateInvoice(
+                        invoice.id,
+                        invoice.invoiceNumber,
+                      )
+                    }
+                  >
+                    Invoice PDF
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={() =>
+                      void downloadCorporateDigitalLogbook(
+                        invoice.id,
+                        invoice.invoiceNumber,
+                      )
+                    }
+                  >
+                    Logbook
+                  </button>
+                </div>
+              </div>
+            ))}
+            desktop={
+              <TableSurface id="table-corporate-finance-invoices">
+                <StandardTable className="w-full min-w-[1080px] text-sm">
+                  <StandardTableHead>
+                    <tr>
+                      <StandardHeadCell>Invoice</StandardHeadCell>
+                      <StandardHeadCell>Period</StandardHeadCell>
+                      <StandardHeadCell numeric>Distance</StandardHeadCell>
+                      <StandardHeadCell numeric>Rate / km</StandardHeadCell>
+                      <StandardHeadCell numeric>VAT</StandardHeadCell>
+                      <StandardHeadCell numeric>Total</StandardHeadCell>
+                      <StandardHeadCell numeric>Balance due</StandardHeadCell>
+                      <StandardHeadCell>Status</StandardHeadCell>
+                      <StandardHeadCell>Documents</StandardHeadCell>
+                    </tr>
+                  </StandardTableHead>
+                  <tbody className="divide-y divide-border">
+                    {data?.invoices.map((invoice) => (
+                      <tr
+                        key={invoice.id}
+                        className="hover:bg-muted/40"
+                      >
+                        <td className="px-4 py-2">
+                          <p className="whitespace-nowrap font-medium">
+                            {invoice.invoiceNumber}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {invoice.rideCount} completed rides
+                          </p>
+                        </td>
+                        <td
+                          data-sort-type="date"
+                          data-sort-value={invoice.periodStart ?? ''}
+                          className="px-4 py-2 text-xs font-mono"
                         >
-                          Invoice PDF
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          onClick={() =>
-                            void downloadCorporateDigitalLogbook(
-                              invoice.id,
-                              invoice.invoiceNumber,
-                            )
-                          }
+                          {formatDate(invoice.periodStart, { mode: 'date' })} –{' '}
+                          {formatDate(invoice.periodEnd, { mode: 'date' })}
+                        </td>
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap`}
                         >
-                          Logbook
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </StandardTable>
-          </TableSurface>
+                          {invoice.totalDistanceKm.toFixed(1)} km
+                        </td>
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap`}
+                        >
+                          {formatMoney(invoice.perKilometreRate, 'MWK')}
+                        </td>
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap`}
+                        >
+                          {formatMoney(invoice.vatAmount, 'MWK')}
+                        </td>
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap font-medium`}
+                        >
+                          {formatMoney(invoice.total, 'MWK')}
+                        </td>
+                        <td
+                          className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap font-medium`}
+                        >
+                          {formatMoney(invoice.balanceDue, 'MWK')}
+                        </td>
+                        <td className="px-4 py-2">
+                          <StatusPill status={invoice.status}>
+                            {invoice.status}
+                          </StatusPill>
+                        </td>
+                        <td className="px-4 py-2">
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              className="btn-outline"
+                              onClick={() =>
+                                void downloadCorporateInvoice(
+                                  invoice.id,
+                                  invoice.invoiceNumber,
+                                )
+                              }
+                            >
+                              Invoice PDF
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-outline"
+                              onClick={() =>
+                                void downloadCorporateDigitalLogbook(
+                                  invoice.id,
+                                  invoice.invoiceNumber,
+                                )
+                              }
+                            >
+                              Logbook
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </StandardTable>
+              </TableSurface>
+            }
+          />
         )}
       </DataCard>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.8fr)]">
         <DataCard>
           <div>
-            <h2 className="text-sm font-medium text-foreground">
+            <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
               Payment ledger
             </h2>
             <p className="mt-0 text-xs text-foreground">
@@ -259,100 +345,164 @@ export default function CorporateAdminFinancePage() {
             </p>
           </div>
           {(data?.payments.length ?? 0) === 0 ? (
-            <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-              No payments recorded for this period.
-            </p>
+            <DataState
+              kind="empty"
+              title="No payments recorded for this period."
+            />
           ) : (
-            <TableSurface>
-              <StandardTable className="w-full min-w-[760px] text-sm">
-                <StandardTableHead>
-                  <tr>
-                    <StandardHeadCell>Paid</StandardHeadCell>
-                    <StandardHeadCell>Reference</StandardHeadCell>
-                    <StandardHeadCell>Bank</StandardHeadCell>
-                    <StandardHeadCell className="text-right">
-                      Amount
-                    </StandardHeadCell>
-                    <StandardHeadCell>Status</StandardHeadCell>
-                    <StandardHeadCell>Applied to</StandardHeadCell>
-                  </tr>
-                </StandardTableHead>
-                <tbody className="divide-y divide-border">
-                  {data?.payments.map((payment) => {
-                    const unapplied = Math.max(
+            <ResponsiveDataSurface
+              className="border-0 bg-transparent shadow-none"
+              mobile={(data?.payments ?? []).map((payment) => {
+                const unapplied = Math.max(
+                  0,
+                  payment.amount -
+                    payment.allocations.reduce(
+                      (sum, allocation) => sum + allocation.amount,
                       0,
-                      payment.amount -
-                        payment.allocations.reduce(
-                          (sum, allocation) => sum + allocation.amount,
-                          0,
-                        ),
-                    );
-                    return (
-                      <tr key={payment.id}>
-                        <td
-                          data-sort-type="date"
-                          data-sort-value={payment.paidAt ?? ''}
-                          className="px-4 py-2 text-xs font-mono"
-                        >
+                    ),
+                );
+                return (
+                  <div
+                    key={payment.id}
+                    className="admin-mobile-data-card"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="break-all font-mono text-xs font-medium text-foreground">
+                          {payment.transactionReference}
+                        </p>
+                        <p className="text-xs font-mono text-muted-foreground">
                           {formatDate(payment.paidAt, {
                             mode: 'dateTime',
                           })}
-                        </td>
-                        <td className="px-4 py-2 font-mono text-xs">
-                          {payment.transactionReference}
-                        </td>
-                        <td className="px-4 py-2 text-xs">
-                          {payment.bankName}
-                          <br />
-                          <span className="text-muted-foreground">
-                            {payment.maskedAccountNumber}
-                          </span>
-                        </td>
-                        <td className="px-4 py-2 text-right font-medium">
+                        </p>
+                      </div>
+                      <StatusPill status={payment.status}>
+                        {payment.status}
+                      </StatusPill>
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <div className="min-w-0">
+                        <p className="admin-mobile-stat-label">Amount</p>
+                        <p className="admin-mobile-stat-value font-medium">
                           {formatMoney(payment.amount, 'MWK')}
-                        </td>
-                        <td className="px-4 py-2">
-                          <StatusPill tone={paymentTone(payment.status)}>
-                            {payment.status}
-                          </StatusPill>
-                        </td>
-                        <td className="px-4 py-2 text-xs">
+                        </p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="admin-mobile-stat-label">Bank</p>
+                        <p className="admin-mobile-stat-value break-words">
+                          {payment.bankName}
+                        </p>
+                        <p className="admin-mobile-stat-label break-all">
+                          {payment.maskedAccountNumber}
+                        </p>
+                      </div>
+                      <div className="col-span-2 min-w-0">
+                        <p className="admin-mobile-stat-label">Applied to</p>
+                        <p className="admin-mobile-stat-value break-words">
                           {payment.allocations
                             .map((allocation) => allocation.invoiceNumber)
                             .join(', ') || 'No invoice allocation'}
                           {unapplied > 0
                             ? ` · ${formatMoney(unapplied, 'MWK')} unapplied`
                             : ''}
-                        </td>
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              desktop={
+                <TableSurface>
+                  <StandardTable className="w-full min-w-[760px] text-sm">
+                    <StandardTableHead>
+                      <tr>
+                        <StandardHeadCell>Paid</StandardHeadCell>
+                        <StandardHeadCell>Reference</StandardHeadCell>
+                        <StandardHeadCell>Bank</StandardHeadCell>
+                        <StandardHeadCell numeric>Amount</StandardHeadCell>
+                        <StandardHeadCell>Status</StandardHeadCell>
+                        <StandardHeadCell>Applied to</StandardHeadCell>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </StandardTable>
-            </TableSurface>
+                    </StandardTableHead>
+                    <tbody className="divide-y divide-border">
+                      {data?.payments.map((payment) => {
+                        const unapplied = Math.max(
+                          0,
+                          payment.amount -
+                            payment.allocations.reduce(
+                              (sum, allocation) => sum + allocation.amount,
+                              0,
+                            ),
+                        );
+                        return (
+                          <tr key={payment.id}>
+                            <td
+                              data-sort-type="date"
+                              data-sort-value={payment.paidAt ?? ''}
+                              className="px-4 py-2 text-xs font-mono"
+                            >
+                              {formatDate(payment.paidAt, {
+                                mode: 'dateTime',
+                              })}
+                            </td>
+                            <td className="px-4 py-2 font-mono text-xs">
+                              {payment.transactionReference}
+                            </td>
+                            <td className="px-4 py-2 text-xs">
+                              {payment.bankName}
+                              <br />
+                              <span className="text-muted-foreground">
+                                {payment.maskedAccountNumber}
+                              </span>
+                            </td>
+                            <td
+                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} whitespace-nowrap font-medium`}
+                            >
+                              {formatMoney(payment.amount, 'MWK')}
+                            </td>
+                            <td className="px-4 py-2">
+                              <StatusPill status={payment.status}>
+                                {payment.status}
+                              </StatusPill>
+                            </td>
+                            <td className="px-4 py-2 text-xs">
+                              {payment.allocations
+                                .map((allocation) => allocation.invoiceNumber)
+                                .join(', ') || 'No invoice allocation'}
+                              {unapplied > 0
+                                ? ` · ${formatMoney(unapplied, 'MWK')} unapplied`
+                                : ''}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </StandardTable>
+                </TableSurface>
+              }
+            />
           )}
         </DataCard>
 
         <DataCard>
           <div>
-            <h2 className="text-sm font-medium text-foreground">
+            <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
               Payment instructions
             </h2>
             <p className="mt-0 text-xs text-foreground">
               Use the exact invoice number as the transfer reference.
             </p>
           </div>
-          <div className="space-y-3">
+          <div className="divide-y divide-border">
             {data?.bankAccounts.map((account) => (
               <dl
                 key={account.id}
-                className="rounded-md border border-border p-3 text-xs"
+                className="py-3 text-xs"
               >
                 <div className="flex justify-between gap-2">
                   <dt className="text-muted-foreground">Bank</dt>
-                  <dd className="font-medium text-right">
-                    {account.bankName}
-                  </dd>
+                  <dd className="font-medium text-right">{account.bankName}</dd>
                 </div>
                 <div className="mt-2 flex justify-between gap-2">
                   <dt className="text-muted-foreground">Branch</dt>
@@ -382,8 +532,8 @@ export default function CorporateAdminFinancePage() {
 
       <DataCard>
         <div className="flex items-start justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-medium text-foreground">
+          <div className="min-w-0">
+            <h2 className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2">
               Anomaly review
             </h2>
             <p className="mt-0 text-xs text-foreground">
@@ -402,12 +552,14 @@ export default function CorporateAdminFinancePage() {
               className="flex flex-col justify-between gap-2 py-3 md:flex-row md:items-center"
             >
               <div>
-                <p className="text-sm font-medium">{item.summary}</p>
+                <p className="text-sm font-medium max-sm:text-xs">
+                  {item.summary}
+                </p>
                 <p className="mt-0 text-xs text-foreground">
                   {item.anomalyType.replace(/_/g, ' ')} · risk {item.riskScore}
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   className="btn-outline"

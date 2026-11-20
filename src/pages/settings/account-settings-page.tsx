@@ -1,5 +1,5 @@
 import { TextInputField } from '@/components/form-controls';
-import { InputControl } from '../../components/form-controls';
+import { FORM_LABEL_CLASS, InputControl } from '../../components/form-controls';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -11,8 +11,13 @@ import {
   resetAdminPassword,
   updateAdminMe,
   uploadAdminMyProfilePicture,
+  getUserFacingError,
 } from '../../api';
-import { PageHeader } from '../../components';
+import {
+  BorderedPageSection,
+  InlineNotice,
+  PageHeader,
+} from '../../components';
 import OtpCodeInput, {
   OTP_LENGTH,
   formatOtpCountdown,
@@ -25,7 +30,7 @@ import {
   MAX_ADMIN_PROFILE_PICTURE_LABEL,
   validateAdminProfileImageFile,
 } from '../../utils/profile-picture.ts';
-import { EcorideBackButtonIcon, EcorideExitButtonIcon } from '@/icons-barrel';
+import { EcorideExitButtonIcon } from '@/icons-barrel';
 
 const PRIVACY_MASK_KEY = 'ecoride_admin_privacy_mask_my_details';
 
@@ -44,7 +49,7 @@ function getInitials(firstName: string, lastName: string) {
 }
 
 function getErrorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
+  return getUserFacingError(error, fallback);
 }
 
 export default function AccountSettingsPage() {
@@ -522,46 +527,29 @@ export default function AccountSettingsPage() {
         <PageHeader
           title="Account Settings"
           subtitle="Manage your account, password, and privacy preferences."
-          right={
-            <button
-              type="button"
-              className="btn-secondary flex items-center gap-2"
-              onClick={() => navigate(-1)}
-            >
-              <EcorideBackButtonIcon sx={{ fontSize: 20 }} />
-              Back
-            </button>
-          }
         />
         {/* </div> */}
       </div>
 
       {/* Account Details */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 border-t border-border pt-5 px-5 -mx-5">
-        <div className="border-r border-border py-5 -my-5 pr-5">
-          <h2 className="mb-2 text-base font-medium text-foreground">
+      <BorderedPageSection className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="border-r border-border py-5 -my-5 pr-5 max-sm:border-r-0 max-sm:border-b max-sm:my-0 max-sm:py-4 max-sm:pr-0">
+          <h2 className="admin-text-section mb-2 max-sm:border-b max-sm:border-border max-sm:pb-2">
             Account Details
           </h2>
 
           {(profileError || profileSuccess) && (
-            <div
-              className={`mb-4 rounded-lg border p-3 ${
-                profileError
-                  ? 'border-red-200 bg-red-50'
-                  : 'border-green-200 bg-green-50'
-              }`}
+            <InlineNotice
+              tone={profileError ? 'error' : 'success'}
+              className="mb-4"
             >
-              <p
-                className={`text-xs ${profileError ? 'text-red-600' : 'text-green-700'}`}
-              >
-                {profileError || profileSuccess}
-              </p>
-            </div>
+              {profileError || profileSuccess}
+            </InlineNotice>
           )}
 
-          <div className="flex flex-col gap-4 bg-muted p-2 rounded-lg sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             {/* Profile Picture */}
-            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-gray-200 text-xl font-medium text-muted-foreground">
+            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-muted text-xl max-sm:text-base font-medium text-muted-foreground">
               {effectiveUser?.profilePictureUrl ? (
                 <img
                   src={effectiveUser.profilePictureUrl}
@@ -573,7 +561,7 @@ export default function AccountSettingsPage() {
               )}
             </div>
 
-            <div className="flex-1 space-y-2 p-4">
+            <div className="flex-1 space-y-2">
               <div>
                 <div className="text-xs text-foreground">Profile picture</div>
                 <div className="mt-1 text-xs text-muted-foreground">
@@ -615,7 +603,7 @@ export default function AccountSettingsPage() {
             <div>
               <label
                 htmlFor="account-first-name"
-                className="mb-1 block text-xs text-foreground"
+                className={`${FORM_LABEL_CLASS} mb-1`}
               >
                 First name
               </label>
@@ -637,7 +625,7 @@ export default function AccountSettingsPage() {
             <div>
               <label
                 htmlFor="account-last-name"
-                className="mb-1 block text-xs text-foreground"
+                className={`${FORM_LABEL_CLASS} mb-1`}
               >
                 Last name
               </label>
@@ -683,32 +671,25 @@ export default function AccountSettingsPage() {
         </div>
 
         {/* Change Password */}
-        <div className="py-5 -my-5 pl-6 -ml-5">
-          <h2 className="mb-2 text-base font-medium text-foreground">
+        <div className="py-5 -my-5 pl-6 -ml-5 max-sm:my-0 max-sm:ml-0 max-sm:border-b max-sm:border-border max-sm:py-4 max-sm:pl-0">
+          <h2 className="admin-text-section mb-2 max-sm:border-b max-sm:border-border max-sm:pb-2">
             Change Password
           </h2>
 
           {(passwordError || passwordSuccess) && (
-            <div
-              className={`mb-4 rounded-lg border p-3 ${
-                passwordError
-                  ? 'border-red-200 bg-red-50'
-                  : 'border-green-200 bg-green-50'
-              }`}
+            <InlineNotice
+              tone={passwordError ? 'error' : 'success'}
+              className="mb-4"
             >
-              <p
-                className={`text-xs ${passwordError ? 'text-red-600' : 'text-green-700'}`}
-              >
-                {passwordError || passwordSuccess}
-              </p>
-            </div>
+              {passwordError || passwordSuccess}
+            </InlineNotice>
           )}
 
           <div className="space-y-4">
             <div>
               <label
                 htmlFor="account-current-password"
-                className="mb-1 block text-xs text-foreground"
+                className={`${FORM_LABEL_CLASS} mb-1`}
               >
                 Current password
               </label>
@@ -725,7 +706,7 @@ export default function AccountSettingsPage() {
             <div>
               <label
                 htmlFor="account-new-password"
-                className="mb-1 block text-xs text-foreground"
+                className={`${FORM_LABEL_CLASS} mb-1`}
               >
                 New password
               </label>
@@ -742,7 +723,7 @@ export default function AccountSettingsPage() {
             <div>
               <label
                 htmlFor="account-confirm-password"
-                className="mb-1 block text-xs text-foreground"
+                className={`${FORM_LABEL_CLASS} mb-1`}
               >
                 Confirm new password
               </label>
@@ -799,10 +780,10 @@ export default function AccountSettingsPage() {
               </button>
             </div>
 
-            <div className="rounded-2xl p-0">
+            <div>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <div className="text-sm font-medium text-foreground">
+                  <div className="admin-text-body font-medium">
                     Forgot your password?
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -828,23 +809,24 @@ export default function AccountSettingsPage() {
               </div>
 
               {resetFlowSuccess ? (
-                <div className="mt-4 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
+                <InlineNotice
+                  tone="success"
+                  className="mt-4"
+                >
                   {resetFlowSuccess}
-                </div>
+                </InlineNotice>
               ) : null}
 
               {showResetPasswordFlow ? (
                 <div className="mt-4 space-y-4 border-t border-border pt-4">
                   {resetFlowError ? (
-                    <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                      {resetFlowError}
-                    </div>
+                    <InlineNotice tone="error">{resetFlowError}</InlineNotice>
                   ) : null}
 
                   <div>
                     <label
                       htmlFor="account-reset-recovery-email"
-                      className="mb-1 block text-xs text-foreground"
+                      className={`${FORM_LABEL_CLASS} mb-1`}
                     >
                       Recovery email
                     </label>
@@ -878,30 +860,27 @@ export default function AccountSettingsPage() {
                     </div>
                   ) : (
                     <>
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary-100 bg-primary-50/40 px-3 py-2 text-xs text-gray-700">
-                        <span>
-                          Reset code expires in{' '}
-                          {formatOtpCountdown(resetChallengeExpiresInSeconds)}.
-                        </span>
-                        <button
-                          type="button"
-                          className="text-xs font-medium text-primary-700 disabled:text-muted-foreground"
-                          disabled={
-                            isRequestingResetOtp ||
+                      <InlineNotice
+                        tone="info"
+                        action={{
+                          label:
                             resetResendAvailableInSeconds > 0
-                          }
-                          onClick={() => {
+                              ? `Resend in ${formatOtpCountdown(resetResendAvailableInSeconds)}`
+                              : 'Resend code',
+                          onClick: () => {
                             void handleRequestPasswordResetOtp();
-                          }}
-                        >
-                          {resetResendAvailableInSeconds > 0
-                            ? `Resend in ${formatOtpCountdown(resetResendAvailableInSeconds)}`
-                            : 'Resend code'}
-                        </button>
-                      </div>
+                          },
+                          disabled:
+                            isRequestingResetOtp ||
+                            resetResendAvailableInSeconds > 0,
+                        }}
+                      >
+                        Reset code expires in{' '}
+                        {formatOtpCountdown(resetChallengeExpiresInSeconds)}.
+                      </InlineNotice>
 
                       <div>
-                        <label className="mb-2 block text-xs text-foreground">
+                        <label className={`${FORM_LABEL_CLASS} mb-2`}>
                           Reset code
                         </label>
                         <OtpCodeInput
@@ -916,7 +895,7 @@ export default function AccountSettingsPage() {
                       <div>
                         <label
                           htmlFor="account-reset-password"
-                          className="mb-1 block text-xs text-foreground"
+                          className={`${FORM_LABEL_CLASS} mb-1`}
                         >
                           New password
                         </label>
@@ -941,7 +920,7 @@ export default function AccountSettingsPage() {
                       <div>
                         <label
                           htmlFor="account-reset-confirm-password"
-                          className="mb-1 block text-xs text-foreground"
+                          className={`${FORM_LABEL_CLASS} mb-1`}
                         >
                           Confirm new password
                         </label>
@@ -993,32 +972,25 @@ export default function AccountSettingsPage() {
         </div>
 
         {/* Contact Details */}
-        <div className="border-r border-b border-t border-border pt-5 -mt-5 pr-5 pl-5 -ml-5">
-          <h2 className="mb-2 text-base font-medium text-foreground">
+        <div className="border-r border-b border-t border-border pt-5 -mt-5 pr-5 pl-5 -ml-5 max-sm:mt-0 max-sm:ml-0 max-sm:border-r-0 max-sm:border-t-0 max-sm:px-0 max-sm:py-4">
+          <h2 className="admin-text-section mb-2 max-sm:border-b max-sm:border-border max-sm:pb-2">
             Contact Details
           </h2>
 
           {(contactError || contactSuccess) && (
-            <div
-              className={`mb-4 rounded-lg border p-3 ${
-                contactError
-                  ? 'border-red-200 bg-red-50'
-                  : 'border-green-200 bg-green-50'
-              }`}
+            <InlineNotice
+              tone={contactError ? 'error' : 'success'}
+              className="mb-4"
             >
-              <p
-                className={`text-xs ${contactError ? 'text-red-600' : 'text-green-700'}`}
-              >
-                {contactError || contactSuccess}
-              </p>
-            </div>
+              {contactError || contactSuccess}
+            </InlineNotice>
           )}
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2 rounded-2xl bg-gray-50/70 py-2">
+          <div className="divide-y divide-border">
+            <div className="flex items-center justify-between gap-2 py-2">
               <div>
                 <div className="text-xs text-foreground">Email</div>
-                <div className="text-sm text-foreground">{displayEmail}</div>
+                <div className="admin-text-body break-all">{displayEmail}</div>
               </div>
               <button
                 type="button"
@@ -1030,10 +1002,10 @@ export default function AccountSettingsPage() {
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-2 rounded-2xl bg-gray-50/70 pt-2">
+            <div className="flex items-center justify-between gap-2 py-2">
               <div>
                 <div className="text-xs text-foreground">Phone Number</div>
-                <div className="text-sm text-foreground">
+                <div className="admin-text-body">
                   {effectiveUser?.phone?.trim() || '—'}
                 </div>
               </div>
@@ -1048,10 +1020,10 @@ export default function AccountSettingsPage() {
             </div>
 
             {contactField && (
-              <div className="rounded-2xl border border-primary-100 bg-primary-50/40 p-4">
+              <div className="py-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <div className="text-sm font-medium text-foreground">
+                    <div className="admin-text-body font-medium">
                       Verify your new {contactFieldLabel}
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
@@ -1155,13 +1127,13 @@ export default function AccountSettingsPage() {
         </div>
 
         {/* Settings */}
-        <div className="border-t border-b border-border py-5 pl-5 -ml-4 pr-5 -mr-5">
-          <h2 className="mb-2 text-base font-medium text-foreground">
+        <div className="border-t border-b border-border py-5 pl-5 -ml-4 pr-5 -mr-5 max-sm:mx-0 max-sm:border-t-0 max-sm:px-0 max-sm:py-4">
+          <h2 className="admin-text-section mb-2 max-sm:border-b max-sm:border-border max-sm:pb-2">
             Privacy Settings
           </h2>
-          <div className="flex items-start justify-between gap-2 rounded-2xl bg-gray-50/70 py-2">
+          <div className="flex items-start justify-between gap-2 py-2">
             <div>
-              <div className="text-sm font-medium text-foreground">
+              <div className="admin-text-body font-medium">
                 Mask my details on this device
               </div>
               <div className="mt-0 text-xs text-muted-foreground">
@@ -1177,9 +1149,9 @@ export default function AccountSettingsPage() {
             </button>
           </div>
           {/* <h2 className="my-2 text-base font-medium text-foreground">Grant Admin Access</h2> */}
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-2xl bg-gray-50/70">
+          <div className="mt-2 flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <div className="text-sm font-medium text-foreground">
+              <div className="admin-text-body font-medium">
                 Grant Admin Access
               </div>
               <div className="text-xs text-muted-foreground">
@@ -1201,7 +1173,7 @@ export default function AccountSettingsPage() {
             )}
           </div>
         </div>
-      </div>
+      </BorderedPageSection>
 
       <div className="mt-8 flex items-center justify-end">
         <button
@@ -1209,7 +1181,7 @@ export default function AccountSettingsPage() {
           className="btn-secondary flex items-center gap-2"
           onClick={handleLogout}
         >
-          <EcorideExitButtonIcon sx={{ fontSize: 20 }} />
+          <EcorideExitButtonIcon sx={{ fontSize: 16 }} />
           Logout
         </button>
       </div>

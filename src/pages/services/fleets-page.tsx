@@ -1,8 +1,13 @@
 import { PhoneInputControl } from '@/components/phone-input-control';
 import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from '../../components/shared-classes-2';
 import { useAdminDialog } from '../../context/admin-dialog-context';
-import { InputControl, TextAreaControl } from '../../components/form-controls';
+import {
+  FORM_LABEL_CLASS,
+  InputControl,
+  TextAreaControl,
+} from '../../components/form-controls';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -17,35 +22,32 @@ import {
 import {
   DataCard,
   DataCardHeader,
+  DataState,
   PageHeader,
   ResponsiveDataSurface,
   RowActionsMenu,
   ScrollableTabNav,
+  SearchInputControl,
   SelectorMenu,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  StatusPill,
+  TABLE_NUMERIC_CELL,
   TableSurface,
   type ScrollableTabNavItem,
 } from '../../components';
-import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type {
   Fleet,
   CreateFleetRequest,
   UpdateFleetRequest,
 } from '../../types';
-import {
-  formatDate as formatAdminDate,
-  formatMoney,
-} from '../../utils/formatters';
+import { formatDate, formatMK } from '../../utils/formatters';
 import { toTitleCase, toLowerCase } from '../../utils/input-formatters';
-import {
-  EcorideCloseIcon,
-  EcorideFleetsIcon,
-  EcorideAddIcon,
-  EcorideSearchIcon,
-} from '@/icons-barrel';
+import { EcorideCloseIcon, EcorideAddIcon } from '@/icons-barrel';
 
 type ModalMode = 'create' | 'edit' | 'view' | null;
 type FleetSortBy =
@@ -186,14 +188,6 @@ export default function FleetsPage() {
     }
   };
 
-  const formatDate = (dateStr: string) => {
-    return formatAdminDate(dateStr, { locale: 'en-US' });
-  };
-
-  const formatCurrency = (amount: number) => {
-    return formatMoney(amount);
-  };
-
   const filteredFleets = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
     const source = fleets ?? [];
@@ -250,325 +244,313 @@ export default function FleetsPage() {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      {/* <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"> */}
       <PageHeader
         title="Fleet Management"
         subtitle="Manage vehicle fleets and their drivers."
-      />
-      {/* </div> */}
-
-      {/* Loading */}
-      {isLoading && (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin h-8 w-8 border-accent-600"></div>
-        </div>
-      )}
-
-      {/* Empty state */}
-      {!isLoading && fleets?.length === 0 && (
-        <div className="admin-panel text-center py-12">
-          <EcorideFleetsIcon
-            sx={{ fontSize: 60 }}
-            className="mx-auto text-muted-foreground"
-          />
-          <h3 className="mt-2 text-xs font-medium text-foreground">
-            No fleets yet
-          </h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Get started by creating a new fleet.
-          </p>
+        right={
           <button
+            type="button"
             onClick={openCreateModal}
-            className="btn-blue inline-flex items-center gap-2 mt-4"
+            className="btn-green inline-flex items-center gap-2"
           >
-            <EcorideAddIcon sx={{ fontSize: 20 }} />
+            <EcorideAddIcon sx={{ fontSize: 16 }} />
             Create Fleet
           </button>
-        </div>
+        }
+      />
+
+      {isLoading && (
+        <DataState
+          kind="loading"
+          label="Loading fleets"
+        />
       )}
 
-      {/* Fleets grid */}
-      {fleets && fleets.length > 0 && filteredFleets.length === 0 && (
-        <div className="admin-panel py-12 text-center">
-          <p className="text-xs text-foreground">
-            No fleets match your current search/filter.
-          </p>
-        </div>
+      {!isLoading && fleets?.length === 0 && (
+        <DataState
+          kind="empty"
+          title="No fleets yet"
+          description="Get started by creating a new fleet."
+        />
       )}
 
-      {fleets && filteredFleets.length > 0 && (
+      {fleets && fleets.length > 0 && (
         <DataCard>
           {/* Search and Filter */}
-          <div className="mb-2 flex w-full flex-col gap-2 md:flex-row md:items-end">
-            {/* Create Fleet */}
-            <button
-              onClick={openCreateModal}
-              className="inline-flex items-center gap-2 btn-blue"
-            >
-              <EcorideAddIcon sx={{ fontSize: 20 }} />
-              Create Fleet
-            </button>
-
-            <div className="relative w-full md:flex-1">
-              <InputControl
-                type="text"
+          <DataCardHeader>
+            <div className="flex w-full flex-col gap-2 md:flex-row md:items-end">
+              <SearchInputControl
+                aria-label="Search fleets"
                 placeholder="Search by fleet, code, owner, email, or phone..."
                 value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                className="input-corporate rounded-full"
-                style={{ paddingLeft: '2.6rem' }}
+                onValueChange={setSearchTerm}
+                wrapperClassName="md:flex-1"
               />
-              <EcorideSearchIcon
-                sx={{ fontSize: 16 }}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-              />
-            </div>
 
-            <div className="w-full md:w-56">
-              <div className="mb-0 flex items-center justify-between">
-                <label className="mb-0 block text-xs font-medium text-foreground">
-                  Sort by
-                </label>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSortOrder((current) =>
-                      current === 'asc' ? 'desc' : 'asc',
-                    )
-                  }
-                  className="text-green-600 text-xs mb-1 underline font-medium"
-                >
-                  {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
-                </button>
-              </div>
-              <SelectorMenu
-                menuRef={sortMenu.menuRef}
-                isOpen={sortMenu.isOpen}
-                selectedLabel={sortFilterLabel}
-                options={fleetSortOptions}
-                onToggle={sortMenu.toggleMenu}
-                onSelect={(value) => {
-                  setSortBy(value as FleetSortBy);
-                  sortMenu.closeMenu();
-                }}
-                wrapperClassName="w-full"
-              />
-            </div>
-          </div>
-
-          <DataCardHeader>
-            <div className="sr-only">Fleets list</div>
-          </DataCardHeader>
-          <ResponsiveDataSurface
-            mobile={filteredFleets.map((fleet) => (
-              <div
-                key={fleet.id}
-                className="admin-mobile-data-card"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="truncate text-xs font-medium text-foreground">
-                      {fleet.fleetName}
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      Code: {fleet.fleetCode}
-                    </p>
-                    {fleet.ownerName ? (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Owner: {fleet.ownerName}
-                      </p>
-                    ) : null}
-                  </div>
-                  <span
-                    className={`badge ${fleet.isActive ? 'badge-green' : 'badge-red'}`}
+              <div className="w-full md:w-56">
+                <div className="mb-0 flex items-center justify-between">
+                  <label className={FORM_LABEL_CLASS}>Sort by</label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSortOrder((current) =>
+                        current === 'asc' ? 'desc' : 'asc',
+                      )
+                    }
+                    className="text-green-600 text-xs mb-1 underline font-medium max-sm:mb-0 max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
                   >
-                    {fleet.isActive ? 'Active' : 'Inactive'}
-                  </span>
+                    {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
+                  </button>
                 </div>
-
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <div>
-                    <p className="admin-mobile-stat-label">Vehicles</p>
-                    <p className="admin-mobile-stat-value font-medium">
-                      {fleet.totalVehicles}{' '}
-                      <span className="text-xs text-muted-foreground">
-                        ({fleet.activeVehicles ?? 0} active)
-                      </span>
-                    </p>
-                  </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Drivers</p>
-                    <p className="admin-mobile-stat-value font-medium">
-                      {fleet.totalDrivers}{' '}
-                      <span className="text-xs text-muted-foreground">
-                        ({fleet.activeDrivers ?? 0} active)
-                      </span>
-                    </p>
-                  </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Total Earnings</p>
-                    <p className="admin-mobile-stat-value font-medium">
-                      {formatCurrency(fleet.totalEarnings ?? 0)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Platform</p>
-                    <p className="admin-mobile-stat-value font-medium">
-                      {formatCurrency((fleet.totalEarnings ?? 0) * 0.1)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-2">
-                  <p className="admin-mobile-stat-label">Fleet/Drivers</p>
-                  <p className="admin-mobile-stat-value font-medium">
-                    {formatCurrency((fleet.totalEarnings ?? 0) * 0.9)}
-                  </p>
-                  <p className="mt-1 text-xs font-mono text-muted-foreground">
-                    Created {formatDate(fleet.createdAt)}
-                  </p>
-                </div>
-
-                <div className="mt-2 flex items-center justify-end border-t border-gray-100 pt-3">
-                  <RowActionsMenu
-                    items={[
-                      {
-                        label: 'View fleet',
-                        onSelect: () => openViewModal(fleet),
-                      },
-                      {
-                        label: 'Edit fleet',
-                        onSelect: () => openEditModal(fleet),
-                      },
-                      {
-                        label: 'Delete fleet',
-                        tone: 'danger',
-                        disabled: deleteMutation.isPending,
-                        onSelect: () => handleDelete(fleet),
-                      },
-                    ]}
-                  />
-                </div>
+                <SelectorMenu
+                  menuRef={sortMenu.menuRef}
+                  isOpen={sortMenu.isOpen}
+                  selectedLabel={sortFilterLabel}
+                  options={fleetSortOptions}
+                  onToggle={sortMenu.toggleMenu}
+                  onSelect={(value) => {
+                    setSortBy(value as FleetSortBy);
+                    sortMenu.closeMenu();
+                  }}
+                  wrapperClassName="w-full"
+                />
               </div>
-            ))}
-            desktop={
-              <TableSurface id="table-fleets-directory">
-                <StandardTable>
-                  <StandardTableHead>
-                    <tr>
-                      <StandardHeadCell className="w-[240px]">
-                        Fleet
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[180px]">
-                        Owner
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[130px]">
-                        Vehicles
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[130px]">
-                        Drivers
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[140px]">
-                        Total Earnings
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[130px]">
-                        Platform (10%)
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[150px]">
-                        Fleet/Drivers (90%)
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[110px]">
-                        Status
-                      </StandardHeadCell>
-                      <StandardHeadCell className="w-[130px]">
-                        Created
-                      </StandardHeadCell>
-                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
-                        Actions
-                      </StandardHeadCell>
-                    </tr>
-                  </StandardTableHead>
-                  <tbody className="divide-y divide-border">
-                    {filteredFleets.map((fleet) => (
-                      <tr
-                        key={fleet.id}
-                        className="hover:bg-gray-50"
-                      >
-                        <td className="px-4 py-2">
-                          <p className="font-medium text-foreground">
-                            {fleet.fleetName}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            Code: {fleet.fleetCode}
-                          </p>
-                        </td>
-                        <td className="px-4 py-2 text-xs text-gray-700">
-                          {fleet.ownerName || '—'}
-                        </td>
-                        <td className="px-4 py-2 text-xs text-foreground">
-                          {fleet.totalVehicles}{' '}
-                          <span className="text-muted-foreground">
-                            ({fleet.activeVehicles ?? 0} active)
-                          </span>
-                        </td>
-                        <td className="px-4 py-2 text-xs text-foreground">
-                          {fleet.totalDrivers}{' '}
-                          <span className="text-muted-foreground">
-                            ({fleet.activeDrivers ?? 0} active)
-                          </span>
-                        </td>
-                        <td className="px-4 py-2 text-xs text-foreground">
-                          {formatCurrency(fleet.totalEarnings ?? 0)}
-                        </td>
-                        <td className="px-4 py-2 text-xs text-foreground">
-                          {formatCurrency((fleet.totalEarnings ?? 0) * 0.1)}
-                        </td>
-                        <td className="px-4 py-2 text-xs text-foreground">
-                          {formatCurrency((fleet.totalEarnings ?? 0) * 0.9)}
-                        </td>
-                        <td className="px-4 py-2">
-                          <span
-                            className={`badge ${fleet.isActive ? 'badge-green' : 'badge-red'}`}
-                          >
-                            {fleet.isActive ? 'Active' : 'Inactive'}
-                          </span>
-                        </td>
-                        <td
-                          data-sort-type="date"
-                          data-sort-value={fleet.createdAt ?? ''}
-                          className="px-4 py-2 text-xs font-mono text-muted-foreground"
+            </div>
+          </DataCardHeader>
+          {filteredFleets.length === 0 ? (
+            <DataState
+              kind="empty"
+              title="No fleets match your current search/filter."
+            />
+          ) : (
+            <ResponsiveDataSurface
+              mobile={filteredFleets.map((fleet) => (
+                <div
+                  key={fleet.id}
+                  className="admin-mobile-data-card"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-xs font-medium text-foreground">
+                        {fleet.fleetName}
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        Code: {fleet.fleetCode}
+                      </p>
+                      {fleet.ownerName ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Owner: {fleet.ownerName}
+                        </p>
+                      ) : null}
+                    </div>
+                    <StatusPill
+                      status={fleet.isActive ? 'active' : 'inactive'}
+                    />
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <div>
+                      <p className="admin-mobile-stat-label">Vehicles</p>
+                      <p className="admin-mobile-stat-value font-medium">
+                        {fleet.totalVehicles}{' '}
+                        <span className="text-xs text-muted-foreground">
+                          ({fleet.activeVehicles ?? 0} active)
+                        </span>
+                      </p>
+                    </div>
+                    <div>
+                      <p className="admin-mobile-stat-label">Drivers</p>
+                      <p className="admin-mobile-stat-value font-medium">
+                        {fleet.totalDrivers}{' '}
+                        <span className="text-xs text-muted-foreground">
+                          ({fleet.activeDrivers ?? 0} active)
+                        </span>
+                      </p>
+                    </div>
+                    <div>
+                      <p className="admin-mobile-stat-label">Total Earnings</p>
+                      <p className="admin-mobile-stat-value font-medium">
+                        {formatMK(fleet.totalEarnings ?? 0)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="admin-mobile-stat-label">Platform</p>
+                      <p className="admin-mobile-stat-value font-medium">
+                        {formatMK((fleet.totalEarnings ?? 0) * 0.1)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-2">
+                    <p className="admin-mobile-stat-label">Fleet/Drivers</p>
+                    <p className="admin-mobile-stat-value font-medium">
+                      {formatMK((fleet.totalEarnings ?? 0) * 0.9)}
+                    </p>
+                    <p className="mt-1 text-xs font-mono text-muted-foreground">
+                      Created {formatDate(fleet.createdAt)}
+                    </p>
+                  </div>
+
+                  <div className="mt-2 flex items-center justify-end border-t border-border pt-3">
+                    <RowActionsMenu
+                      items={[
+                        {
+                          label: 'View fleet',
+                          onSelect: () => openViewModal(fleet),
+                        },
+                        {
+                          label: 'Edit fleet',
+                          onSelect: () => openEditModal(fleet),
+                        },
+                        {
+                          label: 'Delete fleet',
+                          tone: 'danger',
+                          disabled: deleteMutation.isPending,
+                          onSelect: () => handleDelete(fleet),
+                        },
+                      ]}
+                    />
+                  </div>
+                </div>
+              ))}
+              desktop={
+                <TableSurface id="table-fleets-directory">
+                  <StandardTable>
+                    <StandardTableHead>
+                      <tr>
+                        <StandardHeadCell className="w-[180px]">
+                          Fleet
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[120px]">
+                          Owner
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          className="w-[110px]"
+                          numeric
                         >
-                          {formatDate(fleet.createdAt)}
-                        </td>
-                        <td className="sticky-actions-cell px-4 py-2 text-right">
-                          <RowActionsMenu
-                            items={[
-                              {
-                                label: 'View fleet',
-                                onSelect: () => openViewModal(fleet),
-                              },
-                              {
-                                label: 'Edit fleet',
-                                onSelect: () => openEditModal(fleet),
-                              },
-                              {
-                                label: 'Delete fleet',
-                                tone: 'danger',
-                                disabled: deleteMutation.isPending,
-                                onSelect: () => handleDelete(fleet),
-                              },
-                            ]}
-                          />
-                        </td>
+                          Vehicles
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          className="w-[110px]"
+                          numeric
+                        >
+                          Drivers
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          className="w-[120px]"
+                          numeric
+                        >
+                          Total Earnings
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          className="w-[110px]"
+                          numeric
+                        >
+                          Platform (10%)
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          className="w-[130px]"
+                          numeric
+                        >
+                          Fleet/Drivers (90%)
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[90px]">
+                          Status
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[104px]">
+                          Created
+                        </StandardHeadCell>
+                        <StandardActionsHead />
                       </tr>
-                    ))}
-                  </tbody>
-                </StandardTable>
-              </TableSurface>
-            }
-            mobileClassName="divide-y divide-gray-200"
-          />
+                    </StandardTableHead>
+                    <tbody className="divide-y divide-border">
+                      {filteredFleets.map((fleet) => (
+                        <tr
+                          key={fleet.id}
+                          className="text-xs hover:bg-muted/40"
+                        >
+                          <td className="px-4 py-2">
+                            <p className="font-medium text-foreground">
+                              {fleet.fleetName}
+                            </p>
+                            <p className="text-muted-foreground">
+                              Code: {fleet.fleetCode}
+                            </p>
+                          </td>
+                          <td className="px-4 py-2 text-foreground">
+                            {fleet.ownerName || '—'}
+                          </td>
+                          <td
+                            className={`px-4 py-2 text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
+                            {fleet.totalVehicles}{' '}
+                            <span className="text-muted-foreground">
+                              ({fleet.activeVehicles ?? 0} active)
+                            </span>
+                          </td>
+                          <td
+                            className={`px-4 py-2 text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
+                            {fleet.totalDrivers}{' '}
+                            <span className="text-muted-foreground">
+                              ({fleet.activeDrivers ?? 0} active)
+                            </span>
+                          </td>
+                          <td
+                            className={`px-4 py-2 text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
+                            {formatMK(fleet.totalEarnings ?? 0)}
+                          </td>
+                          <td
+                            className={`px-4 py-2 text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
+                            {formatMK((fleet.totalEarnings ?? 0) * 0.1)}
+                          </td>
+                          <td
+                            className={`px-4 py-2 text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
+                            {formatMK((fleet.totalEarnings ?? 0) * 0.9)}
+                          </td>
+                          <td className="px-4 py-2">
+                            <StatusPill
+                              status={fleet.isActive ? 'active' : 'inactive'}
+                            />
+                          </td>
+                          <td
+                            data-sort-type="date"
+                            data-sort-value={fleet.createdAt ?? ''}
+                            className="px-4 py-2 font-mono text-muted-foreground"
+                          >
+                            {formatDate(fleet.createdAt, { mode: 'date' })}
+                          </td>
+                          <StandardActionsCell>
+                            <RowActionsMenu
+                              items={[
+                                {
+                                  label: 'View fleet',
+                                  onSelect: () => openViewModal(fleet),
+                                },
+                                {
+                                  label: 'Edit fleet',
+                                  onSelect: () => openEditModal(fleet),
+                                },
+                                {
+                                  label: 'Delete fleet',
+                                  tone: 'danger',
+                                  disabled: deleteMutation.isPending,
+                                  onSelect: () => handleDelete(fleet),
+                                },
+                              ]}
+                            />
+                          </StandardActionsCell>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </StandardTable>
+                </TableSurface>
+              }
+            />
+          )}
         </DataCard>
       )}
 
@@ -580,22 +562,22 @@ export default function FleetsPage() {
           size="sm"
         >
           <div
-            className="w-full overflow-y-auto border border-border bg-card p-6 space-y-4 min-h-full"
+            className="flex min-h-full w-full flex-col space-y-4 p-4"
             onClick={(event) => event.stopPropagation()}
           >
             <h3
               id={panelTitleId + '-1'}
-              className="text-base font-medium text-foreground"
+              className="admin-text-title"
             >
               {modalMode === 'create' ? 'Create New Fleet' : 'Edit Fleet'}
             </h3>
 
             <form
               onSubmit={handleSubmit}
-              className="space-y-4"
+              className="flex flex-1 flex-col space-y-4"
             >
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>
                   Fleet Name *
                 </label>
                 <InputControl
@@ -614,9 +596,7 @@ export default function FleetsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
-                  Owner Name
-                </label>
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>Owner Name</label>
                 <InputControl
                   type="text"
                   value={formData.ownerName}
@@ -632,7 +612,7 @@ export default function FleetsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>
                   Contact Email
                 </label>
                 <InputControl
@@ -650,7 +630,7 @@ export default function FleetsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>
                   Contact Phone
                 </label>
                 <PhoneInputControl
@@ -668,9 +648,7 @@ export default function FleetsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
-                  Address
-                </label>
+                <label className={`${FORM_LABEL_CLASS} mb-1`}>Address</label>
                 <TextAreaControl
                   value={formData.address}
                   onChange={(e) =>
@@ -685,7 +663,7 @@ export default function FleetsPage() {
                 />
               </div>
 
-              <div className="flex gap-2 pt-2">
+              <div className={`${PANEL_BOTTOM_STYLE} !mt-auto`}>
                 <button
                   type="button"
                   onClick={closeModal}
@@ -698,7 +676,7 @@ export default function FleetsPage() {
                   disabled={
                     createMutation.isPending || updateMutation.isPending
                   }
-                  className="w-full btn-blue inline-flex items-center gap-2 justify-center disabled:opacity-50"
+                  className="w-full btn-green inline-flex items-center gap-2 justify-center disabled:opacity-50"
                 >
                   {createMutation.isPending || updateMutation.isPending
                     ? 'Saving...'
@@ -763,10 +741,6 @@ function FleetDetailModal({
     queryFn: () => getFleetDrivers(fleet.id),
   });
 
-  const formatDate = (dateStr: string) => {
-    return formatAdminDate(dateStr, { locale: 'en-US' });
-  };
-
   return (
     <AdminSidePanel
       labelledBy={panelTitleId + '-1'}
@@ -774,16 +748,16 @@ function FleetDetailModal({
       size="xl"
     >
       <div
-        className="flex w-full flex-col overflow-hidden bg-white min-h-full"
+        className="flex w-full flex-col bg-card min-h-full"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Header */}
         <div className="p-4">
-          <div className="flex items-start justify-between">
-            <div>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
               <h3
                 id={panelTitleId + '-1'}
-                className="text-xl font-medium text-foreground"
+                className="admin-text-title"
               >
                 {fleet.fleetName}
               </h3>
@@ -793,37 +767,35 @@ function FleetDetailModal({
             </div>
             <button
               onClick={onClose}
-              className="p-2 hover:bg-gray-100 rounded-lg"
+              className="btn-secondary-round shrink-0"
+              aria-label="Close panel"
             >
-              <EcorideCloseIcon
-                sx={{ fontSize: 18 }}
-                className="text-muted-foreground"
-              />
+              <EcorideCloseIcon sx={{ fontSize: 16 }} />
             </button>
           </div>
 
           {/* Fleet info */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-2">
             <div>
-              <p className="text-2xl font-medium text-accent-600">
+              <p className="admin-text-metric text-accent-600">
                 {fleet.totalVehicles}
               </p>
               <p className="text-xs text-muted-foreground">Total Vehicles</p>
             </div>
             <div>
-              <p className="text-2xl font-medium text-green-600">
+              <p className="admin-text-metric text-green-600">
                 {fleet.activeVehicles ?? 0}
               </p>
               <p className="text-xs text-muted-foreground">Active Vehicles</p>
             </div>
             <div>
-              <p className="text-2xl font-medium text-accent-600">
+              <p className="admin-text-metric text-accent-600">
                 {fleet.totalDrivers}
               </p>
               <p className="text-xs text-muted-foreground">Total Drivers</p>
             </div>
             <div>
-              <p className="text-2xl font-medium text-green-600">
+              <p className="admin-text-metric text-green-600">
                 {fleet.activeDrivers ?? 0}
               </p>
               <p className="text-xs text-muted-foreground">Active Drivers</p>
@@ -832,7 +804,7 @@ function FleetDetailModal({
         </div>
 
         {/* Tabs */}
-        <div className="border-t border-gray-100 px-4 py-4">
+        <div className="border-t border-border px-4 py-4">
           <ScrollableTabNav
             items={tabs}
             activeValue={activeTab}
@@ -842,30 +814,32 @@ function FleetDetailModal({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 p-4">
           {/* Vehicles Tab */}
           {activeTab === 'vehicles' && (
             <div>
               {vehiclesLoading && (
-                <div className="flex justify-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent-600"></div>
-                </div>
+                <DataState
+                  kind="loading"
+                  label="Loading vehicles"
+                />
               )}
 
               {!vehiclesLoading && vehicles?.length === 0 && (
-                <p className="text-center font-medium text-muted-foreground py-8">
-                  No vehicles in this fleet
-                </p>
+                <DataState
+                  kind="empty"
+                  title="No vehicles in this fleet"
+                />
               )}
 
               {vehicles && vehicles.length > 0 && (
-                <div className="space-y-3">
+                <div className="divide-y divide-border">
                   {vehicles.map((vehicle) => (
                     <div
                       key={vehicle.id}
-                      className="bg-gray-50 rounded-lg p-4 flex items-center justify-between"
+                      className="flex items-center justify-between gap-2 py-3 text-xs"
                     >
-                      <div>
+                      <div className="min-w-0">
                         <p className="font-medium text-foreground">
                           {vehicle.year} {vehicle.make} {vehicle.model}
                         </p>
@@ -877,12 +851,10 @@ function FleetDetailModal({
                           Code: {vehicle.vehicleCode}
                         </p>
                       </div>
-                      <div className="text-right">
-                        <span
-                          className={`badge ${vehicle.isActive ? 'badge-green' : 'badge-gray'}`}
-                        >
-                          {vehicle.isActive ? 'Active' : 'Inactive'}
-                        </span>
+                      <div className="shrink-0 text-right">
+                        <StatusPill
+                          status={vehicle.isActive ? 'active' : 'inactive'}
+                        />
                         {vehicle.driverName && (
                           <p className="text-xs text-foreground mt-1">
                             {vehicle.driverName}
@@ -900,25 +872,27 @@ function FleetDetailModal({
           {activeTab === 'drivers' && (
             <div>
               {driversLoading && (
-                <div className="flex justify-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent-600"></div>
-                </div>
+                <DataState
+                  kind="loading"
+                  label="Loading drivers"
+                />
               )}
 
               {!driversLoading && drivers?.length === 0 && (
-                <p className="text-center font-medium text-muted-foreground py-8">
-                  No drivers in this fleet
-                </p>
+                <DataState
+                  kind="empty"
+                  title="No drivers in this fleet"
+                />
               )}
 
               {drivers && drivers.length > 0 && (
-                <div className="space-y-3">
+                <div className="divide-y divide-border">
                   {drivers.map((driver) => (
                     <div
                       key={driver.id}
-                      className="bg-gray-50 rounded-lg p-4 flex items-center justify-between"
+                      className="flex items-center justify-between gap-2 py-3 text-xs"
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         {driver.profilePictureUrl ? (
                           <img
                             src={driver.profilePictureUrl}
@@ -940,14 +914,11 @@ function FleetDetailModal({
                           </p>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <span
-                          className={`badge ${driver.status === 'online' ? 'badge-green' : 'badge-gray'}`}
-                        >
-                          {driver.status}
-                        </span>
+                      <div className="shrink-0 text-right">
+                        <StatusPill status={driver.status} />
                         <p className="text-xs font-mono text-muted-foreground mt-1">
-                          Joined {formatDate(driver.createdAt)}
+                          Joined{' '}
+                          {formatDate(driver.createdAt, { mode: 'date' })}
                         </p>
                       </div>
                     </div>
@@ -959,10 +930,12 @@ function FleetDetailModal({
         </div>
 
         {/* Footer */}
-        <div className="p-4 ">
+        <div
+          className={`${PANEL_BOTTOM_STYLE} mt-auto !mx-0 max-sm:!px-gutter`}
+        >
           <button
             onClick={onClose}
-            className="w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
+            className="w-full btn-secondary"
           >
             Close
           </button>

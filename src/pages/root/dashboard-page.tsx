@@ -27,6 +27,8 @@ import {
   AreaChart,
   CartesianGrid,
   Cell,
+  Line,
+  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -45,9 +47,14 @@ import {
   getStats,
 } from '../../api';
 import type { DailyMetricPoint } from '../../types';
+import { EcorideExpandMoreIcon } from '@/icons-barrel';
 import HotspotHeatmap from '../../components/hotspot-heatmap';
 import { MalawiClock } from '../../components/malawi-clock';
 import {
+  BorderedPageSection,
+  BorderedPageSectionHeader,
+  DataState,
+  InlineNotice,
   MetricCard,
   MetricsGridFive,
   PageHeader,
@@ -63,10 +70,9 @@ import { formatDate, formatMK, toChartNumber } from '../../utils/formatters';
 // import { EcorideArrowRightIcon } from '@/icons-barrel'; // dashboard sections
 
 // const DASHBOARD_LIVE_ACTIVITY_LIMIT = 20; // dashboard sections
-const TOP_STATS_CLASS = 'text-sm font-medium text-foreground mb-1';
-const TOP_KPI_CLASS_EXTRA = 'flex flex-col justify-between bg-white gap-4 py-4';
+const TOP_KPI_CLASS_EXTRA = 'flex flex-col justify-between bg-card gap-4 py-4';
 const TOP_PIE_CLASS =
-  'flex-row space-y-2 items-center justify-between bg-white py-4 md:pl-5';
+  'flex-row space-y-2 items-center justify-between bg-card py-4 md:pl-5 max-sm:flex max-sm:space-y-0';
 
 // Data interfaces
 type DashboardChartMetric =
@@ -148,7 +154,7 @@ function formatDashboardMetricValue(
 
   if (metric === 'earnings') {
     return mode === 'compact'
-      ? `MWK ${formatCompactMetricValue(safeValue)}`
+      ? `MWK\u00a0${formatCompactMetricValue(safeValue)}`
       : formatMK(safeValue);
   }
 
@@ -631,17 +637,19 @@ export default function DashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="spinner w-12 h-12 border-4"></div>
-      </div>
+      <DataState
+        kind="loading"
+        label="Loading dashboard"
+      />
     );
   }
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 p-4">
-        <p className="text-red-600">Failed to load dashboard stats</p>
-      </div>
+      <DataState
+        kind="error"
+        message="Failed to load dashboard stats"
+      />
     );
   }
 
@@ -741,27 +749,24 @@ export default function DashboardPage() {
       </div> */}
 
       {/* Overview KPIs */}
-      <div
-        className="
-        grid grid-cols-1
-        border-t border-border
-        divide-y md:divide-y-0 md:divide-x divide-border
-        md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,0.7fr)_minmax(0,0.7fr)] 
-        -mx-5 px-5 gap-0 md:gap-4"
+      <BorderedPageSection
+        padding="none"
+        divideCells
+        className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,0.7fr)_minmax(0,0.7fr)] gap-0 md:gap-4"
       >
         {/* Rides Today */}
         <div className={TOP_KPI_CLASS_EXTRA}>
           <div>
-            <div className="flex items-start justify-between gap-2">
-              <h3 className={TOP_STATS_CLASS}>
-                {ridesPeriod.preset === 'today'
-                  ? 'Rides Today'
-                  : 'Ride Requests'}
-              </h3>
-              <DashboardViewLink to="/rides-activity">
-                View Rides
-              </DashboardViewLink>
-            </div>
+            <BorderedPageSectionHeader
+              title={
+                ridesPeriod.preset === 'today' ? 'Rides Today' : 'Ride Requests'
+              }
+              right={
+                <DashboardViewLink to="/rides-activity">
+                  View Rides
+                </DashboardViewLink>
+              }
+            />
             <AdminPeriodSelector
               label="Dashboard rides"
               value={ridesPeriod}
@@ -774,7 +779,7 @@ export default function DashboardPage() {
 
           <div className="mt-2 flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-2xl font-medium text-foreground leading-tight">
+              <p className="admin-text-metric">
                 {ridesInPeriod?.toLocaleString() ?? '—'}
               </p>
               {!ridesBounds.error && ridesPeriodQuery.isLoading ? (
@@ -786,20 +791,20 @@ export default function DashboardPage() {
                 </p>
               ) : null}
               {!ridesBounds.error && ridesPeriodQuery.isError ? (
-                <p
-                  role="alert"
-                  className="mt-1 text-xs text-red-600"
+                <InlineNotice
+                  tone="error"
+                  className="mt-1"
                 >
                   Failed to load ride requests.
-                </p>
+                </InlineNotice>
               ) : null}
               {!ridesBounds.error && ridesTrendQuery.isError ? (
-                <p
-                  role="alert"
-                  className="mt-1 text-xs text-red-600"
+                <InlineNotice
+                  tone="error"
+                  className="mt-1"
                 >
                   Failed to load ride trend.
-                </p>
+                </InlineNotice>
               ) : null}
             </div>
             {ridesTrendSeries && ridesTrendSeries.length > 0 ? (
@@ -818,16 +823,18 @@ export default function DashboardPage() {
         {/* Earnings Today */}
         <div className={`${TOP_KPI_CLASS_EXTRA} md:pl-5`}>
           <div>
-            <div className="flex items-start justify-between gap-2">
-              <h3 className={TOP_STATS_CLASS}>
-                {earningsPeriod.preset === 'today'
+            <BorderedPageSectionHeader
+              title={
+                earningsPeriod.preset === 'today'
                   ? 'Earnings Today'
-                  : 'Earnings'}
-              </h3>
-              <DashboardViewLink to="/finances">
-                View Finances
-              </DashboardViewLink>
-            </div>
+                  : 'Earnings'
+              }
+              right={
+                <DashboardViewLink to="/finances">
+                  View Finances
+                </DashboardViewLink>
+              }
+            />
             <AdminPeriodSelector
               label="Dashboard earnings"
               value={earningsPeriod}
@@ -840,7 +847,7 @@ export default function DashboardPage() {
 
           <div className="mt-2 flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-2xl font-medium text-foreground leading-tight">
+              <p className="admin-text-metric">
                 {earningsInPeriod == null ? '—' : formatMK(earningsInPeriod)}
               </p>
               {!earningsBounds.error && earningsQuery.isLoading ? (
@@ -852,12 +859,12 @@ export default function DashboardPage() {
                 </p>
               ) : null}
               {!earningsBounds.error && earningsQuery.isError ? (
-                <p
-                  role="alert"
-                  className="mt-1 text-xs text-red-600"
+                <InlineNotice
+                  tone="error"
+                  className="mt-1"
                 >
                   Failed to load earnings.
-                </p>
+                </InlineNotice>
               ) : null}
             </div>
             {earningsTrendSeries && earningsTrendSeries.length > 0 ? (
@@ -873,17 +880,17 @@ export default function DashboardPage() {
         {/* Driver Approvals Pie Chart */}
         <div className={TOP_PIE_CLASS}>
           <div className="flex flex-col justify-center">
-            <h3 className={TOP_STATS_CLASS}>Drivers Approved</h3>
+            <BorderedPageSectionHeader title="Drivers Approved" />
             {/* <div className="text-[11px] text-muted-foreground mb-2">Approval rate breakdown</div> */}
 
             <div className="mt-0 space-y-1">
-              <div className="text-xs font-medium text-gray-700">
+              <div className="text-xs font-medium text-muted-foreground">
                 Total:{' '}
                 <span className="font-medium text-foreground">
                   {stats?.totalDrivers ?? 0}
                 </span>
               </div>
-              <div className="text-xs font-medium text-gray-700">
+              <div className="text-xs font-medium text-muted-foreground">
                 Pending:{' '}
                 <span className="font-medium text-foreground">
                   {stats?.pendingApprovalCount ?? 0}
@@ -948,17 +955,17 @@ export default function DashboardPage() {
         {/* Registration Fees Pie Chart */}
         <div className={TOP_PIE_CLASS}>
           <div className="flex flex-col justify-center">
-            <h3 className={TOP_STATS_CLASS}>Registrations Paid</h3>
+            <BorderedPageSectionHeader title="Registrations Paid" />
             {/* <div className="text-[11px] text-muted-foreground mb-2">Fee payment rate</div> */}
 
             <div className="mt-0 space-y-1">
-              <div className="text-xs font-medium text-gray-700">
+              <div className="text-xs font-medium text-muted-foreground">
                 Total:{' '}
                 <span className="font-medium text-foreground">
                   {stats?.totalDrivers ?? 0}
                 </span>
               </div>
-              <div className="text-xs font-medium text-gray-700">
+              <div className="text-xs font-medium text-muted-foreground">
                 Paid:{' '}
                 <span className="font-medium text-foreground">
                   {paidCountNumber}
@@ -1016,12 +1023,12 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
-      </div>
+      </BorderedPageSection>
 
       {/* Rides Charts */}
-      <div className="grid grid-cols-1 border-t border-border lg:grid-cols-12 gap-2 -mx-5 px-5 pt-5">
+      <BorderedPageSection className="grid grid-cols-1 lg:grid-cols-12 gap-2">
         {chartData && (
-          <div className="lg:col-span-12 overflow-hidden bg-white">
+          <div className="lg:col-span-12 overflow-hidden bg-card">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 flex-1">
                 <div
@@ -1035,7 +1042,7 @@ export default function DashboardPage() {
                     onClick={() =>
                       setIsChartMetricMenuOpen((isOpen) => !isOpen)
                     }
-                    className="inline-flex min-w-[240px] max-w-full items-center justify-between gap-2 rounded-full border border-border bg-[var(--metric-bg)] px-4 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-[var(--metric-bg-hover)]"
+                    className="inline-flex min-w-[240px] max-w-full items-center justify-between gap-2 rounded-full border border-border bg-[var(--metric-bg)] px-4 py-1.5 max-sm:min-h-11 text-xs font-medium text-white shadow-sm transition-colors hover:bg-[var(--metric-bg-hover)]"
                     style={
                       {
                         '--metric-bg': activeChartMetric.color,
@@ -1046,22 +1053,15 @@ export default function DashboardPage() {
                     <span className="min-w-0 truncate">
                       {activeChartMetric.label}
                     </span>
-                    <svg
-                      className={`h-5 w-5 flex-shrink-0 text-white transition-transform ${isChartMetricMenuOpen ? 'rotate-180' : ''}`}
-                      viewBox="0 0 20 20"
-                      fill="currentColor"
+                    <EcorideExpandMoreIcon
                       aria-hidden="true"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 011.08 1.04l-4.25 4.51a.75.75 0 01-1.08 0l-4.25-4.51a.75.75 0 01.02-1.06z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
+                      className={`flex-shrink-0 transition-transform ${isChartMetricMenuOpen ? 'rotate-180' : ''}`}
+                      sx={{ fontSize: 16 }}
+                    />
                   </button>
 
                   {isChartMetricMenuOpen && (
-                    <div className="absolute left-0 top-[calc(100%+0.75rem)] z-10 min-w-[240px] overflow-hidden rounded-[20px] border border-border bg-white shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
+                    <div className="absolute left-0 top-[calc(100%+0.75rem)] z-10 min-w-[240px] overflow-hidden rounded-[20px] border border-border bg-card shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
                       <div className="p-3">
                         {dashboardChartMetrics.map((metricOption) => {
                           const isActive = metricOption.key === chartMetric;
@@ -1076,7 +1076,7 @@ export default function DashboardPage() {
                                 setChartMetric(metricOption.key);
                                 setIsChartMetricMenuOpen(false);
                               }}
-                              className="flex w-full items-center justify-between gap-2 rounded-[16px] px-4 py-1.5 text-left text-xs font-medium text-gray-700 hover:bg-gray-50"
+                              className="flex w-full items-center justify-between gap-2 rounded-[16px] px-4 py-1.5 max-sm:min-h-11 text-left text-xs font-medium text-foreground hover:bg-muted"
                               style={
                                 isActive
                                   ? {
@@ -1101,7 +1101,7 @@ export default function DashboardPage() {
                     </div>
                   )}
                 </div>
-                <p className="mt-2 text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
+                <p className="admin-text-metric mt-2 tracking-tight">
                   {chartTotalLabel}
                 </p>
                 <p className="mt-2 text-xs text-muted-foreground">
@@ -1125,14 +1125,11 @@ export default function DashboardPage() {
               </p>
             ) : null}
             {!chartBounds.error && chartQuery.isError ? (
-              <p
-                role="alert"
-                className="text-xs text-red-600"
-              >
+              <InlineNotice tone="error">
                 Failed to load chart.
-              </p>
+              </InlineNotice>
             ) : null}
-            <div className="w-full h-[440px] bg-white pt-2">
+            <div className="w-full h-[440px] max-sm:h-[300px] bg-card pt-2">
               <ResponsiveContainer>
                 <AreaChart
                   data={chartMetricConfig.series}
@@ -1242,7 +1239,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setMapCity('blantyre')}
-                className={`px-2 py-0.5.5 text-xs font-medium transition-colors ${
+                className={`px-2 py-0.5 text-xs font-medium transition-colors ${
                   mapCity === 'blantyre'
                     ? 'bg-[#FF0000] text-white'
                     : 'text-gray-700 hover:bg-gray-100'
@@ -1253,7 +1250,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setMapCity('lilongwe')}
-                className={`px-2 py-0.5.5 text-xs font-medium transition-colors ${
+                className={`px-2 py-0.5 text-xs font-medium transition-colors ${
                   mapCity === 'lilongwe'
                     ? 'bg-[#FF0000] text-white'
                     : 'text-gray-700 hover:bg-gray-100'
@@ -1265,7 +1262,7 @@ export default function DashboardPage() {
           </div>
           <AdminLiveMap center={mapCenters[mapCity]} zoom={12} />
         </div> */}
-      </div>
+      </BorderedPageSection>
 
       {/* Hotspot Heatmap */}
       <div
@@ -1537,7 +1534,7 @@ export default function DashboardPage() {
         //         type="button"
         //         className="btn-secondary"
         //         onClick={() => navigate('/rides-activity')}
-        //         // className="px-2 py-0.5.5 text-xs font-medium border border-gray-300 text-gray-700 hover:bg-gray-100"
+        //         // className="px-2 py-0.5 text-xs font-medium border border-gray-300 text-gray-700 hover:bg-gray-100"
         //       >
         //         View all rides activity
         //         <EcorideArrowRightIcon
@@ -1782,7 +1779,7 @@ function DashboardViewLink({
   return (
     <Link
       to={to}
-      className="inline-flex shrink-0 rounded-full transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+      className="inline-flex shrink-0 items-center rounded-full max-sm:min-h-11 transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
     >
       <StatusPill tone="info">{children}</StatusPill>
     </Link>
@@ -1790,50 +1787,46 @@ function DashboardViewLink({
 }
 
 function Sparkline({ values }: { values: number[] }) {
-  const points = useMemo(() => {
-    const clean = values.filter((v) => Number.isFinite(v));
-    if (clean.length === 0) return '';
+  const data = useMemo(
+    () =>
+      values.filter((v) => Number.isFinite(v)).map((value) => ({ value })),
+    [values],
+  );
 
-    const width = 112;
-    const height = 40;
-    const padding = 2;
-    const min = Math.min(...clean);
-    const max = Math.max(...clean);
-    const span = Math.max(1e-6, max - min);
-
-    return clean
-      .map((v, i) => {
-        const x =
-          padding + (i * (width - padding * 2)) / Math.max(1, clean.length - 1);
-        const y =
-          height - padding - ((v - min) * (height - padding * 2)) / span;
-        return `${x.toFixed(2)},${y.toFixed(2)}`;
-      })
-      .join(' ');
-  }, [values]);
+  if (data.length === 0) return null;
 
   return (
-    <svg
-      viewBox="0 0 112 40"
-      className="w-full h-full"
+    <div
+      className="h-full w-full"
       aria-hidden="true"
     >
-      {values.filter((value) => Number.isFinite(value)).length === 1 ? (
-        <circle
-          cx="2"
-          cy="38"
-          r="2"
-          fill="currentColor"
-        />
-      ) : null}
-      <polyline
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        points={points}
-      />
-    </svg>
+      <ResponsiveContainer
+        width="100%"
+        height="100%"
+      >
+        <LineChart
+          data={data}
+          margin={{ top: 2, right: 2, bottom: 2, left: 2 }}
+        >
+          <YAxis
+            hide
+            domain={['dataMin', 'dataMax']}
+          />
+          <Line
+            type="linear"
+            dataKey="value"
+            stroke="currentColor"
+            strokeWidth={2}
+            dot={
+              data.length === 1
+                ? { r: 2, fill: 'currentColor', strokeWidth: 0 }
+                : false
+            }
+            activeDot={false}
+            isAnimationActive={false}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
   );
 }

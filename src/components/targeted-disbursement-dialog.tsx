@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { ActionSnackbar } from './action-snackbar';
+import { InlineNotice } from './inline-notice';
 import {
   describeDriverPayoutHolds,
   describeHoldTiming,
@@ -13,6 +15,7 @@ import {
   getDriverDisbursementBatch,
   requestDisbursementOtp,
   verifyDisbursementOtp,
+  getUserFacingError,
 } from '../api';
 import { useAuth } from '../context/auth-context';
 import type { DriverFinancialPositionCandidate } from '../types';
@@ -117,9 +120,7 @@ export function TargetedDisbursementDialog({
       setOtpError(null);
     },
     onError: (err: unknown) => {
-      setOtpError(
-        (err as Error).message || 'Failed to send verification code.',
-      );
+      setOtpError(getUserFacingError(err, 'Failed to send verification code.'));
     },
   });
 
@@ -197,10 +198,10 @@ export function TargetedDisbursementDialog({
       onClose();
     },
     onError: (err: unknown) => {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Disbursement payout request failed.';
+      const message = getUserFacingError(
+        err,
+        'Disbursement payout request failed.',
+      );
       setOtpError(message);
       setSnackbarError(message);
     },
@@ -226,10 +227,10 @@ export function TargetedDisbursementDialog({
         closeDisabled={busy}
       >
         <div
-          className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full"
+          className="flex min-h-full w-full flex-col bg-card px-4"
           onClick={(event) => event.stopPropagation()}
         >
-          <div className="border-b border-border p-5">
+          <div className="-mx-4 border-b border-border px-4 py-5">
             <h3
               id={panelTitleId + '-1'}
               className="text-base font-medium text-foreground"
@@ -244,36 +245,34 @@ export function TargetedDisbursementDialog({
             </p>
           </div>
 
-          <div className="space-y-4 p-5">
+          <div className="space-y-4 py-5">
             <div className="grid grid-cols-2 gap-2">
-              <div className="admin-panel-muted p-3">
+              <div>
                 <div className="text-xs uppercase tracking-wider text-muted-foreground">
                   Selected drivers
                 </div>
-                <div className="mt-1 text-xl font-medium text-foreground">
-                  {drivers.length}
-                </div>
+                <div className="admin-text-metric mt-1">{drivers.length}</div>
               </div>
-              <div className="admin-panel-muted p-3">
+              <div>
                 <div className="text-xs uppercase tracking-wider text-muted-foreground">
                   Current mature total
                 </div>
-                <div className="mt-1 text-xl font-medium text-foreground">
+                <div className="admin-text-metric mt-1">
                   {formatMoney(total)}
                 </div>
               </div>
             </div>
 
-            <div className="max-h-64 divide-y divide-border overflow-y-auto rounded-md border border-border">
+            <div className="max-h-64 divide-y divide-border overflow-y-auto border-y border-border">
               {drivers.map((driver) => (
                 <div
                   key={driver.driverId}
-                  className="flex items-start justify-between gap-4 px-3 py-3"
+                  className="flex items-start justify-between gap-4 py-3"
                 >
                   <div className="min-w-0">
                     <Link
                       to={`/drivers/${driver.driverId}`}
-                      className="block truncate text-sm font-medium text-foreground hover:text-blue-700 hover:underline"
+                      className="block truncate text-sm font-medium text-foreground hover:text-blue-700 hover:underline max-sm:text-xs"
                       onClick={(event) => event.stopPropagation()}
                     >
                       {driver.driverName}
@@ -286,12 +285,12 @@ export function TargetedDisbursementDialog({
                       {driver.payoutMethodMasked ?? ''}
                     </div>
                     {!driver.eligibleForDisbursement ? (
-                      <div className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+                      <div className="mt-1 text-xs text-[color:var(--status-warning-fg)]">
                         {driver.ineligibilityReason}
                       </div>
                     ) : null}
                   </div>
-                  <div className="shrink-0 text-right text-sm font-medium text-foreground">
+                  <div className="shrink-0 text-right text-sm font-medium text-foreground max-sm:text-xs">
                     {formatMoney(driver.matureAvailableBalance)}
                   </div>
                 </div>
@@ -299,41 +298,37 @@ export function TargetedDisbursementDialog({
             </div>
 
             {warnings.length > 0 ? (
-              <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
-                <span className="font-medium">
-                  Payout eligibility and holds:
-                </span>
-                <ul className="mt-1 space-y-2">
+              <InlineNotice
+                tone="warning"
+                title="Payout eligibility and holds:"
+              >
+                <ul className="space-y-2">
                   {warnings.map((warning, index) => (
                     <li key={`${warning.driverId}-${index}`}>
-                      <span className="font-medium">
-                        {warning.driverName}:
-                      </span>{' '}
+                      <span className="font-medium">{warning.driverName}:</span>{' '}
                       {warning.message}
                     </li>
                   ))}
                 </ul>
-              </div>
+              </InlineNotice>
             ) : null}
 
             {otpSent ? (
-              <div className="space-y-3 rounded-md border border-blue-200 bg-blue-50 p-4 dark:border-blue-900/50 dark:bg-blue-950/30">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-medium text-blue-950 dark:text-blue-200">
-                    Enter the {OTP_LENGTH}-digit code sent to{' '}
-                    <span className="font-bold">{maskedEmail}</span>.
-                  </p>
-                  <button
-                    type="button"
-                    disabled={busy || resendAvailableInSeconds > 0}
-                    onClick={() => sendOtpMutation.mutate()}
-                    className="text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline disabled:text-muted-foreground disabled:no-underline dark:text-blue-400 dark:hover:text-blue-300"
-                  >
-                    {resendAvailableInSeconds > 0
-                      ? `Resend in ${formatOtpCountdown(resendAvailableInSeconds)}`
-                      : 'Resend code'}
-                  </button>
-                </div>
+              <div className="space-y-3">
+                <InlineNotice
+                  tone="info"
+                  action={{
+                    label:
+                      resendAvailableInSeconds > 0
+                        ? `Resend in ${formatOtpCountdown(resendAvailableInSeconds)}`
+                        : 'Resend code',
+                    onClick: () => sendOtpMutation.mutate(),
+                    disabled: busy || resendAvailableInSeconds > 0,
+                  }}
+                >
+                  Enter the {OTP_LENGTH}-digit code sent to{' '}
+                  <span className="font-bold">{maskedEmail}</span>.
+                </InlineNotice>
                 <OtpCodeInput
                   digits={digits}
                   onDigitsChange={setDigits}
@@ -345,15 +340,21 @@ export function TargetedDisbursementDialog({
             ) : null}
 
             {otpError ? (
-              <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
-                {otpError}
-              </div>
+              <InlineNotice tone="error">{otpError}</InlineNotice>
             ) : null}
           </div>
 
-          <div className="flex flex-row-reverse gap-2 border-t border-border bg-gray-50 p-4 dark:bg-slate-900">
+          <div className={`${PANEL_BOTTOM_STYLE} mt-auto max-sm:flex-wrap`}>
             {!otpSent ? (
               <>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={onClose}
+                  disabled={busy}
+                >
+                  Cancel
+                </button>
                 <button
                   type="button"
                   className="btn-red"
@@ -364,6 +365,9 @@ export function TargetedDisbursementDialog({
                     ? 'Sending verification code…'
                     : 'Send verification code'}
                 </button>
+              </>
+            ) : (
+              <>
                 <button
                   type="button"
                   className="btn-outline"
@@ -372,9 +376,14 @@ export function TargetedDisbursementDialog({
                 >
                   Cancel
                 </button>
-              </>
-            ) : (
-              <>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={handleResetOtp}
+                  disabled={busy}
+                >
+                  Back
+                </button>
                 <button
                   type="button"
                   className="btn-red"
@@ -388,22 +397,6 @@ export function TargetedDisbursementDialog({
                   {triggerMutation.isPending
                     ? 'Processing payout run…'
                     : 'Trigger disbursement'}
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={handleResetOtp}
-                  disabled={busy}
-                >
-                  Back
-                </button>
-                <button
-                  type="button"
-                  className="btn-outline"
-                  onClick={onClose}
-                  disabled={busy}
-                >
-                  Cancel
                 </button>
               </>
             )}

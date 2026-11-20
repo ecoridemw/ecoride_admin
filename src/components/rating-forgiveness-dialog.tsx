@@ -5,6 +5,7 @@ import type { AdminRideRating } from '../types';
 import { AdminSidePanel } from './admin-side-panel';
 import { TextAreaField } from './form-controls';
 import { ActionSnackbar } from './action-snackbar';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 
 export function RatingForgivenessDialog({
   rating,
@@ -34,7 +35,7 @@ export function RatingForgivenessDialog({
         size="md"
       >
         <form
-          className="space-y-4 p-6"
+          className="space-y-4 p-4"
           onSubmit={(event) => {
             event.preventDefault();
             if (reason.trim().length >= 3 && !mutation.isPending)
@@ -47,7 +48,7 @@ export function RatingForgivenessDialog({
           >
             Forgive rider rating?
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm max-sm:text-xs text-muted-foreground">
             Remove this {rating.rating}/5 rating from the rider’s score. The
             original feedback and your reason remain in the audit history. Other
             rating deductions are preserved.
@@ -61,7 +62,7 @@ export function RatingForgivenessDialog({
             required
             disabled={mutation.isPending}
           />
-          <div className="flex justify-end gap-2">
+          <div className={PANEL_BOTTOM_STYLE}>
             <button
               type="button"
               className="btn-secondary"

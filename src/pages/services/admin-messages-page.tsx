@@ -25,16 +25,21 @@ import {
   DataCard,
   DataCardHeader,
   DataPagination,
+  DataState,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   MetricsGridFive,
   PageHeader,
+  ResponsiveDataSurface,
   RiderDetailsDialog,
   ScrollableTabNav,
   SendCustomMessageDialog,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  StatusPill,
+  TABLE_NUMERIC_CELL,
   TableSurface,
   toTitleCase,
 } from '../../components';
@@ -42,7 +47,12 @@ import { useAuth } from '../../context/auth-context';
 import { useSignalR } from '../../context/signal-r-context';
 import { getPrimaryAdminRole, hasAnyAdminTier } from '../../utils/admin-access';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
-import { formatDate as formatDateTime } from '../../utils/formatters';
+import {
+  formatDate as formatDateTime,
+  formatMKDecimal,
+  formatOsLabel,
+} from '../../utils/formatters';
+import { PAGE_TAB_NAV, PAGE_TAB_WRAPPER } from '@/components/shared-classes-2';
 
 const PAGE_LIMIT = 200;
 
@@ -78,12 +88,40 @@ function mergeMessages(
   );
 }
 
-function campaignStatusPill(status: string) {
-  if (status === 'completed') return 'badge badge-green';
-  if (status === 'failed' || status === 'failed_to_queue')
-    return 'badge badge-red';
-  if (status === 'partially_failed') return 'badge badge-yellow';
-  return 'badge badge-blue';
+function pushOpensText(campaign: AdminMessageCampaign) {
+  if (!(
+    campaign.riderExternalUrl ||
+    campaign.riderContextRoute ||
+    campaign.riderWidget ||
+    campaign.driverContextRoute
+  ))
+    return null;
+  return [
+    campaign.riderWidget
+      ? `rider widget (${campaign.riderWidget.blocks.length} block${campaign.riderWidget.blocks.length === 1 ? '' : 's'}${campaign.riderWidget.primaryAction?.kind === 'route' ? `, button opens ${campaign.riderWidget.primaryAction.route}` : ''})`
+      : campaign.riderExternalUrl
+        ? `rider URL ${campaign.riderExternalUrl}`
+        : campaign.riderContextRoute === '/update-app'
+          ? 'rider app store (update app)'
+          : campaign.riderContextRoute
+            ? `rider app ${campaign.riderContextRoute}`
+            : null,
+    campaign.driverContextRoute
+      ? `driver app ${campaign.driverContextRoute}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function deliverySummary(campaign: AdminMessageCampaign) {
+  return `${
+    campaign.acceptedCount > 0 ? `${campaign.acceptedCount} sent · ` : ''
+  }${campaign.queuedCount > 0 ? `${campaign.queuedCount} queued · ` : ''}${
+    campaign.acceptedCount === 0 && campaign.queuedCount === 0
+      ? '0 sent · '
+      : ''
+  }${campaign.skippedCount} skipped · ${campaign.failedCount} failed`;
 }
 
 function SentCampaigns() {
@@ -127,289 +165,415 @@ function SentCampaigns() {
   return (
     <DataCard>
       {campaignsQuery.isLoading ? (
-        <div className="rounded-md border border-border bg-background p-6 text-sm text-muted-foreground">
-          Loading sent messages...
-        </div>
+        <DataState
+          kind="loading"
+          label="Loading sent messages"
+        />
       ) : campaignsQuery.isError ? (
-        <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          Unable to load sent messages.
-        </div>
+        <DataState
+          kind="error"
+          message="Unable to load sent messages."
+        />
       ) : campaigns.length === 0 ? (
-        <div className="rounded-md border border-dashed border-border p-10 text-center">
-          <p className="text-sm font-medium text-foreground">
-            No custom messages sent yet
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Compose a message to selected drivers or riders.
-          </p>
-        </div>
+        <DataState
+          kind="empty"
+          title="No custom messages sent yet"
+          description="Compose a message to selected drivers or riders."
+        />
       ) : (
-        <TableSurface id="table-admin-sent-messages">
-          <StandardTable
-            sortMode="server"
-            sort={sort}
-            onSortChange={(next) => {
-              setSort(next);
-              setPage(1);
-            }}
-          >
-            <StandardTableHead>
-              <tr>
-                <StandardHeadCell
-                  sortKey="created_at"
-                  className="w-[150px]"
+        <ResponsiveDataSurface
+          mobile={campaigns.map((campaign: AdminMessageCampaign) => {
+            const expanded = expandedCampaignId === campaign.id;
+            const pushOpens = pushOpensText(campaign);
+            return (
+              <div
+                key={campaign.id}
+                className="admin-mobile-data-card"
+              >
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  className="block w-full text-left"
+                  onClick={() =>
+                    setExpandedCampaignId((current) =>
+                      current === campaign.id ? null : campaign.id,
+                    )
+                  }
                 >
-                  Created
-                </StandardHeadCell>
-                <StandardHeadCell sortKey="message">Message</StandardHeadCell>
-                <StandardHeadCell
-                  sortKey="recipients"
-                  className="w-[120px]"
-                >
-                  Recipients
-                </StandardHeadCell>
-                <StandardHeadCell
-                  sortKey="channels"
-                  className="w-[120px]"
-                >
-                  Channels
-                </StandardHeadCell>
-                <StandardHeadCell
-                  sortKey="delivery"
-                  className="w-[180px]"
-                >
-                  Delivery
-                </StandardHeadCell>
-                <StandardHeadCell
-                  sortKey="status"
-                  className="w-[160px]"
-                >
-                  Status
-                </StandardHeadCell>
-                <StandardHeadCell
-                  sortKey="sender"
-                  className="w-[160px]"
-                >
-                  Sent By
-                </StandardHeadCell>
-              </tr>
-            </StandardTableHead>
-            <tbody className="divide-y divide-border">
-              {campaigns.map((campaign: AdminMessageCampaign) => {
-                const expanded = expandedCampaignId === campaign.id;
-                return (
-                  <Fragment key={campaign.id}>
-                    <tr
-                      className="cursor-pointer text-xs hover:bg-muted/40"
-                      onClick={() =>
-                        setExpandedCampaignId((current) =>
-                          current === campaign.id ? null : campaign.id,
-                        )
-                      }
-                    >
-                      <td
-                        data-sort-type="date"
-                        data-sort-value={campaign.createdAt ?? ''}
-                        className="px-4 py-2 font-mono text-muted-foreground"
-                      >
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="min-w-0">
+                      <span className="admin-text-body block truncate font-medium">
+                        {campaign.title}
+                      </span>
+                      <span className="admin-text-caption block truncate">
+                        {campaign.body}
+                      </span>
+                    </span>
+                    <StatusPill
+                      status={campaign.status}
+                      className="whitespace-nowrap"
+                    />
+                  </span>
+                  <span className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
+                    <span className="min-w-0">
+                      <span className="admin-mobile-stat-label block">
+                        Created
+                      </span>
+                      <span className="admin-mobile-stat-value block font-mono">
                         {formatDateTime(campaign.createdAt)}
-                      </td>
-                      <td className="px-4 py-2">
-                        <p className="truncate font-medium text-foreground">
-                          {campaign.title}
-                        </p>
-                        <p className="truncate text-[11px] text-muted-foreground">
-                          {campaign.body}
-                        </p>
-                      </td>
-                      <td className="px-4 py-2 text-foreground">
-                        {campaign.recipientCount}
-                      </td>
-                      <td className="px-4 py-2 uppercase text-muted-foreground">
-                        {campaign.channels.join(', ')}
-                      </td>
-                      <td className="px-4 py-2 text-muted-foreground">
-                        {campaign.acceptedCount > 0
-                          ? `${campaign.acceptedCount} sent · `
-                          : ''}
-                        {campaign.queuedCount > 0
-                          ? `${campaign.queuedCount} queued · `
-                          : ''}
-                        {campaign.acceptedCount === 0 &&
-                        campaign.queuedCount === 0
-                          ? '0 sent · '
-                          : ''}
-                        {campaign.skippedCount} skipped · {campaign.failedCount}{' '}
-                        failed
-                      </td>
-                      <td className="px-4 py-2">
-                        <span className={campaignStatusPill(campaign.status)}>
-                          {toTitleCase(campaign.status.replace(/_/g, ' '))}
+                      </span>
+                    </span>
+                    <span className="min-w-0">
+                      <span className="admin-mobile-stat-label block">
+                        Recipients
+                      </span>
+                      <span className="admin-mobile-stat-value block">
+                        {campaign.recipientCount} ·{' '}
+                        <span className="uppercase">
+                          {campaign.channels.join(', ')}
                         </span>
-                      </td>
-                      <td className="px-4 py-2 text-muted-foreground">
-                        {campaign.createdByName}
-                      </td>
-                    </tr>
-                    {expanded ? (
-                      <tr className="bg-muted/30">
-                        <td
-                          colSpan={7}
-                          className="p-4"
-                        >
-                          <div className="space-y-3">
-                            <div className="rounded-md border border-border bg-background p-3">
-                              <p className="text-xs font-medium text-foreground">
-                                {campaign.title}
+                      </span>
+                    </span>
+                    <span className="col-span-2 min-w-0">
+                      <span className="admin-mobile-stat-label block">
+                        Delivery · Sent by {campaign.createdByName}
+                      </span>
+                      <span className="admin-mobile-stat-value block">
+                        {deliverySummary(campaign)}
+                      </span>
+                    </span>
+                  </span>
+                </button>
+                {expanded ? (
+                  <div className="mt-3 space-y-3 border-t border-border pt-3">
+                    <div>
+                      <p className="admin-text-body font-medium">
+                        {campaign.title}
+                      </p>
+                      <p className="admin-text-caption mt-1 whitespace-pre-wrap break-words">
+                        {campaign.body}
+                      </p>
+                      {pushOpens ? (
+                        <p className="admin-text-caption mt-2 break-words">
+                          Push opens: {pushOpens}
+                        </p>
+                      ) : null}
+                    </div>
+                    {detailQuery.isLoading ? (
+                      <DataState
+                        kind="loading"
+                        label="Loading delivery history"
+                      />
+                    ) : detailQuery.data ? (
+                      <div className="divide-y divide-border border-t border-border">
+                        {detailQuery.data.deliveries.map((delivery) => (
+                          <div
+                            key={delivery.id}
+                            className="py-2"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="admin-text-body min-w-0 break-words">
+                                {delivery.audience === 'rider' &&
+                                delivery.userId ? (
+                                  <button
+                                    type="button"
+                                    className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                                    onClick={() =>
+                                      setSelectedRiderId(delivery.userId)
+                                    }
+                                  >
+                                    {delivery.recipientName}
+                                  </button>
+                                ) : (
+                                  delivery.recipientName
+                                )}
                               </p>
-                              <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">
-                                {campaign.body}
-                              </p>
-                              {campaign.riderExternalUrl ||
-                              campaign.riderContextRoute ||
-                              campaign.riderWidget ||
-                              campaign.driverContextRoute ? (
-                                <p className="mt-2 text-[11px] text-muted-foreground">
-                                  Push opens:{' '}
-                                  {[
-                                    campaign.riderWidget
-                                      ? `rider widget (${campaign.riderWidget.blocks.length} block${campaign.riderWidget.blocks.length === 1 ? '' : 's'}${campaign.riderWidget.primaryAction?.kind === 'route' ? `, button opens ${campaign.riderWidget.primaryAction.route}` : ''})`
-                                      : campaign.riderExternalUrl
-                                        ? `rider URL ${campaign.riderExternalUrl}`
-                                        : campaign.riderContextRoute ===
-                                            '/update-app'
-                                          ? 'rider app store (update app)'
-                                          : campaign.riderContextRoute
-                                            ? `rider app ${campaign.riderContextRoute}`
-                                            : null,
-                                    campaign.driverContextRoute
-                                      ? `driver app ${campaign.driverContextRoute}`
-                                      : null,
-                                  ]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                                </p>
-                              ) : null}
+                              <StatusPill
+                                status={delivery.status}
+                                className="whitespace-nowrap"
+                              />
                             </div>
-                            {detailQuery.isLoading ? (
-                              <p className="text-xs text-muted-foreground">
-                                Loading delivery history...
-                              </p>
-                            ) : detailQuery.data ? (
-                              <TableSurface>
-                                <StandardTable className="w-full min-w-[800px] table-fixed text-xs">
-                                  <StandardTableHead>
-                                    <tr>
-                                      <StandardHeadCell className="w-[120px]">
-                                        Recipient
-                                      </StandardHeadCell>
-                                      <StandardHeadCell className="w-[120px]">
-                                        Audience
-                                      </StandardHeadCell>
-                                      <StandardHeadCell className="w-[120px]">
-                                        Channel
-                                      </StandardHeadCell>
-                                      <StandardHeadCell className="w-[160px]">
-                                        Destination
-                                      </StandardHeadCell>
-                                      <StandardHeadCell className="w-[120px]">
-                                        Status
-                                      </StandardHeadCell>
-                                      <StandardHeadCell className="w-[200px]">
-                                        Attempted
-                                      </StandardHeadCell>
-                                    </tr>
-                                  </StandardTableHead>
-                                  <tbody className="divide-y divide-border">
-                                    {detailQuery.data.deliveries.map(
-                                      (delivery) => (
-                                        <tr key={delivery.id}>
-                                          <td className="px-4 py-2 text-foreground">
-                                            {delivery.audience === 'rider' &&
-                                            delivery.userId ? (
-                                              <button
-                                                type="button"
-                                                className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                                                onClick={(event) => {
-                                                  event.stopPropagation();
-                                                  setSelectedRiderId(
-                                                    delivery.userId,
-                                                  );
-                                                }}
-                                              >
-                                                {delivery.recipientName}
-                                              </button>
-                                            ) : (
-                                              delivery.recipientName
-                                            )}
-                                          </td>
-                                          <td className="px-4 py-2 capitalize text-muted-foreground">
-                                            {delivery.audience}
-                                          </td>
-                                          <td className="px-4 py-2 uppercase text-muted-foreground">
-                                            {delivery.channel}
-                                          </td>
-                                          <td className="px-4 py-2 font-mono text-muted-foreground">
-                                            {toTitleCase(
-                                              delivery.destinationMasked ?? '—',
-                                            )}
-                                          </td>
-                                          <td className="px-4 py-2">
-                                            <span
-                                              className={campaignStatusPill(
-                                                delivery.status,
-                                              )}
-                                            >
-                                              {toTitleCase(
-                                                delivery.status.replace(
-                                                  /_/g,
-                                                  ' ',
-                                                ),
-                                              )}
-                                            </span>
-                                            {delivery.failureCode ? (
-                                              <span className="mt-0.5 block text-[10px] text-muted-foreground">
-                                                {delivery.failureCode.replace(
-                                                  /_/g,
-                                                  ' ',
-                                                )}
-                                              </span>
-                                            ) : null}
-                                          </td>
-                                          <td
-                                            data-sort-type="date"
-                                            data-sort-value={
-                                              delivery.attemptedAt ?? ''
-                                            }
-                                            className="px-4 py-2 font-mono text-muted-foreground"
-                                          >
-                                            {delivery.attemptedAt
-                                              ? formatDateTime(
-                                                  delivery.attemptedAt,
-                                                )
-                                              : '—'}
-                                          </td>
-                                        </tr>
-                                      ),
-                                    )}
-                                  </tbody>
-                                </StandardTable>
-                              </TableSurface>
-                            ) : detailQuery.isError ? (
-                              <p className="text-xs text-red-600">
-                                Unable to load delivery history.
-                              </p>
-                            ) : null}
+                            <p className="admin-text-caption break-words">
+                              <span className="capitalize">
+                                {delivery.audience}
+                              </span>{' '}
+                              ·{' '}
+                              <span className="uppercase">
+                                {delivery.channel}
+                              </span>{' '}
+                              ·{' '}
+                              <span className="font-mono">
+                                {toTitleCase(delivery.destinationMasked ?? '—')}
+                              </span>
+                            </p>
+                            <p className="admin-text-caption">
+                              <span className="font-mono">
+                                {delivery.attemptedAt
+                                  ? formatDateTime(delivery.attemptedAt)
+                                  : '—'}
+                              </span>
+                              {delivery.failureCode
+                                ? ` · ${delivery.failureCode.replace(/_/g, ' ')}`
+                                : ''}
+                            </p>
                           </div>
-                        </td>
-                      </tr>
+                        ))}
+                      </div>
+                    ) : detailQuery.isError ? (
+                      <InlineNotice tone="error">
+                        Unable to load delivery history.
+                      </InlineNotice>
                     ) : null}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </StandardTable>
-        </TableSurface>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+          desktop={
+            <TableSurface id="table-admin-sent-messages">
+              <StandardTable
+                sortMode="server"
+                sort={sort}
+                onSortChange={(next) => {
+                  setSort(next);
+                  setPage(1);
+                }}
+              >
+                <StandardTableHead>
+                  <tr>
+                    <StandardHeadCell
+                      sortKey="created_at"
+                      className="w-[150px]"
+                    >
+                      Created
+                    </StandardHeadCell>
+                    <StandardHeadCell sortKey="message">
+                      Message
+                    </StandardHeadCell>
+                    <StandardHeadCell
+                      sortKey="recipients"
+                      className="w-[120px]"
+                      numeric
+                    >
+                      Recipients
+                    </StandardHeadCell>
+                    <StandardHeadCell
+                      sortKey="channels"
+                      className="w-[120px]"
+                    >
+                      Channels
+                    </StandardHeadCell>
+                    <StandardHeadCell
+                      sortKey="delivery"
+                      className="w-[180px]"
+                    >
+                      Delivery
+                    </StandardHeadCell>
+                    <StandardHeadCell
+                      sortKey="status"
+                      className="w-[160px]"
+                    >
+                      Status
+                    </StandardHeadCell>
+                    <StandardHeadCell
+                      sortKey="sender"
+                      className="w-[160px]"
+                    >
+                      Sent By
+                    </StandardHeadCell>
+                  </tr>
+                </StandardTableHead>
+                <tbody className="divide-y divide-border">
+                  {campaigns.map((campaign: AdminMessageCampaign) => {
+                    const expanded = expandedCampaignId === campaign.id;
+                    return (
+                      <Fragment key={campaign.id}>
+                        <tr
+                          className="cursor-pointer text-xs hover:bg-muted/40"
+                          onClick={() =>
+                            setExpandedCampaignId((current) =>
+                              current === campaign.id ? null : campaign.id,
+                            )
+                          }
+                        >
+                          <td
+                            data-sort-type="date"
+                            data-sort-value={campaign.createdAt ?? ''}
+                            className="px-4 py-2 font-mono text-muted-foreground"
+                          >
+                            {formatDateTime(campaign.createdAt)}
+                          </td>
+                          <td className="px-4 py-2">
+                            <p className="truncate font-medium text-foreground">
+                              {campaign.title}
+                            </p>
+                            <p className="truncate text-muted-foreground">
+                              {campaign.body}
+                            </p>
+                          </td>
+                          <td
+                            className={`px-4 py-2 text-foreground ${TABLE_NUMERIC_CELL}`}
+                          >
+                            {campaign.recipientCount}
+                          </td>
+                          <td className="px-4 py-2 uppercase text-muted-foreground">
+                            {campaign.channels.join(', ')}
+                          </td>
+                          <td className="px-4 py-2 text-muted-foreground">
+                            {campaign.acceptedCount > 0
+                              ? `${campaign.acceptedCount} sent · `
+                              : ''}
+                            {campaign.queuedCount > 0
+                              ? `${campaign.queuedCount} queued · `
+                              : ''}
+                            {campaign.acceptedCount === 0 &&
+                            campaign.queuedCount === 0
+                              ? '0 sent · '
+                              : ''}
+                            {campaign.skippedCount} skipped ·{' '}
+                            {campaign.failedCount} failed
+                          </td>
+                          <td className="px-4 py-2">
+                            <StatusPill status={campaign.status} />
+                          </td>
+                          <td className="px-4 py-2 text-muted-foreground">
+                            {campaign.createdByName}
+                          </td>
+                        </tr>
+                        {expanded ? (
+                          <tr className="bg-muted/30">
+                            <td
+                              colSpan={7}
+                              className="p-4"
+                            >
+                              <div className="space-y-3">
+                                <div>
+                                  <p className="text-xs font-medium text-foreground">
+                                    {campaign.title}
+                                  </p>
+                                  <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">
+                                    {campaign.body}
+                                  </p>
+                                  {pushOpensText(campaign) ? (
+                                    <p className="mt-2 text-xs text-muted-foreground">
+                                      Push opens: {pushOpensText(campaign)}
+                                    </p>
+                                  ) : null}
+                                </div>
+                                {detailQuery.isLoading ? (
+                                  <DataState
+                                    kind="loading"
+                                    label="Loading delivery history"
+                                  />
+                                ) : detailQuery.data ? (
+                                  <TableSurface>
+                                    <StandardTable className="w-full min-w-[800px] table-fixed text-xs">
+                                      <StandardTableHead>
+                                        <tr>
+                                          <StandardHeadCell className="w-[120px]">
+                                            Recipient
+                                          </StandardHeadCell>
+                                          <StandardHeadCell className="w-[120px]">
+                                            Audience
+                                          </StandardHeadCell>
+                                          <StandardHeadCell className="w-[120px]">
+                                            Channel
+                                          </StandardHeadCell>
+                                          <StandardHeadCell className="w-[160px]">
+                                            Destination
+                                          </StandardHeadCell>
+                                          <StandardHeadCell className="w-[120px]">
+                                            Status
+                                          </StandardHeadCell>
+                                          <StandardHeadCell className="w-[200px]">
+                                            Attempted
+                                          </StandardHeadCell>
+                                        </tr>
+                                      </StandardTableHead>
+                                      <tbody className="divide-y divide-border">
+                                        {detailQuery.data.deliveries.map(
+                                          (delivery) => (
+                                            <tr key={delivery.id}>
+                                              <td className="px-4 py-2 text-foreground">
+                                                {delivery.audience ===
+                                                  'rider' && delivery.userId ? (
+                                                  <button
+                                                    type="button"
+                                                    className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                                                    onClick={(event) => {
+                                                      event.stopPropagation();
+                                                      setSelectedRiderId(
+                                                        delivery.userId,
+                                                      );
+                                                    }}
+                                                  >
+                                                    {delivery.recipientName}
+                                                  </button>
+                                                ) : (
+                                                  delivery.recipientName
+                                                )}
+                                              </td>
+                                              <td className="px-4 py-2 capitalize text-muted-foreground">
+                                                {delivery.audience}
+                                              </td>
+                                              <td className="px-4 py-2 uppercase text-muted-foreground">
+                                                {delivery.channel}
+                                              </td>
+                                              <td className="px-4 py-2 font-mono text-muted-foreground">
+                                                {toTitleCase(
+                                                  delivery.destinationMasked ??
+                                                    '—',
+                                                )}
+                                              </td>
+                                              <td className="px-4 py-2">
+                                                <StatusPill
+                                                  status={delivery.status}
+                                                />
+                                                {delivery.failureCode ? (
+                                                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                                                    {delivery.failureCode.replace(
+                                                      /_/g,
+                                                      ' ',
+                                                    )}
+                                                  </span>
+                                                ) : null}
+                                              </td>
+                                              <td
+                                                data-sort-type="date"
+                                                data-sort-value={
+                                                  delivery.attemptedAt ?? ''
+                                                }
+                                                className="px-4 py-2 font-mono text-muted-foreground"
+                                              >
+                                                {delivery.attemptedAt
+                                                  ? formatDateTime(
+                                                      delivery.attemptedAt,
+                                                    )
+                                                  : '—'}
+                                              </td>
+                                            </tr>
+                                          ),
+                                        )}
+                                      </tbody>
+                                    </StandardTable>
+                                  </TableSurface>
+                                ) : detailQuery.isError ? (
+                                  <InlineNotice tone="error">
+                                    Unable to load delivery history.
+                                  </InlineNotice>
+                                ) : null}
+                              </div>
+                            </td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </StandardTable>
+            </TableSurface>
+          }
+        />
       )}
       <DataPagination
         page={page}
@@ -458,15 +622,22 @@ function ApiErrorCaller({
   const name = metadataText(metadata, 'userName') ?? userId;
   const driverId = metadataText(metadata, 'driverId');
   const appVersion = metadataText(metadata, 'deviceAppVersion');
+  const rawDeviceModel = metadataText(metadata, 'deviceModel');
+  const deviceMarketingName = metadataText(metadata, 'deviceMarketingName');
+  // The raw model code stays discoverable as a tooltip when the catalogue renamed it.
+  const deviceRawTitle =
+    deviceMarketingName &&
+    rawDeviceModel &&
+    rawDeviceModel !== deviceMarketingName
+      ? rawDeviceModel
+      : undefined;
   const device =
     [
-      [
+      formatOsLabel(
         metadataText(metadata, 'devicePlatform'),
         metadataText(metadata, 'deviceOsVersion'),
-      ]
-        .filter(Boolean)
-        .join(' '),
-      metadataText(metadata, 'deviceModel'),
+      ),
+      deviceMarketingName ?? rawDeviceModel,
     ]
       .filter(Boolean)
       .join(' · ') || null;
@@ -509,7 +680,12 @@ function ApiErrorCaller({
       {device ? (
         <>
           <dt>Device</dt>
-          <dd className="min-w-0 break-words">{device}</dd>
+          <dd
+            className="min-w-0 break-words"
+            title={deviceRawTitle}
+          >
+            {device}
+          </dd>
         </>
       ) : null}
     </dl>
@@ -830,6 +1006,33 @@ export default function AdminMessagesPage() {
     return scopedMessages;
   }, [filter, scopedMessages]);
 
+  const readByText = (message: AdminMessageItem) =>
+    `Read by ${message.readByOtherAdminsCount} other admin${
+      message.readByOtherAdminsCount === 1 ? '' : 's'
+    }${
+      message.recipientCount > 0
+        ? ` · ${message.readCount}/${message.recipientCount} total`
+        : ''
+    }`;
+
+  const renderMessageBody = (message: AdminMessageItem) => (
+    <>
+      {message.message}
+      {isRecordedRequestError(message.type) &&
+      typeof message.metadata?.occurredAtUtc === 'string' ? (
+        <p className="mt-2 text-xs font-mono text-muted-foreground">
+          Occurred: {formatDateTime(message.metadata.occurredAtUtc)}
+        </p>
+      ) : null}
+      {isRecordedRequestError(message.type) ? (
+        <ApiErrorCaller
+          metadata={message.metadata}
+          onOpenRider={setApiErrorRiderId}
+        />
+      ) : null}
+    </>
+  );
+
   const onSelectMessage = (message: AdminMessageItem) => {
     setExpandedMessageId((current) =>
       current === message.messageId ? null : message.messageId,
@@ -847,9 +1050,9 @@ export default function AdminMessagesPage() {
         //     onChange={setActiveTab}
         //   />
         // </div>
-        <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+        <div className={PAGE_TAB_WRAPPER}>
           <ScrollableTabNav<'inbox' | 'sent'>
-            className="px-5"
+            className={PAGE_TAB_NAV}
             ariaLabel="Message folders"
             items={[
               {
@@ -895,7 +1098,7 @@ export default function AdminMessagesPage() {
                   unreadCount === 0 ||
                   (apiMessages.length > 0 && markAllReadMutation.isPending)
                 }
-                className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-teal-100 px-3 text-xs font-medium text-teal-800 hover:bg-teal-200 disabled:opacity-50"
+                className="btn-secondary inline-flex items-center gap-2 disabled:opacity-50"
               >
                 <DoneAllOutlinedIcon sx={{ fontSize: 16 }} />
                 {apiMessages.length > 0 && markAllReadMutation.isPending
@@ -906,7 +1109,7 @@ export default function AdminMessagesPage() {
             {canUseAdminMessageApi ? (
               <button
                 type="button"
-                className="btn-blue"
+                className="btn-green"
                 onClick={() => setComposeOpen(true)}
               >
                 Compose Message
@@ -917,9 +1120,7 @@ export default function AdminMessagesPage() {
       />
 
       {successMessage ? (
-        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">
-          {successMessage}
-        </div>
+        <InlineNotice tone="success">{successMessage}</InlineNotice>
       ) : null}
 
       {view === 'sent' && canUseAdminMessageApi ? (
@@ -958,7 +1159,12 @@ export default function AdminMessagesPage() {
                     ? '...'
                     : providerBalanceQuery.isError
                       ? 'Unavailable'
-                      : providerBalanceQuery.data?.balance || '—'
+                      : providerBalanceQuery.data?.currency
+                            ?.trim()
+                            .toUpperCase() === 'MWK' &&
+                          typeof providerBalanceQuery.data.amount === 'number'
+                        ? formatMKDecimal(providerBalanceQuery.data.amount)
+                        : providerBalanceQuery.data?.balance || '—'
                 }
                 note={
                   providerBalanceQuery.data?.status === 'not_configured'
@@ -1035,102 +1241,154 @@ export default function AdminMessagesPage() {
             </DataCardHeader>
 
             {messagesQuery.isError ? (
-              <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">
+              <InlineNotice tone="warning">
                 Unable to load archived messages. Showing live session
                 notifications when available.
-              </div>
+              </InlineNotice>
             ) : null}
 
             {messagesQuery.isLoading ? (
-              <div className="rounded-md border border-border bg-background p-6 text-sm text-muted-foreground">
-                Loading messages...
-              </div>
+              <DataState
+                kind="loading"
+                label="Loading messages"
+              />
             ) : filteredMessages.length === 0 ? (
-              <div className="rounded-md border border-dashed border-border p-10 text-center">
-                <p className="text-sm font-medium text-foreground">
-                  No messages yet
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Messages posted to admins will appear here.
-                </p>
-              </div>
+              <DataState
+                kind="empty"
+                title="No messages yet"
+                description="Messages posted to admins will appear here."
+              />
             ) : (
-              <div
-                id="table-admin-messages"
-                className="overflow-hidden rounded-md border border-border"
-              >
-                {filteredMessages.map((message) => {
-                  const isExpanded = expandedMessageId === message.messageId;
-                  const postedBy = resolveInitiator(message);
+              <>
+                <ResponsiveDataSurface
+                  id="table-admin-messages"
+                  mobile={filteredMessages.map((message) => {
+                    const isExpanded = expandedMessageId === message.messageId;
+                    const postedBy = resolveInitiator(message);
 
-                  return (
-                    <article
-                      key={message.messageId}
-                      className={`border-b border-border bg-white dark:bg-slate-950 p-4 last:border-b-0 ${!message.isReadByMe ? 'bg-muted/30' : ''}`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onSelectMessage(message)}
-                        className="w-full text-left"
+                    return (
+                      <article
+                        key={message.messageId}
+                        className="py-4"
                       >
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              {!message.isReadByMe ? (
-                                <span className="h-2.5 w-2.5 rounded-full bg-teal-600" />
-                              ) : null}
-                              <p className="truncate text-sm font-medium text-foreground">
-                                {message.title}
+                        <button
+                          type="button"
+                          onClick={() => onSelectMessage(message)}
+                          className="w-full text-left"
+                        >
+                          <div className="flex flex-col items-start justify-between gap-1">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                {!message.isReadByMe ? (
+                                  <span className="h-2.5 w-2.5 rounded-full bg-teal-600" />
+                                ) : null}
+                                <p className="truncate text-xs font-medium text-foreground">
+                                  {message.title}
+                                </p>
+                              </div>
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                Posted by {postedBy}
+                              </p>
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {readByText(message)}
                               </p>
                             </div>
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              Posted by {postedBy}
-                            </p>
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              Read by {message.readByOtherAdminsCount} other
-                              admin
-                              {message.readByOtherAdminsCount === 1 ? '' : 's'}
-                              {message.recipientCount > 0
-                                ? ` · ${message.readCount}/${message.recipientCount} total`
-                                : ''}
+                            <p className="shrink-0 text-xs font-mono text-muted-foreground">
+                              {formatDateTime(message.createdAt)}
                             </p>
                           </div>
-                          <p className="shrink-0 text-xs font-mono text-muted-foreground">
-                            {formatDateTime(message.createdAt)}
-                          </p>
-                        </div>
-                      </button>
+                        </button>
 
-                      {isExpanded ? (
-                        <div className="mt-4 whitespace-pre-wrap break-words rounded-md border border-border bg-background p-4 text-xs text-foreground">
-                          {message.message}
-                          {isRecordedRequestError(message.type) &&
-                          typeof message.metadata?.occurredAtUtc ===
-                            'string' ? (
-                            <p className="mt-2 text-xs font-mono text-muted-foreground">
-                              Occurred:{' '}
-                              {formatDateTime(message.metadata.occurredAtUtc)}
-                            </p>
-                          ) : null}
-                          {isRecordedRequestError(message.type) ? (
-                            <ApiErrorCaller
-                              metadata={message.metadata}
-                              onOpenRider={setApiErrorRiderId}
-                            />
-                          ) : null}
-                        </div>
-                      ) : null}
-                    </article>
-                  );
-                })}
+                        {isExpanded ? (
+                          <div className="mt-4 whitespace-pre-wrap break-words border-t border-border pt-4 text-xs text-foreground">
+                            {renderMessageBody(message)}
+                          </div>
+                        ) : null}
+                      </article>
+                    );
+                  })}
+                  desktop={
+                    <TableSurface>
+                      <StandardTable sortMode="none">
+                        <StandardTableHead>
+                          <tr>
+                            <StandardHeadCell className="text-left">
+                              Message
+                            </StandardHeadCell>
+                            <StandardHeadCell className="w-[180px] text-left">
+                              Posted By
+                            </StandardHeadCell>
+                            <StandardHeadCell className="w-[240px] text-left">
+                              Read By
+                            </StandardHeadCell>
+                            <StandardHeadCell className="w-[190px] text-left">
+                              Created
+                            </StandardHeadCell>
+                          </tr>
+                        </StandardTableHead>
+                        <tbody className="divide-y divide-border">
+                          {filteredMessages.map((message) => {
+                            const isExpanded =
+                              expandedMessageId === message.messageId;
+
+                            return (
+                              <Fragment key={message.messageId}>
+                                <tr
+                                  className={`cursor-pointer text-xs hover:bg-muted/40 ${!message.isReadByMe ? 'bg-muted/30' : ''}`}
+                                  onClick={() => onSelectMessage(message)}
+                                >
+                                  <td className="px-4 py-2">
+                                    <button
+                                      type="button"
+                                      aria-expanded={isExpanded}
+                                      className="flex w-full items-center gap-2 text-left"
+                                    >
+                                      {!message.isReadByMe ? (
+                                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-teal-600" />
+                                      ) : null}
+                                      <span className="truncate font-medium text-foreground">
+                                        {message.title}
+                                      </span>
+                                    </button>
+                                  </td>
+                                  <td className="px-4 py-2 text-muted-foreground">
+                                    {resolveInitiator(message)}
+                                  </td>
+                                  <td className="px-4 py-2 text-muted-foreground">
+                                    {readByText(message)}
+                                  </td>
+                                  <td className="px-4 py-2 font-mono text-muted-foreground">
+                                    {formatDateTime(message.createdAt)}
+                                  </td>
+                                </tr>
+                                {isExpanded ? (
+                                  <tr className="bg-muted/30">
+                                    <td
+                                      colSpan={4}
+                                      className="p-4"
+                                    >
+                                      <div className="whitespace-pre-wrap break-words text-xs text-foreground">
+                                        {renderMessageBody(message)}
+                                      </div>
+                                    </td>
+                                  </tr>
+                                ) : null}
+                              </Fragment>
+                            );
+                          })}
+                        </tbody>
+                      </StandardTable>
+                    </TableSurface>
+                  }
+                />
 
                 <button
                   type="button"
-                  className="w-full border-t border-border bg-background py-3 text-sm font-medium text-teal-700 hover:bg-muted"
+                  className="w-full border-y border-border bg-background py-3 text-xs font-medium text-teal-700 hover:bg-muted"
                 >
                   Load More
                 </button>
-              </div>
+              </>
             )}
           </DataCard>
         </>

@@ -1,7 +1,7 @@
 {
   "name": "driver-admin",
   "private": true,
-  "version": "1.0.4",
+  "version": "1.04.078",
   "type": "module",
   "scripts": {
     "dev": "vite --port 3030 --host",
@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
     "lint:fix": "eslint . --fix --report-unused-disable-directives --max-warnings 0",
+    "qa:all-transactions": "node scripts/check-all-transactions.mjs",
     "qa:page-primitives": "node scripts/check-page-primitives.mjs",
     "qa:page-tours": "node scripts/check-page-tours.mjs",
     "qa:visual": "node scripts/visual-qa.mjs",

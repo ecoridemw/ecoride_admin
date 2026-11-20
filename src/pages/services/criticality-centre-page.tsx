@@ -10,7 +10,6 @@ import {
   type CaseReviewGuard,
 } from '../../components/case-review-controls';
 import { useAdminDialog } from '../../context/admin-dialog-context';
-import { InputControl } from '../../components/form-controls';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
@@ -26,49 +25,44 @@ import {
   refundCriticalityCaseToWallet,
   transitionCriticalityCase,
   withdrawCriticalityWallet,
+  getUserFacingError,
 } from '../../api';
 import {
+  DataState,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   DataSelector,
   PageHeader,
+  ResponsiveDataSurface,
   ScrollableTabNav,
+  SearchInputControl,
   SelectorMenu,
   type ScrollableTabNavItem,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  StatusPill,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from '../../components';
 import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { hasAdminTier } from '../../utils/admin-access';
 import { adminPollingTiers } from '../../utils/admin-query';
-import { formatDate, formatMoney } from '../../utils/formatters';
+import { formatDate, formatMoney, formatStatus } from '../../utils/formatters';
 import type {
   CriticalityCase,
   CriticalityCaseListResponse,
   RefundNotificationMethod,
   RefundToWalletResult,
 } from '../../types';
-import { EcorideSearchIcon } from '@/icons-barrel';
-
-function formatStatus(value: string | null | undefined): string {
-  if (!value) return '—';
-  return value
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
-function statusPill(status: string | null | undefined) {
-  const value = (status ?? '').toLowerCase();
-  if (value === 'completed') return 'badge badge-green';
-  if (value === 'cancelled') return 'badge badge-red';
-  if (value === 'in_progress') return 'badge badge-blue';
-  if (value === 'requested' || value === 'matching' || value === 'accepted')
-    return 'badge badge-yellow';
-  return 'badge badge-gray';
-}
+import { EcorideCloseIcon } from '@/icons-barrel';
+import {
+  PAGE_TAB_NAV,
+  PAGE_TAB_WRAPPER,
+  PANEL_BOTTOM_STYLE,
+} from '@/components/shared-classes-2';
 
 function pingLocation(item: CriticalityCase | undefined) {
   const event = item?.events.find(
@@ -305,14 +299,12 @@ export default function CriticalityCentrePage() {
   });
 
   const actionError = refund.error ?? sourceRefund.error;
-  const actionErrorMessage =
-    (
-      actionError as {
-        response?: { data?: { error?: string } };
-        message?: string;
-      } | null
-    )?.response?.data?.error ||
-    (actionError as { message?: string } | null)?.message;
+  const actionErrorMessage = actionError
+    ? getUserFacingError(
+        actionError,
+        'The refund could not be submitted. Try again.',
+      )
+    : undefined;
 
   const notificationMethodAvailable =
     !detail.data ||
@@ -468,9 +460,9 @@ export default function CriticalityCentrePage() {
           onClose={() => setPaymentInvestigation(null)}
         />
       )}
-      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+      <div className={PAGE_TAB_WRAPPER}>
         <ScrollableTabNav
-          className="px-5"
+          className={PAGE_TAB_NAV}
           items={tabs}
           activeValue={status}
           onChange={setStatus}
@@ -482,7 +474,7 @@ export default function CriticalityCentrePage() {
         subtitle="Triage, remedy, communicate, verify, and close high-impact operational cases."
         right={
           <button
-            className="btn btn-secondary text-xs"
+            className="btn-secondary text-xs"
             onClick={() => detect.mutate()}
             disabled={detect.isPending}
           >
@@ -491,63 +483,62 @@ export default function CriticalityCentrePage() {
         }
       />
 
-      <MetricsGrid>
+      <MetricsGrid gridSize={3}>
         <MetricCard
           label="Open cases"
           value={counts.open}
-          note="Crrently unresolved or open cases"
+          note={
+            <span className="max-sm:hidden">
+              Crrently unresolved or open cases
+            </span>
+          }
         />
         <MetricCard
           label="Priority 0: Safety pings"
           value={counts.p0}
-          note="Open driver safety pings needing immediate contact"
+          note={
+            <span className="max-sm:hidden">
+              Open driver safety pings needing immediate contact
+            </span>
+          }
         />
         <MetricCard
           label="Priority 1: Money at risk"
           value={counts.p1}
-          note="Most risky cases for customer loss"
+          note={
+            <span className="max-sm:hidden">
+              Most risky cases for customer loss
+            </span>
+          }
         />
       </MetricsGrid>
 
       {/* Search and Filter Controls */}
       {allCasesQuery.isError && (
-        <div
-          className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-700"
-          role="alert"
+        <InlineNotice
+          tone="error"
+          action={{
+            label: 'Try again',
+            onClick: () => void allCasesQuery.refetch(),
+          }}
         >
           Unable to refresh criticality cases.
-          {allCasesQuery.data ? ' Showing the last loaded cases.' : ''}{' '}
-          <button
-            className="underline"
-            onClick={() => void allCasesQuery.refetch()}
-          >
-            Try again
-          </button>
-        </div>
+          {allCasesQuery.data ? ' Showing the last loaded cases.' : ''}
+        </InlineNotice>
       )}
       <div
         id="criticality-filters"
         className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
       >
-        <form
-          onSubmit={(e) => e.preventDefault()}
-          className="relative flex-1"
-        >
-          <InputControl
-            type="text"
-            placeholder="Search by CR#, customer name, email, phone, category, summary..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="input w-full text-xs"
-            style={{ paddingLeft: '2.6rem' }}
-          />
-          <EcorideSearchIcon
-            sx={{ fontSize: 16 }}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-          />
-        </form>
+        <SearchInputControl
+          aria-label="Search criticality cases"
+          placeholder="Search by CR#, customer name, email, phone, category, summary..."
+          value={searchQuery}
+          onValueChange={setSearchQuery}
+          wrapperClassName="flex-1"
+        />
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:w-auto">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-center sm:w-auto">
           <SelectorMenu
             menuRef={severityMenu.menuRef}
             isOpen={severityMenu.isOpen}
@@ -582,92 +573,176 @@ export default function CriticalityCentrePage() {
         </div>
       </div>
 
-      <>
-        <TableSurface id="table-criticality-cases">
-          <StandardTable className="w-full min-w-[1080px] text-xs">
-            <StandardTableHead>
-              <tr>
-                <StandardHeadCell>Last Audit</StandardHeadCell>
-                <StandardHeadCell>Case</StandardHeadCell>
-                <StandardHeadCell>Severity</StandardHeadCell>
-                <StandardHeadCell>Category</StandardHeadCell>
-                <StandardHeadCell>Customer</StandardHeadCell>
-                <StandardHeadCell>Amount at risk</StandardHeadCell>
-                <StandardHeadCell>Status</StandardHeadCell>
-              </tr>
-            </StandardTableHead>
-            <tbody>
-              {allCasesQuery.isLoading ? (
-                <tr>
-                  <td
-                    colSpan={7}
-                    className="p-8 text-center text-xs text-muted-foreground"
-                  >
-                    Loading criticality cases…
-                  </td>
-                </tr>
-              ) : displayedCases.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={7}
-                    className="p-8 text-center text-xs text-muted-foreground"
-                  >
-                    No criticality cases found matching filters.
-                  </td>
-                </tr>
-              ) : (
-                displayedCases.map((item) => (
-                  <tr
-                    key={item.id}
-                    onClick={() =>
-                      item.category === 'fare_dispute'
-                        ? navigateToFareDispute(item.id)
-                        : setParams({ case: item.id })
-                    }
-                    className="cursor-pointer border-t border-border hover:bg-muted/40"
-                  >
-                    <td
-                      data-sort-type="date"
-                      data-sort-value={item.updatedAt ?? ''}
-                      className="px-4 py-2 text-xs font-mono"
-                    >
-                      {formatDate(item.updatedAt)}
-                    </td>
-                    <td className="px-4 py-2 font-medium">
+      <ResponsiveDataSurface
+        mobile={
+          allCasesQuery.isLoading ? (
+            <DataState
+              kind="loading"
+              label="Loading criticality cases…"
+            />
+          ) : displayedCases.length === 0 ? (
+            <DataState
+              kind="empty"
+              title="No criticality cases found matching filters."
+            />
+          ) : (
+            displayedCases.map((item) => (
+              <div
+                key={item.id}
+                role="button"
+                tabIndex={0}
+                aria-label={`Open case CR-${item.caseNumber}`}
+                onClick={() =>
+                  item.category === 'fare_dispute'
+                    ? navigateToFareDispute(item.id)
+                    : setParams({ case: item.id })
+                }
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter') return;
+                  if (item.category === 'fare_dispute')
+                    navigateToFareDispute(item.id);
+                  else setParams({ case: item.id });
+                }}
+                className="admin-mobile-data-card cursor-pointer focus:bg-muted/40 focus:outline-none"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="admin-text-body font-medium">
                       CR-{item.caseNumber}
-                    </td>
-                    <td className="px-4 py-3 uppercase font-medium text-red-600">
-                      {item.severity}
-                    </td>
-                    <td className="px-4 py-2 capitalize">
+                      <span className="ml-2 uppercase text-red-600">
+                        {item.severity}
+                      </span>
+                    </p>
+                    <p className="admin-text-caption truncate capitalize">
                       {item.category.split('_').join(' ')}
-                    </td>
-                    <td className="px-4 py-2">
-                      <div className="font-medium text-foreground">
-                        {item.userName || item.userEmail}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {item.maskedPhone || 'No phone'} ·{' '}
-                        {item.phoneVerified ? 'verified' : 'unverified'}
-                      </div>
-                    </td>
-                    <td className="px-4 py-2 font-medium text-foreground">
+                    </p>
+                  </div>
+                  <StatusPill
+                    status={item.status}
+                    className="whitespace-nowrap"
+                  >
+                    {formatStatus(item.status)}
+                  </StatusPill>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
+                  <div className="col-span-2 min-w-0">
+                    <p className="admin-mobile-stat-label">Customer</p>
+                    <p className="admin-mobile-stat-value truncate font-medium">
+                      {item.userName || item.userEmail}
+                    </p>
+                    <p className="admin-mobile-stat-label truncate">
+                      {item.maskedPhone || 'No phone'} ·{' '}
+                      {item.phoneVerified ? 'verified' : 'unverified'}
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Amount at risk</p>
+                    <p className="admin-mobile-stat-value font-medium">
                       {item.amountAtRisk == null
                         ? '—'
                         : formatMoney(item.amountAtRisk, item.currency)}
-                    </td>
-                    <td className="px-4 py-2 capitalize">
-                      <span className={statusPill(item.status)}>
-                        {formatStatus(item.status)}
-                      </span>
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="admin-mobile-stat-label">Last audit</p>
+                    <p className="admin-mobile-stat-value font-mono">
+                      {formatDate(item.updatedAt)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))
+          )
+        }
+        desktop={
+          <TableSurface id="table-criticality-cases">
+            <StandardTable className="w-full min-w-[1080px] text-xs">
+              <StandardTableHead>
+                <tr>
+                  <StandardHeadCell>Last Audit</StandardHeadCell>
+                  <StandardHeadCell>Case</StandardHeadCell>
+                  <StandardHeadCell>Severity</StandardHeadCell>
+                  <StandardHeadCell>Category</StandardHeadCell>
+                  <StandardHeadCell>Customer</StandardHeadCell>
+                  <StandardHeadCell numeric>Amount at risk</StandardHeadCell>
+                  <StandardHeadCell>Status</StandardHeadCell>
+                </tr>
+              </StandardTableHead>
+              <tbody>
+                {allCasesQuery.isLoading ? (
+                  <tr>
+                    <td colSpan={7}>
+                      <DataState
+                        kind="loading"
+                        label="Loading criticality cases…"
+                      />
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </StandardTable>
-        </TableSurface>
-      </>
+                ) : displayedCases.length === 0 ? (
+                  <tr>
+                    <td colSpan={7}>
+                      <DataState
+                        kind="empty"
+                        title="No criticality cases found matching filters."
+                      />
+                    </td>
+                  </tr>
+                ) : (
+                  displayedCases.map((item) => (
+                    <tr
+                      key={item.id}
+                      onClick={() =>
+                        item.category === 'fare_dispute'
+                          ? navigateToFareDispute(item.id)
+                          : setParams({ case: item.id })
+                      }
+                      className="cursor-pointer border-t border-border hover:bg-muted/40"
+                    >
+                      <td
+                        data-sort-type="date"
+                        data-sort-value={item.updatedAt ?? ''}
+                        className="px-4 py-2 text-xs font-mono"
+                      >
+                        {formatDate(item.updatedAt)}
+                      </td>
+                      <td className="px-4 py-2 font-medium">
+                        CR-{item.caseNumber}
+                      </td>
+                      <td className="px-4 py-2 uppercase font-medium text-red-600">
+                        {item.severity}
+                      </td>
+                      <td className="px-4 py-2 capitalize">
+                        {item.category.split('_').join(' ')}
+                      </td>
+                      <td className="px-4 py-2">
+                        <div className="font-medium text-foreground">
+                          {item.userName || item.userEmail}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {item.maskedPhone || 'No phone'} ·{' '}
+                          {item.phoneVerified ? 'verified' : 'unverified'}
+                        </div>
+                      </td>
+                      <td
+                        className={`px-4 py-2 font-medium text-foreground ${TABLE_NUMERIC_CELL}`}
+                      >
+                        {item.amountAtRisk == null
+                          ? '—'
+                          : formatMoney(item.amountAtRisk, item.currency)}
+                      </td>
+                      <td className="px-4 py-2 capitalize">
+                        <StatusPill status={item.status}>
+                          {formatStatus(item.status)}
+                        </StatusPill>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </StandardTable>
+          </TableSurface>
+        }
+      />
 
       {selectedId && detail.data?.category === 'fare_dispute' ? (
         // Fare disputes have their own page.
@@ -683,32 +758,34 @@ export default function CriticalityCentrePage() {
           size="md"
         >
           <section
-            className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full"
+            className="flex w-full flex-col space-y-4 border border-border bg-card px-4 pt-4 text-card-foreground min-h-full sm:px-6 sm:pt-6"
 
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex justify-between">
-              <div>
-                <h2
-                  id="criticality-case-title"
-                  className="text-lg font-medium"
-                >
-                  CR-{detail.data.caseNumber}
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  {detail.data.summary}
-                </p>
-              </div>
-              <button
-                className="btn-secondary"
-                aria-label="Close case portal"
-                onClick={() => void closeCase()}
-                disabled={
-                  reviewGuard?.caseId === selectedId && reviewGuard.busy
+            <div className="relative max-sm:[&_h1]:pr-12">
+              <PageHeader
+                title={
+                  <span id="criticality-case-title">
+                    CR-{detail.data.caseNumber}
+                  </span>
                 }
-              >
-                Close
-              </button>
+                subtitle={
+                  <span className="break-words">{detail.data.summary}</span>
+                }
+                right={
+                  <button
+                    type="button"
+                    className="btn-secondary-round transition max-sm:absolute max-sm:right-0 max-sm:top-0"
+                    aria-label="Close case portal"
+                    onClick={() => void closeCase()}
+                    disabled={
+                      reviewGuard?.caseId === selectedId && reviewGuard.busy
+                    }
+                  >
+                    <EcorideCloseIcon sx={{ fontSize: 20 }} />
+                  </button>
+                }
+              />
             </div>
             <div className="my-4 grid grid-cols-2 gap-2 text-xs">
               <div>
@@ -796,7 +873,7 @@ export default function CriticalityCentrePage() {
             </div>
 
             {isRegistrationRefund ? (
-              <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs">
+              <div className="border-t border-border pt-3 text-xs">
                 <p className="font-medium text-foreground">
                   Driver registration fee rejection
                 </p>
@@ -814,7 +891,7 @@ export default function CriticalityCentrePage() {
             ) : null}
 
             {isSafetyPing ? (
-              <div className="mt-4 rounded border border-border p-3 text-xs">
+              <div className="mt-4 border-t border-border pt-3 text-xs">
                 <p className="font-medium text-foreground">
                   Driver contact & ping location
                 </p>
@@ -866,7 +943,7 @@ export default function CriticalityCentrePage() {
             ) : null}
 
             {canRefundToSource && canRetrySourceRefund ? (
-              <div className="mt-4 rounded border border-border p-3">
+              <div className="mt-4 border-t border-border pt-3">
                 <div className="block text-xs font-medium">
                   Notify {isRegistrationRefund ? 'driver' : 'rider'} by
                 </div>
@@ -907,144 +984,31 @@ export default function CriticalityCentrePage() {
               </div>
             ) : null}
 
-            {isSafetyPing ? (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {detail.data.rideId ? (
-                  <Link
-                    className="btn-secondary"
-                    to={`/rides-activity?search=${encodeURIComponent(detail.data.rideId)}`}
-                  >
-                    View live activity
-                  </Link>
-                ) : (
-                  <button
-                    className="btn-secondary"
-                    disabled
-                  >
-                    View live activity
-                  </button>
-                )}
-                <button
-                  className="btn-primary"
-                  disabled={!detail.data.rideId || liveRide.isPending}
-                  onClick={() =>
-                    detail.data.rideId && liveRide.mutate(detail.data.rideId)
-                  }
-                >
-                  {liveRide.isPending ? 'Opening live ride…' : 'View live ride'}
-                </button>
-                {liveRide.isError &&
-                liveRide.variables === detail.data.rideId ? (
-                  <p
-                    className="w-full text-xs text-destructive"
-                    role="alert"
-                  >
-                    {liveRide.error.message}
-                  </p>
-                ) : null}
-              </div>
-            ) : (
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button
-                  className="btn btn-secondary"
-                  onClick={() => claim.mutate(detail.data.id)}
-                >
-                  Claim
-                </button>
-                {canRefundToSource && canRetrySourceRefund ? (
-                  <>
-                    <button
-                      className="btn btn-primary"
-                      onClick={() =>
-                        sourceRefund.mutate({
-                          id: detail.data.id,
-                          method: notificationMethod,
-                        })
-                      }
-                      disabled={
-                        sourceRefund.isPending || !notificationMethodAvailable
-                      }
-                    >
-                      {sourceRefund.isPending
-                        ? 'Submitting…'
-                        : detail.data.refundStatus === 'failed'
-                          ? 'Retry registration fee refund'
-                          : isRegistrationRefund
-                            ? 'Refund to mobile money'
-                            : 'Refund to source'}
-                    </button>
-                    {!isRegistrationRefund ? (
-                      <button
-                        className="btn btn-secondary"
-                        onClick={() =>
-                          refund.mutate({
-                            id: detail.data.id,
-                            method: notificationMethod,
-                          })
-                        }
-                        disabled={
-                          refund.isPending || !notificationMethodAvailable
-                        }
-                      >
-                        {refund.isPending ? 'Refunding…' : 'Refund to wallet'}
-                      </button>
-                    ) : null}
-                  </>
-                ) : null}
-                {isSuperAdmin &&
-                !isRegistrationRefund &&
-                !isFareDispute &&
-                detail.data.userId ? (
-                  <button
-                    className="btn btn-secondary"
-                    onClick={async () => {
-                      const raw = await dialog.prompt(
-                        'Gross wallet amount to withdraw (5% fee applies)',
-                      );
-                      if (raw === null) return;
-                      const provider = await dialog.prompt(
-                        'Provider code: airtel or tnm',
-                        'airtel',
-                      );
-                      if (provider === null) return;
-                      const amount = Number(raw);
-                      if (amount > 0 && provider)
-                        withdrawal.mutate({
-                          id: detail.data!.id,
-                          amount,
-                          provider,
-                        });
-                    }}
-                  >
-                    Manual wallet withdrawal
-                  </button>
-                ) : null}
-                <button
-                  className="btn btn-secondary"
-                  onClick={() => resolve.mutate(detail.data.id)}
-                  disabled={!canResolveCase || resolve.isPending}
-                >
-                  Resolve
-                </button>
-              </div>
-            )}
-
             {!isSafetyPing && actionMessage ? (
-              <p className="mt-3 rounded border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
+              <InlineNotice
+                tone="info"
+                className="mt-3"
+              >
                 {actionMessage}
-              </p>
+              </InlineNotice>
             ) : null}
             {!isSafetyPing && actionError ? (
-              <p className="mt-3 rounded border border-red-200 bg-red-50 p-3 text-xs text-red-800">
-                {actionErrorMessage || 'The refund could not be submitted.'}
-              </p>
+              <InlineNotice
+                tone="error"
+                className="mt-3"
+              >
+                {actionErrorMessage}
+              </InlineNotice>
             ) : null}
             {!isSafetyPing && !isFareDispute && !canRefundToSource ? (
-              <p className="mt-3 text-xs text-blue-700">
+              <InlineNotice
+                tone="info"
+                className="mt-3"
+              >
                 {isRegistrationRefund
                   ? 'Registration refund actions require driver-approval privileges.'
                   : 'Financial actions require a super administrator.'}
-              </p>
+              </InlineNotice>
             ) : null}
 
             {[
@@ -1089,11 +1053,11 @@ export default function CriticalityCentrePage() {
                 />
               </>
             )}
-            <h3 className="mt-6 font-medium">Audit timeline</h3>
-            <div className="mt-2 space-y-2">
+            <h3 className="admin-section-heading mt-6">Audit timeline</h3>
+            <div className="mt-2 divide-y divide-border">
               <div
                 key="date-recorded"
-                className="rounded border border-border p-3 text-xs"
+                className="py-3 text-xs"
               >
                 <div className="font-medium capitalize">date recorded</div>
                 <div className="text-xs font-mono text-muted-foreground">
@@ -1103,7 +1067,7 @@ export default function CriticalityCentrePage() {
               {detail.data.events.map((event) => (
                 <div
                   key={event.id}
-                  className="rounded border border-border p-3 text-xs"
+                  className="py-3 text-xs"
                 >
                   <div className="font-medium capitalize">
                     {event.eventType.split('_').join(' ')}
@@ -1114,6 +1078,134 @@ export default function CriticalityCentrePage() {
                   {event.note ? <p className="mt-1">{event.note}</p> : null}
                 </div>
               ))}
+            </div>
+            <div
+              className={`${PANEL_BOTTOM_STYLE} !mt-auto flex-wrap sm:!-mx-6 sm:!px-6`}
+            >
+              {isSafetyPing ? (
+                <>
+                  {detail.data.rideId ? (
+                    <Link
+                      className="btn-secondary"
+                      to={`/rides-activity?search=${encodeURIComponent(detail.data.rideId)}`}
+                    >
+                      View live activity
+                    </Link>
+                  ) : (
+                    <button
+                      className="btn-secondary"
+                      disabled
+                    >
+                      View live activity
+                    </button>
+                  )}
+                  <button
+                    className="btn-primary"
+                    disabled={!detail.data.rideId || liveRide.isPending}
+                    onClick={() =>
+                      detail.data.rideId && liveRide.mutate(detail.data.rideId)
+                    }
+                  >
+                    {liveRide.isPending ? 'Opening live ride…' : 'View live ride'}
+                  </button>
+                  {liveRide.isError &&
+                  liveRide.variables === detail.data.rideId ? (
+                    <InlineNotice
+                      tone="error"
+                      className="w-full"
+                    >
+                      {getUserFacingError(
+                        liveRide.error,
+                        'The live ride could not be opened. Try again.',
+                      )}
+                    </InlineNotice>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <button
+                    className="btn-secondary"
+                    onClick={() => claim.mutate(detail.data.id)}
+                  >
+                    Claim
+                  </button>
+                  {canRefundToSource && canRetrySourceRefund ? (
+                    <>
+                      <button
+                        className="btn-primary"
+                        onClick={() =>
+                          sourceRefund.mutate({
+                            id: detail.data.id,
+                            method: notificationMethod,
+                          })
+                        }
+                        disabled={
+                          sourceRefund.isPending || !notificationMethodAvailable
+                        }
+                      >
+                        {sourceRefund.isPending
+                          ? 'Submitting…'
+                          : detail.data.refundStatus === 'failed'
+                            ? 'Retry registration fee refund'
+                            : isRegistrationRefund
+                              ? 'Refund to mobile money'
+                              : 'Refund to source'}
+                      </button>
+                      {!isRegistrationRefund ? (
+                        <button
+                          className="btn-secondary"
+                          onClick={() =>
+                            refund.mutate({
+                              id: detail.data.id,
+                              method: notificationMethod,
+                            })
+                          }
+                          disabled={
+                            refund.isPending || !notificationMethodAvailable
+                          }
+                        >
+                          {refund.isPending ? 'Refunding…' : 'Refund to wallet'}
+                        </button>
+                      ) : null}
+                    </>
+                  ) : null}
+                  {isSuperAdmin &&
+                  !isRegistrationRefund &&
+                  !isFareDispute &&
+                  detail.data.userId ? (
+                    <button
+                      className="btn-secondary"
+                      onClick={async () => {
+                        const raw = await dialog.prompt(
+                          'Gross wallet amount to withdraw (5% fee applies)',
+                        );
+                        if (raw === null) return;
+                        const provider = await dialog.prompt(
+                          'Provider code: airtel or tnm',
+                          'airtel',
+                        );
+                        if (provider === null) return;
+                        const amount = Number(raw);
+                        if (amount > 0 && provider)
+                          withdrawal.mutate({
+                            id: detail.data!.id,
+                            amount,
+                            provider,
+                          });
+                      }}
+                    >
+                      Manual wallet withdrawal
+                    </button>
+                  ) : null}
+                  <button
+                    className="btn-secondary"
+                    onClick={() => resolve.mutate(detail.data.id)}
+                    disabled={!canResolveCase || resolve.isPending}
+                  >
+                    Resolve
+                  </button>
+                </>
+              )}
             </div>
           </section>
         </AdminSidePanel>

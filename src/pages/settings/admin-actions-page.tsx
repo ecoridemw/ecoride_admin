@@ -6,15 +6,19 @@ import {
 } from '../../components/admin-period-selector';
 import { AdminUserDetailsDialog } from '../../components/admin-user-details-dialog';
 import { DetailItem } from '../../components/detail-item';
-import { InputControl } from '../../components/form-controls';
-import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import {
   DataCard,
   DataCardHeader,
   DataPagination,
+  DataState,
+  InlineNotice,
   PageHeader,
+  ResponsiveDataSurface,
   RowActionsMenu,
+  SearchInputControl,
   SelectorMenu,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
@@ -29,7 +33,6 @@ import {
 } from '../../api';
 import { formatDate } from '../../utils/formatters';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
-import { EcorideSearchIcon } from '@/icons-barrel';
 
 // Entity types written by admin actions (audit_logs.entity_type and ride events).
 const entityTypeOptions = [
@@ -136,7 +139,7 @@ function JsonDetails({
   }
   if (!isRecord(value)) {
     return (
-      <p className="break-words font-mono text-[12px] text-foreground">
+      <p className="break-words font-mono text-xs text-foreground">
         {formatJsonValue(value)}
       </p>
     );
@@ -193,7 +196,7 @@ function isSafeLink(url: string | null): url is string {
 
 function ActionDetailsPanel({ action }: { action: AdminActionLogEntry }) {
   return (
-    <div className="space-y-5 bg-background/80 p-4">
+    <div className="space-y-5 bg-background/80 p-4 max-sm:px-0">
       <DetailSection title="Action">
         <DetailItem
           label="Action"
@@ -365,13 +368,10 @@ export default function AdminActionsPage() {
       />
 
       {query.data && !query.data.canViewAllActions ? (
-        <p
-          className="rounded-md border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground"
-          role="status"
-        >
+        <InlineNotice tone="info">
           You can see all administrator ride actions and your own account-level
           actions. Super administrators can see every action.
-        </p>
+        </InlineNotice>
       ) : null}
 
       <DataCard>
@@ -397,23 +397,14 @@ export default function AdminActionsPage() {
               wrapperClassName="w-full"
             />
 
-            <div className="relative">
-              <InputControl
-                type="text"
-                value={searchTerm}
-                onChange={(event) => {
-                  setSearchTerm(event.target.value);
-                  resetView();
-                }}
-                placeholder="Search action, entity, comment, admin name or email, or an ID"
-                className="input-corporate rounded-full"
-                style={{ paddingLeft: '2.6rem' }}
-              />
-              <EcorideSearchIcon
-                sx={{ fontSize: 16 }}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-              />
-            </div>
+            <SearchInputControl
+              value={searchTerm}
+              onValueChange={(nextValue) => {
+                setSearchTerm(nextValue);
+                resetView();
+              }}
+              placeholder="Search action, entity, comment, admin name or email, or an ID"
+            />
 
             <button
               type="button"
@@ -427,7 +418,7 @@ export default function AdminActionsPage() {
                 });
                 resetView();
               }}
-              className="h-9 rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground hover:bg-muted"
+              className="btn-secondary"
             >
               Reset
             </button>
@@ -444,141 +435,214 @@ export default function AdminActionsPage() {
         </DataCardHeader>
 
         {bounds.error ? null : query.isLoading ? (
-          <div className="p-6 text-xs text-muted-foreground">
-            Loading admin actions...
-          </div>
+          <DataState
+            kind="loading"
+            label="Loading admin actions"
+          />
         ) : query.isError ? (
-          <div className="p-6 text-xs text-red-600">
-            Failed to load admin actions.
-          </div>
+          <DataState
+            kind="error"
+            message="Failed to load admin actions."
+            onRetry={() => void query.refetch()}
+          />
         ) : actions.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground">
-            No admin actions found for this filter set.
-          </div>
+          <DataState
+            kind="empty"
+            title="No admin actions found for this filter set."
+          />
         ) : (
-          <TableSurface id="table-admin-actions-log">
-            <StandardTable
-              sortMode="server"
-              sort={sort}
-              onSortChange={(next) => {
-                setSort(next);
-                resetView();
-              }}
-            >
-              <StandardTableHead>
-                <tr>
-                  <StandardHeadCell
-                    sortKey="actedAt"
-                    className="w-[150px]"
+          <ResponsiveDataSurface
+            className="border-0 bg-transparent shadow-none"
+            mobile={actions.map((action) => {
+              const rowId = `${action.source}:${action.id}`;
+              const isExpanded = expandedActionId === rowId;
+              const toggle = () =>
+                setExpandedActionId((current) =>
+                  current === rowId ? null : rowId,
+                );
+              return (
+                <Fragment key={rowId}>
+                  <div
+                    className="admin-mobile-data-card cursor-pointer"
+                    role="button"
+                    tabIndex={0}
+                    aria-expanded={isExpanded}
+                    onClick={toggle}
+                    onKeyDown={(event) => {
+                      if (event.target !== event.currentTarget) return;
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        toggle();
+                      }
+                    }}
                   >
-                    Acted At
-                  </StandardHeadCell>
-                  <StandardHeadCell
-                    sortKey="action"
-                    className="w-[190px]"
-                  >
-                    Action
-                  </StandardHeadCell>
-                  <StandardHeadCell
-                    sortKey="entityType"
-                    className="w-[170px]"
-                  >
-                    Entity
-                  </StandardHeadCell>
-                  <StandardHeadCell
-                    sortable={false}
-                    className="w-[150px]"
-                  >
-                    Actor
-                  </StandardHeadCell>
-                  <StandardHeadCell sortable={false}>Comment</StandardHeadCell>
-                  <StandardHeadCell
-                    sortable={false}
-                    className={TABLE_STYLE_ROW_ACTIONS}
-                  >
-                    Actions
-                  </StandardHeadCell>
-                </tr>
-              </StandardTableHead>
-              <tbody className="divide-y divide-border">
-                {actions.map((action) => {
-                  const rowId = `${action.source}:${action.id}`;
-                  const isExpanded = expandedActionId === rowId;
-                  const toggle = () =>
-                    setExpandedActionId((current) =>
-                      current === rowId ? null : rowId,
-                    );
-                  return (
-                    <Fragment key={rowId}>
-                      <tr
-                        className="cursor-pointer text-xs hover:bg-muted/40"
-                        onClick={toggle}
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="min-w-0 break-words text-xs font-medium text-foreground">
+                        {formatLabel(action.action)}
+                      </p>
+                      <p className="shrink-0 font-mono text-xs text-muted-foreground">
+                        {formatDate(action.actedAt)}
+                      </p>
+                    </div>
+                    <p className="admin-mobile-stat-value">
+                      {formatLabel(action.entityType)}
+                    </p>
+                    <p className="admin-mobile-stat-label break-all font-mono">
+                      {action.entityId}
+                    </p>
+                    <p className="admin-mobile-stat-value">
+                      {action.actorId ? (
+                        <button
+                          type="button"
+                          className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setAdminId(action.actorId ?? undefined);
+                          }}
+                        >
+                          {action.actorName || 'Unknown admin'}
+                        </button>
+                      ) : (
+                        'System'
+                      )}
+                    </p>
+                    <p className="admin-mobile-stat-label break-words">
+                      {action.comment || '—'}
+                      {action.attachments.length > 0
+                        ? ` · ${action.attachments.length} attachment${action.attachments.length === 1 ? '' : 's'}`
+                        : ''}
+                    </p>
+                  </div>
+                  {isExpanded ? <ActionDetailsPanel action={action} /> : null}
+                </Fragment>
+              );
+            })}
+            desktop={
+              <TableSurface id="table-admin-actions-log">
+                <StandardTable
+                  sortMode="server"
+                  sort={sort}
+                  onSortChange={(next) => {
+                    setSort(next);
+                    resetView();
+                  }}
+                >
+                  <StandardTableHead>
+                    <tr>
+                      <StandardHeadCell
+                        sortKey="actedAt"
+                        className="w-[150px]"
                       >
-                        <td className="px-4 py-2 font-mono text-xs text-muted-foreground">
-                          {formatDate(action.actedAt)}
-                        </td>
-                        <td className="px-4 py-2 font-medium text-foreground">
-                          {formatLabel(action.action)}
-                        </td>
-                        <td className="px-4 py-2 text-foreground">
-                          <span className="block">
-                            {formatLabel(action.entityType)}
-                          </span>
-                          <span className="block truncate font-mono text-[11px] text-muted-foreground">
-                            {action.entityId}
-                          </span>
-                        </td>
-                        <td className="px-4 py-2 text-foreground">
-                          {action.actorId ? (
-                            <button
-                              type="button"
-                              className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                setAdminId(action.actorId ?? undefined);
-                              }}
-                            >
-                              {action.actorName || 'Unknown admin'}
-                            </button>
-                          ) : (
-                            'System'
-                          )}
-                        </td>
-                        <td className="truncate px-4 py-2 text-muted-foreground">
-                          {action.comment || '—'}
-                          {action.attachments.length > 0
-                            ? ` · ${action.attachments.length} attachment${action.attachments.length === 1 ? '' : 's'}`
-                            : ''}
-                        </td>
-                        <td className="sticky-actions-cell px-4 py-2 text-right">
-                          <RowActionsMenu
-                            items={[
-                              {
-                                label: isExpanded
-                                  ? 'Hide Details'
-                                  : 'View Details',
-                                onSelect: toggle,
-                              },
-                            ]}
-                          />
-                        </td>
-                      </tr>
-                      {isExpanded ? (
-                        <tr className="bg-muted/30">
-                          <td
-                            className="p-0 text-xs text-muted-foreground"
-                            colSpan={TABLE_COLUMN_COUNT}
+                        Acted At
+                      </StandardHeadCell>
+                      <StandardHeadCell
+                        sortKey="action"
+                        className="w-[190px]"
+                      >
+                        Action
+                      </StandardHeadCell>
+                      <StandardHeadCell
+                        sortKey="entityType"
+                        className="w-[170px]"
+                      >
+                        Entity
+                      </StandardHeadCell>
+                      <StandardHeadCell
+                        sortable={false}
+                        className="w-[150px] text-left"
+                      >
+                        Actor
+                      </StandardHeadCell>
+                      <StandardHeadCell
+                        sortable={false}
+                        className="text-left"
+                      >
+                        Comment
+                      </StandardHeadCell>
+                      <StandardActionsHead />
+                    </tr>
+                  </StandardTableHead>
+                  <tbody className="divide-y divide-border">
+                    {actions.map((action) => {
+                      const rowId = `${action.source}:${action.id}`;
+                      const isExpanded = expandedActionId === rowId;
+                      const toggle = () =>
+                        setExpandedActionId((current) =>
+                          current === rowId ? null : rowId,
+                        );
+                      return (
+                        <Fragment key={rowId}>
+                          <tr
+                            className="cursor-pointer text-xs hover:bg-muted/40"
+                            onClick={toggle}
                           >
-                            <ActionDetailsPanel action={action} />
-                          </td>
-                        </tr>
-                      ) : null}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </StandardTable>
-          </TableSurface>
+                            <td className="px-4 py-2 font-mono text-xs text-muted-foreground">
+                              {formatDate(action.actedAt)}
+                            </td>
+                            <td className="px-4 py-2 font-medium text-foreground">
+                              {formatLabel(action.action)}
+                            </td>
+                            <td className="px-4 py-2 text-foreground">
+                              <span className="block">
+                                {formatLabel(action.entityType)}
+                              </span>
+                              <span className="block truncate font-mono text-xs text-muted-foreground">
+                                {action.entityId}
+                              </span>
+                            </td>
+                            <td className="px-4 py-2 text-foreground">
+                              {action.actorId ? (
+                                <button
+                                  type="button"
+                                  className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    setAdminId(action.actorId ?? undefined);
+                                  }}
+                                >
+                                  {action.actorName || 'Unknown admin'}
+                                </button>
+                              ) : (
+                                'System'
+                              )}
+                            </td>
+                            <td className="truncate px-4 py-2 text-muted-foreground">
+                              {action.comment || '—'}
+                              {action.attachments.length > 0
+                                ? ` · ${action.attachments.length} attachment${action.attachments.length === 1 ? '' : 's'}`
+                                : ''}
+                            </td>
+                            <StandardActionsCell>
+                              <RowActionsMenu
+                                items={[
+                                  {
+                                    label: isExpanded
+                                      ? 'Hide Details'
+                                      : 'View Details',
+                                    onSelect: toggle,
+                                  },
+                                ]}
+                              />
+                            </StandardActionsCell>
+                          </tr>
+                          {isExpanded ? (
+                            <tr className="bg-muted/30">
+                              <td
+                                className="p-0 text-xs text-muted-foreground"
+                                colSpan={TABLE_COLUMN_COUNT}
+                              >
+                                <ActionDetailsPanel action={action} />
+                              </td>
+                            </tr>
+                          ) : null}
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </StandardTable>
+              </TableSurface>
+            }
+          />
         )}
 
         <DataPagination

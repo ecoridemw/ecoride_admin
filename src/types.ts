@@ -338,6 +338,8 @@ export interface SendDriverUpdateSmsResponse {
   failedDriverIds: string[];
 }
 
+export type DriverAppEnforcementMode = 'loose' | 'strict';
+
 export interface DriverAppVersionPolicy {
   currentVersion: string;
   minVersionAndroid: string;
@@ -345,9 +347,22 @@ export interface DriverAppVersionPolicy {
   latestVersionAndroid?: string;
   latestVersionIos?: string;
   enforceMinVersion: boolean;
+  /** Absent on older APIs: derive it from `enforceMinVersion` (strict = true). */
+  enforcementMode?: DriverAppEnforcementMode;
   mandatoryUpdateMessage?: string;
   androidDownloadUrl?: string;
   iosDownloadUrl?: string;
+}
+
+export interface DriverAppVersionPolicyStatus {
+  mode: DriverAppEnforcementMode;
+  minAndroid: string;
+  minIos: string;
+  outdatedAndroid: number;
+  outdatedIos: number;
+  unknownVersion: number;
+  checkedDrivers: number;
+  nextReminderUtc?: string | null;
 }
 
 export interface GoogleMapsQuotaLimit {
@@ -510,6 +525,22 @@ export interface DriverPerformance {
   };
 }
 
+/** Device identity from the API (ecoride #148); null or absent on older APIs. */
+export interface DeviceIdentity {
+  platform: string | null;
+  manufacturer: string | null;
+  rawModel: string | null;
+  brand: string | null;
+  marketingName: string | null;
+  displayName: string | null;
+  label: string | null;
+  nameSource: 'catalogue' | 'raw' | 'fallback' | (string & {});
+  osVersion: string | null;
+  appVersion: string | null;
+  source: 'readiness_report' | 'session' | (string & {});
+  asOfUtc: string | null;
+}
+
 export interface Driver {
   suspendedAt?: string | null;
   suspendedUntil?: string | null;
@@ -575,6 +606,7 @@ export interface Driver {
   platform?: 'ios' | 'android' | 'web' | string;
   appVersion?: string;
   deviceModel?: string;
+  deviceIdentity?: DeviceIdentity | null;
   operatingSystem?: string;
   lastSeenAt?: string;
   isVersionOutdated?: boolean;
@@ -761,6 +793,7 @@ export interface DriverSummary {
   platform?: 'ios' | 'android' | 'web' | string;
   appVersion?: string;
   deviceModel?: string;
+  deviceIdentity?: DeviceIdentity | null;
   operatingSystem?: string;
   lastSeenAt?: string;
   isVersionOutdated?: boolean;
@@ -1090,6 +1123,7 @@ export interface RiderDetails {
   lastRideAtSAST?: string;
   platform?: 'ios' | 'android';
   appVersion?: string;
+  deviceIdentity?: DeviceIdentity | null;
   rides: RiderRideSummary[];
 }
 
@@ -3486,4 +3520,33 @@ export interface ShowcaseImpressionsPage {
   totalCount: number;
   page: number;
   pageSize: number;
+}
+
+// Re-Dispatch tier switching (contract: ecoride tasks/ridetier-plan.md)
+export type RedispatchSettlement =
+  | 'none'
+  | 'refund_wallet'
+  | 'refund_mobile_money'
+  | 'additional_fare';
+
+export interface RedispatchTierOption {
+  rideType: string;
+  label: string;
+  available: boolean;
+  unavailableReason: string | null;
+  fare: number | null;
+  promoKept: boolean;
+  promoDiscount: number;
+  walletReservedBefore: number;
+  walletReservedAfter: number;
+  settlement: RedispatchSettlement;
+  settlementAmount: number;
+}
+
+export interface RedispatchOptionsResponse {
+  rideId: string;
+  currentType: string;
+  currency: string;
+  currentFare: number;
+  options: RedispatchTierOption[];
 }

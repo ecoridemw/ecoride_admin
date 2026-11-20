@@ -12,6 +12,9 @@ import { formatDate, formatMoney } from '../utils/formatters';
 import { formatAppVersion } from '../utils/version-utils';
 import { formatContactValue } from './contact-cell';
 import { MetricCard, MetricsGridFive } from './data-page-primitives';
+import { DataState } from './data-state';
+import { InlineNotice } from './inline-notice';
+import { StatusPill } from './status-pill';
 import { RiderActivityTabs } from './rider-activity-tabs';
 import { ProfilePicturePortal } from './profile-picture-portal';
 import { WalletAuditDrawer } from './wallet-audit-drawer';
@@ -119,12 +122,12 @@ export function RiderDetailsDialog({
           ref={dialogRef}
           className="relative z-10 flex w-full flex-col overflow-hidden bg-card text-card-foreground min-h-full"
         >
-          <div className="flex items-center justify-between gap-4 px-6 mt-5">
-            <div className="flex flex-row items-center justify-start gap-2">
+          <div className="mt-4 flex items-start justify-between gap-2 px-4 sm:mt-5 sm:items-center sm:gap-4 sm:px-6">
+            <div className="flex min-w-0 flex-row items-center justify-start gap-2">
               {riderQuery.data?.profilePictureUrl ? (
                 <button
                   type="button"
-                  className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full"
+                  className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full sm:h-24 sm:w-24"
                   onClick={() =>
                     setProfilePicture({
                       url: riderQuery.data?.profilePictureUrl,
@@ -136,33 +139,33 @@ export function RiderDetailsDialog({
                   <img
                     src={riderQuery.data?.profilePictureUrl}
                     alt=""
-                    className="h-24 w-24 rounded-full object-cover"
+                    className="h-16 w-16 rounded-full object-cover sm:h-24 sm:w-24"
                   />
                 </button>
               ) : (
                 <button
                   type="button"
-                  className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground"
+                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted sm:h-24 sm:w-24 text-xs font-medium text-muted-foreground"
                   onClick={() => handleSelectRider(riderQuery.data?.id ?? null)}
                   aria-label={`View ${riderQuery.data?.fullName}`}
                 >
                   {getInitials(riderQuery.data?.fullName)}
                 </button>
               )}
-              <div>
+              <div className="min-w-0">
                 <h2
                   id="rider-details-title"
                   className={TITLE_STYLE_1}
                 >
                   {riderQuery.data?.fullName ?? 'Loading rider...'}
                 </h2>
-                <div className="mt-0 flex flex-col items-start gap-1 text-xs text-muted-foreground">
+                <div className="mt-0 flex flex-col items-start gap-1 text-xs text-muted-foreground max-sm:[&_span]:[overflow-wrap:anywhere]">
                   {/* user id */}
                   <div className="flex flex-row items-start gap-1">
                     {riderQuery.data?.id && <span>{riderQuery.data?.id}</span>}
                   </div>
                   {/* user email and phone number */}
-                  <div className="flex flex-row items-start gap-1">
+                  <div className="flex flex-row items-start gap-1 max-sm:flex-wrap max-sm:gap-y-0">
                     {riderQuery.data?.email && (
                       <span>
                         {formatContactValue(riderQuery.data?.email, '-')}
@@ -177,48 +180,64 @@ export function RiderDetailsDialog({
                   </div>
                   {/* activity and app badges */}
                   {riderQuery.data ? (
-                    <div className="flex flex-row items-center gap-1.5">
-                      <span
-                        className={
-                          riderQuery.data.isActive
-                            ? 'badge badge-green'
-                            : 'badge badge-red'
+                    <div className="flex flex-row flex-wrap items-center gap-1.5">
+                      <StatusPill
+                        status={
+                          riderQuery.data.isActive ? 'active' : 'inactive'
                         }
-                      >
-                        {riderQuery.data.isActive ? 'Active' : 'Inactive'}
-                      </span>
+                      />
                       {riderQuery.data.appVersion ||
                       riderQuery.data.platform ? (
                         <span
-                          className="badge badge-gray font-mono inline-flex items-center gap-1"
                           title={
                             riderQuery.data.platform
                               ? `${riderQuery.data.platform.toLowerCase() === 'ios' ? 'iOS' : 'Android'} ${riderQuery.data.appVersion ? formatAppVersion(riderQuery.data.appVersion) : ''}`.trim()
                               : `App ${riderQuery.data.appVersion ? formatAppVersion(riderQuery.data.appVersion) : '—'}`
                           }
                         >
-                          {(() => {
-                            const platform =
-                              riderQuery.data.platform?.toLowerCase();
-                            const Icon =
-                              platform === 'android'
-                                ? AndroidIcon
-                                : platform === 'ios'
-                                  ? AppleIcon
-                                  : null;
-                            return Icon ? (
-                              <Icon
-                                sx={{ fontSize: 13 }}
-                                className="text-muted-foreground"
-                                aria-label={platform}
-                              />
-                            ) : null;
-                          })()}
-                          <span>
-                            {riderQuery.data.appVersion
-                              ? formatAppVersion(riderQuery.data.appVersion)
-                              : 'App —'}
-                          </span>
+                          <StatusPill
+                            tone="neutral"
+                            className="font-mono gap-1"
+                          >
+                            {(() => {
+                              const platform =
+                                riderQuery.data.platform?.toLowerCase();
+                              const Icon =
+                                platform === 'android'
+                                  ? AndroidIcon
+                                  : platform === 'ios'
+                                    ? AppleIcon
+                                    : null;
+                              return Icon ? (
+                                <Icon
+                                  sx={{ fontSize: 16 }}
+                                  className="text-muted-foreground"
+                                  aria-label={platform}
+                                />
+                              ) : null;
+                            })()}
+                            <span>
+                              {riderQuery.data.appVersion
+                                ? formatAppVersion(riderQuery.data.appVersion)
+                                : 'App —'}
+                            </span>
+                          </StatusPill>
+                        </span>
+                      ) : null}
+                      {riderQuery.data.deviceIdentity?.displayName ? (
+                        <span
+                          className="min-w-0 text-xs text-muted-foreground"
+                          title={
+                            riderQuery.data.deviceIdentity.nameSource ===
+                              'catalogue' &&
+                            riderQuery.data.deviceIdentity.rawModel &&
+                            riderQuery.data.deviceIdentity.rawModel !==
+                              riderQuery.data.deviceIdentity.displayName
+                              ? riderQuery.data.deviceIdentity.rawModel
+                              : undefined
+                          }
+                        >
+                          {riderQuery.data.deviceIdentity.displayName}
                         </span>
                       ) : null}
                     </div>
@@ -229,29 +248,28 @@ export function RiderDetailsDialog({
             <button
               ref={closeButtonRef}
               type="button"
-              className="admin-icon-button"
+              className="admin-icon-button max-sm:h-11 max-sm:w-11"
               onClick={handleClose}
               aria-label="Close rider details"
             >
-              <CloseOutlinedIcon sx={{ fontSize: 18 }} />
+              <CloseOutlinedIcon sx={{ fontSize: 16 }} />
             </button>
           </div>
 
           <div className="flex-1 overflow-y-auto">
             {riderQuery.isLoading ? (
-              <div className="p-5 text-sm text-muted-foreground">
-                Loading rider details...
-              </div>
+              <DataState
+                kind="loading"
+                label="Loading rider details..."
+              />
             ) : riderQuery.isError ? (
-              <div
-                className="p-5 text-sm text-destructive"
-                role="alert"
-              >
-                Failed to load rider details.
-              </div>
+              <DataState
+                kind="error"
+                message="Failed to load rider details."
+              />
             ) : riderQuery.data ? (
               <>
-                <div className="p-5">
+                <div className="p-4 sm:p-5">
                   <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <span>
                       Joined:{' '}
@@ -351,19 +369,16 @@ export function RiderDetailsDialog({
                     />
                   </MetricsGridFive>
                   {conversionQuery.isError && (
-                    <p
-                      role="alert"
-                      className="mt-3 text-xs text-destructive"
+                    <InlineNotice
+                      tone="error"
+                      className="mt-3"
+                      action={{
+                        label: 'Retry',
+                        onClick: () => void conversionQuery.refetch(),
+                      }}
                     >
-                      Unable to load rider conversion.{' '}
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        onClick={() => void conversionQuery.refetch()}
-                      >
-                        Retry
-                      </button>
-                    </p>
+                      Unable to load rider conversion.
+                    </InlineNotice>
                   )}
                 </div>
 

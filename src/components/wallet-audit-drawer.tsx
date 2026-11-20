@@ -5,8 +5,6 @@ import { AdminSidePanel } from './admin-side-panel';
 import { RiderDetailsDialog } from './rider-details-dialog';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
-import VerifiedOutlinedIcon from '@mui/icons-material/VerifiedOutlined';
-import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import { getAdminWalletAudit } from '@/api';
 import { useDropdownMenu } from '@/hooks/use-dropdown-menu';
 import type { AdminWalletSearchItem } from '@/types';
@@ -25,11 +23,15 @@ import {
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
+  TABLE_NUMERIC_CELL,
   TableSurface,
 } from './data-page-primitives';
+import { DataState } from './data-state';
+import { InlineNotice } from './inline-notice';
+import { LINK_STYLE_1 } from './shared-classes-2';
+import { ResponsiveDataSurface } from './responsive-data-surface';
 import { SelectorMenu } from './selector-menu';
 import { StatusPill } from './status-pill';
-import { SUBTITLE_STYLE_3 } from './shared-classes-2';
 import { PaymentInvestigationPanel } from './payment-investigation-panel';
 import { useAuth } from '../context/auth-context';
 import { hasAnyAdminTier } from '../utils/admin-access';
@@ -157,7 +159,7 @@ export function WalletAuditDrawer({
             <div className="flex flex-wrap items-center gap-2">
               <h2
                 id="wallet-audit-title"
-                className="text-lg font-medium text-foreground"
+                className="text-base font-medium text-foreground sm:text-lg"
               >
                 {audit?.walletHandle ?? wallet.walletHandle} Wallet Audit
               </h2>
@@ -169,7 +171,7 @@ export function WalletAuditDrawer({
             <p className="mt-0 text-xs text-muted-foreground">
               <button
                 type="button"
-                className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                className={`admin-touch-target max-sm:inline-flex max-sm:items-center text-left ${LINK_STYLE_1}`}
                 onClick={(event) => {
                   event.stopPropagation();
                   setIsRiderDetailsOpen(true);
@@ -185,7 +187,7 @@ export function WalletAuditDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="admin-icon-button"
+            className="admin-icon-button admin-touch-target max-sm:w-11"
             aria-label="Close wallet audit"
           >
             <CloseOutlinedIcon sx={{ fontSize: 16 }} />
@@ -220,25 +222,21 @@ export function WalletAuditDrawer({
             </button>
           </div>
           {auditQuery.isLoading && !audit ? (
-            <div
-              className="rounded-md border border-border p-6 text-center text-sm text-muted-foreground"
-              role="status"
-            >
-              Loading wallet audit…
-            </div>
+            <DataState
+              kind="loading"
+              label="Loading wallet audit…"
+            />
           ) : auditQuery.isError ? (
-            <div
-              className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-              role="alert"
-            >
-              The wallet audit could not be loaded.
-            </div>
+            <DataState
+              kind="error"
+              message="The wallet audit could not be loaded."
+            />
           ) : audit ? (
             <>
               <section aria-labelledby="wallet-balances-heading">
                 <h3
                   id="wallet-balances-heading"
-                  className={SUBTITLE_STYLE_3}
+                  className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2"
                 >
                   Live Balances and Reservations
                 </h3>
@@ -286,48 +284,28 @@ export function WalletAuditDrawer({
                 </MetricsGrid>
               </section>
 
-              <section
-                className={`rounded-md border p-3 ${
-                  audit.isReconciled
-                    ? 'border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950/30'
-                    : 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30'
-                }`}
-                aria-label="Wallet reconciliation status"
-              >
-                <div className="flex items-start gap-2">
-                  {audit.isReconciled ? (
-                    <VerifiedOutlinedIcon
-                      sx={{ fontSize: 16 }}
-                      className="mt-0.5 text-green-700"
-                    />
-                  ) : (
-                    <WarningAmberOutlinedIcon
-                      sx={{ fontSize: 16 }}
-                      className="mt-0.5 text-amber-700"
-                    />
-                  )}
-                  <div>
-                    <p className="text-sm font-medium text-foreground">
-                      {audit.isReconciled
-                        ? 'Ledger reconciled'
-                        : 'Ledger variance requires review'}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      Latest ledger balance:{' '}
-                      {audit.latestLedgerBalance == null
-                        ? 'No ledger entries'
-                        : formatMoney(audit.latestLedgerBalance)}
-                      {' · '}Variance:{' '}
-                      {formatMoney(audit.reconciliationVariance)}
-                    </p>
-                  </div>
-                </div>
+              <section aria-label="Wallet reconciliation status">
+                <InlineNotice
+                  tone={audit.isReconciled ? 'success' : 'warning'}
+                  icon
+                  title={
+                    audit.isReconciled
+                      ? 'Ledger reconciled'
+                      : 'Ledger variance requires review'
+                  }
+                >
+                  Latest ledger balance:{' '}
+                  {audit.latestLedgerBalance == null
+                    ? 'No ledger entries'
+                    : formatMoney(audit.latestLedgerBalance)}
+                  {' · '}Variance: {formatMoney(audit.reconciliationVariance)}
+                </InlineNotice>
               </section>
 
               <section aria-labelledby="wallet-breakdown-heading">
                 <h3
                   id="wallet-breakdown-heading"
-                  className={SUBTITLE_STYLE_3}
+                  className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2"
                 >
                   Financial Breakdown
                 </h3>
@@ -367,7 +345,7 @@ export function WalletAuditDrawer({
                   <div className="min-w-0 flex-1">
                     <h3
                       id="wallet-trail-heading"
-                      className={SUBTITLE_STYLE_3}
+                      className="admin-text-section max-sm:border-b max-sm:border-border max-sm:pb-2"
                     >
                       Audit Trail
                     </h3>
@@ -376,7 +354,7 @@ export function WalletAuditDrawer({
                       filters.
                     </p>
                   </div>
-                  <div className="flex flex-row items-end gap-2">
+                  <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-row">
                     <SelectorMenu
                       menuRef={transactionTypeMenu.menuRef}
                       isOpen={transactionTypeMenu.isOpen}
@@ -393,7 +371,7 @@ export function WalletAuditDrawer({
                         setPage(1);
                         transactionTypeMenu.closeMenu();
                       }}
-                      wrapperClassName="w-full lg:w-52"
+                      wrapperClassName="w-full max-sm:col-span-2 lg:w-52"
                     />
                     <DateInputField
                       label="From"
@@ -419,119 +397,223 @@ export function WalletAuditDrawer({
                 </div>
 
                 {audit.transactions.length === 0 ? (
-                  <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                    No wallet transactions match these filters.
-                  </div>
+                  <DataState
+                    kind="empty"
+                    title="No wallet transactions match these filters."
+                  />
                 ) : (
-                  <TableSurface>
-                    <StandardTable className="min-w-[900px] text-sm">
-                      <StandardTableHead>
-                        <tr>
-                          <StandardHeadCell className="w-[112px]">
-                            Occurred
-                          </StandardHeadCell>
-                          <StandardHeadCell className="w-[212px]">
-                            Type
-                          </StandardHeadCell>
-                          <StandardHeadCell className="w-[224px]">
-                            Description
-                          </StandardHeadCell>
-                          <StandardHeadCell className="text-right w-[112px]">
-                            Amount
-                          </StandardHeadCell>
-                          <StandardHeadCell className="text-right w-[112px]">
-                            Balance After
-                          </StandardHeadCell>
-                          <StandardHeadCell className="w-[160px]">
-                            References
-                          </StandardHeadCell>
-                        </tr>
-                      </StandardTableHead>
-                      <tbody className="divide-y divide-border">
-                        {audit.transactions.map((transaction) => (
-                          <tr
-                            key={transaction.id}
-                            className="hover:bg-muted/40"
+                  <ResponsiveDataSurface
+                    className="border-0 bg-transparent shadow-none"
+                    mobile={audit.transactions.map((transaction) => (
+                      <div
+                        key={transaction.id}
+                        className="admin-mobile-data-card"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <StatusPill status={transaction.type}>
+                            {formatStatus(transaction.type)}
+                          </StatusPill>
+                          <p
+                            className={`text-xs font-medium ${
+                              transaction.amount >= 0
+                                ? 'text-green-600'
+                                : 'text-red-600'
+                            }`}
                           >
-                            <td
-                              data-sort-type="date"
-                              data-sort-value={transaction.createdAt ?? ''}
-                              className="px-4 py-2 text-xs text-muted-foreground font-mono"
-                            >
+                            {formatMoney(
+                              transaction.amount,
+                              transaction.currency,
+                            )}
+                          </p>
+                        </div>
+                        <p className="mt-2 break-words text-xs text-foreground">
+                          {transaction.description}
+                        </p>
+                        {transaction.metadata ? (
+                          <details className="mt-1 text-xs text-muted-foreground">
+                            <summary className="admin-touch-target flex cursor-pointer select-none items-center">
+                              Ledger Metadata
+                            </summary>
+                            <pre className="mt-1 whitespace-pre-wrap break-all bg-muted p-2 font-mono text-xs">
+                              {transaction.metadata}
+                            </pre>
+                          </details>
+                        ) : null}
+                        <div className="mt-3 grid grid-cols-2 gap-2">
+                          <div className="min-w-0">
+                            <p className="admin-mobile-stat-label">Occurred</p>
+                            <p className="admin-mobile-stat-value font-mono">
                               {formatDate(transaction.createdAt)}
-                            </td>
-                            <td className="px-4 py-2">
-                              <StatusPill status={transaction.type}>
-                                {formatStatus(transaction.type)}
-                              </StatusPill>
-                            </td>
-                            <td className="px-4 py-2 text-xs text-foreground">
-                              {transaction.description}
-                              {transaction.metadata ? (
-                                <details className="mt-1 text-muted-foreground">
-                                  <summary className="cursor-pointer select-none">
-                                    Ledger Metadata
-                                  </summary>
-                                  <pre className="mt-1 max-w-xs whitespace-pre-wrap break-all rounded bg-muted p-2 font-mono text-[10px]">
-                                    {transaction.metadata}
-                                  </pre>
-                                </details>
-                              ) : null}
-                            </td>
-                            <td
-                              className={`px-4 py-2 text-right text-xs font-medium ${
-                                transaction.amount >= 0
-                                  ? 'text-green-600'
-                                  : 'text-red-600'
-                              }`}
-                            >
-                              {formatMoney(
-                                transaction.amount,
-                                transaction.currency,
-                              )}
-                            </td>
-                            <td className="px-4 py-2 text-right text-xs font-medium text-foreground">
+                            </p>
+                          </div>
+                          <div className="min-w-0">
+                            <p className="admin-mobile-stat-label">
+                              Balance After
+                            </p>
+                            <p className="admin-mobile-stat-value font-medium">
                               {formatMoney(
                                 transaction.balanceAfter,
                                 transaction.currency,
                               )}
-                            </td>
-                            <td className="px-4 py-2 text-xs text-muted-foreground">
-                              <p className="font-mono">ID {transaction.id}</p>
-                              {transaction.rideId ? (
-                                <p className="font-mono">
-                                  Ride {transaction.rideId}
-                                </p>
-                              ) : null}
-                              {transaction.paymentId ? (
-                                <p className="font-mono">
-                                  {hasAnyAdminTier(user, [
-                                    'admin',
-                                    'super_admin',
-                                  ]) ? (
-                                    <button
-                                      type="button"
-                                      className="text-left text-primary underline"
-                                      onClick={() =>
-                                        setInvestigatingPaymentId(
-                                          transaction.paymentId!,
-                                        )
-                                      }
-                                    >
-                                      Investigate payment{' '}
-                                      {transaction.paymentId}
-                                    </button>
-                                  ) : (
-                                    <>Payment {transaction.paymentId}</>
+                            </p>
+                          </div>
+                        </div>
+                        <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+                          <p className="break-all font-mono">
+                            ID {transaction.id}
+                          </p>
+                          {transaction.rideId ? (
+                            <p className="break-all font-mono">
+                              Ride {transaction.rideId}
+                            </p>
+                          ) : null}
+                          {transaction.paymentId ? (
+                            <p className="break-all font-mono">
+                              {hasAnyAdminTier(user, [
+                                'admin',
+                                'super_admin',
+                              ]) ? (
+                                <button
+                                  type="button"
+                                  className="admin-touch-target inline-flex items-center text-left text-primary underline"
+                                  onClick={() =>
+                                    setInvestigatingPaymentId(
+                                      transaction.paymentId!,
+                                    )
+                                  }
+                                >
+                                  Investigate payment {transaction.paymentId}
+                                </button>
+                              ) : (
+                                <>Payment {transaction.paymentId}</>
+                              )}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+                    ))}
+                    desktop={
+                      <TableSurface>
+                        <StandardTable className="min-w-[900px] text-sm">
+                          <StandardTableHead>
+                            <tr>
+                              <StandardHeadCell className="w-[112px]">
+                                Occurred
+                              </StandardHeadCell>
+                              <StandardHeadCell className="w-[212px]">
+                                Type
+                              </StandardHeadCell>
+                              <StandardHeadCell className="w-[224px]">
+                                Description
+                              </StandardHeadCell>
+                              <StandardHeadCell
+                                numeric
+                                className="w-[112px]"
+                              >
+                                Amount
+                              </StandardHeadCell>
+                              <StandardHeadCell
+                                numeric
+                                className="w-[112px]"
+                              >
+                                Balance After
+                              </StandardHeadCell>
+                              <StandardHeadCell className="w-[160px]">
+                                References
+                              </StandardHeadCell>
+                            </tr>
+                          </StandardTableHead>
+                          <tbody className="divide-y divide-border">
+                            {audit.transactions.map((transaction) => (
+                              <tr
+                                key={transaction.id}
+                                className="hover:bg-muted/40"
+                              >
+                                <td
+                                  data-sort-type="date"
+                                  data-sort-value={transaction.createdAt ?? ''}
+                                  className="px-4 py-2 text-xs text-muted-foreground font-mono"
+                                >
+                                  {formatDate(transaction.createdAt)}
+                                </td>
+                                <td className="px-4 py-2">
+                                  <StatusPill status={transaction.type}>
+                                    {formatStatus(transaction.type)}
+                                  </StatusPill>
+                                </td>
+                                <td className="px-4 py-2 text-xs text-foreground">
+                                  {transaction.description}
+                                  {transaction.metadata ? (
+                                    <details className="mt-1 text-muted-foreground">
+                                      <summary className="cursor-pointer select-none">
+                                        Ledger Metadata
+                                      </summary>
+                                      <pre className="mt-1 max-w-xs whitespace-pre-wrap break-all rounded bg-muted p-2 font-mono text-xs">
+                                        {transaction.metadata}
+                                      </pre>
+                                    </details>
+                                  ) : null}
+                                </td>
+                                <td
+                                  className={`px-4 py-2 text-xs font-medium ${TABLE_NUMERIC_CELL} ${
+                                    transaction.amount >= 0
+                                      ? 'text-green-600'
+                                      : 'text-red-600'
+                                  }`}
+                                >
+                                  {formatMoney(
+                                    transaction.amount,
+                                    transaction.currency,
                                   )}
-                                </p>
-                              ) : null}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </StandardTable>
-                  </TableSurface>
+                                </td>
+                                <td
+                                  className={`px-4 py-2 text-xs font-medium text-foreground ${TABLE_NUMERIC_CELL}`}
+                                >
+                                  {formatMoney(
+                                    transaction.balanceAfter,
+                                    transaction.currency,
+                                  )}
+                                </td>
+                                <td className="px-4 py-2 text-xs text-muted-foreground">
+                                  <p className="font-mono">
+                                    ID {transaction.id}
+                                  </p>
+                                  {transaction.rideId ? (
+                                    <p className="font-mono">
+                                      Ride {transaction.rideId}
+                                    </p>
+                                  ) : null}
+                                  {transaction.paymentId ? (
+                                    <p className="font-mono">
+                                      {hasAnyAdminTier(user, [
+                                        'admin',
+                                        'super_admin',
+                                      ]) ? (
+                                        <button
+                                          type="button"
+                                          className="text-left text-primary underline"
+                                          onClick={() =>
+                                            setInvestigatingPaymentId(
+                                              transaction.paymentId!,
+                                            )
+                                          }
+                                        >
+                                          Investigate payment{' '}
+                                          {transaction.paymentId}
+                                        </button>
+                                      ) : (
+                                        <>Payment {transaction.paymentId}</>
+                                      )}
+                                    </p>
+                                  ) : null}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </StandardTable>
+                      </TableSurface>
+                    }
+                  />
                 )}
 
                 <DataPagination

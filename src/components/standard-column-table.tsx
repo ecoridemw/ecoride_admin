@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { InputControl } from './form-controls';
 import {
   StandardHeadCell,
@@ -73,7 +74,7 @@ export function StandardColumnTable<Row>({
                 {selected.map((column) => (
                   <td
                     key={column.key}
-                    className={`px-4 py-2 text-sm ${column.cellClassName ?? ''}`}
+                    className={`px-4 py-2 text-sm max-sm:text-xs ${column.cellClassName ?? ''}`}
                   >
                     {column.render(row)}
                   </td>
@@ -129,10 +130,10 @@ export function StandardColumnPicker({
           size="sm"
           onClose={() => setOpen(false)}
         >
-          <div className="flex min-h-full flex-col p-6">
+          <div className="flex min-h-full flex-col px-6 pt-6 max-sm:px-4 max-sm:pt-4">
             <h2
               id={titleId}
-              className="text-lg font-medium text-foreground"
+              className="text-lg max-sm:text-base font-medium text-foreground"
             >
               Visible columns
             </h2>
@@ -144,7 +145,7 @@ export function StandardColumnPicker({
               {columns.map((column) => (
                 <label
                   key={column.key}
-                  className="flex items-center gap-2 text-sm text-foreground"
+                  className="flex items-center gap-2 text-sm max-sm:text-xs text-foreground"
                 >
                   <InputControl
                     type="checkbox"
@@ -165,7 +166,7 @@ export function StandardColumnPicker({
                 </label>
               ))}
             </div>
-            <div className="flex justify-end gap-2 border-t border-border pt-4">
+            <div className={`${PANEL_BOTTOM_STYLE} !-mx-6 !px-6 max-sm:!-mx-gutter max-sm:!px-gutter`}>
               <button
                 type="button"
                 className="btn-secondary"

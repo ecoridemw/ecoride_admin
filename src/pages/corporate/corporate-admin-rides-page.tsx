@@ -20,23 +20,27 @@ import {
   DataCardHeader,
   DataSelector,
   DataPagination,
+  DataState,
+  InlineNotice,
   MetricCard,
   MetricsGrid,
   PageHeader,
   RowActionsMenu,
   ResponsiveDataSurface,
+  SearchInputControl,
   StatusPill,
+  StandardActionsCell,
+  StandardActionsHead,
   StandardHeadCell,
   StandardTable,
   TableSurface,
   StandardTableHead,
+  TABLE_NUMERIC_CELL,
   CorporatePeriodControls,
   CorporateHelpButton,
   CorporateHelpPortal,
-  TextInputField,
   type CorporateHelpTopic,
 } from '../../components';
-import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import type {
   CorporateRideHistoryItem,
   CorporateRideHistoryQuery,
@@ -45,9 +49,6 @@ import { formatDate, formatMK, formatStatus } from '../../utils/formatters';
 import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { Link, useSearchParams } from 'react-router-dom';
-
-const formatRideDate = (dateStr: string | undefined | null) =>
-  formatDate(dateStr);
 
 const rideStatusFilterOptions = [
   { value: 'all', label: 'All Statuses' },
@@ -85,8 +86,10 @@ function DetailSection({
 }) {
   return (
     <div className="space-y-3">
-      <p className="text-xs font-medium text-foreground">{title}</p>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      <p className="text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">
+        {title}
+      </p>
+      <div className="grid grid-cols-1 gap-2 max-sm:grid-cols-2 sm:grid-cols-2 xl:grid-cols-3">
         {children}
       </div>
     </div>
@@ -100,7 +103,7 @@ function CorporateRideDetailsPanel({
 }) {
   const [bookingOpen, setBookingOpen] = useState(false);
   return (
-    <div className="space-y-4 rounded-md border border-border bg-background/80 p-4">
+    <div className="space-y-4 py-4 sm:px-4">
       {bookingOpen && ride.adminBookingId && (
         <AdminRideBookingDialog
           corporateOnly
@@ -149,11 +152,11 @@ function CorporateRideDetailsPanel({
         />
         <DetailItem
           label="Requested At"
-          value={formatRideDate(ride.requestedAt)}
+          value={formatDate(ride.requestedAt)}
         />
         <DetailItem
           label="Completed At"
-          value={formatRideDate(ride.completedAt)}
+          value={formatDate(ride.completedAt)}
         />
       </DetailSection>
 
@@ -385,11 +388,9 @@ export default function CorporateAdminRidesPage() {
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 p-4">
-        <p className="text-red-600">
-          Failed to load ride history. Please check your access permissions.
-        </p>
-      </div>
+      <InlineNotice tone="error">
+        Failed to load ride history. Please check your access permissions.
+      </InlineNotice>
     );
   }
 
@@ -506,10 +507,10 @@ export default function CorporateAdminRidesPage() {
               }}
             />
 
-            <TextInputField
-              label="Search"
+            <SearchInputControl
+              aria-label="Search employee"
               value={searchInput}
-              onChange={(value) => {
+              onValueChange={(value) => {
                 setSearchInput(value);
                 setQuery((current) => ({
                   ...current,
@@ -519,19 +520,20 @@ export default function CorporateAdminRidesPage() {
                 setExpandedRideId(null);
               }}
               placeholder="Search employee"
-              inputClassName="h-9"
             />
           </div>
         </DataCardHeader>
 
         {isLoading ? (
-          <div className="p-8 text-center text-xs text-muted-foreground">
-            Loading ride history...
-          </div>
+          <DataState
+            kind="loading"
+            label="Loading ride history..."
+          />
         ) : rides.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground">
-            No ride history found matching your filters.
-          </div>
+          <DataState
+            kind="empty"
+            title="No ride history found matching your filters."
+          />
         ) : (
           <ResponsiveDataSurface
             className="mt-3"
@@ -540,7 +542,7 @@ export default function CorporateAdminRidesPage() {
               return (
                 <div
                   key={ride.rideId}
-                  className="p-4"
+                  className="admin-mobile-data-card"
                 >
                   <button
                     type="button"
@@ -552,19 +554,19 @@ export default function CorporateAdminRidesPage() {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-medium text-foreground">
+                        <p className="admin-text-body font-medium">
                           {ride.riderName}
                         </p>
-                        <p className="mt-0 text-xs text-foreground">
+                        <p className="admin-text-caption">
                           {ride.riderDepartment ?? 'Unassigned'} ·{' '}
-                          {formatRideDate(ride.requestedAt)}
+                          {formatDate(ride.requestedAt)}
                         </p>
                       </div>
                       <StatusPill status={ride.status}>
                         {formatStatus(ride.status)}
                       </StatusPill>
                     </div>
-                    <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                    <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-2 text-xs">
                       <div>
                         <p className="admin-mobile-stat-label">Driver</p>
                         <p className="admin-mobile-stat-value">
@@ -580,10 +582,10 @@ export default function CorporateAdminRidesPage() {
                     </div>
                     <div className="mt-3">
                       <p className="admin-mobile-stat-label">Route</p>
-                      <p className="admin-mobile-stat-value truncate">
+                      <p className="admin-mobile-stat-value [overflow-wrap:anywhere]">
                         {ride.pickupAddress || '—'}
                       </p>
-                      <p className="mt-1 truncate text-xs text-muted-foreground">
+                      <p className="admin-text-caption [overflow-wrap:anywhere]">
                         to {ride.dropoffAddress || '—'}
                       </p>
                     </div>
@@ -639,19 +641,17 @@ export default function CorporateAdminRidesPage() {
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="distance"
-                        className="text-right"
+                        numeric
                       >
                         Distance
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortKey="fare"
-                        className="text-right"
+                        numeric
                       >
                         Fare
                       </StandardHeadCell>
-                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
-                        Actions
-                      </StandardHeadCell>
+                      <StandardActionsHead />
                     </tr>
                   </StandardTableHead>
                   <tbody className="divide-y divide-border">
@@ -671,14 +671,14 @@ export default function CorporateAdminRidesPage() {
                               data-sort-value={ride.requestedAt ?? ''}
                               className="px-4 py-2 text-xs font-mono text-foreground whitespace-nowrap"
                             >
-                              {formatRideDate(ride.requestedAt)}
+                              {formatDate(ride.requestedAt)}
                             </td>
                             <td
                               data-sort-type="date"
                               data-sort-value={ride.completedAt ?? ''}
                               className="px-4 py-2 text-xs font-mono text-muted-foreground whitespace-nowrap"
                             >
-                              {formatRideDate(ride.completedAt)}
+                              {formatDate(ride.completedAt)}
                             </td>
                             <td className="px-4 py-2 text-xs">
                               {ride.riderId ? (
@@ -747,15 +747,19 @@ export default function CorporateAdminRidesPage() {
                                 {formatStatus(ride.status)}
                               </StatusPill>
                             </td>
-                            <td className="px-4 py-2 text-xs text-right text-foreground">
+                            <td
+                              className={`px-4 py-2 text-xs ${TABLE_NUMERIC_CELL} text-foreground`}
+                            >
                               {ride.distanceKm
                                 ? `${ride.distanceKm.toFixed(1)} km`
                                 : '—'}
                             </td>
-                            <td className="px-4 py-2 text-xs text-right font-medium text-foreground">
+                            <td
+                              className={`px-4 py-2 text-xs ${TABLE_NUMERIC_CELL} font-medium text-foreground`}
+                            >
                               {ride.fare ? formatMK(ride.fare) : '—'}
                             </td>
-                            <td className="sticky-actions-cell px-4 py-2 text-right">
+                            <StandardActionsCell>
                               <RowActionsMenu
                                 items={[
                                   {
@@ -769,7 +773,7 @@ export default function CorporateAdminRidesPage() {
                                   },
                                 ]}
                               />
-                            </td>
+                            </StandardActionsCell>
                           </tr>
                           {isExpanded && (
                             <tr className="bg-muted/30">

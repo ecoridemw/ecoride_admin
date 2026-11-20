@@ -77,12 +77,12 @@ export function EmailListField({
             {emails.map((email) => (
               <span
                 key={email}
-                className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+                className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary max-sm:py-0"
               >
                 <span className="truncate">{email}</span>
                 <button
                   type="button"
-                  className="rounded-full p-0.5 hover:bg-primary/15 focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  className="rounded-full p-0.5 hover:bg-primary/15 focus:outline-none focus:ring-2 focus:ring-primary/40 max-sm:-mr-1 max-sm:flex max-sm:h-11 max-sm:w-11 max-sm:items-center max-sm:justify-center"
                   aria-label={`Remove ${email}`}
                   disabled={disabled}
                   onClick={() =>
