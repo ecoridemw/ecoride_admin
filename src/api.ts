@@ -2639,6 +2639,17 @@ export type AdminRideMapPositionsResponse = {
   positions: AdminRideMapPosition[];
 };
 
+export interface RiderCancellationAssessment {
+  reason: string;
+  progressPercent?: number | null;
+  approachThresholdPercent?: number | null;
+  driverPositionAgeSeconds?: number | null;
+  secondsSinceApproachStart?: number | null;
+  expectedArrivalSeconds?: number | null;
+  expectedArrivalSource?: string | null;
+  isDriverLate: boolean;
+}
+
 export type AdminLiveRide = {
   adjustments?: AdminRideAdjustment[];
   actualDropoffLatitude?: number | null;
@@ -2726,6 +2737,8 @@ export type AdminLiveRide = {
   driverCancellationPenaltyApplied?: boolean;
   /** MWK charged to the rider for cancelling after most of the approach; null when none. */
   riderCancellationFee?: number | null;
+  /** Why a rider cancellation was or was not charged; null for older cancellations. */
+  riderCancellationAssessment?: RiderCancellationAssessment | null;
   /** Server-measured metres driven from acceptance to pickup or a pre-pickup ending. */
   approachDistanceMeters?: number | null;
   waitingFeeForgivenAt?: string | null;

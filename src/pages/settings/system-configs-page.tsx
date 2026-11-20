@@ -259,6 +259,7 @@ const PENALTY_SETTINGS = [
   'FixedBaseAmount',
   'ApproachThresholdPercent',
   'FreeWindowSeconds',
+  'LateArrivalGraceSeconds',
 ] as const;
 type PenaltySetting = (typeof PENALTY_SETTINGS)[number];
 type PenaltyValues = Record<PenaltySetting, string>;
@@ -295,6 +296,11 @@ const PENALTY_SETTING_INFO: Record<
     label: 'Free cancellation window (seconds)',
     dataType: 'int',
     defaultValue: '180',
+  },
+  LateArrivalGraceSeconds: {
+    label: 'Late arrival grace (seconds)',
+    dataType: 'int',
+    defaultValue: '600',
   },
 };
 
@@ -334,6 +340,10 @@ function validatePenaltyValue(setting: string, value: string): string | null {
       return /^[0-9]+$/.test(text) && number >= 0 && number <= 1800
         ? null
         : 'Use whole seconds from 0 to 1,800.';
+    case 'LateArrivalGraceSeconds':
+      return /^[0-9]+$/.test(text) && number >= 0 && number <= 3600
+        ? null
+        : 'Use whole seconds from 0 to 3,600.';
     default:
       return 'Unknown cancellation penalty setting.';
   }
@@ -2495,7 +2505,10 @@ export default function SystemConfigsPage() {
                               )}
                               note={
                                 <span className="max-sm:hidden">
-                                  {source('FreeWindowSeconds')}
+                                  {source('FreeWindowSeconds')} · late after ETA +{' '}
+                                  {formatWindowSeconds(
+                                    penalty.values.LateArrivalGraceSeconds,
+                                  )}
                                 </span>
                               }
                             />
@@ -3450,6 +3463,47 @@ export default function SystemConfigsPage() {
                         className="text-xs text-destructive"
                       >
                         {penaltyErrors.FreeWindowSeconds}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div>
+                    <label
+                      htmlFor={`${panelTitleId}-LateArrivalGraceSeconds`}
+                      className={`mb-2 ${FORM_LABEL_CLASS}`}
+                    >
+                      Late Arrival Grace (seconds)
+                    </label>
+                    <InputControl
+                      id={`${panelTitleId}-LateArrivalGraceSeconds`}
+                      aria-label="Late arrival grace in seconds"
+                      aria-invalid={Boolean(penaltyErrors.LateArrivalGraceSeconds)}
+                      aria-describedby={
+                        penaltyErrors.LateArrivalGraceSeconds
+                          ? `${panelTitleId}-LateArrivalGraceSeconds-error`
+                          : undefined
+                      }
+                      type="number"
+                      step="1"
+                      min="0"
+                      max="3600"
+                      className="input-corporate"
+                      value={penaltyForm.LateArrivalGraceSeconds}
+                      disabled={!penaltyUsesRideType}
+                      onChange={(e) =>
+                        setPenaltyForm({
+                          ...penaltyForm,
+                          LateArrivalGraceSeconds: e.target.value,
+                        })
+                      }
+                      required
+                    />
+                    {penaltyErrors.LateArrivalGraceSeconds ? (
+                      <p
+                        id={`${panelTitleId}-LateArrivalGraceSeconds-error`}
+                        role="alert"
+                        className="text-xs text-destructive"
+                      >
+                        {penaltyErrors.LateArrivalGraceSeconds}
                       </p>
                     ) : null}
                   </div>
