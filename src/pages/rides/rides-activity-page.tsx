@@ -71,6 +71,7 @@ import {
   type AdminRideSpeedLog,
   type AdminRideSpeedLogPoint,
   type AdminRideSpeedLogTimeSeries,
+  type RiderCancellationAssessment,
   getUserFacingError,
 } from '../../api';
 import { openExternalTrackingLink } from '../../utils/external-tracking-link';
@@ -269,6 +270,46 @@ const statusOptions: Array<{
   { value: 'completed', label: 'Completed' },
   { value: 'cancelled', label: 'Cancelled' },
 ];
+
+// Plain-language reason for a rider cancellation that was not charged (ride_cancelled details).
+function riderNoChargeLabel(
+  assessment: RiderCancellationAssessment | null | undefined,
+): string {
+  if (!assessment) return 'Not charged';
+  const progress =
+    assessment.progressPercent != null
+      ? `${assessment.progressPercent}% of the approach`
+      : null;
+  switch (assessment.reason) {
+    case 'driver_late':
+      return `Not charged · Driver late (${formatDuration(
+        assessment.secondsSinceApproachStart,
+      )} since acceptance, expected ${formatDuration(
+        assessment.expectedArrivalSeconds,
+      )})`;
+    case 'below_threshold':
+      return `Not charged · Driver had covered ${progress ?? 'too little of the approach'} (threshold ${assessment.approachThresholdPercent ?? '—'}%)`;
+    case 'no_fresh_driver_position':
+      return `Not charged · Driver position too old (${formatDuration(
+        assessment.driverPositionAgeSeconds,
+      )})`;
+    case 'no_acceptance_position':
+    case 'no_approach_distance':
+      return 'Not charged · Approach could not be measured';
+    case 'inside_free_window':
+      return 'Not charged · Within the free cancellation window';
+    case 'driver_fault':
+      return 'Not charged · Driver at fault (rider reason)';
+    case 'corporate_ride':
+      return 'Not charged · Corporate ride';
+    case 'not_on_the_way':
+      return 'Not charged · Driver not yet on the way';
+    case 'disabled':
+      return 'Not charged · Penalty off for this ride type';
+    default:
+      return 'Not charged';
+  }
+}
 
 function formatStatus(value: string | null | undefined): string {
   if (!value) return '—';
@@ -1525,11 +1566,18 @@ function RideDetailsPanel({
             value={formatDistance(ride.approachDistanceMeters, 2)}
           />
         )}
-        {ride.riderCancellationFee != null && (
+        {ride.riderCancellationFee != null ? (
           <DetailItem
             label="Rider Cancellation Fee"
-            value={formatMoney(ride.riderCancellationFee)}
+            value={`Charged · ${formatMoney(ride.riderCancellationFee)}`}
           />
+        ) : (
+          ride.riderCancellationAssessment && (
+            <DetailItem
+              label="Rider Cancellation Fee"
+              value={riderNoChargeLabel(ride.riderCancellationAssessment)}
+            />
+          )
         )}
       </DetailSection>
 
