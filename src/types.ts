@@ -3521,3 +3521,32 @@ export interface ShowcaseImpressionsPage {
   page: number;
   pageSize: number;
 }
+
+// Re-Dispatch tier switching (contract: ecoride tasks/ridetier-plan.md)
+export type RedispatchSettlement =
+  | 'none'
+  | 'refund_wallet'
+  | 'refund_mobile_money'
+  | 'additional_fare';
+
+export interface RedispatchTierOption {
+  rideType: string;
+  label: string;
+  available: boolean;
+  unavailableReason: string | null;
+  fare: number | null;
+  promoKept: boolean;
+  promoDiscount: number;
+  walletReservedBefore: number;
+  walletReservedAfter: number;
+  settlement: RedispatchSettlement;
+  settlementAmount: number;
+}
+
+export interface RedispatchOptionsResponse {
+  rideId: string;
+  currentType: string;
+  currency: string;
+  currentFare: number;
+  options: RedispatchTierOption[];
+}

@@ -6,6 +6,7 @@ import {
   adminReassignRide,
   adminRedispatchRide,
   requestRideRedispatchOtp,
+  getRideRedispatchOptions,
   getRideReassignmentDrivers,
   requestRideReassignmentOtp,
   type AdminLiveRide,
@@ -20,6 +21,8 @@ import {
 } from './form-controls';
 import { InlineNotice } from './inline-notice';
 import { StatusPill } from './status-pill';
+import { formatMoney } from '../utils/formatters';
+import type { RedispatchSettlement } from '../types';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 
 export function canReassignRide(
@@ -41,6 +44,13 @@ export function canReassignRide(
     ].includes(status.toLowerCase())
   );
 }
+
+const SETTLEMENT_TEXT: Record<RedispatchSettlement, string> = {
+  none: 'No payment adjustment.',
+  refund_wallet: 'refunded to the rider wallet.',
+  refund_mobile_money: 'refunded to the rider mobile money account.',
+  additional_fare: 'additional fare to collect from the rider.',
+};
 
 function publicError(error: unknown) {
   const response = (
@@ -88,10 +98,29 @@ export function RideReassignmentDialog({
     queryFn: ({ signal }) => getRideReassignmentDrivers(ride.id, term, signal),
     enabled: !challenge && !redispatch,
   });
+  const options = useQuery({
+    queryKey: ['rideRedispatchOptions', ride.id],
+    queryFn: ({ signal }) => getRideRedispatchOptions(ride.id, signal),
+    enabled: redispatch,
+  });
+  const [tier, setTier] = useState('');
+  const currentType = options.data?.currentType ?? '';
+  const chosenType = tier || currentType;
+  const tierChanged = !!currentType && chosenType !== currentType;
+  const chosen = options.data?.options.find(
+    (option) => option.rideType === chosenType,
+  );
+  const currency = options.data?.currency ?? 'MWK';
+  const chosenFare =
+    chosen?.fare == null ? '—' : formatMoney(chosen.fare, currency);
   const requestOtp = useMutation({
     mutationFn: () =>
       redispatch
-        ? requestRideRedispatchOtp(ride.id, reason.trim())
+        ? requestRideRedispatchOtp(
+            ride.id,
+            reason.trim(),
+            tierChanged ? chosenType : undefined,
+          )
         : requestRideReassignmentOtp(ride.id, driverId, reason.trim()),
     onSuccess: (value) => {
       setChallenge(value);
@@ -261,6 +290,80 @@ export function RideReassignmentDialog({
               </InlineNotice>
             )}
           </div>
+        )}
+        {redispatch && options.data && (
+          <div className="space-y-3">
+            <DataSelector
+              label="Ride tier"
+              value={chosenType}
+              onChange={setTier}
+              disabled={busy || !!challenge}
+              options={options.data.options.map((option) => ({
+                value: option.rideType,
+                label: `${option.label}${
+                  option.rideType === currentType ? ' (current)' : ''
+                }${
+                  option.available
+                    ? ''
+                    : ` · Unavailable: ${option.unavailableReason ?? 'not offered'}`
+                }`,
+                disabled: !option.available,
+              }))}
+            />
+            {chosen && (
+              <div className="space-y-1 text-xs">
+                <p>
+                  <span className="font-medium">Fare:</span>{' '}
+                  {tierChanged
+                    ? `${formatMoney(options.data.currentFare, currency)} to ${chosenFare}`
+                    : chosenFare}
+                </p>
+                {tierChanged && (
+                  <>
+                    <p>
+                      <span className="font-medium">Promo:</span>{' '}
+                      {chosen.promoDiscount > 0 || chosen.promoKept
+                        ? chosen.promoKept
+                          ? `kept (${formatMoney(chosen.promoDiscount, currency)} off)`
+                          : 'dropped'
+                        : 'none applied'}
+                    </p>
+                    <p>
+                      <span className="font-medium">Wallet reserved:</span>{' '}
+                      {formatMoney(chosen.walletReservedBefore, currency)} to{' '}
+                      {formatMoney(chosen.walletReservedAfter, currency)}
+                    </p>
+                    <p>
+                      <span className="font-medium">Settlement:</span>{' '}
+                      {chosen.settlement === 'none'
+                        ? SETTLEMENT_TEXT.none
+                        : `${formatMoney(chosen.settlementAmount, currency)} ${SETTLEMENT_TEXT[chosen.settlement]}`}
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+            {tierChanged && chosen && (
+              <InlineNotice tone="warning">
+                This changes the ride tier from{' '}
+                {options.data.options.find((o) => o.rideType === currentType)
+                  ?.label ?? currentType}{' '}
+                to {chosen.label}. The fare is repriced when you confirm.
+              </InlineNotice>
+            )}
+          </div>
+        )}
+        {redispatch && options.isError && (
+          <InlineNotice
+            tone="error"
+            action={{
+              label: 'Retry',
+              onClick: () => void options.refetch(),
+            }}
+          >
+            Tier options are unavailable. Re-dispatch on the current tier is
+            still possible.
+          </InlineNotice>
         )}
         <TextAreaField
           label={
