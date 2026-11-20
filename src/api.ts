@@ -1,6 +1,7 @@
 import { isVehicleCatalogAssets } from './utils/vehicle-catalog-validation';
 import type { CorporateAccountHealthResponse, DeviceIdentity } from './types';
 import type { VehicleCatalogAssets, VehicleCatalogRefresh } from './types';
+import type { RedispatchOptionsResponse, RedispatchTierOption } from './types';
 import type {
   AdminRideRating,
   DriverPerformanceMetric,
@@ -3501,6 +3502,7 @@ export type AdminRideReassignmentOtp = {
   challengeId: string;
   emailHint: string;
   expiresAt: string;
+  quote?: RedispatchTierOption | null;
 };
 export async function getRideReassignmentDrivers(
   rideId: string,
@@ -7110,11 +7112,23 @@ export async function getRideAuditHistory(
 export async function requestRideRedispatchOtp(
   id: string,
   reason: string,
+  rideType?: string,
 ): Promise<AdminRideReassignmentOtp> {
   return (
     await api.post<AdminRideReassignmentOtp>(
       `/admin/rides/${id}/redispatch-otp`,
-      { reason },
+      rideType ? { reason, rideType } : { reason },
+    )
+  ).data;
+}
+export async function getRideRedispatchOptions(
+  id: string,
+  signal?: AbortSignal,
+): Promise<RedispatchOptionsResponse> {
+  return (
+    await api.get<RedispatchOptionsResponse>(
+      `/admin/rides/${id}/redispatch-options`,
+      { signal },
     )
   ).data;
 }
