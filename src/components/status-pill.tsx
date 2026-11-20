@@ -44,7 +44,7 @@ const statusToneMap: Record<string, StatusPillTone> = {
   driver_arriving: 'info',
   driver_en_route: 'info',
   in_progress: 'info',
-  estimated: 'info',
+  estimated: 'neutral',
   on_trip: 'info',
   draw_review: 'info',
   awaiting_approval: 'info',

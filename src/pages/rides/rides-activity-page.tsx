@@ -1525,10 +1525,17 @@ function RideDetailsPanel({
             value={formatDistance(ride.approachDistanceMeters, 2)}
           />
         )}
-        {ride.riderCancellationFee != null && (
+        {(ride.riderCancellationFee != null ||
+          ['user', 'rider'].includes(
+            (ride.cancelledBy ?? '').toLowerCase(),
+          )) && (
           <DetailItem
-            label="Rider Cancellation Fee"
-            value={formatMoney(ride.riderCancellationFee)}
+            label="Rider Cancellation Penalty"
+            value={
+              ride.riderCancellationFee != null
+                ? `Charged · ${formatMoney(ride.riderCancellationFee)}`
+                : 'Not charged'
+            }
           />
         )}
       </DetailSection>

@@ -1,4 +1,41 @@
-# Ecoride corporate portal and deployment guide
+# Ecoride Corporate Portal and Deployment Guide
+
+## Contents
+
+- [Ecoride Corporate Portal and Deployment Guide](#ecoride-corporate-portal-and-deployment-guide)
+  - [Contents](#contents)
+  - [Purpose](#purpose)
+  - [Recommended deployment topology](#recommended-deployment-topology)
+  - [Environment contract](#environment-contract)
+    - [Required corporate variables](#required-corporate-variables)
+    - [Implemented portal-scope utility](#implemented-portal-scope-utility)
+    - [Environment variables are not authorization](#environment-variables-are-not-authorization)
+  - [Route and role scoping](#route-and-role-scoping)
+  - [Corporate feature roadmap](#corporate-feature-roadmap)
+    - [Tier 1: policies and cost control](#tier-1-policies-and-cost-control)
+    - [Tier 2: rider and workforce experience](#tier-2-rider-and-workforce-experience)
+    - [Tier 3: driver, dispatch, and safety](#tier-3-driver-dispatch-and-safety)
+    - [Tier 4: finance and enterprise integration](#tier-4-finance-and-enterprise-integration)
+  - [Cross-application transplant map](#cross-application-transplant-map)
+  - [Suggested shared API/data contracts](#suggested-shared-apidata-contracts)
+  - [Keeping `main` and `corporate` maintainable](#keeping-main-and-corporate-maintainable)
+  - [Vercel setup procedure](#vercel-setup-procedure)
+    - [1. Create the corporate branch](#1-create-the-corporate-branch)
+    - [2. Import the repository a second time](#2-import-the-repository-a-second-time)
+    - [3. Add corporate environment variables](#3-add-corporate-environment-variables)
+    - [4. Assign the domain](#4-assign-the-domain)
+    - [5. Configure API origins](#5-configure-api-origins)
+    - [6. Protect previews](#6-protect-previews)
+  - [Local development](#local-development)
+  - [Tests required before launch](#tests-required-before-launch)
+    - [Portal scope](#portal-scope)
+    - [Tenant isolation](#tenant-isolation)
+    - [Corporate ride lifecycle](#corporate-ride-lifecycle)
+    - [Deployment](#deployment)
+  - [Implemented release scope and next application work](#implemented-release-scope-and-next-application-work)
+  - [Recommended implementation order](#recommended-implementation-order)
+
+---
 
 ## Purpose
 
