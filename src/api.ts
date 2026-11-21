@@ -3685,6 +3685,38 @@ export async function deleteAdminRide(
   return response.data;
 }
 
+export async function adminStartRide(
+  rideId: string,
+  request: { reason: string },
+): Promise<{ id: string; status: string }> {
+  const response = await api.post<{ id: string; status: string }>(
+    `/admin/rides/${rideId}/start`,
+    request,
+  );
+  return response.data;
+}
+
+export async function requestAdminRideRestoreOtp(
+  rideId: string,
+): Promise<AdminRideDeletionOtpResponse> {
+  const response = await api.post<AdminRideDeletionOtpResponse>(
+    `/admin/rides/${rideId}/restore-otp`,
+    {},
+  );
+  return response.data;
+}
+
+export async function restoreAdminCancelledRide(
+  rideId: string,
+  request: { reason: string; otpCode: string },
+): Promise<AdminCompleteRideResponse> {
+  const response = await api.post<AdminCompleteRideResponse>(
+    `/admin/rides/${rideId}/restore-completed`,
+    request,
+  );
+  return response.data;
+}
+
 // =====================================================
 // Promotions API
 // =====================================================
