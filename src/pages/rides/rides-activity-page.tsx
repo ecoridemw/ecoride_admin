@@ -130,6 +130,14 @@ import {
   canCancelRide,
 } from '../../components/ride-cancellation-dialog';
 import {
+  RideStartDialog,
+  canAdminStartRide,
+} from '../../components/ride-start-dialog';
+import {
+  RideRestoreDialog,
+  canRestoreCancelledRide,
+} from '../../components/ride-restore-dialog';
+import {
   RideCancellationRatingDialog,
   canChargeCancellationRating,
 } from '../../components/ride-cancellation-rating-dialog';
@@ -2089,6 +2097,10 @@ export default function RidesActivityPage() {
     useState<AdminLiveRide | null>(null);
   const [ridePendingCancellation, setRidePendingCancellation] =
     useState<AdminLiveRide | null>(null);
+  const [ridePendingStart, setRidePendingStart] =
+    useState<AdminLiveRide | null>(null);
+  const [ridePendingRestore, setRidePendingRestore] =
+    useState<AdminLiveRide | null>(null);
   const [ridePendingRatingCharge, setRidePendingRatingCharge] =
     useState<AdminLiveRide | null>(null);
   const [deletionNotice, setDeletionNotice] = useState('');
@@ -2551,6 +2563,28 @@ export default function RidesActivityPage() {
             {
               label: 'Booking and SMS links',
               onSelect: () => setViewBookingId(ride.adminBookingId!),
+            },
+          ]
+        : []),
+      ...(canCompleteRides && canAdminStartRide(ride)
+        ? [
+            {
+              label: 'Start ride',
+              onSelect: () => {
+                setDeletionNotice('');
+                setRidePendingStart(ride);
+              },
+            },
+          ]
+        : []),
+      ...(canDeleteRides && canRestoreCancelledRide(ride)
+        ? [
+            {
+              label: 'Restore as completed',
+              onSelect: () => {
+                setDeletionNotice('');
+                setRidePendingRestore(ride);
+              },
             },
           ]
         : []),
@@ -3608,6 +3642,33 @@ export default function RidesActivityPage() {
           onCharged={() => {
             setRidePendingRatingCharge(null);
             setDeletionNotice('Cancellation rating charged to the driver.');
+            void queryClient.invalidateQueries();
+          }}
+        />
+      )}
+      {ridePendingStart && (
+        <RideStartDialog
+          ride={ridePendingStart}
+          onClose={() => setRidePendingStart(null)}
+          onStarted={() => {
+            setRidePendingStart(null);
+            setDeletionNotice(
+              'Ride started. The pickup was recorded at the booked pickup location.',
+            );
+            void queryClient.invalidateQueries();
+          }}
+        />
+      )}
+      {ridePendingRestore && (
+        <RideRestoreDialog
+          ride={ridePendingRestore}
+          onClose={() => setRidePendingRestore(null)}
+          onRestored={(response) => {
+            setRidePendingRestore(null);
+            setExpandedActivityId(null);
+            setDeletionNotice(
+              `Ride restored as completed. Recorded ${formatMK(response.chargedFare)} cash.`,
+            );
             void queryClient.invalidateQueries();
           }}
         />
