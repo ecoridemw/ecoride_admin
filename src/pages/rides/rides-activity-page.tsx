@@ -3663,11 +3663,11 @@ export default function RidesActivityPage() {
         <RideRestoreDialog
           ride={ridePendingRestore}
           onClose={() => setRidePendingRestore(null)}
-          onRestored={(response) => {
+          onRestored={(response, creditedDriverName) => {
             setRidePendingRestore(null);
             setExpandedActivityId(null);
             setDeletionNotice(
-              `Ride restored as completed. Recorded ${formatMK(response.chargedFare)} cash.`,
+              `Ride restored as completed and credited to ${creditedDriverName}. Recorded ${formatMK(response.chargedFare)} cash.`,
             );
             void queryClient.invalidateQueries();
           }}

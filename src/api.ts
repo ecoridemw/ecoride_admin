@@ -3708,7 +3708,7 @@ export async function requestAdminRideRestoreOtp(
 
 export async function restoreAdminCancelledRide(
   rideId: string,
-  request: { reason: string; otpCode: string },
+  request: { reason: string; otpCode: string; driverId?: string },
 ): Promise<AdminCompleteRideResponse> {
   const response = await api.post<AdminCompleteRideResponse>(
     `/admin/rides/${rideId}/restore-completed`,
