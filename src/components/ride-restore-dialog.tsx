@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { AdminSidePanel } from './admin-side-panel';
 import {
@@ -11,14 +11,37 @@ import {
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import { PageHeader } from './data-page-primitives';
 import { TextAreaField } from './form-controls';
+import { DataSelector, type DataSelectorOption } from './data-selector';
 import { EcorideCloseIcon, EcorideInfoIcon } from '@/icons-barrel';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 
-/** Cancelled cash rides with an assigned driver; the API refuses anything else. */
+/**
+ * Drivers who accepted the ride, in acceptance order, plus the assigned driver.
+ * The API credits only one of these.
+ */
+export function getRestorableDrivers(
+  ride: AdminLiveRide,
+): DataSelectorOption[] {
+  const drivers = new Map<string, string>();
+  for (const offer of ride.dispatchOffers ?? []) {
+    if (offer.outcome === 'accepted' && offer.driverId) {
+      drivers.set(offer.driverId, offer.driverName || 'Unnamed driver');
+    }
+  }
+  if (ride.driverId && !drivers.has(ride.driverId)) {
+    drivers.set(ride.driverId, ride.driverName || 'Unnamed driver');
+  }
+  return [...drivers].map(([value, name]) => ({
+    value,
+    label: value === ride.driverId ? `${name} (assigned now)` : name,
+  }));
+}
+
+/** Cancelled cash rides with a driver who accepted them; the API refuses anything else. */
 export function canRestoreCancelledRide(ride: AdminLiveRide): boolean {
   return (
     ride.status.toLowerCase() === 'cancelled' &&
-    Boolean(ride.driverId) &&
+    getRestorableDrivers(ride).length > 0 &&
     (!ride.paymentType || ride.paymentType.toLowerCase() === 'cash')
   );
 }
@@ -30,8 +53,18 @@ export function RideRestoreDialog({
 }: {
   ride: AdminLiveRide;
   onClose: () => void;
-  onRestored: (response: AdminCompleteRideResponse) => void;
+  onRestored: (
+    response: AdminCompleteRideResponse,
+    creditedDriverName: string,
+  ) => void;
 }) {
+  const drivers = useMemo(() => getRestorableDrivers(ride), [ride]);
+  const [creditedDriverId, setCreditedDriverId] = useState(() =>
+    drivers.length === 1 ? drivers[0].value : '',
+  );
+  const creditedDriver = drivers.find(
+    (driver) => driver.value === creditedDriverId,
+  );
   const [reason, setReason] = useState('');
   const [otpDigits, setOtpDigits] = useState<string[]>(
     Array(OTP_LENGTH).fill(''),
@@ -61,8 +94,13 @@ export function RideRestoreDialog({
       restoreAdminCancelledRide(ride.id, {
         reason: reason.trim(),
         otpCode: otpDigits.join(''),
+        driverId: creditedDriverId,
       }),
-    onSuccess: onRestored,
+    onSuccess: (response) =>
+      onRestored(
+        response,
+        (creditedDriver?.label ?? '').replace(' (assigned now)', ''),
+      ),
     onError: (mutationError) => {
       setError(
         getUserFacingError(
@@ -102,9 +140,11 @@ export function RideRestoreDialog({
             subtitle={
               <p className="text-muted-foreground">
                 Use this only for a ride that was actually taken. The ride is
-                marked Completed at its booked cash fare, the driver is recorded
-                as holding that cash, and the cancellation is kept in the ride
-                log. The driver&apos;s current status is not changed.
+                marked Completed at its booked cash fare and credited to the
+                driver you choose, who is recorded as holding that cash. Their
+                cancellation penalty for this ride is reversed. The cancellation
+                is kept in the ride log, and no driver&apos;s current status is
+                changed.
               </p>
             }
           />
@@ -126,6 +166,19 @@ export function RideRestoreDialog({
             </p>
           </div>
         </div>
+
+        <DataSelector
+          label="Driver who completed the ride"
+          value={creditedDriverId}
+          options={drivers}
+          onChange={(value) => {
+            setCreditedDriverId(value);
+            setError('');
+          }}
+          disabled={isBusy}
+          placeholder="Select the driver to credit"
+          helpText="Only drivers who accepted this ride are listed."
+        />
 
         <TextAreaField
           label="Restore reason (required)"
@@ -206,7 +259,10 @@ export function RideRestoreDialog({
                 type="button"
                 className="btn-primary"
                 disabled={
-                  isBusy || !reasonValid || otpCode.length !== OTP_LENGTH
+                  isBusy ||
+                  !reasonValid ||
+                  !creditedDriver ||
+                  otpCode.length !== OTP_LENGTH
                 }
                 onClick={() => restoreRide.mutate()}
               >
