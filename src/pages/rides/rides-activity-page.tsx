@@ -3367,62 +3367,62 @@ export default function RidesActivityPage() {
                       <tr>
                         <StandardHeadCell
                           sortKey="rider"
-                          className="w-[114px]"
+                          className="w-[104px]"
                         >
                           Rider Name
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="driver"
-                          className="w-[114px]"
+                          className="w-[104px]"
                         >
                           Driver Name
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="status"
-                          className="w-[106px]"
+                          className="w-[104px]"
                         >
                           Status
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="activity"
-                          className="w-[110px]"
+                          className="w-[104px]"
                         >
                           Initiated At
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="accepted"
-                          className="w-[110px]"
+                          className="w-[104px]"
                         >
                           Accepted At
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="cancelled"
-                          className="w-[110px]"
+                          className="w-[104px]"
                         >
                           Pickup At
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="cancelled"
-                          className="w-[110px]"
+                          className="w-[104px]"
                         >
                           Finalised At
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="ride_type"
-                          className="w-[98px]"
+                          className="w-[88px]"
                         >
                           Ride Type
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="fare"
                           numeric
-                          className="w-[124px]"
+                          className="w-[172px]"
                         >
                           Fare / Payment Method
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="distance"
-                          className="w-[96px]"
+                          className="w-[80px]"
                         >
                           Distance / ETA
                         </StandardHeadCell>
@@ -3627,9 +3627,16 @@ export default function RidesActivityPage() {
                                 <p className="text-xs mb-1 font-medium">
                                   {formatMK(getRideFare(ride))}
                                 </p>
-                                <StatusPill status={ride.paymentStatus}>
-                                  {getPaymentTypeLabel(ride)}
-                                </StatusPill>
+                                <div className="flex flex-row gap-1 items-center justify-end">
+                                  <StatusPill status={ride.paymentStatus}>
+                                    {getPaymentTypeLabel(ride)}
+                                  </StatusPill>
+                                  {ride.promoDiscount ? (
+                                    <StatusPill status={ride.paymentStatus}>
+                                      Promo
+                                    </StatusPill>
+                                  ) : null}
+                                </div>
                               </td>
                               <td className="px-4 py-2 text-foreground">
                                 <p className="text-xs font-medium">
