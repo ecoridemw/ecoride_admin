@@ -53,6 +53,7 @@ import {
   Line,
   Legend,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -68,7 +69,9 @@ import {
   type GetRideActivityQuery,
   type AdminEstimateActivity,
   type AdminLiveRide,
+  type AdminAutomaticTripDetectionStep,
   type AdminRideSpeedLog,
+  type AdminRideSpeedLogMarker,
   type AdminRideSpeedLogPoint,
   type AdminRideSpeedLogTimeSeries,
   type RiderCancellationAssessment,
@@ -565,6 +568,40 @@ function speedLogTimeTicks(axisMaxSeconds: number): number[] {
   );
 }
 
+const SPEED_LOG_MARKER_LABELS: Record<AdminRideSpeedLogMarker['type'], string> =
+  {
+    pickup: 'Pickup',
+    auto_pickup: 'Auto-pickup',
+    dropoff: 'Drop-off',
+    auto_dropoff: 'Auto-drop-off',
+  };
+
+function isPickupMarker(marker: AdminRideSpeedLogMarker): boolean {
+  return marker.type === 'pickup' || marker.type === 'auto_pickup';
+}
+
+/**
+ * Pickup or drop-off detection for the ride panel: Automatic or Manual, the automatic
+ * boundary time, attempts with the broken ones, and the last cancel reason.
+ */
+function automaticTripStepLabel(
+  step: AdminAutomaticTripDetectionStep,
+  happened: boolean,
+): string {
+  const parts: string[] = [];
+  if (step.automatic) parts.push('Automatic');
+  else if (happened) parts.push('Manual');
+  if (step.automatic && step.boundaryUtc)
+    parts.push(formatDate(step.boundaryUtc));
+  if (step.attempts != null)
+    parts.push(
+      `${step.attempts} ${step.attempts === 1 ? 'attempt' : 'attempts'}, ${step.brokenAttempts ?? 0} broken`,
+    );
+  if (step.lastCancelReason)
+    parts.push(`Last cancel: ${step.lastCancelReason}`);
+  return parts.join(' · ') || '—';
+}
+
 /** Max, Min and sample-weighted Average over the visible phases. */
 function combinedSpeedStats(
   phases: Array<AdminRideSpeedLog['stats'] | undefined>,
@@ -711,6 +748,33 @@ export function RideSpeedLog({
   const visibleStats = isTime ? timeStats : stats;
   const visibleHasPoints = isTime ? hasTimePoints : hasPoints;
   const visibleShowApproach = isTime ? !!approachTime : showApproach;
+
+  // Pickup and drop-off lines. A marker that cannot be placed on the visible axis is omitted.
+  const markerLines = (log?.markers ?? []).flatMap((marker) => {
+    let x: number | null = null;
+    if (isTime) {
+      const at = Date.parse(marker.occurredAtUtc);
+      const tripStart = tripTime ? Date.parse(tripTime.startedAt) : Number.NaN;
+      const approachStart = approachTime
+        ? Date.parse(approachTime.startedAt)
+        : Number.NaN;
+      if (approachTime && !(at >= tripStart)) x = (at - approachStart) / 1000;
+      else if (tripTime) x = timeOffset + (at - tripStart) / 1000;
+    } else {
+      const meters = showApproach
+        ? marker.assignmentDistanceMeters
+        : marker.tripDistanceMeters;
+      if (meters != null) x = meters / 1000;
+    }
+    if (x == null || !Number.isFinite(x)) return [];
+    return [
+      {
+        marker,
+        label: SPEED_LOG_MARKER_LABELS[marker.type] ?? marker.type,
+        x: Math.min(Math.max(x, 0), isTime ? axisMaxSeconds : axisMaxKm),
+      },
+    ];
+  });
 
   return (
     <div className="space-y-2">
@@ -875,6 +939,23 @@ export function RideSpeedLog({
                   }}
                 />
                 {visibleShowApproach ? <Legend /> : null}
+                {markerLines.map(({ marker, label, x }) => (
+                  <ReferenceLine
+                    key={marker.type}
+                    x={x}
+                    stroke="hsl(var(--muted-foreground))"
+                    strokeDasharray="3 3"
+                    label={{
+                      value: label,
+                      // Pickup reads to the right of its line and drop-off to the left, so neither is cut at the chart edge.
+                      position: isPickupMarker(marker)
+                        ? 'insideTopLeft'
+                        : 'insideTopRight',
+                      fill: 'hsl(var(--muted-foreground))',
+                      fontSize: 11,
+                    }}
+                  />
+                ))}
                 {visibleShowApproach ? (
                   <Line
                     type="linear"
@@ -1408,6 +1489,30 @@ function RideDetailsPanel({
           </div>
         </div>
       </div>
+
+      {ride.automaticTripDetection ? (
+        <DetailSection title="Automatic Trip Detection">
+          <DetailItem
+            label="Pickup Detection"
+            value={automaticTripStepLabel(
+              ride.automaticTripDetection.pickup,
+              Boolean(ride.pickupTime),
+            )}
+          />
+          <DetailItem
+            label="Drop-off Detection"
+            value={automaticTripStepLabel(
+              ride.automaticTripDetection.dropoff,
+              Boolean(ride.dropoffTime) ||
+                [
+                  'awaiting_payment',
+                  'awaiting_additional_payment',
+                  'completed',
+                ].includes(ride.status.toLowerCase()),
+            )}
+          />
+        </DetailSection>
+      ) : null}
 
       <RideSpeedLog ride={ride} />
 

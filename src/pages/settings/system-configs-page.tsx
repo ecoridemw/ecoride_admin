@@ -208,6 +208,11 @@ function requiresSuperAdminConfig(
     key.startsWith('DriverAutoRating:') ||
     // Automatic trips move fare cutoffs.
     isAutomaticTripConfig(key) ||
+    key.startsWith('AutomaticTrip:') ||
+    // Ride action settings move fares (free cancellation, early end, repricing radius); the API enforces it too.
+    category === 'Ride Actions' ||
+    key.startsWith('RideActions:') ||
+    key === 'RideStops:CompletionRadiusMeters' ||
     key === 'Safety:DistressPhoneNumber'
   );
 }

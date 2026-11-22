@@ -2744,6 +2744,27 @@ export type AdminLiveRide = {
   approachDistanceMeters?: number | null;
   waitingFeeForgivenAt?: string | null;
   waitingFeeForgivenAmount?: number | null;
+  /** Automatic pickup and drop-off detection; absent on older APIs, null when the ride never had automatic trip state. */
+  automaticTripDetection?: AdminAutomaticTripDetection | null;
+};
+
+/** One step (pickup or drop-off) of the automatic trip detection summary. */
+export type AdminAutomaticTripDetectionStep = {
+  /** The transition was committed automatically. */
+  automatic: boolean;
+  /** Evidence boundary of the automatic transition; null when it was not automatic. */
+  boundaryUtc: string | null;
+  /** Attempts armed for this step; null when the ride predates the counter. */
+  attempts: number | null;
+  /** Attempts the app cancelled for broken evidence; null with `attempts`. */
+  brokenAttempts: number | null;
+  /** Reason of the latest app cancel of this step; null when it carried none. */
+  lastCancelReason: string | null;
+};
+
+export type AdminAutomaticTripDetection = {
+  pickup: AdminAutomaticTripDetectionStep;
+  dropoff: AdminAutomaticTripDetectionStep;
 };
 
 export type AdminRideDispatchOffer = {
@@ -3190,6 +3211,17 @@ export interface AdminRideSpeedLogPhase {
   time?: AdminRideSpeedLogTimeSeries | null;
 }
 
+/** A pickup or drop-off on the speed log. Distances are null when the marker cannot be placed on that axis. */
+export interface AdminRideSpeedLogMarker {
+  type: 'pickup' | 'auto_pickup' | 'dropoff' | 'auto_dropoff';
+  /** Automatic: the evidence boundary. Manual: the status event time. */
+  occurredAtUtc: string;
+  /** Metres on the pickup → drop-off axis. */
+  tripDistanceMeters: number | null;
+  /** Metres on the acceptance → drop-off axis. */
+  assignmentDistanceMeters: number | null;
+}
+
 /** Live speed log for one ride (7Nov26 live telemetry contract §2.2). */
 export interface AdminRideSpeedLog {
   rideId: string;
@@ -3215,6 +3247,8 @@ export interface AdminRideSpeedLog {
   approach?: AdminRideSpeedLogPhase | null;
   /** Time series for pickup → drop-off; absent on older APIs, null when there are no samples. */
   time?: AdminRideSpeedLogTimeSeries | null;
+  /** Pickup then drop-off; absent on older APIs, empty before pickup. */
+  markers?: AdminRideSpeedLogMarker[];
 }
 
 /** Bucketed live speed log; an empty points list means no samples yet. */
