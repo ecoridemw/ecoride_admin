@@ -28,7 +28,12 @@ import {
 import { type RowActionItem } from '@/components/row-actions-menu';
 import { ActualDropoffDetails } from '../../components/actual-dropoff-details';
 import { DetailItem } from '../../components/detail-item';
-import { RouteSnapshotImage } from '../../components/route-snapshot-image';
+import RideRouteSnapshotMap from '../../components/maps/ride-route-snapshot-map';
+import {
+  PHASE_ROUTE_COLORS,
+  buildFallbackRouteSnapshotFromLiveRide,
+  mergeRouteSnapshotWithFallback,
+} from '../../utils/ride-route-snapshot';
 import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dialog';
 import { PendingRideBookingDialog } from '../../components/pending-ride-booking-dialog';
 import { PendingRideBookingsSection } from '../../components/pending-ride-bookings-section';
@@ -62,6 +67,7 @@ import {
 import {
   createAdminRideTrackingLink,
   getAdminRideLiveLocations,
+  getAdminRideRouteSnapshot,
   getAdminRideSpeedLog,
   getRideActivity,
   getRideFunnel,
@@ -961,7 +967,7 @@ export function RideSpeedLog({
                     type="linear"
                     dataKey="approachKmh"
                     name="Acceptance → pickup"
-                    stroke="var(--chart-primary)"
+                    stroke={PHASE_ROUTE_COLORS.approach}
                     strokeWidth={2}
                     dot={{ r: 3 }}
                     activeDot={{ r: 5 }}
@@ -973,7 +979,7 @@ export function RideSpeedLog({
                   type="linear"
                   dataKey="tripKmh"
                   name="Pickup → drop-off"
-                  stroke="hsl(var(--destructive))"
+                  stroke={PHASE_ROUTE_COLORS.inProgress}
                   strokeWidth={2}
                   dot={{ r: 3 }}
                   activeDot={{ r: 5 }}
@@ -1268,6 +1274,34 @@ function RideDetailsPanel({
     return distanceKm / durationHours;
   }, [ride.actualDistanceMeters, ride.actualDurationSeconds]);
 
+  const routeSnapshotQuery = useQuery({
+    queryKey: [...adminQueryKeys.rideActivity.all, 'routeSnapshot', ride.id],
+    queryFn: ({ signal }) => getAdminRideRouteSnapshot(ride.id, signal),
+    enabled: !logOnly && !speedLogOnly,
+    refetchInterval: isLiveTrip ? adminPollingTiers.realtime : false,
+    refetchIntervalInBackground: false,
+    staleTime: isLiveTrip
+      ? adminPollingTiers.realtime
+      : adminPollingTiers.standard,
+    retry: shouldRetryAdminQuery,
+    placeholderData: (previous) => previous,
+  });
+
+  const fallbackRouteSnapshot = useMemo(
+    () => buildFallbackRouteSnapshotFromLiveRide(ride),
+    [ride],
+  );
+  const resolvedRouteSnapshot = useMemo(
+    () =>
+      mergeRouteSnapshotWithFallback(
+        routeSnapshotQuery.data?.rideId === ride.id
+          ? routeSnapshotQuery.data
+          : undefined,
+        fallbackRouteSnapshot,
+      ),
+    [fallbackRouteSnapshot, ride.id, routeSnapshotQuery.data],
+  );
+
   if (speedLogOnly)
     return (
       <div className="space-y-5 bg-background/80 p-4 max-sm:px-0">
@@ -1361,35 +1395,13 @@ function RideDetailsPanel({
           Route
         </p>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-          {ride.routeSnapshotUrl ? (
-            <div className="w-full sm:w-72 xl:w-96 shrink-0">
-              <RouteSnapshotImage
-                src={ride.routeSnapshotUrl}
-                openOnClick
-                className="aspect-square w-full object-cover"
-              />
-            </div>
-          ) : ride.cancelledRouteSnapshotUrl ? (
-            // Cancelled before pickup: S accepted, P pickup, X where it was cancelled.
-            <div className="w-full sm:w-72 xl:w-96 shrink-0">
-              <RouteSnapshotImage
-                src={ride.cancelledRouteSnapshotUrl}
-                openOnClick
-                className="aspect-square w-full object-cover"
-              />
-              <p className="mt-2 text-xs text-muted-foreground">
-                S accepted · P pickup · X cancelled
-                {ride.hasApproachRoute ? '' : ' · no driven path was recorded'}
-              </p>
-            </div>
-          ) : null}
+          <RideRouteSnapshotMap
+            snapshot={resolvedRouteSnapshot}
+            isLoading={routeSnapshotQuery.isPending}
+            className="w-full lg:w-[26rem] xl:w-[30rem] shrink-0"
+          />
 
           <div className="flex-1 min-w-0 space-y-2">
-            {!ride.routeSnapshotUrl && !ride.cancelledRouteSnapshotUrl && (
-              <p className="text-xs text-muted-foreground">
-                No recorded route snapshot is available.
-              </p>
-            )}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
               <DetailItem
                 label="Pickup Label"
