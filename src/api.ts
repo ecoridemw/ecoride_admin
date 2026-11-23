@@ -2134,6 +2134,58 @@ export async function getAdminDriverTrackingSnapshot(
   }
 }
 
+export interface AdminDriverRideMovementItem {
+  rideId: string;
+  status: string;
+  cancelledBy: string | null;
+  pickupLabel: string;
+  destinationLabel: string;
+  acceptedAt: string | null;
+  driverArrivedAt: string | null;
+  pickupAt: string | null;
+  endedAt: string | null;
+  approachDistanceMeters: number | null;
+  inProgressDistanceMeters: number | null;
+  approachPolyline: string | null;
+  inProgressPolyline: string | null;
+  hasTimestampedSamples: boolean;
+  pointsOfInterest: {
+    accepted: AdminRoutePointOfInterest | null;
+    pickup: AdminRoutePointOfInterest | null;
+    destination: AdminRoutePointOfInterest | null;
+    actualDropoff: AdminRoutePointOfInterest | null;
+    cancelled: AdminRoutePointOfInterest | null;
+  };
+  approachPoints: AdminRouteTrailSample[];
+  inProgressPoints: AdminRouteTrailSample[];
+}
+
+export interface AdminDriverRideMovementsResponse {
+  driverId: string;
+  driverName: string;
+  requestedLimit: number;
+  rides: AdminDriverRideMovementItem[];
+}
+
+export async function getAdminDriverRideMovements(
+  driverId: string,
+  limit = 5,
+  signal?: AbortSignal,
+): Promise<AdminDriverRideMovementsResponse> {
+  try {
+    const response = await api.get<AdminDriverRideMovementsResponse>(
+      `/admin/drivers/${encodeURIComponent(driverId)}/ride-movements`,
+      {
+        params: { limit },
+        signal,
+      },
+    );
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Unable to load driver ride movements.');
+  }
+}
+
 export async function getRiders(
   query: ListRidersQuery = {},
 ): Promise<RidersListResponse> {
@@ -3261,6 +3313,79 @@ export async function getAdminRideSpeedLog(
     { signal },
   );
   return response.data;
+}
+
+export interface AdminRouteCoordinate {
+  latitude: number;
+  longitude: number;
+}
+
+export interface AdminRouteBounds {
+  southWest: AdminRouteCoordinate;
+  northEast: AdminRouteCoordinate;
+}
+
+export interface AdminRoutePointOfInterest {
+  latitude: number;
+  longitude: number;
+  label: string;
+  address: string | null;
+  recordedAt: string | null;
+}
+
+export interface AdminRouteTrailSample {
+  latitude: number;
+  longitude: number;
+  recordedAt: string;
+  speedKmh: number | null;
+  heading: number | null;
+}
+
+export interface AdminRideRouteSnapshot {
+  rideId: string;
+  status: string;
+  cancelledBy: string | null;
+  cancellationReason: string | null;
+  approachPolyline: string | null;
+  inProgressPolyline: string | null;
+  approachDistanceMeters: number | null;
+  inProgressDistanceMeters: number | null;
+  hasRecordedMovement: boolean;
+  staticSnapshotUrl: string | null;
+  timestamps: {
+    requestedAt: string | null;
+    acceptedAt: string | null;
+    driverArrivedAt: string | null;
+    pickupAt: string | null;
+    dropoffAt: string | null;
+    cancelledAt: string | null;
+  };
+  pointsOfInterest: {
+    accepted: AdminRoutePointOfInterest | null;
+    pickup: AdminRoutePointOfInterest | null;
+    destination: AdminRoutePointOfInterest | null;
+    actualDropoff: AdminRoutePointOfInterest | null;
+    cancelled: AdminRoutePointOfInterest | null;
+  };
+  defaultBounds: AdminRouteBounds | null;
+  maxBounds: AdminRouteBounds | null;
+  approachPoints: AdminRouteTrailSample[];
+  inProgressPoints: AdminRouteTrailSample[];
+}
+
+/** Dual-phase route snapshot and POI bounds for an admin ride audit view. */
+export async function getAdminRideRouteSnapshot(
+  rideId: string,
+  signal?: AbortSignal,
+): Promise<AdminRideRouteSnapshot> {
+  const response = await api.get<AdminRideRouteSnapshot>(
+    `/admin/rides/${encodeURIComponent(rideId)}/route-snapshot`,
+    { signal },
+  );
+  return {
+    ...response.data,
+    staticSnapshotUrl: resolveApiAssetUrl(response.data.staticSnapshotUrl),
+  };
 }
 
 /** Batch live locations for up to 100 rides; rides that are not accepted or in progress are omitted. */
