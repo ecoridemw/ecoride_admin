@@ -434,16 +434,24 @@ export function DriverActivityDrawer({
                           </p>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        className="btn-secondary text-xs"
-                        aria-expanded={expandedRatings.has(ride.rideId)}
-                        onClick={() => toggleRatings(ride.rideId)}
-                      >
-                        {expandedRatings.has(ride.rideId)
-                          ? 'Hide ratings & comments'
-                          : 'View ratings & comments'}
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          className="btn-secondary text-xs"
+                          aria-expanded={expandedRatings.has(ride.rideId)}
+                          onClick={() => toggleRatings(ride.rideId)}
+                        >
+                          {expandedRatings.has(ride.rideId)
+                            ? 'Hide ratings & comments'
+                            : 'View ratings & comments'}
+                        </button>
+                        <Link
+                          to={`/drivers/${encodeURIComponent(driverId)}/live-tracking?replay=5&replayRide=${encodeURIComponent(ride.rideId)}`}
+                          className="btn-secondary text-xs"
+                        >
+                          Replay on map
+                        </Link>
+                      </div>
                       {expandedRatings.has(ride.rideId) && (
                         <RideRatingDetails rideId={ride.rideId} />
                       )}
@@ -477,18 +485,26 @@ export function DriverActivityDrawer({
                               <tr className="align-top">
                                 <td className="px-4 py-4">
                                   {renderRideSummary(ride)}
-                                  <button
-                                    type="button"
-                                    className="btn-secondary mt-2 text-xs"
-                                    aria-expanded={expandedRatings.has(
-                                      ride.rideId,
-                                    )}
-                                    onClick={() => toggleRatings(ride.rideId)}
-                                  >
-                                    {expandedRatings.has(ride.rideId)
-                                      ? 'Hide ratings & comments'
-                                      : 'View ratings & comments'}
-                                  </button>
+                                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                                    <button
+                                      type="button"
+                                      className="btn-secondary text-xs"
+                                      aria-expanded={expandedRatings.has(
+                                        ride.rideId,
+                                      )}
+                                      onClick={() => toggleRatings(ride.rideId)}
+                                    >
+                                      {expandedRatings.has(ride.rideId)
+                                        ? 'Hide ratings & comments'
+                                        : 'View ratings & comments'}
+                                    </button>
+                                    <Link
+                                      to={`/drivers/${encodeURIComponent(driverId)}/live-tracking?replay=5&replayRide=${encodeURIComponent(ride.rideId)}`}
+                                      className="btn-secondary text-xs"
+                                    >
+                                      Replay on map
+                                    </Link>
+                                  </div>
                                 </td>
                                 <td
                                   className="px-4 py-4 text-xs font-mono text-muted-foreground"

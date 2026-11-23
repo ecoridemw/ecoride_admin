@@ -2134,6 +2134,58 @@ export async function getAdminDriverTrackingSnapshot(
   }
 }
 
+export interface AdminDriverRideMovementItem {
+  rideId: string;
+  status: string;
+  cancelledBy: string | null;
+  pickupLabel: string;
+  destinationLabel: string;
+  acceptedAt: string | null;
+  driverArrivedAt: string | null;
+  pickupAt: string | null;
+  endedAt: string | null;
+  approachDistanceMeters: number | null;
+  inProgressDistanceMeters: number | null;
+  approachPolyline: string | null;
+  inProgressPolyline: string | null;
+  hasTimestampedSamples: boolean;
+  pointsOfInterest: {
+    accepted: AdminRoutePointOfInterest | null;
+    pickup: AdminRoutePointOfInterest | null;
+    destination: AdminRoutePointOfInterest | null;
+    actualDropoff: AdminRoutePointOfInterest | null;
+    cancelled: AdminRoutePointOfInterest | null;
+  };
+  approachPoints: AdminRouteTrailSample[];
+  inProgressPoints: AdminRouteTrailSample[];
+}
+
+export interface AdminDriverRideMovementsResponse {
+  driverId: string;
+  driverName: string;
+  requestedLimit: number;
+  rides: AdminDriverRideMovementItem[];
+}
+
+export async function getAdminDriverRideMovements(
+  driverId: string,
+  limit = 5,
+  signal?: AbortSignal,
+): Promise<AdminDriverRideMovementsResponse> {
+  try {
+    const response = await api.get<AdminDriverRideMovementsResponse>(
+      `/admin/drivers/${encodeURIComponent(driverId)}/ride-movements`,
+      {
+        params: { limit },
+        signal,
+      },
+    );
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Unable to load driver ride movements.');
+  }
+}
+
 export async function getRiders(
   query: ListRidersQuery = {},
 ): Promise<RidersListResponse> {
