@@ -1,0 +1,252 @@
+import type {
+  AdminLiveRide,
+  AdminRideAdjustment,
+  AdminRideDriverAssignment,
+  RiderCancellationAssessment,
+} from '../api.ts';
+import {
+  formatDate,
+  formatDistance,
+  formatDuration,
+  formatMoney,
+  formatRideType,
+  formatStatus,
+} from './formatters.ts';
+
+/**
+ * Chronologically ordered per-driver assignments for a ride.
+ * Returns an empty array when the API omits `driverAssignments`.
+ */
+export function normalizeDriverAssignments(
+  ride: Pick<AdminLiveRide, 'driverAssignments'> | null | undefined,
+): AdminRideDriverAssignment[] {
+  const raw = ride?.driverAssignments;
+  if (!Array.isArray(raw) || raw.length === 0) return [];
+
+  return raw
+    .map((assignment, index) => ({ assignment, index }))
+    .sort((a, b) => {
+      const seqDiff =
+        (a.assignment.sequence ?? a.index + 1) -
+        (b.assignment.sequence ?? b.index + 1);
+      if (seqDiff !== 0) return seqDiff;
+      const aTime = a.assignment.acceptedAt
+        ? Date.parse(a.assignment.acceptedAt)
+        : Number.NaN;
+      const bTime = b.assignment.acceptedAt
+        ? Date.parse(b.assignment.acceptedAt)
+        : Number.NaN;
+      if (Number.isFinite(aTime) && Number.isFinite(bTime) && aTime !== bTime) {
+        return aTime - bTime;
+      }
+      return a.index - b.index;
+    })
+    .map(({ assignment }) => assignment);
+}
+
+export function isMultiDriverRide(
+  ride: Pick<AdminLiveRide, 'driverAssignments'> | null | undefined,
+): boolean {
+  return normalizeDriverAssignments(ride).length > 1;
+}
+
+export function formatDriverAttemptStatus(
+  status: string | null | undefined,
+): string {
+  switch ((status ?? '').trim().toLowerCase()) {
+    case 'withdrawn':
+      return 'Withdrew';
+    case 'reassigned':
+      return 'Re-assigned';
+    case 'cancelled':
+      return 'Cancelled';
+    case 'completed':
+      return 'Completed';
+    case 'active':
+      return 'Active';
+    default:
+      return formatStatus(status);
+  }
+}
+
+export function formatDriverColumnHeader(
+  assignment: Pick<
+    AdminRideDriverAssignment,
+    'sequence' | 'driverName' | 'status'
+  >,
+  index = 0,
+): string {
+  const sequence =
+    typeof assignment.sequence === 'number' && assignment.sequence > 0
+      ? assignment.sequence
+      : index + 1;
+  const driverName = assignment.driverName?.trim() || 'Unknown driver';
+  const statusLabel = formatDriverAttemptStatus(assignment.status);
+  return `Driver ${sequence} · ${driverName} · ${statusLabel}`;
+}
+
+/** Plain-language reason for a rider cancellation that was not charged (ride_cancelled details). */
+export function riderNoChargeLabel(
+  assessment: RiderCancellationAssessment | null | undefined,
+): string {
+  if (!assessment) return 'Not charged';
+  const progress =
+    assessment.progressPercent != null
+      ? `${assessment.progressPercent}% of the approach`
+      : null;
+  switch (assessment.reason) {
+    case 'driver_late':
+      return `Not charged · Driver late (${formatDuration(
+        assessment.secondsSinceApproachStart,
+      )} since acceptance, expected ${formatDuration(
+        assessment.expectedArrivalSeconds,
+      )})`;
+    case 'below_threshold':
+      return `Not charged · Driver had covered ${progress ?? 'too little of the approach'} (threshold ${assessment.approachThresholdPercent ?? '—'}%)`;
+    case 'no_fresh_driver_position':
+      return `Not charged · Driver position too old (${formatDuration(
+        assessment.driverPositionAgeSeconds,
+      )})`;
+    case 'no_acceptance_position':
+    case 'no_approach_distance':
+      return 'Not charged · Approach could not be measured';
+    case 'inside_free_window':
+      return 'Not charged · Within the free cancellation window';
+    case 'driver_fault':
+      return 'Not charged · Driver at fault (rider reason)';
+    case 'corporate_ride':
+      return 'Not charged · Corporate ride';
+    case 'not_on_the_way':
+      return 'Not charged · Driver not yet on the way';
+    case 'disabled':
+      return 'Not charged · Penalty off for this ride type';
+    default:
+      return 'Not charged';
+  }
+}
+
+export function formatDriverCancelledBy(
+  assignment: Pick<AdminRideDriverAssignment, 'cancelledBy'>,
+): string {
+  return formatRideType(assignment.cancelledBy);
+}
+
+export function formatDriverCancellationCode(
+  assignment: Pick<AdminRideDriverAssignment, 'cancellationReasonCode'>,
+): string {
+  return formatRideType(assignment.cancellationReasonCode);
+}
+
+export function formatDriverCancellationReason(
+  assignment: Pick<AdminRideDriverAssignment, 'cancellationReason'>,
+): string {
+  return assignment.cancellationReason?.trim() || '—';
+}
+
+export function formatDriverWaitAtPickup(
+  assignment: Pick<AdminRideDriverAssignment, 'driverWaitSeconds'>,
+): string {
+  return formatDuration(assignment.driverWaitSeconds ?? null);
+}
+
+export function formatDriverDrivenToPickup(
+  assignment: Pick<AdminRideDriverAssignment, 'approachDistanceMeters'>,
+): string {
+  return assignment.approachDistanceMeters != null
+    ? formatDistance(assignment.approachDistanceMeters, 2)
+    : '—';
+}
+
+export function formatDriverAcceptedAt(
+  assignment: Pick<AdminRideDriverAssignment, 'acceptedAt'>,
+): string {
+  return formatDate(assignment.acceptedAt);
+}
+
+export function formatDriverCancellationRating(
+  assignment: Pick<
+    AdminRideDriverAssignment,
+    'cancelledBy' | 'driverCancellationPenaltyApplied'
+  >,
+): string {
+  const isDriverCancel =
+    (assignment.cancelledBy ?? '').trim().toLowerCase() === 'driver';
+  if (!isDriverCancel && !assignment.driverCancellationPenaltyApplied) {
+    return '—';
+  }
+  return assignment.driverCancellationPenaltyApplied
+    ? 'Charged'
+    : 'Not charged';
+}
+
+export function formatRiderCancellationPenalty(
+  assignment: Pick<
+    AdminRideDriverAssignment,
+    | 'cancelledBy'
+    | 'riderCancellationFee'
+    | 'riderCancellationPenaltyAssessment'
+  >,
+): string {
+  if (
+    assignment.riderCancellationFee != null &&
+    assignment.riderCancellationFee > 0
+  ) {
+    return `Charged · ${formatMoney(assignment.riderCancellationFee)}`;
+  }
+
+  const isRiderCancel = ['user', 'rider'].includes(
+    (assignment.cancelledBy ?? '').trim().toLowerCase(),
+  );
+  if (isRiderCancel || assignment.riderCancellationPenaltyAssessment != null) {
+    return riderNoChargeLabel(assignment.riderCancellationPenaltyAssessment);
+  }
+
+  return '—';
+}
+
+export function shouldShowMultiDriverCancellationRating(
+  assignments: readonly AdminRideDriverAssignment[],
+): boolean {
+  return assignments.some(
+    (assignment) =>
+      (assignment.cancelledBy ?? '').trim().toLowerCase() === 'driver' ||
+      Boolean(assignment.driverCancellationPenaltyApplied),
+  );
+}
+
+export function shouldShowMultiDriverDrivenToPickup(
+  assignments: readonly AdminRideDriverAssignment[],
+): boolean {
+  return assignments.some(
+    (assignment) => assignment.approachDistanceMeters != null,
+  );
+}
+
+export function shouldShowMultiDriverRiderPenalty(
+  assignments: readonly AdminRideDriverAssignment[],
+): boolean {
+  return assignments.some(
+    (assignment) =>
+      (assignment.riderCancellationFee != null &&
+        assignment.riderCancellationFee > 0) ||
+      assignment.riderCancellationPenaltyAssessment != null ||
+      ['user', 'rider'].includes(
+        (assignment.cancelledBy ?? '').trim().toLowerCase(),
+      ),
+  );
+}
+
+export function deduplicateRideAdjustments<
+  T extends Pick<AdminRideAdjustment, 'action' | 'occurredAt' | 'reason'>,
+>(adjustments: readonly T[] | null | undefined): T[] {
+  if (!adjustments?.length) return [];
+  const seen = new Set<string>();
+  const unique: T[] = [];
+  for (const entry of adjustments) {
+    const key = `${entry.action}|${entry.occurredAt ?? ''}|${entry.reason ?? ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(entry);
+  }
+  return unique;
+}

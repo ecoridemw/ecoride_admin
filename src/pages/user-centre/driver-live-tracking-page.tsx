@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
-import { getUserFacingError } from '../../api';
-import { Link, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { getAdminDriverRideMovements, getUserFacingError } from '../../api';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   DataState,
   InlineNotice,
@@ -8,14 +9,26 @@ import {
   StatusPill,
 } from '../../components';
 import { CoordinateLink } from '../../components/coordinate-link';
-import DriverTrackingMap from '../../components/maps/driver-tracking-map';
+import DriverTrackingMap, {
+  type DriverTrackingReplayState,
+} from '../../components/maps/driver-tracking-map';
 import { useAdminDriverTracking } from '../../hooks/use-admin-driver-tracking';
 import { isValidUuid } from '../../utils/admin-driver-tracking';
+import { adminQueryKeys, shouldRetryAdminQuery } from '../../utils/admin-query';
 import {
-  // formatDate,
-  formatStatus,
-} from '../../utils/formatters';
-// import { statusPill } from '@/components/driver-activity-drawer';
+  REPLAY_LIMIT_OPTIONS,
+  REPLAY_PLAYBACK_SPEEDS,
+  buildRideReplayTimeline,
+  formatReplaySpeed,
+  formatReplayTimestamp,
+  splitTravelledFrames,
+  type ReplayPlaybackSpeed,
+} from '../../utils/driver-movement-replay';
+import { formatDate, formatStatus } from '../../utils/formatters';
+import {
+  PHASE_ROUTE_COLORS,
+  formatRoutePhaseDistance,
+} from '../../utils/ride-route-snapshot';
 
 function formatLocationAge(
   timestamp: string | null | undefined,
@@ -48,15 +61,173 @@ function formatEta(etaSeconds: number | null): string {
 
 export default function DriverLiveTrackingPage() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const driverId = id && isValidUuid(id) ? id : undefined;
   const tracking = useAdminDriverTracking(driverId);
   const [followDriver, setFollowDriver] = useState(true);
   const [overviewRequest, setOverviewRequest] = useState(0);
   const [now, setNow] = useState(Date.now);
+
+  const initialReplayParam = searchParams.get('replay');
+  const initialReplayRideParam = searchParams.get('replayRide');
+  const parsedInitialLimit = Number(initialReplayParam);
+  const [isReplayMode, setIsReplayMode] = useState(
+    initialReplayParam !== null || initialReplayRideParam !== null,
+  );
+  const [replayLimit, setReplayLimit] = useState<number>(
+    Number.isInteger(parsedInitialLimit) &&
+      parsedInitialLimit >= 1 &&
+      parsedInitialLimit <= 50
+      ? parsedInitialLimit
+      : 5,
+  );
+  const [selectedReplayRideId, setSelectedReplayRideId] = useState<
+    string | null
+  >(initialReplayRideParam || null);
+  const [replayFitRequest, setReplayFitRequest] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackSpeed, setPlaybackSpeed] = useState<ReplayPlaybackSpeed>(1);
+  const [frameIndex, setFrameIndex] = useState(0);
+
   const handleManualMapInteraction = useCallback(
     () => setFollowDriver(false),
     [],
   );
+
+  const movementsQuery = useQuery({
+    queryKey: [
+      ...adminQueryKeys.drivers.trackingSnapshot(driverId),
+      'rideMovements',
+      replayLimit,
+    ],
+    queryFn: ({ signal }) =>
+      getAdminDriverRideMovements(driverId ?? '', replayLimit, signal),
+    enabled: Boolean(driverId) && isReplayMode,
+    staleTime: 60_000,
+    retry: shouldRetryAdminQuery,
+    refetchOnWindowFocus: false,
+  });
+
+  const replayRides = movementsQuery.data?.rides ?? [];
+  const effectiveSelectedRideId = useMemo(() => {
+    if (!selectedReplayRideId) return null;
+    return replayRides.some((ride) => ride.rideId === selectedReplayRideId)
+      ? selectedReplayRideId
+      : null;
+  }, [replayRides, selectedReplayRideId]);
+
+  const selectedReplayRide = useMemo(
+    () =>
+      effectiveSelectedRideId
+        ? replayRides.find((ride) => ride.rideId === effectiveSelectedRideId) ??
+          null
+        : null,
+    [effectiveSelectedRideId, replayRides],
+  );
+
+  const selectedTimeline = useMemo(
+    () => (selectedReplayRide ? buildRideReplayTimeline(selectedReplayRide) : null),
+    [selectedReplayRide],
+  );
+  const totalFrames = selectedTimeline?.frames.length ?? 0;
+  const clampedFrameIndex =
+    totalFrames > 0 ? Math.min(Math.max(0, frameIndex), totalFrames - 1) : 0;
+
+  const { approachTravelled, inProgressTravelled, activeFrame } = useMemo(
+    () =>
+      selectedTimeline
+        ? splitTravelledFrames(selectedTimeline.frames, clampedFrameIndex)
+        : { approachTravelled: [], inProgressTravelled: [], activeFrame: null },
+    [clampedFrameIndex, selectedTimeline],
+  );
+
+  useEffect(() => {
+    if (!isReplayMode || !isPlaying || totalFrames <= 1) return undefined;
+    const stepMs = Math.max(60, Math.round(600 / playbackSpeed));
+    const timer = window.setInterval(() => {
+      setFrameIndex((current) => {
+        if (current + 1 >= totalFrames) {
+          setIsPlaying(false);
+          return totalFrames - 1;
+        }
+        return current + 1;
+      });
+    }, stepMs);
+    return () => window.clearInterval(timer);
+  }, [isPlaying, isReplayMode, playbackSpeed, totalFrames]);
+
+  const selectReplayRide = useCallback(
+    (rideId: string | null) => {
+      setSelectedReplayRideId(rideId);
+      setIsPlaying(false);
+      setFrameIndex(0);
+      setReplayFitRequest((value) => value + 1);
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.set('replay', String(replayLimit));
+          if (rideId) next.set('replayRide', rideId);
+          else next.delete('replayRide');
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [replayLimit, setSearchParams],
+  );
+
+  const toggleReplayMode = useCallback(() => {
+    setIsReplayMode((current) => {
+      const nextMode = !current;
+      setIsPlaying(false);
+      setFrameIndex(0);
+      if (nextMode) {
+        setFollowDriver(false);
+        setReplayFitRequest((value) => value + 1);
+        setSearchParams(
+          (params) => {
+            const next = new URLSearchParams(params);
+            next.set('replay', String(replayLimit));
+            return next;
+          },
+          { replace: true },
+        );
+      } else {
+        setSearchParams(
+          (params) => {
+            const next = new URLSearchParams(params);
+            next.delete('replay');
+            next.delete('replayRide');
+            return next;
+          },
+          { replace: true },
+        );
+      }
+      return nextMode;
+    });
+  }, [replayLimit, setSearchParams]);
+
+  const replayState: DriverTrackingReplayState | null = useMemo(() => {
+    if (!isReplayMode) return null;
+    return {
+      rides: replayRides,
+      selectedRideId: effectiveSelectedRideId,
+      currentFrame: activeFrame,
+      approachTravelled,
+      inProgressTravelled,
+      fitRequest: replayFitRequest,
+      onSelectRide: selectReplayRide,
+    };
+  }, [
+    activeFrame,
+    approachTravelled,
+    effectiveSelectedRideId,
+    inProgressTravelled,
+    isReplayMode,
+    replayFitRequest,
+    replayRides,
+    selectReplayRide,
+  ]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 15_000);
@@ -181,35 +352,51 @@ export default function DriverLiveTrackingPage() {
               </Link>
               <button
                 type="button"
-                className="btn-green text-xs"
-                disabled={!activeRide && !snapshot.location}
-                onClick={() => {
-                  setFollowDriver(false);
-                  setOverviewRequest((value) => value + 1);
-                }}
-              >
-                {activeRide?.routePolyline ? 'Show route' : 'Trip locations'}
-              </button>
-              <button
-                type="button"
                 className={
-                  followDriver
-                    ? 'btn-primary text-xs'
-                    : 'btn-secondary text-xs'
+                  isReplayMode ? 'btn-primary text-xs' : 'btn-secondary text-xs'
                 }
-                aria-pressed={followDriver}
-                onClick={() => setFollowDriver((current) => !current)}
+                aria-pressed={isReplayMode}
+                onClick={toggleReplayMode}
               >
-                {followDriver ? 'Following driver' : 'Follow driver'}
+                {isReplayMode ? 'Exit replay' : 'Replay rides'}
               </button>
-              <button
-                type="button"
-                className="btn-secondary text-xs"
-                disabled={tracking.isRefetching}
-                onClick={() => void tracking.resync()}
-              >
-                {tracking.isRefetching ? 'Resyncing…' : 'Resync'}
-              </button>
+              {!isReplayMode && (
+                <>
+                  <button
+                    type="button"
+                    className="btn-green text-xs"
+                    disabled={!activeRide && !snapshot.location}
+                    onClick={() => {
+                      setFollowDriver(false);
+                      setOverviewRequest((value) => value + 1);
+                    }}
+                  >
+                    {activeRide?.routePolyline
+                      ? 'Show route'
+                      : 'Trip locations'}
+                  </button>
+                  <button
+                    type="button"
+                    className={
+                      followDriver
+                        ? 'btn-primary text-xs'
+                        : 'btn-secondary text-xs'
+                    }
+                    aria-pressed={followDriver}
+                    onClick={() => setFollowDriver((current) => !current)}
+                  >
+                    {followDriver ? 'Following driver' : 'Follow driver'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary text-xs"
+                    disabled={tracking.isRefetching}
+                    onClick={() => void tracking.resync()}
+                  >
+                    {tracking.isRefetching ? 'Resyncing…' : 'Resync'}
+                  </button>
+                </>
+              )}
             </div>
           }
         />
@@ -227,6 +414,7 @@ export default function DriverLiveTrackingPage() {
             followDriver={followDriver}
             overviewRequest={overviewRequest}
             onManualMapInteraction={handleManualMapInteraction}
+            replay={replayState}
           />
         </div>
 
@@ -234,6 +422,303 @@ export default function DriverLiveTrackingPage() {
           id="driver-live-tracking-state"
           className="absolute right-0 top-0 z-[1000] max-h-[calc(100%-1.5rem)] w-[min(360px,100%)] overflow-y-auto border-b border-l border-border bg-card p-4 text-card-foreground max-sm:static max-sm:max-h-none max-sm:w-auto max-sm:overflow-visible max-sm:border-0 max-sm:border-t max-sm:px-gutter"
         >
+          {isReplayMode ? (
+            <div className="space-y-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-medium uppercase tracking-wide text-muted-foreground">
+                    Movement replay
+                  </p>
+                  <p className="mt-0.5 text-muted-foreground">
+                    Last {replayLimit} rides
+                  </p>
+                </div>
+                <div className="flex items-center gap-1">
+                  {REPLAY_LIMIT_OPTIONS.map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      className={
+                        replayLimit === option
+                          ? 'btn-primary px-2 py-1 text-xs'
+                          : 'btn-secondary px-2 py-1 text-xs'
+                      }
+                      aria-pressed={replayLimit === option}
+                      onClick={() => {
+                        setReplayLimit(option);
+                        setIsPlaying(false);
+                        setFrameIndex(0);
+                        setReplayFitRequest((value) => value + 1);
+                        setSearchParams(
+                          (params) => {
+                            const next = new URLSearchParams(params);
+                            next.set('replay', String(option));
+                            return next;
+                          },
+                          { replace: true },
+                        );
+                      }}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="btn-secondary px-2 py-1 text-xs"
+                    disabled={replayRides.length === 0}
+                    onClick={() => setReplayFitRequest((value) => value + 1)}
+                  >
+                    Fit view
+                  </button>
+                </div>
+              </div>
+
+              {movementsQuery.isPending ? (
+                <DataState
+                  kind="loading"
+                  label="Loading ride movements…"
+                />
+              ) : movementsQuery.isError ? (
+                <InlineNotice
+                  tone="error"
+                  action={{
+                    label: 'Retry',
+                    onClick: () => void movementsQuery.refetch(),
+                  }}
+                >
+                  {getUserFacingError(
+                    movementsQuery.error,
+                    'Unable to load ride movements.',
+                  )}
+                </InlineNotice>
+              ) : replayRides.length === 0 ? (
+                <DataState
+                  kind="empty"
+                  title="No ride movements recorded for this driver."
+                />
+              ) : (
+                <>
+                  <div className="max-h-52 divide-y divide-border overflow-y-auto border-y border-border">
+                    <button
+                      type="button"
+                      className={`flex w-full items-center justify-between gap-2 px-1 py-2 text-left ${
+                        effectiveSelectedRideId === null
+                          ? 'bg-muted/60 font-medium text-foreground'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                      aria-pressed={effectiveSelectedRideId === null}
+                      onClick={() => selectReplayRide(null)}
+                    >
+                      <span>All rides ({replayRides.length})</span>
+                      <span>Overview</span>
+                    </button>
+                    {replayRides.map((ride) => {
+                      const isSelected =
+                        effectiveSelectedRideId === ride.rideId;
+                      return (
+                        <button
+                          key={ride.rideId}
+                          type="button"
+                          className={`block w-full space-y-1 px-1 py-2 text-left ${
+                            isSelected ? 'bg-muted/60' : 'hover:bg-muted/30'
+                          }`}
+                          aria-pressed={isSelected}
+                          onClick={() => selectReplayRide(ride.rideId)}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <StatusPill status={ride.status}>
+                              {formatStatus(ride.status)}
+                            </StatusPill>
+                            <span className="font-mono text-muted-foreground">
+                              {formatDate(ride.acceptedAt ?? ride.endedAt)}
+                            </span>
+                          </div>
+                          <p className="truncate font-medium text-foreground">
+                            {ride.pickupLabel} → {ride.destinationLabel}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
+                            <span className="inline-flex items-center gap-1">
+                              <span
+                                className="inline-block h-2 w-2 rounded-full"
+                                style={{
+                                  backgroundColor: PHASE_ROUTE_COLORS.approach,
+                                }}
+                                aria-hidden="true"
+                              />
+                              {formatRoutePhaseDistance(
+                                ride.approachDistanceMeters,
+                              )}
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                              <span
+                                className="inline-block h-2 w-2 rounded-full"
+                                style={{
+                                  backgroundColor:
+                                    PHASE_ROUTE_COLORS.inProgress,
+                                }}
+                                aria-hidden="true"
+                              />
+                              {formatRoutePhaseDistance(
+                                ride.inProgressDistanceMeters,
+                              )}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {selectedReplayRide && selectedTimeline && (
+                    <div className="space-y-3 pt-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-medium text-foreground">
+                          {selectedReplayRide.pickupLabel} →{' '}
+                          {selectedReplayRide.destinationLabel}
+                        </p>
+                        <Link
+                          to={`/rides-activity?search=${encodeURIComponent(selectedReplayRide.rideId)}`}
+                          className="btn-secondary shrink-0 text-xs"
+                        >
+                          Audit ride
+                        </Link>
+                      </div>
+
+                      {selectedTimeline.isPolylineOnly && (
+                        <p
+                          role="status"
+                          className="text-muted-foreground"
+                        >
+                          Polyline-only replay — speed/timestamps unavailable
+                          for this historical ride
+                        </p>
+                      )}
+
+                      {totalFrames > 0 ? (
+                        <div className="space-y-2 border-t border-border pt-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                className="btn-primary text-xs"
+                                disabled={totalFrames <= 1}
+                                onClick={() => {
+                                  if (clampedFrameIndex + 1 >= totalFrames) {
+                                    setFrameIndex(0);
+                                  }
+                                  setIsPlaying((playing) => !playing);
+                                }}
+                              >
+                                {isPlaying ? 'Pause' : 'Play'}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-secondary text-xs"
+                                onClick={() => {
+                                  setIsPlaying(false);
+                                  setFrameIndex(0);
+                                }}
+                              >
+                                Reset
+                              </button>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              {REPLAY_PLAYBACK_SPEEDS.map((speed) => (
+                                <button
+                                  key={speed}
+                                  type="button"
+                                  className={
+                                    playbackSpeed === speed
+                                      ? 'btn-primary px-2 py-1 text-xs'
+                                      : 'btn-secondary px-2 py-1 text-xs'
+                                  }
+                                  aria-pressed={playbackSpeed === speed}
+                                  onClick={() => setPlaybackSpeed(speed)}
+                                >
+                                  {speed}x
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="space-y-1">
+                            <input
+                              type="range"
+                              aria-label="Replay timeline"
+                              min={0}
+                              max={Math.max(0, totalFrames - 1)}
+                              value={clampedFrameIndex}
+                              onChange={(event) => {
+                                setIsPlaying(false);
+                                setFrameIndex(Number(event.target.value));
+                              }}
+                              className="w-full accent-primary"
+                            />
+                            <div className="flex justify-between font-mono text-muted-foreground">
+                              <span>
+                                Frame {clampedFrameIndex + 1} / {totalFrames}
+                              </span>
+                              <span>
+                                {formatReplayTimestamp(activeFrame?.recordedAt)}
+                              </span>
+                            </div>
+                          </div>
+
+                          <dl className="grid grid-cols-2 gap-2 border-t border-border pt-3">
+                            <div>
+                              <dt className="text-muted-foreground">Phase</dt>
+                              <dd className="mt-1">
+                                <StatusPill
+                                  tone={
+                                    activeFrame?.phase === 'approach'
+                                      ? 'success'
+                                      : 'danger'
+                                  }
+                                >
+                                  {activeFrame?.phase === 'approach'
+                                    ? 'Acceptance → pickup'
+                                    : selectedReplayRide.status.toLowerCase() ===
+                                        'cancelled'
+                                      ? 'Pickup → cancelled'
+                                      : 'Pickup → drop-off'}
+                                </StatusPill>
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-muted-foreground">Speed</dt>
+                              <dd className="mt-1 font-medium text-foreground">
+                                {formatReplaySpeed(activeFrame?.speedKmh)}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-muted-foreground">Heading</dt>
+                              <dd className="mt-1 font-medium text-foreground">
+                                {activeFrame?.heading != null
+                                  ? `${Math.round(activeFrame.heading)}°`
+                                  : '—'}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-muted-foreground">
+                                Recorded at
+                              </dt>
+                              <dd className="mt-1 font-mono text-foreground">
+                                {formatReplayTimestamp(activeFrame?.recordedAt)}
+                              </dd>
+                            </div>
+                          </dl>
+                        </div>
+                      ) : (
+                        <p className="border-t border-border pt-3 text-muted-foreground">
+                          No movement coordinates were recorded for this ride.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          ) : (
+            <>
           {/* <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-xs font-medium text-muted-foreground">
@@ -402,6 +887,8 @@ export default function DriverLiveTrackingPage() {
               out-of-order tracking event
               {tracking.ignoredEventCount === 1 ? '' : 's'}.
             </p>
+          )}
+            </>
           )}
         </aside>
 

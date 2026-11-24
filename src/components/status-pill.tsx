@@ -15,6 +15,7 @@ const statusToneMap: Record<string, StatusPillTone> = {
   linked: 'success',
   online: 'success',
   paid: 'success',
+  promo: 'warning',
   scheduled: 'success',
   posted: 'success',
   topup: 'success',

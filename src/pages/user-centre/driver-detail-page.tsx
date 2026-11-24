@@ -1260,6 +1260,13 @@ export default function DriverDetailPage() {
                   triggerClassName="btn-secondary inline-flex items-center gap-2"
                   items={[
                     {
+                      label: 'Replay last rides',
+                      onSelect: () =>
+                        navigate(
+                          `/drivers/${encodeURIComponent(driver.id)}/live-tracking?replay=5`,
+                        ),
+                    },
+                    {
                       label: 'View Activity',
                       onSelect: () =>
                         setActivityView({

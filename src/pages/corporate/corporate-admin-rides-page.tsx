@@ -1,9 +1,9 @@
 import { CoordinateLink } from '../../components/coordinate-link';
 import { ActualDropoffDetails } from '../../components/actual-dropoff-details';
 import { DetailItem } from '../../components/detail-item';
-import { RouteSnapshotImage } from '../../components/route-snapshot-image';
+import RideRouteSnapshotMap from '../../components/maps/ride-route-snapshot-map';
 import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dialog';
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
@@ -11,6 +11,7 @@ import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import TimeToLeaveOutlinedIcon from '@mui/icons-material/TimeToLeaveOutlined';
 import {
   downloadCorporateAdminRidesExport,
+  getAdminRideRouteSnapshot,
   getCorporateAdminRides,
   getCorporateAdminDashboard,
   getCorporateAdminDepartmentSpending,
@@ -47,7 +48,18 @@ import type {
 } from '../../types';
 import { formatDate, formatMK, formatStatus } from '../../utils/formatters';
 import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
-import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
+import {
+  adminPollingTiers,
+  adminQueryKeys,
+  shouldRetryAdminQuery,
+} from '../../utils/admin-query';
+import { isCorporatePortal } from '../../config/portal-scope';
+import { useAuth } from '../../context/auth-context';
+import { hasAnyAdminTier } from '../../utils/admin-access';
+import {
+  buildFallbackRouteSnapshotFromCorporateRide,
+  mergeRouteSnapshotWithFallback,
+} from '../../utils/ride-route-snapshot';
 import { Link, useSearchParams } from 'react-router-dom';
 
 const rideStatusFilterOptions = [
@@ -102,6 +114,35 @@ function CorporateRideDetailsPanel({
   ride: CorporateRideHistoryItem;
 }) {
   const [bookingOpen, setBookingOpen] = useState(false);
+  const { user } = useAuth();
+  const canFetchAdminRoute =
+    !isCorporatePortal && hasAnyAdminTier(user, ['admin', 'super_admin']);
+  const routeSnapshotQuery = useQuery({
+    queryKey: [
+      ...adminQueryKeys.rideActivity.all,
+      'routeSnapshot',
+      ride.rideId,
+    ],
+    queryFn: ({ signal }) => getAdminRideRouteSnapshot(ride.rideId, signal),
+    enabled: canFetchAdminRoute,
+    staleTime: adminPollingTiers.standard,
+    retry: shouldRetryAdminQuery,
+    placeholderData: (previous) => previous,
+  });
+  const fallbackRouteSnapshot = useMemo(
+    () => buildFallbackRouteSnapshotFromCorporateRide(ride),
+    [ride],
+  );
+  const resolvedRouteSnapshot = useMemo(
+    () =>
+      mergeRouteSnapshotWithFallback(
+        routeSnapshotQuery.data?.rideId === ride.rideId
+          ? routeSnapshotQuery.data
+          : undefined,
+        fallbackRouteSnapshot,
+      ),
+    [fallbackRouteSnapshot, ride.rideId, routeSnapshotQuery.data],
+  );
   return (
     <div className="space-y-4 py-4 sm:px-4">
       {bookingOpen && ride.adminBookingId && (
@@ -161,19 +202,12 @@ function CorporateRideDetailsPanel({
       </DetailSection>
 
       <DetailSection title="Route">
-        {ride.routeSnapshotUrl ? (
-          <div className="sm:col-span-2 xl:col-span-3">
-            <RouteSnapshotImage
-              src={ride.routeSnapshotUrl}
-              openOnClick
-              className="aspect-square w-full object-cover"
-            />
-          </div>
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            No recorded route snapshot is available.
-          </p>
-        )}
+        <div className="sm:col-span-2 xl:col-span-3">
+          <RideRouteSnapshotMap
+            snapshot={resolvedRouteSnapshot}
+            isLoading={canFetchAdminRoute && routeSnapshotQuery.isPending}
+          />
+        </div>
         <DetailItem
           label="Pickup Label"
           value={ride.pickupLabel || '—'}
