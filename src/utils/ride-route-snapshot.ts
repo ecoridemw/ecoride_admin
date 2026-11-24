@@ -1,5 +1,6 @@
 import type {
   AdminLiveRide,
+  AdminRideDriverRouteSegment,
   AdminRideRouteSnapshot,
   AdminRouteBounds,
   AdminRoutePointOfInterest,
@@ -7,6 +8,7 @@ import type {
 } from '../api';
 import type { CorporateRideHistoryItem } from '../types';
 import { decodeGooglePolyline, isValidCoordinate } from './admin-driver-tracking';
+import { normalizeDriverAssignments } from './multi-driver-ride-details';
 
 export const PHASE_ROUTE_COLORS = {
   approach: '#16a34a',
@@ -122,12 +124,75 @@ function collectPoiPoints(
   return points;
 }
 
+export function normalizeRouteDriverSegments(
+  snapshot: Pick<AdminRideRouteSnapshot, 'driverSegments'> | null | undefined,
+): AdminRideDriverRouteSegment[] {
+  const raw = snapshot?.driverSegments;
+  if (!Array.isArray(raw) || raw.length === 0) return [];
+
+  return raw
+    .map((segment, index) => ({ segment, index }))
+    .sort((a, b) => {
+      const seqDiff =
+        (a.segment.sequence ?? a.index + 1) -
+        (b.segment.sequence ?? b.index + 1);
+      if (seqDiff !== 0) return seqDiff;
+      const aTime = a.segment.acceptedAt
+        ? Date.parse(a.segment.acceptedAt)
+        : Number.NaN;
+      const bTime = b.segment.acceptedAt
+        ? Date.parse(b.segment.acceptedAt)
+        : Number.NaN;
+      if (Number.isFinite(aTime) && Number.isFinite(bTime) && aTime !== bTime) {
+        return aTime - bTime;
+      }
+      return a.index - b.index;
+    })
+    .map(({ segment }) => segment);
+}
+
+function collectSegmentPoints(segment: AdminRideDriverRouteSegment): LatLngTuple[] {
+  return [
+    ...(segment.pointsOfInterest
+      ? collectPoiPoints(segment.pointsOfInterest)
+      : []),
+    ...decodePhasePoints(segment.approachPolyline, segment.approachPoints),
+    ...decodePhasePoints(segment.inProgressPolyline, segment.inProgressPoints),
+  ];
+}
+
+export function resolveSegmentRouteBounds(
+  segment: AdminRideDriverRouteSegment,
+  sharedPois?: AdminRideRouteSnapshot['pointsOfInterest'],
+): LatLngBoundsTuple | null {
+  const points: LatLngTuple[] = [
+    ...collectSegmentPoints(segment),
+    ...(sharedPois ? collectPoiPoints(sharedPois) : []),
+  ];
+  return computeRouteBounds(points, BOUNDS_PADDING_RATIO, MIN_BOUNDS_HALF_SPAN);
+}
+
+export function resolveSharedRidePoi(
+  snapshot: AdminRideRouteSnapshot,
+  kind: 'pickup' | 'destination' | 'actualDropoff',
+): AdminRoutePointOfInterest | null {
+  const top = snapshot.pointsOfInterest?.[kind];
+  if (top) return top;
+  for (const segment of normalizeRouteDriverSegments(snapshot)) {
+    const candidate = segment.pointsOfInterest?.[kind];
+    if (candidate) return candidate;
+  }
+  return null;
+}
+
 export function resolveDefaultRouteBounds(snapshot: AdminRideRouteSnapshot): {
   bounds: LatLngBoundsTuple | null;
   singlePoint: LatLngTuple | null;
 } {
-  const { pickup, destination, actualDropoff, accepted, cancelled } =
-    snapshot.pointsOfInterest;
+  const pickup = resolveSharedRidePoi(snapshot, 'pickup');
+  const actualDropoff = resolveSharedRidePoi(snapshot, 'actualDropoff');
+  const destination = resolveSharedRidePoi(snapshot, 'destination');
+  const { accepted, cancelled } = snapshot.pointsOfInterest;
 
   const pickupPoint = pickup
     ? toValidLatLng(pickup.latitude, pickup.longitude)
@@ -168,6 +233,9 @@ export function resolveDefaultRouteBounds(snapshot: AdminRideRouteSnapshot): {
     return { bounds: null, singlePoint: primaryPoints[0] };
   }
 
+  const segmentPoints = normalizeRouteDriverSegments(snapshot).flatMap(
+    collectSegmentPoints,
+  );
   const fallbackPoints = [
     ...collectPoiPoints(snapshot.pointsOfInterest),
     ...decodePhasePoints(snapshot.approachPolyline, snapshot.approachPoints),
@@ -175,6 +243,7 @@ export function resolveDefaultRouteBounds(snapshot: AdminRideRouteSnapshot): {
       snapshot.inProgressPolyline,
       snapshot.inProgressPoints,
     ),
+    ...segmentPoints,
   ];
 
   if (fallbackPoints.length >= 2) {
@@ -195,6 +264,9 @@ export function resolveDefaultRouteBounds(snapshot: AdminRideRouteSnapshot): {
 export function resolveMaxRouteBounds(
   snapshot: AdminRideRouteSnapshot,
 ): LatLngBoundsTuple | null {
+  const segmentPoints = normalizeRouteDriverSegments(snapshot).flatMap(
+    collectSegmentPoints,
+  );
   const allPoints: LatLngTuple[] = [
     ...collectPoiPoints(snapshot.pointsOfInterest),
     ...decodePhasePoints(snapshot.approachPolyline, snapshot.approachPoints),
@@ -202,6 +274,7 @@ export function resolveMaxRouteBounds(
       snapshot.inProgressPolyline,
       snapshot.inProgressPoints,
     ),
+    ...segmentPoints,
   ];
 
   const computed = computeRouteBounds(
@@ -286,6 +359,66 @@ export function buildFallbackRouteSnapshotFromLiveRide(
     ),
   };
 
+  const assignments = normalizeDriverAssignments(ride);
+  const driverSegments: AdminRideDriverRouteSegment[] = assignments.map(
+    (assignment, index) => {
+      const sequence =
+        typeof assignment.sequence === 'number' && assignment.sequence > 0
+          ? assignment.sequence
+          : index + 1;
+      const isCurrentRideDriver =
+        Boolean(ride.driverId) && ride.driverId === assignment.driverId;
+      const isCompleted =
+        assignment.status.toLowerCase() === 'completed' ||
+        (isCurrentRideDriver && ride.status.toLowerCase() === 'completed');
+
+      return {
+        sequence,
+        driverId: assignment.driverId,
+        driverName: assignment.driverName ?? null,
+        dispatchGeneration: assignment.dispatchGeneration ?? null,
+        status: assignment.status,
+        cancelledBy: assignment.cancelledBy ?? null,
+        cancellationReason: assignment.cancellationReason ?? null,
+        acceptedAt: assignment.acceptedAt ?? null,
+        driverArrivedAt: assignment.driverArrivedAt ?? null,
+        pickupAt: isCurrentRideDriver ? (ride.pickupTime ?? null) : null,
+        endedAt: assignment.endedAt ?? null,
+        approachPolyline: null,
+        inProgressPolyline: null,
+        approachDistanceMeters: assignment.approachDistanceMeters ?? null,
+        inProgressDistanceMeters: isCompleted
+          ? (ride.actualDistanceMeters ?? null)
+          : null,
+        hasRecordedMovement: Boolean(assignment.hasApproachRoute),
+        staticSnapshotUrl: isCurrentRideDriver
+          ? ride.routeSnapshotUrl || ride.cancelledRouteSnapshotUrl || null
+          : null,
+        pointsOfInterest: {
+          accepted: makePoi(
+            assignment.acceptedLatitude,
+            assignment.acceptedLongitude,
+            `Accepted (S${sequence})`,
+            null,
+            assignment.acceptedAt,
+          ),
+          pickup: pointsOfInterest.pickup,
+          destination: pointsOfInterest.destination,
+          actualDropoff: isCompleted ? pointsOfInterest.actualDropoff : null,
+          cancelled: makePoi(
+            assignment.cancelledLatitude,
+            assignment.cancelledLongitude,
+            `Cancelled (X${sequence})`,
+            null,
+            assignment.endedAt,
+          ),
+        },
+        approachPoints: [],
+        inProgressPoints: [],
+      };
+    },
+  );
+
   const base: AdminRideRouteSnapshot = {
     rideId: ride.id,
     status: ride.status,
@@ -311,6 +444,7 @@ export function buildFallbackRouteSnapshotFromLiveRide(
     maxBounds: null,
     approachPoints: [],
     inProgressPoints: [],
+    driverSegments,
   };
 
   const defaultResolved = resolveDefaultRouteBounds(base);
@@ -398,6 +532,7 @@ export function buildFallbackRouteSnapshotFromCorporateRide(
     maxBounds: null,
     approachPoints: [],
     inProgressPoints: [],
+    driverSegments: [],
   };
 
   const defaultResolved = resolveDefaultRouteBounds(base);
@@ -438,6 +573,59 @@ export function mergeRouteSnapshotWithFallback(
 ): AdminRideRouteSnapshot {
   if (!primary) return fallback;
 
+  const fallbackSegments = normalizeRouteDriverSegments(fallback);
+  const primarySegments = normalizeRouteDriverSegments(primary);
+  const mergedSegments =
+    primarySegments.length > 0
+      ? primarySegments.map((segment, index) => {
+          const fallbackMatch =
+            fallbackSegments.find(
+              (candidate) =>
+                candidate.sequence === segment.sequence &&
+                candidate.driverId === segment.driverId,
+            ) ?? fallbackSegments[index];
+          return {
+            ...segment,
+            approachDistanceMeters:
+              segment.approachDistanceMeters ??
+              fallbackMatch?.approachDistanceMeters ??
+              null,
+            inProgressDistanceMeters:
+              segment.inProgressDistanceMeters ??
+              fallbackMatch?.inProgressDistanceMeters ??
+              null,
+            staticSnapshotUrl:
+              segment.staticSnapshotUrl ??
+              fallbackMatch?.staticSnapshotUrl ??
+              null,
+            pointsOfInterest: {
+              accepted:
+                segment.pointsOfInterest?.accepted ??
+                fallbackMatch?.pointsOfInterest?.accepted ??
+                null,
+              pickup:
+                segment.pointsOfInterest?.pickup ??
+                fallbackMatch?.pointsOfInterest?.pickup ??
+                null,
+              destination:
+                segment.pointsOfInterest?.destination ??
+                fallbackMatch?.pointsOfInterest?.destination ??
+                null,
+              actualDropoff:
+                segment.pointsOfInterest?.actualDropoff ??
+                fallbackMatch?.pointsOfInterest?.actualDropoff ??
+                null,
+              cancelled:
+                segment.pointsOfInterest?.cancelled ??
+                fallbackMatch?.pointsOfInterest?.cancelled ??
+                null,
+            },
+            approachPoints: segment.approachPoints ?? [],
+            inProgressPoints: segment.inProgressPoints ?? [],
+          };
+        })
+      : fallbackSegments;
+
   return {
     ...fallback,
     ...primary,
@@ -477,6 +665,7 @@ export function mergeRouteSnapshotWithFallback(
     },
     approachPoints: primary.approachPoints ?? [],
     inProgressPoints: primary.inProgressPoints ?? [],
+    driverSegments: mergedSegments,
   };
 }
 
@@ -497,6 +686,11 @@ export function hasRenderableRouteSnapshotData(
       .length > 0
   ) {
     return true;
+  }
+  for (const segment of normalizeRouteDriverSegments(snapshot)) {
+    if (collectSegmentPoints(segment).length > 0) {
+      return true;
+    }
   }
   return false;
 }
