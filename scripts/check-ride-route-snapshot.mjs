@@ -568,3 +568,536 @@ test('RideRouteSnapshotMap renders Google basemap, green/red polylines, S/P/D/X 
     await rm(temporary, { recursive: true, force: true });
   }
 });
+
+function createMultiDriverSampleSnapshot() {
+  return {
+    rideId: '9c96e9e4-bb34-4862-8f39-e50e4ece67af',
+    status: 'cancelled',
+    cancelledBy: 'user',
+    cancellationReason: 'Changed my mind',
+    approachPolyline: null,
+    inProgressPolyline: null,
+    approachDistanceMeters: 0,
+    inProgressDistanceMeters: null,
+    hasRecordedMovement: true,
+    staticSnapshotUrl: null,
+    timestamps: {
+      requestedAt: '2026-11-24T07:49:46Z',
+      acceptedAt: '2026-11-24T07:57:27Z',
+      driverArrivedAt: null,
+      pickupAt: null,
+      dropoffAt: null,
+      cancelledAt: '2026-11-24T07:59:14Z',
+    },
+    pointsOfInterest: {
+      accepted: {
+        latitude: -15.803455,
+        longitude: 35.001825,
+        label: 'Accepted (S2)',
+        address: null,
+        recordedAt: '2026-11-24T07:57:27Z',
+      },
+      pickup: {
+        latitude: -15.786,
+        longitude: 35.004,
+        label: 'Blantyre Market',
+        address: 'Victoria Ave',
+        recordedAt: null,
+      },
+      destination: {
+        latitude: -15.775,
+        longitude: 35.012,
+        label: 'Queen Elizabeth Central Hospital',
+        address: 'Chipatala Ave',
+        recordedAt: null,
+      },
+      actualDropoff: null,
+      cancelled: {
+        latitude: -15.8028583,
+        longitude: 35.003575,
+        label: 'Cancelled (X2)',
+        address: null,
+        recordedAt: '2026-11-24T07:59:14Z',
+      },
+    },
+    defaultBounds: null,
+    maxBounds: null,
+    approachPoints: [],
+    inProgressPoints: [],
+    driverSegments: [
+      {
+        sequence: 1,
+        driverId: '1a8997d4-4dd2-4433-8ad1-a48eb803db30',
+        driverName: 'Righteousness Mwandama',
+        dispatchGeneration: 0,
+        status: 'withdrawn',
+        cancelledBy: 'driver',
+        cancellationReason: 'Chose to cancel for other issues',
+        acceptedAt: '2026-11-24T07:51:21Z',
+        driverArrivedAt: null,
+        pickupAt: null,
+        endedAt: '2026-11-24T07:55:25Z',
+        approachPolyline: SAMPLE_APPROACH_POLYLINE,
+        inProgressPolyline: null,
+        approachDistanceMeters: 1242,
+        inProgressDistanceMeters: null,
+        hasRecordedMovement: true,
+        staticSnapshotUrl: null,
+        pointsOfInterest: {
+          accepted: {
+            latitude: -15.825,
+            longitude: 35.06,
+            label: 'Accepted (S1)',
+            address: null,
+            recordedAt: '2026-11-24T07:51:21Z',
+          },
+          pickup: {
+            latitude: -15.786,
+            longitude: 35.004,
+            label: 'Blantyre Market',
+            address: 'Victoria Ave',
+            recordedAt: null,
+          },
+          destination: {
+            latitude: -15.775,
+            longitude: 35.012,
+            label: 'Queen Elizabeth Central Hospital',
+            address: 'Chipatala Ave',
+            recordedAt: null,
+          },
+          actualDropoff: null,
+          cancelled: {
+            latitude: -15.815,
+            longitude: 35.048,
+            label: 'Cancelled (X1)',
+            address: null,
+            recordedAt: '2026-11-24T07:55:25Z',
+          },
+        },
+        approachPoints: [],
+        inProgressPoints: [],
+      },
+      {
+        sequence: 2,
+        driverId: '3c11730c-32d5-4d47-973-5530d9097f67',
+        driverName: 'Aubrey Mayenda',
+        dispatchGeneration: 1,
+        status: 'cancelled',
+        cancelledBy: 'user',
+        cancellationReason: 'Changed my mind',
+        acceptedAt: '2026-11-24T07:57:27Z',
+        driverArrivedAt: null,
+        pickupAt: null,
+        endedAt: '2026-11-24T07:59:14Z',
+        approachPolyline: SAMPLE_TRIP_POLYLINE,
+        inProgressPolyline: null,
+        approachDistanceMeters: 0,
+        inProgressDistanceMeters: null,
+        hasRecordedMovement: false,
+        staticSnapshotUrl: null,
+        pointsOfInterest: {
+          accepted: {
+            latitude: -15.803455,
+            longitude: 35.001825,
+            label: 'Accepted (S2)',
+            address: null,
+            recordedAt: '2026-11-24T07:57:27Z',
+          },
+          pickup: {
+            latitude: -15.786,
+            longitude: 35.004,
+            label: 'Blantyre Market',
+            address: 'Victoria Ave',
+            recordedAt: null,
+          },
+          destination: {
+            latitude: -15.775,
+            longitude: 35.012,
+            label: 'Queen Elizabeth Central Hospital',
+            address: 'Chipatala Ave',
+            recordedAt: null,
+          },
+          actualDropoff: null,
+          cancelled: {
+            latitude: -15.8028583,
+            longitude: 35.003575,
+            label: 'Cancelled (X2)',
+            address: null,
+            recordedAt: '2026-11-24T07:59:14Z',
+          },
+        },
+        approachPoints: [],
+        inProgressPoints: [],
+      },
+    ],
+  };
+}
+
+test('multi-driver route snapshot helpers build driverSegments fallback and enclose all drivers in maxBounds', () => {
+  const multi = createMultiDriverSampleSnapshot();
+  assert.equal(utils.hasRenderableRouteSnapshotData(multi), true);
+
+  const defaults = utils.resolveDefaultRouteBounds(multi);
+  assert.ok(defaults.bounds);
+  const [defSw, defNe] = defaults.bounds;
+  assert.ok(defSw[0] <= -15.786 && defNe[0] >= -15.775);
+  // Driver 1 S1 (-15.825, 35.06) stays outside P+D default frame
+  assert.ok(defSw[0] > -15.825);
+
+  const maxBounds = utils.resolveMaxRouteBounds(multi);
+  assert.ok(maxBounds);
+  const [maxSw, maxNe] = maxBounds;
+  assert.ok(maxSw[0] < -15.825 && maxNe[1] > 35.06);
+  assert.ok(maxSw[0] < -15.803455 && maxSw[1] < 35.001825);
+
+  const fallback = utils.buildFallbackRouteSnapshotFromLiveRide({
+    id: 'ride-multi-fallback',
+    riderId: 'rider-1',
+    riderName: 'Rider',
+    driverId: 'driver-2',
+    driverName: 'Aubrey Mayenda',
+    lastAssignedDriverId: 'driver-1',
+    lastAssignedDriverName: 'Righteousness Mwandama',
+    dispatchOffers: [],
+    status: 'cancelled',
+    completionOutcome: null,
+    rideType: 'normal',
+    driverSelectionMode: 'auto',
+    pickupLabel: 'Blantyre Market',
+    pickupAddress: 'Victoria Ave',
+    destinationLabel: 'QECH',
+    destinationAddress: 'Chipatala Ave',
+    fare: 5000,
+    actualFare: null,
+    fareCollected: null,
+    baseFare: null,
+    distanceFare: null,
+    timeFare: null,
+    serviceFare: null,
+    originalFare: null,
+    driverEarnings: null,
+    promoDiscount: null,
+    appliedPromotionId: null,
+    referralBalanceUsed: null,
+    rideHubBalanceReservedAmount: null,
+    walletReservationStatus: 'none',
+    distanceMeters: 2000,
+    estimatedDistanceMeters: 2000,
+    actualDistanceMeters: null,
+    etaMinutes: 5,
+    estimatedDurationSeconds: 300,
+    actualDurationSeconds: null,
+    requestedAt: '2026-11-24T07:49:46Z',
+    acceptedAt: '2026-11-24T07:57:27Z',
+    scheduledAt: null,
+    driverArrivedAt: null,
+    pickupTime: null,
+    dropoffTime: null,
+    createdAt: '2026-11-24T07:49:46Z',
+    updatedAt: '2026-11-24T07:59:14Z',
+    cancelledAt: '2026-11-24T07:59:14Z',
+    originLatitude: -15.786,
+    originLongitude: 35.004,
+    destinationLatitude: -15.775,
+    destinationLongitude: 35.012,
+    paymentType: 'cash',
+    paymentStatus: 'pending',
+    paymentId: null,
+    paymentMethodId: null,
+    actualCashCollected: null,
+    changeGiven: null,
+    creditedToRider: null,
+    isOverDriven: false,
+    overdrivenOriginalFare: null,
+    overdrivenFare: null,
+    overdrivenExtraDistanceMeters: null,
+    overdrivenDetectedAt: null,
+    pendingAdditionalFare: null,
+    outstandingBalanceAppliedAmount: 0,
+    cancellationReason: 'Changed my mind',
+    cancellationReasonCode: 'changed_mind',
+    cancelledBy: 'user',
+    corporateUserId: null,
+    vehicleId: null,
+    routeSnapshotUrl: null,
+    driverAssignments: [
+      {
+        sequence: 1,
+        driverId: 'driver-1',
+        driverName: 'Righteousness Mwandama',
+        status: 'withdrawn',
+        acceptedAt: '2026-11-24T07:51:21Z',
+        endedAt: '2026-11-24T07:55:25Z',
+        acceptedLatitude: -15.825,
+        acceptedLongitude: 35.06,
+        cancelledLatitude: -15.815,
+        cancelledLongitude: 35.048,
+        approachDistanceMeters: 1242,
+        hasApproachRoute: true,
+      },
+      {
+        sequence: 2,
+        driverId: 'driver-2',
+        driverName: 'Aubrey Mayenda',
+        status: 'cancelled',
+        acceptedAt: '2026-11-24T07:57:27Z',
+        endedAt: '2026-11-24T07:59:14Z',
+        acceptedLatitude: -15.803455,
+        acceptedLongitude: 35.001825,
+        cancelledLatitude: -15.8028583,
+        cancelledLongitude: 35.003575,
+        approachDistanceMeters: 0,
+        hasApproachRoute: false,
+      },
+    ],
+  });
+
+  assert.equal(fallback.driverSegments?.length, 2);
+  assert.equal(fallback.driverSegments?.[0].pointsOfInterest.accepted?.label, 'Accepted (S1)');
+  assert.equal(fallback.driverSegments?.[1].pointsOfInterest.cancelled?.label, 'Cancelled (X2)');
+});
+
+test('RideRouteSnapshotMap renders driver filter tabs, S1/X1/S2/X2 markers, dashed vs solid trails, and per-driver summary in Puppeteer', async () => {
+  const temporary = await mkdtemp(
+    path.join(tmpdir(), 'ecoride-route-snapshot-multi-'),
+  );
+  const entry = path.join(temporary, 'entry.tsx');
+  let browser;
+  try {
+    await writeFile(
+      entry,
+      `
+      import React from ${JSON.stringify(path.join(root, 'node_modules/react/index.js'))};
+      import { createRoot } from ${JSON.stringify(path.join(root, 'node_modules/react-dom/client.js'))};
+      import { QueryClient, QueryClientProvider } from ${JSON.stringify(path.join(root, 'node_modules/@tanstack/react-query/build/modern/index.js'))};
+      import L from ${JSON.stringify(path.join(root, 'node_modules/leaflet/dist/leaflet-src.js'))};
+      import RideRouteSnapshotMap from ${JSON.stringify(path.join(root, 'src/components/maps/ride-route-snapshot-map.tsx'))};
+
+      const originalInit = L.Map.prototype.initialize;
+      L.Map.prototype.initialize = function (...args) {
+        const result = originalInit.apply(this, args);
+        window.map = this;
+        return result;
+      };
+
+      const client = new QueryClient();
+      const mount = createRoot(document.getElementById('root'));
+      window.renderSnapshot = (snapshot) => {
+        mount.render(
+          <QueryClientProvider client={client}>
+            <RideRouteSnapshotMap snapshot={snapshot} />
+          </QueryClientProvider>,
+        );
+      };
+    `,
+    );
+
+    const bundle = await build({
+      configFile: false,
+      mode: 'production',
+      root,
+      envDir: temporary,
+      resolve: {
+        alias: {
+          '@': path.join(root, 'src'),
+          'react/jsx-runtime': path.join(
+            root,
+            'node_modules/react/jsx-runtime.js',
+          ),
+          'react/jsx-dev-runtime': path.join(
+            root,
+            'node_modules/react/jsx-dev-runtime.js',
+          ),
+        },
+      },
+      logLevel: 'silent',
+      define: {
+        'process.env.NODE_ENV': JSON.stringify('production'),
+        'import.meta.env.VITE_MAP_TILE_PROVIDER': JSON.stringify('google'),
+        'import.meta.env.VITE_GOOGLE_MAPS_TILES_API_KEY':
+          JSON.stringify('google-test-key'),
+        'import.meta.env.VITE_CARTO_BASEMAPS_API_KEY': JSON.stringify(''),
+      },
+      esbuild: { jsx: 'automatic', jsxDev: false },
+      oxc: { jsx: { runtime: 'automatic', development: false } },
+      build: {
+        write: false,
+        lib: { entry, formats: ['iife'], name: 'RouteSnapshotMultiTest' },
+        minify: false,
+      },
+    });
+
+    const results = Array.isArray(bundle) ? bundle : [bundle];
+    const code = results
+      .flatMap((result) => result.output)
+      .find((output) => output.type === 'chunk').code;
+
+    const executablePath = resolveChromeExecutable();
+    browser = await puppeteer.launch({
+      headless: true,
+      ...(executablePath ? { executablePath } : {}),
+    });
+    const page = await browser.newPage();
+    const pageErrors = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+
+    await page.setRequestInterception(true);
+    page.on('request', (request) => {
+      const url = request.url();
+      if (request.method() === 'OPTIONS') {
+        return request.respond({
+          status: 204,
+          headers: {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+            'Access-Control-Allow-Headers': 'content-type',
+          },
+        });
+      }
+      const json = (body) =>
+        request.respond({
+          status: 200,
+          contentType: 'application/json',
+          headers: { 'Access-Control-Allow-Origin': '*' },
+          body: JSON.stringify(body),
+        });
+      if (url.includes('/createSession')) {
+        return json({
+          session: 'test-google-session',
+          expiry: String(Math.floor(Date.now() / 1000) + 3600),
+          tileWidth: 256,
+          tileHeight: 256,
+        });
+      }
+      if (url.includes('/viewport?')) {
+        return json({ copyright: 'Map data ©2026 Google' });
+      }
+      if (url.includes('tile.googleapis.com/v1/2dtiles')) {
+        return request.respond({
+          status: 200,
+          contentType: 'image/png',
+          body: Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aS1sAAAAASUVORK5CYII=',
+            'base64',
+          ),
+        });
+      }
+      return request.abort();
+    });
+
+    await page.setViewport({ width: 900, height: 700 });
+    await page.setContent('<div id="root" style="width: 520px"></div>');
+    await page.addStyleTag({
+      content: await readFile(
+        path.join(root, 'node_modules/leaflet/dist/leaflet.css'),
+        'utf8',
+      ),
+    });
+    await page.addStyleTag({
+      content: `
+        .relative { position: relative; }
+        .h-72 { height: 18rem; }
+        .h-full { height: 100%; }
+        .w-full { width: 100%; }
+        .admin-route-endpoint { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 9999px; color: white; font-weight: 700; }
+        .admin-route-endpoint--accepted { background: #2563eb; }
+        .admin-route-endpoint--pickup { background: #16a34a; }
+        .admin-route-endpoint--destination { background: #ef4444; }
+        .admin-route-endpoint--cancelled { background: #dc2626; }
+      `,
+    });
+    await page.addScriptTag({ content: code });
+
+    await page.evaluate(
+      (snap) => window.renderSnapshot(snap),
+      createMultiDriverSampleSnapshot(),
+    );
+    await page.waitForFunction(() => Boolean(window.map));
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll('.admin-route-endpoint').length === 6 &&
+        document.querySelectorAll('svg path.leaflet-interactive').length >= 2,
+    );
+
+    const allView = await page.evaluate(() => {
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]')).map(
+        (el) => el.textContent?.trim(),
+      );
+      const markers = Array.from(
+        document.querySelectorAll('.admin-route-endpoint'),
+      ).map((el) => el.textContent?.trim());
+      const dashArrays = Array.from(
+        document.querySelectorAll('svg path.leaflet-interactive'),
+      ).map((el) => el.getAttribute('stroke-dasharray'));
+      return {
+        tabs,
+        markers,
+        dashArrays,
+        bodyText: document.body.innerText,
+      };
+    });
+
+    assert.deepEqual(allView.tabs, [
+      'All drivers',
+      'Driver 1: Righteousness Mwandama',
+      'Driver 2: Aubrey Mayenda',
+    ]);
+    assert.deepEqual(allView.markers, ['S1', 'X1', 'S2', 'X2', 'P', 'D']);
+    assert.ok(allView.dashArrays.includes('6 4'));
+    assert.ok(allView.dashArrays.includes(null));
+    assert.ok(
+      allView.bodyText.includes(
+        'Driver 1 · Righteousness Mwandama (Withdrew):',
+      ),
+    );
+    assert.ok(allView.bodyText.includes('1.24 km'));
+    assert.ok(
+      allView.bodyText.includes('Driver 2 · Aubrey Mayenda (Cancelled):'),
+    );
+
+    // Click "Fit all points" -> combined maxBounds covers both Driver 1 S1 and Driver 2 S2
+    await page.evaluate(() => {
+      const btn = Array.from(document.querySelectorAll('button')).find(
+        (el) => el.textContent?.trim() === 'Fit all points',
+      );
+      btn?.click();
+    });
+    await page.waitForFunction(
+      () =>
+        window.map.getBounds().contains([-15.825, 35.06]) &&
+        window.map.getBounds().contains([-15.803455, 35.001825]),
+    );
+
+    // Click Driver 1 tab -> filters to S1, X1, P, D only
+    await page.evaluate(() => {
+      const tab = Array.from(document.querySelectorAll('[role="tab"]')).find(
+        (el) => el.textContent?.includes('Driver 1:'),
+      );
+      tab?.click();
+    });
+    await page.waitForFunction(
+      () => document.querySelectorAll('.admin-route-endpoint').length === 4,
+    );
+    const driver1Markers = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('.admin-route-endpoint')).map((el) =>
+        el.textContent?.trim(),
+      ),
+    );
+    assert.deepEqual(driver1Markers, ['S1', 'X1', 'P', 'D']);
+
+    // Switch back to All drivers -> all 6 markers restored
+    await page.evaluate(() => {
+      const tab = Array.from(document.querySelectorAll('[role="tab"]')).find(
+        (el) => el.textContent?.trim() === 'All drivers',
+      );
+      tab?.click();
+    });
+    await page.waitForFunction(
+      () => document.querySelectorAll('.admin-route-endpoint').length === 6,
+    );
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await browser?.close();
+    await rm(temporary, { recursive: true, force: true });
+  }
+});

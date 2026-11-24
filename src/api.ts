@@ -3384,6 +3384,35 @@ export interface AdminRouteTrailSample {
   heading: number | null;
 }
 
+export interface AdminRideDriverRouteSegment {
+  sequence: number;
+  driverId: string;
+  driverName?: string | null;
+  dispatchGeneration?: number | null;
+  status: AdminRideDriverAssignmentStatus;
+  cancelledBy?: string | null;
+  cancellationReason?: string | null;
+  acceptedAt?: string | null;
+  driverArrivedAt?: string | null;
+  pickupAt?: string | null;
+  endedAt?: string | null;
+  approachPolyline?: string | null;
+  inProgressPolyline?: string | null;
+  approachDistanceMeters?: number | null;
+  inProgressDistanceMeters?: number | null;
+  hasRecordedMovement?: boolean;
+  staticSnapshotUrl?: string | null;
+  pointsOfInterest: {
+    accepted: AdminRoutePointOfInterest | null;
+    pickup: AdminRoutePointOfInterest | null;
+    destination: AdminRoutePointOfInterest | null;
+    actualDropoff: AdminRoutePointOfInterest | null;
+    cancelled: AdminRoutePointOfInterest | null;
+  };
+  approachPoints?: AdminRouteTrailSample[];
+  inProgressPoints?: AdminRouteTrailSample[];
+}
+
 export interface AdminRideRouteSnapshot {
   rideId: string;
   status: string;
@@ -3414,6 +3443,7 @@ export interface AdminRideRouteSnapshot {
   maxBounds: AdminRouteBounds | null;
   approachPoints: AdminRouteTrailSample[];
   inProgressPoints: AdminRouteTrailSample[];
+  driverSegments?: AdminRideDriverRouteSegment[];
 }
 
 /** Dual-phase route snapshot and POI bounds for an admin ride audit view. */
@@ -3428,6 +3458,10 @@ export async function getAdminRideRouteSnapshot(
   return {
     ...response.data,
     staticSnapshotUrl: resolveApiAssetUrl(response.data.staticSnapshotUrl),
+    driverSegments: response.data.driverSegments?.map((segment) => ({
+      ...segment,
+      staticSnapshotUrl: resolveApiAssetUrl(segment.staticSnapshotUrl ?? null),
+    })),
   };
 }
 
