@@ -1327,6 +1327,8 @@ function RideDetailsPanel({
 
   return (
     <div className="space-y-4 bg-background/80 p-4 max-sm:px-0">
+      <DispatchQueue ride={ride} />
+
       <DetailSection title="Identity">
         <DetailItem
           label="Booking Timing"
@@ -1387,8 +1389,6 @@ function RideDetailsPanel({
           value={formatStatus(completionOutcome)}
         />
       </DetailSection>
-
-      <DispatchQueue ride={ride} />
 
       <div className="space-y-2">
         <p className="text-sm max-sm:text-xs font-medium text-foreground max-sm:border-b max-sm:border-border max-sm:pb-2">
