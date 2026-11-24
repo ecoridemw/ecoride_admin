@@ -2700,11 +2700,54 @@ export interface RiderCancellationAssessment {
   secondsSinceApproachStart?: number | null;
   expectedArrivalSeconds?: number | null;
   expectedArrivalSource?: string | null;
-  isDriverLate: boolean;
+  isDriverLate?: boolean;
+  applies?: boolean;
+  amount?: number | null;
+  freeWindowSeconds?: number | null;
+  drivenDistanceMeters?: number | null;
+  initialDistanceMeters?: number | null;
+  remainingDistanceMeters?: number | null;
+}
+
+export type AdminRideDriverAssignmentStatus =
+  | 'withdrawn'
+  | 'reassigned'
+  | 'cancelled'
+  | 'completed'
+  | 'active'
+  | string;
+
+export interface AdminRideDriverAssignment {
+  sequence: number;
+  driverId: string;
+  driverUserId?: string | null;
+  driverName?: string | null;
+  vehicleId?: string | null;
+  dispatchGeneration?: number | null;
+  dispatchRoundId?: string | null;
+  status: AdminRideDriverAssignmentStatus;
+  acceptedAt?: string | null;
+  driverArrivedAt?: string | null;
+  endedAt?: string | null;
+  cancelledBy?: string | null;
+  cancellationReasonCode?: string | null;
+  cancellationReason?: string | null;
+  fault?: string | null;
+  driverWaitSeconds?: number | null;
+  acceptedLatitude?: number | null;
+  acceptedLongitude?: number | null;
+  cancelledLatitude?: number | null;
+  cancelledLongitude?: number | null;
+  approachDistanceMeters?: number | null;
+  hasApproachRoute?: boolean;
+  driverCancellationPenaltyApplied?: boolean;
+  riderCancellationFee?: number | null;
+  riderCancellationPenaltyAssessment?: RiderCancellationAssessment | null;
 }
 
 export type AdminLiveRide = {
   adjustments?: AdminRideAdjustment[];
+  driverAssignments?: AdminRideDriverAssignment[];
   actualDropoffLatitude?: number | null;
   actualDropoffLongitude?: number | null;
   adminBookingId?: string | null;
