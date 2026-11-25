@@ -1,0 +1,258 @@
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
+import { DataState } from '../data-state';
+import { MessageComposer } from './message-composer';
+import type { ConversationDto } from '../../live-chat/contract';
+import {
+  flattenMessagePages,
+  formatMessageTime,
+  groupMessages,
+} from '../../live-chat/thread';
+import {
+  useLiveChatMessages,
+  useMarkLiveChatRead,
+  useSendLiveChatMessage,
+} from '../../hooks/use-live-chat-thread';
+
+/** Within this distance of the bottom, new messages keep the view pinned. */
+const PINNED_THRESHOLD_PX = 80;
+
+/**
+ * The open conversation: divided message blocks grouped by day, a control to
+ * load older messages, and the composer. Own messages sit on the right; there
+ * are no bubbles, only dividers and alignment. Mount with `key` set to the
+ * conversation id so scroll and read state reset per conversation.
+ */
+export function ThreadPane({
+  conversation,
+  title,
+  currentAdminId,
+  senderName,
+  onSendError,
+}: {
+  conversation: ConversationDto;
+  title: string;
+  currentAdminId: string | null;
+  senderName: (adminId: string) => string;
+  onSendError: (error: unknown) => void;
+}) {
+  const messagesQuery = useLiveChatMessages(conversation.id);
+  const send = useSendLiveChatMessage(conversation.id);
+  const pages = messagesQuery.data?.pages;
+  const messages = useMemo(() => flattenMessagePages(pages ?? []), [pages]);
+  const days = useMemo(() => groupMessages(messages), [messages]);
+  const oldest = messages[0] ?? null;
+  const newest = messages[messages.length - 1] ?? null;
+
+  useMarkLiveChatRead(
+    conversation.id,
+    conversation.unreadCount,
+    newest?.id ?? null,
+  );
+
+  const listRef = useRef<HTMLDivElement>(null);
+  const pinned = useRef(true);
+  // Set by "Load older": the distance from the bottom to restore once the
+  // older page renders. `started` turns true while the fetch runs, so a fetch
+  // that fails or adds nothing clears it instead of leaving it armed.
+  const restoreFromBottom = useRef<{
+    distance: number;
+    started: boolean;
+  } | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const isFetchingOlder = messagesQuery.isFetchingNextPage;
+  const shown = useRef<{ oldestId: string | null; newestId: string | null }>({
+    oldestId: null,
+    newestId: null,
+  });
+
+  // Keep the reader's place: start at the newest message, stay pinned to the
+  // bottom as messages arrive, and hold position when older ones load above.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const previous = shown.current;
+    const oldestId = oldest?.id ?? null;
+    const newestId = newest?.id ?? null;
+    shown.current = { oldestId, newestId };
+    if (!list) return;
+    const restore = restoreFromBottom.current;
+    if (restore !== null) {
+      if (oldestId !== previous.oldestId) {
+        list.scrollTop = list.scrollHeight - restore.distance;
+        restoreFromBottom.current = null;
+        return;
+      }
+      if (isFetchingOlder) restore.started = true;
+      else if (restore.started) restoreFromBottom.current = null;
+    }
+    // Announce only messages that arrive while the thread is open, not the
+    // first load or older pages.
+    if (
+      previous.newestId !== null &&
+      newestId !== previous.newestId &&
+      newest !== null &&
+      newest.senderId !== currentAdminId
+    ) {
+      setAnnouncement(`${senderName(newest.senderId)}: ${newest.body}`);
+    }
+    if (
+      newestId !== previous.newestId &&
+      (previous.newestId === null ||
+        pinned.current ||
+        newest?.senderId === currentAdminId)
+    ) {
+      list.scrollTop = list.scrollHeight;
+      pinned.current = true;
+    }
+  }, [oldest?.id, newest, currentAdminId, isFetchingOlder, senderName]);
+
+  const loadOlder = () => {
+    const list = listRef.current;
+    if (list) {
+      restoreFromBottom.current = {
+        distance: list.scrollHeight - list.scrollTop,
+        started: false,
+      };
+    }
+    void messagesQuery.fetchNextPage();
+  };
+
+  return (
+    <>
+      <p
+        role="status"
+        className="sr-only"
+      >
+        {announcement}
+      </p>
+      <div
+        ref={listRef}
+        id="live-chat-messages"
+        role="region"
+        aria-label={`Messages with ${title}`}
+        onScroll={(event) => {
+          const list = event.currentTarget;
+          pinned.current =
+            list.scrollHeight - list.scrollTop - list.clientHeight <=
+            PINNED_THRESHOLD_PX;
+        }}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain"
+      >
+        {messagesQuery.isLoading ? (
+          <DataState
+            kind="loading"
+            label="Loading messages"
+          />
+        ) : messagesQuery.isError && messages.length === 0 ? (
+          <DataState
+            kind="error"
+            message="Messages could not be loaded."
+            onRetry={() => void messagesQuery.refetch()}
+          />
+        ) : messages.length === 0 ? (
+          <div className="flex h-full items-center justify-center px-gutter py-12">
+            <DataState
+              kind="empty"
+              icon={
+                <ForumOutlinedIcon
+                  sx={{ fontSize: 64 }}
+                  className="text-muted-foreground opacity-60"
+                />
+              }
+              title="No messages yet"
+              description={`Send the first message to ${title}.`}
+            />
+          </div>
+        ) : (
+          <>
+            {messagesQuery.hasNextPage ? (
+              <div className="flex justify-center border-b border-border px-gutter py-3 sm:px-5">
+                <button
+                  type="button"
+                  className="btn-secondary text-xs"
+                  disabled={messagesQuery.isFetchingNextPage}
+                  onClick={loadOlder}
+                >
+                  {messagesQuery.isFetchingNextPage
+                    ? 'Loading…'
+                    : 'Load older messages'}
+                </button>
+              </div>
+            ) : null}
+            {messagesQuery.isFetchNextPageError ? (
+              <p
+                role="alert"
+                className="border-b border-border px-gutter py-2 text-center text-xs text-red-600 sm:px-5"
+              >
+                Older messages could not be loaded. Try again.
+              </p>
+            ) : null}
+            {days.map((day) => (
+              <section
+                key={day.key}
+                aria-label={day.label}
+              >
+                <h3 className="admin-text-caption sticky top-0 z-[1] border-b border-border bg-background px-gutter py-1.5 text-center sm:px-5">
+                  {day.label}
+                </h3>
+                <ul className="divide-y divide-border border-b border-border">
+                  {day.blocks.map((block) => {
+                    const own = block.senderId === currentAdminId;
+                    return (
+                      <li
+                        key={block.key}
+                        data-own={own ? 'true' : undefined}
+                        className={`flex px-gutter py-3 sm:px-5 ${
+                          own ? 'justify-end' : ''
+                        }`}
+                      >
+                        <div className="min-w-0 max-w-[min(40rem,85%)]">
+                          <p
+                            className={`flex items-baseline gap-2 text-xs ${
+                              own ? 'justify-end' : ''
+                            }`}
+                          >
+                            <span className="truncate font-semibold text-foreground">
+                              {own ? 'You' : senderName(block.senderId)}
+                            </span>
+                            <time
+                              dateTime={block.createdAt}
+                              className="shrink-0 text-muted-foreground"
+                            >
+                              {formatMessageTime(block.createdAt)}
+                            </time>
+                          </p>
+                          {block.messages.map((message) => (
+                            <p
+                              key={message.id}
+                              className="mt-1 whitespace-pre-wrap break-words text-xs text-foreground"
+                            >
+                              {message.body}
+                            </p>
+                          ))}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </>
+        )}
+      </div>
+
+      <MessageComposer
+        recipientName={title}
+        isSending={send.isPending}
+        onSend={async (request) => {
+          try {
+            await send.mutateAsync(request);
+          } catch (error) {
+            onSendError(error);
+            throw error;
+          }
+        }}
+      />
+    </>
+  );
+}

@@ -147,10 +147,10 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('#live-chat-conversations > li').length === 5);
 
   await page.click('#live-chat-conversations > li:nth-child(3) button');
-  await page.waitForFunction(() => location.search.includes('conversation=c3'));
+  await page.waitForFunction(() => location.search.includes('c=c3'));
   await page.waitForSelector('#live-chat-conversations button[aria-current="true"]', { timeout: 5000 });
   assert.equal(await page.$eval('#live-chat-conversations > li:nth-child(3) button', node => node.getAttribute('aria-current')), 'true');
-  assert.ok(await page.$eval('[aria-label="Conversation"]', node => node.textContent.includes('Mphatso Gondwe') && node.textContent.includes('Last message 24-11-2026')));
+  assert.ok(await page.$eval('[aria-label="Conversation"]', node => node.querySelector('h2')?.textContent.trim() === 'Mphatso Gondwe'));
   await page.screenshot({ path: `${output}/live-chat-desktop-selected.png` });
 
   console.log('Realtime: a socket event reloads the list and the sidebar badge.');
@@ -204,7 +204,7 @@ try {
   assert.ok(await noOverflow(), 'no horizontal overflow on the thread pane');
   await page.screenshot({ path: `${output}/live-chat-mobile-selected.png`, fullPage: true });
   await page.click('button[aria-label="Back to conversations"]');
-  await page.waitForFunction(() => !location.search.includes('conversation='));
+  await page.waitForFunction(() => !location.search.includes('c='));
   await page.waitForFunction(() => document.querySelector('#live-chat-conversations')?.getClientRects().length > 0);
 
   assert.deepEqual(apiWrites, [], 'no API writes other than the chat session');
