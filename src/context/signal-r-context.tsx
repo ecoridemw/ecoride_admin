@@ -304,7 +304,10 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
       (payload: { domain?: string; entityId?: string }) => {
         if (!payload || typeof payload.domain !== 'string') return;
         const keys: Record<string, Array<readonly unknown[]>> = {
-          messages: [adminQueryKeys.messages.all],
+          messages: [
+            adminQueryKeys.messages.all,
+            ['adminCreationDrafts', 'message'],
+          ],
           criticality: [['criticality'], adminQueryKeys.shell.all],
           rides: [
             adminQueryKeys.rideActivity.all,

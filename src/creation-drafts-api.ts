@@ -2,7 +2,8 @@ import api from './api';
 import type { User } from './types';
 import { hasAdminTier, hasAnyAdminTier } from './utils/admin-access';
 
-export type CreationDraftKind = 'promotion' | 'reward' | 'analytics' | 'driver';
+export type CreationDraftKind =
+  'promotion' | 'reward' | 'analytics' | 'driver' | 'message';
 export interface CreationDraft<T> {
   id: string;
   kind: CreationDraftKind;
