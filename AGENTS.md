@@ -248,9 +248,18 @@ The currently configured completion checks are:
 ```bash
 npm install
 npm run build
+npm test -- <test file>
 ```
 
-For a clean unchanged lockfile, `npm ci` may replace `npm install`. `npm run build` currently runs `tsc && vite build`, so it is the configured type-check and production build. The repository currently has no `test` or standalone `typecheck` script. Run `npm run test`/`npm run typecheck` only after those scripts exist. If the task needs tests but no harness is configured, add one only when within scope; otherwise report the gap.
+For a clean unchanged lockfile, `npm ci` may replace `npm install`. `npm run build` currently runs `tsc && vite build`, so it is the configured type-check and production build. The repository has no standalone `typecheck` script; run `npm run typecheck` only after it exists.
+
+`npm test` runs vitest (`vitest.config.ts`) over `src/**/*.test.ts`:
+
+- It covers pure logic only: formatters, parsers, serializers, access rules and other functions with no rendering. It runs in the `node` environment. There is no browser or DOM environment, so do not add component tests, `jsdom`/`happy-dom`, or tests that need `window`, `document` or browser storage without owner approval.
+- Put a test beside the file it covers, as `<name>.test.ts`. Import `describe`, `it` and `expect` from `vitest`.
+- Run only the files you touched: `npm test -- src/utils/formatters.test.ts`.
+- `tsc` type-checks test files as part of `npm run build`, so they must compile under the same strict settings.
+- Tests for the Live Chat Worker do not run here. They live in `workers/live-chat/` and run with that package's own `npm test`; see "Live Chat".
 
 A task is complete only when:
 
