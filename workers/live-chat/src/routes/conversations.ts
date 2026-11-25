@@ -1,10 +1,13 @@
+import { ADMIN_HUB_NAME } from '../admin-hub'
 import type { ChatIdentity } from '../auth'
 import {
+  type ConversationReadEvent,
   ContractError,
   ID_MAX_LENGTH,
   type ListConversationsResponse,
   type ListMessagesResponse,
   type MarkReadResponse,
+  type MessageCreatedEvent,
   type OpenDirectConversationResponse,
   type ParseResult,
   type PostMessageResponse,
@@ -18,6 +21,7 @@ import { errorResponse, jsonResponse } from '../http'
 import {
   type MessagePosition,
   isParticipant,
+  listConversationParticipants,
   listConversations,
   listMessages,
   markRead,
@@ -165,6 +169,21 @@ async function handlePostMessage(
     clientMessageId,
     Date.now()
   )
+
+  if (result.created) {
+    try {
+      const participants = await listConversationParticipants(env.DB, conversationId)
+      const hub = env.ADMIN_HUB.get(env.ADMIN_HUB.idFromName(ADMIN_HUB_NAME))
+      const event: MessageCreatedEvent = {
+        type: 'message.created',
+        message: result.message
+      }
+      await hub.broadcast(participants, event)
+    } catch (error) {
+      console.error('Failed to fan out message event:', error instanceof Error ? error.message : 'unknown')
+    }
+  }
+
   const body: PostMessageResponse =
     clientMessageId === undefined ? { message: result.message } : { message: result.message, clientMessageId }
   // 200, not 201, when a retry matched a message that was already stored.
@@ -186,6 +205,21 @@ async function handleMarkRead(
   if (result === null) {
     return errorResponse(404, 'not_found', 'No such message in this conversation.', 'messageId')
   }
+
+  try {
+    const participants = await listConversationParticipants(env.DB, conversationId)
+    const hub = env.ADMIN_HUB.get(env.ADMIN_HUB.idFromName(ADMIN_HUB_NAME))
+    const event: ConversationReadEvent = {
+      type: 'conversation.read',
+      conversationId,
+      adminId: identity.adminId,
+      lastReadMessageId: result.lastReadMessageId
+    }
+    await hub.broadcast(participants, event)
+  } catch (error) {
+    console.error('Failed to fan out mark read event:', error instanceof Error ? error.message : 'unknown')
+  }
+
   const body: MarkReadResponse = {
     conversationId,
     lastReadMessageId: result.lastReadMessageId,

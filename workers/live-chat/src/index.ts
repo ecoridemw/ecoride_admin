@@ -1,10 +1,11 @@
+import { ADMIN_HUB_NAME } from './admin-hub'
 import { authenticate } from './auth'
 import type { HealthResponse } from './contract'
 import { preflightResponse, withCors } from './cors'
 import { errorResponse, jsonResponse } from './http'
 import { handleConversationRoutes } from './routes/conversations'
 
-export { AdminHub } from './admin-hub'
+export { AdminHub, ADMIN_HUB_NAME } from './admin-hub'
 
 async function route(request: Request, env: Cloudflare.Env): Promise<Response> {
   const url = new URL(request.url)
@@ -37,6 +38,18 @@ async function route(request: Request, env: Cloudflare.Env): Promise<Response> {
 
 export default {
   async fetch(request: Request, env: Cloudflare.Env): Promise<Response> {
+    const url = new URL(request.url)
+
+    // Route the /ws upgrade BEFORE withCors wrapping, because 101 responses
+    // cannot be copied/re-wrapped.
+    if (url.pathname === '/ws') {
+      if (request.method !== 'GET') {
+        return errorResponse(405, 'method_not_allowed', 'Use GET for this route.')
+      }
+      const hub = env.ADMIN_HUB.get(env.ADMIN_HUB.idFromName(ADMIN_HUB_NAME))
+      return hub.fetch(request)
+    }
+
     // A preflight carries no Authorization header, so it is answered first.
     if (request.method === 'OPTIONS') return preflightResponse(request, env)
 

@@ -211,6 +211,20 @@ export interface PushSubscriptionResponse {
 // Realtime events (server to client, over the AdminHub WebSocket)
 // ---------------------------------------------------------------------------
 
+/**
+ * The WebSocket subprotocol for admin Live Chat. The browser passes
+ * `["ecoride-live-chat.v1", <chat token>]` on connection; the Worker echoes
+ * only `ecoride-live-chat.v1`.
+ */
+export const LIVE_CHAT_SUBPROTOCOL = 'ecoride-live-chat.v1'
+
+/**
+ * WebSocket close code when a session token expires.
+ * RFC 6455 code 1008 (Policy Violation).
+ */
+export const WS_CLOSE_TOKEN_EXPIRED = 1008
+export const WS_REASON_TOKEN_EXPIRED = 'Session expired'
+
 export interface MessageCreatedEvent {
   type: 'message.created'
   message: MessageDto

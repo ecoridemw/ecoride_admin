@@ -332,3 +332,18 @@ export async function markRead(
 
   return { lastReadMessageId: state.last_read_message_id, unreadCount: state.unread_count }
 }
+
+/**
+ * Returns the admin IDs of all participants in a conversation.
+ */
+export async function listConversationParticipants(
+  db: D1Database,
+  conversationId: string
+): Promise<string[]> {
+  const { results } = await db
+    .prepare('SELECT admin_id FROM conversation_participants WHERE conversation_id = ?1')
+    .bind(conversationId)
+    .all<{ admin_id: string }>()
+  return results.map((row) => row.admin_id)
+}
+
