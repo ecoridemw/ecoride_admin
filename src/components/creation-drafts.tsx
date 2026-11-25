@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminPollingTiers } from '../utils/admin-query';
 import {
@@ -37,6 +37,7 @@ export function CreationDrafts<T>({
   const queryClient = useQueryClient();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [snackbarError, setSnackbarError] = useState<string | null>(null);
+  const dismissSnackbar = useCallback(() => setSnackbarError(null), []);
 
   const canDelete = canDeleteCreationDraft(kind, user);
 
@@ -173,7 +174,7 @@ export function CreationDrafts<T>({
           tone="error"
           title="Could not delete draft"
           description={snackbarError}
-          onDismiss={() => setSnackbarError(null)}
+          onDismiss={dismissSnackbar}
         />
       )}
     </>
