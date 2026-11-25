@@ -18,7 +18,7 @@ declare global {
       VAPID_PRIVATE_KEY: string
       /** RFC 8292 contact URI, `mailto:` or `https:`. */
       VAPID_SUBJECT: string
-      /** Exact admin app origin, used for CORS and the WebSocket Origin check. */
+      /** Exact admin app origin, or several separated by commas. Used for CORS and the WebSocket Origin check. */
       ALLOWED_ORIGIN: string
     }
   }

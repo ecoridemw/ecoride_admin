@@ -33,12 +33,12 @@ describe('Worker scaffold', () => {
     expect(await response.json()).toEqual({ status: 'ok' })
   })
 
-  it('answers unknown routes with a contract error body', async () => {
+  it('answers a route without a token with a contract error body', async () => {
     const response = await exports.default.fetch(new Request('https://live-chat.test/nope'))
 
-    expect(response.status).toBe(404)
+    expect(response.status).toBe(401)
     const parsed = parseErrorResponse(await response.json())
-    expect(parsed.ok && parsed.value.error.code).toBe('not_found')
+    expect(parsed.ok && parsed.value.error.code).toBe('unauthorized')
   })
 
   it('binds the AdminHub Durable Object', async () => {
