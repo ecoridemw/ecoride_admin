@@ -1182,6 +1182,8 @@ export interface AdminShellSummary {
   totalFavoriteRelations?: number;
   /** Admin Actions entries from the last 24 hours visible to the caller. */
   adminActionsLast24Hours?: number;
+  /** Every marketing message campaign; the Marketing Messages "Sent" total. Older APIs omit it. */
+  marketingCampaignsSent?: number;
   updatedAt: string;
 }
 

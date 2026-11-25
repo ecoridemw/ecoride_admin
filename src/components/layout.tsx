@@ -18,6 +18,7 @@ import { usePageTour } from '../tours/page-tour-provider';
 import {
   getAdminShellSummary,
   getAdminUnreadMessageCount,
+  getExternalBalanceAlerts,
   getPendingVehicleRequestsCount,
   getSpecialRewards,
 } from '../api';
@@ -28,6 +29,7 @@ import {
 } from '../utils/admin-access';
 import { adminQueryKeys, adminPollingTiers } from '../utils/admin-query';
 import { formatDate } from '../utils/formatters';
+import { toSidebarBadgeCount } from '../utils/admin-message-counters';
 import { useLiveChatUnreadTotal } from '../hooks/use-live-chat-conversations';
 import './layout.css';
 import logo from '../assets/ecoride-logo.webp';
@@ -229,6 +231,15 @@ export default function Layout() {
     enabled: isAdminTier,
   });
 
+  // Provider quotas move slowly and each check may reach a provider, so poll at the slow tier.
+  const { data: externalBalanceAlerts } = useQuery({
+    queryKey: adminQueryKeys.externalBalances.alerts,
+    queryFn: ({ signal }) => getExternalBalanceAlerts(signal),
+    refetchInterval: adminPollingTiers.slow,
+    staleTime: adminPollingTiers.slow,
+    enabled: showOperationalBadges,
+  });
+
   // Derived state
   const pendingVehicleRequestCount = isFleetManager
     ? (fleetPendingVehicleRequestsCountData?.count ?? 0)
@@ -238,12 +249,18 @@ export default function Layout() {
     (shellSummary?.pendingDocuments ?? 0) +
     (shellSummary?.pendingCorporateRequests ?? 0) +
     pendingVehicleRequestCount;
-  const unreadMessageCount = isAdminTier
-    ? (shellSummary?.unreadMessages ?? 0)
-    : 0;
   const weeklyCalendarEventCount = shellSummary?.upcomingCalendar ?? 0;
-  const unifiedUnreadCount = Math.max(unreadMessageCount, unreadCount);
   const messagesBadgeCount = isAdminTier ? inboxUnread?.count : unreadCount;
+  // The bell shows the same distinct unread inbox count as the sidebar and the Unread tile.
+  const unifiedUnreadCount = isAdminTier
+    ? (inboxUnread?.count ?? shellSummary?.unreadMessages ?? unreadCount)
+    : unreadCount;
+  const marketingBadgeCount = toSidebarBadgeCount(
+    shellSummary?.marketingCampaignsSent,
+  );
+  const externalBalancesBadgeCount = toSidebarBadgeCount(
+    externalBalanceAlerts?.exhausted,
+  );
   const liveChatUnreadCount = useLiveChatUnreadTotal();
   const normalRidesCount = shellSummary?.normalRides ?? 0;
   const corporateRidesCount = shellSummary?.corporateRides ?? 0;
@@ -926,6 +943,7 @@ export default function Layout() {
                           <SidebarNavLink
                             to="/external-balances"
                             collapsed={isCollapsed}
+                            badge={externalBalancesBadgeCount}
                             onClick={() => setMobileMenuOpen(false)}
                           >
                             {renderNavIcon(TrendingUpRoundedIcon)}
@@ -952,6 +970,7 @@ export default function Layout() {
                           <SidebarNavLink
                             to="/messages/marketing"
                             collapsed={isCollapsed}
+                            badge={marketingBadgeCount}
                             onClick={() => setMobileMenuOpen(false)}
                           >
                             {renderNavIcon(SendRoundedIcon)}
