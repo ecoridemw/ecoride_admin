@@ -90,7 +90,7 @@ Do not:
 
 - Preserve the existing React Router application structure.
 - Use React Query for remote/server state where comparable features do. Do not duplicate the same server state across contexts and local stores.
-- Use existing auth and SignalR contexts for identity and real-time updates; clean up listeners/subscriptions when components unmount.
+- Use existing auth and SignalR contexts for identity and real-time updates; clean up listeners/subscriptions when components unmount. Live Chat is the one approved exception for real-time transport; see "Live Chat".
 - Do not use `useEffect` for values derivable during rendering. Clean up timers, observers, event listeners, and subscriptions.
 - Use stable domain keys for list rendering.
 - Follow existing form, input formatting, validation, loading, empty, and error-state conventions.
@@ -211,6 +211,27 @@ Before adding a dependency:
 3. Avoid large dependencies for trivial functionality.
 4. Verify compatibility with the current React, Vite, and TypeScript versions.
 5. Update tests and documentation where needed.
+
+## Live Chat
+
+Admin-to-admin Live Chat is served by a Cloudflare Worker in `workers/live-chat/`, not by the Ecoride API. Read `workers/live-chat/README.md` before working on it.
+
+- **Separate package.** `workers/live-chat/` has its own `package.json`, lockfile, `tsconfig.json` and wrangler config, and is deployed separately. Run its commands from inside that directory. Do not add its dependencies to the root `package.json`, and do not import Worker-only code into `src/`. The admin app may import `workers/live-chat/src/contract.ts`, which has no imports of its own.
+- **Storage is Cloudflare D1.** Nothing about chat is stored in the Ecoride database. Schema changes are new numbered files in `workers/live-chat/migrations/`; never edit an applied migration.
+- **SignalR exception (owner-approved, 25-11-2026).** Live Chat realtime uses a WebSocket to the Worker's `AdminHub` Durable Object. This is the only approved exception to "use the existing SignalR context for real-time updates". It covers Live Chat only: every other realtime feature still uses the SignalR context. The usual rules still apply to the chat socket: keep it behind a hook, and close it and remove its listeners on unmount.
+- **Auth.** The API mints a 15-minute chat token signed with its own key (`LiveChat:TokenSigningKey`); the Worker verifies it with `LIVE_CHAT_JWT_SECRET`. Never share `Jwt:Secret` with the Worker, and never send the admin access token to it.
+- **Contract.** `workers/live-chat/src/contract.ts` is the wire contract and a compatibility boundary. Change the types and their parsers together, with tests.
+- **Secrets.** `wrangler.jsonc` holds no secret values. Local values go in the git-ignored `workers/live-chat/.dev.vars`; `.dev.vars.example` lists names only.
+- **No remote Cloudflare commands without owner approval of each step:** `wrangler login`, `d1 create`, anything with `--remote`, `secret put`, `deploy`. Local commands (`wrangler dev`, `d1 migrations apply --local`, tests) need no login.
+- **Dependencies are pinned to exact versions** published at least 14 days earlier (check `npm view <pkg> time`). `@cloudflare/vitest-plugin` pins its own `wrangler` version: upgrade the two together.
+
+Worker validation, run inside `workers/live-chat/`:
+
+```bash
+npm ci
+npm test            # vitest inside workerd, D1 migrations applied
+npx tsc --noEmit
+```
 
 ## Testing and validation
 

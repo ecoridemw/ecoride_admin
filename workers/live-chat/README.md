@@ -1,0 +1,183 @@
+# Ecoride Admin Live Chat Worker
+
+Cloudflare Worker behind admin-to-admin Live Chat in the Ecoride admin portal.
+
+- **Storage:** Cloudflare D1 (binding `DB`). Nothing about chat is stored in the Ecoride database.
+- **Realtime:** one `AdminHub` Durable Object (binding `ADMIN_HUB`) that holds the admin WebSockets.
+- **Auth:** the Ecoride API mints a 15-minute chat token. The Worker verifies it with `LIVE_CHAT_JWT_SECRET`. The API's main `Jwt:Secret` is never shared with the Worker.
+- **Push:** Web Push with VAPID, sent by the Worker.
+
+This is its own npm package with its own lockfile. It is not part of the admin app build and is deployed separately. Run every command below from `workers/live-chat/`.
+
+**Status: scaffold.** Only `GET /health` is served. `AdminHub` answers 501. The routes, the WebSocket hub and push arrive in later tasks.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `wrangler.jsonc` | Worker config: D1 binding, `AdminHub` Durable Object. Holds no secret values. |
+| `migrations/` | D1 migrations, applied in file-name order. |
+| `src/index.ts` | Worker entry point. |
+| `src/admin-hub.ts` | The `AdminHub` Durable Object. |
+| `src/contract.ts` | Request, response and realtime event types, plus runtime parsers. No imports, so the admin app can import it. |
+| `src/env.d.ts` | Types for the bindings and variables on `env`. |
+| `test/` | Vitest tests. They run inside the Workers runtime (`workerd`) with a local D1. |
+| `scripts/generate-vapid-keys.mjs` | Prints a new VAPID key pair. |
+
+## Variables
+
+All five are read from `env`. None is stored in `wrangler.jsonc`.
+
+| Name | Secret | Meaning |
+|---|---|---|
+| `LIVE_CHAT_JWT_SECRET` | yes | HS256 key that verifies chat tokens. Must equal the API's `LiveChat:TokenSigningKey`. |
+| `VAPID_PUBLIC_KEY` | no | VAPID public key, base64url. The admin app also needs it to subscribe. |
+| `VAPID_PRIVATE_KEY` | yes | VAPID private key, base64url. |
+| `VAPID_SUBJECT` | no | Contact URI sent to push services: `mailto:<address>` or an `https:` URL. |
+| `ALLOWED_ORIGIN` | no | Exact admin app origin, for CORS and the WebSocket `Origin` check. Local: `http://localhost:3030`. |
+
+## Local setup (no Cloudflare account or login needed)
+
+Needs Node 22.12 or newer.
+
+1. Install dependencies. Versions are pinned exactly; `npm ci` installs what the lockfile says.
+
+   ```bash
+   npm ci
+   ```
+
+2. Create the local variables file. `.dev.vars` is git-ignored: never commit it.
+
+   ```bash
+   cp .dev.vars.example .dev.vars
+   ```
+
+3. Fill in `.dev.vars`.
+   - `LIVE_CHAT_JWT_SECRET`: the same value as the local API's `LiveChat:TokenSigningKey`. To make a new one:
+
+     ```bash
+     node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+     ```
+
+   - `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`: see [VAPID keys](#vapid-keys).
+   - `VAPID_SUBJECT`: for example `mailto:you@example.com`.
+   - `ALLOWED_ORIGIN`: `http://localhost:3030` (the admin `npm run dev` port).
+
+4. Create the local D1 database and apply the migrations. The database is a SQLite file under `.wrangler/` (git-ignored).
+
+   ```bash
+   npm run db:migrate:local
+   ```
+
+5. Start the Worker.
+
+   ```bash
+   npm run dev
+   ```
+
+6. Check it. Use the port that `wrangler dev` prints (8787 by default).
+
+   ```bash
+   curl http://localhost:8787/health
+   # {"status":"ok"}
+   ```
+
+To reset local data, stop the Worker, delete `.wrangler/` and repeat step 4.
+
+## Tests
+
+```bash
+npm test            # vitest, inside workerd, with the migrations applied to a local D1
+npx tsc --noEmit    # type-check
+```
+
+`vitest.config.ts` reads `migrations/` and `test/apply-migrations.ts` applies them before each test file. Each test file gets its own isolated storage. The tests use fixed test-only values for the variables and never read `.dev.vars`.
+
+## VAPID keys
+
+Generate one key pair per environment (one for local, one for production):
+
+```bash
+node scripts/generate-vapid-keys.mjs
+```
+
+It prints `VAPID_PUBLIC_KEY=...` and `VAPID_PRIVATE_KEY=...`. The script uses Node's built-in Web Crypto and downloads nothing.
+
+- The public key is not secret. The admin app passes it to `pushManager.subscribe`.
+- The private key is a secret. Put it in `.dev.vars` (local) or `wrangler secret put` (remote) and nowhere else.
+- Replacing the key pair invalidates every stored push subscription. Admins must opt in again.
+
+## Remote setup (owner approval needed for each step)
+
+**Agents: do not run any command in this section unless the owner has approved that exact step.** The owner runs `npx wrangler login` once, on their own machine.
+
+1. Log in (owner only).
+
+   ```bash
+   npx wrangler login
+   ```
+
+2. Create the D1 database.
+
+   ```bash
+   npx wrangler d1 create ecoride-admin-live-chat
+   ```
+
+   Copy the printed `database_id` into `wrangler.jsonc`, replacing the all-zero placeholder, and commit that change. A database id is not a secret.
+
+3. Apply the migrations to the remote database.
+
+   ```bash
+   npx wrangler d1 migrations apply ecoride-admin-live-chat --remote
+   ```
+
+4. Deploy. The first deploy creates the Worker and the `AdminHub` Durable Object class (`new_sqlite_classes`, the only Durable Object type on the Workers Free plan).
+
+   ```bash
+   npm run deploy
+   ```
+
+5. Set the variables. Each command prompts for the value, so it stays out of shell history. Setting a secret deploys a new Worker version at once.
+
+   ```bash
+   npx wrangler secret put LIVE_CHAT_JWT_SECRET
+   npx wrangler secret put VAPID_PUBLIC_KEY
+   npx wrangler secret put VAPID_PRIVATE_KEY
+   npx wrangler secret put VAPID_SUBJECT
+   npx wrangler secret put ALLOWED_ORIGIN
+   ```
+
+   `LIVE_CHAT_JWT_SECRET` must equal `LiveChat:TokenSigningKey` in the production API configuration. `ALLOWED_ORIGIN` is the production admin origin, with scheme and without a trailing slash.
+
+6. Check it.
+
+   ```bash
+   curl https://<worker-host>/health
+   ```
+
+7. Give the admin app the Worker URL: set `VITE_LIVE_CHAT_URL` in the admin deployment.
+
+### Later releases
+
+1. If `migrations/` has new files: `npx wrangler d1 migrations apply ecoride-admin-live-chat --remote`. Apply migrations before the code that needs them.
+2. `npm run deploy`.
+
+Never edit a migration that has been applied remotely. Add a new numbered file. A new Durable Object class, or a rename, needs a new entry under `migrations` in `wrangler.jsonc` with a new `tag`.
+
+## Free-tier usage to track
+
+The Worker is sized for the Workers Free plan. Daily limits reset at 00:00 UTC. When one is hit, requests fail until the reset.
+
+| Limit (per day) | Free plan | What uses it |
+|---|---|---|
+| D1 rows written | 100,000 | Each message costs a few row writes (message, conversation, indexes); a read marker costs one or two. |
+| D1 rows read | 5,000,000 | Listing conversations and paging messages. |
+| Worker requests | 100,000 | Every REST call and WebSocket upgrade. |
+| Durable Object requests | 100,000 | Upgrades, plus incoming WebSocket messages at 20 to 1. |
+
+Admin chat volume is small, so these are not expected to bind. Check them anyway:
+
+- Monthly, and after any change that adds writes per message: Cloudflare dashboard, **Storage & Databases > D1 > ecoride-admin-live-chat > Metrics** (rows read and written), and **Workers & Pages > ecoride-admin-live-chat > Metrics**.
+- If rows written pass about 50,000 on any day, find the cause before it reaches the limit. An index on a hot table multiplies writes.
+
+The current limits are in the Cloudflare docs: [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) and [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/).

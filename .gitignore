@@ -162,3 +162,8 @@ setup.sh
 .scripts/load-test/test_results/**/*.json
 mobile-stub/
 .fake
+# Cloudflare Workers (workers/live-chat): local secrets and wrangler state
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
