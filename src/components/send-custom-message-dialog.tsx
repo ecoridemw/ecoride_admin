@@ -5,7 +5,9 @@ import {
   AdminMessageWidgetEditor,
   createWidgetDraft,
   validateWidgetDraft,
+  widgetDraftFromSnapshot,
   widgetDraftToRequest,
+  widgetDraftToSnapshot,
   type WidgetDraft,
 } from './admin-message-widget-editor';
 import {
@@ -26,6 +28,11 @@ import {
 } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
 import { createRequestId } from '../utils/request-id';
+import {
+  recipientRuleFromSelection,
+  type MessageDraftRecipients,
+  type MessageDraftState,
+} from '../utils/message-draft';
 import {
   FORM_LABEL_CLASS,
   InputControl,
@@ -178,38 +185,126 @@ function channelAvailable(recipient: AdminMessageRecipient, channel: Channel) {
   return recipient.hasEmailDestination;
 }
 
+const RESTORE_PAGE_SIZE = 500;
+
+/** Loads every recipient that matches one filter, page by page. */
+async function fetchAllRecipients(filter: {
+  audience: Audience;
+  search: string;
+  includeInactive: boolean;
+}) {
+  const items: AdminMessageRecipient[] = [];
+  for (let page = 1; ; page++) {
+    const response = await getAdminMessageRecipients({
+      audience: filter.audience,
+      search: filter.search || undefined,
+      includeInactive: filter.includeInactive,
+      page,
+      pageSize: RESTORE_PAGE_SIZE,
+    });
+    items.push(...response.items);
+    if (response.items.length === 0 || items.length >= response.total)
+      return items;
+  }
+}
+
+/**
+ * Turns a saved recipient rule back into recipients. The draft stores no
+ * recipient details, so they are loaded again: an "all" rule also picks up
+ * anyone who joined since, and an account that no longer exists drops out.
+ */
+async function resolveDraftRecipients(rule: MessageDraftRecipients) {
+  if (rule.mode === 'all') {
+    const filter = {
+      audience: rule.filters.audience,
+      search: rule.filters.search.trim(),
+      includeInactive: rule.includeInactive,
+    };
+    const matching = await fetchAllRecipients(filter);
+    const excluded = new Set(rule.excludedIds);
+    return {
+      recipients: matching.filter(
+        (recipient) => !excluded.has(recipient.userId),
+      ),
+      allMatching: { ...filter, keys: matching.map(recipientKey) },
+    };
+  }
+  const recipients: AdminMessageRecipient[] = [];
+  for (const audience of ['driver', 'rider'] as const) {
+    if (rule.ids[audience].length === 0) continue;
+    const wanted = new Set(rule.ids[audience]);
+    const everyone = await fetchAllRecipients({
+      audience,
+      search: '',
+      includeInactive: true,
+    });
+    recipients.push(
+      ...everyone.filter((recipient) => wanted.has(recipient.userId)),
+    );
+  }
+  return { recipients, allMatching: null };
+}
+
 export function SendCustomMessageDialog({
   onClose,
   onSuccess,
+  initialState,
+  onStateChange,
 }: {
   onClose: () => void;
   onSuccess?: (message: string) => void;
+  /**
+   * A saved draft to start from (see `parseMessageDraft`). Read once, when the
+   * dialog mounts; give the dialog a new `key` to load another draft.
+   */
+  initialState?: MessageDraftState;
+  /** Receives the current compose state whenever it changes, ready to serialize. */
+  onStateChange?: (state: MessageDraftState) => void;
 }) {
   const queryClient = useQueryClient();
-  const [audience, setAudience] = useState<Audience>('driver');
-  const [search, setSearch] = useState('');
-  const [includeInactive, setIncludeInactive] = useState(false);
+  // The filters of an "all" rule are shown again when its tab is the open one.
+  const initialFilters =
+    initialState?.recipients.mode === 'all' &&
+    initialState.recipients.filters.audience === initialState.audience
+      ? initialState.recipients
+      : null;
+  const [audience, setAudience] = useState<Audience>(
+    initialState?.audience ?? 'driver',
+  );
+  const [search, setSearch] = useState(initialFilters?.filters.search ?? '');
+  const [includeInactive, setIncludeInactive] = useState(
+    initialFilters?.includeInactive ?? false,
+  );
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Map<string, AdminMessageRecipient>>(
     new Map(),
   );
-  const [channels, setChannels] = useState<Set<Channel>>(new Set(['push']));
+  const [channels, setChannels] = useState<Set<Channel>>(
+    () => new Set(initialState?.channels ?? ['push']),
+  );
   const [contextRoutes, setContextRoutes] = useState<Record<Audience, string>>({
-    driver: '',
-    rider: '',
+    driver: initialState?.routes.driver ?? '',
+    rider: initialState?.routes.rider ?? '',
   });
   const [riderActionType, setRiderActionType] =
-    useState<AdminMessageRiderActionType>('route');
-  const [widgetDraft, setWidgetDraft] =
-    useState<WidgetDraft>(createWidgetDraft);
+    useState<AdminMessageRiderActionType>(
+      initialState?.riderAction.type ?? 'route',
+    );
+  const [widgetDraft, setWidgetDraft] = useState<WidgetDraft>(() =>
+    initialState
+      ? widgetDraftFromSnapshot(initialState.widget)
+      : createWidgetDraft(),
+  );
   const [widgetUploading, setWidgetUploading] = useState(false);
   const handleWidgetUploading = useCallback(
     (uploading: boolean) => setWidgetUploading(uploading),
     [],
   );
-  const [riderExternalUrl, setRiderExternalUrl] = useState('');
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
+  const [riderExternalUrl, setRiderExternalUrl] = useState(
+    initialState?.riderAction.externalUrl ?? '',
+  );
+  const [title, setTitle] = useState(initialState?.title ?? '');
+  const [body, setBody] = useState(initialState?.body ?? '');
   const [confirming, setConfirming] = useState(false);
   const [acknowledgeInactive, setAcknowledgeInactive] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -222,9 +317,56 @@ export function SendCustomMessageDialog({
   const [allMatching, setAllMatching] = useState<{
     scope: string;
     keys: string[];
+    audience: Audience;
+    search: string;
+    includeInactive: boolean;
   } | null>(null);
   const [isLoadingAll, setIsLoadingAll] = useState(false);
   const selectAllRef = useRef<HTMLInputElement>(null);
+  // The saved rule stands in for the selection until its recipients are loaded.
+  const [initialRecipients] = useState(initialState?.recipients);
+  const [restore, setRestore] = useState<'pending' | 'done' | 'failed'>(
+    initialRecipients ? 'pending' : 'done',
+  );
+  const isRestoring = restore === 'pending';
+
+  useEffect(() => {
+    if (!initialRecipients) return;
+    let cancelled = false;
+    resolveDraftRecipients(initialRecipients)
+      .then(({ recipients, allMatching: matching }) => {
+        if (cancelled) return;
+        setSelected(
+          new Map(
+            recipients.map((recipient) => [recipientKey(recipient), recipient]),
+          ),
+        );
+        setAllMatching(
+          matching && {
+            ...matching,
+            scope: JSON.stringify([
+              matching.audience,
+              matching.search,
+              matching.includeInactive,
+            ]),
+          },
+        );
+        setRestore('done');
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setErrorMessage(
+          getUserFacingError(
+            error,
+            "Unable to load this draft's recipients. Select them again.",
+          ),
+        );
+        setRestore('failed');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialRecipients]);
 
   const recipientsQuery = useQuery({
     queryKey: adminQueryKeys.messages.recipients(
@@ -351,6 +493,59 @@ export function SendCustomMessageDialog({
       ) as Record<Channel, number>,
     [selectedChannels, selectedRecipients],
   );
+
+  // Until a saved rule's recipients have loaded, or if loading them failed and
+  // nothing was picked since, the saved rule is still the selection.
+  const keepSavedRule =
+    restore === 'pending' ||
+    (restore === 'failed' && selectedRecipients.length === 0);
+  const recipientRule = useMemo<MessageDraftRecipients>(
+    () =>
+      keepSavedRule && initialRecipients
+        ? initialRecipients
+        : recipientRuleFromSelection({
+            selected: selectedRecipients,
+            allMatching: allMatching && {
+              audience: allMatching.audience,
+              search: allMatching.search,
+              includeInactive: allMatching.includeInactive,
+              userIds: allMatching.keys.map((key) =>
+                key.slice(allMatching.audience.length + 1),
+              ),
+            },
+          }),
+    [keepSavedRule, initialRecipients, selectedRecipients, allMatching],
+  );
+  const draftState = useMemo<MessageDraftState>(
+    () => ({
+      audience,
+      channels: selectedChannels,
+      routes: contextRoutes,
+      riderAction: { type: riderActionType, externalUrl: riderExternalUrl },
+      widget: widgetDraftToSnapshot(widgetDraft),
+      title,
+      body,
+      recipients: recipientRule,
+    }),
+    [
+      audience,
+      selectedChannels,
+      contextRoutes,
+      riderActionType,
+      riderExternalUrl,
+      widgetDraft,
+      title,
+      body,
+      recipientRule,
+    ],
+  );
+  const stateListener = useRef(onStateChange);
+  useEffect(() => {
+    stateListener.current = onStateChange;
+  });
+  useEffect(() => {
+    stateListener.current?.(draftState);
+  }, [draftState]);
 
   const sendMutation = useMutation({
     mutationFn: async () => {
@@ -501,6 +696,9 @@ export function SendCustomMessageDialog({
       setAllMatching({
         scope: selectionScope,
         keys: recipients.map(recipientKey),
+        audience,
+        search: search.trim(),
+        includeInactive,
       });
       return;
     }
@@ -527,6 +725,9 @@ export function SendCustomMessageDialog({
       setAllMatching({
         scope: selectionScope,
         keys: matchingKeys,
+        audience,
+        search: search.trim(),
+        includeInactive,
       });
       setSelected(next);
     } catch (err: unknown) {
@@ -540,6 +741,7 @@ export function SendCustomMessageDialog({
 
   const canReview =
     !isLoadingAll &&
+    !isRestoring &&
     selectedRecipients.length > 0 &&
     selectedChannels.length > 0 &&
     title.trim() &&
@@ -588,7 +790,7 @@ export function SendCustomMessageDialog({
         {!confirming ? (
           <>
             <fieldset
-              disabled={isLoadingAll}
+              disabled={isLoadingAll || isRestoring}
               className="grid min-w-0 gap-5 lg:grid-cols-[1.2fr_0.8fr]"
             >
               <div className="space-y-4 pr-5 border-r border-border py-4 -my-4 max-sm:border-r-0 max-sm:pr-0">
@@ -630,13 +832,17 @@ export function SendCustomMessageDialog({
                         ref={selectAllRef}
                         type="checkbox"
                         checked={isAllSelected}
-                        disabled={isLoadingAll || totalRecipients === 0}
+                        disabled={
+                          isLoadingAll || isRestoring || totalRecipients === 0
+                        }
                         onChange={handleToggleSelectAll}
                       />
                       <span>
-                        {isLoadingAll
-                          ? 'Selecting all...'
-                          : `Select all${totalRecipients > 0 ? ` (${totalRecipients})` : ''}`}
+                        {isRestoring
+                          ? 'Loading draft recipients...'
+                          : isLoadingAll
+                            ? 'Selecting all...'
+                            : `Select all${totalRecipients > 0 ? ` (${totalRecipients})` : ''}`}
                       </span>
                     </label>
                     {selected.size > 0 && (
