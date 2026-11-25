@@ -340,19 +340,6 @@ export default function AnalyticsPage() {
         queryKey: ['adminAnalytics', 'exports'],
       });
     });
-
-  const openExportReport = async (job: AnalyticsExport) => {
-    await run(async () => {
-      const drafts = await getCreationDrafts<unknown>('analytics');
-      const draft = drafts.find((d) => d.id === job.draftId);
-      if (!draft || !isAnalyticsDefinition(draft.payload)) {
-        setError('The shared draft for this export is no longer available.');
-        return;
-      }
-      await openDraft(draft);
-    });
-  };
-
   const openDraft = async (draft: CreationDraft<unknown>) => {
     if (draft.kind !== 'analytics' || !isAnalyticsDefinition(draft.payload)) {
       setError(
@@ -600,24 +587,14 @@ export default function AnalyticsPage() {
       key: 'actions',
       label: 'Actions',
       render: (job) => (
-        <div className="flex items-center justify-end gap-2">
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={busy}
-            onClick={() => void openExportReport(job)}
-          >
-            Open report
-          </button>
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={busy || job.status !== 'ready'}
-            onClick={() => void run(() => downloadAnalyticsExport(job.id))}
-          >
-            Download
-          </button>
-        </div>
+        <button
+          type="button"
+          className="btn-secondary"
+          disabled={busy || job.status !== 'ready'}
+          onClick={() => void run(() => downloadAnalyticsExport(job.id))}
+        >
+          Download
+        </button>
       ),
     },
   ];
