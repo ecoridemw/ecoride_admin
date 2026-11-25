@@ -21,7 +21,11 @@ const directory = [
   { id: 'a2', name: 'Thoko Phiri', role: 'admin' },
 ];
 const PUBLIC_KEY = 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U';
+const OLD_KEY = 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM';
 const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/qa-browser';
+const keyBytes = key => [...Buffer.from(key, 'base64url')];
+// A browser that already opted in with the Worker's current key.
+const optedIn = { mode: 'supported', permission: 'granted', answer: 'granted', registered: true, subscribed: true, key: keyBytes(PUBLIC_KEY) };
 const today = (hours, minutes) => { const date = new Date(); date.setHours(hours, minutes, 0, 0); return date.toISOString(); };
 const message = (id, conversationId, senderId, body, createdAt) => ({ id, conversationId, senderId, body, createdAt });
 const conversation = (id, other, last) => ({ id, kind: 'direct', participantIds: ['qa', other], lastMessage: last, unreadCount: 0, updatedAt: last.createdAt });
@@ -125,7 +129,7 @@ try {
       const method = request.method();
       if (method === 'OPTIONS') return request.respond({ status: 204, headers: cors });
       const body = request.postData() ? JSON.parse(request.postData()) : undefined;
-      workerRequests.push({ method, path: url.pathname, body });
+      workerRequests.push({ method, path: url.pathname, body, authorization: request.headers().authorization });
       if (method === 'GET' && url.pathname === '/conversations') return json(request, 200, { conversations });
       const match = url.pathname.match(/^\/conversations\/([^/]+)\/(messages|read)$/);
       if (match && method === 'GET') return json(request, 200, { messages: conversations.find(item => item.id === match[1]) ? [conversations.find(item => item.id === match[1]).lastMessage] : [], nextCursor: null });
@@ -244,7 +248,7 @@ try {
   await page.screenshot({ path: `${output}/live-chat-push-endpoint-rejected-desktop.png` });
 
   console.log('Worker rejects the endpoint on the load re-sync.');
-  await seed({ mode: 'supported', permission: 'granted', answer: 'granted', registered: true, subscribed: true });
+  await seed(optedIn);
   await open();
   const resyncRejected = await snackbar('error');
   assert.match(resyncRejected, /Notifications not available/);
@@ -253,30 +257,74 @@ try {
 
   console.log('A transient re-sync failure stays quiet.');
   subscribeFailure = { status: 503, body: { error: { code: 'internal_error', message: 'Try again.' } } };
-  await seed({ mode: 'supported', permission: 'granted', answer: 'granted', registered: true, subscribed: true });
+  await seed(optedIn);
   await open();
   await waitForButton('Turn off notifications');
   await new Promise(resolve => setTimeout(resolve, 400));
   assert.deepEqual(await page.evaluate(() => window.__snackbars), [], 'no snackbar for a transient failure');
   subscribeFailure = null;
 
-  console.log('Blocked permission: the click explains how to allow it.');
+  console.log('Re-sync replaces a subscription made with an older VAPID key.');
+  await seed({ ...optedIn, key: keyBytes(OLD_KEY) });
+  await open();
+  await waitForButton('Turn off notifications');
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem('qa-push-calls') || '[]').length >= 2);
+  await new Promise(resolve => setTimeout(resolve, 300));
+  assert.deepEqual(await calls(), ['unsubscribe', 'subscribe:userVisibleOnly=true:keyBytes=65'], 'old-key subscription replaced without a prompt');
+  assert.equal(pushRequests().filter(entry => entry.method === 'POST').length, 1, 'the new subscription is posted once');
+
+  const inlineNotice = () => page.$eval('[data-inline-notice]', node => ({ tone: node.dataset.inlineNotice, role: node.getAttribute('role'), text: node.textContent, radius: getComputedStyle(node).borderTopLeftRadius, background: getComputedStyle(node).backgroundColor }));
+  console.log('Refused prompt: an inline notice replaces the button, no toast.');
   await seed({ mode: 'supported', permission: 'default', answer: 'denied' });
   await open();
+  assert.equal(await page.$('[data-inline-notice]'), null, 'no notice before the admin is asked');
   await clickButton('Turn on notifications');
-  assert.match(await snackbar('error'), /Notifications blocked/);
-  await waitForButton('Turn on notifications');
+  await page.waitForSelector('[data-inline-notice="warning"]');
+  const blocked = await inlineNotice();
+  assert.match(blocked.text, /Notifications are blocked/);
+  assert.match(blocked.text, /site settings/);
+  assert.equal(blocked.role, 'status');
+  assert.equal(blocked.radius, '0px', 'plain text, no box');
+  assert.ok(['rgba(0, 0, 0, 0)', 'transparent'].includes(blocked.background), 'no tint');
+  assert.deepEqual(await headerButtons(), ['New conversation'], 'no dead button while blocked');
+  assert.deepEqual(await page.evaluate(() => window.__snackbars), [], 'no toast for a refused prompt');
   assert.deepEqual(await calls(), ['requestPermission'], 'nothing registered after a refusal');
-  await dismissSnackbar();
 
-  console.log('Unsupported browser: no control.');
+  console.log('Blocked before the page loads: notice at once, no prompt.');
+  await seed({ mode: 'supported', permission: 'denied', answer: 'denied' });
+  await open();
+  await page.waitForSelector('[data-inline-notice="warning"]');
+  assert.deepEqual(await calls(), []);
+  await page.screenshot({ path: `${output}/live-chat-push-blocked-desktop.png` });
+
+  console.log('Unsupported browser: an inline notice, no control.');
   await seed({ mode: 'unsupported' });
   await open();
-  await new Promise(resolve => setTimeout(resolve, 300));
+  await page.waitForSelector('[data-inline-notice="info"]');
+  const unsupported = await inlineNotice();
+  assert.match(unsupported.text, /not available in this browser/);
+  assert.match(unsupported.text, /Chrome, Edge or Firefox/);
   assert.deepEqual(await headerButtons(), ['New conversation']);
+  await page.screenshot({ path: `${output}/live-chat-push-unsupported-desktop.png` });
+
+  console.log('Logout: the Worker row is deleted with the chat token and the browser unsubscribes.');
+  await seed(optedIn);
+  await open();
+  await waitForButton('Turn off notifications');
+  await page.evaluate(() => sessionStorage.removeItem('qa-push-calls'));
+  await page.evaluate(() => { history.pushState({}, '', '/account'); dispatchEvent(new PopStateEvent('popstate')); });
+  await waitForButton('Logout');
+  workerRequests.length = 0;
+  await clickButton('Logout');
+  await page.waitForFunction(() => location.pathname === '/login');
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem('qa-push-calls') || '[]').includes('unsubscribe'));
+  const logoutDelete = pushRequests().find(entry => entry.method === 'DELETE');
+  assert.deepEqual(logoutDelete?.body, { endpoint: ENDPOINT }, 'Worker row deleted at logout');
+  assert.equal(logoutDelete.authorization, 'Bearer chat-token', 'sent with the chat token read before sign-out');
+  assert.equal(await page.evaluate(() => localStorage.getItem('ecoride_admin_token')), null, 'sign-out still completed');
 
   console.log('Dark theme and mobile screenshots.');
-  await seed({ mode: 'supported', permission: 'granted', answer: 'granted', registered: true, subscribed: true }, 'dark');
+  await seed(optedIn, 'dark');
   await open();
   await waitForButton('Turn off notifications');
   await page.screenshot({ path: `${output}/live-chat-push-on-desktop-dark.png` });
@@ -291,6 +339,11 @@ try {
   await waitForButton('Turn off notifications');
   assert.ok(await noOverflow());
   await page.screenshot({ path: `${output}/live-chat-push-on-mobile.png` });
+  await seed({ mode: 'supported', permission: 'denied', answer: 'denied' });
+  await open();
+  await page.waitForSelector('[data-inline-notice="warning"]');
+  assert.ok(await noOverflow());
+  await page.screenshot({ path: `${output}/live-chat-push-blocked-mobile.png` });
 
   console.log('Real /sw.js: served with JavaScript, registers and activates in Chrome.');
   const real = await browser.newPage();
@@ -313,5 +366,5 @@ try {
   await real.close();
 
   assert.deepEqual(errors, []);
-  console.log(`PASS: no prompt on load, opt-in registers /sw.js and posts the subscription, re-POST on load, click routing, opt-out DELETE, endpoint rejection copy on opt-in and re-sync, quiet transient failure, blocked and unsupported states, dark and mobile, real sw.js activates. Screenshots: ${output}`);
+  console.log(`PASS: no prompt on load, opt-in registers /sw.js and posts the subscription, re-POST on load, old-key replacement, click routing, opt-out DELETE, endpoint rejection copy on opt-in and re-sync, quiet transient failure, blocked and unsupported inline notices, logout clean-up, dark and mobile, real sw.js activates. Screenshots: ${output}`);
 } finally { await browser.close(); }

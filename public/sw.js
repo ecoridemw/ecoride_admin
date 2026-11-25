@@ -49,6 +49,16 @@ function conversationPath(conversationId) {
   return `${CONVERSATION_PATH}?${params.toString()}`;
 }
 
+/** True when `clientUrl` is a Live Chat page of this origin, on any conversation. */
+function isLiveChatUrl(clientUrl) {
+  try {
+    const url = new URL(clientUrl);
+    return url.origin === self.location.origin && url.pathname.replace(/\/+$/, '') === CONVERSATION_PATH;
+  } catch {
+    return false;
+  }
+}
+
 /** True when `clientUrl` is this origin's Live Chat page open on `conversationId`. */
 function isShowingConversation(clientUrl, conversationId, origin) {
   let url;
@@ -123,14 +133,18 @@ async function handleNotificationClick(event) {
     return;
   }
 
-  // Any other admin tab: ask the app to route there, then focus it.
-  const existing = clients.find((client) => client.focused) || clients[0];
+  // A tab on another Live Chat conversation is signed in and runs the app's
+  // listener: ask it to route there, then focus it. The focused one first.
+  const onLiveChat = clients.filter((client) => isLiveChatUrl(client.url));
+  const existing = onLiveChat.find((client) => client.focused) || onLiveChat[0];
   if (existing) {
     existing.postMessage({ type: OPEN_MESSAGE_TYPE, path });
     await existing.focus();
     return;
   }
 
+  // Tabs elsewhere may be signed out (the login page) or busy with a form,
+  // so open Live Chat in a new window instead of taking one of them over.
   await self.clients.openWindow(path);
 }
 

@@ -146,6 +146,29 @@ async function currentSubscription(
   return registration ? registration.pushManager.getSubscription() : null;
 }
 
+/**
+ * The registration's subscription for `key`. A subscription made with
+ * another VAPID key cannot receive this Worker's pushes, so it is replaced.
+ * Subscribing needs permission already granted, not a click.
+ */
+async function subscriptionForKey(
+  registration: PushRegistrationLike,
+  key: Uint8Array<ArrayBuffer>,
+): Promise<PushSubscriptionLike> {
+  const existing = await registration.pushManager.getSubscription();
+  if (
+    existing &&
+    isSameApplicationServerKey(existing.options?.applicationServerKey, key)
+  ) {
+    return existing;
+  }
+  if (existing) await existing.unsubscribe();
+  return registration.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: key,
+  });
+}
+
 /** What the control should show. Never prompts and never registers anything. */
 export async function readBrowserPushState(
   env: BrowserPushEnvironment,
@@ -189,19 +212,7 @@ export async function enableBrowserPush(
     SERVICE_WORKER_SCOPE,
   );
 
-  let subscription = await registration.pushManager.getSubscription();
-  // A subscription made with an older VAPID key cannot receive this Worker's pushes.
-  if (
-    subscription &&
-    !isSameApplicationServerKey(subscription.options?.applicationServerKey, key)
-  ) {
-    await subscription.unsubscribe();
-    subscription = null;
-  }
-  subscription ??= await registration.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: key,
-  });
+  const subscription = await subscriptionForKey(registration, key);
 
   try {
     await sendSubscription(api, subscription);
@@ -234,6 +245,7 @@ export async function disableBrowserPush(
  * Re-sends this browser's subscription on every Live Chat page load. Another
  * admin can take over an endpoint row by sending the same endpoint; this puts
  * it back. Does nothing unless permission is granted and a subscription exists.
+ * A subscription made with an older VAPID key is replaced first.
  *
  * When the Worker refuses the endpoint, the browser subscription is dropped
  * and the error is thrown so the page can explain it.
@@ -244,8 +256,13 @@ export async function resyncBrowserPush(
 ): Promise<BrowserPushState> {
   const state = await readBrowserPushState(env);
   if (state !== 'on') return state;
-  const subscription = await currentSubscription(env);
-  if (!subscription) return 'off';
+  const registration = await env.getRegistration(SERVICE_WORKER_SCOPE);
+  if (!registration) return 'off';
+  const { publicKey } = await api.getPushPublicKey();
+  const subscription = await subscriptionForKey(
+    registration,
+    base64UrlToBytes(publicKey),
+  );
   try {
     await sendSubscription(api, subscription);
   } catch (error) {
@@ -257,32 +274,39 @@ export async function resyncBrowserPush(
   return 'on';
 }
 
+/**
+ * Signs this browser out of Live Chat push at logout, so the next admin on
+ * it gets no notifications for the previous one. Best effort: `api` is null
+ * when no valid chat token was left to delete the Worker row with; the
+ * browser subscription is dropped either way, and the Worker prunes a row
+ * whose endpoint answers 404 or 410. Never throws.
+ */
+export async function dropBrowserPushOnLogout(
+  env: BrowserPushEnvironment,
+  api: Pick<BrowserPushApi, 'unsubscribePush'> | null,
+): Promise<void> {
+  if (!env.isSupported) return;
+  const subscription = await currentSubscription(env).catch(() => null);
+  if (!subscription) return;
+  if (api) await api.unsubscribePush(subscription.endpoint).catch(() => undefined);
+  await subscription.unsubscribe().catch(() => false);
+}
+
 export interface BrowserPushNotice {
   tone: 'error' | 'info' | 'success';
   title: string;
   description: string;
 }
 
-/** Snackbar text for a failed enable, disable or resync. Never shows raw exception text. */
+/**
+ * Snackbar text for a failed enable, disable or resync. Never shows raw
+ * exception text. A refused permission has no snackbar: the page shows the
+ * blocked state as an inline notice instead.
+ */
 export function browserPushFailureNotice(
   error: unknown,
   action: 'enable' | 'disable',
 ): BrowserPushNotice {
-  if (error instanceof BrowserPushPermissionError) {
-    return error.permission === 'denied'
-      ? {
-          tone: 'error',
-          title: 'Notifications blocked',
-          description:
-            'Your browser blocks notifications for this site. Allow them in the site settings, then try again.',
-        }
-      : {
-          tone: 'info',
-          title: 'Notifications not turned on',
-          description:
-            'Choose Allow when your browser asks, to get Live Chat notifications.',
-        };
-  }
   if (isPushEndpointRejected(error)) {
     return {
       tone: 'error',

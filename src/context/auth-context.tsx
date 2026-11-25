@@ -202,6 +202,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = () => {
+    // Listeners (Live Chat push clean-up) run now, while the session is
+    // still readable; none of them delays sign-out.
+    window.dispatchEvent(new Event('admin-logout'));
     setToken(null);
     setUser(null);
     clearAdminSessionStorage();

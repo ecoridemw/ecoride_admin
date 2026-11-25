@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   browserPushFailureNotice,
+  BrowserPushPermissionError,
   disableBrowserPush,
   enableBrowserPush,
   isPushEndpointRejected,
@@ -92,7 +93,11 @@ export function useBrowserPush({ enabled, api, onNotice }: UseBrowserPushOptions
         }
       } catch (error) {
         setState(await readBrowserPushState(env).catch(() => 'off' as const));
-        noticeRef.current(browserPushFailureNotice(error, action));
+        // A refused prompt shows as the page's blocked notice, or not at all
+        // when the admin only closed it.
+        if (!(error instanceof BrowserPushPermissionError)) {
+          noticeRef.current(browserPushFailureNotice(error, action));
+        }
       } finally {
         setBusy(false);
       }

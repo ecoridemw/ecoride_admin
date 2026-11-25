@@ -2,7 +2,12 @@ import { useCallback, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
-import { BorderedPageSection, DataState, PageHeader } from '../../components';
+import {
+  BorderedPageSection,
+  DataState,
+  InlineNotice,
+  PageHeader,
+} from '../../components';
 import {
   ActionSnackbar,
   type ActionSnackbarMessage,
@@ -52,8 +57,8 @@ export default function LiveChatPage() {
     api: client,
     onNotice: setNotice,
   });
-  const showPushControl =
-    isEnabled && push.state !== 'checking' && push.state !== 'unsupported';
+  // Blocked and unsupported browsers get an inline notice instead of the button.
+  const showPushControl = isEnabled && (push.state === 'on' || push.state === 'off');
 
   const conversations = useLiveChatConversations();
   const directory = useQuery({
@@ -145,6 +150,27 @@ export default function LiveChatPage() {
           ) : undefined
         }
       />
+
+      {isEnabled && push.state === 'blocked' ? (
+        <InlineNotice
+          tone="warning"
+          icon
+          title="Notifications are blocked"
+        >
+          Your browser blocks notifications for this site. To get Live Chat
+          notifications, allow them in the site settings and reload the page.
+        </InlineNotice>
+      ) : null}
+      {isEnabled && push.state === 'unsupported' ? (
+        <InlineNotice
+          tone="info"
+          icon
+          title="Notifications are not available in this browser"
+        >
+          Use desktop Chrome, Edge or Firefox to get Live Chat notifications.
+          On iPhone and iPad they need the portal added to the Home Screen.
+        </InlineNotice>
+      ) : null}
 
       <BorderedPageSection
         padding="none"

@@ -169,10 +169,11 @@ describe('notificationclick', () => {
     expect(sw.openWindow).not.toHaveBeenCalled();
   });
 
-  it('routes the focused admin tab to the conversation and focuses it', async () => {
-    const background = client('/drivers');
-    const focused = client('/rides', true);
-    const sw = loadServiceWorker([background, focused]);
+  it('routes the focused Live Chat tab to the conversation and focuses it', async () => {
+    const background = client('/live-chat?c=c3');
+    const focused = client('/live-chat', true);
+    const elsewhere = client('/rides', true);
+    const sw = loadServiceWorker([elsewhere, background, focused]);
 
     await sw.click(data);
 
@@ -182,10 +183,25 @@ describe('notificationclick', () => {
     });
     expect(focused.focus).toHaveBeenCalled();
     expect(background.focus).not.toHaveBeenCalled();
+    expect(elsewhere.postMessage).not.toHaveBeenCalled();
     expect(sw.openWindow).not.toHaveBeenCalled();
   });
 
-  it('uses any admin tab when none is focused', async () => {
+  it('opens a new window rather than taking over a tab outside Live Chat', async () => {
+    const login = client('/login', true);
+    const rides = client('/rides');
+    const sw = loadServiceWorker([login, rides]);
+
+    await sw.click(data);
+
+    expect(sw.openWindow).toHaveBeenCalledWith('/live-chat?c=c1');
+    for (const tab of [login, rides]) {
+      expect(tab.focus).not.toHaveBeenCalled();
+      expect(tab.postMessage).not.toHaveBeenCalled();
+    }
+  });
+
+  it('uses any Live Chat tab when none is focused', async () => {
     const tab = client('/live-chat?c=c2');
     const sw = loadServiceWorker([tab]);
     await sw.click(data);

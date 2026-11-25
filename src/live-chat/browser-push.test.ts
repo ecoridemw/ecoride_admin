@@ -4,6 +4,7 @@ import {
   browserPushFailureNotice,
   BrowserPushPermissionError,
   disableBrowserPush,
+  dropBrowserPushOnLogout,
   enableBrowserPush,
   isPushEndpointRejected,
   isSameApplicationServerKey,
@@ -182,15 +183,6 @@ describe('pure helpers', () => {
 });
 
 describe('failure notices', () => {
-  it('explains a blocked or dismissed permission prompt', () => {
-    expect(
-      browserPushFailureNotice(new BrowserPushPermissionError('denied'), 'enable'),
-    ).toMatchObject({ tone: 'error', title: 'Notifications blocked' });
-    expect(
-      browserPushFailureNotice(new BrowserPushPermissionError('default'), 'enable'),
-    ).toMatchObject({ tone: 'info', title: 'Notifications not turned on' });
-  });
-
   it('replaces the Worker text for a rejected endpoint with app copy', () => {
     const notice = browserPushFailureNotice(endpointRejected(), 'enable');
     expect(notice.title).toBe('Notifications not available');
@@ -350,6 +342,55 @@ describe('resyncBrowserPush', () => {
     expect(existing.unsubscribed).toBe(true);
   });
 
+  it('replaces a subscription made with an older VAPID key, then posts the new one', async () => {
+    const stale = fakeSubscription('https://fcm.googleapis.com/fcm/send/old', OTHER_KEY);
+    const browser = fakeBrowser({ permission: 'granted', registered: true, subscription: stale });
+    const api = fakeApi();
+
+    await expect(resyncBrowserPush(browser.env, api)).resolves.toBe('on');
+
+    expect(api.getPushPublicKey).toHaveBeenCalledOnce();
+    expect(stale.unsubscribed).toBe(true);
+    expect(browser.subscribe).toHaveBeenCalledOnce();
+    const [options] = browser.subscribe.mock.calls[0] as unknown as [
+      { userVisibleOnly: boolean; applicationServerKey: Uint8Array },
+    ];
+    expect(options).toEqual({
+      userVisibleOnly: true,
+      applicationServerKey: base64UrlToBytes(PUBLIC_KEY),
+    });
+    expect(api.subscribePush).toHaveBeenCalledOnce();
+    expect(api.subscribePush.mock.calls[0][0].endpoint).toBe(
+      'https://fcm.googleapis.com/fcm/send/abc',
+    );
+    expect(browser.requestPermission).not.toHaveBeenCalled();
+    expect(browser.register).not.toHaveBeenCalled();
+  });
+
+  it('keeps a subscription made with the current key', async () => {
+    const existing = fakeSubscription();
+    const browser = fakeBrowser({ permission: 'granted', registered: true, subscription: existing });
+    const api = fakeApi();
+
+    await resyncBrowserPush(browser.env, api);
+
+    expect(existing.unsubscribe).not.toHaveBeenCalled();
+    expect(browser.subscribe).not.toHaveBeenCalled();
+    expect(api.subscribePush.mock.calls[0][0].endpoint).toBe(existing.endpoint);
+  });
+
+  it('posts nothing when the current key cannot be read', async () => {
+    const existing = fakeSubscription();
+    const browser = fakeBrowser({ permission: 'granted', registered: true, subscription: existing });
+    const api = fakeApi({
+      getPushPublicKey: vi.fn(async () => Promise.reject(new LiveChatRequestError('Down.', 503))),
+    });
+
+    await expect(resyncBrowserPush(browser.env, api)).rejects.toBeInstanceOf(LiveChatRequestError);
+    expect(api.subscribePush).not.toHaveBeenCalled();
+    expect(existing.unsubscribed).toBe(false);
+  });
+
   it('keeps the subscription on a transient failure', async () => {
     const existing = fakeSubscription();
     const browser = fakeBrowser({ permission: 'granted', registered: true, subscription: existing });
@@ -361,5 +402,57 @@ describe('resyncBrowserPush', () => {
 
     await expect(resyncBrowserPush(browser.env, api)).rejects.toBeInstanceOf(LiveChatRequestError);
     expect(existing.unsubscribed).toBe(false);
+  });
+});
+
+describe('dropBrowserPushOnLogout', () => {
+  it('deletes the Worker row with the chat token left, then unsubscribes', async () => {
+    const existing = fakeSubscription();
+    const browser = fakeBrowser({ permission: 'granted', registered: true, subscription: existing });
+    const api = fakeApi();
+
+    await dropBrowserPushOnLogout(browser.env, api);
+
+    expect(api.unsubscribePush).toHaveBeenCalledWith(existing.endpoint);
+    expect(existing.unsubscribed).toBe(true);
+    expect(browser.register).not.toHaveBeenCalled();
+  });
+
+  it('still unsubscribes the browser without a token or when the Worker fails', async () => {
+    const withoutToken = fakeSubscription();
+    await dropBrowserPushOnLogout(
+      fakeBrowser({ permission: 'granted', registered: true, subscription: withoutToken }).env,
+      null,
+    );
+    expect(withoutToken.unsubscribed).toBe(true);
+
+    const workerDown = fakeSubscription();
+    const api = fakeApi({ unsubscribePush: vi.fn(async () => Promise.reject(new Error('offline'))) });
+    await dropBrowserPushOnLogout(
+      fakeBrowser({ permission: 'granted', registered: true, subscription: workerDown }).env,
+      api,
+    );
+    expect(workerDown.unsubscribed).toBe(true);
+  });
+
+  it('never throws and calls nothing when there is no subscription', async () => {
+    const api = fakeApi();
+    await expect(dropBrowserPushOnLogout(fakeBrowser().env, api)).resolves.toBeUndefined();
+    await expect(
+      dropBrowserPushOnLogout(fakeBrowser({ isSupported: false }).env, api),
+    ).resolves.toBeUndefined();
+    const broken = fakeBrowser();
+    const failing = { ...broken.env, getRegistration: () => Promise.reject(new Error('gone')) };
+    await expect(dropBrowserPushOnLogout(failing, api)).resolves.toBeUndefined();
+    expect(api.unsubscribePush).not.toHaveBeenCalled();
+
+    const stuck = fakeSubscription();
+    stuck.unsubscribe = vi.fn(async () => Promise.reject(new Error('busy')));
+    await expect(
+      dropBrowserPushOnLogout(
+        fakeBrowser({ permission: 'granted', registered: true, subscription: stuck }).env,
+        api,
+      ),
+    ).resolves.toBeUndefined();
   });
 });
