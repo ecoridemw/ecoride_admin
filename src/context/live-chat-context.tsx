@@ -8,7 +8,9 @@ import {
   ReactNode,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { liveChatClient, liveChatSessionTokens } from '../live-chat';
+import { readOpenConversationPath } from '../live-chat/browser-push';
 import type { LiveChatClient } from '../live-chat/client';
 import type { ServerEvent } from '../live-chat/contract';
 import type { LiveChatSocketStatus } from '../live-chat/socket';
@@ -85,6 +87,22 @@ export function LiveChatProvider({ children }: LiveChatProviderProps) {
       });
     },
   });
+
+  // A notification click in `/sw.js` asks an open tab to show the
+  // conversation, so the app routes there without a reload.
+  const navigate = useNavigate();
+  useEffect(() => {
+    const container =
+      typeof navigator === 'undefined' ? undefined : navigator.serviceWorker;
+    if (!container) return;
+    const onMessage = (event: MessageEvent) => {
+      const path = readOpenConversationPath(event.data, window.location.origin);
+      if (path !== null) navigate(path);
+    };
+    container.addEventListener('message', onMessage);
+    container.startMessages();
+    return () => container.removeEventListener('message', onMessage);
+  }, [navigate]);
 
   const subscribe = useCallback((listener: LiveChatEventListener) => {
     listeners.current.add(listener);

@@ -100,6 +100,33 @@ describe('createLiveChatSessionTokenCache', () => {
     expect(mint).toHaveBeenCalledTimes(1);
   });
 
+  it('peeks at a valid cached token without minting', async () => {
+    const { state, mint, cache } = setup();
+
+    expect(cache.peekToken()).toBeNull();
+    expect(mint).not.toHaveBeenCalled();
+    await cache.getToken();
+    expect(cache.peekToken()).toBe('token-1');
+    state.now = START + FIFTEEN_MINUTES - 1;
+    expect(cache.peekToken()).toBe('token-1');
+    state.now = START + FIFTEEN_MINUTES;
+    expect(cache.peekToken()).toBeNull();
+    expect(mint).toHaveBeenCalledTimes(1);
+  });
+
+  it('peeks at nothing for another admin, when signed out or after clear', async () => {
+    const { state, cache } = setup();
+
+    await cache.getToken();
+    state.owner = 'admin-2';
+    expect(cache.peekToken()).toBeNull();
+    state.owner = null;
+    expect(cache.peekToken()).toBeNull();
+    state.owner = 'admin-1';
+    cache.clear();
+    expect(cache.peekToken()).toBeNull();
+  });
+
   it('mints again after clear, as on logout', async () => {
     const { mint, cache } = setup();
 

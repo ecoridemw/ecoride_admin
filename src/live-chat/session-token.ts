@@ -130,10 +130,21 @@ export function createLiveChatSessionTokenCache({
     return pending.promise;
   };
 
+  /**
+   * The cached token while it is still valid for the signed-in admin, or
+   * null. Never mints, so it is safe to call while signing out.
+   */
+  const peekToken = (): string | null => {
+    const owner = getOwner();
+    if (cached === null || owner === null || cached.owner !== owner) return null;
+    return cached.expiresAt > now() ? cached.accessToken : null;
+  };
+
   return {
     getSession,
     getToken: async (forceRefresh = false) =>
       (await getSession(forceRefresh)).accessToken,
+    peekToken,
     clear,
   };
 }
