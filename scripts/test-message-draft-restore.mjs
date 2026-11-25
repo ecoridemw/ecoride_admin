@@ -20,13 +20,15 @@ import {AdminDialogProvider} from '/src/context/admin-dialog-context.tsx';
 import {SendCustomMessageDialog} from '/src/components/send-custom-message-dialog.tsx';
 import {parseMessageDraft,serializeMessageDraft} from '/src/utils/message-draft.ts';
 import api from '/src/api.ts'; import '/src/index.css';
-const h=React.createElement; window.requests=[]; window.campaigns=[]; window.states=[]; window.tooLarge=[];
+const h=React.createElement; window.requests=[]; window.idLookups=[]; window.campaigns=[]; window.states=[]; window.tooLarge=[];
 const person=(audience,n,extra={})=>({userId:audience[0]+n,entityId:audience[0]+n,audience,fullName:'Fixture '+audience+' '+n,isActive:true,hasPushDevice:true,hasSmsDestination:true,hasEmailDestination:false,...extra});
 const people={rider:[person('rider',1),person('rider',2),person('rider',3,{isActive:false})],driver:[person('driver',1),person('driver',2)]};
 api.defaults.adapter=async config=>{
  const {method,url,params}=config; window.requests.push({method,url,params}); let data=[];
  if(url.includes('/messages/recipients')){
   if(new URLSearchParams(location.search).get('fail')) throw new Error('fixture failure');
+  // Hand-picked ids: one page with every match, as the API's ids filter does.
+  if(params.ids){const query=new URL(api.getUri(config),location.href).search; window.idLookups.push({audience:params.audience,count:params.ids.length,query}); const items=people[params.audience].filter(p=>params.ids.includes(p.userId)); data={items,total:items.length,page:1,pageSize:items.length}; return {data,status:200,statusText:'OK',headers:{},config};}
   // "stale": the restore finds nobody, but the list loaded after it does.
   if(new URLSearchParams(location.search).get('mode')==='stale'&&params.pageSize===500){data={items:[],total:0,page:params.page,pageSize:500}; return {data,status:200,statusText:'OK',headers:{},config};}
   const all=people[params.audience].filter(p=>params.includeInactive||p.isActive).filter(p=>!params.search||p.fullName.toLowerCase().includes(params.search));
@@ -276,6 +278,13 @@ try {
     // Hand-picked ids: both apps are restored and a deleted account drops out.
     await page.goto(base + '?mode=explicit', { waitUntil: 'networkidle0' });
     await selectedCount(2);
+    // Loaded through the ids filter, sent as repeated keys, not by paging the whole app.
+    assert.deepEqual(await bulkRequests(), []);
+    const lookups = await page.evaluate(() => window.idLookups);
+    // StrictMode runs the restore effect twice, so compare distinct lookups.
+    assert.deepEqual([...new Set(lookups.map((l) => `${l.audience}:${l.count}`))], ['driver:2', 'rider:1']);
+    assert.ok(lookups[0].query.includes('ids=d2&ids=gone'), lookups[0].query);
+    assert.ok(lookups.every((l) => !/ids%5B|ids\[/.test(l.query)));
     const explicit = await lastState();
     assert.deepEqual(explicit.recipients, { mode: 'rules', scopes: [], extraIds: { driver: ['d2'], rider: ['r1'] } });
     assert.equal(explicit.audience, 'driver');
@@ -323,6 +332,10 @@ try {
     await page.goto(base + '?mode=large', { waitUntil: 'networkidle0' });
     await page.waitForFunction(() => !document.body.textContent.includes('Loading draft recipients'));
     await page.waitForSelector('#draft-size-feedback');
+    // 25000 hand-picked ids are looked up 150 at a time.
+    const largeLookups = await page.evaluate(() => window.idLookups);
+    assert.ok(largeLookups.length > 0 && largeLookups.length % Math.ceil(25000 / 150) === 0, String(largeLookups.length));
+    assert.ok(largeLookups.every((l) => l.count <= 150));
     assert.ok(await page.evaluate(() => window.tooLarge.length > 0 && window.tooLarge.every(Boolean)), 'every reported draft is too large');
     const feedback = await page.$eval('#draft-size-feedback', (n) => n.textContent);
     assert.ok(!/\d/.test(feedback), 'no byte counts or raw text');
@@ -337,7 +350,7 @@ try {
     await page.screenshot({ path: `${temporary}/failed-${width}.png`, fullPage: true });
   }
   assert.deepEqual(errors, []);
-  console.log('PASS: desktop/mobile compose without a draft; Select all drivers + riders, Select all riders + hand-picked driver, Select all / narrow search / Select all again, Clear; scope and hand-picked restore, exclusions, empty restore keeps the rule, empty restored scope deselect, size limit feedback, widget id reissue, review and intercepted send, failed recipient load. No live API writes.');
+  console.log('PASS: desktop/mobile compose without a draft; hand-picked restore through the ids filter (repeated keys, 150 per lookup); Select all drivers + riders, Select all riders + hand-picked driver, Select all / narrow search / Select all again, Clear; scope and hand-picked restore, exclusions, empty restore keeps the rule, empty restored scope deselect, size limit feedback, widget id reissue, review and intercepted send, failed recipient load. No live API writes.');
   console.log('Screenshots: ' + temporary);
 } finally {
   await browser?.close();

@@ -566,3 +566,17 @@ export function restoreRecipientRule(
     scopes,
   };
 }
+
+/**
+ * Splits hand-picked ids into lookups of at most `size` distinct ids each, in
+ * their saved order. The recipients endpoint accepts at most 150 ids per call.
+ */
+export function recipientIdChunks(ids: string[], size: number): string[][] {
+  if (!Number.isInteger(size) || size < 1)
+    throw new RangeError('size must be a positive integer');
+  const distinct = [...new Set(ids)];
+  const chunks: string[][] = [];
+  for (let start = 0; start < distinct.length; start += size)
+    chunks.push(distinct.slice(start, start + size));
+  return chunks;
+}
