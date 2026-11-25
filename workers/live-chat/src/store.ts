@@ -1,7 +1,7 @@
 import type { ConversationDto, MessageDto } from './contract'
 
 /**
- * D1 queries for conversations, messages and read cursors.
+ * D1 queries for conversations, messages, read cursors and push subscriptions.
  *
  * Every function takes the caller's admin id from the verified chat token and
  * checks participation itself. `last_message_id` and the read-cursor columns
@@ -347,3 +347,138 @@ export async function listConversationParticipants(
   return results.map((row) => row.admin_id)
 }
 
+// ---------------------------------------------------------------------------
+// Push subscriptions
+// ---------------------------------------------------------------------------
+
+/** A stored browser push subscription, in the shape the push library takes. */
+export interface StoredPushSubscription {
+  id: string
+  endpoint: string
+  keys: { p256dh: string; auth: string }
+  expirationTime: number | null
+}
+
+interface PushSubscriptionRow {
+  id: string
+  endpoint: string
+  p256dh: string
+  auth: string
+  expiration_time: number | null
+}
+
+/** Most subscriptions pushed for one message. Keeps a post under the Free plan's 50 subrequests. */
+export const PUSH_SUBSCRIPTIONS_PER_MESSAGE_MAX = 20
+
+/** D1 allows 100 bound parameters per query. */
+const ID_BATCH_SIZE = 90
+
+/**
+ * Stores a browser subscription for the caller. The endpoint is unique: a
+ * repeat subscribe updates the one row, and a different admin signing in on
+ * the same browser takes the row over. A row that changes owner forgets its
+ * last delivery time.
+ */
+export async function upsertPushSubscription(
+  db: D1Database,
+  adminId: string,
+  subscription: { endpoint: string; p256dh: string; auth: string; expirationTime: number | null },
+  userAgent: string | null,
+  now: number
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO push_subscriptions
+         (id, admin_id, endpoint, p256dh, auth, expiration_time, user_agent, created_at, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)
+       ON CONFLICT (endpoint) DO UPDATE SET
+         admin_id = excluded.admin_id,
+         p256dh = excluded.p256dh,
+         auth = excluded.auth,
+         expiration_time = excluded.expiration_time,
+         user_agent = excluded.user_agent,
+         updated_at = excluded.updated_at,
+         last_success_at = CASE
+           WHEN push_subscriptions.admin_id = excluded.admin_id THEN push_subscriptions.last_success_at
+           ELSE NULL
+         END`
+    )
+    .bind(
+      crypto.randomUUID(),
+      adminId,
+      subscription.endpoint,
+      subscription.p256dh,
+      subscription.auth,
+      subscription.expirationTime,
+      userAgent,
+      now
+    )
+    .run()
+}
+
+/** Removes the caller's subscription for an endpoint. Another admin's row is never touched. */
+export async function deletePushSubscription(db: D1Database, adminId: string, endpoint: string): Promise<void> {
+  await db
+    .prepare('DELETE FROM push_subscriptions WHERE endpoint = ?1 AND admin_id = ?2')
+    .bind(endpoint, adminId)
+    .run()
+}
+
+/**
+ * The unexpired subscriptions of every participant except the sender, most
+ * recently updated first, capped at `PUSH_SUBSCRIPTIONS_PER_MESSAGE_MAX`.
+ */
+export async function listRecipientPushSubscriptions(
+  db: D1Database,
+  conversationId: string,
+  senderId: string,
+  now: number
+): Promise<StoredPushSubscription[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT s.id, s.endpoint, s.p256dh, s.auth, s.expiration_time
+       FROM push_subscriptions s
+       JOIN conversation_participants p ON p.admin_id = s.admin_id
+       WHERE p.conversation_id = ?1
+         AND s.admin_id <> ?2
+         AND (s.expiration_time IS NULL OR s.expiration_time > ?3)
+       ORDER BY s.updated_at DESC, s.id
+       LIMIT ?4`
+    )
+    .bind(conversationId, senderId, now, PUSH_SUBSCRIPTIONS_PER_MESSAGE_MAX)
+    .all<PushSubscriptionRow>()
+  return results.map((row) => ({
+    id: row.id,
+    endpoint: row.endpoint,
+    keys: { p256dh: row.p256dh, auth: row.auth },
+    expirationTime: row.expiration_time
+  }))
+}
+
+function chunk<T>(items: readonly T[], size: number): T[][] {
+  const chunks: T[][] = []
+  for (let index = 0; index < items.length; index += size) chunks.push(items.slice(index, index + size))
+  return chunks
+}
+
+/** Deletes subscriptions by row id, for endpoints the push service reported gone. */
+export async function deletePushSubscriptionsById(db: D1Database, ids: readonly string[]): Promise<void> {
+  for (const batch of chunk(ids, ID_BATCH_SIZE)) {
+    const placeholders = batch.map((_, index) => `?${index + 1}`).join(', ')
+    await db
+      .prepare(`DELETE FROM push_subscriptions WHERE id IN (${placeholders})`)
+      .bind(...batch)
+      .run()
+  }
+}
+
+/** Records a delivery the push service accepted. */
+export async function markPushSubscriptionsDelivered(db: D1Database, ids: readonly string[], now: number): Promise<void> {
+  for (const batch of chunk(ids, ID_BATCH_SIZE)) {
+    const placeholders = batch.map((_, index) => `?${index + 2}`).join(', ')
+    await db
+      .prepare(`UPDATE push_subscriptions SET last_success_at = ?1 WHERE id IN (${placeholders})`)
+      .bind(now, ...batch)
+      .run()
+  }
+}

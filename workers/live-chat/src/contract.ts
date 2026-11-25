@@ -20,6 +20,8 @@ export const MESSAGE_PAGE_MAX_LIMIT = 100
 /** Longest id, cursor or key accepted from a client. */
 export const ID_MAX_LENGTH = 128
 export const PUSH_ENDPOINT_MAX_LENGTH = 2048
+/** Longest message preview in a push notification, in code points, before the ellipsis. */
+export const PUSH_PREVIEW_MAX_LENGTH = 100
 
 // ---------------------------------------------------------------------------
 // Typed parse errors
@@ -196,7 +198,7 @@ export interface MarkReadResponse {
   unreadCount: number
 }
 
-/** GET /push/public-key */
+/** GET /push/vapid-public-key. Public: the route needs no token. */
 export interface PushPublicKeyResponse {
   /** VAPID public key, base64url, for `pushManager.subscribe`. */
   publicKey: string
@@ -205,6 +207,25 @@ export interface PushPublicKeyResponse {
 /** POST and DELETE /push/subscriptions */
 export interface PushSubscriptionResponse {
   subscribed: boolean
+}
+
+// ---------------------------------------------------------------------------
+// Push notification payload (Worker to service worker, via Web Push)
+// ---------------------------------------------------------------------------
+
+/**
+ * The decrypted data of a Live Chat Web Push. It is kept small and never
+ * carries the full message body: push services must only accept 4096 bytes,
+ * and the preview may show on a lock screen.
+ */
+export interface PushMessagePayload {
+  type: 'message.created'
+  conversationId: string
+  messageId: string
+  /** The sender's display name from the chat token, or "An admin" when it has none. */
+  senderName: string
+  /** The message body with whitespace collapsed, cut to `PUSH_PREVIEW_MAX_LENGTH` plus an ellipsis. */
+  preview: string
 }
 
 // ---------------------------------------------------------------------------

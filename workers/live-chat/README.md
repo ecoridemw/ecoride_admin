@@ -9,7 +9,7 @@ Cloudflare Worker behind admin-to-admin Live Chat in the Ecoride admin portal.
 
 This is its own npm package with its own lockfile. It is not part of the admin app build and is deployed separately. Run every command below from `workers/live-chat/`.
 
-**Status: Realtime hub.** The WebSocket hub (`/ws`) with hibernation, fan-out, token-expiry alarms, and the REST routes are served (see [Routes](#routes)). Web Push arrives in a later task.
+**Status: Realtime hub and Web Push.** The WebSocket hub (`/ws`) with hibernation, fan-out, token-expiry alarms, the REST routes and Web Push are served (see [Routes](#routes) and [Web Push](#web-push)).
 
 ## Layout
 
@@ -23,6 +23,7 @@ This is its own npm package with its own lockfile. It is not part of the admin a
 | `src/routes/` | Route handlers. They parse input with `src/contract.ts`. |
 | `src/store.ts` | D1 queries, including the participation checks. |
 | `src/admin-hub.ts` | The `AdminHub` Durable Object. |
+| `src/push.ts` | Web Push sender: VAPID signing and encryption (`@block65/webcrypto-web-push`), pruning of gone subscriptions. |
 | `src/contract.ts` | Request, response and realtime event types, plus runtime parsers. No imports, so the admin app can import it. |
 | `src/env.d.ts` | Types for the bindings and variables on `env`. |
 | `test/` | Vitest tests. They run inside the Workers runtime (`workerd`) with a local D1. |
@@ -42,17 +43,20 @@ All five are read from `env`. None is stored in `wrangler.jsonc`.
 
 ## Routes
 
-Every route except `GET /health` needs `Authorization: Bearer <chat token>`. The request and response shapes are in `src/contract.ts`.
+Every route except `GET /health` and `GET /push/vapid-public-key` needs `Authorization: Bearer <chat token>`. The request and response shapes are in `src/contract.ts`.
 
 | Route | Purpose |
 |---|---|
 | `GET /health` | Liveness check. No token. |
+| `GET /push/vapid-public-key` | The VAPID public key for `pushManager.subscribe`. No token: the key is not a secret. 503 when the VAPID variables are not set. |
 | `GET /ws` | WebSocket upgrade for realtime events. Authenticates via `Sec-WebSocket-Protocol: ["ecoride-live-chat.v1", <chat token>]` and echoes `ecoride-live-chat.v1`. |
 | `GET /conversations` | The caller's conversations, most recently active first, each with the last message and the unread count. |
 | `POST /conversations/direct` | Opens the direct conversation with another admin. The same pair always gets the same conversation: 201 when created, 200 when it existed. |
 | `GET /conversations/:id/messages?before=<cursor>&limit=<n>` | One page of messages, newest first. Pass `nextCursor` as `before` for the next older page. |
 | `POST /conversations/:id/messages` | Posts a message. With a `clientMessageId`, a retry stores nothing and returns the first message with 200. |
 | `POST /conversations/:id/read` | Moves the caller's read cursor to a message. The cursor never moves back. |
+| `POST /push/subscriptions` | Stores the caller's browser subscription (`PushSubscription.toJSON()`). One row per endpoint: a repeat updates it, and another admin on the same browser takes it over. |
+| `DELETE /push/subscriptions` | Removes the caller's subscription for `{ endpoint }`. Idempotent; another admin's row is never touched. |
 
 - **Token.** The Worker verifies HS256, `iss` `ecoride-api`, `aud` `ecoride-live-chat`, `exp`, `token_use` `live_chat` and a `roles` array with `admin` or `super_admin`. The caller's id is the `sub` claim, never a request field. Any failure is a 401 that does not say why. The claims are defined in `docs/api/LiveChatSession.md` in ecoridemw/ecoride.
 - **Participants only.** A conversation the caller is not in answers 404, the same as one that does not exist.
@@ -109,6 +113,18 @@ Needs Node 22.12 or newer.
 
 To reset local data, stop the Worker, delete `.wrangler/` and repeat step 4.
 
+## Web Push
+
+On every new message (not a retry that stored nothing), the Worker sends a Web Push to each subscription of every participant except the sender.
+
+- **After the response.** Sending runs in `ctx.waitUntil`. A push failure is logged and never fails or delays the post.
+- **Payload.** Only `type`, `conversationId`, `messageId`, `senderName` and a preview of at most 100 characters (`PushMessagePayload` in `src/contract.ts`). The full body is never sent: push services must only accept 4096 bytes, and the preview may show on a lock screen.
+- **Headers.** `TTL: 86400` (one day), `Urgency: high`, `aes128gcm` encryption and a VAPID `Authorization` header.
+- **Pruning.** A 404 or 410 from the push service deletes that row. Other failures, such as 429 or 5xx, leave it in place. Expired rows (`expirationTime` in the past) are skipped.
+- **Cap.** At most 20 subscriptions per message, most recently updated first, to stay under the Free plan's 50 subrequests per request.
+- **Not configured.** Without all three VAPID variables, nothing is sent and `GET /push/vapid-public-key` answers 503.
+- **Logs.** Endpoints are capability URLs, so logs carry only the row id and status.
+
 ## Tests
 
 ```bash
@@ -116,7 +132,7 @@ npm test            # vitest, inside workerd, with the migrations applied to a l
 npx tsc --noEmit    # type-check
 ```
 
-`vitest.config.ts` reads `migrations/` and `test/apply-migrations.ts` applies them before each test file. Each test file gets its own isolated storage. The tests use fixed test-only values for the variables and never read `.dev.vars`.
+`vitest.config.ts` reads `migrations/` and `test/apply-migrations.ts` applies them before each test file. Each test file gets its own isolated storage. The tests use fixed test-only values for the variables, plus a VAPID key pair generated for each run, and never read `.dev.vars`. Push tests stub the global `fetch`, so nothing reaches a real push service.
 
 ## VAPID keys
 
