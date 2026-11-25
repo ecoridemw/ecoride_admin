@@ -1,0 +1,43 @@
+flowchart TD
+    subgraph SPA["Admin Portal (Vercel SPA)"]
+        direction LR
+        UI["LiveChatProvider & LiveChatPage"]
+        Tok["session-token.ts\n(in-memory cache)"]
+        Rest["client.ts\n(REST + contract)"]
+        Sock["socket.ts\n(WS overlap + backoff)"]
+        SW["public/sw.js\n(push-only SW)"]
+        UI --> Tok
+        UI --> Rest
+        UI --> Sock
+        SW -.->|"live-chat.open / openWindow"| UI
+    end
+
+    subgraph API["Ecoride API (.NET 10)"]
+        direction LR
+        Mint["POST /api/admin/live-chat/session\n(AdminOnly + IsEligibleAsync)"]
+        Dir["GET /api/admin/live-chat/directory\n(active admin + super_admin)"]
+        PG[("Postgres\nUsers only\n(zero chat data)")]
+        Mint --> PG
+        Dir --> PG
+    end
+
+    subgraph CF["Cloudflare Edge (workers/live-chat)"]
+        direction LR
+        Router["Worker Router\n(CORS + HS256 JWT verify)"]
+        D1[("Cloudflare D1\nSQLite (5 tables)")]
+        DO["AdminHub Durable Object\n(WS Hibernation + Alarm)"]
+        WebPush["push.ts\n(VAPID aes128gcm, cap 20)"]
+        Router --> D1
+        Router -->|"upgrade + waitUntil broadcast"| DO
+        Router -.->|"waitUntil push"| WebPush
+        WebPush --> D1
+    end
+
+    PushSvc["Browser Push Services\n(FCM / Mozilla / WNS / Apple)"]
+
+    Tok <-->|"Admin JWT / 15m HS256 chat JWT"| Mint
+    UI -->|"Admin JWT"| Dir
+    Rest -->|"Bearer chat JWT"| Router
+    Sock <-->|"WS subprotocol + chat JWT"| Router
+    WebPush -->|"Encrypted preview"| PushSvc
+    PushSvc -.->|"Push event"| SW

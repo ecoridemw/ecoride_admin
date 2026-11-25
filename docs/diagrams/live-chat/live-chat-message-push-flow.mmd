@@ -1,0 +1,36 @@
+sequenceDiagram
+    participant Sender as Sender SPA
+    participant Worker as CF Worker
+    participant D1 as Cloudflare D1
+    participant Hub as AdminHub DO
+    participant Push as Push Services
+    participant SW as Recipient sw.js
+
+    Sender->>Worker: POST /conversations/:id/messages
+    Worker->>Worker: Verify JWT + body <= 32 KiB
+    Worker->>D1: Check participant (404 if not) + insert
+    alt New message
+        D1-->>Worker: Created row (201)
+    else Duplicate clientMessageId retry
+        D1-->>Worker: Existing row (200, no fan-out)
+    end
+    Worker-->>Sender: 201 / 200 { message }
+
+    par ctx.waitUntil (new message only)
+        Worker->>Hub: broadcast(participants, message.created)
+        Hub-->>Sender: WS { type: message.created }
+    and
+        Worker->>D1: Fetch up to 20 recipient push_subscriptions
+        Worker->>Push: VAPID aes128gcm (sender <=80, preview <=100 chars)
+        alt 404 or 410 from push service
+            Worker->>D1: Prune dead subscription row
+        end
+        Push->>SW: Push event (background / closed tab)
+    end
+
+    alt Focused tab on /live-chat?c=:id
+        SW->>SW: Suppress notification
+    else No matching focused tab
+        SW->>SW: showNotification (tag = conversationId)
+        Note over Push,SW: Click: focus tab, post live-chat.open, or openWindow
+    end
