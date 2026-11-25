@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   createLiveChatClient,
+  LiveChatRequestError,
   resolveLiveChatBaseUrl,
   toLiveChatSocketUrl,
 } from './client';
@@ -128,6 +129,42 @@ describe('createLiveChatClient', () => {
       name: 'UserFacingError',
       message: 'Not your conversation.',
       status: 403,
+    });
+  });
+
+  it('keeps the Worker error code and field for callers', async () => {
+    const { client } = setup(
+      json(
+        {
+          error: {
+            code: 'bad_request',
+            message: 'endpoint must be on a known browser push service.',
+            field: 'endpoint',
+          },
+        },
+        400,
+      ),
+      json({ error: { code: 'internal_error', message: 'Try again.' } }, 500),
+    );
+
+    const subscribe = () =>
+      client.subscribePush({
+        endpoint: 'https://push.test/1',
+        keys: { p256dh: 'p', auth: 'a' },
+        expirationTime: null,
+      });
+    const rejected = await subscribe().catch((error: unknown) => error);
+    expect(rejected).toBeInstanceOf(LiveChatRequestError);
+    expect(rejected).toMatchObject({
+      name: 'UserFacingError',
+      status: 400,
+      code: 'bad_request',
+      field: 'endpoint',
+    });
+    await expect(subscribe()).rejects.toMatchObject({
+      status: 500,
+      code: 'internal_error',
+      field: undefined,
     });
   });
 

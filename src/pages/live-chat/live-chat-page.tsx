@@ -19,6 +19,7 @@ import { getLiveChatDirectory, getUserFacingError } from '../../api';
 import { useAuth } from '../../context/auth-context';
 import { useLiveChat } from '../../context/live-chat-context';
 import { useLiveChatConversations } from '../../hooks/use-live-chat-conversations';
+import { useBrowserPush } from '../../hooks/use-browser-push';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 
 /** `/live-chat?c=<id>`; push notifications open this link too. */
@@ -36,7 +37,7 @@ function readFilter(value: string | null): ConversationFilter {
  */
 export default function LiveChatPage() {
   const { user } = useAuth();
-  const { isConfigured, isEnabled } = useLiveChat();
+  const { isConfigured, isEnabled, client } = useLiveChat();
   const [searchParams, setSearchParams] = useSearchParams();
   const filter = readFilter(searchParams.get(FILTER_PARAM));
   const selectedId = searchParams.get(CONVERSATION_PARAM);
@@ -44,6 +45,15 @@ export default function LiveChatPage() {
   const [isPickerOpen, setPickerOpen] = useState(false);
   const [notice, setNotice] = useState<ActionSnackbarMessage | null>(null);
   const dismissNotice = useCallback(() => setNotice(null), []);
+
+  // Browser notifications: off until the admin clicks the control below.
+  const push = useBrowserPush({
+    enabled: isEnabled,
+    api: client,
+    onNotice: setNotice,
+  });
+  const showPushControl =
+    isEnabled && push.state !== 'checking' && push.state !== 'unsupported';
 
   const conversations = useLiveChatConversations();
   const directory = useQuery({
@@ -102,13 +112,36 @@ export default function LiveChatPage() {
         subtitle="Message other admins in real time."
         right={
           isEnabled ? (
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => setPickerOpen(true)}
-            >
-              New conversation
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {showPushControl ? (
+                push.state === 'on' ? (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={push.isBusy}
+                    onClick={push.disable}
+                  >
+                    Turn off notifications
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={push.isBusy}
+                    onClick={push.enable}
+                  >
+                    Turn on notifications
+                  </button>
+                )
+              ) : null}
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => setPickerOpen(true)}
+              >
+                New conversation
+              </button>
+            </div>
           ) : undefined
         }
       />

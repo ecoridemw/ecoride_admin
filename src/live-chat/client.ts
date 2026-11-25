@@ -31,6 +31,27 @@ export const LIVE_CHAT_SOCKET_PROTOCOL = 'ecoride-live-chat.v1';
 /** Path of the Worker's WebSocket upgrade route. */
 export const LIVE_CHAT_SOCKET_PATH = '/ws';
 
+/**
+ * A Worker error response. `message` is the Worker's admin-safe text; `code`
+ * and `field` come from the error body when it had them, so callers can
+ * replace the text with their own for a known case.
+ */
+export class LiveChatRequestError extends UserFacingError {
+  readonly code?: string;
+  readonly field?: string;
+
+  constructor(
+    message: string,
+    status: number,
+    details: { code?: string; field?: string } = {},
+  ) {
+    // `name` stays 'UserFacingError': callers treat it as one.
+    super(message, status);
+    this.code = details.code;
+    this.field = details.field;
+  }
+}
+
 const NOT_CONFIGURED_MESSAGE = 'Live Chat is not set up for this portal.';
 const UNREACHABLE_MESSAGE =
   'Live Chat could not be reached. Check your connection and try again.';
@@ -122,10 +143,11 @@ export function createLiveChatClient({
 
     if (!response.ok) {
       const failure = json.ok ? parseErrorResponse(json.value) : json;
-      throw new UserFacingError(
-        failure.ok ? failure.value.error.message : UNEXPECTED_MESSAGE,
-        response.status,
-      );
+      if (!failure.ok) {
+        throw new LiveChatRequestError(UNEXPECTED_MESSAGE, response.status);
+      }
+      const { message, code, field } = failure.value.error;
+      throw new LiveChatRequestError(message, response.status, { code, field });
     }
 
     const parsed = json.ok ? options.parse(json.value) : json;

@@ -63,6 +63,13 @@ server {
         proxy_ssl_protocols TLSv1.2 TLSv1.3;
     }
 
+    # The Live Chat service worker must never be cached for long, or a release
+    # would not reach browsers. Exact match wins over the static-asset regex.
+    location = /sw.js {
+        add_header Cache-Control "no-cache";
+        try_files $uri =404;
+    }
+
     # Caching for static assets
     location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2)$ {
         expires 1y;
