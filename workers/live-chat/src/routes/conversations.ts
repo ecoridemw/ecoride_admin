@@ -18,6 +18,7 @@ import {
   parsePostMessageRequest
 } from '../contract'
 import { errorResponse, jsonResponse } from '../http'
+import { sendMessagePush } from '../push'
 import {
   type MessagePosition,
   isParticipant,
@@ -36,7 +37,7 @@ function contractFailure(error: ContractError): Response {
   return errorResponse(400, 'bad_request', error.message, error.field === '' ? undefined : error.field)
 }
 
-function methodNotAllowed(allowed: string): Response {
+export function methodNotAllowed(allowed: string): Response {
   return errorResponse(405, 'method_not_allowed', `Use ${allowed} for this route.`)
 }
 
@@ -85,7 +86,7 @@ async function readBodyText(request: Request): Promise<string | null> {
   return new TextDecoder().decode(bytes)
 }
 
-async function readBody<T>(
+export async function readBody<T>(
   request: Request,
   parse: (input: unknown) => ParseResult<T>
 ): Promise<{ ok: true; value: T } | { ok: false; response: Response }> {
@@ -152,6 +153,7 @@ async function handleListMessages(
 async function handlePostMessage(
   request: Request,
   env: Cloudflare.Env,
+  ctx: ExecutionContext,
   identity: ChatIdentity,
   conversationId: string
 ): Promise<Response> {
@@ -171,6 +173,9 @@ async function handlePostMessage(
   )
 
   if (result.created) {
+    // Web Push runs after the response; sendMessagePush never throws.
+    ctx.waitUntil(sendMessagePush(env, result.message, identity.name))
+
     try {
       const participants = await listConversationParticipants(env.DB, conversationId)
       const hub = env.ADMIN_HUB.get(env.ADMIN_HUB.idFromName(ADMIN_HUB_NAME))
@@ -236,6 +241,7 @@ export async function handleConversationRoutes(
   request: Request,
   url: URL,
   env: Cloudflare.Env,
+  ctx: ExecutionContext,
   identity: ChatIdentity
 ): Promise<Response | null> {
   const segments = url.pathname.split('/').filter((segment) => segment.length > 0)
@@ -261,7 +267,7 @@ export async function handleConversationRoutes(
 
   if (segments[2] === 'messages') {
     if (request.method === 'GET') return handleListMessages(url, env, identity, conversationId)
-    if (request.method === 'POST') return handlePostMessage(request, env, identity, conversationId)
+    if (request.method === 'POST') return handlePostMessage(request, env, ctx, identity, conversationId)
     return methodNotAllowed('GET or POST')
   }
 

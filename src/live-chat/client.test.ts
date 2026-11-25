@@ -152,7 +152,7 @@ describe('createLiveChatClient', () => {
   });
 
   it('parses the health and push responses', async () => {
-    const { client } = setup(
+    const { client, fetchMock } = setup(
       json({ status: 'ok' }),
       json({ publicKey: 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9' }),
       json({ subscribed: false }),
@@ -162,6 +162,9 @@ describe('createLiveChatClient', () => {
     await expect(client.getPushPublicKey()).resolves.toEqual({
       publicKey: 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9',
     });
+    expect(fetchMock.mock.calls[1][0]).toBe(
+      'https://chat.test/push/vapid-public-key',
+    );
     await expect(
       client.unsubscribePush('https://push.test/1'),
     ).resolves.toEqual({ subscribed: false });

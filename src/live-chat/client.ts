@@ -205,7 +205,7 @@ export function createLiveChatClient({
     getPushPublicKey: (): Promise<PushPublicKeyResponse> =>
       request({
         method: 'GET',
-        path: '/push/public-key',
+        path: '/push/vapid-public-key',
         parse: parsePushPublicKeyResponse,
       }),
 

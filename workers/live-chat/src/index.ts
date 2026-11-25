@@ -4,13 +4,17 @@ import type { HealthResponse } from './contract'
 import { preflightResponse, withCors } from './cors'
 import { errorResponse, jsonResponse } from './http'
 import { handleConversationRoutes } from './routes/conversations'
+import { handlePushPublicKey, handlePushRoutes, PUSH_PUBLIC_KEY_PATH } from './routes/push'
 
 export { AdminHub, ADMIN_HUB_NAME } from './admin-hub'
 
-async function route(request: Request, env: Cloudflare.Env): Promise<Response> {
+async function route(request: Request, env: Cloudflare.Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url)
 
-  // The one route without a token: a liveness check that returns no chat data.
+  // Routes without a token: a liveness check, and the VAPID public key, which
+  // is not a secret. Neither returns chat data.
+  if (url.pathname === PUSH_PUBLIC_KEY_PATH) return handlePushPublicKey(request, env)
+
   if (url.pathname === '/health') {
     if (request.method !== 'GET') {
       return errorResponse(405, 'method_not_allowed', 'Use GET for this route.')
@@ -30,14 +34,17 @@ async function route(request: Request, env: Cloudflare.Env): Promise<Response> {
     return response
   }
 
-  const conversations = await handleConversationRoutes(request, url, env, identity)
+  const conversations = await handleConversationRoutes(request, url, env, ctx, identity)
   if (conversations !== null) return conversations
+
+  const push = await handlePushRoutes(request, url, env, identity)
+  if (push !== null) return push
 
   return errorResponse(404, 'not_found', 'No such route.')
 }
 
 export default {
-  async fetch(request: Request, env: Cloudflare.Env): Promise<Response> {
+  async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
 
     // Route the /ws upgrade BEFORE withCors wrapping, because 101 responses
@@ -55,7 +62,7 @@ export default {
 
     let response: Response
     try {
-      response = await route(request, env)
+      response = await route(request, env, ctx)
     } catch (error) {
       // Log the cause for `wrangler tail`; the caller gets no exception or SQL text.
       console.error('Unhandled Live Chat error:', error instanceof Error ? error.message : 'unknown')
