@@ -685,6 +685,10 @@ export function SendCustomMessageDialog({
         queryClient.invalidateQueries({
           queryKey: adminQueryKeys.messages.all,
         });
+        // Refresh the sidebar Marketing Messages badge per batch, so a partly failed send still updates it.
+        queryClient.invalidateQueries({
+          queryKey: adminQueryKeys.shell.summary,
+        });
       }
       return {
         recipientCount: batches.reduce(

@@ -66,6 +66,19 @@ describe('resolveMessageInboxTiles', () => {
     });
   });
 
+  it('uses the sidebar unread count for the Unread tile when present', () => {
+    expect(resolveMessageInboxTiles(summary, loaded, 800)).toEqual({
+      unread: 800,
+      urgent: 140,
+      system: 600,
+      read: 186,
+    });
+    expect(resolveMessageInboxTiles(summary, loaded, null).unread).toBe(812);
+    expect(resolveMessageInboxTiles(summary, loaded, Number.NaN).unread).toBe(
+      812,
+    );
+  });
+
   it('falls back to the loaded rows when the API has no summary', () => {
     expect(resolveMessageInboxTiles(null, loaded)).toEqual({
       unread: 2,

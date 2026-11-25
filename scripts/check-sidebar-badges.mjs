@@ -39,7 +39,7 @@ window.client=client;window.setShell=patch=>client.setQueryData(adminQueryKeys.s
 window.alertsInterval=()=>client.getQueryCache().find({queryKey:adminQueryKeys.externalBalances.alerts})?.observers[0]?.options.refetchInterval;
 window.changeUnread=count=>{window.inboxCount=count;client.setQueryData(adminQueryKeys.messages.unreadCount,{count});};
 const tier=new URLSearchParams(location.search).get('tier')||'super_admin';
-createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client},h(AuthContext.Provider,{value:{user:{id:'admin',role:'admin',accountContext:'admin',adminRole:tier,firstName:'Fixture',lastName:'Admin'}}},h(LiveChatProvider,null,h(MemoryRouter,null,h(PageRefreshProvider,null,h(SignalRProvider,null,h(Routes,null,h(Route,{element:h(Layout)},h(Route,{path:'/',element:h('p',null,'Fixture page')}))))))))));
+createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client},h(AuthContext.Provider,{value:{user:{id:'admin',role:'admin',accountContext:'admin',adminRole:tier,firstName:'Fixture',lastName:'Admin'}}},h(MemoryRouter,null,h(LiveChatProvider,null,h(PageRefreshProvider,null,h(SignalRProvider,null,h(Routes,null,h(Route,{element:h(Layout)},h(Route,{path:'/',element:h('p',null,'Fixture page')}))))))))));
 </script></body></html>`;
 const server = await createServer({root,configFile:false,envDir:temporary,cacheDir:path.join(temporary,'cache'),plugins:[react(),{name:'policy-configs-fixture',configureServer(server){server.middlewares.use('/__configs_check',async(req,res)=>{res.setHeader('Content-Type','text/html');res.end(await server.transformIndexHtml('/__configs_check',html));});}}],define:{'import.meta.env.VITE_API_URL':JSON.stringify('/api')},resolve:{alias:{'@':path.join(root,'src')}},server:{host:'127.0.0.1',port:0}});
 let browser;
@@ -119,7 +119,7 @@ async function checkSystemMessagesPage(browser) {
       }
       else if (p.endsWith('/admin/me')) body = user;
       else if (p.endsWith('/admin/messages')) body = state.legacy ? { items, returned: items.length, offset: 0, limit: 200 } : { items: items.map(item => state.unread === 0 ? { ...item, isReadByMe: true } : item), returned: items.length, offset: 0, limit: 200, total: 986 };
-      else if (p.endsWith('/admin/messages/summary')) { if (state.legacy) status = 404; else body = { total: 986, unread: state.unread, urgent: 140, urgentUnread: state.unread === 0 ? 0 : 90, system: 600, updatedAt: '2026-11-25T10:00:00Z' }; }
+      else if (p.endsWith('/admin/messages/summary')) { if (state.legacy) status = 404; else body = { total: 986, unread: state.unread === 0 ? 0 : state.unread + 5, urgent: 140, urgentUnread: state.unread === 0 ? 0 : 90, system: 600, updatedAt: '2026-11-25T10:00:00Z' }; }
       else if (p.endsWith('/admin/messages/unread-count')) body = { count: state.legacy ? 2 : state.unread, updatedAt: '2026-11-25T10:00:00Z' };
       else if (p.endsWith('/admin/shell-summary')) body = state.legacy ? { unreadMessages: 2, totalSystemConfigurations: 42 } : { unreadMessages: state.unread, totalSystemConfigurations: 42, marketingCampaignsSent: 73 };
       else if (p.endsWith('/admin/external-balances/alerts')) { if (state.legacy) status = 404; else body = { exhausted: 2, providers: ['resend', 'africas_talking'] }; }
@@ -144,7 +144,7 @@ async function checkSystemMessagesPage(browser) {
   await openSystem();
   await page.waitForFunction(() => [...document.querySelectorAll('[role="tablist"][aria-label="Message folders"] [role="tab"]')].some(tab => tab.textContent.trim() === 'Inbox986'));
   assert.deepEqual(await inboxTab(), ['Inbox986'], 'tab shows the server total, not the 3 loaded rows');
-  assert.equal(await tile('Unread Messages'), '812');
+  assert.equal(await tile('Unread Messages'), '812', 'Unread tile uses unread-count (812), not a differing summary.unread (817)');
   assert.equal(await tile('Urgent Alerts'), '140');
   assert.equal(await tile('System Notifications'), '600');
   assert.equal(await tile('Resolved Issues'), '174');

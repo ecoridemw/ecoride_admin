@@ -12,6 +12,7 @@ import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import {
   getAdminMessageSummary,
   getAdminMessages,
+  getAdminUnreadMessageCount,
   getAfricasTalkingBalance,
   markAdminMessageRead,
   markAllAdminMessagesRead,
@@ -314,6 +315,14 @@ export default function SystemMessagesPage() {
     enabled: canUseAdminMessageApi,
   });
 
+  // Shares the layout's unread-count cache entry (same key and stale time), so no extra request.
+  const unreadCountQuery = useQuery({
+    queryKey: unreadCountQueryKey,
+    queryFn: getAdminUnreadMessageCount,
+    staleTime: adminPollingTiers.standard,
+    enabled: canUseAdminMessageApi,
+  });
+
   const providerBalanceQuery = useQuery({
     queryKey: adminQueryKeys.messages.providerBalance,
     queryFn: () => getAfricasTalkingBalance(),
@@ -463,14 +472,22 @@ export default function SystemMessagesPage() {
   }, [messages, isCorporateAdmin, user]);
 
   const messageSummary = canUseAdminMessageApi ? summaryQuery.data : undefined;
+  const sidebarUnreadCount = canUseAdminMessageApi
+    ? unreadCountQuery.data?.count
+    : undefined;
   const {
     unread: unreadCount,
     urgent: urgentCount,
     system: systemCount,
     read: resolvedCount,
   } = useMemo(
-    () => resolveMessageInboxTiles(messageSummary, scopedMessages),
-    [messageSummary, scopedMessages],
+    () =>
+      resolveMessageInboxTiles(
+        messageSummary,
+        scopedMessages,
+        sidebarUnreadCount,
+      ),
+    [messageSummary, scopedMessages, sidebarUnreadCount],
   );
 
   const filteredMessages = useMemo(() => {

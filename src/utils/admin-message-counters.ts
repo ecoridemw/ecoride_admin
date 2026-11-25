@@ -23,18 +23,24 @@ export interface MessageInboxTiles {
 
 /**
  * System Messages tiles. The server summary covers the whole inbox; the loaded rows
- * are only a fallback for an older API that has no summary endpoint.
+ * are only a fallback for an older API that has no summary endpoint. With a summary,
+ * `unreadCount` (the sidebar's unread-count value) wins so the tile and sidebar match.
  */
 export function resolveMessageInboxTiles(
   summary: AdminMessageSummary | null | undefined,
   loaded: readonly AdminMessageItem[],
+  unreadCount?: number | null,
 ): MessageInboxTiles {
   if (summary) {
+    const unread =
+      typeof unreadCount === 'number' && Number.isFinite(unreadCount)
+        ? unreadCount
+        : summary.unread;
     return {
-      unread: summary.unread,
+      unread,
       urgent: summary.urgent,
       system: summary.system,
-      read: Math.max(0, summary.total - summary.unread),
+      read: Math.max(0, summary.total - unread),
     };
   }
   const unread = loaded.filter((message) => !message.isReadByMe).length;
