@@ -104,7 +104,7 @@ describe('request parsers', () => {
 
   it('validates a push subscription', () => {
     const subscription = {
-      endpoint: 'https://push.example.com/send/abc',
+      endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
       keys: { p256dh: 'BPubKey_-', auth: 'authKey' },
       expirationTime: null
     }
@@ -116,7 +116,7 @@ describe('request parsers', () => {
 
     expectError(parsePushSubscribeRequest({ ...subscription, endpoint: 'not a url' }), 'invalid_value', 'endpoint')
     expectError(
-      parsePushSubscribeRequest({ ...subscription, endpoint: 'http://push.example.com/x' }),
+      parsePushSubscribeRequest({ ...subscription, endpoint: 'http://fcm.googleapis.com/fcm/send/x' }),
       'invalid_value',
       'endpoint'
     )
@@ -130,6 +130,44 @@ describe('request parsers', () => {
     )
     expectError(parsePushSubscribeRequest({ ...subscription, expirationTime: 'soon' }), 'invalid_type', 'expirationTime')
     expectError(parsePushUnsubscribeRequest({}), 'missing_field', 'endpoint')
+  })
+
+  it('accepts push endpoints on known browser push services only', () => {
+    const keys = { p256dh: 'BPubKey_-', auth: 'authKey' }
+    const accepted = [
+      'https://fcm.googleapis.com/fcm/send/abc',
+      'https://updates.push.services.mozilla.com/wpush/v2/abc',
+      'https://eu.push.services.mozilla.com/wpush/v2/abc',
+      'https://wns2-par02p.notify.windows.com/w/?token=abc',
+      'https://web.push.apple.com/QGxJ',
+      'https://api.push.apple.com/3/device/abc',
+      'https://FCM.GoogleAPIs.com/fcm/send/abc'
+    ]
+    for (const endpoint of accepted) {
+      expect(parsePushSubscribeRequest({ endpoint, keys }).ok, endpoint).toBe(true)
+      expect(parsePushUnsubscribeRequest({ endpoint }).ok, endpoint).toBe(true)
+    }
+
+    const refused = [
+      'https://push.example.com/send/abc',
+      'https://localhost/send',
+      'https://push.localhost/send',
+      'https://127.0.0.1/send',
+      'https://0x7f.1/send',
+      'https://[::1]/send',
+      'https://10.0.0.5/send',
+      'https://push.services.mozilla.com/send',
+      'https://notify.windows.com/send',
+      'https://push.apple.com/send',
+      'https://fcm.googleapis.com.evil.example/send',
+      'https://evilfcm.googleapis.com/send',
+      'https://evilpush.apple.com/send',
+      'https://user:pass@fcm.googleapis.com/fcm/send/abc'
+    ]
+    for (const endpoint of refused) {
+      expectError(parsePushSubscribeRequest({ endpoint, keys }), 'invalid_value', 'endpoint')
+      expectError(parsePushUnsubscribeRequest({ endpoint }), 'invalid_value', 'endpoint')
+    }
   })
 })
 

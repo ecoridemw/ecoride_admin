@@ -10,7 +10,8 @@ import {
   parsePushSubscriptionResponse
 } from '../src/contract'
 import worker from '../src/index'
-import { PUSH_TTL_SECONDS, buildMessagePushPayload } from '../src/push'
+import { PUSH_TTL_SECONDS, buildMessagePushPayload, readVapidKeys } from '../src/push'
+import { PUSH_SUBSCRIPTIONS_PER_ADMIN_MAX } from '../src/store'
 import { ALLOWED_ORIGIN, BASE_URL, call, newAdmin } from './helpers/chat'
 
 type Admin = Awaited<ReturnType<typeof newAdmin>>
@@ -28,7 +29,7 @@ function toBase64Url(bytes: Uint8Array): string {
 }
 
 /** A subscription with real RFC 8291 keys, as `PushSubscription.toJSON()` returns it. */
-async function browserSubscription(endpoint = `https://push.test/send/${crypto.randomUUID()}`): Promise<BrowserSubscription> {
+async function browserSubscription(endpoint = `https://fcm.googleapis.com/fcm/send/${crypto.randomUUID()}`): Promise<BrowserSubscription> {
   const pair = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, [
     'deriveBits'
   ])) as CryptoKeyPair
@@ -61,7 +62,12 @@ async function openDirect(caller: Admin, otherId: string): Promise<string> {
 }
 
 /** Posts through the Worker's own handler and waits for its `waitUntil` work. */
-async function postAndSettle(caller: Admin, conversationId: string, body: string): Promise<Response> {
+async function postAndSettle(
+  caller: Admin,
+  conversationId: string,
+  body: string,
+  workerEnv: Cloudflare.Env = env
+): Promise<Response> {
   const ctx = createExecutionContext()
   const response = await worker.fetch(
     new Request(`${BASE_URL}/conversations/${conversationId}/messages`, {
@@ -69,7 +75,7 @@ async function postAndSettle(caller: Admin, conversationId: string, body: string
       headers: { Authorization: `Bearer ${caller.token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ body })
     }),
-    env,
+    workerEnv,
     ctx
   )
   await waitOnExecutionContext(ctx)
@@ -107,6 +113,19 @@ describe('GET /push/vapid-public-key', () => {
   it('refuses other methods', async () => {
     const response = await call('/push/vapid-public-key', { method: 'POST' })
     expect(response.status).toBe(405)
+  })
+
+  it('answers 503 when VAPID_SUBJECT is not a mailto: or https:// URI', async () => {
+    for (const subject of ['ops@example.com', 'http://example.com', 'mailto:', '']) {
+      const response = await worker.fetch(
+        new Request(`${BASE_URL}/push/vapid-public-key`),
+        { ...env, VAPID_SUBJECT: subject },
+        createExecutionContext()
+      )
+      expect(response.status, subject).toBe(503)
+    }
+    expect(readVapidKeys({ ...env, VAPID_SUBJECT: 'https://ecoride.example/contact' })).not.toBeNull()
+    expect(readVapidKeys({ ...env, VAPID_SUBJECT: 'mailto:ops@example.com' })).not.toBeNull()
   })
 })
 
@@ -156,6 +175,40 @@ describe('push subscriptions', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0]?.admin_id).toBe(second.id)
     expect(rows[0]?.last_success_at).toBeNull()
+  })
+
+  it('refuses an endpoint that is not on a known push service', async () => {
+    const admin = await newAdmin()
+    for (const endpoint of ['https://localhost/send', 'https://127.0.0.1/send', 'https://push.example.com/send']) {
+      const response = await subscribe(admin, await browserSubscription(endpoint))
+      expect(response.status, endpoint).toBe(400)
+      const parsed = parseErrorResponse(await response.json())
+      expect(parsed.ok && parsed.value.error.field).toBe('endpoint')
+      expect(await rowsFor(endpoint)).toHaveLength(0)
+    }
+  })
+
+  it('keeps each admin to the newest subscriptions', async () => {
+    const admin = await newAdmin()
+    const other = await newAdmin()
+    const otherSubscription = await browserSubscription()
+    await subscribe(other, otherSubscription)
+
+    const subscriptions: BrowserSubscription[] = []
+    for (let index = 0; index <= PUSH_SUBSCRIPTIONS_PER_ADMIN_MAX; index += 1) {
+      const subscription = await browserSubscription()
+      subscriptions.push(subscription)
+      expect((await subscribe(admin, subscription)).status).toBe(200)
+    }
+
+    const { results } = await env.DB.prepare('SELECT endpoint FROM push_subscriptions WHERE admin_id = ?1')
+      .bind(admin.id)
+      .all<{ endpoint: string }>()
+    expect(results).toHaveLength(PUSH_SUBSCRIPTIONS_PER_ADMIN_MAX)
+    expect(await rowsFor(subscriptions[0]?.endpoint ?? '')).toHaveLength(0)
+    expect(results.map((row) => row.endpoint).sort()).toEqual(subscriptions.slice(1).map((s) => s.endpoint).sort())
+    // Another admin's rows are not counted or touched.
+    expect(await rowsFor(otherSubscription.endpoint)).toHaveLength(1)
   })
 
   it('refuses keys of the wrong size', async () => {
@@ -273,6 +326,19 @@ describe('push on a new message', () => {
     expect(response.status).toBe(201)
     expect(spy).toHaveBeenCalledTimes(1)
     expect(await rowsFor(subscription.endpoint)).toHaveLength(1)
+  })
+
+  it('sends nothing when VAPID_SUBJECT is not a mailto: or https:// URI', async () => {
+    const sender = await newAdmin()
+    const recipient = await newAdmin()
+    const conversationId = await openDirect(sender, recipient.id)
+    await subscribe(recipient, await browserSubscription())
+    const spy = stubPushService()
+
+    const response = await postAndSettle(sender, conversationId, 'Hello', { ...env, VAPID_SUBJECT: 'ops@example.com' })
+
+    expect(response.status).toBe(201)
+    expect(spy).not.toHaveBeenCalled()
   })
 
   it('sends nothing for a retried post that stored no new message', async () => {

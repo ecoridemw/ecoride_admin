@@ -370,6 +370,9 @@ interface PushSubscriptionRow {
 /** Most subscriptions pushed for one message. Keeps a post under the Free plan's 50 subrequests. */
 export const PUSH_SUBSCRIPTIONS_PER_MESSAGE_MAX = 20
 
+/** Most subscriptions one admin keeps. Subscribing past it drops the admin's oldest rows. */
+export const PUSH_SUBSCRIPTIONS_PER_ADMIN_MAX = 10
+
 /** D1 allows 100 bound parameters per query. */
 const ID_BATCH_SIZE = 90
 
@@ -377,7 +380,9 @@ const ID_BATCH_SIZE = 90
  * Stores a browser subscription for the caller. The endpoint is unique: a
  * repeat subscribe updates the one row, and a different admin signing in on
  * the same browser takes the row over. A row that changes owner forgets its
- * last delivery time.
+ * last delivery time. In the same batch, the caller's rows past
+ * `PUSH_SUBSCRIPTIONS_PER_ADMIN_MAX` are deleted, oldest first; the row just
+ * written is always kept.
  */
 export async function upsertPushSubscription(
   db: D1Database,
@@ -386,7 +391,7 @@ export async function upsertPushSubscription(
   userAgent: string | null,
   now: number
 ): Promise<void> {
-  await db
+  const upsert = db
     .prepare(
       `INSERT INTO push_subscriptions
          (id, admin_id, endpoint, p256dh, auth, expiration_time, user_agent, created_at, updated_at)
@@ -413,7 +418,23 @@ export async function upsertPushSubscription(
       userAgent,
       now
     )
-    .run()
+
+  // Ordered newest first by update time, then by insertion order (rowid), so
+  // rows written in the same millisecond still have a stable age.
+  const trim = db
+    .prepare(
+      `DELETE FROM push_subscriptions
+       WHERE admin_id = ?1
+         AND id NOT IN (
+           SELECT id FROM push_subscriptions
+           WHERE admin_id = ?1
+           ORDER BY (endpoint = ?2) DESC, updated_at DESC, rowid DESC
+           LIMIT ?3
+         )`
+    )
+    .bind(adminId, subscription.endpoint, PUSH_SUBSCRIPTIONS_PER_ADMIN_MAX)
+
+  await db.batch([upsert, trim])
 }
 
 /** Removes the caller's subscription for an endpoint. Another admin's row is never touched. */

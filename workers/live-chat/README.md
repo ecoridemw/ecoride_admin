@@ -38,7 +38,7 @@ All five are read from `env`. None is stored in `wrangler.jsonc`.
 | `LIVE_CHAT_JWT_SECRET` | yes | HS256 key that verifies chat tokens. Must equal the API's `LiveChat:TokenSigningKey`. |
 | `VAPID_PUBLIC_KEY` | no | VAPID public key, base64url. The admin app also needs it to subscribe. |
 | `VAPID_PRIVATE_KEY` | yes | VAPID private key, base64url. |
-| `VAPID_SUBJECT` | no | Contact URI sent to push services: `mailto:<address>` or an `https:` URL. |
+| `VAPID_SUBJECT` | no | Contact URI sent to push services: `mailto:<address>` or an `https://` URL. Any other value counts as not configured. |
 | `ALLOWED_ORIGIN` | no | Exact admin app origin, for CORS and the WebSocket `Origin` check. Several origins are separated by commas. `*` is ignored. Local: `http://localhost:3030`. |
 
 ## Routes
@@ -55,7 +55,7 @@ Every route except `GET /health` and `GET /push/vapid-public-key` needs `Authori
 | `GET /conversations/:id/messages?before=<cursor>&limit=<n>` | One page of messages, newest first. Pass `nextCursor` as `before` for the next older page. |
 | `POST /conversations/:id/messages` | Posts a message. With a `clientMessageId`, a retry stores nothing and returns the first message with 200. |
 | `POST /conversations/:id/read` | Moves the caller's read cursor to a message. The cursor never moves back. |
-| `POST /push/subscriptions` | Stores the caller's browser subscription (`PushSubscription.toJSON()`). One row per endpoint: a repeat updates it, and another admin on the same browser takes it over. |
+| `POST /push/subscriptions` | Stores the caller's browser subscription (`PushSubscription.toJSON()`). The endpoint must be https on a known push service (FCM, Mozilla, WNS, Apple). One row per endpoint: a repeat updates it, and another admin on the same browser takes it over. Each admin keeps at most 10 rows; the oldest go first. |
 | `DELETE /push/subscriptions` | Removes the caller's subscription for `{ endpoint }`. Idempotent; another admin's row is never touched. |
 
 - **Token.** The Worker verifies HS256, `iss` `ecoride-api`, `aud` `ecoride-live-chat`, `exp`, `token_use` `live_chat` and a `roles` array with `admin` or `super_admin`. The caller's id is the `sub` claim, never a request field. Any failure is a 401 that does not say why. The claims are defined in `docs/api/LiveChatSession.md` in ecoridemw/ecoride.
@@ -122,7 +122,7 @@ On every new message (not a retry that stored nothing), the Worker sends a Web P
 - **Headers.** `TTL: 86400` (one day), `Urgency: high`, `aes128gcm` encryption and a VAPID `Authorization` header.
 - **Pruning.** A 404 or 410 from the push service deletes that row. Other failures, such as 429 or 5xx, leave it in place. Expired rows (`expirationTime` in the past) are skipped.
 - **Cap.** At most 20 subscriptions per message, most recently updated first, to stay under the Free plan's 50 subrequests per request.
-- **Not configured.** Without all three VAPID variables, nothing is sent and `GET /push/vapid-public-key` answers 503.
+- **Not configured.** Without all three VAPID variables, or with a `VAPID_SUBJECT` that is not `mailto:` or `https://`, nothing is sent and `GET /push/vapid-public-key` answers 503.
 - **Logs.** Endpoints are capability URLs, so logs carry only the row id and status.
 
 ## Tests

@@ -430,18 +430,42 @@ export function parseMarkReadRequest(input: unknown): ParseResult<MarkReadReques
   return ok({ messageId: messageId.value })
 }
 
+/** Push service hosts accepted exactly. */
+const PUSH_SERVICE_HOSTS: readonly string[] = ['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'web.push.apple.com']
+/** Push service domains whose subdomains are accepted (the bare domain is not). */
+const PUSH_SERVICE_HOST_SUFFIXES: readonly string[] = ['.push.services.mozilla.com', '.notify.windows.com', '.push.apple.com']
+
+/**
+ * True when `hostname` (lower case, as `URL` returns it) belongs to a browser
+ * push service: Chrome and Edge (FCM), Firefox (Mozilla autopush), Windows
+ * (WNS) or Safari (Apple).
+ */
+export function isPushServiceHost(hostname: string): boolean {
+  // IP literals and localhost never match the names below; refused explicitly
+  // so the rule does not depend on the list.
+  if (hostname === 'localhost' || hostname.endsWith('.localhost')) return false
+  if (hostname.startsWith('[') || /^[0-9.]+$/.test(hostname)) return false
+  if (PUSH_SERVICE_HOSTS.includes(hostname)) return true
+  return PUSH_SERVICE_HOST_SUFFIXES.some(
+    (suffix) => hostname.endsWith(suffix) && hostname.length > suffix.length
+  )
+}
+
 function readPushEndpoint(source: JsonObject): ParseResult<string> {
   const endpoint = readString(source, 'endpoint', '', { maxLength: PUSH_ENDPOINT_MAX_LENGTH })
   if (!endpoint.ok) return endpoint
-  let protocol: string
+  let url: URL
   try {
-    protocol = new URL(endpoint.value).protocol
+    url = new URL(endpoint.value)
   } catch {
     return fail('invalid_value', 'endpoint', 'endpoint must be an absolute URL.')
   }
-  // Push services are HTTPS only. Refusing other schemes keeps the Worker
-  // from being pointed at arbitrary targets.
-  if (protocol !== 'https:') return fail('invalid_value', 'endpoint', 'endpoint must be an https URL.')
+  // Push services are HTTPS only, on known hosts. Refusing anything else
+  // keeps the Worker from being pointed at arbitrary targets.
+  if (url.protocol !== 'https:') return fail('invalid_value', 'endpoint', 'endpoint must be an https URL.')
+  if (url.username !== '' || url.password !== '' || !isPushServiceHost(url.hostname)) {
+    return fail('invalid_value', 'endpoint', 'endpoint must be on a known browser push service.')
+  }
   return endpoint
 }
 

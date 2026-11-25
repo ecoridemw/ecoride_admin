@@ -13,13 +13,18 @@ export const PUSH_TTL_SECONDS = 86_400
 const SENDER_NAME_MAX_LENGTH = 80
 const SENDER_NAME_FALLBACK = 'An admin'
 
-/** The VAPID key pair and subject, or null when any of them is not configured. */
+/**
+ * The VAPID key pair and subject, or null when any of them is not configured.
+ * RFC 8292 requires a `mailto:` or `https:` subject; any other subject counts
+ * as not configured, so the public key route answers 503 and nothing is sent.
+ */
 export function readVapidKeys(env: Cloudflare.Env): VapidKeys | null {
   const read = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
   const publicKey = read(env.VAPID_PUBLIC_KEY)
   const privateKey = read(env.VAPID_PRIVATE_KEY)
   const subject = read(env.VAPID_SUBJECT)
-  if (publicKey.length === 0 || privateKey.length === 0 || subject.length === 0) return null
+  if (publicKey.length === 0 || privateKey.length === 0) return null
+  if (!/^(mailto:|https:\/\/)\S+$/.test(subject)) return null
   return { publicKey, privateKey, subject }
 }
 
