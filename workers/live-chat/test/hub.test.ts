@@ -1,5 +1,13 @@
+import {
+  createExecutionContext,
+  evictDurableObject,
+  runDurableObjectAlarm,
+  runInDurableObject,
+  waitOnExecutionContext
+} from 'cloudflare:test'
 import { env, exports } from 'cloudflare:workers'
 import { describe, expect, it } from 'vitest'
+import { ADMIN_HUB_NAME, type AdminHub } from '../src/admin-hub'
 import {
   type ConversationReadEvent,
   LIVE_CHAT_SUBPROTOCOL,
@@ -10,6 +18,7 @@ import {
   parseErrorResponse,
   parseServerEvent
 } from '../src/contract'
+import worker from '../src/index'
 import { ALLOWED_ORIGIN, BASE_URL, call, mintToken, newAdmin } from './helpers/chat'
 
 interface ConnectOptions {
@@ -19,6 +28,11 @@ interface ConnectOptions {
   headers?: Record<string, string>
 }
 
+/**
+ * Opens /ws through the Worker. Read or cancel the body of every non-101
+ * response: an unread hub response keeps a request open on the AdminHub, and
+ * evictDurableObject then waits for it to drain.
+ */
 async function connectWs(options: ConnectOptions = {}): Promise<Response> {
   const headers = new Headers(options.headers)
   if (!headers.has('Upgrade')) headers.set('Upgrade', 'websocket')
@@ -88,6 +102,52 @@ function waitForClose(ws: WebSocket, timeoutMs = 2000): Promise<{ code: number; 
   })
 }
 
+/** Posts through the Worker's own handler and waits for its `waitUntil` work, the hub fan-out included. */
+async function postAndSettle(token: string, conversationId: string, body: unknown): Promise<Response> {
+  const ctx = createExecutionContext()
+  const response = await worker.fetch(
+    new Request(`${BASE_URL}/conversations/${conversationId}/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }),
+    env,
+    ctx
+  )
+  await waitOnExecutionContext(ctx)
+  return response
+}
+
+function hubStub(): DurableObjectStub<AdminHub> {
+  return env.ADMIN_HUB.get(env.ADMIN_HUB.idFromName(ADMIN_HUB_NAME))
+}
+
+function readAlarm(): Promise<number | null> {
+  return runInDurableObject(hubStub(), (_instance, state) => state.storage.getAlarm())
+}
+
+/**
+ * Moves the scheduled alarm an hour out, so the runtime cannot fire it while a
+ * test waits for a token to expire. runDurableObjectAlarm still runs it at once,
+ * so the test, not the clock, decides when alarm() runs.
+ */
+async function holdAlarm(): Promise<void> {
+  await runInDurableObject(hubStub(), (_instance, state) => state.storage.setAlarm(Date.now() + 3_600_000))
+}
+
+/** Connects an admin whose chat token expires in the given number of seconds. */
+async function connectExpiring(
+  expiresIn: number
+): Promise<{ adminId: string; ws: WebSocket; expiresAtMs: number }> {
+  const admin = await newAdmin()
+  const before = Math.floor(Date.now() / 1000)
+  const response = await connectWs({ token: await mintToken({ sub: admin.id, expiresIn }) })
+  expect(response.status).toBe(101)
+  const ws = response.webSocket!
+  ws.accept()
+  return { adminId: admin.id, ws, expiresAtMs: (before + expiresIn) * 1000 }
+}
+
 describe('WebSocket upgrade handshake and authentication', () => {
   it('successfully upgrades with echoed subprotocol only', async () => {
     const admin = await newAdmin()
@@ -122,6 +182,7 @@ describe('WebSocket upgrade handshake and authentication', () => {
     // Wildcard origin
     const wildcardOrigin = await connectWs({ token, origin: '*' })
     expect(wildcardOrigin.status).toBe(403)
+    await wildcardOrigin.body?.cancel()
   })
 
   it('rejects upgrade when token is missing or protocol format is invalid', async () => {
@@ -134,15 +195,18 @@ describe('WebSocket upgrade handshake and authentication', () => {
     // Only subprotocol name without token
     const noToken = await connectWs({ subprotocols: [LIVE_CHAT_SUBPROTOCOL] })
     expect(noToken.status).toBe(401)
+    await noToken.body?.cancel()
 
     // Wrong subprotocol name
     const token = await mintToken()
     const wrongProtocol = await connectWs({ subprotocols: ['other-protocol.v1', token] })
     expect(wrongProtocol.status).toBe(401)
+    await wrongProtocol.body?.cancel()
 
     // Extra subprotocols
     const extraProtocols = await connectWs({ subprotocols: [LIVE_CHAT_SUBPROTOCOL, token, 'extra'] })
     expect(extraProtocols.status).toBe(401)
+    await extraProtocols.body?.cancel()
   })
 
   it.each<[string, Parameters<typeof mintToken>[0]]>([
@@ -197,6 +261,7 @@ describe('WebSocket upgrade handshake and authentication', () => {
     )
 
     expect(response.status).toBe(400)
+    await response.body?.cancel()
   })
 
   it('answers ping with pong via auto-response without waking the object', async () => {
@@ -207,6 +272,9 @@ describe('WebSocket upgrade handshake and authentication', () => {
     const ws = response.webSocket!
     ws.accept()
 
+    // Hibernate the hub; the socket stays open.
+    await evictDurableObject(hubStub())
+
     const pongPromise = new Promise<string>((resolve) => {
       ws.addEventListener('message', (event) => {
         if (event.data === 'pong') resolve('pong')
@@ -215,6 +283,10 @@ describe('WebSocket upgrade handshake and authentication', () => {
 
     ws.send('ping')
     expect(await pongPromise).toBe('pong')
+
+    // Eviction rejects when the object is not running, so the runtime
+    // answered the ping without constructing the hub again.
+    await expect(evictDurableObject(hubStub())).rejects.toThrow()
     ws.close()
   })
 })
@@ -408,27 +480,19 @@ describe('Realtime fan-out and scoping', () => {
     const events = collectEvents(ws2)
     const clientMessageId = crypto.randomUUID()
 
-    // First post
-    const firstPost = await call(`/conversations/${conversation.id}/messages`, {
-      method: 'POST',
-      token: admin1.token,
-      body: { body: 'First attempt', clientMessageId }
-    })
+    // First post: wait for its fan-out and for the frame to arrive.
+    const firstEvent = waitForEvent(ws2, (e) => e.type === 'message.created')
+    const firstPost = await postAndSettle(admin1.token, conversation.id, { body: 'First attempt', clientMessageId })
     expect(firstPost.status).toBe(201)
-
-    // Wait for the first event
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await firstEvent
     expect(events).toHaveLength(1)
 
-    // Idempotent retry with same clientMessageId
-    const retryPost = await call(`/conversations/${conversation.id}/messages`, {
-      method: 'POST',
-      token: admin1.token,
-      body: { body: 'First attempt', clientMessageId }
-    })
+    // Idempotent retry with the same clientMessageId. Settling its execution
+    // context means any fan-out it started has already been sent.
+    const retryPost = await postAndSettle(admin1.token, conversation.id, { body: 'First attempt', clientMessageId })
     expect(retryPost.status).toBe(200)
 
-    // No second event should be received
+    // Give a stray frame a tick to land before asserting none came.
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(events).toHaveLength(1)
 
@@ -438,31 +502,53 @@ describe('Realtime fan-out and scoping', () => {
 
 describe('Socket lifecycle and token expiry', () => {
   it('closes the socket when its token expires via DO alarm', async () => {
-    const admin = await newAdmin()
-    // Token that expires in 1 second
-    const shortLivedToken = await mintToken({ sub: admin.id, expiresIn: 1 })
+    const { ws, expiresAtMs } = await connectExpiring(2)
 
-    const response = await connectWs({ token: shortLivedToken })
-    expect(response.status).toBe(101)
+    // The alarm is scheduled for the token expiry.
+    expect(await readAlarm()).toBe(expiresAtMs)
+    await holdAlarm()
 
-    const ws = response.webSocket!
-    ws.accept()
-
-    // Alarm is scheduled for the token expiry
-    const hub = env.ADMIN_HUB.get(env.ADMIN_HUB.idFromName('hub'))
-    const scheduledAlarm = await hub.getScheduledAlarm()
-    expect(scheduledAlarm).not.toBeNull()
-
+    await new Promise((resolve) => setTimeout(resolve, 2100))
+    // Listen only now: the held alarm means nothing closes the socket before
+    // runDurableObjectAlarm, and the close wait times out after 2 seconds.
     const closePromise = waitForClose(ws)
 
-    // Wait until token expiry has passed (1.1s)
-    await new Promise((resolve) => setTimeout(resolve, 1100))
-
-    // Trigger the hibernation-safe socket expiration scan
-    await hub.checkExpiredSockets()
+    expect(await runDurableObjectAlarm(hubStub())).toBe(true)
 
     const closeResult = await closePromise
     expect(closeResult.code).toBe(WS_CLOSE_TOKEN_EXPIRED)
     expect(closeResult.reason).toBe(WS_REASON_TOKEN_EXPIRED)
+  })
+
+  it('reschedules the alarm to the next expiry after closing an expired socket', async () => {
+    const early = await connectExpiring(2)
+    const late = await connectExpiring(60)
+
+    // The earlier expiry wins the first alarm.
+    expect(await readAlarm()).toBe(early.expiresAtMs)
+    await holdAlarm()
+
+    await new Promise((resolve) => setTimeout(resolve, 2100))
+    const earlyClose = waitForClose(early.ws)
+
+    expect(await runDurableObjectAlarm(hubStub())).toBe(true)
+
+    expect((await earlyClose).code).toBe(WS_CLOSE_TOKEN_EXPIRED)
+    expect(await readAlarm()).toBe(late.expiresAtMs)
+
+    late.ws.close()
+  })
+
+  it('closes a socket whose attachment carries no expiry', async () => {
+    const { adminId, ws } = await connectExpiring(60)
+    const closePromise = waitForClose(ws)
+
+    await runInDurableObject(hubStub(), async (instance, state) => {
+      for (const socket of state.getWebSockets(adminId)) socket.serializeAttachment(null)
+      await instance['checkExpiredSockets']()
+    })
+
+    const closeResult = await closePromise
+    expect(closeResult.code).toBe(WS_CLOSE_TOKEN_EXPIRED)
   })
 })

@@ -111,16 +111,11 @@ export class AdminHub extends DurableObject<Cloudflare.Env> {
     }
   }
 
-  /** Returns the current scheduled alarm timestamp in ms, or null if none. */
-  async getScheduledAlarm(): Promise<number | null> {
-    return this.ctx.storage.getAlarm()
-  }
-
   /**
    * Scans all connected sockets, closes any whose chat token has expired,
    * and reschedules the alarm for the next earliest expiry.
    */
-  async checkExpiredSockets(): Promise<void> {
+  private async checkExpiredSockets(): Promise<void> {
     const now = Date.now()
     const sockets = this.ctx.getWebSockets()
     let nextAlarm: number | null = null
