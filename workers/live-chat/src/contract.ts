@@ -642,3 +642,36 @@ export function parseServerEvent(input: unknown): ParseResult<ServerEvent> {
 
   return fail('invalid_value', 'type', 'type is not a known event.')
 }
+
+// ---------------------------------------------------------------------------
+// Health and push response parsers (used by the admin app on Worker output)
+// ---------------------------------------------------------------------------
+
+export function parseHealthResponse(input: unknown): ParseResult<HealthResponse> {
+  const source = asObject(input, '')
+  if (!source.ok) return source
+  if (source.value['status'] !== 'ok') return fail('invalid_value', 'status', 'status must be "ok".')
+  return ok({ status: 'ok' })
+}
+
+export function parsePushPublicKeyResponse(input: unknown): ParseResult<PushPublicKeyResponse> {
+  const source = asObject(input, '')
+  if (!source.ok) return source
+  const publicKey = readString(source.value, 'publicKey', '', { maxLength: 256 })
+  if (!publicKey.ok) return publicKey
+  if (!BASE64URL.test(publicKey.value)) {
+    return fail('invalid_value', 'publicKey', 'publicKey must be base64url text.')
+  }
+  return ok({ publicKey: publicKey.value })
+}
+
+export function parsePushSubscriptionResponse(input: unknown): ParseResult<PushSubscriptionResponse> {
+  const source = asObject(input, '')
+  if (!source.ok) return source
+  const subscribed = source.value['subscribed']
+  if (subscribed === undefined || subscribed === null) {
+    return fail('missing_field', 'subscribed', 'subscribed is required.')
+  }
+  if (typeof subscribed !== 'boolean') return fail('invalid_type', 'subscribed', 'subscribed must be a boolean.')
+  return ok({ subscribed })
+}

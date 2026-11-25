@@ -1,0 +1,119 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  ReactNode,
+} from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { liveChatClient, liveChatSessionTokens } from '../live-chat';
+import type { LiveChatClient } from '../live-chat/client';
+import type { ServerEvent } from '../live-chat/contract';
+import type { LiveChatSocketStatus } from '../live-chat/socket';
+import { useLiveChatSocket } from '../live-chat/use-live-chat-socket';
+import { adminQueryKeys } from '../utils/admin-query';
+import { useAuth } from './auth-context';
+
+type LiveChatEventListener = (event: ServerEvent) => void;
+
+interface LiveChatContextType {
+  /** False when `VITE_LIVE_CHAT_URL` is unset, so Live Chat is off. */
+  isConfigured: boolean;
+  client: LiveChatClient;
+  status: LiveChatSocketStatus;
+  isConnected: boolean;
+  /**
+   * Registers a listener for realtime events and returns its unsubscribe
+   * function. An event can arrive twice, so listeners must be idempotent.
+   */
+  subscribe: (listener: LiveChatEventListener) => () => void;
+}
+
+const LiveChatContext = createContext<LiveChatContextType | undefined>(
+  undefined,
+);
+
+interface LiveChatProviderProps {
+  children: ReactNode;
+}
+
+/**
+ * Owns the app's one Live Chat WebSocket. Mount it once, inside
+ * `AuthProvider` and the React Query provider. Pages never open a socket.
+ */
+export function LiveChatProvider({ children }: LiveChatProviderProps) {
+  const { user, isAuthenticated } = useAuth();
+  const queryClient = useQueryClient();
+  const listeners = useRef(new Set<LiveChatEventListener>());
+  const adminId = isAuthenticated ? (user?.id ?? null) : null;
+
+  // The token is per admin. Explicit logout fires no event, so drop it here too.
+  useEffect(() => {
+    if (adminId === null) return;
+    return () => liveChatSessionTokens.clear();
+  }, [adminId]);
+
+  const status = useLiveChatSocket({
+    url: liveChatClient.socketUrl,
+    adminId,
+    getSession: liveChatSessionTokens.getSession,
+    onEvent: (event) => {
+      listeners.current.forEach((listener) => listener(event));
+    },
+    // Events sent while the socket was down are gone; reload from the Worker.
+    onOpen: () => {
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.liveChat.conversations,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.liveChat.allMessages,
+      });
+    },
+  });
+
+  const subscribe = useCallback((listener: LiveChatEventListener) => {
+    listeners.current.add(listener);
+    return () => {
+      listeners.current.delete(listener);
+    };
+  }, []);
+
+  const value = useMemo<LiveChatContextType>(
+    () => ({
+      isConfigured: liveChatClient.isConfigured,
+      client: liveChatClient,
+      status,
+      isConnected: status === 'open',
+      subscribe,
+    }),
+    [status, subscribe],
+  );
+
+  return (
+    <LiveChatContext.Provider value={value}>
+      {children}
+    </LiveChatContext.Provider>
+  );
+}
+
+export function useLiveChat() {
+  const context = useContext(LiveChatContext);
+  if (context === undefined) {
+    throw new Error('useLiveChat must be used within a LiveChatProvider');
+  }
+  return context;
+}
+
+/** Runs `handler` for every realtime event while the component is mounted. */
+export function useLiveChatEvents(handler: LiveChatEventListener) {
+  const { subscribe } = useLiveChat();
+  const latest = useRef(handler);
+
+  useEffect(() => {
+    latest.current = handler;
+  });
+
+  useEffect(() => subscribe((event) => latest.current(event)), [subscribe]);
+}
