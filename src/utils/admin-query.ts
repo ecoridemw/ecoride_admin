@@ -142,6 +142,7 @@ export const adminQueryKeys = {
     list: (limit: number, offset: number) =>
       ['adminMessages', 'list', limit, offset] as const,
     unreadCount: ['adminMessages', 'unreadCount'] as const,
+    summary: ['adminMessages', 'summary'] as const,
     smsActivity: (month: string) =>
       ['adminMessages', 'smsActivity', month] as const,
     providerBalance: ['adminMessages', 'providerBalance'] as const,
@@ -164,6 +165,9 @@ export const adminQueryKeys = {
         includeInactive,
         page,
       ] as const,
+  },
+  externalBalances: {
+    alerts: ['adminExternalBalances', 'alerts'] as const,
   },
   liveChat: {
     all: ['adminLiveChat'] as const,

@@ -10,12 +10,14 @@ import MailOutlineOutlinedIcon from '@mui/icons-material/MailOutlineOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import {
+  getAdminMessageSummary,
   getAdminMessages,
   getAfricasTalkingBalance,
   markAdminMessageRead,
   markAllAdminMessagesRead,
   type AdminCountResponse,
   type AdminMessageItem,
+  type AdminMessageSummary,
   type AdminMessagesResponse,
 } from '../../api';
 import {
@@ -39,6 +41,12 @@ import { useAuth } from '../../context/auth-context';
 import { useSignalR } from '../../context/signal-r-context';
 import { getPrimaryAdminRole, hasAnyAdminTier } from '../../utils/admin-access';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
+import {
+  applyMessageReadToSummary,
+  applyReadAllToSummary,
+  isPostedBySystem,
+  resolveMessageInboxTiles,
+} from '../../utils/admin-message-counters';
 import {
   formatDate as formatDateTime,
   formatMKDecimal,
@@ -197,9 +205,11 @@ export default function SystemMessagesPage() {
     useSignalR();
   const messageQueryKey = adminQueryKeys.messages.list(PAGE_LIMIT, 0);
   const unreadCountQueryKey = adminQueryKeys.messages.unreadCount;
+  const summaryQueryKey = adminQueryKeys.messages.summary;
 
   const markMessageReadLocally = (messageId: string) => {
     let changed = false;
+    let readMessage: AdminMessageItem | undefined;
 
     queryClient.setQueryData<AdminMessagesResponse>(
       messageQueryKey,
@@ -212,6 +222,7 @@ export default function SystemMessagesPage() {
           }
 
           changed = true;
+          readMessage = message;
 
           return {
             ...message,
@@ -224,7 +235,12 @@ export default function SystemMessagesPage() {
       },
     );
 
-    if (changed) {
+    if (changed && readMessage) {
+      const message = readMessage;
+      queryClient.setQueryData<AdminMessageSummary | null>(
+        summaryQueryKey,
+        (current) => applyMessageReadToSummary(current, message),
+      );
       queryClient.setQueryData<AdminCountResponse>(
         unreadCountQueryKey,
         (current) => {
@@ -275,6 +291,10 @@ export default function SystemMessagesPage() {
         };
       },
     );
+    queryClient.setQueryData<AdminMessageSummary | null>(
+      summaryQueryKey,
+      applyReadAllToSummary,
+    );
 
     markAllNotificationsRead();
   };
@@ -282,6 +302,14 @@ export default function SystemMessagesPage() {
   const messagesQuery = useQuery({
     queryKey: messageQueryKey,
     queryFn: () => getAdminMessages(PAGE_LIMIT, 0),
+    refetchInterval: adminPollingTiers.standard,
+    enabled: canUseAdminMessageApi,
+  });
+
+  // Tiles cover the whole inbox; an older API without the endpoint falls back to the loaded rows.
+  const summaryQuery = useQuery({
+    queryKey: summaryQueryKey,
+    queryFn: ({ signal }) => getAdminMessageSummary(signal),
     refetchInterval: adminPollingTiers.standard,
     enabled: canUseAdminMessageApi,
   });
@@ -434,29 +462,16 @@ export default function SystemMessagesPage() {
     return result;
   }, [messages, isCorporateAdmin, user]);
 
-  const unreadCount = useMemo(
-    () =>
-      scopedMessages.reduce(
-        (count, item) => count + (item.isReadByMe ? 0 : 1),
-        0,
-      ),
-    [scopedMessages],
+  const messageSummary = canUseAdminMessageApi ? summaryQuery.data : undefined;
+  const {
+    unread: unreadCount,
+    urgent: urgentCount,
+    system: systemCount,
+    read: resolvedCount,
+  } = useMemo(
+    () => resolveMessageInboxTiles(messageSummary, scopedMessages),
+    [messageSummary, scopedMessages],
   );
-  const urgentCount = useMemo(
-    () =>
-      scopedMessages.filter((message) =>
-        ['high', 'critical'].includes((message.severity ?? '').toLowerCase()),
-      ).length,
-    [scopedMessages],
-  );
-  const systemCount = useMemo(
-    () =>
-      scopedMessages.filter(
-        (message) => (message.postedByName ?? '').toLowerCase() === 'system',
-      ).length,
-    [scopedMessages],
-  );
-  const resolvedCount = scopedMessages.length - unreadCount;
 
   const filteredMessages = useMemo(() => {
     if (filter === 'api_errors')
@@ -472,10 +487,7 @@ export default function SystemMessagesPage() {
       );
     if (filter === 'unread')
       return scopedMessages.filter((message) => !message.isReadByMe);
-    if (filter === 'system')
-      return scopedMessages.filter(
-        (message) => (message.postedByName ?? '').toLowerCase() === 'system',
-      );
+    if (filter === 'system') return scopedMessages.filter(isPostedBySystem);
     return scopedMessages;
   }, [filter, scopedMessages]);
 
@@ -531,8 +543,10 @@ export default function SystemMessagesPage() {
               {
                 value: 'inbox',
                 label: 'Inbox',
-                count:
-                  messagesQuery.data || scopedMessages.length > 0
+                // Server total over every page; older APIs report the loaded rows.
+                count: messagesQuery.data
+                  ? messagesQuery.data.total
+                  : scopedMessages.length > 0
                     ? scopedMessages.length
                     : undefined,
               },

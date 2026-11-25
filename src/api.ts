@@ -5749,6 +5749,21 @@ export interface AdminMessagesResponse {
   returned: number;
   offset: number;
   limit: number;
+  /** Every message in the caller's inbox, across all pages. Older APIs omit it; then it is items.length. */
+  total: number;
+}
+
+/** Counts over the caller's whole inbox (`GET admin/messages/summary`). Unread matches `unread-count`. */
+export interface AdminMessageSummary {
+  total: number;
+  unread: number;
+  /** Severity high or critical, read or unread. */
+  urgent: number;
+  /** Severity high or critical, and unread. */
+  urgentUnread: number;
+  /** Posted by "System". */
+  system: number;
+  updatedAt: string | null;
 }
 
 export interface AdminMessageReadResult {
@@ -5984,7 +5999,9 @@ function normalizeAdminMessageItem(value: unknown): AdminMessageItem | null {
   };
 }
 
-function normalizeAdminMessagesResponse(value: unknown): AdminMessagesResponse {
+export function normalizeAdminMessagesResponse(
+  value: unknown,
+): AdminMessagesResponse {
   const record = toObjectRecord(value) ?? {};
   const rawItems = record.items ?? record.Items;
   const items = Array.isArray(rawItems)
@@ -5998,6 +6015,61 @@ function normalizeAdminMessagesResponse(value: unknown): AdminMessagesResponse {
     returned: toNumberValue(record.returned ?? record.Returned, items.length),
     offset: toNumberValue(record.offset ?? record.Offset),
     limit: toNumberValue(record.limit ?? record.Limit, items.length),
+    total: toNumberValue(record.total ?? record.Total, items.length),
+  };
+}
+
+function toCountValue(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? value
+    : null;
+}
+
+/** Returns null unless the core counts are present, so an older or unexpected response never fills the tiles. */
+export function normalizeAdminMessageSummary(
+  value: unknown,
+): AdminMessageSummary | null {
+  const record = toObjectRecord(value);
+  if (!record) return null;
+  const total = toCountValue(record.total ?? record.Total);
+  const unread = toCountValue(record.unread ?? record.Unread);
+  const urgent = toCountValue(record.urgent ?? record.Urgent);
+  const system = toCountValue(record.system ?? record.System);
+  if (total === null || unread === null || urgent === null || system === null) {
+    return null;
+  }
+  return {
+    total,
+    unread,
+    urgent,
+    urgentUnread: toCountValue(record.urgentUnread ?? record.UrgentUnread) ?? 0,
+    system,
+    updatedAt: toNullableStringValue(record.updatedAt ?? record.UpdatedAt),
+  };
+}
+
+/** Providers whose quota or wallet is exhausted (`GET admin/external-balances/alerts`). */
+export interface ExternalBalanceAlerts {
+  exhausted: number;
+  providers: string[];
+}
+
+/** Returns null when `exhausted` is missing or invalid, so the sidebar badge stays hidden. */
+export function normalizeExternalBalanceAlerts(
+  value: unknown,
+): ExternalBalanceAlerts | null {
+  const record = toObjectRecord(value);
+  if (!record) return null;
+  const exhausted = toCountValue(record.exhausted ?? record.Exhausted);
+  if (exhausted === null) return null;
+  const rawProviders = record.providers ?? record.Providers;
+  return {
+    exhausted,
+    providers: Array.isArray(rawProviders)
+      ? rawProviders.filter(
+          (provider): provider is string => typeof provider === 'string',
+        )
+      : [],
   };
 }
 
@@ -6387,6 +6459,15 @@ export async function getResendUsage(
   return response.data;
 }
 
+export async function getExternalBalanceAlerts(
+  signal?: AbortSignal,
+): Promise<ExternalBalanceAlerts | null> {
+  const response = await api.get<unknown>('/admin/external-balances/alerts', {
+    signal,
+  });
+  return normalizeExternalBalanceAlerts(response.data);
+}
+
 export async function confirmSystemChanges(
   payload: ConfirmSystemChangesRequest,
 ): Promise<ConfirmSystemChangesResponse> {
@@ -6512,6 +6593,13 @@ export async function assignPendingApprovals({
 export async function getAdminUnreadMessageCount(): Promise<AdminCountResponse> {
   const res = await api.get<AdminCountResponse>('/admin/messages/unread-count');
   return res.data;
+}
+
+export async function getAdminMessageSummary(
+  signal?: AbortSignal,
+): Promise<AdminMessageSummary | null> {
+  const res = await api.get<unknown>('/admin/messages/summary', { signal });
+  return normalizeAdminMessageSummary(res.data);
 }
 
 export interface AfricasTalkingBalance {

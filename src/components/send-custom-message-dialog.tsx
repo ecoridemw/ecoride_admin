@@ -698,6 +698,10 @@ export function SendCustomMessageDialog({
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.messages.all,
       });
+      // The sidebar Marketing Messages badge reads the sent-campaigns total from the shell summary.
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.shell.summary,
+      });
       onSuccess?.(
         `Message queued for ${campaign.recipientCount} recipient${campaign.recipientCount === 1 ? '' : 's'} across ${campaign.channels.length} channel${campaign.channels.length === 1 ? '' : 's'}.`,
       );
