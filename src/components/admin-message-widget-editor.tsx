@@ -24,6 +24,7 @@ import {
   type MarketingImageSource,
   type ProcessedMarketingImage,
 } from '../utils/marketing-showcase-image';
+import type { MessageDraftWidget } from '../utils/message-draft';
 
 /** Schema v1 limits; the API enforces the same values (AdminMessageWidgetValidator). */
 export const WIDGET_LIMITS = {
@@ -100,6 +101,76 @@ export function createWidgetDraft(): WidgetDraft {
     dismissLabel: DEFAULT_DISMISS_LABEL,
     routeLabel: DEFAULT_ROUTE_LABEL,
     route: '',
+  };
+}
+
+/** The editor state without its ids, for a saved message draft. */
+export function widgetDraftToSnapshot(draft: WidgetDraft): MessageDraftWidget {
+  return {
+    blocks: draft.blocks.map((block) => {
+      if (block.type === 'image')
+        return {
+          type: 'image',
+          url: block.url,
+          alt: block.alt,
+          ...(block.details ? { details: { ...block.details } } : {}),
+        };
+      if (block.type === 'text')
+        return { type: 'text', style: block.style, text: block.text };
+      return {
+        type: 'list',
+        items: block.items.map((item) => ({
+          text: item.text,
+          detail: item.detail,
+        })),
+      };
+    }),
+    actionKind: draft.actionKind,
+    dismissLabel: draft.dismissLabel,
+    routeLabel: draft.routeLabel,
+    route: draft.route,
+  };
+}
+
+/**
+ * Rebuilds the editor state from a saved message draft. Block and item ids come
+ * from the module counter, so they are issued again here and never read from
+ * the draft: a stored id could repeat one already used on this page.
+ */
+export function widgetDraftFromSnapshot(
+  snapshot: MessageDraftWidget,
+): WidgetDraft {
+  return {
+    blocks: snapshot.blocks.map((block): DraftWidgetBlock => {
+      if (block.type === 'image')
+        return {
+          id: nextDraftId(),
+          type: 'image',
+          url: block.url,
+          alt: block.alt,
+          ...(block.details ? { details: { ...block.details } } : {}),
+        };
+      if (block.type === 'text')
+        return {
+          id: nextDraftId(),
+          type: 'text',
+          style: block.style,
+          text: block.text,
+        };
+      return {
+        id: nextDraftId(),
+        type: 'list',
+        items: block.items.map((item) => ({
+          id: nextDraftId(),
+          text: item.text,
+          detail: item.detail,
+        })),
+      };
+    }),
+    actionKind: snapshot.actionKind,
+    dismissLabel: snapshot.dismissLabel,
+    routeLabel: snapshot.routeLabel,
+    route: snapshot.route,
   };
 }
 
