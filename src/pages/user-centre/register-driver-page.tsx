@@ -1535,7 +1535,7 @@ export default function RegisterDriverPage() {
         <CreationDrafts<unknown>
           kind="driver"
           onOpen={(draft) => void continueDraft(draft)}
-          onDelete={(draft) => void deleteDraft(draft)}
+          onDelete={deleteDraft}
           emptyMessage="No driver registration drafts yet. Fill in the form and save a draft to continue it later or share it with other platform administrators."
         />
       )}
