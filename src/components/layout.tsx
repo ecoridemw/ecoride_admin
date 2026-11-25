@@ -28,9 +28,11 @@ import {
 } from '../utils/admin-access';
 import { adminQueryKeys, adminPollingTiers } from '../utils/admin-query';
 import { formatDate } from '../utils/formatters';
+import { useLiveChatUnreadTotal } from '../hooks/use-live-chat-conversations';
 import './layout.css';
 import logo from '../assets/ecoride-logo.webp';
 import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
+import ForumRoundedIcon from '@mui/icons-material/ForumRounded';
 // import CalendarTodayRoundedIcon from '@mui/icons-material/CalendarTodayRounded';
 // import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
 import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
@@ -242,6 +244,7 @@ export default function Layout() {
   const weeklyCalendarEventCount = shellSummary?.upcomingCalendar ?? 0;
   const unifiedUnreadCount = Math.max(unreadMessageCount, unreadCount);
   const messagesBadgeCount = isAdminTier ? inboxUnread?.count : unreadCount;
+  const liveChatUnreadCount = useLiveChatUnreadTotal();
   const normalRidesCount = shellSummary?.normalRides ?? 0;
   const corporateRidesCount = shellSummary?.corporateRides ?? 0;
   const totalRevenue = shellSummary?.totalRevenueMwk;
@@ -550,6 +553,18 @@ export default function Layout() {
                   {renderNavIcon(DashboardCustomize)}
                   {!isCollapsed && <span>Dashboard</span>}
                 </SidebarNavLink>
+
+                {isAdminTier && !isCorporatePortal && (
+                  <SidebarNavLink
+                    to="/live-chat"
+                    collapsed={isCollapsed}
+                    badge={liveChatUnreadCount}
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    {renderNavIcon(ForumRoundedIcon)}
+                    {!isCollapsed && <span>Live Chat</span>}
+                  </SidebarNavLink>
+                )}
 
                 {hasAnyAdminTier(user, ['admin', 'super_admin']) && (
                   <SidebarNavLink

@@ -30,6 +30,7 @@ const configuredPortals = [
     tourStoragePrefix: 'ecoride_admin:tour:',
     routes: [
       { slug: 'dashboard', pathname: '/' },
+      { slug: 'live-chat', pathname: '/live-chat' },
       { slug: 'calendar', pathname: '/calendar' },
       { slug: 'pending-approvals', pathname: '/pending-approvals' },
       { slug: 'drivers', pathname: '/drivers' },

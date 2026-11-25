@@ -13,6 +13,8 @@ import type { LiveChatClient } from '../live-chat/client';
 import type { ServerEvent } from '../live-chat/contract';
 import type { LiveChatSocketStatus } from '../live-chat/socket';
 import { useLiveChatSocket } from '../live-chat/use-live-chat-socket';
+import { isCorporatePortal } from '../config/portal-scope';
+import { hasAnyAdminTier } from '../utils/admin-access';
 import { adminQueryKeys } from '../utils/admin-query';
 import { useAuth } from './auth-context';
 
@@ -21,6 +23,11 @@ type LiveChatEventListener = (event: ServerEvent) => void;
 interface LiveChatContextType {
   /** False when `VITE_LIVE_CHAT_URL` is unset, so Live Chat is off. */
   isConfigured: boolean;
+  /**
+   * True when the portal is configured and the signed-in user is an
+   * operations admin or super admin. Live Chat queries run only then.
+   */
+  isEnabled: boolean;
   client: LiveChatClient;
   status: LiveChatSocketStatus;
   isConnected: boolean;
@@ -47,7 +54,13 @@ export function LiveChatProvider({ children }: LiveChatProviderProps) {
   const { user, isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
   const listeners = useRef(new Set<LiveChatEventListener>());
-  const adminId = isAuthenticated ? (user?.id ?? null) : null;
+  // Live Chat is for operations admins only; other roles never open a socket.
+  const isEligible =
+    isAuthenticated &&
+    !isCorporatePortal &&
+    hasAnyAdminTier(user, ['admin', 'super_admin']);
+  const adminId = isEligible ? (user?.id ?? null) : null;
+  const isEnabled = liveChatClient.isConfigured && adminId !== null;
 
   // The token is per admin. Explicit logout fires no event, so drop it here too.
   useEffect(() => {
@@ -83,12 +96,13 @@ export function LiveChatProvider({ children }: LiveChatProviderProps) {
   const value = useMemo<LiveChatContextType>(
     () => ({
       isConfigured: liveChatClient.isConfigured,
+      isEnabled,
       client: liveChatClient,
       status,
       isConnected: status === 'open',
       subscribe,
     }),
-    [status, subscribe],
+    [isEnabled, status, subscribe],
   );
 
   return (
