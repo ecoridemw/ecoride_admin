@@ -45,6 +45,6 @@ describe('Worker scaffold', () => {
     const stub = env.ADMIN_HUB.get(env.ADMIN_HUB.idFromName('hub'))
     const response = await stub.fetch('https://live-chat.test/ws')
 
-    expect(response.status).toBe(501)
+    expect(response.status).toBe(403)
   })
 })

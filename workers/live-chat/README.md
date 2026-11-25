@@ -9,7 +9,7 @@ Cloudflare Worker behind admin-to-admin Live Chat in the Ecoride admin portal.
 
 This is its own npm package with its own lockfile. It is not part of the admin app build and is deployed separately. Run every command below from `workers/live-chat/`.
 
-**Status: REST routes.** The conversation and message routes are served (see [Routes](#routes)). `AdminHub` answers 501. The WebSocket hub and push arrive in later tasks.
+**Status: Realtime hub.** The WebSocket hub (`/ws`) with hibernation, fan-out, token-expiry alarms, and the REST routes are served (see [Routes](#routes)). Web Push arrives in a later task.
 
 ## Layout
 
@@ -47,6 +47,7 @@ Every route except `GET /health` needs `Authorization: Bearer <chat token>`. The
 | Route | Purpose |
 |---|---|
 | `GET /health` | Liveness check. No token. |
+| `GET /ws` | WebSocket upgrade for realtime events. Authenticates via `Sec-WebSocket-Protocol: ["ecoride-live-chat.v1", <chat token>]` and echoes `ecoride-live-chat.v1`. |
 | `GET /conversations` | The caller's conversations, most recently active first, each with the last message and the unread count. |
 | `POST /conversations/direct` | Opens the direct conversation with another admin. The same pair always gets the same conversation: 201 when created, 200 when it existed. |
 | `GET /conversations/:id/messages?before=<cursor>&limit=<n>` | One page of messages, newest first. Pass `nextCursor` as `before` for the next older page. |
