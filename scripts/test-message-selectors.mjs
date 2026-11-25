@@ -45,30 +45,38 @@ try {
   const clickTab = async (label, text) => {
     await page.evaluate((selector, name) => [...document.querySelectorAll(`${selector} [role="tab"]`)].find(button => button.textContent.trim().startsWith(name))?.click(), tabs(label), text);
   };
-  const folderCounts = () => page.$$eval('[aria-label="Message folders"] [role="tab"]', buttons => buttons.map(button => button.textContent.trim()));
-  const openPage = async () => {
-    await page.goto(`${baseUrl}/messages`, { waitUntil: 'networkidle2' });
+  const folderCounts = label => page.$$eval(`${tabs(label)} [role="tab"]`, buttons => buttons.map(button => button.textContent.trim()));
+  const systemFolders = 'Message folders';
+  const marketingFolders = 'Marketing message folders';
+  const openPage = async (path, folders) => {
+    await page.goto(`${baseUrl}${path}`, { waitUntil: 'networkidle2' });
     await page.evaluate(() => [...document.querySelectorAll('button')].find(button => button.textContent === 'Skip guide')?.click());
-    await page.waitForSelector(tabs('Message folders'));
+    await page.waitForSelector(tabs(folders));
   };
+  const openSystem = () => openPage('/messages/system', systemFolders);
+  const openMarketing = () => openPage('/messages/marketing', marketingFolders);
+  const openCompose = async () => {
+    await page.evaluate(() => [...document.querySelectorAll('button')].find(button => button.textContent.trim() === 'Compose Message')?.click());
+    await page.waitForSelector(tabs('Message recipients'));
+  };
+  const hasCompose = () => page.evaluate(() => [...document.querySelectorAll('button')].some(button => button.textContent.trim() === 'Compose Message'));
   await page.setViewport({ width: 1440, height: 1000 });
-  await openPage();
-  console.log('Checking message filters and populated badges.');
-  assert.deepEqual(await folderCounts(), ['Inbox3', 'Sent73'], 'Sent badge uses total, not the first page length');
+  await openSystem();
+  console.log('Checking System Messages inbox filters and badge.');
+  assert.deepEqual(await folderCounts(systemFolders), ['Inbox3']);
+  assert.equal(await hasCompose(), false, 'Compose Message is Marketing-only');
   assert.equal(await page.$$eval('#table-admin-messages tbody tr[class*="cursor-pointer"]', nodes => nodes.length), 3);
   for (const [filter, expected] of [['Unread', 2], ['System', 1], ['API Errors', 1], ['All', 3]]) {
     await clickTab('Message filters', filter);
     await page.waitForFunction(count => document.querySelectorAll('#table-admin-messages tbody tr[class*="cursor-pointer"]').length === count, {}, expected);
-    assert.deepEqual(await folderCounts(), ['Inbox3', 'Sent73'], 'folder totals do not depend on the active filter');
+    assert.deepEqual(await folderCounts(systemFolders), ['Inbox3'], 'folder total does not depend on the active filter');
   }
   await page.screenshot({ path: `${output}/inbox-desktop.png`, fullPage: true });
-  await page.focus(`${tabs('Message folders')} [aria-selected="true"]`);
-  await page.keyboard.press('ArrowRight');
-  await page.waitForFunction(() => document.querySelector('[aria-label="Message folders"] [aria-selected="true"]')?.textContent.includes('Sent'));
-  await page.keyboard.press('Home');
-  await page.waitForSelector(tabs('Message filters'));
-  await page.evaluate(() => [...document.querySelectorAll('button')].find(button => button.textContent.trim() === 'Compose Message')?.click());
-  await page.waitForSelector(tabs('Message recipients'));
+  console.log('Checking Marketing Messages sent badge and compose.');
+  await openMarketing();
+  assert.deepEqual(await folderCounts(marketingFolders), ['Sent73'], 'Sent badge uses total, not the first page length');
+  await page.screenshot({ path: `${output}/sent-desktop.png`, fullPage: true });
+  await openCompose();
   await clickTab('Message recipients', 'Riders');
   await page.waitForSelector('input[placeholder="Search riders by name, phone, or email"]');
   await page.waitForFunction(() => document.querySelector('[role="dialog"]')?.textContent.includes('No recipients match this search.'));
@@ -80,25 +88,29 @@ try {
   await page.keyboard.press('Escape');
   console.log('Checking mobile message controls.');
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
-  await openPage();
-  await page.evaluate(() => [...document.querySelectorAll('button')].find(button => button.textContent.trim() === 'Compose Message')?.click());
-  await page.waitForSelector(tabs('Message recipients'));
+  await openMarketing();
+  await openCompose();
   await page.waitForFunction(() => { const panel = document.querySelector('[role="dialog"]'); return panel && getComputedStyle(panel).transform === 'none'; });
   await page.screenshot({ path: `${output}/compose-mobile.png`, fullPage: true });
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no mobile page overflow');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no mobile page overflow on Marketing Messages');
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+  await page.screenshot({ path: `${output}/sent-mobile.png`, fullPage: true });
+  await openSystem();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no mobile page overflow on System Messages');
   await page.screenshot({ path: `${output}/inbox-mobile.png`, fullPage: true });
   console.log('Checking zero and unavailable badges.');
   items = [];
   campaignTotal = 0;
-  await openPage();
-  assert.deepEqual(await folderCounts(), ['Inbox0', 'Sent0'], 'measured zero counts are shown');
+  await openSystem();
+  assert.deepEqual(await folderCounts(systemFolders), ['Inbox0'], 'measured zero inbox count is shown');
+  await openMarketing();
+  assert.deepEqual(await folderCounts(marketingFolders), ['Sent0'], 'measured zero sent count is shown');
   campaignError = true;
-  await openPage();
-  await page.waitForFunction(() => [...document.querySelectorAll('[aria-label="Message folders"] [role="tab"]')].some(tab => tab.textContent.trim() === 'Sent'));
-  assert.deepEqual(await folderCounts(), ['Inbox0', 'Sent'], 'failed totals are not displayed as zero');
+  await openMarketing();
+  await page.waitForFunction(selector => [...document.querySelectorAll(`${selector} [role="tab"]`)].some(tab => tab.textContent.trim() === 'Sent'), {}, tabs(marketingFolders));
+  assert.deepEqual(await folderCounts(marketingFolders), ['Sent'], 'failed totals are not displayed as zero');
   assert.deepEqual(writes, [], 'no messages or other production mutations are sent');
   assert.deepEqual(errors, []);
-  console.log(`PASS: filter behavior, folder totals and zero/error badges, keyboard navigation, recipient switching, desktop/mobile screenshots: ${output}`);
+  console.log(`PASS: System Messages filters and inbox badge, Marketing Messages sent badge, compose and recipient switching, zero/error badges, desktop/mobile screenshots: ${output}`);
 } finally { await browser.close(); }

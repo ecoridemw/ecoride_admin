@@ -61,7 +61,7 @@ try {
     await page.waitForFunction(count => document.querySelector('[role="dialog"]')?.textContent.includes(`${count} selected`), {}, count);
   };
   const open = async () => {
-    await page.goto(`${baseUrl}/messages`, { waitUntil: 'networkidle2' });
+    await page.goto(`${baseUrl}/messages/marketing`, { waitUntil: 'networkidle2' });
     await page.evaluate(() => [...document.querySelectorAll('button')].find(button => button.textContent === 'Skip guide')?.click());
     await click('Compose Message');
   };

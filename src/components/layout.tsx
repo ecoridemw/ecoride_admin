@@ -314,7 +314,7 @@ export default function Layout() {
     markNotificationRead(notification.id);
     setIsNotificationCenterOpen(false);
 
-    const target = `/messages?messageId=${encodeURIComponent(notification.id)}`;
+    const target = `/messages/system?messageId=${encodeURIComponent(notification.id)}`;
     if (target !== `${location.pathname}${location.search}`) {
       navigate(target);
     }
