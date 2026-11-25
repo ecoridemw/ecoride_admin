@@ -1101,3 +1101,298 @@ test('RideRouteSnapshotMap renders driver filter tabs, S1/X1/S2/X2 markers, dash
     await rm(temporary, { recursive: true, force: true });
   }
 });
+
+function createStopsSampleSnapshot() {
+  return {
+    rideId: '33333333-3333-4333-8333-333333333333',
+    status: 'in_progress',
+    cancelledBy: null,
+    cancellationReason: null,
+    approachPolyline: null,
+    inProgressPolyline: null,
+    approachDistanceMeters: 520,
+    inProgressDistanceMeters: 2800,
+    hasRecordedMovement: false,
+    staticSnapshotUrl: null,
+    timestamps: {
+      requestedAt: '2026-11-25T10:00:00Z',
+      acceptedAt: '2026-11-25T10:01:00Z',
+      driverArrivedAt: '2026-11-25T10:04:00Z',
+      pickupAt: '2026-11-25T10:05:00Z',
+      dropoffAt: null,
+      cancelledAt: null,
+    },
+    pointsOfInterest: {
+      accepted: null,
+      pickup: {
+        latitude: -13.98,
+        longitude: 33.77,
+        label: 'Area 3',
+        address: 'Area 3, Lilongwe',
+        recordedAt: '2026-11-25T10:05:00Z',
+      },
+      destination: {
+        latitude: -13.95,
+        longitude: 33.77,
+        label: 'Area 47',
+        address: 'Area 47, Lilongwe',
+        recordedAt: null,
+      },
+      actualDropoff: null,
+      cancelled: null,
+      stops: [
+        {
+          order: 2,
+          latitude: -13.96,
+          longitude: 33.85,
+          label: 'City Centre',
+          address: 'Independence Drive',
+          isCompleted: false,
+          recordedAt: null,
+        },
+        {
+          order: 1,
+          latitude: -13.97,
+          longitude: 33.83,
+          label: 'Gateway Mall',
+          address: 'M1 Road',
+          isCompleted: true,
+          recordedAt: null,
+        },
+      ],
+    },
+    defaultBounds: null,
+    maxBounds: null,
+    approachPoints: [],
+    inProgressPoints: [],
+    driverSegments: [],
+  };
+}
+
+test('RideRouteSnapshotMap renders numbered stop markers 1/2, stops legend, tooltip content, and frames off-axis stops in Puppeteer', async () => {
+  const temporary = await mkdtemp(
+    path.join(tmpdir(), 'ecoride-route-snapshot-stops-'),
+  );
+  const entry = path.join(temporary, 'entry.tsx');
+  let browser;
+  try {
+    await writeFile(
+      entry,
+      `
+      import React from ${JSON.stringify(path.join(root, 'node_modules/react/index.js'))};
+      import { createRoot } from ${JSON.stringify(path.join(root, 'node_modules/react-dom/client.js'))};
+      import { QueryClient, QueryClientProvider } from ${JSON.stringify(path.join(root, 'node_modules/@tanstack/react-query/build/modern/index.js'))};
+      import L from ${JSON.stringify(path.join(root, 'node_modules/leaflet/dist/leaflet-src.js'))};
+      import RideRouteSnapshotMap from ${JSON.stringify(path.join(root, 'src/components/maps/ride-route-snapshot-map.tsx'))};
+
+      const originalInit = L.Map.prototype.initialize;
+      L.Map.prototype.initialize = function (...args) {
+        const result = originalInit.apply(this, args);
+        window.map = this;
+        return result;
+      };
+
+      const client = new QueryClient();
+      const mount = createRoot(document.getElementById('root'));
+      window.renderSnapshot = (snapshot) => {
+        mount.render(
+          <QueryClientProvider client={client}>
+            <RideRouteSnapshotMap snapshot={snapshot} />
+          </QueryClientProvider>,
+        );
+      };
+    `,
+    );
+
+    const bundle = await build({
+      configFile: false,
+      mode: 'production',
+      root,
+      envDir: temporary,
+      resolve: {
+        alias: {
+          '@': path.join(root, 'src'),
+          'react/jsx-runtime': path.join(
+            root,
+            'node_modules/react/jsx-runtime.js',
+          ),
+          'react/jsx-dev-runtime': path.join(
+            root,
+            'node_modules/react/jsx-dev-runtime.js',
+          ),
+        },
+      },
+      logLevel: 'silent',
+      define: {
+        'process.env.NODE_ENV': JSON.stringify('production'),
+        'import.meta.env.VITE_MAP_TILE_PROVIDER': JSON.stringify('google'),
+        'import.meta.env.VITE_GOOGLE_MAPS_TILES_API_KEY':
+          JSON.stringify('google-test-key'),
+        'import.meta.env.VITE_CARTO_BASEMAPS_API_KEY': JSON.stringify(''),
+      },
+      esbuild: { jsx: 'automatic', jsxDev: false },
+      oxc: { jsx: { runtime: 'automatic', development: false } },
+      build: {
+        write: false,
+        lib: { entry, formats: ['iife'], name: 'RouteSnapshotStopsTest' },
+        minify: false,
+      },
+    });
+
+    const results = Array.isArray(bundle) ? bundle : [bundle];
+    const code = results
+      .flatMap((result) => result.output)
+      .find((output) => output.type === 'chunk').code;
+
+    const executablePath = resolveChromeExecutable();
+    browser = await puppeteer.launch({
+      headless: true,
+      ...(executablePath ? { executablePath } : {}),
+    });
+    const page = await browser.newPage();
+    const pageErrors = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+
+    await page.setRequestInterception(true);
+    page.on('request', (request) => {
+      const url = request.url();
+      if (request.method() === 'OPTIONS') {
+        return request.respond({
+          status: 204,
+          headers: {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+            'Access-Control-Allow-Headers': 'content-type',
+          },
+        });
+      }
+      const json = (body) =>
+        request.respond({
+          status: 200,
+          contentType: 'application/json',
+          headers: { 'Access-Control-Allow-Origin': '*' },
+          body: JSON.stringify(body),
+        });
+      if (url.includes('/createSession')) {
+        return json({
+          session: 'test-google-session',
+          expiry: String(Math.floor(Date.now() / 1000) + 3600),
+          tileWidth: 256,
+          tileHeight: 256,
+        });
+      }
+      if (url.includes('/viewport?')) {
+        return json({ copyright: 'Map data ©2026 Google' });
+      }
+      if (url.includes('tile.googleapis.com/v1/2dtiles')) {
+        return request.respond({
+          status: 200,
+          contentType: 'image/png',
+          body: Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aS1sAAAAASUVORK5CYII=',
+            'base64',
+          ),
+        });
+      }
+      return request.abort();
+    });
+
+    await page.setViewport({ width: 900, height: 700 });
+    await page.setContent('<div id="root" style="width: 480px"></div>');
+    await page.addStyleTag({
+      content: await readFile(
+        path.join(root, 'node_modules/leaflet/dist/leaflet.css'),
+        'utf8',
+      ),
+    });
+    await page.addStyleTag({
+      content: `
+        .relative { position: relative; }
+        .h-72 { height: 18rem; }
+        .h-full { height: 100%; }
+        .w-full { width: 100%; }
+        .admin-route-endpoint { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 9999px; color: white; font-weight: 700; }
+        .admin-route-endpoint--pickup { background: #16a34a; }
+        .admin-route-endpoint--destination { background: #ef4444; }
+        .admin-route-endpoint--stop { background: #7c3aed; }
+      `,
+    });
+    await page.addScriptTag({ content: code });
+
+    await page.evaluate(
+      (snap) => window.renderSnapshot(snap),
+      createStopsSampleSnapshot(),
+    );
+    await page.waitForFunction(() => Boolean(window.map));
+    await page.waitForFunction(
+      () => document.querySelectorAll('.admin-route-endpoint').length === 4,
+    );
+
+    const stopView = await page.evaluate(() => {
+      const markers = Array.from(
+        document.querySelectorAll('.admin-route-endpoint'),
+      ).map((el) => el.textContent?.trim());
+      const bounds = window.map.getBounds();
+      return {
+        markers,
+        legendText: document.body.innerText,
+        framesStop1: bounds.contains([-13.97, 33.83]),
+        framesStop2: bounds.contains([-13.96, 33.85]),
+      };
+    });
+
+    assert.deepEqual(stopView.markers, ['P', 'D', '1', '2']);
+    assert.ok(stopView.legendText.includes('P pickup · 1–2 stops · D destination'));
+    assert.equal(stopView.framesStop1, true);
+    assert.equal(stopView.framesStop2, true);
+
+    const openStopTooltip = async (symbol) => {
+      await page.evaluate((target) => {
+        const span = Array.from(
+          document.querySelectorAll('.admin-route-endpoint'),
+        ).find((el) => el.textContent?.trim() === target);
+        const markerEl = span?.closest('.leaflet-marker-icon');
+        markerEl?.dispatchEvent(
+          new MouseEvent('mouseover', { bubbles: true, cancelable: true }),
+        );
+      }, symbol);
+      await page.waitForFunction(
+        (expected) =>
+          document
+            .querySelector('.leaflet-tooltip')
+            ?.textContent?.includes(expected),
+        { timeout: 5000 },
+        `Stop ${symbol}`,
+      );
+      const tooltipText = await page.$eval(
+        '.leaflet-tooltip',
+        (el) => el.textContent ?? '',
+      );
+      await page.evaluate((target) => {
+        const span = Array.from(
+          document.querySelectorAll('.admin-route-endpoint'),
+        ).find((el) => el.textContent?.trim() === target);
+        const markerEl = span?.closest('.leaflet-marker-icon');
+        markerEl?.dispatchEvent(
+          new MouseEvent('mouseout', { bubbles: true, cancelable: true }),
+        );
+      }, symbol);
+      return tooltipText;
+    };
+
+    const tooltip1 = await openStopTooltip('1');
+    assert.ok(tooltip1.includes('Stop 1 · Gateway Mall'));
+    assert.ok(tooltip1.includes('Completed'));
+    assert.ok(tooltip1.includes('M1 Road'));
+
+    const tooltip2 = await openStopTooltip('2');
+    assert.ok(tooltip2.includes('Stop 2 · City Centre'));
+    assert.ok(tooltip2.includes('Pending'));
+    assert.ok(tooltip2.includes('Independence Drive'));
+
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await browser?.close();
+    await rm(temporary, { recursive: true, force: true });
+  }
+});

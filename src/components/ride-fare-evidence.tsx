@@ -146,6 +146,17 @@ export function RideFareEvidence({
         value={formatMoney(ride.timeFare)}
       />
       <DetailItem
+        label="Stops Surcharge"
+        value={
+          typeof ride.stopsSurcharge === 'number' &&
+          Number.isFinite(ride.stopsSurcharge)
+            ? formatMoney(ride.stopsSurcharge)
+            : (ride.stops?.length ?? 0) > 0
+              ? 'Not recorded'
+              : '—'
+        }
+      />
+      <DetailItem
         label="Original Fare"
         value={formatMoney(ride.originalFare ?? ride.actualFare)}
       />

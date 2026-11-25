@@ -42,6 +42,7 @@ window.ride={id:'ride-fixture',riderId:'rider-fixture',riderName:'Fixture Rider'
 api.defaults.adapter=async config=>{window.requests.push(config.url);let data={};
  if(config.url.startsWith('/admin/rides/activity?')){const params=new URLSearchParams(config.url.split('?')[1]);const matches=params.get('status')==='all'||params.get('status')===window.ride.status;const totalCount=matches?(window.totalCount??1):0;data={items:matches?[{activityType:'ride',occurredAt:window.ride.requestedAt,ride:{...window.ride},estimate:null}]:[],metrics:{requestedRideCount:1,estimatedIntentCount:0,conversionRatePercent:100},totalCount,page:Number(params.get('page')),pageSize:Number(params.get('pageSize')),totalPages:Math.max(1,Math.ceil(totalCount/Number(params.get('pageSize'))))};}
  else if(config.url.endsWith('/history'))data={timeline:[],ratings:[]};
+ else if(config.url.startsWith('/admin/rides/live-locations'))data=[];
  else if(config.url.startsWith('/payments/'))data={...window.payment};
  return {data,status:200,statusText:'OK',headers:{},config};};
 function Connection(){const{isConnected}=useSignalR();return h('output',{id:'hub-state'},String(isConnected));}
@@ -102,12 +103,12 @@ try {
   });
   await page.setViewport({ width: 1440, height: 1000 });
   await page.emulateTimezone('Africa/Blantyre');
-  const badge = () => page.$eval('tbody tr .badge', el => el.textContent.trim());
+  const badge = () => page.$eval('tbody tr .status-pill', el => el.textContent.trim());
   const outcome = () => page.$$eval('p', elements => elements.find(el => el.textContent === 'Completion Outcome')?.nextElementSibling.textContent.trim());
   const detail = label => page.$$eval('p', (elements, label) => elements.find(el => el.textContent === label)?.nextElementSibling.textContent.trim(), label);
   for (const scope of ['normal', 'corporate']) {
     await page.goto(base + '__rides_check?scope=' + scope);
-    await page.waitForFunction(() => document.querySelector('#hub-state')?.textContent === 'true' && document.querySelector('tbody tr .badge')?.textContent === 'Accepted');
+    await page.waitForFunction(() => document.querySelector('#hub-state')?.textContent === 'true' && document.querySelector('tbody tr .status-pill')?.textContent === 'Accepted');
     await page.click('tbody tr');
     assert.equal(await outcome(), '—');
     const instance = await page.evaluate(() => window.instance);
@@ -122,7 +123,7 @@ try {
       await page.evaluate((status, completionOutcome) => { Object.assign(window.ride, { status, completionOutcome }); }, status, completionOutcome);
       publish();
       // Faster than the 15-second polling fallback: the hub event must refetch.
-      await page.waitForFunction(label => document.querySelector('tbody tr .badge')?.textContent.trim() === label, { timeout: 5000 }, label);
+      await page.waitForFunction(label => document.querySelector('tbody tr .status-pill')?.textContent.trim() === label, { timeout: 5000 }, label);
       assert.equal(await badge(), label);
       assert.equal(await outcome(), expected, 'Expanded identity updates without collapsing');
       assert.equal(await page.evaluate(() => window.instance), instance, 'No page reload');
@@ -152,7 +153,7 @@ try {
       publish();
       await page.waitForFunction(({ label, wallet }) =>
         [...document.querySelectorAll('p')].find(el => el.textContent === 'Payment Type')?.nextElementSibling.textContent === label &&
-        [...document.querySelectorAll('tbody tr p.badge')].some(el => el.textContent.trim() === label) &&
+        [...document.querySelectorAll('tbody tr .status-pill')].some(el => el.textContent.trim() === label) &&
         Number([...document.querySelectorAll('p')].find(el => el.textContent === 'Wallet Balance Used')?.nextElementSibling.textContent.replace(/[^\d]/g, '')) === wallet,
       { timeout: 5000 }, { label, wallet: funding.referralBalanceUsed ?? 0 });
       assert.equal(await detail('Payment Type'), label, 'Expanded details and table share the funding label');
@@ -195,6 +196,73 @@ try {
     await page.waitForFunction(() => [...document.querySelectorAll('p')].some(el => el.textContent === 'Fare Collected'), { timeout: 5000 });
     assert.ok((await detail('Fare Collected')).includes('99,999'), 'Cash retains the existing ride fare collected');
     assert.equal(await detail('Payment Time'), undefined);
+
+    // Zero-stop ride keeps Route clean without Stop 1..N items and renders '—' for Stops Surcharge
+    assert.equal(await detail('Stops'), undefined);
+    assert.equal(await detail('Stop Progress Updated'), undefined);
+    assert.equal(await detail('Stop 1 Label'), undefined);
+    assert.equal(await detail('Stops Surcharge'), '—');
+
+    // Ride with stops (in_progress): Route renders summary, progress timestamp, ordered stops, and recorded surcharge
+    await page.evaluate(() => Object.assign(window.ride, {
+      status: 'in_progress',
+      completedStopCount: 1,
+      stopProgressUpdatedAt: '2026-10-05T11:40:00Z',
+      stopsSurcharge: 2455,
+      stops: [
+        { order: 2, latitude: -13.956, longitude: 33.776, name: null, poiNameCity: 'City Centre, Lilongwe', address: null, isCompleted: false },
+        { order: 1, latitude: -13.958, longitude: 33.778, name: 'Gateway Mall', poiNameCity: 'Lilongwe', address: 'M1 Road', isCompleted: true },
+      ],
+    }));
+    publish();
+    await page.waitForFunction(() => [...document.querySelectorAll('p')].find(el => el.textContent === 'Stops')?.nextElementSibling.textContent === '2 stops (1 completed)', { timeout: 5000 });
+    assert.equal(await detail('Stop Progress Updated'), '05-10-2026, 13:40:00');
+    assert.equal(await detail('Stop 1 Label'), 'Gateway Mall');
+    assert.equal(await detail('Stop 1 Address'), 'M1 Road');
+    assert.equal(await detail('Stop 1 Status'), 'Completed');
+    assert.equal(await detail('Stop 2 Label'), 'City Centre, Lilongwe');
+    assert.equal(await detail('Stop 2 Address'), '—');
+    assert.equal(await detail('Stop 2 Status'), 'Pending');
+    assert.ok((await detail('Stops Surcharge')).includes('2,455'));
+    const routeOrder = await page.$$eval('p', elements => {
+      const labels = elements.map(el => el.textContent);
+      return [
+        'Pickup Coordinates',
+        'Stops',
+        'Stop Progress Updated',
+        'Stop 1 Label',
+        'Stop 1 Status',
+        'Stop 2 Label',
+        'Stop 2 Status',
+        'Destination Label',
+      ].map(label => labels.indexOf(label));
+    });
+    assert.ok(routeOrder.every((idx, i) => idx !== -1 && (i === 0 || idx > routeOrder[i - 1])), 'Stops appear in physical trip order between Pickup Coordinates and Destination Label');
+
+    // Completed/legacy ride: clamped completedStopCount, incomplete stop shows 'Not completed', null stopsSurcharge shows 'Not recorded'
+    await page.evaluate(() => Object.assign(window.ride, {
+      status: 'completed',
+      completedStopCount: 99,
+      stopProgressUpdatedAt: null,
+      stopsSurcharge: null,
+    }));
+    publish();
+    await page.waitForFunction(() => [...document.querySelectorAll('p')].find(el => el.textContent === 'Stop 2 Status')?.nextElementSibling.textContent === 'Not completed', { timeout: 5000 });
+    assert.equal(await detail('Stops'), '2 stops (2 completed)');
+    assert.equal(await detail('Stop Progress Updated'), undefined);
+    assert.equal(await detail('Stops Surcharge'), 'Not recorded');
+
+    // Reset back to zero-stop ride
+    await page.evaluate(() => Object.assign(window.ride, {
+      status: 'cancelled',
+      completedStopCount: undefined,
+      stopProgressUpdatedAt: null,
+      stopsSurcharge: null,
+      stops: [],
+    }));
+    publish();
+    await page.waitForFunction(() => ![...document.querySelectorAll('p')].some(el => el.textContent === 'Stops'), { timeout: 5000 });
+    assert.equal(await detail('Stops Surcharge'), '—');
 
     await page.evaluate(() => { window.totalCount = 250; });
     publish();
