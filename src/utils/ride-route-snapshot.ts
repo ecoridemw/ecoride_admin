@@ -2,8 +2,10 @@ import type {
   AdminLiveRide,
   AdminRideDriverRouteSegment,
   AdminRideRouteSnapshot,
+  AdminRideStop,
   AdminRouteBounds,
   AdminRoutePointOfInterest,
+  AdminRouteStopPointOfInterest,
   AdminRouteTrailSample,
 } from '../api';
 import type { CorporateRideHistoryItem } from '../types';
@@ -121,6 +123,12 @@ function collectPoiPoints(
     const coords = poi ? toValidLatLng(poi.latitude, poi.longitude) : null;
     if (coords) points.push(coords);
   }
+  if (Array.isArray(pois.stops)) {
+    for (const stop of pois.stops) {
+      const coords = stop ? toValidLatLng(stop.latitude, stop.longitude) : null;
+      if (coords) points.push(coords);
+    }
+  }
   return points;
 }
 
@@ -185,6 +193,59 @@ export function resolveSharedRidePoi(
   return null;
 }
 
+export function resolveSharedRideStops(
+  snapshot: AdminRideRouteSnapshot,
+): AdminRouteStopPointOfInterest[] {
+  const topStops = snapshot.pointsOfInterest?.stops;
+  const rawStops =
+    Array.isArray(topStops) && topStops.length > 0
+      ? topStops
+      : normalizeRouteDriverSegments(snapshot).find(
+          (segment) =>
+            Array.isArray(segment.pointsOfInterest?.stops) &&
+            segment.pointsOfInterest.stops.length > 0,
+        )?.pointsOfInterest?.stops;
+
+  if (!Array.isArray(rawStops) || rawStops.length === 0) {
+    return [];
+  }
+
+  return rawStops
+    .map((stop, index) => ({ stop, index }))
+    .filter(
+      ({ stop }) =>
+        stop != null && toValidLatLng(stop.latitude, stop.longitude) !== null,
+    )
+    .sort((a, b) => {
+      const aOrder =
+        typeof a.stop.order === 'number' && Number.isFinite(a.stop.order)
+          ? a.stop.order
+          : a.index + 1;
+      const bOrder =
+        typeof b.stop.order === 'number' && Number.isFinite(b.stop.order)
+          ? b.stop.order
+          : b.index + 1;
+      if (aOrder !== bOrder) return aOrder - bOrder;
+      return a.index - b.index;
+    })
+    .map(({ stop, index }) => ({
+      ...stop,
+      order:
+        typeof stop.order === 'number' &&
+        Number.isFinite(stop.order) &&
+        stop.order > 0
+          ? stop.order
+          : index + 1,
+    }));
+}
+
+function appendUniquePoint(points: LatLngTuple[], point: LatLngTuple | null) {
+  if (!point) return;
+  if (!points.some((p) => p[0] === point[0] && p[1] === point[1])) {
+    points.push(point);
+  }
+}
+
 export function resolveDefaultRouteBounds(snapshot: AdminRideRouteSnapshot): {
   bounds: LatLngBoundsTuple | null;
   singlePoint: LatLngTuple | null;
@@ -192,6 +253,7 @@ export function resolveDefaultRouteBounds(snapshot: AdminRideRouteSnapshot): {
   const pickup = resolveSharedRidePoi(snapshot, 'pickup');
   const actualDropoff = resolveSharedRidePoi(snapshot, 'actualDropoff');
   const destination = resolveSharedRidePoi(snapshot, 'destination');
+  const stops = resolveSharedRideStops(snapshot);
   const { accepted, cancelled } = snapshot.pointsOfInterest;
 
   const pickupPoint = pickup
@@ -203,15 +265,11 @@ export function resolveDefaultRouteBounds(snapshot: AdminRideRouteSnapshot): {
     : null;
 
   const primaryPoints: LatLngTuple[] = [];
-  if (pickupPoint) primaryPoints.push(pickupPoint);
-  if (
-    dropoffPoint &&
-    (!pickupPoint ||
-      dropoffPoint[0] !== pickupPoint[0] ||
-      dropoffPoint[1] !== pickupPoint[1])
-  ) {
-    primaryPoints.push(dropoffPoint);
+  appendUniquePoint(primaryPoints, pickupPoint);
+  for (const stop of stops) {
+    appendUniquePoint(primaryPoints, toValidLatLng(stop.latitude, stop.longitude));
   }
+  appendUniquePoint(primaryPoints, dropoffPoint);
 
   if (primaryPoints.length >= 2) {
     return {
@@ -318,9 +376,43 @@ function makePoi(
   };
 }
 
+function makeStopPoi(
+  stop: AdminRideStop,
+  fallbackOrder: number,
+): AdminRouteStopPointOfInterest | null {
+  const point = toValidLatLng(stop.latitude, stop.longitude);
+  if (!point) return null;
+  const label =
+    stop.name?.trim() ||
+    stop.poiNameCity?.trim() ||
+    stop.address?.trim() ||
+    null;
+  return {
+    order:
+      typeof stop.order === 'number' &&
+      Number.isFinite(stop.order) &&
+      stop.order > 0
+        ? stop.order
+        : fallbackOrder,
+    latitude: point[0],
+    longitude: point[1],
+    label,
+    address: stop.address?.trim() || null,
+    isCompleted: Boolean(stop.isCompleted),
+    recordedAt: null,
+  };
+}
+
 export function buildFallbackRouteSnapshotFromLiveRide(
   ride: AdminLiveRide,
 ): AdminRideRouteSnapshot {
+  const mappedStops = Array.isArray(ride.stops)
+    ? ride.stops
+        .map((stop, index) => makeStopPoi(stop, index + 1))
+        .filter((stop): stop is AdminRouteStopPointOfInterest => stop !== null)
+        .sort((a, b) => a.order - b.order)
+    : [];
+
   const pointsOfInterest: AdminRideRouteSnapshot['pointsOfInterest'] = {
     accepted: makePoi(
       ride.acceptedLatitude,
@@ -357,6 +449,7 @@ export function buildFallbackRouteSnapshotFromLiveRide(
       null,
       ride.cancelledAt,
     ),
+    ...(mappedStops.length > 0 ? { stops: mappedStops } : {}),
   };
 
   const assignments = normalizeDriverAssignments(ride);
@@ -619,12 +712,23 @@ export function mergeRouteSnapshotWithFallback(
                 segment.pointsOfInterest?.cancelled ??
                 fallbackMatch?.pointsOfInterest?.cancelled ??
                 null,
+              ...(segment.pointsOfInterest?.stops?.length
+                ? { stops: segment.pointsOfInterest.stops }
+                : fallbackMatch?.pointsOfInterest?.stops?.length
+                  ? { stops: fallbackMatch.pointsOfInterest.stops }
+                  : {}),
             },
             approachPoints: segment.approachPoints ?? [],
             inProgressPoints: segment.inProgressPoints ?? [],
           };
         })
       : fallbackSegments;
+
+  const mergedStops =
+    Array.isArray(primary.pointsOfInterest?.stops) &&
+    primary.pointsOfInterest.stops.length > 0
+      ? primary.pointsOfInterest.stops
+      : fallback.pointsOfInterest.stops;
 
   return {
     ...fallback,
@@ -662,6 +766,7 @@ export function mergeRouteSnapshotWithFallback(
       cancelled:
         primary.pointsOfInterest?.cancelled ??
         fallback.pointsOfInterest.cancelled,
+      ...(mergedStops && mergedStops.length > 0 ? { stops: mergedStops } : {}),
     },
     approachPoints: primary.approachPoints ?? [],
     inProgressPoints: primary.inProgressPoints ?? [],

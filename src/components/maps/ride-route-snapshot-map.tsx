@@ -10,7 +10,6 @@ import {
 import type {
   AdminRideDriverRouteSegment,
   AdminRideRouteSnapshot,
-  AdminRoutePointOfInterest,
 } from '../../api';
 import { useDarkMode } from '../../hooks/use-dark-mode';
 import { formatCoordinates, formatDate } from '../../utils/formatters';
@@ -26,6 +25,7 @@ import {
   resolveMaxRouteBounds,
   resolveSegmentRouteBounds,
   resolveSharedRidePoi,
+  resolveSharedRideStops,
   toValidLatLng,
   type LatLngBoundsTuple,
   type LatLngTuple,
@@ -35,12 +35,18 @@ import { RouteSnapshotImage } from '../route-snapshot-image';
 import AdminBasemapLayer from './admin-basemap-layer';
 import { PHONE_MAP_CONTROLS, markerBox } from './map-phone-classes';
 
-type RoutePoiKind = 'accepted' | 'pickup' | 'destination' | 'cancelled';
+type RoutePoiKind =
+  | 'accepted'
+  | 'pickup'
+  | 'destination'
+  | 'stop'
+  | 'cancelled';
 
 const POI_BADGE: Record<RoutePoiKind, { symbol: string; title: string }> = {
   accepted: { symbol: 'S', title: 'Accepted (S)' },
   pickup: { symbol: 'P', title: 'Pickup (P)' },
   destination: { symbol: 'D', title: 'Drop-off (D)' },
+  stop: { symbol: '1', title: 'Stop' },
   cancelled: { symbol: 'X', title: 'Cancelled (X)' },
 };
 
@@ -65,13 +71,25 @@ function PoiMarker({
   fallbackTimestamp,
   symbolOverride,
   driverLabel,
+  headingText,
+  statusLabel,
+  statusTone,
 }: {
   kind: RoutePoiKind;
-  poi: AdminRoutePointOfInterest;
+  poi: {
+    latitude: number;
+    longitude: number;
+    label?: string | null;
+    address?: string | null;
+    recordedAt?: string | null;
+  };
   fallbackLabel: string;
   fallbackTimestamp?: string | null;
   symbolOverride?: string;
   driverLabel?: string;
+  headingText?: string;
+  statusLabel?: string | null;
+  statusTone?: 'completed' | 'pending';
 }) {
   const position = toValidLatLng(poi.latitude, poi.longitude);
   if (!position) return null;
@@ -79,9 +97,14 @@ function PoiMarker({
   const title = poi.label || fallbackLabel;
   const timestamp = poi.recordedAt ?? fallbackTimestamp ?? null;
   const badgeSymbol = symbolOverride ?? POI_BADGE[kind].symbol;
+  const resolvedHeading =
+    headingText ??
+    `${symbolOverride ? `${symbolOverride} · ` : `${POI_BADGE[kind].title} · `}${title}`;
   const accessibleTitle = driverLabel
     ? `${driverLabel} · ${badgeSymbol}: ${title}`
-    : `${POI_BADGE[kind].title}: ${title}`;
+    : headingText
+      ? `${headingText}${statusLabel ? ` (${statusLabel})` : ''}`
+      : `${POI_BADGE[kind].title}: ${title}`;
 
   return (
     <Marker
@@ -101,10 +124,23 @@ function PoiMarker({
           {driverLabel ? (
             <p className="font-medium text-muted-foreground">{driverLabel}</p>
           ) : null}
-          <p className="font-medium text-foreground">
-            {symbolOverride ? `${symbolOverride} · ` : `${POI_BADGE[kind].title} · `}
-            {title}
-          </p>
+          <p className="font-medium text-foreground">{resolvedHeading}</p>
+          {statusLabel ? (
+            <p
+              className={
+                statusTone === 'completed'
+                  ? 'font-medium'
+                  : 'text-muted-foreground'
+              }
+              style={
+                statusTone === 'completed'
+                  ? { color: 'var(--status-success-fg)' }
+                  : undefined
+              }
+            >
+              {statusLabel}
+            </p>
+          ) : null}
           {poi.address ? (
             <p className="text-muted-foreground">{poi.address}</p>
           ) : null}
@@ -366,9 +402,17 @@ function RideRouteSnapshotMap({
   const pickup = resolveSharedRidePoi(snapshot, 'pickup');
   const destination = resolveSharedRidePoi(snapshot, 'destination');
   const actualDropoff = resolveSharedRidePoi(snapshot, 'actualDropoff');
+  const stops = resolveSharedRideStops(snapshot);
   const { accepted, cancelled } = snapshot.pointsOfInterest;
   const dropoffPoi = actualDropoff ?? destination;
   const isCancelled = snapshot.status.toLowerCase() === 'cancelled';
+
+  const stopLegendLabel =
+    stops.length === 1
+      ? '1 stop'
+      : stops.length > 1
+        ? `1–${stops.length} stops`
+        : null;
 
   const markerLegendParts: string[] = [];
   if (isMultiDriver) {
@@ -381,12 +425,14 @@ function RideRouteSnapshotMap({
       }
     }
     if (pickup) markerLegendParts.push('P pickup');
+    if (stopLegendLabel) markerLegendParts.push(stopLegendLabel);
     if (dropoffPoi) {
       markerLegendParts.push(actualDropoff ? 'D drop-off' : 'D destination');
     }
   } else {
     if (accepted) markerLegendParts.push('S accepted');
     if (pickup) markerLegendParts.push('P pickup');
+    if (stopLegendLabel) markerLegendParts.push(stopLegendLabel);
     if (dropoffPoi) {
       markerLegendParts.push(actualDropoff ? 'D drop-off' : 'D destination');
     }
@@ -645,6 +691,26 @@ function RideRouteSnapshotMap({
               fallbackTimestamp={snapshot.timestamps.dropoffAt}
             />
           )}
+
+          {stops.map((stop, index) => {
+            const stopLabel = stop.label?.trim() || null;
+            return (
+              <PoiMarker
+                key={`stop:${stop.order}:${index}`}
+                kind="stop"
+                poi={stop}
+                fallbackLabel={`Stop ${stop.order}`}
+                symbolOverride={String(stop.order)}
+                headingText={
+                  stopLabel
+                    ? `Stop ${stop.order} · ${stopLabel}`
+                    : `Stop ${stop.order}`
+                }
+                statusLabel={stop.isCompleted ? 'Completed' : 'Pending'}
+                statusTone={stop.isCompleted ? 'completed' : 'pending'}
+              />
+            );
+          })}
         </MapContainer>
       </div>
 

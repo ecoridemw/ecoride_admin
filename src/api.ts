@@ -2745,6 +2745,17 @@ export interface AdminRideDriverAssignment {
   riderCancellationPenaltyAssessment?: RiderCancellationAssessment | null;
 }
 
+export type AdminRideStop = {
+  order: number;
+  latitude: number;
+  longitude: number;
+  name?: string | null;
+  address?: string | null;
+  placeId?: string | null;
+  poiNameCity?: string | null;
+  isCompleted: boolean;
+};
+
 export type AdminLiveRide = {
   adjustments?: AdminRideAdjustment[];
   driverAssignments?: AdminRideDriverAssignment[];
@@ -2841,6 +2852,10 @@ export type AdminLiveRide = {
   waitingFeeForgivenAmount?: number | null;
   /** Automatic pickup and drop-off detection; absent on older APIs, null when the ride never had automatic trip state. */
   automaticTripDetection?: AdminAutomaticTripDetection | null;
+  stops?: AdminRideStop[];
+  completedStopCount?: number;
+  stopProgressUpdatedAt?: string | null;
+  stopsSurcharge?: number | null;
 };
 
 /** One step (pickup or drop-off) of the automatic trip detection summary. */
@@ -3376,6 +3391,25 @@ export interface AdminRoutePointOfInterest {
   recordedAt: string | null;
 }
 
+export interface AdminRouteStopPointOfInterest {
+  order: number;
+  latitude: number;
+  longitude: number;
+  label?: string | null;
+  address?: string | null;
+  isCompleted: boolean;
+  recordedAt?: string | null;
+}
+
+export interface AdminRouteSnapshotPointsOfInterest {
+  accepted: AdminRoutePointOfInterest | null;
+  pickup: AdminRoutePointOfInterest | null;
+  destination: AdminRoutePointOfInterest | null;
+  actualDropoff: AdminRoutePointOfInterest | null;
+  cancelled: AdminRoutePointOfInterest | null;
+  stops?: AdminRouteStopPointOfInterest[];
+}
+
 export interface AdminRouteTrailSample {
   latitude: number;
   longitude: number;
@@ -3402,13 +3436,7 @@ export interface AdminRideDriverRouteSegment {
   inProgressDistanceMeters?: number | null;
   hasRecordedMovement?: boolean;
   staticSnapshotUrl?: string | null;
-  pointsOfInterest: {
-    accepted: AdminRoutePointOfInterest | null;
-    pickup: AdminRoutePointOfInterest | null;
-    destination: AdminRoutePointOfInterest | null;
-    actualDropoff: AdminRoutePointOfInterest | null;
-    cancelled: AdminRoutePointOfInterest | null;
-  };
+  pointsOfInterest: AdminRouteSnapshotPointsOfInterest;
   approachPoints?: AdminRouteTrailSample[];
   inProgressPoints?: AdminRouteTrailSample[];
 }
@@ -3432,13 +3460,7 @@ export interface AdminRideRouteSnapshot {
     dropoffAt: string | null;
     cancelledAt: string | null;
   };
-  pointsOfInterest: {
-    accepted: AdminRoutePointOfInterest | null;
-    pickup: AdminRoutePointOfInterest | null;
-    destination: AdminRoutePointOfInterest | null;
-    actualDropoff: AdminRoutePointOfInterest | null;
-    cancelled: AdminRoutePointOfInterest | null;
-  };
+  pointsOfInterest: AdminRouteSnapshotPointsOfInterest;
   defaultBounds: AdminRouteBounds | null;
   maxBounds: AdminRouteBounds | null;
   approachPoints: AdminRouteTrailSample[];
