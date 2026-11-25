@@ -1,6 +1,7 @@
 import { LIVE_CHAT_SOCKET_PROTOCOL } from './client';
 import { parseJson, parseServerEvent, type ServerEvent } from './contract';
 import {
+  LIVE_CHAT_MIN_RENEW_DELAY_MS,
   LIVE_CHAT_TOKEN_REFRESH_MARGIN_MS,
   readErrorStatus,
   type LiveChatSession,
@@ -50,6 +51,12 @@ export const LIVE_CHAT_RECONNECT_DELAYS: readonly number[] = [
 ];
 
 /**
+ * A socket counts as healthy once it has stayed open this long or delivered
+ * a frame. Only then does the backoff start again from its first step.
+ */
+export const LIVE_CHAT_STABLE_OPEN_MS = 10_000;
+
+/**
  * Owns one Live Chat WebSocket: connect, reconnect with backoff, and token
  * renewal. The Worker closes a socket when its token expires, so shortly
  * before that a second socket is opened with a new token and the old one is
@@ -71,14 +78,22 @@ export function createLiveChatSocket({
   let attempted = false;
   let connecting = false;
   let failures = 0;
-  // A handshake rejection carries no reason in the browser. After one, the
-  // next attempt mints a new token in case the cached one was refused.
+  // A handshake rejection carries no reason in the browser. After one, or
+  // after a socket that closed before it proved healthy, the next attempt
+  // mints a new token in case the cached one was refused.
   let refreshTokenNext = false;
+  // The last token minted on a forced refresh. A failed attempt that used it
+  // does not force another mint.
+  let freshToken: string | undefined;
   let renewAt: number | undefined;
   let current: LiveChatSocketLike | undefined;
+  // Whether `current` has proved healthy, and the token it was opened with.
+  let currentStable = false;
+  let currentToken: string | undefined;
   let candidate: LiveChatSocketLike | undefined;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let renewTimer: ReturnType<typeof setTimeout> | undefined;
+  let stableTimer: ReturnType<typeof setTimeout> | undefined;
   let status: LiveChatSocketStatus = 'closed';
 
   const setStatus = (next: LiveChatSocketStatus) => {
@@ -96,6 +111,22 @@ export function createLiveChatSocket({
     if (renewTimer !== undefined) clearTimeout(renewTimer);
     renewTimer = undefined;
     renewAt = undefined;
+  };
+
+  const clearStable = () => {
+    if (stableTimer !== undefined) clearTimeout(stableTimer);
+    stableTimer = undefined;
+  };
+
+  const markStable = () => {
+    clearStable();
+    currentStable = true;
+    failures = 0;
+  };
+
+  /** After a failed attempt, mint a new token unless that one was just minted. */
+  const refreshUnlessFresh = (token: string | undefined) => {
+    refreshTokenNext = token !== freshToken;
   };
 
   const release = (socket: LiveChatSocketLike) => {
@@ -122,15 +153,17 @@ export function createLiveChatSocket({
 
   const scheduleRenew = (expiresAt: number) => {
     clearRenew();
-    renewAt = expiresAt - renewMarginMs;
-    renewTimer = setTimeout(
-      () => {
-        renewTimer = undefined;
-        refreshTokenNext = true;
-        void connect();
-      },
-      Math.max(0, renewAt - now()),
+    // The floor keeps a skewed or nearly spent expiry from renewing in a loop.
+    const delay = Math.max(
+      LIVE_CHAT_MIN_RENEW_DELAY_MS,
+      expiresAt - renewMarginMs - now(),
     );
+    renewAt = now() + delay;
+    renewTimer = setTimeout(() => {
+      renewTimer = undefined;
+      refreshTokenNext = true;
+      void connect();
+    }, delay);
   };
 
   const handleMessage = (data: unknown) => {
@@ -156,6 +189,7 @@ export function createLiveChatSocket({
     let session: LiveChatSession;
     try {
       session = await getSession(forceRefresh);
+      if (forceRefresh) freshToken = session.accessToken;
     } catch (error) {
       connecting = false;
       if (disposed) return;
@@ -164,6 +198,7 @@ export function createLiveChatSocket({
         // The admin session ended or lost chat access. Retrying cannot help.
         stopped = true;
         clearRenew();
+        clearStable();
         if (current !== undefined) release(current);
         current = undefined;
         setStatus('unauthorized');
@@ -198,14 +233,24 @@ export function createLiveChatSocket({
       connecting = false;
       const previous = current;
       current = socket;
+      currentToken = session.accessToken;
+      currentStable = false;
       if (previous !== undefined) release(previous);
-      failures = 0;
+      // The backoff resets only once this socket proves healthy, so a socket
+      // that the Worker closes right after the handshake still backs off.
+      clearStable();
+      stableTimer = setTimeout(() => {
+        stableTimer = undefined;
+        if (socket === current) markStable();
+      }, LIVE_CHAT_STABLE_OPEN_MS);
       scheduleRenew(session.expiresAt);
       setStatus('open');
       if (previous === undefined) onOpen?.();
     };
     socket.onmessage = (event: { data: unknown }) => {
-      if (socket === current) handleMessage(event.data);
+      if (socket !== current) return;
+      if (!currentStable) markStable();
+      handleMessage(event.data);
     };
     socket.onerror = () => {
       // A close event always follows; recovery happens there.
@@ -215,13 +260,17 @@ export function createLiveChatSocket({
       if (socket === candidate) {
         candidate = undefined;
         connecting = false;
-        refreshTokenNext = failures === 0;
+        refreshUnlessFresh(session.accessToken);
         if (current === undefined) setStatus('reconnecting');
         scheduleRetry();
         return;
       }
       if (socket !== current) return;
+      if (!currentStable) refreshUnlessFresh(currentToken);
       current = undefined;
+      currentToken = undefined;
+      currentStable = false;
+      clearStable();
       clearRenew();
       setStatus('reconnecting');
       // A replacement that is already connecting takes over when it opens.
@@ -255,6 +304,7 @@ export function createLiveChatSocket({
       disposed = true;
       clearRetry();
       clearRenew();
+      clearStable();
       if (candidate !== undefined) release(candidate);
       if (current !== undefined) release(current);
       candidate = undefined;

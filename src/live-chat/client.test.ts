@@ -4,6 +4,12 @@ import {
   resolveLiveChatBaseUrl,
   toLiveChatSocketUrl,
 } from './client';
+import {
+  parseHealthResponse,
+  parsePushPublicKeyResponse,
+  parsePushSubscriptionResponse,
+  type ParseResult,
+} from './contract';
 
 const conversation = {
   id: 'c1',
@@ -175,5 +181,100 @@ describe('createLiveChatClient', () => {
       'Live Chat is not set up for this portal.',
     );
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+function expectRejected(
+  result: ParseResult<unknown>,
+  code: string,
+  field: string,
+) {
+  expect(result.ok).toBe(false);
+  if (result.ok) return;
+  expect({ code: result.error.code, field: result.error.field }).toEqual({
+    code,
+    field,
+  });
+}
+
+describe('health and push response parsers', () => {
+  it('rejects a health response without status "ok"', () => {
+    expectRejected(
+      parseHealthResponse({ status: 'degraded' }),
+      'invalid_value',
+      'status',
+    );
+    expectRejected(parseHealthResponse({}), 'invalid_value', 'status');
+    expectRejected(
+      parseHealthResponse({ status: true }),
+      'invalid_value',
+      'status',
+    );
+    expectRejected(parseHealthResponse('ok'), 'invalid_type', '');
+    expectRejected(parseHealthResponse(null), 'invalid_type', '');
+  });
+
+  it('rejects a push public key that is missing, not base64url or too long', () => {
+    expectRejected(
+      parsePushPublicKeyResponse({}),
+      'missing_field',
+      'publicKey',
+    );
+    expectRejected(
+      parsePushPublicKeyResponse({ publicKey: 42 }),
+      'invalid_type',
+      'publicKey',
+    );
+    expectRejected(
+      parsePushPublicKeyResponse({ publicKey: 'BEl62+iUYg/Uiv' }),
+      'invalid_value',
+      'publicKey',
+    );
+    expectRejected(
+      parsePushPublicKeyResponse({ publicKey: 'key with spaces' }),
+      'invalid_value',
+      'publicKey',
+    );
+    expect(parsePushPublicKeyResponse({ publicKey: 'A'.repeat(256) }).ok).toBe(
+      true,
+    );
+    expectRejected(
+      parsePushPublicKeyResponse({ publicKey: 'A'.repeat(257) }),
+      'invalid_value',
+      'publicKey',
+    );
+    expectRejected(parsePushPublicKeyResponse([]), 'invalid_type', '');
+  });
+
+  it('rejects a push subscription response without a boolean subscribed', () => {
+    expectRejected(
+      parsePushSubscriptionResponse({}),
+      'missing_field',
+      'subscribed',
+    );
+    expectRejected(
+      parsePushSubscriptionResponse({ subscribed: null }),
+      'missing_field',
+      'subscribed',
+    );
+    expectRejected(
+      parsePushSubscriptionResponse({ subscribed: 'true' }),
+      'invalid_type',
+      'subscribed',
+    );
+    expectRejected(
+      parsePushSubscriptionResponse({ subscribed: 1 }),
+      'invalid_type',
+      'subscribed',
+    );
+  });
+
+  it('surfaces a rejected response as a generic error, not the parser detail', async () => {
+    const { client } = setup(json({ publicKey: 'not/base64url' }));
+
+    await expect(client.getPushPublicKey()).rejects.toMatchObject({
+      name: 'UserFacingError',
+      message: 'Live Chat returned an unexpected response. Please try again.',
+    });
   });
 });

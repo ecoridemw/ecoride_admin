@@ -71,6 +71,22 @@ function setup(
   return { socket, sockets, statuses, events, getSession, onOpen };
 }
 
+/** Behaves like the token cache: one token until a forced refresh. */
+function cachedSessions() {
+  let minted = 0;
+  let session: { accessToken: string; expiresAt: number } | undefined;
+  return async (forceRefresh?: boolean) => {
+    if (forceRefresh || session === undefined) {
+      minted += 1;
+      session = {
+        accessToken: `token-${minted}`,
+        expiresAt: Date.now() + FIFTEEN_MINUTES,
+      };
+    }
+    return session;
+  };
+}
+
 /** Lets the awaited token request settle without moving the clock. */
 const settle = () => vi.advanceTimersByTimeAsync(0);
 
@@ -118,11 +134,12 @@ describe('createLiveChatSocket', () => {
     expect(events).toEqual([{ type: 'message.created', message }]);
   });
 
-  it('reconnects with growing delays and resets them after an open', async () => {
+  it('reconnects with growing delays and resets them once a socket is stable', async () => {
     const { socket, sockets, statuses, onOpen } = setup();
     socket.start();
     await settle();
     sockets[0].open();
+    await vi.advanceTimersByTimeAsync(10_000);
 
     sockets[0].drop();
     expect(statuses[statuses.length - 1]).toBe('reconnecting');
@@ -146,10 +163,54 @@ describe('createLiveChatSocket', () => {
     sockets[4].open();
     expect(statuses[statuses.length - 1]).toBe('open');
     expect(onOpen).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(10_000);
 
     sockets[4].drop();
     await vi.advanceTimersByTimeAsync(1_000);
     expect(sockets).toHaveLength(6);
+  });
+
+  it('keeps backing off when the socket closes right after it opens', async () => {
+    const { socket, sockets } = setup();
+    socket.start();
+    await settle();
+
+    sockets[0].open();
+    sockets[0].drop();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(sockets).toHaveLength(2);
+
+    sockets[1].open();
+    await vi.advanceTimersByTimeAsync(9_999);
+    sockets[1].drop();
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(sockets).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sockets).toHaveLength(3);
+
+    sockets[2].open();
+    sockets[2].drop();
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(sockets).toHaveLength(3);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sockets).toHaveLength(4);
+  });
+
+  it('treats a socket that delivered a frame as stable', async () => {
+    const { socket, sockets } = setup();
+    socket.start();
+    await settle();
+    sockets[0].drop();
+    await vi.advanceTimersByTimeAsync(1_000);
+    sockets[1].drop();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(sockets).toHaveLength(3);
+
+    sockets[2].open();
+    sockets[2].receive('not json');
+    sockets[2].drop();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(sockets).toHaveLength(4);
   });
 
   it('forces a new token after a rejected handshake', async () => {
@@ -163,6 +224,57 @@ describe('createLiveChatSocket', () => {
     expect(getSession).toHaveBeenNthCalledWith(1, false);
     expect(getSession).toHaveBeenNthCalledWith(2, true);
     expect(sockets[1].protocols[1]).toBe('token-2');
+  });
+
+  it('forces no second mint when the failed attempt already used a fresh token', async () => {
+    const { socket, sockets, getSession } = setup(cachedSessions());
+    socket.start();
+    await settle();
+
+    sockets[0].drop();
+    await vi.advanceTimersByTimeAsync(1_000);
+    sockets[1].drop();
+    await vi.advanceTimersByTimeAsync(2_000);
+
+    expect(getSession.mock.calls.map(([force]) => force)).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    expect(sockets[2].protocols[1]).toBe('token-2');
+  });
+
+  it('forces a new token after a socket closes before it is stable', async () => {
+    const { socket, sockets, getSession } = setup(cachedSessions());
+    socket.start();
+    await settle();
+
+    sockets[0].open();
+    sockets[0].drop();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(getSession).toHaveBeenLastCalledWith(true);
+    expect(sockets[1].protocols[1]).toBe('token-2');
+
+    // token-2 was just minted, so its early close does not mint again.
+    sockets[1].open();
+    sockets[1].drop();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(getSession).toHaveBeenLastCalledWith(false);
+    expect(sockets[2].protocols[1]).toBe('token-2');
+  });
+
+  it('reuses the token after a stable socket closes', async () => {
+    const { socket, sockets, getSession } = setup(cachedSessions());
+    socket.start();
+    await settle();
+    sockets[0].open();
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    sockets[0].drop();
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(getSession).toHaveBeenLastCalledWith(false);
+    expect(sockets[1].protocols[1]).toBe('token-1');
   });
 
   it('retries when the token request fails for a reason other than auth', async () => {
@@ -228,6 +340,36 @@ describe('createLiveChatSocket', () => {
     expect(events).toHaveLength(2);
   });
 
+  it.each([
+    ['already past', -5 * 60_000],
+    ['inside the renewal margin', 45_000],
+  ])(
+    'waits at least 30 s before renewing a token whose expiry is %s',
+    async (_label, offset) => {
+      let minted = 0;
+      const { socket, sockets, getSession } = setup(async () => {
+        minted += 1;
+        return {
+          accessToken: `token-${minted}`,
+          expiresAt: Date.now() + offset,
+        };
+      });
+      socket.start();
+      await settle();
+      sockets[0].open();
+
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(sockets).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(sockets).toHaveLength(2);
+      expect(getSession).toHaveBeenCalledTimes(2);
+
+      sockets[1].open();
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(getSession).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it('wake reconnects at once instead of waiting for the backoff', async () => {
     const { socket, sockets } = setup();
     socket.start();
@@ -278,7 +420,8 @@ describe('createLiveChatSocket', () => {
     socket.start();
     await settle();
     sockets[0].open();
-    expect(vi.getTimerCount()).toBe(1);
+    // The renewal timer and the stability timer.
+    expect(vi.getTimerCount()).toBe(2);
 
     socket.dispose();
 

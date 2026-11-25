@@ -22,6 +22,16 @@ export interface LiveChatSessionTokenCacheOptions {
 /** The token lives 15 minutes; a new one is minted in its last minute. */
 export const LIVE_CHAT_TOKEN_REFRESH_MARGIN_MS = 60_000;
 
+/** How long the API says a chat token lives. */
+export const LIVE_CHAT_TOKEN_LIFETIME_MS = 15 * 60_000;
+
+/**
+ * The shortest time a token is used before it is renewed. A server clock
+ * that runs behind this browser makes `expiresAt` look close or past; this
+ * floor stops that from turning into a tight mint loop.
+ */
+export const LIVE_CHAT_MIN_RENEW_DELAY_MS = 30_000;
+
 const SIGNED_OUT_MESSAGE = 'Your session expired. Please sign in again.';
 
 /** HTTP status of a failed request, from a `UserFacingError` or an axios error. */
@@ -43,7 +53,8 @@ export function createLiveChatSessionTokenCache({
   now = Date.now,
   refreshMarginMs = LIVE_CHAT_TOKEN_REFRESH_MARGIN_MS,
 }: LiveChatSessionTokenCacheOptions) {
-  let cached: (LiveChatSession & { owner: string }) | null = null;
+  let cached: (LiveChatSession & { owner: string; reuseUntil: number }) | null =
+    null;
   let pending: { owner: string; promise: Promise<LiveChatSession> } | null =
     null;
   // Bumped by clear(), so a mint that was in flight at logout is discarded.
@@ -60,22 +71,36 @@ export function createLiveChatSessionTokenCache({
     startedIn: number,
   ): Promise<LiveChatSession> => {
     const response = await mint();
-    const expiresAt =
+    const receivedAt = now();
+    const serverExpiresAt =
       typeof response.expiresAt === 'string'
         ? Date.parse(response.expiresAt)
         : Number.NaN;
     if (
       typeof response.accessToken !== 'string' ||
       response.accessToken.length === 0 ||
-      !Number.isFinite(expiresAt)
+      !Number.isFinite(serverExpiresAt)
     ) {
       throw new UserFacingError('Live Chat could not start. Please try again.');
     }
     if (startedIn !== generation || getOwner() !== owner) {
       throw new UserFacingError(SIGNED_OUT_MESSAGE, 401);
     }
+    // The server's clock may run ahead of this browser's. The token cannot
+    // outlive its known lifetime counted from when it arrived here.
+    const expiresAt = Math.min(
+      serverExpiresAt,
+      receivedAt + LIVE_CHAT_TOKEN_LIFETIME_MS,
+    );
     const session = { accessToken: response.accessToken, expiresAt };
-    cached = { ...session, owner };
+    cached = {
+      ...session,
+      owner,
+      reuseUntil: Math.max(
+        expiresAt - refreshMarginMs,
+        receivedAt + LIVE_CHAT_MIN_RENEW_DELAY_MS,
+      ),
+    };
     return session;
   };
 
@@ -89,11 +114,7 @@ export function createLiveChatSessionTokenCache({
     if (cached !== null && cached.owner !== owner) clear();
     if (pending !== null && pending.owner !== owner) clear();
 
-    if (
-      !forceRefresh &&
-      cached !== null &&
-      cached.expiresAt - refreshMarginMs > now()
-    ) {
+    if (!forceRefresh && cached !== null && cached.reuseUntil > now()) {
       return { accessToken: cached.accessToken, expiresAt: cached.expiresAt };
     }
 

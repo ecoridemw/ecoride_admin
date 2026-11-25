@@ -43,6 +43,46 @@ describe('createLiveChatSessionTokenCache', () => {
     expect(mint).toHaveBeenCalledTimes(2);
   });
 
+  it('caps the expiry at 15 minutes after receipt when the server clock runs ahead', async () => {
+    const { state, mint, cache } = setup();
+    mint.mockImplementationOnce(async () => {
+      // The request takes 2 s; the server clock is 5 minutes ahead.
+      state.now += 2_000;
+      return {
+        accessToken: 'token-ahead',
+        expiresAt: new Date(
+          state.now + 5 * 60_000 + FIFTEEN_MINUTES,
+        ).toISOString(),
+      };
+    });
+
+    const session = await cache.getSession();
+    expect(session.expiresAt).toBe(START + 2_000 + FIFTEEN_MINUTES);
+
+    state.now = START + 2_000 + FIFTEEN_MINUTES - 60_001;
+    expect(await cache.getToken()).toBe('token-ahead');
+    state.now += 1;
+    expect(await cache.getToken()).toBe('token-1');
+  });
+
+  it('reuses a token for at least 30 s when the server clock runs behind', async () => {
+    const { state, mint, cache } = setup();
+    mint.mockImplementationOnce(async () => ({
+      accessToken: 'token-behind',
+      // Already past by the browser's clock.
+      expiresAt: new Date(state.now - 60_000).toISOString(),
+    }));
+
+    expect(await cache.getToken()).toBe('token-behind');
+    state.now = START + 29_999;
+    expect(await cache.getToken()).toBe('token-behind');
+    expect(mint).toHaveBeenCalledTimes(1);
+
+    state.now = START + 30_000;
+    expect(await cache.getToken()).toBe('token-1');
+    expect(mint).toHaveBeenCalledTimes(2);
+  });
+
   it('mints a new token on a forced refresh', async () => {
     const { mint, cache } = setup();
 
