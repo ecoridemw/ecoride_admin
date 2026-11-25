@@ -21,13 +21,10 @@
       "done": true
     },
     "A2": {
-      "url": "https://github.com/ecoridemw/ecoride/issues/294",
-      "number": 294,
-      "repo": "ecoridemw/ecoride",
-      "deps_done": true,
-      "item_id": "PVTI_lADOE8qLY84BrSWZzhLsx5Y",
-      "status_done": true,
-      "size_done": true,
+      "url": "https://github.com/ecoridemw/ecoride_admin/issues/329",
+      "number": 329,
+      "repo": "ecoride_admin",
+      "item_id": "PVTI_lADOE8qLY84BrSWZzhLuqy0",
       "done": true
     },
     "A3": {
@@ -168,6 +165,76 @@
       "number": 300,
       "repo": "ecoridemw/ecoride",
       "item_id": "PVTI_lADOE8qLY84BrSWZzhLtEC0",
+      "done": true
+    },
+    "R1": {
+      "url": "https://github.com/ecoridemw/ecoride/issues/303",
+      "number": 303,
+      "repo": "ecoridemw/ecoride",
+      "item_id": "PVTI_lADOE8qLY84BrSWZzhLtsK4",
+      "done": true
+    },
+    "H1": {
+      "url": "https://github.com/ecoridemw/ecoride_admin/issues/323",
+      "number": 323,
+      "repo": "ecoridemw/ecoride_admin",
+      "item_id": "PVTI_lADOE8qLY84BrSWZzhLt_VE",
+      "done": true
+    },
+    "S1": {
+      "url": "https://github.com/ecoridemw/ecoride/issues/302",
+      "number": 302,
+      "repo": "ecoridemw/ecoride",
+      "item_id": "PVTI_lADOE8qLY84BrSWZzhLtoa4",
+      "done": true
+    },
+    "B1": {
+      "url": "https://github.com/ecoridemw/ecoride/issues/306",
+      "number": 306,
+      "repo": "ecoride",
+      "item_id": "PVTI_lADOE8qLY84BrSWZzhLuqmw",
+      "done": true
+    },
+    "B2": {
+      "url": "https://github.com/ecoridemw/ecoride/issues/307",
+      "number": 307,
+      "repo": "ecoride",
+      "item_id": "PVTI_lADOE8qLY84BrSWZzhLuqp8",
+      "done": true
+    },
+    "P3a": {
+      "url": "https://github.com/ecoridemw/ecoride_admin/issues/314",
+      "number": 314,
+      "repo": "ecoride_admin",
+      "item_id": "PVTI_lADOE8qLY84BrSWZzhLvMIw",
+      "done": true
+    },
+    "P3b": {
+      "url": "https://github.com/ecoridemw/ecoride_admin/issues/330",
+      "number": 330,
+      "repo": "ecoride_admin",
+      "item_id": "PVTI_lADOE8qLY84BrSWZzhLvMNI",
+      "done": true
+    },
+    "P3c": {
+      "url": "https://github.com/ecoridemw/ecoride_admin/issues/331",
+      "number": 331,
+      "repo": "ecoride_admin",
+      "item_id": "PVTI_lADOE8qLY84BrSWZzhLvMRg",
+      "done": true
+    },
+    "P3d": {
+      "url": "https://github.com/ecoridemw/ecoride/issues/309",
+      "number": 309,
+      "repo": "ecoride",
+      "item_id": "PVTI_lADOE8qLY84BrSWZzhLu1F0",
+      "done": true
+    },
+    "P3e": {
+      "url": "https://github.com/ecoridemw/ecoride/issues/311",
+      "number": 311,
+      "repo": "ecoride",
+      "item_id": "PVTI_lADOE8qLY84BrSWZzhLu7l0",
       "done": true
     }
   }

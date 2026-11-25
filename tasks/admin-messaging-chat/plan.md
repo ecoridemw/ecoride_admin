@@ -50,6 +50,10 @@ Each task links to its issue. Size is shown in brackets. The board also has draf
 - [ ] **M2 (admin) [M]** [ecoride_admin#304](https://github.com/ecoridemw/ecoride_admin/issues/304): add the draft model: versioned serialize and parse for the compose state, with the selection rule. The compose dialog accepts an initial state and exposes its current state. There is no visible change yet.
 - [ ] **M3 (admin) [M]** [ecoride_admin#305](https://github.com/ecoridemw/ecoride_admin/issues/305): add the Drafts tab: a "Save draft" action in compose, a draft table with Continue and Delete (with confirmation), remove on send, and badge counts on Sent and Drafts. Needs A1, A2, M1 and M2.
 
+### Phase 2b: Delete for every draft kind (owner decision, 25-11-2026)
+- [ ] **F1 (ecoride) [S]** [ecoride#300](https://github.com/ecoridemw/ecoride/issues/300): scope delete per kind. An analytics delete returns 409 while an export is unfinished, and driver drafts need an active admin row.
+- [ ] **D1 (admin) [M]** [ecoride_admin#316](https://github.com/ecoridemw/ecoride_admin/issues/316): Delete buttons for promotion, reward, analytics and driver drafts. M3 reuses its API function.
+
 ### Phase 3: Live Chat Worker (stack `chat-worker`, on `main` after C0)
 - [ ] **C1 [M]** [ecoride_admin#306](https://github.com/ecoridemw/ecoride_admin/issues/306): JWT verification, CORS, and REST routes: list conversations, open a direct conversation, page messages, post a message, mark read. Tests cover auth, rejection paths and pagination.
 - [ ] **C2 [M]** [ecoride_admin#307](https://github.com/ecoridemw/ecoride_admin/issues/307): the `AdminHub` DO: authenticated WebSocket upgrade, hibernation, fan-out on post and read events, and ping auto-response. Tests cover connect, fan-out and an expired token.
