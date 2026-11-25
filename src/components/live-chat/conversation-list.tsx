@@ -127,7 +127,7 @@ export function ConversationList({
                   type="button"
                   aria-current={isSelected ? 'true' : undefined}
                   onClick={() => onSelect(conversation.id)}
-                  className={`block w-full px-gutter py-3 text-left transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none sm:px-5 ${
+                  className={`block w-full px-gutter py-3 text-left transition-colors hover:bg-muted/40 focus:outline-none focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:px-5 ${
                     isSelected ? 'bg-muted/60' : ''
                   }`}
                 >

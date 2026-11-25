@@ -32,6 +32,7 @@ const baseConversations = () => [
 
 let conversations = baseConversations();
 let workerStatus = 200;
+let directoryStatus = 200;
 const workerRequests = [];
 const apiWrites = [];
 const errors = [];
@@ -93,7 +94,7 @@ try {
         if (url.pathname.endsWith('/admin/live-chat/session')) body = { accessToken: 'chat-token', expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() };
         else { apiWrites.push(url.pathname); return request.abort(); }
       } else if (url.pathname.endsWith('/admin/me')) body = user;
-      else if (url.pathname.endsWith('/admin/live-chat/directory')) body = directory;
+      else if (url.pathname.endsWith('/admin/live-chat/directory')) { if (directoryStatus !== 200) return request.respond({ status: directoryStatus, contentType: 'application/json', body: '{}' }); body = directory; }
       else if (url.pathname.endsWith('/unread-count')) body = { count: 0 };
       else if (url.pathname.includes('summary')) body = {};
       return request.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
@@ -131,6 +132,11 @@ try {
   assert.ok(workerRequests.some(entry => entry.path === '/conversations' && entry.auth === 'Bearer chat-token'), 'Worker is called with the chat token');
   assert.deepEqual(await page.evaluate(() => window.__liveChatSockets.map(socket => socket.protocols)), [['ecoride-live-chat.v1', 'chat-token']], 'provider opens one socket, token in the subprotocol');
   await page.screenshot({ path: `${output}/live-chat-desktop.png` });
+
+  // Keyboard focus on a row draws the ring (focus-visible).
+  await page.keyboard.press('Shift');
+  await page.focus('#live-chat-conversations > li:nth-child(1) button');
+  assert.notEqual(await page.$eval('#live-chat-conversations > li:nth-child(1) button', node => getComputedStyle(node).boxShadow), 'none', 'keyboard focus is visible');
 
   await clickFilter('Unread');
   await page.waitForFunction(() => document.querySelectorAll('#live-chat-conversations > li').length === 2);
@@ -179,6 +185,11 @@ try {
   await page.screenshot({ path: `${output}/live-chat-desktop-error.png` });
   workerStatus = 200;
   conversations = baseConversations();
+  directoryStatus = 500;
+  await openLiveChat();
+  await page.waitForSelector('#live-chat-conversations > li');
+  assert.deepEqual(await rowNames(), ['Former admin', 'Former admin', 'Former admin', 'Former admin', 'Former admin'], 'a failed directory keeps the list with the fallback name');
+  directoryStatus = 200;
 
   console.log('Mobile: one pane at a time, no overflow.');
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });

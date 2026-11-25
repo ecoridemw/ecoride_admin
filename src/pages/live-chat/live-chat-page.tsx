@@ -79,8 +79,10 @@ export default function LiveChatPage() {
     setSearchParams(next, { replace });
   };
 
-  const isLoading = conversations.isLoading || directory.isLoading;
-  const isError = conversations.isError || directory.isError;
+  // Names fill in when the directory arrives; until then, or if it fails,
+  // rows show the "Former admin" fallback.
+  const isLoading = conversations.isLoading;
+  const isError = conversations.isError;
 
   return (
     <div className="space-y-4">
