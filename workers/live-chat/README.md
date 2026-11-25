@@ -9,7 +9,7 @@ Cloudflare Worker behind admin-to-admin Live Chat in the Ecoride admin portal.
 
 This is its own npm package with its own lockfile. It is not part of the admin app build and is deployed separately. Run every command below from `workers/live-chat/`.
 
-**Status: scaffold.** Only `GET /health` is served. `AdminHub` answers 501. The routes, the WebSocket hub and push arrive in later tasks.
+**Status: REST routes.** The conversation and message routes are served (see [Routes](#routes)). `AdminHub` answers 501. The WebSocket hub and push arrive in later tasks.
 
 ## Layout
 
@@ -17,7 +17,11 @@ This is its own npm package with its own lockfile. It is not part of the admin a
 |---|---|
 | `wrangler.jsonc` | Worker config: D1 binding, `AdminHub` Durable Object. Holds no secret values. |
 | `migrations/` | D1 migrations, applied in file-name order. |
-| `src/index.ts` | Worker entry point. |
+| `src/index.ts` | Worker entry point: preflight, authentication, routing, CORS headers. |
+| `src/auth.ts` | Chat token verification (`jose`, HS256). |
+| `src/cors.ts` | Exact-origin CORS allow-list and preflight. |
+| `src/routes/` | Route handlers. They parse input with `src/contract.ts`. |
+| `src/store.ts` | D1 queries, including the participation checks. |
 | `src/admin-hub.ts` | The `AdminHub` Durable Object. |
 | `src/contract.ts` | Request, response and realtime event types, plus runtime parsers. No imports, so the admin app can import it. |
 | `src/env.d.ts` | Types for the bindings and variables on `env`. |
@@ -34,7 +38,25 @@ All five are read from `env`. None is stored in `wrangler.jsonc`.
 | `VAPID_PUBLIC_KEY` | no | VAPID public key, base64url. The admin app also needs it to subscribe. |
 | `VAPID_PRIVATE_KEY` | yes | VAPID private key, base64url. |
 | `VAPID_SUBJECT` | no | Contact URI sent to push services: `mailto:<address>` or an `https:` URL. |
-| `ALLOWED_ORIGIN` | no | Exact admin app origin, for CORS and the WebSocket `Origin` check. Local: `http://localhost:3030`. |
+| `ALLOWED_ORIGIN` | no | Exact admin app origin, for CORS and the WebSocket `Origin` check. Several origins are separated by commas. `*` is ignored. Local: `http://localhost:3030`. |
+
+## Routes
+
+Every route except `GET /health` needs `Authorization: Bearer <chat token>`. The request and response shapes are in `src/contract.ts`.
+
+| Route | Purpose |
+|---|---|
+| `GET /health` | Liveness check. No token. |
+| `GET /conversations` | The caller's conversations, most recently active first, each with the last message and the unread count. |
+| `POST /conversations/direct` | Opens the direct conversation with another admin. The same pair always gets the same conversation: 201 when created, 200 when it existed. |
+| `GET /conversations/:id/messages?before=<cursor>&limit=<n>` | One page of messages, newest first. Pass `nextCursor` as `before` for the next older page. |
+| `POST /conversations/:id/messages` | Posts a message. With a `clientMessageId`, a retry stores nothing and returns the first message with 200. |
+| `POST /conversations/:id/read` | Moves the caller's read cursor to a message. The cursor never moves back. |
+
+- **Token.** The Worker verifies HS256, `iss` `ecoride-api`, `aud` `ecoride-live-chat`, `exp`, `token_use` `live_chat` and a `roles` array with `admin` or `super_admin`. The caller's id is the `sub` claim, never a request field. Any failure is a 401 that does not say why. The claims are defined in `docs/api/LiveChatSession.md` in ecoridemw/ecoride.
+- **Participants only.** A conversation the caller is not in answers 404, the same as one that does not exist.
+- **CORS.** A response carries `Access-Control-Allow-Origin` only when the request `Origin` is exactly one of the `ALLOWED_ORIGIN` values. `OPTIONS` preflights are answered without a token.
+- **Not checked.** The Worker cannot see the admin directory, so `POST /conversations/direct` does not check that `adminId` is a real admin. The admin app picks ids from the API directory.
 
 ## Local setup (no Cloudflare account or login needed)
 

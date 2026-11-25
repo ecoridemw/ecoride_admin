@@ -127,13 +127,17 @@ export interface ListMessagesQuery {
 /** POST /conversations/:id/messages */
 export interface PostMessageRequest {
   body: string
-  /** Client-generated id, echoed back so the sender can match an optimistic row. */
+  /**
+   * Client-generated id, echoed back so the sender can match an optimistic row.
+   * It is also the idempotency key: a repeat by the same sender in the same
+   * conversation stores nothing and returns the first message (200, not 201).
+   */
   clientMessageId?: string
 }
 
 /** POST /conversations/:id/read */
 export interface MarkReadRequest {
-  /** The newest message the caller has seen. */
+  /** The newest message the caller has seen. The read cursor never moves back. */
   messageId: string
 }
 
@@ -187,6 +191,7 @@ export interface PostMessageResponse {
 /** POST /conversations/:id/read */
 export interface MarkReadResponse {
   conversationId: string
+  /** The cursor after the call. Not the requested id when that one was older. */
   lastReadMessageId: string
   unreadCount: number
 }
