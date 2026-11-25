@@ -165,6 +165,15 @@ export const adminQueryKeys = {
         page,
       ] as const,
   },
+  liveChat: {
+    all: ['adminLiveChat'] as const,
+    directory: ['adminLiveChat', 'directory'] as const,
+    conversations: ['adminLiveChat', 'conversations'] as const,
+    allMessages: ['adminLiveChat', 'messages'] as const,
+    messages: (conversationId: string | null) =>
+      ['adminLiveChat', 'messages', conversationId] as const,
+    pushPublicKey: ['adminLiveChat', 'pushPublicKey'] as const,
+  },
   finances: {
     overview: (fromUtc: string | undefined, toUtc: string | undefined) =>
       ['financeOverview', fromUtc, toUtc] as const,

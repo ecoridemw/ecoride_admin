@@ -6086,6 +6086,35 @@ export async function getAdminDocumentLink(
   return res.data;
 }
 
+/** A short-lived token for the Live Chat Worker. It is not an admin access token. */
+export interface LiveChatSessionResponse {
+  accessToken: string;
+  expiresAt: string;
+}
+
+export interface LiveChatDirectoryEntry {
+  id: string;
+  name: string;
+  role: 'admin' | 'super_admin';
+}
+
+/** Mints a new Live Chat token. Call it through the token cache in `src/live-chat`. */
+export async function createLiveChatSession(): Promise<LiveChatSessionResponse> {
+  const res = await api.post<LiveChatSessionResponse>(
+    '/admin/live-chat/session',
+  );
+  return res.data;
+}
+
+export async function getLiveChatDirectory(): Promise<
+  LiveChatDirectoryEntry[]
+> {
+  const res = await api.get<LiveChatDirectoryEntry[]>(
+    '/admin/live-chat/directory',
+  );
+  return res.data;
+}
+
 const driverAppConfigurationKeys = {
   currentVersion: ['CurrentDriverAppVersion', 'current_driver_app_version'],
   minimumAndroid: [
