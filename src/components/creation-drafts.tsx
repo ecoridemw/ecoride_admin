@@ -113,7 +113,9 @@ export function CreationDrafts<T>({
             ? 'Shared analytics drafts'
             : kind === 'driver'
               ? 'Saved registration drafts'
-              : 'Saved creation drafts'}
+              : kind === 'message'
+                ? 'Saved message drafts'
+                : 'Saved creation drafts'}
         </h3>
         <TableSurface>
           <StandardTable>
@@ -136,7 +138,9 @@ export function CreationDrafts<T>({
                         ? 'Shared with administrators · Reusable report definition'
                         : kind === 'driver'
                           ? 'Shared with administrators · Not registered'
-                          : 'Shared with administrators · Not published'}
+                          : kind === 'message'
+                            ? 'Shared with administrators · Not sent'
+                            : 'Shared with administrators · Not published'}
                     </p>
                   </td>
                   <td className="px-4 py-2 text-xs font-mono text-muted-foreground">

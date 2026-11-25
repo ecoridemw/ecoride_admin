@@ -5,6 +5,7 @@ import {
   MESSAGE_DRAFT_MAX_BYTES,
   parseMessageDraft,
   pruneSelectAllScopes,
+  recipientIdChunks,
   recipientRuleFromSelection,
   restoreRecipientRule,
   serializeMessageDraft,
@@ -784,5 +785,35 @@ describe('restoreRecipientRule', () => {
       { driver: ['d-7'], rider: [] },
     );
     expect(recipientRuleFromSelection(restored)).toEqual(rule);
+  });
+});
+
+describe('recipientIdChunks', () => {
+  it('splits ids into lookups of at most the given size, in saved order', () => {
+    const ids = Array.from({ length: 301 }, (_, index) => `id-${index}`);
+    const chunks = recipientIdChunks(ids, 150);
+    expect(chunks.map((chunk) => chunk.length)).toEqual([150, 150, 1]);
+    expect(chunks.flat()).toEqual(ids);
+  });
+
+  it('keeps exactly one lookup for exactly the size', () => {
+    const ids = Array.from({ length: 150 }, (_, index) => `id-${index}`);
+    expect(recipientIdChunks(ids, 150)).toEqual([ids]);
+  });
+
+  it('sends each id once', () => {
+    expect(recipientIdChunks(['a', 'b', 'a', 'c', 'b'], 2)).toEqual([
+      ['a', 'b'],
+      ['c'],
+    ]);
+  });
+
+  it('makes no lookup for no ids', () => {
+    expect(recipientIdChunks([], 150)).toEqual([]);
+  });
+
+  it('rejects a size that is not a positive integer', () => {
+    expect(() => recipientIdChunks(['a'], 0)).toThrow(RangeError);
+    expect(() => recipientIdChunks(['a'], 1.5)).toThrow(RangeError);
   });
 });

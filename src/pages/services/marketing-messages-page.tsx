@@ -1,11 +1,32 @@
-import { Fragment, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   getAdminMessageCampaign,
   getAdminMessageCampaigns,
   type AdminMessageCampaign,
 } from '../../api';
+import {
+  ActionSnackbar,
+  type ActionSnackbarMessage,
+} from '../../components/action-snackbar';
+import { CreationDrafts } from '../../components/creation-drafts';
+import {
+  getCreationDrafts,
+  type CreationDraft,
+} from '../../creation-drafts-api';
+import {
+  MESSAGE_DRAFT_KIND,
+  MESSAGE_DRAFTS_QUERY_KEY,
+  removeSentMessageDraft,
+  saveMessageDraft,
+} from '../../message-drafts-api';
+import {
+  parseMessageDraft,
+  type MessageDraftSerializeResult,
+  type MessageDraftState,
+} from '../../utils/message-draft';
+import { createRequestId } from '../../utils/request-id';
 import {
   DataCard,
   DataPagination,
@@ -28,7 +49,7 @@ import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatDate as formatDateTime } from '../../utils/formatters';
 import { PAGE_TAB_NAV, PAGE_TAB_WRAPPER } from '@/components/shared-classes-2';
 
-const MARKETING_TABS = ['sent'] as const;
+const MARKETING_TABS = ['sent', 'drafts'] as const;
 type MarketingTab = (typeof MARKETING_TABS)[number];
 
 function pushOpensText(campaign: AdminMessageCampaign) {
@@ -536,23 +557,98 @@ function SentCampaigns() {
   );
 }
 
+/** The open compose panel and the shared draft it saves to. */
+interface ComposeSession {
+  /** Remounts the dialog for every opening, so a draft loads fresh. */
+  key: string;
+  draftId: string;
+  /** 0 until the draft exists on the server. */
+  revision: number;
+  initialState?: MessageDraftState;
+}
+
+/**
+ * Feedback carried across a tab change. The layout remounts the page whenever
+ * the URL search changes, so page state would be lost.
+ */
+interface MarketingNavigationState {
+  sentMessage?: string;
+  notice?: ActionSnackbarMessage;
+}
+
+function isMarketingNavigationState(
+  value: unknown,
+): value is MarketingNavigationState {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    ('sentMessage' in value || 'notice' in value)
+  );
+}
+
+function newComposeSession(): ComposeSession {
+  return { key: createRequestId(), draftId: createRequestId(), revision: 0 };
+}
+
 export default function MarketingMessagesPage() {
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const tab: MarketingTab =
     MARKETING_TABS.find((value) => value === requestedTab) ?? 'sent';
-  const setTab = (value: MarketingTab) => {
+  const setTab = (value: MarketingTab, state?: MarketingNavigationState) => {
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current);
         next.set('tab', value);
         return next;
       },
-      { replace: true },
+      { replace: true, state },
     );
   };
-  const [composeOpen, setComposeOpen] = useState(false);
-  const [successMessage, setSuccessMessage] = useState('');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [arrived] = useState(() =>
+    isMarketingNavigationState(location.state) ? location.state : null,
+  );
+  // Show carried feedback once; a reload must not repeat it. Keyed on the
+  // state itself, because a tab change to the open tab does not remount.
+  useEffect(() => {
+    if (isMarketingNavigationState(location.state))
+      navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, state: null },
+      );
+  }, [location.state, navigate, location.pathname, location.search]);
+  const [compose, setCompose] = useState<ComposeSession | null>(null);
+  // Read when the send finishes, after the dialog may have closed.
+  const composeRef = useRef<ComposeSession | null>(null);
+  useEffect(() => {
+    composeRef.current = compose;
+  }, [compose]);
+  /** Updates the open session now, so a send right after a save sees its revision. */
+  const updateCompose = (key: string, patch: Partial<ComposeSession>) => {
+    const current = composeRef.current;
+    if (current?.key !== key) return;
+    const next = { ...current, ...patch };
+    composeRef.current = next;
+    setCompose(next);
+  };
+  const latestDraft = useRef<{
+    state: MessageDraftState;
+    serialized: MessageDraftSerializeResult;
+  } | null>(null);
+  const [successMessage, setSuccessMessage] = useState(
+    arrived?.sentMessage ?? '',
+  );
+  const noticeSequence = useRef(0);
+  const [notice, setNotice] = useState<
+    (ActionSnackbarMessage & { id: number }) | null
+  >(() => (arrived?.notice ? { ...arrived.notice, id: 0 } : null));
+  const notify = useCallback((message: ActionSnackbarMessage | null) => {
+    setNotice(message ? { ...message, id: ++noticeSequence.current } : null);
+  }, []);
+  const dismissNotice = useCallback(() => setNotice(null), []);
 
   // Share the Sent list's first-page cache; its total covers every campaign page.
   const campaignsCountQuery = useQuery({
@@ -563,6 +659,126 @@ export default function MarketingMessagesPage() {
     queryFn: () => getAdminMessageCampaigns(1, 50, 'created_at', 'desc'),
     refetchInterval: adminPollingTiers.standard,
   });
+  // Same key as the Drafts table, so the tab count and the table share one cache.
+  const drafts = useQuery({
+    queryKey: MESSAGE_DRAFTS_QUERY_KEY,
+    queryFn: ({ signal }) =>
+      getCreationDrafts<unknown>(MESSAGE_DRAFT_KIND, signal),
+    refetchInterval: adminPollingTiers.standard,
+  });
+
+  const openCompose = (session: ComposeSession) => {
+    latestDraft.current = null;
+    setSuccessMessage('');
+    dismissNotice();
+    setCompose(session);
+  };
+
+  const continueDraft = (draft: CreationDraft<unknown>) => {
+    const parsed = parseMessageDraft(draft.payload);
+    if (!parsed.ok) {
+      notify({
+        tone: 'error',
+        title: 'Draft could not be opened',
+        description:
+          'This draft was saved in a format this page cannot read. Delete it and compose the message again.',
+      });
+      return;
+    }
+    openCompose({
+      key: createRequestId(),
+      draftId: draft.id,
+      revision: draft.revision,
+      initialState: parsed.state,
+    });
+  };
+
+  const saveDraft = useMutation({
+    mutationFn: async () => {
+      const session = composeRef.current;
+      const latest = latestDraft.current;
+      if (!session || !latest)
+        throw new Error('The compose panel is not open.');
+      return {
+        session,
+        result: await saveMessageDraft({
+          id: session.draftId,
+          revision: session.revision,
+          title: latest.state.title,
+          serialized: latest.serialized,
+        }),
+      };
+    },
+    onMutate: () => notify(null),
+    onSuccess: ({ session, result }) => {
+      if (result.ok) {
+        updateCompose(session.key, { revision: result.draft.revision });
+        void queryClient.invalidateQueries({
+          queryKey: MESSAGE_DRAFTS_QUERY_KEY,
+        });
+        notify({
+          tone: 'info',
+          title: 'Draft saved',
+          description:
+            'Any administrator can continue it from the Drafts tab. Nothing has been sent.',
+        });
+        return;
+      }
+      if (result.reason === 'conflict') {
+        // Keep the open form; the next save creates a new draft.
+        updateCompose(session.key, { draftId: createRequestId(), revision: 0 });
+        void queryClient.invalidateQueries({
+          queryKey: MESSAGE_DRAFTS_QUERY_KEY,
+        });
+      }
+      notify({
+        tone: 'error',
+        title: 'Draft not saved',
+        description: result.message,
+      });
+    },
+    onError: () =>
+      notify({
+        tone: 'error',
+        title: 'Draft not saved',
+        description:
+          'The draft could not be saved. Your form is still open; please try again.',
+      }),
+  });
+
+  /**
+   * Every batch is queued: the message is sent, so its draft leaves Drafts.
+   * Returns the warning to show when the delete failed; the send stands.
+   */
+  const removeDraftOfSentMessage = async (
+    session: ComposeSession,
+  ): Promise<ActionSnackbarMessage | undefined> => {
+    if (session.revision === 0) return undefined;
+    const removed = await removeSentMessageDraft(session.draftId);
+    // Awaited: the tab change that follows remounts the page, which would
+    // cancel an in-flight refetch and leave the sent draft listed.
+    await queryClient.invalidateQueries({ queryKey: MESSAGE_DRAFTS_QUERY_KEY });
+    return removed
+      ? undefined
+      : {
+          tone: 'warning',
+          title: 'Draft not removed',
+          description:
+            'The message was sent, but its draft is still listed. Delete it from the Drafts tab so it is not sent twice.',
+        };
+  };
+
+  const handleSent = async (message: string) => {
+    const session = composeRef.current;
+    const warning = session
+      ? await removeDraftOfSentMessage(session)
+      : undefined;
+    // Shown here when the URL already says Sent; otherwise the remounted page
+    // reads them from the navigation state.
+    setSuccessMessage(message);
+    if (warning) notify(warning);
+    setTab('sent', { sentMessage: message, notice: warning });
+  };
 
   return (
     <div className="space-y-4">
@@ -578,6 +794,11 @@ export default function MarketingMessagesPage() {
                 ? undefined
                 : campaignsCountQuery.data?.total,
             },
+            {
+              value: 'drafts',
+              label: 'Drafts',
+              count: drafts.isError ? undefined : drafts.data?.length,
+            },
           ]}
           activeValue={tab}
           onChange={setTab}
@@ -587,13 +808,13 @@ export default function MarketingMessagesPage() {
 
       <PageHeader
         title="Marketing Messages"
-        subtitle="View sent custom messages and compose new ones for drivers and riders."
+        subtitle="View sent custom messages, continue shared drafts and compose new ones for drivers and riders."
         right={
           <div className="flex flex-wrap justify-end gap-2">
             <button
               type="button"
               className="btn-green"
-              onClick={() => setComposeOpen(true)}
+              onClick={() => openCompose(newComposeSession())}
             >
               Compose Message
             </button>
@@ -607,13 +828,42 @@ export default function MarketingMessagesPage() {
 
       {tab === 'sent' ? <SentCampaigns /> : null}
 
-      {composeOpen ? (
+      {tab === 'drafts' ? (
+        drafts.data?.length === 0 ? (
+          <DataCard>
+            <DataState
+              kind="empty"
+              title="No message drafts"
+              description="Compose a message and choose Save draft to continue it later or share it with other administrators."
+            />
+          </DataCard>
+        ) : (
+          <CreationDrafts<unknown>
+            kind={MESSAGE_DRAFT_KIND}
+            onOpen={continueDraft}
+          />
+        )
+      ) : null}
+
+      {compose ? (
         <SendCustomMessageDialog
-          onClose={() => setComposeOpen(false)}
-          onSuccess={(message) => {
-            setSuccessMessage(message);
-            setTab('sent');
+          key={compose.key}
+          initialState={compose.initialState}
+          onStateChange={(state, serialized) => {
+            latestDraft.current = { state, serialized };
           }}
+          onSaveDraft={() => saveDraft.mutate()}
+          savingDraft={saveDraft.isPending}
+          onClose={() => setCompose(null)}
+          onSuccess={(message) => void handleSent(message)}
+        />
+      ) : null}
+
+      {notice ? (
+        <ActionSnackbar
+          key={notice.id}
+          {...notice}
+          onDismiss={dismissNotice}
         />
       ) : null}
     </div>

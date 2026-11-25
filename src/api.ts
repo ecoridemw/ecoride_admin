@@ -6574,16 +6574,28 @@ export async function markAllAdminMessagesRead(): Promise<AdminMessageReadAllRes
   return res.data;
 }
 
+/** Most user ids `getAdminMessageRecipients` accepts in one `ids` lookup. */
+export const ADMIN_MESSAGE_RECIPIENT_IDS_PER_REQUEST = 150;
+
+/**
+ * Lists message recipients of one app. With `ids` (at most
+ * `ADMIN_MESSAGE_RECIPIENT_IDS_PER_REQUEST` user ids) the API returns every
+ * matching recipient of that app in one page, inactive ones included, and
+ * ignores `page`, `pageSize` and `includeInactive`; unknown ids are absent.
+ */
 export async function getAdminMessageRecipients(params: {
   audience: 'driver' | 'rider';
   search?: string;
   includeInactive?: boolean;
   page?: number;
   pageSize?: number;
+  ids?: string[];
 }): Promise<AdminMessageRecipientsResponse> {
   const res = await api.get<AdminMessageRecipientsResponse>(
     '/admin/messages/recipients',
-    { params },
+    // ASP.NET binds repeated `ids=a&ids=b`; the default `ids[]=a` binds as null
+    // and would return the normal paged audience instead.
+    { params, paramsSerializer: { indexes: null } },
   );
   return res.data;
 }

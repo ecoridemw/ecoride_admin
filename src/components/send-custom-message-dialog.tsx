@@ -17,6 +17,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  ADMIN_MESSAGE_RECIPIENT_IDS_PER_REQUEST,
   createAdminMessageCampaign,
   getAdminMessageRecipients,
   getAdminMessageRoutes,
@@ -31,6 +32,7 @@ import { createRequestId } from '../utils/request-id';
 import {
   addSelectAllScope,
   pruneSelectAllScopes,
+  recipientIdChunks,
   recipientRuleFromSelection,
   restoreRecipientRule,
   serializeMessageDraft,
@@ -215,6 +217,27 @@ async function fetchAllRecipients(filter: {
 }
 
 /**
+ * Loads the hand-picked recipients of one app by user id, in lookups of at most
+ * 150 ids. Ids the API does not return (deleted accounts) drop out.
+ */
+async function fetchRecipientsById(audience: Audience, ids: string[]) {
+  const wanted = new Set(ids);
+  const items: AdminMessageRecipient[] = [];
+  for (const chunk of recipientIdChunks(
+    ids,
+    ADMIN_MESSAGE_RECIPIENT_IDS_PER_REQUEST,
+  )) {
+    const response = await getAdminMessageRecipients({ audience, ids: chunk });
+    // Only the asked-for ids count, so an API that ignored the filter cannot
+    // select its normal paged audience instead.
+    items.push(
+      ...response.items.filter((recipient) => wanted.has(recipient.userId)),
+    );
+  }
+  return items;
+}
+
+/**
  * Turns a saved recipient rule back into recipients. The draft stores no
  * recipient details, so they are loaded again: a "Select all" scope also picks
  * up anyone who joined since, and an account that no longer exists drops out.
@@ -240,14 +263,8 @@ async function resolveDraftRecipients(rule: MessageDraftRecipients) {
   const existingIds: Record<Audience, string[]> = { driver: [], rider: [] };
   for (const audience of ['driver', 'rider'] as const) {
     if (rule.extraIds[audience].length === 0) continue;
-    const wanted = new Set(rule.extraIds[audience]);
-    const everyone = await fetchAllRecipients({
-      audience,
-      search: '',
-      includeInactive: true,
-    });
     existingIds[audience] = remember(
-      everyone.filter((recipient) => wanted.has(recipient.userId)),
+      await fetchRecipientsById(audience, rule.extraIds[audience]),
     );
   }
   const { selected, scopes } = restoreRecipientRule(
@@ -271,6 +288,8 @@ export function SendCustomMessageDialog({
   onSuccess,
   initialState,
   onStateChange,
+  onSaveDraft,
+  savingDraft = false,
 }: {
   onClose: () => void;
   onSuccess?: (message: string) => void;
@@ -287,6 +306,13 @@ export function SendCustomMessageDialog({
     state: MessageDraftState,
     draft: MessageDraftSerializeResult,
   ) => void;
+  /**
+   * Shows a "Save draft" action on the compose step. The caller saves the
+   * latest state it received through `onStateChange`.
+   */
+  onSaveDraft?: () => void;
+  /** True while the caller is saving; disables "Save draft", review and send. */
+  savingDraft?: boolean;
 }) {
   const queryClient = useQueryClient();
   // The filters of the latest "Select all" on the open tab are shown again.
@@ -1372,7 +1398,8 @@ export function SendCustomMessageDialog({
                 !canSend ||
                 Boolean(riderUrlError) ||
                 widgetBlocked ||
-                sendMutation.isPending
+                sendMutation.isPending ||
+                savingDraft
               }
               onClick={() => sendMutation.mutate()}
             >
@@ -1386,7 +1413,8 @@ export function SendCustomMessageDialog({
             <button
               type="button"
               className="btn-blue"
-              disabled={!canReview || Boolean(riderUrlError)}
+              // A send during a save could finish before the draft exists and leave it behind.
+              disabled={!canReview || Boolean(riderUrlError) || savingDraft}
               onClick={() => {
                 setErrorMessage('');
                 setConfirming(true);
@@ -1395,6 +1423,16 @@ export function SendCustomMessageDialog({
               Review Message
             </button>
           )}
+          {onSaveDraft && !confirming ? (
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={savingDraft || isRestoring || isLoadingAll}
+              onClick={onSaveDraft}
+            >
+              {savingDraft ? 'Saving draft…' : 'Save draft'}
+            </button>
+          ) : null}
           <button
             type="button"
             className="btn-outline"
