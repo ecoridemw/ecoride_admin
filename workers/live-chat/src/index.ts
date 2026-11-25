@@ -6,7 +6,7 @@ import { errorResponse, jsonResponse } from './http'
 import { handleConversationRoutes } from './routes/conversations'
 import { handlePushPublicKey, handlePushRoutes, PUSH_PUBLIC_KEY_PATH } from './routes/push'
 
-export { AdminHub, ADMIN_HUB_NAME } from './admin-hub'
+export { AdminHub } from './admin-hub'
 
 async function route(request: Request, env: Cloudflare.Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url)

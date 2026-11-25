@@ -11,6 +11,7 @@ import {
   type OpenDirectConversationResponse,
   type ParseResult,
   type PostMessageResponse,
+  type ServerEvent,
   parseJson,
   parseListMessagesQuery,
   parseMarkReadRequest,
@@ -108,6 +109,21 @@ function decodeCursor(cursor: string): MessagePosition | null {
   return { createdAt: Number(match[1]), id: match[2] }
 }
 
+/**
+ * Sends an event to every connected participant of a conversation through the
+ * AdminHub. Handlers pass it to `ctx.waitUntil`, so a slow hub never delays
+ * the response. It never throws: a failure is logged and the event is dropped.
+ */
+async function fanOut(env: Cloudflare.Env, conversationId: string, event: ServerEvent): Promise<void> {
+  try {
+    const participants = await listConversationParticipants(env.DB, conversationId)
+    const hub = env.ADMIN_HUB.get(env.ADMIN_HUB.idFromName(ADMIN_HUB_NAME))
+    await hub.broadcast(participants, event)
+  } catch (error) {
+    console.error(`Failed to fan out ${event.type} event:`, error instanceof Error ? error.message : 'unknown')
+  }
+}
+
 async function handleListConversations(env: Cloudflare.Env, identity: ChatIdentity): Promise<Response> {
   const body: ListConversationsResponse = { conversations: await listConversations(env.DB, identity.adminId) }
   return jsonResponse(body)
@@ -173,20 +189,10 @@ async function handlePostMessage(
   )
 
   if (result.created) {
-    // Web Push runs after the response; sendMessagePush never throws.
+    // Web Push and the hub fan-out run after the response; neither throws.
     ctx.waitUntil(sendMessagePush(env, result.message, identity.name))
-
-    try {
-      const participants = await listConversationParticipants(env.DB, conversationId)
-      const hub = env.ADMIN_HUB.get(env.ADMIN_HUB.idFromName(ADMIN_HUB_NAME))
-      const event: MessageCreatedEvent = {
-        type: 'message.created',
-        message: result.message
-      }
-      await hub.broadcast(participants, event)
-    } catch (error) {
-      console.error('Failed to fan out message event:', error instanceof Error ? error.message : 'unknown')
-    }
+    const event: MessageCreatedEvent = { type: 'message.created', message: result.message }
+    ctx.waitUntil(fanOut(env, conversationId, event))
   }
 
   const body: PostMessageResponse =
@@ -198,6 +204,7 @@ async function handlePostMessage(
 async function handleMarkRead(
   request: Request,
   env: Cloudflare.Env,
+  ctx: ExecutionContext,
   identity: ChatIdentity,
   conversationId: string
 ): Promise<Response> {
@@ -211,19 +218,14 @@ async function handleMarkRead(
     return errorResponse(404, 'not_found', 'No such message in this conversation.', 'messageId')
   }
 
-  try {
-    const participants = await listConversationParticipants(env.DB, conversationId)
-    const hub = env.ADMIN_HUB.get(env.ADMIN_HUB.idFromName(ADMIN_HUB_NAME))
-    const event: ConversationReadEvent = {
-      type: 'conversation.read',
-      conversationId,
-      adminId: identity.adminId,
-      lastReadMessageId: result.lastReadMessageId
-    }
-    await hub.broadcast(participants, event)
-  } catch (error) {
-    console.error('Failed to fan out mark read event:', error instanceof Error ? error.message : 'unknown')
+  // The hub fan-out runs after the response and never throws.
+  const event: ConversationReadEvent = {
+    type: 'conversation.read',
+    conversationId,
+    adminId: identity.adminId,
+    lastReadMessageId: result.lastReadMessageId
   }
+  ctx.waitUntil(fanOut(env, conversationId, event))
 
   const body: MarkReadResponse = {
     conversationId,
@@ -273,7 +275,7 @@ export async function handleConversationRoutes(
 
   if (segments[2] === 'read') {
     return request.method === 'POST'
-      ? handleMarkRead(request, env, identity, conversationId)
+      ? handleMarkRead(request, env, ctx, identity, conversationId)
       : methodNotAllowed('POST')
   }
 
