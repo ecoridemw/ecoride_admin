@@ -1,0 +1,190 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
+import { useLiveChat, useLiveChatEvents } from '../context/live-chat-context';
+import type {
+  ListConversationsResponse,
+  ListMessagesResponse,
+  MessageDto,
+  PostMessageRequest,
+} from '../live-chat/contract';
+import {
+  applyMessageToConversations,
+  insertMessage,
+  setConversationUnread,
+  shouldMarkRead,
+  upsertConversation,
+} from '../live-chat/thread';
+import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
+
+type MessageData = InfiniteData<ListMessagesResponse, string | undefined>;
+
+/**
+ * One conversation's messages, newest page first; older pages load with
+ * `fetchNextPage`. A realtime `message.created` event adds its message at
+ * once. While the socket is down the thread polls instead, so it stays
+ * current even when no event ever arrives.
+ */
+export function useLiveChatMessages(conversationId: string) {
+  const { client, isEnabled, isConnected } = useLiveChat();
+  const queryClient = useQueryClient();
+  const queryKey = adminQueryKeys.liveChat.messages(conversationId);
+
+  // Events can repeat; `insertMessage` ignores a message it already has.
+  useLiveChatEvents((event) => {
+    if (
+      event.type !== 'message.created' ||
+      event.message.conversationId !== conversationId
+    ) {
+      return;
+    }
+    queryClient.setQueryData<MessageData>(queryKey, (data) =>
+      insertMessage(data, event.message),
+    );
+    // A fetch already in flight (for example after a send) started before
+    // this message existed and would drop it. Invalidating cancels that
+    // fetch and loads again.
+    void queryClient.invalidateQueries({ queryKey });
+  });
+
+  return useInfiniteQuery({
+    queryKey,
+    queryFn: ({ pageParam }) =>
+      client.listMessages(conversationId, { before: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    enabled: isEnabled,
+    refetchInterval: isConnected ? false : adminPollingTiers.realtime,
+  });
+}
+
+/** Writes a sent or received message into the cached thread and list. */
+function useRecordMessage() {
+  const queryClient = useQueryClient();
+  return (message: MessageDto) => {
+    queryClient.setQueryData<MessageData>(
+      adminQueryKeys.liveChat.messages(message.conversationId),
+      (data) => insertMessage(data, message),
+    );
+    queryClient.setQueryData<ListConversationsResponse>(
+      adminQueryKeys.liveChat.conversations,
+      (data) => applyMessageToConversations(data, message),
+    );
+  };
+}
+
+/**
+ * Posts a message. Pass the same `clientMessageId` when retrying the same
+ * text: the Worker then stores it once. After a send the thread and the list
+ * reload, in case no realtime event follows.
+ */
+export function useSendLiveChatMessage(conversationId: string) {
+  const { client } = useLiveChat();
+  const queryClient = useQueryClient();
+  const recordMessage = useRecordMessage();
+
+  return useMutation({
+    mutationFn: (request: Required<PostMessageRequest>) =>
+      client.postMessage(conversationId, request),
+    onSuccess: ({ message }) => {
+      recordMessage(message);
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.liveChat.messages(conversationId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.liveChat.conversations,
+      });
+    },
+  });
+}
+
+function useDocumentVisible(): boolean {
+  const [visible, setVisible] = useState(
+    () =>
+      typeof document === 'undefined' || document.visibilityState === 'visible',
+  );
+  useEffect(() => {
+    const update = () => setVisible(document.visibilityState === 'visible');
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
+  return visible;
+}
+
+/**
+ * Marks the open conversation read up to its newest loaded message while the
+ * tab is visible. The list's unread dot, its count and the sidebar badge read
+ * the same cached list, so they update together.
+ */
+export function useMarkLiveChatRead(
+  conversationId: string,
+  unreadCount: number,
+  newestMessageId: string | null,
+) {
+  const { client } = useLiveChat();
+  const queryClient = useQueryClient();
+  const visible = useDocumentVisible();
+  const lastMarked = useRef<string | null>(null);
+
+  const { mutate, isPending } = useMutation({
+    mutationFn: (messageId: string) =>
+      client.markRead(conversationId, messageId),
+    onSuccess: (result) => {
+      queryClient.setQueryData<ListConversationsResponse>(
+        adminQueryKeys.liveChat.conversations,
+        (data) =>
+          setConversationUnread(
+            data,
+            result.conversationId,
+            result.unreadCount,
+          ),
+      );
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.liveChat.conversations,
+      });
+    },
+    // A failed mark leaves the conversation unread, which the list already
+    // shows. It is not retried in a loop: the next new message tries again.
+  });
+
+  useEffect(() => {
+    if (!visible || isPending) return;
+    if (
+      !shouldMarkRead({
+        unreadCount,
+        newestMessageId,
+        lastMarkedMessageId: lastMarked.current,
+      })
+    ) {
+      return;
+    }
+    lastMarked.current = newestMessageId;
+    if (newestMessageId !== null) mutate(newestMessageId);
+  }, [visible, isPending, unreadCount, newestMessageId, mutate]);
+}
+
+/**
+ * Opens the direct conversation with another admin. The Worker returns the
+ * existing one when it already exists, so a repeat never makes a duplicate.
+ */
+export function useOpenLiveChatConversation() {
+  const { client } = useLiveChat();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (adminId: string) => client.openDirectConversation(adminId),
+    onSuccess: ({ conversation }) => {
+      queryClient.setQueryData<ListConversationsResponse>(
+        adminQueryKeys.liveChat.conversations,
+        (data) => upsertConversation(data, conversation),
+      );
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.liveChat.conversations,
+      });
+    },
+  });
+}

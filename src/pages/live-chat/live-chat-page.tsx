@@ -1,22 +1,28 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
 import { BorderedPageSection, DataState, PageHeader } from '../../components';
 import {
+  ActionSnackbar,
+  type ActionSnackbarMessage,
+} from '../../components/action-snackbar';
+import {
   ConversationList,
   type ConversationFilter,
   type ConversationListItem,
 } from '../../components/live-chat/conversation-list';
+import { NewConversationPanel } from '../../components/live-chat/new-conversation-panel';
+import { ThreadPane } from '../../components/live-chat/thread-pane';
 import { EcorideArrowLeftIcon } from '@/icons-barrel';
-import { getLiveChatDirectory } from '../../api';
+import { getLiveChatDirectory, getUserFacingError } from '../../api';
 import { useAuth } from '../../context/auth-context';
 import { useLiveChat } from '../../context/live-chat-context';
 import { useLiveChatConversations } from '../../hooks/use-live-chat-conversations';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
-import { formatDate } from '../../utils/formatters';
 
-const CONVERSATION_PARAM = 'conversation';
+/** `/live-chat?c=<id>`; push notifications open this link too. */
+const CONVERSATION_PARAM = 'c';
 const FILTER_PARAM = 'filter';
 const UNKNOWN_ADMIN_NAME = 'Former admin';
 
@@ -35,6 +41,9 @@ export default function LiveChatPage() {
   const filter = readFilter(searchParams.get(FILTER_PARAM));
   const selectedId = searchParams.get(CONVERSATION_PARAM);
   const currentAdminId = user?.id ?? null;
+  const [isPickerOpen, setPickerOpen] = useState(false);
+  const [notice, setNotice] = useState<ActionSnackbarMessage | null>(null);
+  const dismissNotice = useCallback(() => setNotice(null), []);
 
   const conversations = useLiveChatConversations();
   const directory = useQuery({
@@ -44,10 +53,12 @@ export default function LiveChatPage() {
     staleTime: adminPollingTiers.slow,
   });
 
+  const names = useMemo(
+    () =>
+      new Map((directory.data ?? []).map((entry) => [entry.id, entry.name])),
+    [directory.data],
+  );
   const items = useMemo<ConversationListItem[]>(() => {
-    const names = new Map(
-      (directory.data ?? []).map((entry) => [entry.id, entry.name]),
-    );
     return [...(conversations.data ?? [])]
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .map((conversation) => {
@@ -62,7 +73,7 @@ export default function LiveChatPage() {
                 .join(', ');
         return { conversation, name };
       });
-  }, [conversations.data, directory.data, currentAdminId]);
+  }, [conversations.data, names, currentAdminId]);
 
   const selected =
     items.find((item) => item.conversation.id === selectedId) ?? null;
@@ -89,6 +100,17 @@ export default function LiveChatPage() {
       <PageHeader
         title="Live Chat"
         subtitle="Message other admins in real time."
+        right={
+          isEnabled ? (
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => setPickerOpen(true)}
+            >
+              New conversation
+            </button>
+          ) : undefined
+        }
       />
 
       <BorderedPageSection
@@ -145,7 +167,7 @@ export default function LiveChatPage() {
               aria-label="Conversation"
               data-tour="page-content"
               className={`min-h-0 min-w-0 flex-col lg:flex ${
-                selected ? 'flex' : 'hidden'
+                selected ? 'flex max-lg:h-[calc(100dvh-13rem)]' : 'hidden'
               }`}
             >
               {selected ? (
@@ -165,33 +187,67 @@ export default function LiveChatPage() {
                   </h2>
                 </div>
               ) : null}
-              <div className="flex flex-1 items-center justify-center px-gutter py-12">
-                <DataState
-                  kind="empty"
-                  icon={
-                    <InboxOutlinedIcon
-                      sx={{ fontSize: 96 }}
-                      className="text-muted-foreground opacity-60"
-                    />
+              {selected ? (
+                <ThreadPane
+                  key={selected.conversation.id}
+                  conversation={selected.conversation}
+                  title={selected.name}
+                  currentAdminId={currentAdminId}
+                  senderName={(adminId) =>
+                    names.get(adminId) ?? UNKNOWN_ADMIN_NAME
                   }
-                  title={
-                    selected
-                      ? selected.conversation.lastMessage
-                        ? `Last message ${formatDate(selected.conversation.lastMessage.createdAt)}`
-                        : 'No messages yet'
-                      : 'No conversation selected'
-                  }
-                  description={
-                    selected
-                      ? undefined
-                      : 'Choose a conversation from the list.'
+                  onSendError={(error) =>
+                    setNotice({
+                      tone: 'error',
+                      title: 'Message not sent',
+                      description: getUserFacingError(
+                        error,
+                        'Your message was kept. Try sending it again.',
+                      ),
+                    })
                   }
                 />
-              </div>
+              ) : (
+                <div className="flex flex-1 items-center justify-center px-gutter py-12">
+                  <DataState
+                    kind="empty"
+                    icon={
+                      <InboxOutlinedIcon
+                        sx={{ fontSize: 96 }}
+                        className="text-muted-foreground opacity-60"
+                      />
+                    }
+                    title="No conversation selected"
+                    description="Choose a conversation from the list, or start a new one."
+                  />
+                </div>
+              )}
             </section>
           </div>
         )}
       </BorderedPageSection>
+
+      {isPickerOpen && currentAdminId !== null ? (
+        <NewConversationPanel
+          directory={directory.data ?? []}
+          isDirectoryLoading={directory.isLoading}
+          isDirectoryError={directory.isError}
+          conversations={conversations.data ?? []}
+          currentAdminId={currentAdminId}
+          onClose={() => setPickerOpen(false)}
+          onOpened={(conversationId) => {
+            setPickerOpen(false);
+            updateParams({ [CONVERSATION_PARAM]: conversationId }, false);
+          }}
+        />
+      ) : null}
+
+      {notice ? (
+        <ActionSnackbar
+          {...notice}
+          onDismiss={dismissNotice}
+        />
+      ) : null}
     </div>
   );
 }
