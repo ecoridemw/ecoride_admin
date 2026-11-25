@@ -19,7 +19,11 @@ Your task brief is the GitHub issue you were given. Read it with `gh issue view 
 ## UI work
 - Follow `ecoride_admin/AGENTS.md`, "Core product layout rules": no rounded cards, dividers instead, `PageHeader` and shared primitives, and DD-MM-YYYY dates.
 - Reuse the components named in `research/auth-deploy-ui.md`. Read two comparable pages before you write UI.
-- For screenshots, use `scripts/visual-qa.mjs` against `npm run dev` (port 3030).
+- **Browser checks without a live API** (proven 25-11-2026 on PR #313):
+  - Start `npm run dev -- --port 3030 --strictPort` in your worktree, then run a Puppeteer script from `scripts/` with `ECORIDE_QA_URL=http://127.0.0.1:3030`.
+  - The scripts intercept API calls with fixtures, and Chrome is already cached in `~/.cache/puppeteer`. Comparable scripts: `test-message-selectors.mjs` and `test-marketing-message-actions.mjs`.
+  - New UI adds or extends a script like these and saves desktop and mobile screenshots.
+  - Kill the dev server when you are done. `scripts/visual-qa.mjs` needs a real login, so don't use it.
 
 ## Report: reply with exactly this, terse
 ```

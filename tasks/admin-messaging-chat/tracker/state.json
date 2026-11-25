@@ -155,6 +155,20 @@
       "status_done": true,
       "size_done": true,
       "done": true
+    },
+    "D1": {
+      "url": "https://github.com/ecoridemw/ecoride_admin/issues/316",
+      "number": 316,
+      "repo": "ecoridemw/ecoride_admin",
+      "item_id": "PVTI_lADOE8qLY84BrSWZzhLtED4",
+      "done": true
+    },
+    "F1": {
+      "url": "https://github.com/ecoridemw/ecoride/issues/300",
+      "number": 300,
+      "repo": "ecoridemw/ecoride",
+      "item_id": "PVTI_lADOE8qLY84BrSWZzhLtEC0",
+      "done": true
     }
   }
 }

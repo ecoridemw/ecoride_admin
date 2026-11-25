@@ -56,8 +56,10 @@ Needs Node 22.12 or newer.
    - `LIVE_CHAT_JWT_SECRET`: the same value as the local API's `LiveChat:TokenSigningKey`. To make a new one:
 
      ```bash
-     node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+     openssl rand -base64 32
      ```
+
+     The API and the Worker both use the UTF-8 bytes of this text as the HMAC key. Neither side base64-decodes it, so in the Worker use `new TextEncoder().encode(env.LIVE_CHAT_JWT_SECRET)`. Never reuse the API's `Jwt:Secret`; the API refuses a chat key equal to it.
 
    - `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`: see [VAPID keys](#vapid-keys).
    - `VAPID_SUBJECT`: for example `mailto:you@example.com`.
