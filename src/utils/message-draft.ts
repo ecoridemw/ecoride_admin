@@ -3,8 +3,10 @@
  *
  * The compose state is stored as plain JSON so it can be saved as a shared
  * creation draft and restored later. Recipients are stored as a rule, never as
- * recipient objects: the draft stays under the 262144-byte payload cap and a
- * "select all" draft picks up new recipients when it is resumed.
+ * recipient objects: each "Select all" is saved as its filters plus the ids
+ * unticked since, and only hand-picked recipients are listed by id. The draft
+ * stays under the 262144-byte payload cap and a "Select all" picks up new
+ * recipients when the draft is resumed.
  *
  * This module is pure (no React, no API calls) so it can be unit tested.
  */
@@ -48,22 +50,26 @@ export interface MessageDraftWidget {
   route: string;
 }
 
-/** Everyone matching the filters, minus the listed user ids. */
-export interface MessageDraftAllRecipients {
-  mode: 'all';
-  filters: { audience: MessageDraftAudience; search: string };
+/**
+ * One "Select all": everyone in one app matching the search and the inactive
+ * filter when the draft is resumed, minus the listed user ids.
+ */
+export interface MessageDraftRecipientScope {
+  audience: MessageDraftAudience;
+  search: string;
   includeInactive: boolean;
   excludedIds: string[];
 }
 
-/** A hand-picked list of user ids, grouped by app. */
-export interface MessageDraftExplicitRecipients {
-  mode: 'explicit';
-  ids: Record<MessageDraftAudience, string[]>;
+/**
+ * The selection as a rule: the union of every scope, plus hand-picked user ids
+ * grouped by app. An empty rule has no scopes and no ids.
+ */
+export interface MessageDraftRecipients {
+  mode: 'rules';
+  scopes: MessageDraftRecipientScope[];
+  extraIds: Record<MessageDraftAudience, string[]>;
 }
-
-export type MessageDraftRecipients =
-  MessageDraftAllRecipients | MessageDraftExplicitRecipients;
 
 export interface MessageDraftState {
   /** The recipient tab that was open. */
@@ -94,10 +100,40 @@ export type MessageDraftParseResult =
       field?: string;
     };
 
-/** Builds the JSON payload to store. The result shares no references with `state`. */
+/** Largest serialized draft, in UTF-8 bytes; the API cap is 262144. */
+export const MESSAGE_DRAFT_MAX_BYTES = 250_000;
+
+export type MessageDraftSerializeResult =
+  | {
+      ok: true;
+      payload: MessageDraftPayload;
+      /** `payload` as the JSON text to store. */
+      json: string;
+      bytes: number;
+    }
+  | { ok: false; reason: 'too_large'; bytes: number; limit: number };
+
+/**
+ * Builds the payload to store. The payload shares no references with `state`.
+ * A payload over `MESSAGE_DRAFT_MAX_BYTES` is a failure, so it is never saved.
+ */
 export function serializeMessageDraft(
   state: MessageDraftState,
-): MessageDraftPayload {
+): MessageDraftSerializeResult {
+  const payload = buildPayload(state);
+  const json = JSON.stringify(payload);
+  const bytes = new TextEncoder().encode(json).length;
+  if (bytes > MESSAGE_DRAFT_MAX_BYTES)
+    return {
+      ok: false,
+      reason: 'too_large',
+      bytes,
+      limit: MESSAGE_DRAFT_MAX_BYTES,
+    };
+  return { ok: true, payload, json, bytes };
+}
+
+function buildPayload(state: MessageDraftState): MessageDraftPayload {
   return {
     v: MESSAGE_DRAFT_VERSION,
     audience: state.audience,
@@ -116,24 +152,19 @@ export function serializeMessageDraft(
     },
     title: state.title,
     body: state.body,
-    recipients:
-      state.recipients.mode === 'all'
-        ? {
-            mode: 'all',
-            filters: {
-              audience: state.recipients.filters.audience,
-              search: state.recipients.filters.search,
-            },
-            includeInactive: state.recipients.includeInactive,
-            excludedIds: [...state.recipients.excludedIds],
-          }
-        : {
-            mode: 'explicit',
-            ids: {
-              driver: [...state.recipients.ids.driver],
-              rider: [...state.recipients.ids.rider],
-            },
-          },
+    recipients: {
+      mode: 'rules',
+      scopes: state.recipients.scopes.map((scope) => ({
+        audience: scope.audience,
+        search: scope.search,
+        includeInactive: scope.includeInactive,
+        excludedIds: [...scope.excludedIds],
+      })),
+      extraIds: {
+        driver: [...state.recipients.extraIds.driver],
+        rider: [...state.recipients.extraIds.rider],
+      },
+    },
   };
 }
 
@@ -266,36 +297,26 @@ function parseBlock(value: unknown, field: string): MessageDraftWidgetBlock {
 
 function parseRecipients(value: unknown): MessageDraftRecipients {
   const rule = object(value, 'recipients');
-  const mode = oneOf(
-    rule.mode,
-    ['all', 'explicit'] as const,
-    'recipients.mode',
-  );
-  if (mode === 'all') {
-    const filters = object(rule.filters, 'recipients.filters');
-    return {
-      mode,
-      filters: {
-        audience: oneOf(
-          filters.audience,
-          AUDIENCES,
-          'recipients.filters.audience',
-        ),
-        search: string(filters.search, 'recipients.filters.search'),
-      },
-      includeInactive: boolean(
-        rule.includeInactive,
-        'recipients.includeInactive',
-      ),
-      excludedIds: idList(rule.excludedIds, 'recipients.excludedIds'),
-    };
-  }
-  const ids = object(rule.ids, 'recipients.ids');
+  oneOf(rule.mode, ['rules'] as const, 'recipients.mode');
+  const extraIds = object(rule.extraIds, 'recipients.extraIds');
   return {
-    mode,
-    ids: {
-      driver: idList(ids.driver, 'recipients.ids.driver'),
-      rider: idList(ids.rider, 'recipients.ids.rider'),
+    mode: 'rules',
+    scopes: array(rule.scopes, 'recipients.scopes').map((value, index) => {
+      const field = `recipients.scopes[${index}]`;
+      const scope = object(value, field);
+      return {
+        audience: oneOf(scope.audience, AUDIENCES, `${field}.audience`),
+        search: string(scope.search, `${field}.search`),
+        includeInactive: boolean(
+          scope.includeInactive,
+          `${field}.includeInactive`,
+        ),
+        excludedIds: idList(scope.excludedIds, `${field}.excludedIds`),
+      };
+    }),
+    extraIds: {
+      driver: idList(extraIds.driver, 'recipients.extraIds.driver'),
+      rider: idList(extraIds.rider, 'recipients.extraIds.rider'),
     },
   };
 }
@@ -358,52 +379,202 @@ export function parseMessageDraft(input: unknown): MessageDraftParseResult {
   }
 }
 
+type SelectedRecipient = { audience: MessageDraftAudience; userId: string };
+
+/** The empty selection. */
+export function emptyRecipientRule(): MessageDraftRecipients {
+  return { mode: 'rules', scopes: [], extraIds: { driver: [], rider: [] } };
+}
+
+/** A "Select all" the dialog ran or restored, with every user id it matched. */
+export interface MessageDraftSelectAllScope {
+  audience: MessageDraftAudience;
+  search: string;
+  includeInactive: boolean;
+  matchedIds: string[];
+  /** Exclusions read from a restored draft; empty for a new "Select all". */
+  savedExcludedIds: string[];
+  /**
+   * A restored scope that selected nobody (it matched nobody, or everyone it
+   * matched was excluded). It stays in the rule until the admin replaces it
+   * with a new "Select all" for the same filters or clears the selection.
+   */
+  keepWhenEmpty: boolean;
+}
+
 /** The dialog's selection, reduced to what a rule needs. */
 export interface MessageDraftSelection {
-  selected: Array<{ audience: MessageDraftAudience; userId: string }>;
-  /** The last "Select all" the admin ran, with every user id it matched. */
-  allMatching: {
-    audience: MessageDraftAudience;
-    search: string;
-    includeInactive: boolean;
-    userIds: string[];
-  } | null;
+  selected: SelectedRecipient[];
+  /** The "Select all" scopes still in effect, oldest first. */
+  scopes: MessageDraftSelectAllScope[];
+}
+
+function sameFilters(
+  a: Pick<
+    MessageDraftSelectAllScope,
+    'audience' | 'search' | 'includeInactive'
+  >,
+  b: Pick<
+    MessageDraftSelectAllScope,
+    'audience' | 'search' | 'includeInactive'
+  >,
+) {
+  return (
+    a.audience === b.audience &&
+    a.search === b.search &&
+    a.includeInactive === b.includeInactive
+  );
+}
+
+/** True when every id `inner` matched was also matched by `outer`. */
+function within(
+  inner: MessageDraftSelectAllScope,
+  outer: MessageDraftSelectAllScope,
+) {
+  if (inner.audience !== outer.audience) return false;
+  const matched = new Set(outer.matchedIds);
+  return inner.matchedIds.every((id) => matched.has(id));
+}
+
+function selectedIdsByApp(selected: SelectedRecipient[]) {
+  const ids: Record<MessageDraftAudience, Set<string>> = {
+    driver: new Set(),
+    rider: new Set(),
+  };
+  for (const recipient of selected)
+    ids[recipient.audience].add(recipient.userId);
+  return ids;
 }
 
 /**
- * Turns a selection into a rule. It is an "all" rule only when every selected
- * recipient came from the last "Select all" and at least half of that result is
- * still selected; anything else is an explicit list, so a few hand-picked
- * recipients never grow into "everyone" when the draft is resumed.
+ * Records a new "Select all". It replaces a scope with the same filters and any
+ * scope whose matches it contains; every other scope is kept.
+ */
+export function addSelectAllScope(
+  scopes: MessageDraftSelectAllScope[],
+  scope: MessageDraftSelectAllScope,
+): MessageDraftSelectAllScope[] {
+  return [
+    ...scopes.filter(
+      (current) =>
+        !sameFilters(current, scope) &&
+        !(current.matchedIds.length > 0 && within(current, scope)),
+    ),
+    scope,
+  ];
+}
+
+/**
+ * Drops the scopes that no longer cover any selected recipient, so a recipient
+ * ticked again later is not read as everyone in that scope. Returns `scopes`
+ * itself when nothing changed.
+ */
+export function pruneSelectAllScopes(
+  scopes: MessageDraftSelectAllScope[],
+  selected: SelectedRecipient[],
+): MessageDraftSelectAllScope[] {
+  const ids = selectedIdsByApp(selected);
+  const kept = scopes.filter(
+    (scope) =>
+      scope.keepWhenEmpty ||
+      scope.matchedIds.some((id) => ids[scope.audience].has(id)),
+  );
+  return kept.length === scopes.length ? scopes : kept;
+}
+
+/**
+ * Turns a selection into a rule that resolves to exactly the same recipients
+ * today. Each scope that still covers a selected recipient is saved with the
+ * ids it matched but are not selected as exclusions. A scope whose matches sit
+ * inside another kept scope adds nothing and is left out. Selected recipients
+ * that no scope covers are listed by id.
  */
 export function recipientRuleFromSelection({
   selected,
-  allMatching,
+  scopes,
 }: MessageDraftSelection): MessageDraftRecipients {
-  if (allMatching && selected.length > 0) {
-    const matching = new Set(allMatching.userIds);
-    const fromSelectAll = selected.every(
-      (recipient) =>
-        recipient.audience === allMatching.audience &&
-        matching.has(recipient.userId),
-    );
-    if (fromSelectAll) {
-      const kept = new Set(selected.map((recipient) => recipient.userId));
-      const excludedIds = [...matching].filter((userId) => !kept.has(userId));
-      if (excludedIds.length <= kept.size)
-        return {
-          mode: 'all',
-          filters: {
-            audience: allMatching.audience,
-            search: allMatching.search,
-          },
-          includeInactive: allMatching.includeInactive,
-          excludedIds,
-        };
-    }
+  const selectedIds = selectedIdsByApp(selected);
+  const live = scopes.filter(
+    (scope) =>
+      scope.keepWhenEmpty ||
+      scope.matchedIds.some((id) => selectedIds[scope.audience].has(id)),
+  );
+  const kept = live.filter(
+    (scope, index) =>
+      scope.matchedIds.length === 0 ||
+      !live.some(
+        (other, otherIndex) =>
+          otherIndex !== index &&
+          other.matchedIds.length > 0 &&
+          within(scope, other) &&
+          // Two scopes with the same matches: keep the older one.
+          (!within(other, scope) || otherIndex < index),
+      ),
+  );
+  const covered: Record<MessageDraftAudience, Set<string>> = {
+    driver: new Set(),
+    rider: new Set(),
+  };
+  const ruleScopes = kept.map((scope) => {
+    const selectedHere = selectedIds[scope.audience];
+    for (const id of scope.matchedIds)
+      if (selectedHere.has(id)) covered[scope.audience].add(id);
+    return {
+      audience: scope.audience,
+      search: scope.search,
+      includeInactive: scope.includeInactive,
+      excludedIds: [
+        ...new Set([...scope.savedExcludedIds, ...scope.matchedIds]),
+      ].filter((id) => !selectedHere.has(id)),
+    };
+  });
+  const extraIds: Record<MessageDraftAudience, string[]> = {
+    driver: [],
+    rider: [],
+  };
+  for (const audience of AUDIENCES)
+    for (const id of selectedIds[audience])
+      if (!covered[audience].has(id)) extraIds[audience].push(id);
+  return { mode: 'rules', scopes: ruleScopes, extraIds };
+}
+
+/**
+ * Rebuilds the selection from a saved rule once its recipients are loaded
+ * again. `matchedIds[i]` holds every user id that `rule.scopes[i]` matches
+ * today, and `existingIds` the hand-picked ids whose accounts still exist.
+ */
+export function restoreRecipientRule(
+  rule: MessageDraftRecipients,
+  matchedIds: string[][],
+  existingIds: Record<MessageDraftAudience, string[]>,
+): MessageDraftSelection {
+  const selectedIds: Record<MessageDraftAudience, Set<string>> = {
+    driver: new Set(),
+    rider: new Set(),
+  };
+  const scopes = rule.scopes.map((scope, index) => {
+    const matched = matchedIds[index] ?? [];
+    const excluded = new Set(scope.excludedIds);
+    const included = matched.filter((id) => !excluded.has(id));
+    for (const id of included) selectedIds[scope.audience].add(id);
+    return {
+      audience: scope.audience,
+      search: scope.search,
+      includeInactive: scope.includeInactive,
+      matchedIds: [...matched],
+      savedExcludedIds: [...scope.excludedIds],
+      keepWhenEmpty: included.length === 0,
+    };
+  });
+  for (const audience of AUDIENCES) {
+    const exists = new Set(existingIds[audience]);
+    for (const id of rule.extraIds[audience])
+      if (exists.has(id)) selectedIds[audience].add(id);
   }
-  const ids: Record<MessageDraftAudience, string[]> = { driver: [], rider: [] };
-  for (const recipient of selected)
-    ids[recipient.audience].push(recipient.userId);
-  return { mode: 'explicit', ids };
+  return {
+    selected: AUDIENCES.flatMap((audience) =>
+      [...selectedIds[audience]].map((userId) => ({ audience, userId })),
+    ),
+    scopes,
+  };
 }
