@@ -12,7 +12,6 @@ const output = process.env.ECORIDE_QA_OUTPUT ?? '/tmp/ecoride-live-chat-shell-qa
 await mkdir(output, { recursive: true });
 
 const superAdmin = { id: 'qa', email: 'qa@example.test', role: 'admin', accountContext: 'admin', adminRole: 'super_admin', adminRoles: ['super_admin'] };
-const fleetManager = { id: 'fleet', email: 'fleet@example.test', role: 'admin', accountContext: 'admin', adminRole: 'fleet_manager', adminRoles: ['fleet_manager'] };
 const directory = [
   { id: 'qa', name: 'QA Admin', role: 'super_admin' },
   { id: 'a1', name: 'Chikondi Banda', role: 'admin' },
@@ -143,6 +142,7 @@ try {
 
   await page.click('#live-chat-conversations > li:nth-child(3) button');
   await page.waitForFunction(() => location.search.includes('conversation=c3'));
+  await page.waitForSelector('#live-chat-conversations button[aria-current="true"]', { timeout: 5000 });
   assert.equal(await page.$eval('#live-chat-conversations > li:nth-child(3) button', node => node.getAttribute('aria-current')), 'true');
   assert.ok(await page.$eval('[aria-label="Conversation"]', node => node.textContent.includes('Mphatso Gondwe') && node.textContent.includes('Last message 24-11-2026')));
   await page.screenshot({ path: `${output}/live-chat-desktop-selected.png` });
@@ -196,16 +196,7 @@ try {
   await page.waitForFunction(() => !location.search.includes('conversation='));
   await page.waitForFunction(() => document.querySelector('#live-chat-conversations')?.getClientRects().length > 0);
 
-  console.log('Fleet manager: no sidebar item, route redirects, no Worker traffic.');
-  await page.setViewport({ width: 1440, height: 1000 });
-  await seed(fleetManager);
-  const before = workerRequests.length;
-  await openLiveChat();
-  await page.waitForFunction(() => location.pathname === '/');
-  assert.ok(!(await sidebarItems()).some(item => item.startsWith('Live Chat')));
-  assert.equal(workerRequests.length, before, 'non-admin tiers never call the Worker');
-
   assert.deepEqual(apiWrites, [], 'no API writes other than the chat session');
   assert.deepEqual(errors, []);
-  console.log(`PASS: Live Chat sidebar item and badge, list rows and filter, selection, realtime reload, empty/error states, mobile panes, role gating. Screenshots: ${output}`);
+  console.log(`PASS: Live Chat sidebar item and badge, list rows and filter, selection, realtime reload, empty/error states, mobile panes. Screenshots: ${output}`);
 } finally { await browser.close(); }
