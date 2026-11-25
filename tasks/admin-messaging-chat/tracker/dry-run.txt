@@ -1,0 +1,62 @@
+== DRY RUN (nothing is written; pass --apply to write) ==
+project: ecoridemw #1   spec: spec.json   state: state.json
+items: 14 issues (ecoridemw/ecoride: 3, ecoridemw/ecoride_admin: 11), 3 draft items
+
+-- step 0: validate
+spec ok: keys unique, dependencies resolve, no @mentions, local paths or secrets
+remote ok: labels exist; field 'Status' has ['Backlog', 'Ready']; field 'Size' has ['M', 'S']
+
+-- step 1: create issues
+would create C0 in ecoridemw/ecoride_admin [enhancement] size M: Scaffold the Live Chat Worker package and add the admin unit test runner
+would create A1 in ecoridemw/ecoride [enhancement] size S: Add the message kind to shared creation drafts
+would create A2 in ecoridemw/ecoride [enhancement] size S: Add a delete endpoint for creation drafts
+would create A3 in ecoridemw/ecoride [enhancement] size M: Add Live Chat session token and admin directory endpoints
+would create M1 in ecoridemw/ecoride_admin [enhancement] size M: Split Messages into System Messages and Marketing Messages pages
+would create M2 in ecoridemw/ecoride_admin [enhancement] size M: Add a versioned draft model for the compose message dialog
+would create M3 in ecoridemw/ecoride_admin [enhancement] size M: Add the Drafts tab to Marketing Messages
+would create C1 in ecoridemw/ecoride_admin [enhancement] size M: Add JWT verification, CORS and REST routes to the Live Chat Worker
+would create C2 in ecoridemw/ecoride_admin [enhancement] size M: Add the AdminHub Durable Object for realtime Live Chat delivery
+would create C3 in ecoridemw/ecoride_admin [enhancement] size M: Send Web Push notifications from the Live Chat Worker
+would create C4 in ecoridemw/ecoride_admin [enhancement] size M: Add the Live Chat API client and WebSocket hook to the admin app
+would create C5 in ecoridemw/ecoride_admin [enhancement] size M: Add the Live Chat page shell and sidebar item
+would create C6 in ecoridemw/ecoride_admin [enhancement] size M: Add the Live Chat thread pane, composer and new-conversation picker
+would create C7 in ecoridemw/ecoride_admin [enhancement] size M: Add browser push notifications for Live Chat
+
+-- step 2: link dependencies
+C0: no placeholders
+would edit A1: replace {{dep:A2}} with issue URLs
+would edit A2: replace {{dep:A1}} with issue URLs
+A3: no placeholders
+would edit M1: replace {{dep:M2}} with issue URLs
+would edit M2: replace {{dep:C0}}, {{dep:M1}}, {{dep:M3}} with issue URLs
+would edit M3: replace {{dep:A1}}, {{dep:A2}}, {{dep:M1}}, {{dep:M2}} with issue URLs
+would edit C1: replace {{dep:C0}}, {{dep:C2}} with issue URLs
+would edit C2: replace {{dep:C0}}, {{dep:C1}}, {{dep:C3}} with issue URLs
+would edit C3: replace {{dep:C0}}, {{dep:C2}} with issue URLs
+would edit C4: replace {{dep:A3}}, {{dep:C0}}, {{dep:C5}} with issue URLs
+would edit C5: replace {{dep:C0}}, {{dep:C4}}, {{dep:C6}} with issue URLs
+would edit C6: replace {{dep:A3}}, {{dep:C0}}, {{dep:C2}}, {{dep:C5}}, {{dep:C7}} with issue URLs
+would edit C7: replace {{dep:C0}}, {{dep:C3}}, {{dep:C6}} with issue URLs
+
+-- step 3: add issues to the project and set fields
+would add C0 to project 1; Status=Ready; Size=M
+would add A1 to project 1; Status=Ready; Size=S
+would add A2 to project 1; Status=Ready; Size=S
+would add A3 to project 1; Status=Ready; Size=M
+would add M1 to project 1; Status=Ready; Size=M
+would add M2 to project 1; Status=Backlog; Size=M
+would add M3 to project 1; Status=Backlog; Size=M
+would add C1 to project 1; Status=Backlog; Size=M
+would add C2 to project 1; Status=Backlog; Size=M
+would add C3 to project 1; Status=Backlog; Size=M
+would add C4 to project 1; Status=Backlog; Size=M
+would add C5 to project 1; Status=Backlog; Size=M
+would add C6 to project 1; Status=Backlog; Size=M
+would add C7 to project 1; Status=Backlog; Size=M
+
+-- step 4: draft items
+would create draft CP1: Checkpoint: Foundations; Status=Backlog
+would create draft CP2: Checkpoint: Live Chat end to end; Status=Backlog
+would create draft P1: P1 Provision Cloudflare + config; Status=Backlog; Size=S
+
+dry run complete: nothing was written to GitHub or to state.json
