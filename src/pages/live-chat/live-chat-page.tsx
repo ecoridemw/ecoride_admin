@@ -1,0 +1,195 @@
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
+import { BorderedPageSection, DataState, PageHeader } from '../../components';
+import {
+  ConversationList,
+  type ConversationFilter,
+  type ConversationListItem,
+} from '../../components/live-chat/conversation-list';
+import { EcorideArrowLeftIcon } from '@/icons-barrel';
+import { getLiveChatDirectory } from '../../api';
+import { useAuth } from '../../context/auth-context';
+import { useLiveChat } from '../../context/live-chat-context';
+import { useLiveChatConversations } from '../../hooks/use-live-chat-conversations';
+import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
+import { formatDate } from '../../utils/formatters';
+
+const CONVERSATION_PARAM = 'conversation';
+const FILTER_PARAM = 'filter';
+const UNKNOWN_ADMIN_NAME = 'Former admin';
+
+function readFilter(value: string | null): ConversationFilter {
+  return value === 'unread' ? 'unread' : 'all';
+}
+
+/**
+ * Admin-to-admin Live Chat: the conversation list on the left and the thread
+ * pane on the right, under the page header. On phones one pane shows at a time.
+ */
+export default function LiveChatPage() {
+  const { user } = useAuth();
+  const { isConfigured, isEnabled } = useLiveChat();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filter = readFilter(searchParams.get(FILTER_PARAM));
+  const selectedId = searchParams.get(CONVERSATION_PARAM);
+  const currentAdminId = user?.id ?? null;
+
+  const conversations = useLiveChatConversations();
+  const directory = useQuery({
+    queryKey: adminQueryKeys.liveChat.directory,
+    queryFn: getLiveChatDirectory,
+    enabled: isEnabled,
+    staleTime: adminPollingTiers.slow,
+  });
+
+  const items = useMemo<ConversationListItem[]>(() => {
+    const names = new Map(
+      (directory.data ?? []).map((entry) => [entry.id, entry.name]),
+    );
+    return [...(conversations.data ?? [])]
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .map((conversation) => {
+        const others = conversation.participantIds.filter(
+          (id) => id !== currentAdminId,
+        );
+        const name =
+          others.length === 0
+            ? 'You'
+            : others
+                .map((id) => names.get(id) ?? UNKNOWN_ADMIN_NAME)
+                .join(', ');
+        return { conversation, name };
+      });
+  }, [conversations.data, directory.data, currentAdminId]);
+
+  const selected =
+    items.find((item) => item.conversation.id === selectedId) ?? null;
+
+  const updateParams = (
+    changes: Record<string, string | null>,
+    replace: boolean,
+  ) => {
+    const next = new URLSearchParams(searchParams);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null) next.delete(key);
+      else next.set(key, value);
+    }
+    setSearchParams(next, { replace });
+  };
+
+  const isLoading = conversations.isLoading || directory.isLoading;
+  const isError = conversations.isError || directory.isError;
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="Live Chat"
+        subtitle="Message other admins in real time."
+      />
+
+      <BorderedPageSection
+        padding="none"
+        dividers="both"
+      >
+        {!isConfigured ? (
+          <DataState
+            kind="empty"
+            icon={
+              <InboxOutlinedIcon
+                sx={{ fontSize: 48 }}
+                className="text-muted-foreground"
+              />
+            }
+            title="Live Chat is not available"
+            description="Live Chat has not been set up for this portal yet."
+          />
+        ) : (
+          <div
+            role="region"
+            aria-label="Live Chat conversations"
+            className="-mx-gutter grid lg:h-[calc(100dvh-14rem)] lg:min-h-[28rem] lg:grid-cols-[minmax(18rem,24rem)_minmax(0,1fr)]"
+          >
+            <div
+              className={`min-h-0 min-w-0 flex-col border-border lg:flex lg:border-r ${
+                selected ? 'hidden' : 'flex'
+              }`}
+            >
+              <ConversationList
+                items={items}
+                filter={filter}
+                onFilterChange={(next) =>
+                  updateParams(
+                    { [FILTER_PARAM]: next === 'all' ? null : next },
+                    true,
+                  )
+                }
+                selectedId={selected?.conversation.id ?? null}
+                onSelect={(id) =>
+                  updateParams({ [CONVERSATION_PARAM]: id }, false)
+                }
+                currentAdminId={currentAdminId}
+                isLoading={isLoading}
+                isError={isError}
+                onRetry={() => {
+                  void conversations.refetch();
+                  void directory.refetch();
+                }}
+              />
+            </div>
+
+            <section
+              aria-label="Conversation"
+              data-tour="page-content"
+              className={`min-h-0 min-w-0 flex-col lg:flex ${
+                selected ? 'flex' : 'hidden'
+              }`}
+            >
+              {selected ? (
+                <div className="flex items-center gap-2 border-b border-border px-gutter py-3 sm:px-5">
+                  <button
+                    type="button"
+                    className="btn-clear lg:hidden"
+                    aria-label="Back to conversations"
+                    onClick={() =>
+                      updateParams({ [CONVERSATION_PARAM]: null }, false)
+                    }
+                  >
+                    <EcorideArrowLeftIcon sx={{ fontSize: 16 }} />
+                  </button>
+                  <h2 className="admin-text-section truncate">
+                    {selected.name}
+                  </h2>
+                </div>
+              ) : null}
+              <div className="flex flex-1 items-center justify-center px-gutter py-12">
+                <DataState
+                  kind="empty"
+                  icon={
+                    <InboxOutlinedIcon
+                      sx={{ fontSize: 96 }}
+                      className="text-muted-foreground opacity-60"
+                    />
+                  }
+                  title={
+                    selected
+                      ? selected.conversation.lastMessage
+                        ? `Last message ${formatDate(selected.conversation.lastMessage.createdAt)}`
+                        : 'No messages yet'
+                      : 'No conversation selected'
+                  }
+                  description={
+                    selected
+                      ? undefined
+                      : 'Choose a conversation from the list.'
+                  }
+                />
+              </div>
+            </section>
+          </div>
+        )}
+      </BorderedPageSection>
+    </div>
+  );
+}

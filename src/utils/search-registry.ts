@@ -35,6 +35,21 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     ],
   },
   {
+    id: 'page-live-chat',
+    title: 'Live Chat',
+    description: 'Message other admins in real time.',
+    category: 'page',
+    path: '/live-chat',
+    portalScope: 'operations',
+    keywords: [
+      'live chat',
+      'chat',
+      'admin chat',
+      'conversations',
+      'direct messages',
+    ],
+  },
+  {
     id: 'page-drivers',
     title: 'Drivers Directory',
     description:

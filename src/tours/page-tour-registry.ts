@@ -5,6 +5,11 @@ import { getPrimaryAdminRole } from '../utils/admin-access';
 export const PAGE_TOUR_ROUTE_MANIFEST = [
   { pageId: 'dashboard', canonicalPath: '/', aliases: [] },
   {
+    pageId: 'live-chat',
+    canonicalPath: '/live-chat',
+    aliases: [],
+  },
+  {
     pageId: 'account',
     canonicalPath: '/account',
     aliases: [],
@@ -453,6 +458,29 @@ const DEFINITIONS: Record<
       firstAvailableTarget('#table-admin-messages', PAGE_TABLE, PAGE_CONTENT),
       'Message queue',
       'Open a message for context and mark individual or all unread items as read.',
+    ),
+  ]),
+  'live-chat': definition('live-chat', [
+    step(
+      'live-chat',
+      'welcome',
+      PAGE_HEADER,
+      'Live Chat',
+      'Message other admins in real time. New messages arrive without a refresh.',
+    ),
+    step(
+      'live-chat',
+      'filter',
+      firstAvailableTarget(PAGE_TABS, PAGE_CONTENT),
+      'All or unread',
+      'Switch between every conversation and only the ones with unread messages.',
+    ),
+    step(
+      'live-chat',
+      'conversations',
+      firstAvailableTarget('#live-chat-conversations', PAGE_DATA, PAGE_CONTENT),
+      'Conversations',
+      'Each row shows the admin, the time of the last message and a preview. A dot marks unread messages.',
     ),
   ]),
   'marketing-messages': definition('marketing-messages', [
