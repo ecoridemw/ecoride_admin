@@ -1,4 +1,6 @@
+import { env } from 'cloudflare:workers'
 import { describe, expect, it } from 'vitest'
+import { verifyChatToken } from '../src/auth'
 import { parseErrorResponse } from '../src/contract'
 import { ALLOWED_ORIGIN, call, mintToken } from './helpers/chat'
 
@@ -46,6 +48,20 @@ describe('chat token verification', () => {
     ['a token with no roles', { roles: [] }]
   ])('rejects %s', async (_label, options) => {
     await expectUnauthorized(await call('/conversations', { token: await mintToken(options) }))
+  })
+
+  it('trims the configured secret, as the API trims its key', async () => {
+    const token = await mintToken({ sub: 'a1' })
+    const padded = { ...env, LIVE_CHAT_JWT_SECRET: `${env.LIVE_CHAT_JWT_SECRET}\n` }
+
+    expect((await verifyChatToken(token, padded))?.adminId).toBe('a1')
+  })
+
+  it('fails closed when the secret is blank after trimming', async () => {
+    const token = await mintToken()
+
+    expect(await verifyChatToken(token, { ...env, LIVE_CHAT_JWT_SECRET: '' })).toBeNull()
+    expect(await verifyChatToken(token, { ...env, LIVE_CHAT_JWT_SECRET: ' \n\t' })).toBeNull()
   })
 
   it('rejects an unsigned token', async () => {

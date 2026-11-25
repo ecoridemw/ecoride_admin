@@ -25,12 +25,14 @@ export interface ChatIdentity {
  * audience. The reason is not reported, so a caller learns nothing from a 401.
  */
 export async function verifyChatToken(token: string, env: Cloudflare.Env): Promise<ChatIdentity | null> {
-  // Fail closed when the secret is not configured.
-  if (typeof env.LIVE_CHAT_JWT_SECRET !== 'string' || env.LIVE_CHAT_JWT_SECRET.length === 0) return null
+  // Fail closed when the secret is not configured. The API trims its key, so
+  // a stray newline from `wrangler secret put` must not change the bytes.
+  const secret = typeof env.LIVE_CHAT_JWT_SECRET === 'string' ? env.LIVE_CHAT_JWT_SECRET.trim() : ''
+  if (secret.length === 0) return null
 
   // The API signs with the UTF-8 bytes of the key text and does not
   // base64-decode it, so neither does the Worker.
-  const key = new TextEncoder().encode(env.LIVE_CHAT_JWT_SECRET)
+  const key = new TextEncoder().encode(secret)
 
   try {
     const { payload } = await jwtVerify(token, key, {

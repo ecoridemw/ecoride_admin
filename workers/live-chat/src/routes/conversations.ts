@@ -25,8 +25,8 @@ import {
   postMessage
 } from '../store'
 
-/** Largest request body read, in UTF-16 code units. A full message fits many times over. */
-const REQUEST_BODY_MAX_LENGTH = 32_768
+/** Largest request body read, in bytes. A full message fits many times over. */
+const REQUEST_BODY_MAX_BYTES = 32_768
 
 function contractFailure(error: ContractError): Response {
   return errorResponse(400, 'bad_request', error.message, error.field === '' ? undefined : error.field)
@@ -44,14 +44,52 @@ function conversationNotFound(): Response {
   return errorResponse(404, 'not_found', 'No such conversation.')
 }
 
-async function readBody<T>(request: Request, parse: (input: unknown) => ParseResult<T>): Promise<ParseResult<T>> {
-  const text = await request.text()
-  if (text.length > REQUEST_BODY_MAX_LENGTH) {
-    return { ok: false, error: new ContractError('invalid_value', '', 'The request body is too large.') }
+function bodyTooLarge(): Response {
+  return errorResponse(413, 'bad_request', 'The request body is too large.')
+}
+
+/**
+ * Reads the body as UTF-8 text, or returns null once it passes the cap. A
+ * declared Content-Length over the cap is refused unread; otherwise the stream
+ * is counted as it arrives, so an oversized body is never buffered whole.
+ */
+async function readBodyText(request: Request): Promise<string | null> {
+  const declared = request.headers.get('Content-Length')
+  if (declared !== null && Number(declared) > REQUEST_BODY_MAX_BYTES) return null
+  if (request.body === null) return ''
+
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > REQUEST_BODY_MAX_BYTES) {
+      await reader.cancel()
+      return null
+    }
+    chunks.push(value)
   }
+
+  const bytes = new Uint8Array(size)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return new TextDecoder().decode(bytes)
+}
+
+async function readBody<T>(
+  request: Request,
+  parse: (input: unknown) => ParseResult<T>
+): Promise<{ ok: true; value: T } | { ok: false; response: Response }> {
+  const text = await readBodyText(request)
+  if (text === null) return { ok: false, response: bodyTooLarge() }
   const json = parseJson(text)
-  if (!json.ok) return json
-  return parse(json.value)
+  const parsed = json.ok ? parse(json.value) : json
+  return parsed.ok ? parsed : { ok: false, response: contractFailure(parsed.error) }
 }
 
 // The `before` cursor is opaque to clients: "<created_at ms>_<message id>".
@@ -72,7 +110,7 @@ async function handleListConversations(env: Cloudflare.Env, identity: ChatIdenti
 
 async function handleOpenDirect(request: Request, env: Cloudflare.Env, identity: ChatIdentity): Promise<Response> {
   const parsed = await readBody(request, parseOpenDirectConversationRequest)
-  if (!parsed.ok) return contractFailure(parsed.error)
+  if (!parsed.ok) return parsed.response
   if (parsed.value.adminId === identity.adminId) {
     return errorResponse(400, 'bad_request', 'You cannot open a conversation with yourself.', 'adminId')
   }
@@ -114,7 +152,7 @@ async function handlePostMessage(
   conversationId: string
 ): Promise<Response> {
   const parsed = await readBody(request, parsePostMessageRequest)
-  if (!parsed.ok) return contractFailure(parsed.error)
+  if (!parsed.ok) return parsed.response
 
   if (!(await isParticipant(env.DB, identity.adminId, conversationId))) return conversationNotFound()
 
@@ -140,7 +178,7 @@ async function handleMarkRead(
   conversationId: string
 ): Promise<Response> {
   const parsed = await readBody(request, parseMarkReadRequest)
-  if (!parsed.ok) return contractFailure(parsed.error)
+  if (!parsed.ok) return parsed.response
 
   if (!(await isParticipant(env.DB, identity.adminId, conversationId))) return conversationNotFound()
 

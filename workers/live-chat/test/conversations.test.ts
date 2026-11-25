@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:workers'
+import { env, exports } from 'cloudflare:workers'
 import { describe, expect, it } from 'vitest'
 import {
   type ConversationDto,
@@ -10,7 +10,7 @@ import {
   parseOpenDirectConversationResponse,
   parsePostMessageResponse
 } from '../src/contract'
-import { call, newAdmin } from './helpers/chat'
+import { BASE_URL, call, newAdmin } from './helpers/chat'
 
 type Admin = Awaited<ReturnType<typeof newAdmin>>
 
@@ -269,8 +269,73 @@ describe('POST /conversations/:id/messages', () => {
 
     await expectError(await send({ body: '   ' }), 400, 'bad_request', 'body')
     await expectError(await send({ body: 'x'.repeat(4001) }), 400, 'bad_request', 'body')
-    await expectError(await send({ body: 'x'.repeat(40_000) }), 400, 'bad_request')
+    await expectError(await send({ body: 'x'.repeat(40_000) }), 413, 'bad_request')
     await expectError(await send({}), 400, 'bad_request', 'body')
+  })
+
+  describe('body size cap', () => {
+    const postStream = (
+      admin: Admin,
+      conversationId: string,
+      body: ReadableStream,
+      headers: Record<string, string> = {}
+    ) =>
+      exports.default.fetch(
+        new Request(`${BASE_URL}/conversations/${conversationId}/messages`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${admin.token}`, 'Content-Type': 'application/json', ...headers },
+          body
+        })
+      )
+
+    it('refuses a declared Content-Length over the cap without reading the body', async () => {
+      const [alice, bob] = [await newAdmin(), await newAdmin()]
+      const { conversation } = await openDirect(alice, bob.id)
+      // Reading this body fails, so only the header check can answer 413.
+      const body = new ReadableStream({
+        pull(controller) {
+          controller.error(new Error('the body was read'))
+        }
+      })
+
+      const response = await postStream(alice, conversation.id, body, { 'Content-Length': '32769' })
+      await expectError(response, 413, 'bad_request')
+    })
+
+    it('stops reading a body without Content-Length once it passes the cap', async () => {
+      const [alice, bob] = [await newAdmin(), await newAdmin()]
+      const { conversation } = await openDirect(alice, bob.id)
+      const chunk = new TextEncoder().encode('x'.repeat(8192))
+      let chunks = 0
+      // Never ends: only a capped read can answer.
+      const body = new ReadableStream({
+        pull(controller) {
+          chunks += 1
+          controller.enqueue(chunk)
+        }
+      })
+
+      await expectError(await postStream(alice, conversation.id, body), 413, 'bad_request')
+      expect(chunks).toBeLessThan(10)
+      expect((await listMessages(alice, conversation.id)).messages).toHaveLength(0)
+    })
+
+    it('accepts a streamed body under the cap', async () => {
+      const [alice, bob] = [await newAdmin(), await newAdmin()]
+      const { conversation } = await openDirect(alice, bob.id)
+      const bytes = new TextEncoder().encode(JSON.stringify({ body: 'Hello in parts' }))
+      const body = new ReadableStream({
+        start(controller) {
+          controller.enqueue(bytes.slice(0, 5))
+          controller.enqueue(bytes.slice(5))
+          controller.close()
+        }
+      })
+
+      const response = await postStream(alice, conversation.id, body)
+      expect(response.status).toBe(201)
+      expect((await listMessages(alice, conversation.id)).messages[0]?.body).toBe('Hello in parts')
+    })
   })
 })
 
