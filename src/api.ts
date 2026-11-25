@@ -5749,6 +5749,21 @@ export interface AdminMessagesResponse {
   returned: number;
   offset: number;
   limit: number;
+  /** Every message in the caller's inbox, across all pages. Older APIs omit it; then it is items.length. */
+  total: number;
+}
+
+/** Counts over the caller's whole inbox (`GET admin/messages/summary`). Unread matches `unread-count`. */
+export interface AdminMessageSummary {
+  total: number;
+  unread: number;
+  /** Severity high or critical, read or unread. */
+  urgent: number;
+  /** Severity high or critical, and unread. */
+  urgentUnread: number;
+  /** Posted by "System". */
+  system: number;
+  updatedAt: string | null;
 }
 
 export interface AdminMessageReadResult {
@@ -5984,7 +5999,9 @@ function normalizeAdminMessageItem(value: unknown): AdminMessageItem | null {
   };
 }
 
-function normalizeAdminMessagesResponse(value: unknown): AdminMessagesResponse {
+export function normalizeAdminMessagesResponse(
+  value: unknown,
+): AdminMessagesResponse {
   const record = toObjectRecord(value) ?? {};
   const rawItems = record.items ?? record.Items;
   const items = Array.isArray(rawItems)
@@ -5998,6 +6015,61 @@ function normalizeAdminMessagesResponse(value: unknown): AdminMessagesResponse {
     returned: toNumberValue(record.returned ?? record.Returned, items.length),
     offset: toNumberValue(record.offset ?? record.Offset),
     limit: toNumberValue(record.limit ?? record.Limit, items.length),
+    total: toNumberValue(record.total ?? record.Total, items.length),
+  };
+}
+
+function toCountValue(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? value
+    : null;
+}
+
+/** Returns null unless the core counts are present, so an older or unexpected response never fills the tiles. */
+export function normalizeAdminMessageSummary(
+  value: unknown,
+): AdminMessageSummary | null {
+  const record = toObjectRecord(value);
+  if (!record) return null;
+  const total = toCountValue(record.total ?? record.Total);
+  const unread = toCountValue(record.unread ?? record.Unread);
+  const urgent = toCountValue(record.urgent ?? record.Urgent);
+  const system = toCountValue(record.system ?? record.System);
+  if (total === null || unread === null || urgent === null || system === null) {
+    return null;
+  }
+  return {
+    total,
+    unread,
+    urgent,
+    urgentUnread: toCountValue(record.urgentUnread ?? record.UrgentUnread) ?? 0,
+    system,
+    updatedAt: toNullableStringValue(record.updatedAt ?? record.UpdatedAt),
+  };
+}
+
+/** Providers whose quota or wallet is exhausted (`GET admin/external-balances/alerts`). */
+export interface ExternalBalanceAlerts {
+  exhausted: number;
+  providers: string[];
+}
+
+/** Returns null when `exhausted` is missing or invalid, so the sidebar badge stays hidden. */
+export function normalizeExternalBalanceAlerts(
+  value: unknown,
+): ExternalBalanceAlerts | null {
+  const record = toObjectRecord(value);
+  if (!record) return null;
+  const exhausted = toCountValue(record.exhausted ?? record.Exhausted);
+  if (exhausted === null) return null;
+  const rawProviders = record.providers ?? record.Providers;
+  return {
+    exhausted,
+    providers: Array.isArray(rawProviders)
+      ? rawProviders.filter(
+          (provider): provider is string => typeof provider === 'string',
+        )
+      : [],
   };
 }
 
@@ -6082,6 +6154,35 @@ export async function getAdminDocumentLink(
 ): Promise<AdminDocumentLink> {
   const res = await api.get<AdminDocumentLink>(
     `/admin/documents/${encodeURIComponent(slug)}`,
+  );
+  return res.data;
+}
+
+/** A short-lived token for the Live Chat Worker. It is not an admin access token. */
+export interface LiveChatSessionResponse {
+  accessToken: string;
+  expiresAt: string;
+}
+
+export interface LiveChatDirectoryEntry {
+  id: string;
+  name: string;
+  role: 'admin' | 'super_admin';
+}
+
+/** Mints a new Live Chat token. Call it through the token cache in `src/live-chat`. */
+export async function createLiveChatSession(): Promise<LiveChatSessionResponse> {
+  const res = await api.post<LiveChatSessionResponse>(
+    '/admin/live-chat/session',
+  );
+  return res.data;
+}
+
+export async function getLiveChatDirectory(): Promise<
+  LiveChatDirectoryEntry[]
+> {
+  const res = await api.get<LiveChatDirectoryEntry[]>(
+    '/admin/live-chat/directory',
   );
   return res.data;
 }
@@ -6358,6 +6459,15 @@ export async function getResendUsage(
   return response.data;
 }
 
+export async function getExternalBalanceAlerts(
+  signal?: AbortSignal,
+): Promise<ExternalBalanceAlerts | null> {
+  const response = await api.get<unknown>('/admin/external-balances/alerts', {
+    signal,
+  });
+  return normalizeExternalBalanceAlerts(response.data);
+}
+
 export async function confirmSystemChanges(
   payload: ConfirmSystemChangesRequest,
 ): Promise<ConfirmSystemChangesResponse> {
@@ -6485,6 +6595,13 @@ export async function getAdminUnreadMessageCount(): Promise<AdminCountResponse> 
   return res.data;
 }
 
+export async function getAdminMessageSummary(
+  signal?: AbortSignal,
+): Promise<AdminMessageSummary | null> {
+  const res = await api.get<unknown>('/admin/messages/summary', { signal });
+  return normalizeAdminMessageSummary(res.data);
+}
+
 export interface AfricasTalkingBalance {
   balance: string;
   currency: string;
@@ -6545,16 +6662,28 @@ export async function markAllAdminMessagesRead(): Promise<AdminMessageReadAllRes
   return res.data;
 }
 
+/** Most user ids `getAdminMessageRecipients` accepts in one `ids` lookup. */
+export const ADMIN_MESSAGE_RECIPIENT_IDS_PER_REQUEST = 150;
+
+/**
+ * Lists message recipients of one app. With `ids` (at most
+ * `ADMIN_MESSAGE_RECIPIENT_IDS_PER_REQUEST` user ids) the API returns every
+ * matching recipient of that app in one page, inactive ones included, and
+ * ignores `page`, `pageSize` and `includeInactive`; unknown ids are absent.
+ */
 export async function getAdminMessageRecipients(params: {
   audience: 'driver' | 'rider';
   search?: string;
   includeInactive?: boolean;
   page?: number;
   pageSize?: number;
+  ids?: string[];
 }): Promise<AdminMessageRecipientsResponse> {
   const res = await api.get<AdminMessageRecipientsResponse>(
     '/admin/messages/recipients',
-    { params },
+    // ASP.NET binds repeated `ids=a&ids=b`; the default `ids[]=a` binds as null
+    // and would return the normal paged audience instead.
+    { params, paramsSerializer: { indexes: null } },
   );
   return res.data;
 }

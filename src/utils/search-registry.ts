@@ -35,6 +35,21 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     ],
   },
   {
+    id: 'page-live-chat',
+    title: 'Live Chat',
+    description: 'Message other admins in real time.',
+    category: 'page',
+    path: '/live-chat',
+    portalScope: 'operations',
+    keywords: [
+      'live chat',
+      'chat',
+      'admin chat',
+      'conversations',
+      'direct messages',
+    ],
+  },
+  {
     id: 'page-drivers',
     title: 'Drivers Directory',
     description:
@@ -412,13 +427,30 @@ export const SEARCH_REGISTRY: SearchItem[] = [
   },
   {
     id: 'page-messages',
-    title: 'System Notifications & Messages',
+    title: 'System Messages',
     description:
-      'Broadcast notifications, SMS logs, and direct administrative messages.',
+      'System notifications, admin alerts, and recorded API and client errors.',
     category: 'page',
-    path: '/messages',
+    path: '/messages/system',
     portalScope: 'all',
-    keywords: ['messages', 'notifications', 'sms', 'broadcasts', 'alerts'],
+    keywords: ['messages', 'notifications', 'inbox', 'system', 'alerts'],
+  },
+  {
+    id: 'page-marketing-messages',
+    title: 'Marketing Messages',
+    description:
+      'Sent custom messages to drivers and riders, with delivery history.',
+    category: 'page',
+    path: '/messages/marketing',
+    portalScope: 'operations',
+    keywords: [
+      'marketing messages',
+      'sent messages',
+      'compose message',
+      'sms',
+      'broadcasts',
+      'campaigns',
+    ],
   },
   {
     id: 'page-admin-actions',
@@ -1181,14 +1213,23 @@ export const SEARCH_REGISTRY: SearchItem[] = [
   },
   {
     id: 'table-admin-messages',
-    title: 'System Notifications & Messages Log Table',
-    description:
-      'System notification logs, unread alerts, and broadcast messages.',
+    title: 'System Messages Log Table',
+    description: 'System notification logs and unread alerts.',
     category: 'table',
-    path: '/messages',
+    path: '/messages/system',
     targetElementId: 'table-admin-messages',
     portalScope: 'all',
     keywords: ['admin messages log', 'notifications table', 'system alerts'],
+  },
+  {
+    id: 'table-admin-sent-messages',
+    title: 'Marketing Messages Sent Table',
+    description: 'Sent custom messages with recipient and delivery counts.',
+    category: 'table',
+    path: '/messages/marketing?tab=sent',
+    targetElementId: 'table-admin-sent-messages',
+    portalScope: 'operations',
+    keywords: ['sent messages table', 'campaigns', 'delivery history'],
   },
   {
     id: 'table-criticality-cases',

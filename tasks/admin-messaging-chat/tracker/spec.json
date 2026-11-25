@@ -1,0 +1,242 @@
+{
+  "project": {
+    "owner": "ecoridemw",
+    "number": 1
+  },
+  "status_field": "Status",
+  "size_field": "Size",
+  "issues": [
+    {
+      "key": "C0",
+      "repo": "ecoridemw/ecoride_admin",
+      "title": "Scaffold the Live Chat Worker package and add the admin unit test runner",
+      "labels": [
+        "enhancement"
+      ],
+      "size": "M",
+      "branch": "feature/251126livechatscaffold",
+      "depends_on": [],
+      "body": "Create the Cloudflare Worker package that will hold admin Live Chat (D1 storage, one `AdminHub` Durable Object, Web Push), with a working test harness, the first D1 migration and the shared request/response contract. In a separate commit, add vitest and an `npm test` script to the admin app so later tasks can unit-test pure logic. Every other Live Chat task builds on this, so it lands first as a standalone PR to `main`.\n\n## Acceptance criteria\n- [ ] `workers/live-chat/` is its own npm package with its own lockfile: wrangler 4, `jose@6.2.18`, `@block65/webcrypto-web-push@2.0.0`, and `@cloudflare/vitest-plugin` pinned to a release at least two weeks old (so not 1.8.4, published 17-11-2026). `wrangler.jsonc` declares the D1 binding and the `AdminHub` Durable Object under `new_sqlite_classes` (the only DO type on the Workers Free plan), and holds no secret values.\n- [ ] `migrations/0001_init.sql` creates tables for conversations, participants, messages, read cursors and push subscriptions. The vitest-plugin harness applies the migrations and one smoke test passes through `npm test`; `npx tsc --noEmit` passes.\n- [ ] `workers/live-chat/src/contract.ts` exports the request and response types plus runtime parsers, and the parsers reject malformed input with a typed error instead of throwing a raw exception.\n- [ ] `.dev.vars.example` lists variable names only (`LIVE_CHAT_JWT_SECRET`, the VAPID keys, the allowed origin). `.dev.vars` and `.wrangler` are git-ignored. `README.md` is a setup runbook covering local D1, remote create, secrets, VAPID key generation, deploy, and a note to track D1 Free-tier usage (100k writes a day).\n- [ ] A separate commit adds vitest and an `npm test` script to the admin `package.json` (today there is no `test` script, `package.json:6-19`), for pure-logic tests only, with no browser or DOM environment; `npm run build` still passes. `AGENTS.md` gains a Live Chat section that records the SignalR exception and the Worker test commands.\n\n## Verification\n- In `workers/live-chat/`: `npm test`\n- In `workers/live-chat/`: `npx tsc --noEmit`\n- Repository root: `npm test`\n- Repository root: `npm run build`\n- Manual: read the README runbook top to bottom and confirm each local step (install, local D1 migrate, `wrangler dev`) works without a Cloudflare login.\n\n## Dependencies\n- None\n\n## Likely files\n- `workers/live-chat/package.json`\n- `workers/live-chat/wrangler.jsonc`\n- `workers/live-chat/tsconfig.json`\n- `workers/live-chat/vitest.config.ts`\n- `workers/live-chat/migrations/0001_init.sql`\n- `workers/live-chat/src/index.ts`\n- `workers/live-chat/src/contract.ts`\n- `workers/live-chat/test/`\n- `workers/live-chat/.dev.vars.example`\n- `workers/live-chat/README.md`\n- `AGENTS.md`\n- `package.json`\n- `vitest.config.ts`\n- `.gitignore`\n\n## Owner decisions that apply\n- The Worker lives in `workers/live-chat/` with its own `package.json` and wrangler config, and is deployed separately.\n- Storage is Cloudflare D1. Nothing about chat is stored in the Ecoride database.\n- Realtime over a Durable Object WebSocket is an approved exception to the AGENTS.md \"use the existing SignalR context\" rule, and must be documented in AGENTS.md.\n- Approved 25-11-2026: add vitest with an `npm test` script to the admin app, in this task, as its own commit, covering pure-logic tests only.\n- No remote Cloudflare step (create D1, apply `--remote`, set secrets, deploy) runs in this task; those need owner approval per step.\n\n## Notes\n- Keeping the Worker in its own package avoids Vite/vitest version conflicts with the admin app (`@cloudflare/vitest-plugin` 1.x needs vitest `^4.1.0 || ^5.0.0`).\n\nSize: M\nStack: None (standalone PR to `main`)\nBranch: `feature/251126livechatscaffold`\nPlan: `tasks/admin-messaging-chat/plan.md` in ecoridemw/ecoride_admin, task C0. Decisions: `tasks/admin-messaging-chat/decisions.md`. Shared agent rules: `tasks/admin-messaging-chat/briefs/common.md`.\n",
+      "status": "Ready"
+    },
+    {
+      "key": "A1",
+      "repo": "ecoridemw/ecoride",
+      "title": "Add the message kind to shared creation drafts",
+      "labels": [
+        "enhancement"
+      ],
+      "size": "S",
+      "branch": "feature/251126messagedraftkind",
+      "depends_on": [],
+      "body": "Let admins store marketing-message drafts in the existing shared creation-draft store under a new kind, `message`. No new entity or controller is added. The admin Drafts tab depends on this.\n\n## Acceptance criteria\n- [ ] A new SQL migration extends `admin_creation_drafts_kind_check` to allow `'message'` next to `promotion`, `reward`, `analytics` and `driver`, following `services/api/Migrations/255_DriverRegistrationDrafts.sql:4-6` (kind is `varchar(16)`).\n- [ ] `AdminCreationDraftService.AuthorizeAsync` (`services/api/Services/Admin/AdminCreationDraftService.cs:22-29`) accepts `message` for admin-tier callers (`admin`, `super_admin`), matching the `AdminOnly` policy of the messages controller. Unknown kinds still fail with \"Unknown creation draft type.\"\n- [ ] Saving a `message` draft no longer falls into the default `promotions` realtime domain (`AdminCreationDraftService.cs:70`); it publishes a domain the admin app can map to the `['adminCreationDrafts','message']` query key. The PR names the domain.\n- [ ] `PUT` then `GET` on `api/admin/creation-drafts/message` round-trips a draft, and the list is shared across admins like the other kinds (no owner filter).\n- [ ] Tests cover save, list and authorization (allowed admin, forbidden caller) for the `message` kind; existing kinds behave as before.\n\n## Verification\n- `dotnet test --filter \"FullyQualifiedName~CreationDraftTests\"` (filter by class name, not file name; read `services/api.Tests/README.md` first; heavy runs go under the shared test lock described in the common brief)\n- Manual: none beyond the focused tests.\n\n## Dependencies\n- None\n\n## Likely files\n- `services/api/Migrations/<next>_MessageCreationDrafts.sql`\n- `services/api/Services/Admin/AdminCreationDraftService.cs`\n- `services/api.Tests/Unit/Services/CreationDraftTests.cs`\n\n## Owner decisions that apply\n- Message drafts reuse the shared `AdminCreationDraft` store under a new kind, `message`. The API needs a migration that extends the kind CHECK.\n- Any admin can see and continue any draft, as with the other draft kinds.\n\n## Notes\n- The delete-draft task edits the same service and test class in parallel; expect a small merge when the second of the two lands.\n- The existing limits stay: title at most 120 characters, payload a JSON object of at most 262144 bytes.\n\nSize: S\nStack: `draft-api`, layer 1 of 2; below: None; above: {{dep:A2}}; stack base: `main`\nBranch: `feature/251126messagedraftkind`\nPlan: `tasks/admin-messaging-chat/plan.md` in ecoridemw/ecoride_admin, task A1. Decisions: `tasks/admin-messaging-chat/decisions.md`. Shared agent rules: `tasks/admin-messaging-chat/briefs/common.md`.\n",
+      "status": "Ready"
+    },
+    {
+      "key": "A2",
+      "repo": "ecoridemw/ecoride",
+      "title": "Add a delete endpoint for creation drafts",
+      "labels": [
+        "enhancement"
+      ],
+      "size": "S",
+      "branch": "feature/251126draftdelete",
+      "depends_on": [],
+      "body": "Add `DELETE api/admin/creation-drafts/{kind}/{id}` so an admin can discard a shared draft. Today a draft only leaves the list when it is published, and no kind can be deleted (`services/api/Controllers/Admin/CreationDraftsController.cs:11-35` has `GET` and `PUT` only). The endpoint is generic across kinds; the admin Drafts tab uses it for manual delete and for remove-on-send.\n\n## Acceptance criteria\n- [ ] `DELETE api/admin/creation-drafts/{kind}/{id}` sits under the same `AdminTier` policy and the same per-kind `AuthorizeAsync` check as `PUT`; after a successful delete the draft is gone from the `GET` list.\n- [ ] A missing draft returns 404. An id that exists under a different kind returns 404 and that draft is not deleted.\n- [ ] A caller without rights for the kind gets 403 with the controller's existing `{ error }` shape (`CreationDraftsController.cs:27-34`).\n- [ ] Each delete writes an audit entry (pattern: `creation_draft_saved`, `AdminCreationDraftService.cs:60-67`) and publishes the same realtime domain as a save of that kind, so other admins' draft lists refresh.\n- [ ] Tests cover success, a missing draft, the wrong kind and a forbidden caller.\n\n## Verification\n- `dotnet test --filter \"FullyQualifiedName~CreationDraftTests\"` (filter by class name, not file name; read `services/api.Tests/README.md` first; heavy runs go under the shared test lock described in the common brief)\n- Manual: none beyond the focused tests.\n\n## Dependencies\n- None\n\n## Likely files\n- `services/api/Controllers/Admin/CreationDraftsController.cs`\n- `services/api/Services/Admin/AdminCreationDraftService.cs`\n- `services/api.Tests/Unit/Services/CreationDraftTests.cs`\n\n## Owner decisions that apply\n- Add a delete-draft action. This needs a new API endpoint; no draft kind can be deleted today.\n- A draft leaves Drafts once its message is sent (the client calls this endpoint after every campaign batch succeeds).\n\n## Notes\n- The message-kind task edits the same service and test class in parallel; expect a small merge when the second of the two lands. Tests here can use an existing kind so the two tasks stay independent.\n- The plan does not ask for a revision check on delete; if one is added, say so in the PR.\n\nSize: S\nStack: `draft-api`, layer 2 of 2; below: {{dep:A1}}; above: None; stack base: `main`\n\nThe same agent builds A1 and then A2, branching A2 from the A1 branch.\nBranch: `feature/251126draftdelete`\nPlan: `tasks/admin-messaging-chat/plan.md` in ecoridemw/ecoride_admin, task A2. Decisions: `tasks/admin-messaging-chat/decisions.md`. Shared agent rules: `tasks/admin-messaging-chat/briefs/common.md`.\n",
+      "status": "Ready"
+    },
+    {
+      "key": "A3",
+      "repo": "ecoridemw/ecoride",
+      "title": "Add Live Chat session token and admin directory endpoints",
+      "labels": [
+        "enhancement"
+      ],
+      "size": "M",
+      "branch": "feature/251126livechatapi",
+      "depends_on": [],
+      "body": "Give the Live Chat Worker a way to trust an admin without sharing the API's main signing secret, and give every admin a list of colleagues to message. `POST api/admin/live-chat/session` mints a 15-minute chat JWT signed with its own key; `GET api/admin/live-chat/directory` lists active admins.\n\n## Acceptance criteria\n- [ ] `POST api/admin/live-chat/session` returns an HS256 JWT that expires 15 minutes after issue, with claims `sub` (admin id), name, roles, `iss` = `ecoride-api` and `aud` = `ecoride-live-chat`, mirroring `services/api/Services/Auth/RoutingPortalTokenService.cs:69-105`.\n- [ ] The token is signed with `LiveChat:TokenSigningKey` only. `Jwt:Secret` is never used for it (that secret also protects driver financial data, `services/api/Services/Payments/DriverFinancialDataProtector.cs:27-28`).\n- [ ] `GET api/admin/live-chat/directory` is `AdminOnly` and returns `{ id, name, role }[]` for active admins only: no email, no phone, and inactive admins are left out. (`GET api/admin/users` is `SuperAdminOnly`, so it cannot serve this.)\n- [ ] A non-admin caller gets 403 from both endpoints.\n- [ ] `LiveChat:TokenSigningKey` is documented in the configuration files and `.env.example` in the style of `ROUTING_JWT_*` (`services/api/.env.example:220-223`), with no real key committed. Tests cover claims, expiry, the inactive-admin filter and a non-admin caller.\n\n## Verification\n- `dotnet test --filter \"FullyQualifiedName~<LiveChat test class added by this task>\"` (filter by class name, not file name; read `services/api.Tests/README.md` first; heavy runs go under the shared test lock described in the common brief)\n- Manual: decode one minted token and confirm the claim names and the 15-minute expiry; record the exact claim names in the PR for the Worker tasks.\n\n## Dependencies\n- None\n\n## Likely files\n- `services/api/Controllers/Admin/LiveChatController.cs`\n- `services/api/Services/Auth/LiveChatTokenService.cs`\n- `services/api/Program.cs`\n- `services/api/appsettings.json`\n- `services/api/.env.example`\n- `services/api.Tests/Unit/Services/LiveChatTokenServiceTests.cs`\n- `docs/api/`\n\n## Owner decisions that apply\n- Auth: an API endpoint mints a 15-minute chat JWT, signed with its own key (precedent: `RoutingPortalTokenService`). Only the Worker gets the verification key. `Jwt:Secret` is never shared.\n- Directory: a new API endpoint, open to any admin, returns id, name and role for every active admin. Any admin can message any other admin.\n- Nothing about chat is stored in the Ecoride database.\n\n## Notes\n- Setting the real `LiveChat:TokenSigningKey` in deployed environments is a provisioning step for the owner, not part of this task.\n- `JwtSecurityTokenHandler` may shorten `ClaimTypes.*` names on write; the Worker's verifier depends on the exact names, so the PR must state them.\n\nSize: M\nStack: None (standalone PR to `main`)\nBranch: `feature/251126livechatapi`\nPlan: `tasks/admin-messaging-chat/plan.md` in ecoridemw/ecoride_admin, task A3. Decisions: `tasks/admin-messaging-chat/decisions.md`. Shared agent rules: `tasks/admin-messaging-chat/briefs/common.md`.\n",
+      "status": "Ready"
+    },
+    {
+      "key": "M1",
+      "repo": "ecoridemw/ecoride_admin",
+      "title": "Split Messages into System Messages and Marketing Messages pages",
+      "labels": [
+        "enhancement"
+      ],
+      "size": "M",
+      "branch": "feature/251126messagessplit",
+      "depends_on": [],
+      "body": "Turn the single Messages page into two pages. \"System Messages\" is today's Inbox view and \"Marketing Messages\" is today's Sent view. This is a structural move with no new behaviour; it prepares the Marketing page for the Drafts tab.\n\n## Acceptance criteria\n- [ ] `/messages/system` renders today's Inbox view and `/messages/marketing` renders today's Sent view with the \"Compose Message\" action; both keep their current data, filters and tables from `src/pages/services/admin-messages-page.tsx` (Inbox table `:1311-1381`, `SentCampaigns` `:127`).\n- [ ] `/messages` redirects to `/messages/system` and keeps the query string, so the notification link `/messages?messageId=...` (`src/components/layout.tsx:316`) still opens the message.\n- [ ] The standard admin sidebar's Control Centre group shows \"System Messages\" and \"Marketing Messages\" in place of \"Messages\" (`layout.tsx:927-935`); the unread badge (`messagesBadgeCount`, `layout.tsx:243`) sits on System Messages. The corporate and fleet-manager sidebar items (`:487-495`, `:528-536`) still reach the inbox.\n- [ ] Marketing Messages is available only where the campaign API is (`canUseAdminMessageApi`, admin or super_admin, `admin-messages-page.tsx:699`). Its tab lives in the URL as `?tab=sent` (the folder was local state at `:709`), and the Sent tab keeps its count from `campaignsCountQuery` (`:1069-1071`).\n- [ ] Both pages use `PageHeader`, and `ScrollableTabNav` inside `PAGE_TAB_WRAPPER` / `PAGE_TAB_NAV`, with no new visual treatment; both are added to the page-tour and global search registries.\n\n## Verification\n- `npm run build`\n- Never run `npm run lint` or ESLint.\n- Manual: with `npm run dev` (port 3030), open `/messages`, `/messages/system`, `/messages/marketing` and an old `/messages?messageId=<id>` link; compare each page with the old Inbox and Sent tabs.\n\n## Dependencies\n- None\n\n## Likely files\n- `src/pages/services/admin-messages-page.tsx`\n- `src/pages/services/system-messages-page.tsx`\n- `src/pages/services/marketing-messages-page.tsx`\n- `src/app.tsx`\n- `src/components/layout.tsx`\n- `src/tours/page-tour-registry.ts`\n- `src/utils/search-registry.ts`\n- `scripts/visual-qa.mjs`\n\n## Owner decisions that apply\n- The Inbox tab becomes its own page, \"System Messages\". The Sent tab becomes its own page, \"Marketing Messages\", with two tabs: \"Sent <count>\" and \"Drafts <count>\" (the Drafts tab arrives in a later task).\n- The owner confirms the two pages look right at the Foundations checkpoint.\n\n## Notes\n- The existing page is the design contract: move code, do not restyle it. Disclose any deliberate visual deviation in the PR; none is authorised.\n\nSize: M\nStack: `messages`, layer 1 of 3; below: None; above: {{dep:M2}}; stack base: `main`\nBranch: `feature/251126messagessplit`\nPlan: `tasks/admin-messaging-chat/plan.md` in ecoridemw/ecoride_admin, task M1. Decisions: `tasks/admin-messaging-chat/decisions.md`. Shared agent rules: `tasks/admin-messaging-chat/briefs/common.md`.\n",
+      "status": "Ready"
+    },
+    {
+      "key": "M2",
+      "repo": "ecoridemw/ecoride_admin",
+      "title": "Add a versioned draft model for the compose message dialog",
+      "labels": [
+        "enhancement"
+      ],
+      "size": "M",
+      "branch": "feature/251126messagedraftmodel",
+      "depends_on": [
+        "M1",
+        "C0"
+      ],
+      "body": "Make the compose state of a marketing message serialisable, so it can be saved as a draft and restored later. This task adds pure serialize and parse functions plus the dialog plumbing, with no visible change yet.\n\n## Acceptance criteria\n- [ ] A module outside the dialog exports pure `serialize` and `parse` functions for the compose state (audience, channels, routes, rider action, widget, title, body, recipients), with a payload version field `v: 1`.\n- [ ] Recipients are stored as a rule, never as full recipient objects: `{ mode: \"all\", filters, includeInactive, excludedIds }` or `{ mode: \"explicit\", ids }`.\n- [ ] `parse` treats its input as untrusted JSON: an unknown version, a wrong type or a missing field returns a typed failure and never throws or yields a half-filled state.\n- [ ] `SendCustomMessageDialog` accepts an optional initial state and exposes its current state (today its props are only `onClose` and `onSuccess`, `src/components/send-custom-message-dialog.tsx:181-187`). Widget block ids are regenerated on load, because they come from a module counter (`src/components/admin-message-widget-editor.tsx:80-81`). With no initial state the dialog behaves exactly as before.\n- [ ] Unit tests cover a round trip, both recipient modes and the rejection paths.\n\n## Verification\n- `npm run build`\n- `npm test -- <file>` for each touched test file\n- Never run `npm run lint` or ESLint.\n- Manual: open Compose Message and send-review a message as before; confirm nothing visible changed.\n\n## Dependencies\n- Blocked by {{dep:M1}} (stack layer below)\n- Blocked by {{dep:C0}} (provides vitest and `npm test`)\n\n## Likely files\n- `src/utils/message-draft.ts`\n- `src/utils/message-draft.test.ts`\n- `src/components/send-custom-message-dialog.tsx`\n- `src/components/admin-message-widget-editor.tsx`\n\n## Owner decisions that apply\n- \"Select all\" is saved as a rule (select all, plus exclusions and filters), not as a list of IDs. The draft stays under the 262144-byte cap and picks up new recipients when it is sent.\n- Unit tests are pure logic only, with no browser or DOM tests.\n\n## Notes\n- Widget images are already uploaded at edit time, so the draft stores URLs only.\n- The dialog keeps full `AdminMessageRecipient` objects in `selected` today (`send-custom-message-dialog.tsx:189-226`); restoring a rule means re-resolving recipients, not storing them.\n\nSize: M\nStack: `messages`, layer 2 of 3; below: {{dep:M1}}; above: {{dep:M3}}; stack base: `main`\nBranch: `feature/251126messagedraftmodel`\nPlan: `tasks/admin-messaging-chat/plan.md` in ecoridemw/ecoride_admin, task M2. Decisions: `tasks/admin-messaging-chat/decisions.md`. Shared agent rules: `tasks/admin-messaging-chat/briefs/common.md`.\n",
+      "status": "Backlog"
+    },
+    {
+      "key": "M3",
+      "repo": "ecoridemw/ecoride_admin",
+      "title": "Add the Drafts tab to Marketing Messages",
+      "labels": [
+        "enhancement"
+      ],
+      "size": "M",
+      "branch": "feature/251126messagedraftstab",
+      "depends_on": [
+        "M2",
+        "M1",
+        "A1",
+        "A2"
+      ],
+      "body": "Let admins save a marketing message as a shared server-side draft, find it in a Drafts tab, continue it, delete it, and have it removed automatically once the message is sent.\n\n## Acceptance criteria\n- [ ] Compose has a \"Save draft\" action that stores the serialised state through `saveCreationDraft` under kind `message` (added to `CreationDraftKind`, `src/creation-drafts-api.ts:3`), using the message title as the draft title (at most 120 characters). A revision conflict (409) and a payload over 262144 bytes each show a clear message, not a raw error.\n- [ ] Marketing Messages has a Drafts tab at `?tab=drafts` that lists the shared drafts in the standard table with \"Continue\" and \"Delete\" actions; Delete asks for confirmation; Continue reopens compose pre-filled from the draft.\n- [ ] The Sent and Drafts tabs both show badge counts (Drafts: `count: drafts.data?.length`, the pattern at `src/pages/user-centre/register-driver-page.tsx:1436-1441`).\n- [ ] After every campaign batch of a send succeeds (batches of 500, `send-custom-message-dialog.tsx:355-433`), the client deletes the draft. If that delete fails, a warning `ActionSnackbar` appears and the send is not rolled back.\n- [ ] The draft list refreshes for other admins through the realtime domain published for `message` drafts (admin map at `src/context/signal-r-context.tsx:328-336`).\n\n## Verification\n- `npm run build`\n- `npm test -- <file>` for each touched test file\n- Never run `npm run lint` or ESLint.\n- Manual: save a draft, reload, continue it, send it and confirm it leaves Drafts; delete another draft; check both badge counts. Screenshots through `scripts/visual-qa.mjs` against `npm run dev` (port 3030).\n\n## Dependencies\n- Blocked by {{dep:M2}} (stack layer below)\n- Blocked by {{dep:M1}} (pages and tab URL)\n- Blocked by {{dep:A1}} (`message` draft kind)\n- Blocked by {{dep:A2}} (delete endpoint)\n\n## Likely files\n- `src/pages/services/marketing-messages-page.tsx`\n- `src/components/send-custom-message-dialog.tsx`\n- `src/components/creation-drafts.tsx`\n- `src/creation-drafts-api.ts`\n- `src/context/signal-r-context.tsx`\n\n## Owner decisions that apply\n- Marketing Messages has two tabs: \"Sent <count>\" and \"Drafts <count>\".\n- Any admin can see and continue any draft, as with the other draft kinds.\n- Add a delete-draft action.\n- A draft leaves Drafts once its message is sent.\n- \"Select all\" is saved as a rule, so the draft stays under the 262144-byte cap; explicit lists over the cap fail with a clear message.\n\n## Notes\n- The shared `CreationDrafts` list has per-kind hard-coded copy and no delete action (`src/components/creation-drafts.tsx:65-69, 88-92, 99-105`); extend it instead of building a second list.\n- Use the existing feedback components (`ActionSnackbar`, `InlineNotice`, `DataState`); never show a raw exception.\n\nSize: M\nStack: `messages`, layer 3 of 3; below: {{dep:M2}}; above: None; stack base: `main`\nBranch: `feature/251126messagedraftstab`\nPlan: `tasks/admin-messaging-chat/plan.md` in ecoridemw/ecoride_admin, task M3. Decisions: `tasks/admin-messaging-chat/decisions.md`. Shared agent rules: `tasks/admin-messaging-chat/briefs/common.md`.\n",
+      "status": "Backlog"
+    },
+    {
+      "key": "C1",
+      "repo": "ecoridemw/ecoride_admin",
+      "title": "Add JWT verification, CORS and REST routes to the Live Chat Worker",
+      "labels": [
+        "enhancement"
+      ],
+      "size": "M",
+      "branch": "feature/251126livechatrest",
+      "depends_on": [
+        "C0"
+      ],
+      "body": "Build the Worker's HTTP surface: verify the API-minted chat token, answer the admin app across origins, and serve the conversation and message routes from D1.\n\n## Acceptance criteria\n- [ ] Every route requires a bearer chat token verified with `jose`: HS256 with `LIVE_CHAT_JWT_SECRET`, `iss` = `ecoride-api`, `aud` = `ecoride-live-chat`, and expiry. A missing, expired, wrongly signed or wrong-audience token gets 401.\n- [ ] CORS uses an exact-origin allow-list from configuration (never `*`) and answers `OPTIONS` preflight; a request from an unlisted origin gets no CORS headers.\n- [ ] REST routes exist to list the caller's conversations (with last-message preview and unread count), open a direct conversation with another admin (the same pair always resolves to the same conversation), page messages by cursor, post a message and mark a conversation read. Requests and responses go through the parsers in `src/contract.ts`.\n- [ ] An admin who is not a participant cannot read, post to or mark read a conversation.\n- [ ] Tests cover auth, the rejection paths and pagination, against local D1 with migrations applied.\n\n## Verification\n- In `workers/live-chat/`: `npm test`\n- In `workers/live-chat/`: `npx tsc --noEmit`\n- Manual: none; the tests are the evidence. `wrangler dev` uses local D1 only.\n\n## Dependencies\n- Blocked by {{dep:C0}} (Worker scaffold, migration and contract)\n\n## Likely files\n- `workers/live-chat/src/index.ts`\n- `workers/live-chat/src/auth.ts`\n- `workers/live-chat/src/cors.ts`\n- `workers/live-chat/src/routes/`\n- `workers/live-chat/src/contract.ts`\n- `workers/live-chat/test/`\n\n## Owner decisions that apply\n- Only the Worker gets the chat token verification key. `Jwt:Secret` is never shared.\n- Storage is Cloudflare D1. Nothing about chat is stored in the Ecoride database.\n- Any admin can message any other admin.\n\n## Notes\n- The browser must never call the D1 REST API directly; all access goes through these routes.\n- The API session-token task records the exact claim names; the tests here mint their own tokens with a test secret, so the two can proceed in parallel.\n\nSize: M\nStack: `chat-worker`, layer 1 of 3; below: None; above: {{dep:C2}}; stack base: `main` after {{dep:C0}} merges\nBranch: `feature/251126livechatrest`\nPlan: `tasks/admin-messaging-chat/plan.md` in ecoridemw/ecoride_admin, task C1. Decisions: `tasks/admin-messaging-chat/decisions.md`. Shared agent rules: `tasks/admin-messaging-chat/briefs/common.md`.\n",
+      "status": "Backlog"
+    },
+    {
+      "key": "C2",
+      "repo": "ecoridemw/ecoride_admin",
+      "title": "Add the AdminHub Durable Object for realtime Live Chat delivery",
+      "labels": [
+        "enhancement"
+      ],
+      "size": "M",
+      "branch": "feature/251126livechathub",
+      "depends_on": [
+        "C1"
+      ],
+      "body": "Deliver chat events in real time. One `AdminHub` Durable Object holds every admin's WebSocket using the hibernation API and fans out new-message and read events to the participants who are online.\n\n## Acceptance criteria\n- [ ] The WebSocket upgrade is authenticated with the chat token before the socket is accepted, and an expired or invalid token is refused. A browser `WebSocket` cannot send an `Authorization` header, so the handshake mechanism is chosen here, added to the contract and stated in the PR.\n- [ ] Sockets are accepted with `ctx.acceptWebSocket` and tagged by admin id (never `ws.accept()`, which pins the object in memory); identity survives hibernation through the socket attachment.\n- [ ] Posting a message sends a frame to every online participant of that conversation, and marking read sends a read event; admins outside the conversation receive nothing.\n- [ ] Heartbeat pings are answered by `setWebSocketAutoResponse` without waking the object.\n- [ ] A socket is closed once its token expires. Tests cover connect, fan-out and an expired token.\n\n## Verification\n- In `workers/live-chat/`: `npm test`\n- In `workers/live-chat/`: `npx tsc --noEmit`\n- Manual: none; the tests are the evidence.\n\n## Dependencies\n- Blocked by {{dep:C1}} (stack layer below: auth and message routes)\n\n## Likely files\n- `workers/live-chat/src/admin-hub.ts`\n- `workers/live-chat/src/index.ts`\n- `workers/live-chat/src/contract.ts`\n- `workers/live-chat/wrangler.jsonc`\n- `workers/live-chat/test/`\n\n## Owner decisions that apply\n- Realtime: a Durable Object WebSocket in the Worker. This is an approved exception to the AGENTS.md \"use the existing SignalR context\" rule.\n- One `AdminHub` Durable Object (SQLite class, Workers Free plan) holds every admin socket.\n\n## Notes\n- Write the message to D1 before fan-out, so a delivered message is never missing from history.\n- Keep presence or typing state out of D1 and DO storage; the Free plan caps writes at 100,000 rows a day.\n\nSize: M\nStack: `chat-worker`, layer 2 of 3; below: {{dep:C1}}; above: {{dep:C3}}; stack base: `main` after {{dep:C0}} merges\nBranch: `feature/251126livechathub`\nPlan: `tasks/admin-messaging-chat/plan.md` in ecoridemw/ecoride_admin, task C2. Decisions: `tasks/admin-messaging-chat/decisions.md`. Shared agent rules: `tasks/admin-messaging-chat/briefs/common.md`.\n\n\n**Decided (25-11-2026), WebSocket authentication:** the browser opens `new WebSocket(url, [\"ecoride-live-chat.v1\", <chat token>])`. The Worker verifies the token from the second `Sec-WebSocket-Protocol` entry and echoes only `ecoride-live-chat.v1`. Tokens never go in query strings.\n",
+      "status": "Backlog"
+    },
+    {
+      "key": "C3",
+      "repo": "ecoridemw/ecoride_admin",
+      "title": "Send Web Push notifications from the Live Chat Worker",
+      "labels": [
+        "enhancement"
+      ],
+      "size": "M",
+      "branch": "feature/251126livechatpush",
+      "depends_on": [
+        "C2"
+      ],
+      "body": "Notify admins of new chat messages even when their tab is closed. The Worker stores browser push subscriptions in D1 and sends a VAPID-signed Web Push to each recipient on every new message.\n\n## Acceptance criteria\n- [ ] Authenticated subscribe and unsubscribe routes store and remove a browser subscription (`endpoint`, `p256dh`, `auth`) for the calling admin; subscribing the same endpoint twice keeps one row.\n- [ ] VAPID keys are read from Worker secrets and their names are listed in `.dev.vars.example`; no key value appears in `wrangler.jsonc` or the repository.\n- [ ] Posting a message sends a push to each subscription of every recipient, not the sender, inside `ctx.waitUntil`; a push failure never fails or delays the post response. Requests carry the required `TTL` header.\n- [ ] A 404 or 410 from the push service deletes that subscription row; other failures leave it in place.\n- [ ] Tests cover the send call (push service stubbed) and the pruning of 404 and 410.\n\n## Verification\n- In `workers/live-chat/`: `npm test`\n- In `workers/live-chat/`: `npx tsc --noEmit`\n- Manual: none here; a real push is checked at the end-to-end checkpoint.\n\n## Dependencies\n- Blocked by {{dep:C2}} (stack layer below: post path and fan-out)\n\n## Likely files\n- `workers/live-chat/src/push.ts`\n- `workers/live-chat/src/routes/`\n- `workers/live-chat/src/contract.ts`\n- `workers/live-chat/.dev.vars.example`\n- `workers/live-chat/README.md`\n- `workers/live-chat/test/`\n\n## Owner decisions that apply\n- Web Push: VAPID, sent by the Worker.\n- Setting real VAPID secrets on Cloudflare is an owner-approved provisioning step, not part of this task.\n\n## Notes\n- Check the option names and private-key format of `@block65/webcrypto-web-push@2.0.0` against its installed type definitions before writing the sender; the research could not verify them.\n- Push services must accept at least 4096 bytes; keep the payload small (conversation id, message id, sender name, short preview).\n\nSize: M\nStack: `chat-worker`, layer 3 of 3; below: {{dep:C2}}; above: None; stack base: `main` after {{dep:C0}} merges\nBranch: `feature/251126livechatpush`\nPlan: `tasks/admin-messaging-chat/plan.md` in ecoridemw/ecoride_admin, task C3. Decisions: `tasks/admin-messaging-chat/decisions.md`. Shared agent rules: `tasks/admin-messaging-chat/briefs/common.md`.\n\n\n**Decided (25-11-2026):** the Worker serves the VAPID public key at the public route `GET /push/vapid-public-key`.\n",
+      "status": "Backlog"
+    },
+    {
+      "key": "C4",
+      "repo": "ecoridemw/ecoride_admin",
+      "title": "Add the Live Chat API client and WebSocket hook to the admin app",
+      "labels": [
+        "enhancement"
+      ],
+      "size": "M",
+      "branch": "feature/251126livechatclient",
+      "depends_on": [
+        "C0",
+        "A3"
+      ],
+      "body": "Give the admin app a typed way to talk to the Live Chat Worker: a cached chat session token, a REST client, query keys and a WebSocket hook. No page is added here.\n\n## Acceptance criteria\n- [ ] A session-token cache calls `POST /admin/live-chat/session` through the existing API client, reuses the token until shortly before its 15-minute expiry, then mints a new one; it is cleared when the `admin-auth-expired` event fires (`src/context/auth-context.tsx:131-132`).\n- [ ] The Worker client reads its base URL from `VITE_LIVE_CHAT_URL`, which is typed in `src/vite-env.d.ts` and documented in `.env.example`; it sends the chat token and parses responses with the shared contract, imported only through the single re-export `src/live-chat/contract.ts`.\n- [ ] `adminQueryKeys.liveChat` is a new namespace that does not reuse `adminQueryKeys.messages` (`src/utils/admin-query.ts:140-167`).\n- [ ] A WebSocket hook, exposed through its own context and not opened ad hoc in pages, reconnects with backoff and on `online` / `visibilitychange`, re-mints the token before it expires, and closes the socket and clears timers on unmount.\n- [ ] Unit tests cover the token cache (reuse, refresh before expiry, clear on logout) and the reconnect logic.\n\n## Verification\n- `npm run build`\n- `npm test -- <file>` for each touched test file\n- Never run `npm run lint` or ESLint.\n- Manual: none; no visible change. Confirm in the PR that no secret is read from a `VITE_` variable.\n\n## Dependencies\n- Blocked by {{dep:C0}} (contract and vitest)\n- Blocked by {{dep:A3}} (session token endpoint)\n\n## Likely files\n- `src/live-chat/contract.ts`\n- `src/live-chat/session-token.ts`\n- `src/live-chat/client.ts`\n- `src/live-chat/use-live-chat-socket.ts`\n- `src/context/live-chat-context.tsx`\n- `src/utils/admin-query.ts`\n- `src/api.ts`\n- `src/vite-env.d.ts`\n- `.env.example`\n\n## Owner decisions that apply\n- Auth: an API endpoint mints a 15-minute chat JWT. Only the Worker gets the verification key.\n- Realtime uses the Worker WebSocket; every other realtime feature stays on SignalR.\n- The route and query keys must not collide with `/messages` or `adminQueryKeys.messages`.\n\n## Notes\n- `getValidAdminAccessToken` (`src/api.ts:425-452`) and `createAdminRealtimeRecovery` (`src/utils/admin-realtime-recovery.ts`) are the existing patterns for token freshness and reconnect.\n- Vite values are public: only the Worker URL belongs there, never the Worker secret or a VAPID private key.\n\nSize: M\nStack: `chat-ui`, layer 1 of 4; below: None; above: {{dep:C5}}; stack base: `main` after {{dep:C0}} merges\nBranch: `feature/251126livechatclient`\nPlan: `tasks/admin-messaging-chat/plan.md` in ecoridemw/ecoride_admin, task C4. Decisions: `tasks/admin-messaging-chat/decisions.md`. Shared agent rules: `tasks/admin-messaging-chat/briefs/common.md`.\n",
+      "status": "Backlog"
+    },
+    {
+      "key": "C5",
+      "repo": "ecoridemw/ecoride_admin",
+      "title": "Add the Live Chat page shell and sidebar item",
+      "labels": [
+        "enhancement"
+      ],
+      "size": "M",
+      "branch": "feature/251126livechatshell",
+      "depends_on": [
+        "C4"
+      ],
+      "body": "Add the Live Chat page: a sidebar item below Dashboard, the `/live-chat` route, and the two-pane layout with a working conversation list. The thread pane shows only its empty state in this task.\n\n## Acceptance criteria\n- [ ] The standard admin sidebar shows \"Live Chat\" directly below Dashboard (`src/components/layout.tsx:543-551`) as a `SidebarNavLink` with an unread badge; `/live-chat` is lazy-loaded in `src/app.tsx` behind the operations admin-tier guard.\n- [ ] The page has `PageHeader` on top, then a list pane with a title, a count badge, an All/Unread `ClickableSelectorTab`, and divided rows showing name, time, preview and an unread dot; the thread pane shows an empty state with an icon.\n- [ ] The style is edgeless and boxy: panes are separated by `border-border` dividers, with no rounded cards, following the split layout at `src/pages/user-centre/drivers-page.tsx:215-238`. The PR discloses the deviation from the \"lists use standard tables\" rule, which the owner approved for this layout.\n- [ ] Loading, empty and error states use `DataState`; times and dates use the shared formatters (`DD-MM-YYYY`).\n- [ ] The route is added to the page-tour registry, the global search registry and the `scripts/visual-qa.mjs` route list.\n\n## Verification\n- `npm run build`\n- Never run `npm run lint` or ESLint.\n- Manual: screenshots through `scripts/visual-qa.mjs` against `npm run dev` (port 3030), light and dark, desktop and phone width; compare with the owner's inbox reference screenshot.\n\n## Dependencies\n- Blocked by {{dep:C4}} (stack layer below: client, query keys and socket hook)\n\n## Likely files\n- `src/pages/live-chat/live-chat-page.tsx`\n- `src/components/live-chat/conversation-list.tsx`\n- `src/app.tsx`\n- `src/components/layout.tsx`\n- `src/tours/page-tour-registry.ts`\n- `src/utils/search-registry.ts`\n- `scripts/visual-qa.mjs`\n\n## Owner decisions that apply\n- Sidebar: a \"Live Chat\" item directly below Dashboard. The route and query keys must not collide with `/messages` or `adminQueryKeys.messages`.\n- Layout: follow the inbox reference screenshot (list pane on the left, conversation on the right, empty-state icon) with `PageHeader` on top, the edgeless boxy style and the app palette.\n\n## Notes\n- Read two comparable pages before writing UI and reuse the shared components named in `tasks/admin-messaging-chat/research/auth-deploy-ui.md`, section 4.\n- Colours come from the app tokens (`border`, `muted-foreground`, status pairs), not generic framework roles.\n\nSize: M\nStack: `chat-ui`, layer 2 of 4; below: {{dep:C4}}; above: {{dep:C6}}; stack base: `main` after {{dep:C0}} merges\nBranch: `feature/251126livechatshell`\nPlan: `tasks/admin-messaging-chat/plan.md` in ecoridemw/ecoride_admin, task C5. Decisions: `tasks/admin-messaging-chat/decisions.md`. Shared agent rules: `tasks/admin-messaging-chat/briefs/common.md`.\n",
+      "status": "Backlog"
+    },
+    {
+      "key": "C6",
+      "repo": "ecoridemw/ecoride_admin",
+      "title": "Add the Live Chat thread pane, composer and new-conversation picker",
+      "labels": [
+        "enhancement"
+      ],
+      "size": "M",
+      "branch": "feature/251126livechatthread",
+      "depends_on": [
+        "C5",
+        "C2",
+        "A3"
+      ],
+      "body": "Complete the Live Chat page: read a conversation, write messages, start a conversation with any active admin, and see new messages and read state update live.\n\n## Acceptance criteria\n- [ ] Selecting a conversation shows its messages in the thread pane as divided message blocks with sender and time, without rounded bubbles; older messages load by paging. The selection is held in the URL as `/live-chat?c=<id>`.\n- [ ] The composer uses the shared `TextAreaControl` (no native `textarea`); sending posts through the Worker client, and on failure an `ActionSnackbar` appears and the typed text is kept.\n- [ ] A new-conversation picker in `AdminSidePanel` lists active admins from the directory endpoint, leaves out the current admin, and opens the existing direct conversation when one already exists.\n- [ ] Opening a conversation marks it read, and the unread dot, the list count and the sidebar badge update.\n- [ ] A message sent from a second admin session appears in the open thread and in the list without a reload, through the WebSocket hook.\n\n## Verification\n- `npm run build`\n- `npm test -- <file>` for each touched test file\n- Never run `npm run lint` or ESLint.\n- Manual: run the Worker with `wrangler dev` (local D1) and the admin app with `npm run dev`; exchange messages between two admin sessions; take screenshots through `scripts/visual-qa.mjs`.\n\n## Dependencies\n- Blocked by {{dep:C5}} (stack layer below: page shell)\n- Blocked by {{dep:C2}} (realtime delivery, needed for the live manual check)\n- Blocked by {{dep:A3}} (directory endpoint)\n\n## Likely files\n- `src/pages/live-chat/live-chat-page.tsx`\n- `src/components/live-chat/thread-pane.tsx`\n- `src/components/live-chat/message-composer.tsx`\n- `src/components/live-chat/new-conversation-panel.tsx`\n- `src/live-chat/client.ts`\n- `src/api.ts`\n\n## Owner decisions that apply\n- Directory: any admin can message any other admin.\n- Layout: the edgeless boxy style; message blocks without rounded bubbles.\n- Realtime uses the Worker WebSocket (approved SignalR exception).\n\n## Notes\n- `npm run qa:page-primitives` forbids native `input`, `select`, `textarea` and `table` in pages and components; use the shared primitives.\n\nSize: M\nStack: `chat-ui`, layer 3 of 4; below: {{dep:C5}}; above: {{dep:C7}}; stack base: `main` after {{dep:C0}} merges\nBranch: `feature/251126livechatthread`\nPlan: `tasks/admin-messaging-chat/plan.md` in ecoridemw/ecoride_admin, task C6. Decisions: `tasks/admin-messaging-chat/decisions.md`. Shared agent rules: `tasks/admin-messaging-chat/briefs/common.md`.\n",
+      "status": "Backlog"
+    },
+    {
+      "key": "C7",
+      "repo": "ecoridemw/ecoride_admin",
+      "title": "Add browser push notifications for Live Chat",
+      "labels": [
+        "enhancement"
+      ],
+      "size": "M",
+      "branch": "feature/251126livechatbrowserpush",
+      "depends_on": [
+        "C6",
+        "C3"
+      ],
+      "body": "Let an admin opt in to browser notifications for new chat messages, delivered even when the tab is closed. This adds the app's first service worker.\n\n## Acceptance criteria\n- [ ] `public/sw.js` handles `push` by showing a notification, unless a focused client is already on that conversation, and handles `notificationclick` by focusing or opening `/live-chat?c=<id>`.\n- [ ] The service worker is registered, and `Notification.requestPermission()` is called, only from a click on an opt-in control in Live Chat, never on page load. The subscription uses `userVisibleOnly: true` and the VAPID public key.\n- [ ] Opting in stores the subscription through the Worker's subscribe route; opting out unsubscribes in the browser and through the Worker. A denied permission or an unsupported browser shows an `InlineNotice`, not a raw error.\n- [ ] `sw.js` is served with `Cache-Control: no-cache`: nginx is excluded from the one-year `*.js` rule (`nginx.conf:26-29`, `Dockerfile:67-70`) and `vercel.json` gains a `headers` rule.\n- [ ] Only the VAPID public key reaches the browser; the app fetches it from the Worker route `GET /push/vapid-public-key` (owner decision, 25-11-2026), so no `VITE_` variable is added for it. The private key never appears in the admin app.\n\n## Verification\n- `npm run build`\n- Never run `npm run lint` or ESLint.\n- Manual: with `wrangler dev` and `npm run dev`, opt in on desktop Chrome, Edge or Firefox, send a message from a second admin session with the first tab in the background, and confirm the notification arrives and its click opens the conversation.\n\n## Dependencies\n- Blocked by {{dep:C6}} (stack layer below: thread pane and `?c=` routing)\n- Blocked by {{dep:C3}} (Worker push routes and sender)\n\n## Likely files\n- `public/sw.js`\n- `src/live-chat/push.ts`\n- `src/components/live-chat/push-opt-in.tsx`\n- `nginx.conf`\n- `Dockerfile`\n- `vercel.json`\n- `src/vite-env.d.ts`\n- `.env.example`\n\n## Owner decisions that apply\n- Web Push: VAPID, sent by the Worker. The admin app adds a service worker for closed-tab notifications.\n- Target desktop Chrome, Edge and Firefox. iOS and Safari need an installed home-screen app; document the limitation, do not build a manifest here.\n\n## Notes\n- No service worker, manifest or `Notification` use exists in the admin app today, so there is no earlier registration to migrate.\n- Notification icons are available in `public/` (`ecoride-128.png`, `ecoride-180.png`, `ecoride-256.png`).\n\nSize: M\nStack: `chat-ui`, layer 4 of 4; below: {{dep:C6}}; above: None; stack base: `main` after {{dep:C0}} merges\nBranch: `feature/251126livechatbrowserpush`\nPlan: `tasks/admin-messaging-chat/plan.md` in ecoridemw/ecoride_admin, task C7. Decisions: `tasks/admin-messaging-chat/decisions.md`. Shared agent rules: `tasks/admin-messaging-chat/briefs/common.md`.\n",
+      "status": "Backlog"
+    }
+  ],
+  "drafts": [
+    {
+      "key": "CP1",
+      "draft": true,
+      "title": "Checkpoint: Foundations",
+      "status": "Backlog",
+      "body": "Gate between wave 1 and the later waves. Source: `tasks/admin-messaging-chat/plan.md`, \"Checkpoint: Foundations\".\n\n- [ ] The Worker smoke test passes ({{dep:C0}}).\n- [ ] The admin `npm run build` passes.\n- [ ] Focused `dotnet test` passes for {{dep:A1}}, {{dep:A2}} and {{dep:A3}}.\n- [ ] The owner reviews and merges {{dep:C0}}, {{dep:A1}}, {{dep:A2}} and {{dep:A3}}.\n- [ ] The owner confirms the System Messages and Marketing Messages pages look right ({{dep:M1}}).\n"
+    },
+    {
+      "key": "CP2",
+      "draft": true,
+      "title": "Checkpoint: Live Chat end to end",
+      "status": "Backlog",
+      "body": "Gate before the Live Chat stacks merge. Source: `tasks/admin-messaging-chat/plan.md`, \"Checkpoint: Live Chat end to end\".\n\n- [ ] Local run: `wrangler dev` (local D1) plus `npm run dev`.\n- [ ] Two admin sessions exchange messages live ({{dep:C2}}, {{dep:C6}}).\n- [ ] A push arrives in a background tab ({{dep:C3}}, {{dep:C7}}).\n- [ ] Screenshots are compared with the reference layout ({{dep:C5}}, {{dep:C6}}).\n- [ ] The owner reviews and merges the `chat-worker` stack ({{dep:C1}}, {{dep:C2}}, {{dep:C3}}) and the `chat-ui` stack ({{dep:C4}}, {{dep:C5}}, {{dep:C6}}, {{dep:C7}}).\n"
+    },
+    {
+      "key": "P1",
+      "draft": true,
+      "title": "P1 Provision Cloudflare + config",
+      "status": "Backlog",
+      "size": "S",
+      "body": "Remote provisioning for Live Chat. Every step below runs only after the owner approves that step. Source: `tasks/admin-messaging-chat/plan.md`, Phase 5. Runbook: `workers/live-chat/README.md` (from {{dep:C0}}).\n\n- [ ] The owner runs `npx wrangler login`.\n- [ ] Create the D1 database.\n- [ ] Apply the D1 migrations with `--remote`.\n- [ ] Set the Worker secrets: `LIVE_CHAT_JWT_SECRET` and the VAPID keys.\n- [ ] Deploy the Worker.\n- [ ] Set `VITE_LIVE_CHAT_URL` in Vercel.\n- [ ] Set `LiveChat:TokenSigningKey` in the API configuration (same value as `LIVE_CHAT_JWT_SECRET`; see {{dep:A3}}).\n\nNo secret value is written into this item, an issue or a commit.\n"
+    }
+  ]
+}

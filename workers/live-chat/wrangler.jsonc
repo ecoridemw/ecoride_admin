@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ecoride-admin-live-chat",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ecoride-admin-live-chat",
+      // Placeholder. Replace with the id printed by `wrangler d1 create`
+      // (README, "Remote setup"). Local development ignores this value.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "ADMIN_HUB", "class_name": "AdminHub" }]
+  },
+  // SQLite-backed classes are the only Durable Object type on Workers Free.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AdminHub"] }]
+  // No "vars" on purpose: every setting comes from `.dev.vars` locally and
+  // from `wrangler secret put` remotely. See `.dev.vars.example`.
+}

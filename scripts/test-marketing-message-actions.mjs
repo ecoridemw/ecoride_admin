@@ -51,7 +51,7 @@ try {
     await input.asElement().type(value);
     await input.dispose();
   };
-  await page.goto(`${baseUrl}/messages`, { waitUntil: 'networkidle2' });
+  await page.goto(`${baseUrl}/messages/marketing`, { waitUntil: 'networkidle2' });
   await page.evaluate(() => [...document.querySelectorAll('button')].find(button => button.textContent === 'Skip guide')?.click());
   await click('Compose Message');
   await click('Riders');

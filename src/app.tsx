@@ -1,8 +1,9 @@
 import { AdminDialogProvider } from './context/admin-dialog-context';
 import { lazy } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/auth-context';
 import { SignalRProvider } from './context/signal-r-context';
+import { LiveChatProvider } from './context/live-chat-context';
 import { PageRefreshProvider } from './context/page-refresh-context';
 import AuthLayout from './components/auth-layout';
 import Layout from './components/layout';
@@ -26,6 +27,7 @@ import { AuthenticatedPageTourProvider } from './tours/page-tour-provider';
 // Route-level code splitting: every authenticated page loads on first visit.
 // Login, forgot-password and credential-reset stay eager for first paint.
 const DashboardPage = lazy(() => import('./pages/root/dashboard-page'));
+const LiveChatPage = lazy(() => import('./pages/live-chat/live-chat-page'));
 const AnalyticsPage = lazy(() => import('./pages/analytics/analytics-page'));
 const CalendarPage = lazy(() => import('./pages/rides/calendar-page'));
 const DriversPage = lazy(() => import('./pages/user-centre/drivers-page'));
@@ -104,8 +106,11 @@ const ExternalBalancesPage = lazy(
 const AdminActionsPage = lazy(
   () => import('./pages/settings/admin-actions-page'),
 );
-const AdminMessagesPage = lazy(
-  () => import('./pages/services/admin-messages-page'),
+const SystemMessagesPage = lazy(
+  () => import('./pages/services/system-messages-page'),
+);
+const MarketingMessagesPage = lazy(
+  () => import('./pages/services/marketing-messages-page'),
 );
 const RidesActivityPage = lazy(
   () => import('./pages/rides/rides-activity-page'),
@@ -224,6 +229,17 @@ function GrantAdminRoute({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Old /messages links (for example notification links with ?messageId=) open System Messages.
+function MessagesRedirect() {
+  const { search } = useLocation();
+  return (
+    <Navigate
+      to={{ pathname: '/messages/system', search }}
+      replace
+    />
+  );
+}
+
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
 
@@ -244,7 +260,11 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return <SignalRProvider>{children}</SignalRProvider>;
+  return (
+    <SignalRProvider>
+      <LiveChatProvider>{children}</LiveChatProvider>
+    </SignalRProvider>
+  );
 }
 
 // Component that renders appropriate dashboard based on admin role
@@ -294,6 +314,14 @@ function AppRoutes() {
         <Route
           index
           element={<RoleBasedDashboard />}
+        />
+        <Route
+          path="live-chat"
+          element={
+            <AdminTierRoute>
+              <LiveChatPage />
+            </AdminTierRoute>
+          }
         />
         <Route
           path="calendar"
@@ -429,7 +457,19 @@ function AppRoutes() {
         />
         <Route
           path="messages"
-          element={<AdminMessagesPage />}
+          element={<MessagesRedirect />}
+        />
+        <Route
+          path="messages/system"
+          element={<SystemMessagesPage />}
+        />
+        <Route
+          path="messages/marketing"
+          element={
+            <AdminTierRoute>
+              <MarketingMessagesPage />
+            </AdminTierRoute>
+          }
         />
         <Route
           path="rides-activity"

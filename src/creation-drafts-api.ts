@@ -1,6 +1,9 @@
 import api from './api';
+import type { User } from './types';
+import { hasAdminTier, hasAnyAdminTier } from './utils/admin-access';
 
-export type CreationDraftKind = 'promotion' | 'reward' | 'analytics' | 'driver';
+export type CreationDraftKind =
+  'promotion' | 'reward' | 'analytics' | 'driver' | 'message';
 export interface CreationDraft<T> {
   id: string;
   kind: CreationDraftKind;
@@ -40,6 +43,34 @@ export async function saveCreationDraft<T>(
     )
   ).data;
 }
+export async function deleteCreationDraft(
+  kind: CreationDraftKind,
+  id: string,
+): Promise<void> {
+  try {
+    await api.delete(
+      `/admin/creation-drafts/${kind}/${encodeURIComponent(id)}`,
+    );
+  } catch (error: unknown) {
+    const status = (error as { response?: { status?: number } })?.response
+      ?.status;
+    if (status === 404) {
+      return;
+    }
+    throw error;
+  }
+}
+export function canSaveCreationDraft(
+  kind: CreationDraftKind,
+  user?: Partial<User> | null,
+): boolean {
+  if (!user) return false;
+  if (kind === 'reward') {
+    return hasAdminTier(user, 'super_admin');
+  }
+  return hasAnyAdminTier(user, ['admin', 'super_admin']);
+}
+export const canDeleteCreationDraft = canSaveCreationDraft;
 export function creationDraftError(error: unknown): string {
   const response = (
     error as {
@@ -52,4 +83,17 @@ export function creationDraftError(error: unknown): string {
   return response?.status && [400, 403, 409].includes(response.status)
     ? (response.data?.error ?? 'Check the draft and try again.')
     : 'The draft could not be saved. Your form is still open; please try again.';
+}
+export function creationDraftDeleteError(error: unknown): string {
+  const response = (
+    error as {
+      response?: {
+        status?: number;
+        data?: { error?: string };
+      };
+    }
+  )?.response;
+  return response?.status && [400, 403, 409].includes(response.status)
+    ? (response.data?.error ?? 'Check the draft and try again.')
+    : 'The draft could not be deleted. Please try again.';
 }

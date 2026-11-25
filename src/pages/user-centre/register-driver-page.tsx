@@ -46,6 +46,7 @@ import {
 import { CreationDrafts } from '../../components/creation-drafts';
 import {
   creationDraftError,
+  deleteCreationDraft,
   getCreationDrafts,
   saveCreationDraft,
   type CreationDraft,
@@ -993,6 +994,23 @@ export default function RegisterDriverPage() {
     await restoreDraftFiles(row.id, parsed.files);
   };
 
+  const deleteDraft = async (row: CreationDraft<unknown>) => {
+    await deleteCreationDraft('driver', row.id);
+    if (readDriverRegistrationDraft()?.serverDraftId === row.id) {
+      removeDriverRegistrationDraft();
+    }
+    if (draftId === row.id) {
+      removeDriverRegistrationDraft();
+      setDraftId(createRequestId());
+      setDraftRevision(0);
+      setDraftStatus('Draft deleted');
+    }
+    await evictDriverRegistrationFiles(row.id);
+    await queryClient.invalidateQueries({
+      queryKey: DRIVER_DRAFTS_QUERY_KEY,
+    });
+  };
+
   const clearDraft = () => {
     removeDriverRegistrationDraft();
     setFormData(createEmptyDriverFormData());
@@ -1517,6 +1535,7 @@ export default function RegisterDriverPage() {
         <CreationDrafts<unknown>
           kind="driver"
           onOpen={(draft) => void continueDraft(draft)}
+          onDelete={deleteDraft}
           emptyMessage="No driver registration drafts yet. Fill in the form and save a draft to continue it later or share it with other platform administrators."
         />
       )}

@@ -1,13 +1,14 @@
 {
   "name": "driver-admin",
   "private": true,
-  "version": "1.04.087",
+  "version": "1.05.001",
   "type": "module",
   "scripts": {
     "dev": "vite --port 3030 --host",
     "dev:corporate": "VITE_PORTAL_SCOPE=corporate vite --port 3031 --host",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "test": "vitest run",
     "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
     "lint:fix": "eslint . --fix --report-unused-disable-directives --max-warnings 0",
     "qa:all-transactions": "node scripts/check-all-transactions.mjs",
@@ -67,7 +68,8 @@
     "puppeteer": "^25.16.0",
     "tailwindcss": "^3.3.5",
     "typescript-eslint": "^8.70.1",
-    "vite": "^8.3.5"
+    "vite": "^8.3.5",
+    "vitest": "5.1.0"
   },
   "overrides": {
     "postcss-selector-parser": "$postcss-selector-parser",

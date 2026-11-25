@@ -5,10 +5,11 @@ import {
   EcorideErrorIcon,
   EcorideInfoIcon,
   EcorideSuccessIcon,
+  EcorideWarningIcon,
 } from '@/icons-barrel';
 
 export interface ActionSnackbarMessage {
-  tone: 'error' | 'info' | 'success';
+  tone: 'error' | 'info' | 'success' | 'warning';
   title: string;
   description: string;
 }
@@ -45,7 +46,9 @@ export function ActionSnackbar({
       ? EcorideErrorIcon
       : tone === 'success'
         ? EcorideSuccessIcon
-        : EcorideInfoIcon;
+        : tone === 'warning'
+          ? EcorideWarningIcon
+          : EcorideInfoIcon;
   return createPortal(
     <div
       data-action-snackbar={tone}
@@ -57,7 +60,10 @@ export function ActionSnackbar({
           ? 'border-red-200 bg-red-100 text-red-600'
           : tone === 'success'
             ? 'border-green-200 bg-green-100 text-green-700'
-            : 'border-border bg-white text-foreground'
+            : tone === 'warning'
+              ? // The dark-theme warning tint is translucent, so it sits on the card colour.
+                'border-[color:var(--status-warning-bg)] text-[color:var(--status-warning-fg)] [background:linear-gradient(var(--status-warning-bg),var(--status-warning-bg)),hsl(var(--card))]'
+              : 'border-border bg-white text-foreground'
       }`}
       style={{ zIndex: theme.zIndex.snackbar }}
     >
