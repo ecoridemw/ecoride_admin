@@ -1,4 +1,10 @@
-import { evictDurableObject, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test'
+import {
+  createExecutionContext,
+  evictDurableObject,
+  runDurableObjectAlarm,
+  runInDurableObject,
+  waitOnExecutionContext
+} from 'cloudflare:test'
 import { env, exports } from 'cloudflare:workers'
 import { describe, expect, it } from 'vitest'
 import { ADMIN_HUB_NAME, type AdminHub } from '../src/admin-hub'
@@ -12,6 +18,7 @@ import {
   parseErrorResponse,
   parseServerEvent
 } from '../src/contract'
+import worker from '../src/index'
 import { ALLOWED_ORIGIN, BASE_URL, call, mintToken, newAdmin } from './helpers/chat'
 
 interface ConnectOptions {
@@ -93,6 +100,22 @@ function waitForClose(ws: WebSocket, timeoutMs = 2000): Promise<{ code: number; 
       resolve({ code: event.code, reason: event.reason })
     })
   })
+}
+
+/** Posts through the Worker's own handler and waits for its `waitUntil` work, the hub fan-out included. */
+async function postAndSettle(token: string, conversationId: string, body: unknown): Promise<Response> {
+  const ctx = createExecutionContext()
+  const response = await worker.fetch(
+    new Request(`${BASE_URL}/conversations/${conversationId}/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }),
+    env,
+    ctx
+  )
+  await waitOnExecutionContext(ctx)
+  return response
 }
 
 function hubStub(): DurableObjectStub<AdminHub> {
@@ -457,27 +480,19 @@ describe('Realtime fan-out and scoping', () => {
     const events = collectEvents(ws2)
     const clientMessageId = crypto.randomUUID()
 
-    // First post
-    const firstPost = await call(`/conversations/${conversation.id}/messages`, {
-      method: 'POST',
-      token: admin1.token,
-      body: { body: 'First attempt', clientMessageId }
-    })
+    // First post: wait for its fan-out and for the frame to arrive.
+    const firstEvent = waitForEvent(ws2, (e) => e.type === 'message.created')
+    const firstPost = await postAndSettle(admin1.token, conversation.id, { body: 'First attempt', clientMessageId })
     expect(firstPost.status).toBe(201)
-
-    // Wait for the first event
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await firstEvent
     expect(events).toHaveLength(1)
 
-    // Idempotent retry with same clientMessageId
-    const retryPost = await call(`/conversations/${conversation.id}/messages`, {
-      method: 'POST',
-      token: admin1.token,
-      body: { body: 'First attempt', clientMessageId }
-    })
+    // Idempotent retry with the same clientMessageId. Settling its execution
+    // context means any fan-out it started has already been sent.
+    const retryPost = await postAndSettle(admin1.token, conversation.id, { body: 'First attempt', clientMessageId })
     expect(retryPost.status).toBe(200)
 
-    // No second event should be received
+    // Give a stray frame a tick to land before asserting none came.
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(events).toHaveLength(1)
 
@@ -487,14 +502,16 @@ describe('Realtime fan-out and scoping', () => {
 
 describe('Socket lifecycle and token expiry', () => {
   it('closes the socket when its token expires via DO alarm', async () => {
-    const { ws, expiresAtMs } = await connectExpiring(1)
+    const { ws, expiresAtMs } = await connectExpiring(2)
 
     // The alarm is scheduled for the token expiry.
     expect(await readAlarm()).toBe(expiresAtMs)
     await holdAlarm()
 
+    await new Promise((resolve) => setTimeout(resolve, 2100))
+    // Listen only now: the held alarm means nothing closes the socket before
+    // runDurableObjectAlarm, and the close wait times out after 2 seconds.
     const closePromise = waitForClose(ws)
-    await new Promise((resolve) => setTimeout(resolve, 1100))
 
     expect(await runDurableObjectAlarm(hubStub())).toBe(true)
 
@@ -504,15 +521,15 @@ describe('Socket lifecycle and token expiry', () => {
   })
 
   it('reschedules the alarm to the next expiry after closing an expired socket', async () => {
-    const early = await connectExpiring(1)
+    const early = await connectExpiring(2)
     const late = await connectExpiring(60)
 
     // The earlier expiry wins the first alarm.
     expect(await readAlarm()).toBe(early.expiresAtMs)
     await holdAlarm()
 
+    await new Promise((resolve) => setTimeout(resolve, 2100))
     const earlyClose = waitForClose(early.ws)
-    await new Promise((resolve) => setTimeout(resolve, 1100))
 
     expect(await runDurableObjectAlarm(hubStub())).toBe(true)
 
