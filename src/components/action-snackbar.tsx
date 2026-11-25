@@ -61,7 +61,8 @@ export function ActionSnackbar({
           : tone === 'success'
             ? 'border-green-200 bg-green-100 text-green-700'
             : tone === 'warning'
-              ? 'border-amber-200 bg-amber-100 text-amber-700'
+              ? // The dark-theme warning tint is translucent, so it sits on the card colour.
+                'border-[color:var(--status-warning-bg)] text-[color:var(--status-warning-fg)] [background:linear-gradient(var(--status-warning-bg),var(--status-warning-bg)),hsl(var(--card))]'
               : 'border-border bg-white text-foreground'
       }`}
       style={{ zIndex: theme.zIndex.snackbar }}

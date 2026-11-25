@@ -311,7 +311,7 @@ export function SendCustomMessageDialog({
    * latest state it received through `onStateChange`.
    */
   onSaveDraft?: () => void;
-  /** True while the caller is saving; disables "Save draft". */
+  /** True while the caller is saving; disables "Save draft", review and send. */
   savingDraft?: boolean;
 }) {
   const queryClient = useQueryClient();
@@ -1398,7 +1398,8 @@ export function SendCustomMessageDialog({
                 !canSend ||
                 Boolean(riderUrlError) ||
                 widgetBlocked ||
-                sendMutation.isPending
+                sendMutation.isPending ||
+                savingDraft
               }
               onClick={() => sendMutation.mutate()}
             >
@@ -1412,7 +1413,8 @@ export function SendCustomMessageDialog({
             <button
               type="button"
               className="btn-blue"
-              disabled={!canReview || Boolean(riderUrlError)}
+              // A send during a save could finish before the draft exists and leave it behind.
+              disabled={!canReview || Boolean(riderUrlError) || savingDraft}
               onClick={() => {
                 setErrorMessage('');
                 setConfirming(true);

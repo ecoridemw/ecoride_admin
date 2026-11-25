@@ -32,7 +32,7 @@ const reset = () => {
     ],
     campaignTotal: 7,
     puts: [], deletes: [], campaigns: [], idQueries: [],
-    conflict: false, failDelete: false,
+    conflict: false, failDelete: false, putDelay: 0,
   };
 };
 
@@ -62,14 +62,19 @@ try {
         const id = draftMatch[1] && decodeURIComponent(draftMatch[1]);
         if (method === 'GET') return json(state.drafts);
         if (method === 'PUT') {
-          const body = JSON.parse(request.postData());
-          state.puts.push({ id, ...body });
-          const existing = state.drafts.find((d) => d.id === id);
-          if (state.conflict || (existing ? existing.revision !== body.revision : body.revision !== 0))
-            return json({ error: 'Another administrator changed or published this draft. Reload it before saving; your unsaved changes have been kept.' }, 409);
-          const row = { ...(existing ?? { id, kind: 'message', createdById: 'qa', publishedEntityId: null }), title: body.title, payload: body.payload, revision: body.revision + 1, updatedById: 'qa', updatedAt: '2026-11-25T09:30:00Z' };
-          state.drafts = [row, ...state.drafts.filter((d) => d.id !== id)];
-          return json(row);
+          const answer = () => {
+            const body = JSON.parse(request.postData());
+            state.puts.push({ id, ...body });
+            const existing = state.drafts.find((d) => d.id === id);
+            if (state.conflict || (existing ? existing.revision !== body.revision : body.revision !== 0))
+              return json({ error: 'Another administrator changed or published this draft. Reload it before saving; your unsaved changes have been kept.' }, 409);
+            const row = { ...(existing ?? { id, kind: 'message', createdById: 'qa', publishedEntityId: null }), title: body.title, payload: body.payload, revision: body.revision + 1, updatedById: 'qa', updatedAt: '2026-11-25T09:30:00Z' };
+            state.drafts = [row, ...state.drafts.filter((d) => d.id !== id)];
+            return json(row);
+          };
+          // A slow save, to check that nothing can be sent while it is in flight.
+          if (state.putDelay) return void setTimeout(answer, state.putDelay);
+          return answer();
         }
         if (method === 'DELETE') {
           state.deletes.push(id);
@@ -238,6 +243,12 @@ try {
     await waitTabCount('Sent', 8);
     await waitText('Message queued for 1 recipient');
     await page.screenshot({ path: `${shots}/sent-removes-draft-${label}.png`, fullPage: true });
+    // The feedback came through the navigation state; it is cleared, so a reload does not repeat it.
+    const noCarriedState = () => page.waitForFunction(() => !window.history.state?.usr);
+    await noCarriedState();
+    await page.reload({ waitUntil: 'networkidle2' });
+    await waitTabCount('Sent', 8);
+    assert.ok(!(await text()).includes('Message queued'), 'success notice not repeated after reload');
 
     // A failed delete after sending warns; the send is not rolled back.
     await click('Compose Message');
@@ -247,8 +258,18 @@ try {
     await page.evaluate(() => [...document.querySelectorAll('label')].find((l) => l.textContent.includes('Fixture Rider Two')).querySelector('input').click());
     await setInput('input[placeholder="Important update"]', 'Fresh news');
     await setInput('textarea[placeholder="Write the message recipients should receive..."]', 'Something new.');
+    // While a save is in flight, review and send stay disabled, so a send cannot outrun the draft.
+    state.putDelay = 1500;
     await click('Save draft');
+    await page.waitForFunction(() => {
+      const all = [...document.querySelectorAll('button')];
+      const review = all.find((b) => b.textContent.trim() === 'Review Message');
+      return all.some((b) => b.textContent.trim() === 'Saving draft…' && b.disabled) && review?.disabled;
+    });
+    await page.screenshot({ path: `${shots}/saving-blocks-review-${label}.png`, fullPage: true });
     await snackbar('info');
+    state.putDelay = 0;
+    assert.ok(await page.evaluate(() => ![...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Review Message').disabled));
     const fresh = state.puts.at(-1);
     assert.deepEqual([fresh.title, fresh.revision], ['Fresh news', 0]);
     await clearSnackbars();
@@ -264,6 +285,12 @@ try {
     await waitTabCount('Drafts', 3);
     await page.screenshot({ path: `${shots}/delete-after-send-failed-${label}.png`, fullPage: true });
     await clearSnackbars();
+    // Sent from the Sent tab, so the URL did not change; the state is still cleared.
+    await noCarriedState();
+    await page.reload({ waitUntil: 'networkidle2' });
+    await waitTabCount('Sent', 9);
+    assert.ok(!(await text()).includes('Message queued'), 'success notice not repeated after reload');
+    assert.equal(await page.$('[data-action-snackbar="warning"]'), null, 'warning not repeated after reload');
 
     // The empty state when no drafts are left.
     state.failDelete = false;
@@ -274,7 +301,7 @@ try {
     await page.screenshot({ path: `${shots}/drafts-empty-${label}.png`, fullPage: true });
   }
   assert.deepEqual(errors, []);
-  console.log('PASS: desktop/mobile Sent and Drafts counts, Drafts table, Delete with Cancel and confirm, Continue pre-fill with ids lookups (repeated keys, 150 per call), Save draft create/update, 409 conflict message and save-as-new, too-large message without a request, send removes the draft, failed removal warns without rollback, empty state. No live API writes.');
+  console.log('PASS: desktop/mobile Sent and Drafts counts, Drafts table, Delete with Cancel and confirm, Continue pre-fill with ids lookups (repeated keys, 150 per call), Save draft create/update, review and send disabled while saving, 409 conflict message and save-as-new, too-large message without a request, send removes the draft, failed removal warns without rollback, post-send feedback not repeated after reload (with and without a URL change), empty state. No live API writes.');
   console.log('Screenshots: ' + shots);
 } catch (error) {
   await page?.screenshot({ path: `${shots}/failure.png`, fullPage: true });

@@ -576,6 +576,16 @@ interface MarketingNavigationState {
   notice?: ActionSnackbarMessage;
 }
 
+function isMarketingNavigationState(
+  value: unknown,
+): value is MarketingNavigationState {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    ('sentMessage' in value || 'notice' in value)
+  );
+}
+
 function newComposeSession(): ComposeSession {
   return { key: createRequestId(), draftId: createRequestId(), revision: 0 };
 }
@@ -598,23 +608,32 @@ export default function MarketingMessagesPage() {
   };
   const location = useLocation();
   const navigate = useNavigate();
-  const [arrived] = useState(
-    () => (location.state ?? null) as MarketingNavigationState | null,
+  const [arrived] = useState(() =>
+    isMarketingNavigationState(location.state) ? location.state : null,
   );
-  // Show carried feedback once; a reload must not repeat it.
+  // Show carried feedback once; a reload must not repeat it. Keyed on the
+  // state itself, because a tab change to the open tab does not remount.
   useEffect(() => {
-    if (arrived)
+    if (isMarketingNavigationState(location.state))
       navigate(
         { pathname: location.pathname, search: location.search },
         { replace: true, state: null },
       );
-  }, [arrived, navigate, location.pathname, location.search]);
+  }, [location.state, navigate, location.pathname, location.search]);
   const [compose, setCompose] = useState<ComposeSession | null>(null);
   // Read when the send finishes, after the dialog may have closed.
   const composeRef = useRef<ComposeSession | null>(null);
   useEffect(() => {
     composeRef.current = compose;
   }, [compose]);
+  /** Updates the open session now, so a send right after a save sees its revision. */
+  const updateCompose = (key: string, patch: Partial<ComposeSession>) => {
+    const current = composeRef.current;
+    if (current?.key !== key) return;
+    const next = { ...current, ...patch };
+    composeRef.current = next;
+    setCompose(next);
+  };
   const latestDraft = useRef<{
     state: MessageDraftState;
     serialized: MessageDraftSerializeResult;
@@ -693,11 +712,7 @@ export default function MarketingMessagesPage() {
     onMutate: () => notify(null),
     onSuccess: ({ session, result }) => {
       if (result.ok) {
-        setCompose((current) =>
-          current?.key === session.key
-            ? { ...current, revision: result.draft.revision }
-            : current,
-        );
+        updateCompose(session.key, { revision: result.draft.revision });
         void queryClient.invalidateQueries({
           queryKey: MESSAGE_DRAFTS_QUERY_KEY,
         });
@@ -711,11 +726,7 @@ export default function MarketingMessagesPage() {
       }
       if (result.reason === 'conflict') {
         // Keep the open form; the next save creates a new draft.
-        setCompose((current) =>
-          current?.key === session.key
-            ? { ...current, draftId: createRequestId(), revision: 0 }
-            : current,
-        );
+        updateCompose(session.key, { draftId: createRequestId(), revision: 0 });
         void queryClient.invalidateQueries({
           queryKey: MESSAGE_DRAFTS_QUERY_KEY,
         });
@@ -744,7 +755,9 @@ export default function MarketingMessagesPage() {
   ): Promise<ActionSnackbarMessage | undefined> => {
     if (session.revision === 0) return undefined;
     const removed = await removeSentMessageDraft(session.draftId);
-    void queryClient.invalidateQueries({ queryKey: MESSAGE_DRAFTS_QUERY_KEY });
+    // Awaited: the tab change that follows remounts the page, which would
+    // cancel an in-flight refetch and leave the sent draft listed.
+    await queryClient.invalidateQueries({ queryKey: MESSAGE_DRAFTS_QUERY_KEY });
     return removed
       ? undefined
       : {
