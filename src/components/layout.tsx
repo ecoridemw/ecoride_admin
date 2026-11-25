@@ -47,6 +47,7 @@ import CommuteRoundedIcon from '@mui/icons-material/CommuteRounded';
 import BusinessRoundedIcon from '@mui/icons-material/BusinessRounded';
 import SettingsSuggestRoundedIcon from '@mui/icons-material/SettingsSuggestRounded';
 import MailOutlineRoundedIcon from '@mui/icons-material/MailOutlineRounded';
+import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import DevicesRoundedIcon from '@mui/icons-material/DevicesRounded';
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
@@ -313,7 +314,7 @@ export default function Layout() {
     markNotificationRead(notification.id);
     setIsNotificationCenterOpen(false);
 
-    const target = `/messages?messageId=${encodeURIComponent(notification.id)}`;
+    const target = `/messages/system?messageId=${encodeURIComponent(notification.id)}`;
     if (target !== `${location.pathname}${location.search}`) {
       navigate(target);
     }
@@ -485,7 +486,7 @@ export default function Layout() {
                   {!isCollapsed && <span>Billing & Reports</span>}
                 </SidebarNavLink>
                 <SidebarNavLink
-                  to="/messages"
+                  to="/messages/system"
                   collapsed={isCollapsed}
                   badge={messagesBadgeCount}
                   onClick={() => setMobileMenuOpen(false)}
@@ -526,7 +527,7 @@ export default function Layout() {
                   {!isCollapsed && <span>Vehicle Requests</span>}
                 </SidebarNavLink>
                 <SidebarNavLink
-                  to="/messages"
+                  to="/messages/system"
                   collapsed={isCollapsed}
                   badge={messagesBadgeCount}
                   onClick={() => setMobileMenuOpen(false)}
@@ -925,13 +926,21 @@ export default function Layout() {
                             {!isCollapsed && <span>Admin Actions</span>}
                           </SidebarNavLink>
                           <SidebarNavLink
-                            to="/messages"
+                            to="/messages/system"
                             collapsed={isCollapsed}
                             badge={messagesBadgeCount}
                             onClick={() => setMobileMenuOpen(false)}
                           >
                             {renderNavIcon(MailOutlineRoundedIcon)}
-                            {!isCollapsed && <span>Messages</span>}
+                            {!isCollapsed && <span>System Messages</span>}
+                          </SidebarNavLink>
+                          <SidebarNavLink
+                            to="/messages/marketing"
+                            collapsed={isCollapsed}
+                            onClick={() => setMobileMenuOpen(false)}
+                          >
+                            {renderNavIcon(SendRoundedIcon)}
+                            {!isCollapsed && <span>Marketing Messages</span>}
                           </SidebarNavLink>
                         </>
                       )}

@@ -11,7 +11,12 @@ export const PAGE_TOUR_ROUTE_MANIFEST = [
   },
   {
     pageId: 'messages',
-    canonicalPath: '/messages',
+    canonicalPath: '/messages/system',
+    aliases: ['/messages'],
+  },
+  {
+    pageId: 'marketing-messages',
+    canonicalPath: '/messages/marketing',
     aliases: [],
   },
   {
@@ -432,7 +437,7 @@ const DEFINITIONS: Record<
       'messages',
       'welcome',
       PAGE_HEADER,
-      'Messages and alerts',
+      'System messages and alerts',
       'Review persisted admin messages and live operational notifications in one place.',
     ),
     step(
@@ -448,6 +453,33 @@ const DEFINITIONS: Record<
       firstAvailableTarget('#table-admin-messages', PAGE_TABLE, PAGE_CONTENT),
       'Message queue',
       'Open a message for context and mark individual or all unread items as read.',
+    ),
+  ]),
+  'marketing-messages': definition('marketing-messages', [
+    step(
+      'marketing-messages',
+      'welcome',
+      PAGE_HEADER,
+      'Marketing messages',
+      'Review the custom messages sent to drivers and riders, and compose a new one.',
+    ),
+    step(
+      'marketing-messages',
+      'tabs',
+      firstAvailableTarget(PAGE_TABS, PAGE_CONTENT),
+      'Message folders',
+      'Sent lists every custom message already sent, with its total count.',
+    ),
+    step(
+      'marketing-messages',
+      'table',
+      firstAvailableTarget(
+        '#table-admin-sent-messages',
+        PAGE_TABLE,
+        PAGE_CONTENT,
+      ),
+      'Sent messages',
+      'Open a sent message to see its delivery history for each recipient.',
     ),
   ]),
   'grant-admin': definition('grant-admin', [
