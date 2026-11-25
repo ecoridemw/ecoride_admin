@@ -494,6 +494,56 @@ describe('recipientRuleFromSelection', () => {
     expect(scopes.map((scope) => scope.search)).toEqual(['']);
   });
 
+  it('keeps both scopes when matches overlap but neither search contains the other', () => {
+    // Today "john" matches only someone "smith" also matches; a later "john" may not.
+    let scopes = addSelectAllScope([], selectAll('driver', ['d-1'], 'john'));
+    scopes = addSelectAllScope(
+      scopes,
+      selectAll('driver', ['d-1', 'd-2'], 'smith'),
+    );
+    expect(scopes.map((scope) => scope.search)).toEqual(['john', 'smith']);
+    expect(
+      recipientRuleFromSelection({
+        selected: pick('driver', 'd-1', 'd-2'),
+        scopes,
+      }).scopes,
+    ).toEqual([
+      {
+        audience: 'driver',
+        search: 'john',
+        includeInactive: false,
+        excludedIds: [],
+      },
+      {
+        audience: 'driver',
+        search: 'smith',
+        includeInactive: false,
+        excludedIds: [],
+      },
+    ]);
+  });
+
+  it('replaces a scope whose search contains the new search, ignoring case', () => {
+    let scopes = addSelectAllScope(
+      [],
+      selectAll('driver', ['d-1'], 'John Banda'),
+    );
+    scopes = addSelectAllScope(
+      scopes,
+      selectAll('driver', ['d-1', 'd-2'], 'john'),
+    );
+    expect(scopes.map((scope) => scope.search)).toEqual(['john']);
+  });
+
+  it('keeps a narrower search when the inactive filter differs', () => {
+    let scopes = addSelectAllScope(
+      [],
+      selectAll('driver', ['d-1'], 'bla', true),
+    );
+    scopes = addSelectAllScope(scopes, selectAll('driver', DRIVERS));
+    expect(scopes).toHaveLength(2);
+  });
+
   it('replaces a scope with the same filters', () => {
     let scopes = addSelectAllScope([], selectAll('driver', ['d-1', 'd-2']));
     scopes = addSelectAllScope(scopes, selectAll('driver', ['d-3']));

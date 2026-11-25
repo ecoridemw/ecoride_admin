@@ -409,31 +409,28 @@ export interface MessageDraftSelection {
   scopes: MessageDraftSelectAllScope[];
 }
 
-function sameFilters(
-  a: Pick<
+/**
+ * True when the filters of `inner` can only match people `outer` also matches:
+ * the same app and inactive filter, and an `outer` search that is empty or
+ * part of the `inner` search (ignoring case). Matches loaded today are not
+ * enough, because a scope is resolved again when the draft is resumed.
+ */
+function filterWithin(
+  inner: Pick<
     MessageDraftSelectAllScope,
     'audience' | 'search' | 'includeInactive'
   >,
-  b: Pick<
+  outer: Pick<
     MessageDraftSelectAllScope,
     'audience' | 'search' | 'includeInactive'
   >,
 ) {
   return (
-    a.audience === b.audience &&
-    a.search === b.search &&
-    a.includeInactive === b.includeInactive
+    inner.audience === outer.audience &&
+    inner.includeInactive === outer.includeInactive &&
+    (outer.search === '' ||
+      inner.search.toLowerCase().includes(outer.search.toLowerCase()))
   );
-}
-
-/** True when every id `inner` matched was also matched by `outer`. */
-function within(
-  inner: MessageDraftSelectAllScope,
-  outer: MessageDraftSelectAllScope,
-) {
-  if (inner.audience !== outer.audience) return false;
-  const matched = new Set(outer.matchedIds);
-  return inner.matchedIds.every((id) => matched.has(id));
 }
 
 function selectedIdsByApp(selected: SelectedRecipient[]) {
@@ -447,21 +444,14 @@ function selectedIdsByApp(selected: SelectedRecipient[]) {
 }
 
 /**
- * Records a new "Select all". It replaces a scope with the same filters and any
- * scope whose matches it contains; every other scope is kept.
+ * Records a new "Select all". It replaces any scope whose filters are the same
+ * or provably narrower (see `filterWithin`); every other scope is kept.
  */
 export function addSelectAllScope(
   scopes: MessageDraftSelectAllScope[],
   scope: MessageDraftSelectAllScope,
 ): MessageDraftSelectAllScope[] {
-  return [
-    ...scopes.filter(
-      (current) =>
-        !sameFilters(current, scope) &&
-        !(current.matchedIds.length > 0 && within(current, scope)),
-    ),
-    scope,
-  ];
+  return [...scopes.filter((current) => !filterWithin(current, scope)), scope];
 }
 
 /**
@@ -485,8 +475,8 @@ export function pruneSelectAllScopes(
 /**
  * Turns a selection into a rule that resolves to exactly the same recipients
  * today. Each scope that still covers a selected recipient is saved with the
- * ids it matched but are not selected as exclusions. A scope whose matches sit
- * inside another kept scope adds nothing and is left out. Selected recipients
+ * ids it matched but are not selected as exclusions. A scope whose filters are
+ * provably narrower than another kept scope's adds nothing and is left out. Selected recipients
  * that no scope covers are listed by id.
  */
 export function recipientRuleFromSelection({
@@ -501,14 +491,12 @@ export function recipientRuleFromSelection({
   );
   const kept = live.filter(
     (scope, index) =>
-      scope.matchedIds.length === 0 ||
       !live.some(
         (other, otherIndex) =>
           otherIndex !== index &&
-          other.matchedIds.length > 0 &&
-          within(scope, other) &&
-          // Two scopes with the same matches: keep the older one.
-          (!within(other, scope) || otherIndex < index),
+          filterWithin(scope, other) &&
+          // Two scopes with the same filters: keep the older one.
+          (!filterWithin(other, scope) || otherIndex < index),
       ),
   );
   const covered: Record<MessageDraftAudience, Set<string>> = {

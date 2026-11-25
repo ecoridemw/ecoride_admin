@@ -413,11 +413,15 @@ export function SendCustomMessageDialog({
       JSON.stringify([scope.audience, scope.search, scope.includeInactive]) ===
       selectionScope,
   );
+  // A restored scope that matched nobody has no keys; the page decides instead,
+  // so "deselect all" never removes nothing.
   const currentScopeKeys = useMemo(
     () =>
-      currentScope?.matchedIds.map((userId) =>
-        recipientKey({ audience: currentScope.audience, userId }),
-      ) ?? null,
+      currentScope && currentScope.matchedIds.length > 0
+        ? currentScope.matchedIds.map((userId) =>
+            recipientKey({ audience: currentScope.audience, userId }),
+          )
+        : null,
     [currentScope],
   );
   const isAllSelected =

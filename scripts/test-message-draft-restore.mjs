@@ -27,6 +27,8 @@ api.defaults.adapter=async config=>{
  const {method,url,params}=config; window.requests.push({method,url,params}); let data=[];
  if(url.includes('/messages/recipients')){
   if(new URLSearchParams(location.search).get('fail')) throw new Error('fixture failure');
+  // "stale": the restore finds nobody, but the list loaded after it does.
+  if(new URLSearchParams(location.search).get('mode')==='stale'&&params.pageSize===500){data={items:[],total:0,page:params.page,pageSize:500}; return {data,status:200,statusText:'OK',headers:{},config};}
   const all=people[params.audience].filter(p=>params.includeInactive||p.isActive).filter(p=>!params.search||p.fullName.toLowerCase().includes(params.search));
   const size=Math.min(params.pageSize,2); // small pages, so restoring has to page
   data={items:all.slice((params.page-1)*size,params.page*size),total:all.length,page:params.page,pageSize:params.pageSize};
@@ -46,6 +48,7 @@ const drafts={
  mixed:{...base,recipients:{mode:'rules',scopes:[scope('rider','',false)],extraIds:{driver:['d1'],rider:[]}}},
  nobody:{...base,recipients:{mode:'rules',scopes:[scope('rider','nobody',false)],extraIds:none}},
  excluded:{...base,audience:'driver',recipients:{mode:'rules',scopes:[scope('driver','',false,['d1','d2'])],extraIds:{driver:['gone'],rider:[]}}},
+ stale:{...base,recipients:{mode:'rules',scopes:[scope('rider','rider 1',false)],extraIds:none}},
  large:{...base,audience:'driver',recipients:{mode:'rules',scopes:[],extraIds:{driver:Array.from({length:25000},(_,i)=>'g-'+String(i).padStart(6,'0')),rider:[]}}},
 };
 const mode=new URLSearchParams(location.search).get('mode');
@@ -303,6 +306,19 @@ try {
     await selectedCount(1);
     assert.deepEqual(await rule(), { mode: 'rules', scopes: [scope('driver', '', false, ['d1', 'd2'])], extraIds: { driver: [], rider: ['r1'] } });
 
+    // A restored scope that matched nobody has no keys: once the list shows a
+    // match, "deselect all" falls back to the page and still unticks it.
+    await page.goto(base + '?mode=stale', { waitUntil: 'networkidle0' });
+    await page.waitForFunction(() => !document.body.textContent.includes('Loading draft recipients'));
+    await selectedCount(0);
+    assert.equal(await page.$eval('input[placeholder^="Search riders"]', (n) => n.value), 'rider 1');
+    await tick('Fixture rider 1');
+    await selectedCount(1);
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('label')].find((l) => /^Select all/.test(l.textContent.trim())).querySelector('input').checked));
+    await selectAll();
+    await selectedCount(0);
+    assert.deepEqual(await rule(), { mode: 'rules', scopes: [scope('rider', 'rider 1', false)], extraIds: none });
+
     // A draft over the size limit is reported as a failure and named beside the recipients.
     await page.goto(base + '?mode=large', { waitUntil: 'networkidle0' });
     await page.waitForFunction(() => !document.body.textContent.includes('Loading draft recipients'));
@@ -321,7 +337,7 @@ try {
     await page.screenshot({ path: `${temporary}/failed-${width}.png`, fullPage: true });
   }
   assert.deepEqual(errors, []);
-  console.log('PASS: desktop/mobile compose without a draft; Select all drivers + riders, Select all riders + hand-picked driver, Select all / narrow search / Select all again, Clear; scope and hand-picked restore, exclusions, empty restore keeps the rule, size limit feedback, widget id reissue, review and intercepted send, failed recipient load. No live API writes.');
+  console.log('PASS: desktop/mobile compose without a draft; Select all drivers + riders, Select all riders + hand-picked driver, Select all / narrow search / Select all again, Clear; scope and hand-picked restore, exclusions, empty restore keeps the rule, empty restored scope deselect, size limit feedback, widget id reissue, review and intercepted send, failed recipient load. No live API writes.');
   console.log('Screenshots: ' + temporary);
 } finally {
   await browser?.close();
