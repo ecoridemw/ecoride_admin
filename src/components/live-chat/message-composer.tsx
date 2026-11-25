@@ -37,7 +37,8 @@ export function MessageComposer({
     try {
       await onSend({ body, clientMessageId });
       failed.current = null;
-      setText('');
+      // Keep anything typed while the message was sending.
+      setText((current) => (current.trim() === body ? '' : current));
     } catch {
       // The caller shows the failure; keep the text and id for a retry.
       failed.current = { body, clientMessageId };

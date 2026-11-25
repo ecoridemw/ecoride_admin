@@ -42,13 +42,25 @@ export function useLiveChatMessages(conversationId: string) {
     ) {
       return;
     }
-    queryClient.setQueryData<MessageData>(queryKey, (data) =>
-      insertMessage(data, event.message),
-    );
-    // A fetch already in flight (for example after a send) started before
-    // this message existed and would drop it. Invalidating cancels that
-    // fetch and loads again.
-    void queryClient.invalidateQueries({ queryKey });
+    const insert = () =>
+      queryClient.setQueryData<MessageData>(queryKey, (data) =>
+        insertMessage(data, event.message),
+      );
+    insert();
+    const query = queryClient
+      .getQueryCache()
+      .find<ListMessagesResponse>({ queryKey, exact: true });
+    if (query?.state.fetchStatus !== 'fetching') return;
+    if (query.state.fetchMeta?.fetchMore) {
+      // A "load older" fetch builds on the pages it started with, so it would
+      // drop this message. Add it again once that fetch settles; cancelling
+      // it would lose the click.
+      void query.promise?.then(insert, insert);
+    } else {
+      // A refetch in flight (for example after a send) started before this
+      // message existed and would drop it. Restart it.
+      void queryClient.invalidateQueries({ queryKey });
+    }
   });
 
   return useInfiniteQuery({

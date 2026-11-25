@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import { DataState } from '../data-state';
 import { MessageComposer } from './message-composer';
@@ -52,7 +52,15 @@ export function ThreadPane({
 
   const listRef = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
-  const restoreFromBottom = useRef<number | null>(null);
+  // Set by "Load older": the distance from the bottom to restore once the
+  // older page renders. `started` turns true while the fetch runs, so a fetch
+  // that fails or adds nothing clears it instead of leaving it armed.
+  const restoreFromBottom = useRef<{
+    distance: number;
+    started: boolean;
+  } | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const isFetchingOlder = messagesQuery.isFetchingNextPage;
   const shown = useRef<{ oldestId: string | null; newestId: string | null }>({
     oldestId: null,
     newestId: null,
@@ -67,10 +75,25 @@ export function ThreadPane({
     const newestId = newest?.id ?? null;
     shown.current = { oldestId, newestId };
     if (!list) return;
-    if (restoreFromBottom.current !== null && oldestId !== previous.oldestId) {
-      list.scrollTop = list.scrollHeight - restoreFromBottom.current;
-      restoreFromBottom.current = null;
-      return;
+    const restore = restoreFromBottom.current;
+    if (restore !== null) {
+      if (oldestId !== previous.oldestId) {
+        list.scrollTop = list.scrollHeight - restore.distance;
+        restoreFromBottom.current = null;
+        return;
+      }
+      if (isFetchingOlder) restore.started = true;
+      else if (restore.started) restoreFromBottom.current = null;
+    }
+    // Announce only messages that arrive while the thread is open, not the
+    // first load or older pages.
+    if (
+      previous.newestId !== null &&
+      newestId !== previous.newestId &&
+      newest !== null &&
+      newest.senderId !== currentAdminId
+    ) {
+      setAnnouncement(`${senderName(newest.senderId)}: ${newest.body}`);
     }
     if (
       newestId !== previous.newestId &&
@@ -81,19 +104,31 @@ export function ThreadPane({
       list.scrollTop = list.scrollHeight;
       pinned.current = true;
     }
-  }, [oldest?.id, newest?.id, newest?.senderId, currentAdminId]);
+  }, [oldest?.id, newest, currentAdminId, isFetchingOlder, senderName]);
 
   const loadOlder = () => {
     const list = listRef.current;
-    if (list) restoreFromBottom.current = list.scrollHeight - list.scrollTop;
+    if (list) {
+      restoreFromBottom.current = {
+        distance: list.scrollHeight - list.scrollTop,
+        started: false,
+      };
+    }
     void messagesQuery.fetchNextPage();
   };
 
   return (
     <>
+      <p
+        role="status"
+        className="sr-only"
+      >
+        {announcement}
+      </p>
       <div
         ref={listRef}
-        role="log"
+        id="live-chat-messages"
+        role="region"
         aria-label={`Messages with ${title}`}
         onScroll={(event) => {
           const list = event.currentTarget;
