@@ -167,6 +167,7 @@ import {
   canChargeCancellationRating,
 } from '../../components/ride-cancellation-rating-dialog';
 import { hasAdminTier, hasAnyAdminTier } from '../../utils/admin-access';
+import { describeRideRestore } from '../../utils/ride-restore';
 
 type RideStatusFilter =
   | 'all'
@@ -3999,7 +4000,11 @@ export default function RidesActivityPage() {
             setRidePendingRestore(null);
             setExpandedActivityId(null);
             setDeletionNotice(
-              `Ride restored as completed and credited to ${creditedDriverName}. Recorded ${formatMK(response.chargedFare)} cash.`,
+              describeRideRestore(
+                ridePendingRestore,
+                response,
+                creditedDriverName,
+              ),
             );
             void queryClient.invalidateQueries();
           }}

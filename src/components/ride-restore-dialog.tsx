@@ -1,49 +1,53 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { AdminSidePanel } from './admin-side-panel';
 import {
   requestAdminRideRestoreOtp,
   restoreAdminCancelledRide,
-  type AdminCompleteRideResponse,
   type AdminLiveRide,
+  type AdminRestoreCancelledRideResponse,
   getUserFacingError,
 } from '../api';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import { PageHeader } from './data-page-primitives';
-import { TextAreaField } from './form-controls';
-import { DataSelector, type DataSelectorOption } from './data-selector';
+import {
+  CheckboxField,
+  NumberInputField,
+  TextAreaField,
+  TextInputField,
+} from './form-controls';
+import { DateInputField } from './date-controls';
+import { DataSelector } from './data-selector';
 import { EcorideCloseIcon, EcorideInfoIcon } from '@/icons-barrel';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
+import {
+  EMPTY_EXTERNAL_DRIVER_PAYOUT,
+  EXTERNAL_PAYOUT_BANK_NAME_MAX,
+  EXTERNAL_PAYOUT_BANK_REFERENCE_MAX,
+  EXTERNAL_PAYOUT_NOTE_MAX,
+  buildRideRestoreRequest,
+  getRestorableDrivers,
+  isMobileMoneyPayment,
+  toLocalDateTimeInputValue,
+  validateExternalDriverPayout,
+  type ExternalDriverPayoutForm,
+} from '../utils/ride-restore';
 
-/**
- * Drivers who accepted the ride, in acceptance order, plus the assigned driver.
- * The API credits only one of these.
- */
-export function getRestorableDrivers(
-  ride: AdminLiveRide,
-): DataSelectorOption[] {
-  const drivers = new Map<string, string>();
-  for (const offer of ride.dispatchOffers ?? []) {
-    if (offer.outcome === 'accepted' && offer.driverId) {
-      drivers.set(offer.driverId, offer.driverName || 'Unnamed driver');
-    }
-  }
-  if (ride.driverId && !drivers.has(ride.driverId)) {
-    drivers.set(ride.driverId, ride.driverName || 'Unnamed driver');
-  }
-  return [...drivers].map(([value, name]) => ({
-    value,
-    label: value === ride.driverId ? `${name} (assigned now)` : name,
-  }));
-}
+export {
+  canRestoreCancelledRide,
+  getRestorableDrivers,
+} from '../utils/ride-restore';
 
-/** Cancelled cash rides with a driver who accepted them; the API refuses anything else. */
-export function canRestoreCancelledRide(ride: AdminLiveRide): boolean {
-  return (
-    ride.status.toLowerCase() === 'cancelled' &&
-    getRestorableDrivers(ride).length > 0 &&
-    (!ride.paymentType || ride.paymentType.toLowerCase() === 'cash')
-  );
+/** Error line under one field, as in the suspend and revoke driver dialogs. */
+function FieldError({ id, message }: { id: string; message?: string }) {
+  return message ? (
+    <p
+      id={id}
+      className="mt-1 text-xs text-destructive"
+    >
+      {message}
+    </p>
+  ) : null;
 }
 
 export function RideRestoreDialog({
@@ -54,10 +58,12 @@ export function RideRestoreDialog({
   ride: AdminLiveRide;
   onClose: () => void;
   onRestored: (
-    response: AdminCompleteRideResponse,
+    response: AdminRestoreCancelledRideResponse,
     creditedDriverName: string,
   ) => void;
 }) {
+  const fieldId = useId();
+  const isMobileMoney = isMobileMoneyPayment(ride.paymentType);
   const drivers = useMemo(() => getRestorableDrivers(ride), [ride]);
   const [creditedDriverId, setCreditedDriverId] = useState(() =>
     drivers.length === 1 ? drivers[0].value : '',
@@ -71,6 +77,32 @@ export function RideRestoreDialog({
   );
   const [emailHint, setEmailHint] = useState('');
   const [error, setError] = useState('');
+  const [payoutEnabled, setPayoutEnabled] = useState(false);
+  const [payout, setPayout] = useState<ExternalDriverPayoutForm>(
+    EMPTY_EXTERNAL_DRIVER_PAYOUT,
+  );
+  const [payoutSubmitted, setPayoutSubmitted] = useState(false);
+  // The external payout section applies to mobile-money rides only; cash is unchanged.
+  const sendsPayout = isMobileMoney && payoutEnabled;
+  const payoutErrors = sendsPayout ? validateExternalDriverPayout(payout) : {};
+  const payoutValid = Object.keys(payoutErrors).length === 0;
+  const shownPayoutErrors = payoutSubmitted ? payoutErrors : {};
+  const updatePayout = <K extends keyof ExternalDriverPayoutForm>(
+    field: K,
+    value: ExternalDriverPayoutForm[K],
+  ) => {
+    setPayout((current) => ({ ...current, [field]: value }));
+    setError('');
+  };
+  const payoutFieldProps = (field: keyof ExternalDriverPayoutForm) => {
+    const id = `${fieldId}-${field}`;
+    const invalid = Boolean(shownPayoutErrors[field]);
+    return {
+      id,
+      'aria-invalid': invalid,
+      'aria-describedby': invalid ? `${id}-error` : undefined,
+    };
+  };
 
   const requestOtp = useMutation({
     mutationFn: () => requestAdminRideRestoreOtp(ride.id),
@@ -91,11 +123,15 @@ export function RideRestoreDialog({
 
   const restoreRide = useMutation({
     mutationFn: () =>
-      restoreAdminCancelledRide(ride.id, {
-        reason: reason.trim(),
-        otpCode: otpDigits.join(''),
-        driverId: creditedDriverId,
-      }),
+      restoreAdminCancelledRide(
+        ride.id,
+        buildRideRestoreRequest({
+          reason,
+          otpCode: otpDigits.join(''),
+          driverId: creditedDriverId,
+          externalDriverPayout: sendsPayout ? payout : null,
+        }),
+      ),
     onSuccess: (response) =>
       onRestored(
         response,
@@ -138,14 +174,26 @@ export function RideRestoreDialog({
             }
             title="Restore ride as completed?"
             subtitle={
-              <p className="text-muted-foreground">
-                Use this only for a ride that was actually taken. The ride is
-                marked Completed at its booked cash fare and credited to the
-                driver you choose, who is recorded as holding that cash. Their
-                cancellation penalty for this ride is reversed. The cancellation
-                is kept in the ride log, and no driver&apos;s current status is
-                changed.
-              </p>
+              isMobileMoney ? (
+                <p className="text-muted-foreground">
+                  Use this only for a ride that was actually taken. The ride is
+                  marked Completed at its booked fare and credited to the driver
+                  you choose. The refund of the rider&apos;s mobile-money
+                  payment to their Ecoride wallet is taken back, and that
+                  payment pays the fare. The driver&apos;s cancellation penalty
+                  for this ride is reversed. The cancellation is kept in the
+                  ride log, and no driver&apos;s current status is changed.
+                </p>
+              ) : (
+                <p className="text-muted-foreground">
+                  Use this only for a ride that was actually taken. The ride is
+                  marked Completed at its booked cash fare and credited to the
+                  driver you choose, who is recorded as holding that cash. Their
+                  cancellation penalty for this ride is reversed. The
+                  cancellation is kept in the ride log, and no driver&apos;s
+                  current status is changed.
+                </p>
+              )
             }
           />
         </div>
@@ -193,6 +241,112 @@ export function RideRestoreDialog({
           disabled={isBusy}
           placeholder="Describe how you confirmed this ride was taken"
         />
+
+        {isMobileMoney ? (
+          <div className="-mx-4 px-4 border-t border-border pt-4 space-y-4">
+            <div className="space-y-1">
+              <CheckboxField
+                label="Driver already paid outside Ecoride"
+                checked={payoutEnabled}
+                onChange={(checked) => {
+                  setPayoutEnabled(checked);
+                  setPayoutSubmitted(false);
+                  setError('');
+                }}
+                disabled={isBusy}
+              />
+              <p className="text-xs text-muted-foreground">
+                Record a bank payment the driver already received for this ride,
+                so the automated payout does not pay them again. If it is more
+                than the driver&apos;s share of the fare, Ecoride absorbs the
+                difference.
+              </p>
+            </div>
+
+            {payoutEnabled ? (
+              <>
+                <div>
+                  <NumberInputField
+                    {...payoutFieldProps('amountMwk')}
+                    label="Amount paid (MWK)"
+                    value={payout.amountMwk}
+                    onChange={(value) => updatePayout('amountMwk', value)}
+                    min={0}
+                    step="0.01"
+                    inputMode="decimal"
+                    disabled={isBusy}
+                  />
+                  <FieldError
+                    id={`${fieldId}-amountMwk-error`}
+                    message={shownPayoutErrors.amountMwk}
+                  />
+                </div>
+                <div>
+                  <DateInputField
+                    {...payoutFieldProps('paidAtLocal')}
+                    type="datetime-local"
+                    label="Paid at"
+                    value={payout.paidAtLocal}
+                    onChange={(value) => updatePayout('paidAtLocal', value)}
+                    max={toLocalDateTimeInputValue(new Date())}
+                    helperText="Your local date and time."
+                    inputClassName="w-full"
+                    disabled={isBusy}
+                  />
+                  <FieldError
+                    id={`${fieldId}-paidAtLocal-error`}
+                    message={shownPayoutErrors.paidAtLocal}
+                  />
+                </div>
+                <div>
+                  <TextInputField
+                    {...payoutFieldProps('bankName')}
+                    label="Bank name"
+                    value={payout.bankName}
+                    onChange={(value) => updatePayout('bankName', value)}
+                    maxLength={EXTERNAL_PAYOUT_BANK_NAME_MAX}
+                    disabled={isBusy}
+                  />
+                  <FieldError
+                    id={`${fieldId}-bankName-error`}
+                    message={shownPayoutErrors.bankName}
+                  />
+                </div>
+                <div>
+                  <TextInputField
+                    {...payoutFieldProps('bankTransactionReference')}
+                    label="Bank transaction reference"
+                    value={payout.bankTransactionReference}
+                    onChange={(value) =>
+                      updatePayout('bankTransactionReference', value)
+                    }
+                    maxLength={EXTERNAL_PAYOUT_BANK_REFERENCE_MAX}
+                    disabled={isBusy}
+                  />
+                  <FieldError
+                    id={`${fieldId}-bankTransactionReference-error`}
+                    message={shownPayoutErrors.bankTransactionReference}
+                  />
+                </div>
+                <div>
+                  <TextAreaField
+                    {...payoutFieldProps('note')}
+                    label="Note (optional)"
+                    value={payout.note}
+                    onChange={(value) => updatePayout('note', value)}
+                    rows={3}
+                    maxLength={EXTERNAL_PAYOUT_NOTE_MAX}
+                    disabled={isBusy}
+                  />
+                  <FieldError
+                    id={`${fieldId}-note-error`}
+                    message={shownPayoutErrors.note}
+                  />
+                </div>
+              </>
+            ) : null}
+          </div>
+        ) : null}
 
         {emailHint ? (
           <div className="my-4 space-y-3">
@@ -264,7 +418,10 @@ export function RideRestoreDialog({
                   !creditedDriver ||
                   otpCode.length !== OTP_LENGTH
                 }
-                onClick={() => restoreRide.mutate()}
+                onClick={() => {
+                  setPayoutSubmitted(true);
+                  if (payoutValid) restoreRide.mutate();
+                }}
               >
                 {restoreRide.isPending
                   ? 'Restoring ride...'
