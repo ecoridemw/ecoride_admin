@@ -719,6 +719,11 @@ html.dark
   background: #dc2626;
 }
 
+.admin-route-endpoint--stop {
+  background: #d97706;
+  color: #ffffff;
+}
+
 .admin-tracking-connection-dot {
   display: inline-block;
   width: 0.5rem;

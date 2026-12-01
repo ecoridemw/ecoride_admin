@@ -1,0 +1,47 @@
+erDiagram
+    conversations ||--|{ conversation_participants : has
+    conversations ||--o{ messages : contains
+    conversations ||--o{ read_cursors : tracks
+
+    conversations {
+        text id PK
+        text kind "direct"
+        text direct_key UK "sorted idA:idB"
+        integer created_at "UTC epoch ms"
+        text last_message_id "nullable"
+    }
+
+    conversation_participants {
+        text conversation_id PK
+        text admin_id PK
+        integer joined_at "UTC epoch ms"
+    }
+
+    messages {
+        text id PK
+        text conversation_id FK
+        text sender_id
+        text body "max 32 KiB"
+        integer created_at "UTC epoch ms"
+        text client_message_id "partial UK per conv+sender"
+    }
+
+    read_cursors {
+        text conversation_id PK
+        text admin_id PK
+        text last_read_message_id "monotonic"
+        integer last_read_message_at "UTC epoch ms"
+        integer updated_at "UTC epoch ms"
+    }
+
+    push_subscriptions {
+        text id PK
+        text admin_id "max 10 rows per admin"
+        text endpoint UK "allow-listed HTTPS host"
+        text p256dh "65-byte P-256"
+        text auth "16-byte secret"
+        integer expiration_time "nullable epoch ms"
+        text user_agent "max 256 chars"
+        integer created_at "UTC epoch ms"
+        integer updated_at "UTC epoch ms"
+    }

@@ -2745,6 +2745,17 @@ export interface AdminRideDriverAssignment {
   riderCancellationPenaltyAssessment?: RiderCancellationAssessment | null;
 }
 
+export type AdminRideStop = {
+  order: number;
+  latitude: number;
+  longitude: number;
+  name?: string | null;
+  address?: string | null;
+  placeId?: string | null;
+  poiNameCity?: string | null;
+  isCompleted: boolean;
+};
+
 export type AdminLiveRide = {
   adjustments?: AdminRideAdjustment[];
   driverAssignments?: AdminRideDriverAssignment[];
@@ -2841,6 +2852,10 @@ export type AdminLiveRide = {
   waitingFeeForgivenAmount?: number | null;
   /** Automatic pickup and drop-off detection; absent on older APIs, null when the ride never had automatic trip state. */
   automaticTripDetection?: AdminAutomaticTripDetection | null;
+  stops?: AdminRideStop[];
+  completedStopCount?: number;
+  stopProgressUpdatedAt?: string | null;
+  stopsSurcharge?: number | null;
 };
 
 /** One step (pickup or drop-off) of the automatic trip detection summary. */
@@ -3376,6 +3391,25 @@ export interface AdminRoutePointOfInterest {
   recordedAt: string | null;
 }
 
+export interface AdminRouteStopPointOfInterest {
+  order: number;
+  latitude: number;
+  longitude: number;
+  label?: string | null;
+  address?: string | null;
+  isCompleted: boolean;
+  recordedAt?: string | null;
+}
+
+export interface AdminRouteSnapshotPointsOfInterest {
+  accepted: AdminRoutePointOfInterest | null;
+  pickup: AdminRoutePointOfInterest | null;
+  destination: AdminRoutePointOfInterest | null;
+  actualDropoff: AdminRoutePointOfInterest | null;
+  cancelled: AdminRoutePointOfInterest | null;
+  stops?: AdminRouteStopPointOfInterest[];
+}
+
 export interface AdminRouteTrailSample {
   latitude: number;
   longitude: number;
@@ -3402,13 +3436,7 @@ export interface AdminRideDriverRouteSegment {
   inProgressDistanceMeters?: number | null;
   hasRecordedMovement?: boolean;
   staticSnapshotUrl?: string | null;
-  pointsOfInterest: {
-    accepted: AdminRoutePointOfInterest | null;
-    pickup: AdminRoutePointOfInterest | null;
-    destination: AdminRoutePointOfInterest | null;
-    actualDropoff: AdminRoutePointOfInterest | null;
-    cancelled: AdminRoutePointOfInterest | null;
-  };
+  pointsOfInterest: AdminRouteSnapshotPointsOfInterest;
   approachPoints?: AdminRouteTrailSample[];
   inProgressPoints?: AdminRouteTrailSample[];
 }
@@ -3432,13 +3460,7 @@ export interface AdminRideRouteSnapshot {
     dropoffAt: string | null;
     cancelledAt: string | null;
   };
-  pointsOfInterest: {
-    accepted: AdminRoutePointOfInterest | null;
-    pickup: AdminRoutePointOfInterest | null;
-    destination: AdminRoutePointOfInterest | null;
-    actualDropoff: AdminRoutePointOfInterest | null;
-    cancelled: AdminRoutePointOfInterest | null;
-  };
+  pointsOfInterest: AdminRouteSnapshotPointsOfInterest;
   defaultBounds: AdminRouteBounds | null;
   maxBounds: AdminRouteBounds | null;
   approachPoints: AdminRouteTrailSample[];
@@ -3942,11 +3964,44 @@ export async function requestAdminRideRestoreOtp(
   return response.data;
 }
 
+/** A driver payout already made outside Ecoride, recorded with the restore. */
+export type AdminExternalDriverPayoutRequest = {
+  amountMwk: number;
+  /** UTC ISO 8601; not in the future. */
+  paidAtUtc: string;
+  bankName: string;
+  /** Unique across driver disbursements. */
+  bankTransactionReference: string;
+  note?: string;
+};
+
+export type AdminRestoreCancelledRideRequest = {
+  reason: string;
+  otpCode: string;
+  /** Omitted means the ride's current driver. */
+  driverId?: string;
+  /** Omitted when the driver was not paid outside Ecoride. */
+  externalDriverPayout?: AdminExternalDriverPayoutRequest;
+};
+
+export type AdminExternalDriverPayoutResult = {
+  disbursementId: string;
+  amountMwk: number;
+  /** The credited driver's entitlement for this ride. */
+  entitlementMwk: number;
+  /** Payout above the entitlement, absorbed by Ecoride; 0 when none. */
+  absorbedAdjustmentMwk: number;
+};
+
+export type AdminRestoreCancelledRideResponse = AdminCompleteRideResponse & {
+  externalDriverPayout?: AdminExternalDriverPayoutResult | null;
+};
+
 export async function restoreAdminCancelledRide(
   rideId: string,
-  request: { reason: string; otpCode: string; driverId?: string },
-): Promise<AdminCompleteRideResponse> {
-  const response = await api.post<AdminCompleteRideResponse>(
+  request: AdminRestoreCancelledRideRequest,
+): Promise<AdminRestoreCancelledRideResponse> {
+  const response = await api.post<AdminRestoreCancelledRideResponse>(
     `/admin/rides/${rideId}/restore-completed`,
     request,
   );

@@ -1,0 +1,35 @@
+sequenceDiagram
+    participant SPA as Admin SPA
+    participant API as Ecoride API
+    participant Worker as Cloudflare Worker
+    participant Hub as AdminHub DO
+
+    SPA->>API: POST /api/admin/live-chat/session (Admin JWT)
+    API->>API: Check AdminOnly + IsEligibleAsync(userId)
+    API-->>SPA: 200 { token (15m HS256), expiresAt }
+    Note over SPA,API: Cached in memory only (cleared on logout)
+
+    SPA->>Worker: GET /ws (Origin + Sec-WebSocket-Protocol: ecoride-live-chat.v1, token)
+    Worker->>Worker: Verify Origin + HS256 JWT (iss, aud, exp, token_use, roles)
+    Worker->>Hub: Forward upgrade with verified ChatIdentity
+    Hub->>Hub: acceptWebSocket(server, [adminId]) + auto ping/pong
+    Hub->>Hub: Schedule DO alarm at earliest expiresAt
+    Hub-->>SPA: 101 Switching Protocols (ecoride-live-chat.v1)
+
+    loop Idle connection (DO hibernates)
+        SPA->>Hub: ping
+        Hub-->>SPA: pong (auto-response, no DO wake)
+    end
+
+    Note over SPA,Hub: 60s before exp (30s floor): overlap renewal
+    SPA->>API: POST /api/admin/live-chat/session
+    API-->>SPA: Fresh 15m chat JWT
+    SPA->>Hub: Open replacement /ws with fresh JWT
+    Hub-->>SPA: 101 Switching Protocols
+    SPA->>Hub: Close old socket cleanly
+
+    alt Token not renewed before exp
+        Hub->>Hub: DO alarm fires
+        Hub-->>SPA: Close 1008 (Session expired)
+        SPA->>SPA: Backoff [1, 2, 5, 10, 30]s + wake on online/visible
+    end
