@@ -21,13 +21,27 @@ import {
   createAdminMessageCampaign,
   getAdminMessageRecipients,
   getAdminMessageRoutes,
+  type AdminMessageActionType,
   type AdminMessageAppRoute,
   type AdminMessageRecipient,
-  type AdminMessageRiderActionType,
   type CreateAdminMessageCampaignRequest,
   getUserFacingError,
 } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
+import {
+  ADMIN_MESSAGE_CAMPAIGN_BATCH_SIZE,
+  buildCampaignBatches,
+  buildPushDestinationOptions,
+  DEFAULT_RATE_APP_EXCLUSIONS,
+  fetchCampaignExclusionPreview,
+  filterWidgetButtonRoutes,
+  formatExclusionReason,
+  resolveEffectiveAction,
+  resolveWidgetEnabled,
+  validateExternalUrl,
+  type AdminMessageAudience,
+  type AdminMessageChannel,
+} from '../utils/admin-message-compose';
 import { createRequestId } from '../utils/request-id';
 import {
   addSelectAllScope,
@@ -62,9 +76,9 @@ import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { toTitleCase } from '@/utils/input-formatters';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 
-type Audience = 'driver' | 'rider';
-type Channel = 'push' | 'sms' | 'email';
-const CAMPAIGN_BATCH_SIZE = 500;
+type Audience = AdminMessageAudience;
+type Channel = AdminMessageChannel;
+const CAMPAIGN_BATCH_SIZE = ADMIN_MESSAGE_CAMPAIGN_BATCH_SIZE;
 
 const CHANNELS: Array<{ value: Channel; label: string }> = [
   { value: 'push', label: 'Push notification' },
@@ -339,23 +353,54 @@ export function SendCustomMessageDialog({
     driver: initialState?.routes.driver ?? '',
     rider: initialState?.routes.rider ?? '',
   });
-  const [riderActionType, setRiderActionType] =
-    useState<AdminMessageRiderActionType>(
-      initialState?.riderAction.type ?? 'route',
-    );
-  const [widgetDraft, setWidgetDraft] = useState<WidgetDraft>(() =>
-    initialState
+  const [actionTypes, setActionTypes] = useState<
+    Record<Audience, AdminMessageActionType>
+  >({
+    rider: initialState?.riderAction.type ?? 'route',
+    driver: initialState?.driverAction?.type ?? 'route',
+  });
+  const [widgetDrafts, setWidgetDrafts] = useState<
+    Record<Audience, WidgetDraft>
+  >(() => ({
+    rider: initialState
       ? widgetDraftFromSnapshot(initialState.widget)
       : createWidgetDraft(),
-  );
-  const [widgetUploading, setWidgetUploading] = useState(false);
-  const handleWidgetUploading = useCallback(
-    (uploading: boolean) => setWidgetUploading(uploading),
+    driver: initialState?.driverWidget
+      ? widgetDraftFromSnapshot(initialState.driverWidget)
+      : createWidgetDraft(),
+  }));
+  const [widgetUploadingByAudience, setWidgetUploadingByAudience] = useState<
+    Record<Audience, boolean>
+  >({ rider: false, driver: false });
+  const handleRiderWidgetUploading = useCallback(
+    (uploading: boolean) =>
+      setWidgetUploadingByAudience((current) =>
+        current.rider === uploading ? current : { ...current, rider: uploading },
+      ),
     [],
   );
-  const [riderExternalUrl, setRiderExternalUrl] = useState(
-    initialState?.riderAction.externalUrl ?? '',
+  const handleDriverWidgetUploading = useCallback(
+    (uploading: boolean) =>
+      setWidgetUploadingByAudience((current) =>
+        current.driver === uploading
+          ? current
+          : { ...current, driver: uploading },
+      ),
+    [],
   );
+  const [externalUrls, setExternalUrls] = useState<Record<Audience, string>>({
+    rider: initialState?.riderAction.externalUrl ?? '',
+    driver: initialState?.driverAction?.externalUrl ?? '',
+  });
+  const [excludePositiveReviewUsers, setExcludePositiveReviewUsers] = useState(
+    initialState?.rateAppExclusions?.excludePositive ??
+      DEFAULT_RATE_APP_EXCLUSIONS.excludePositive,
+  );
+  const [excludeFrictionCooldownUsers, setExcludeFrictionCooldownUsers] =
+    useState(
+      initialState?.rateAppExclusions?.excludeFrictionCooldown ??
+        DEFAULT_RATE_APP_EXCLUSIONS.excludeFrictionCooldown,
+    );
   const [title, setTitle] = useState(initialState?.title ?? '');
   const [body, setBody] = useState(initialState?.body ?? '');
   const [confirming, setConfirming] = useState(false);
@@ -480,61 +525,107 @@ export function SendCustomMessageDialog({
       ),
     [selectedRecipients],
   );
-  const riderWidgetEnabled = routesQuery.data?.riderWidgetEnabled === true;
-  // A widget tab chosen before the flag was turned off falls back to a route.
-  const riderAction: AdminMessageRiderActionType =
-    riderActionType === 'widget' && !riderWidgetEnabled
-      ? 'route'
-      : riderActionType;
-  const widgetActive =
-    pushSelected &&
-    routeAudiences.includes('rider') &&
-    riderAction === 'widget';
-  const widgetValidation = useMemo(
-    () => validateWidgetDraft(widgetDraft),
-    [widgetDraft],
+  const widgetEnabledByAudience = useMemo<Record<Audience, boolean>>(
+    () => ({
+      rider: resolveWidgetEnabled(routesQuery.data, 'rider'),
+      driver: resolveWidgetEnabled(routesQuery.data, 'driver'),
+    }),
+    [routesQuery.data],
   );
-  const widgetRequest = useMemo(
-    () => widgetDraftToRequest(widgetDraft),
-    [widgetDraft],
+  const effectiveActions = useMemo<Record<Audience, AdminMessageActionType>>(
+    () => ({
+      rider: resolveEffectiveAction(
+        actionTypes.rider,
+        widgetEnabledByAudience.rider,
+      ),
+      driver: resolveEffectiveAction(
+        actionTypes.driver,
+        widgetEnabledByAudience.driver,
+      ),
+    }),
+    [actionTypes, widgetEnabledByAudience],
+  );
+  const widgetActiveByAudience = useMemo<Record<Audience, boolean>>(
+    () => ({
+      rider:
+        pushSelected &&
+        routeAudiences.includes('rider') &&
+        effectiveActions.rider === 'widget',
+      driver:
+        pushSelected &&
+        routeAudiences.includes('driver') &&
+        effectiveActions.driver === 'widget',
+    }),
+    [pushSelected, routeAudiences, effectiveActions],
+  );
+  const activeWidgetAudiences = useMemo<Audience[]>(
+    () =>
+      (['rider', 'driver'] as const).filter(
+        (app) => widgetActiveByAudience[app],
+      ),
+    [widgetActiveByAudience],
+  );
+  const rateAppActive =
+    pushSelected &&
+    routeAudiences.some((app) => effectiveActions[app] === 'rate_app');
+  const riderWidgetValidation = useMemo(
+    () => validateWidgetDraft(widgetDrafts.rider),
+    [widgetDrafts.rider],
+  );
+  const driverWidgetValidation = useMemo(
+    () => validateWidgetDraft(widgetDrafts.driver),
+    [widgetDrafts.driver],
+  );
+  const widgetValidations = {
+    rider: riderWidgetValidation,
+    driver: driverWidgetValidation,
+  };
+  const riderWidgetRequest = useMemo(
+    () => widgetDraftToRequest(widgetDrafts.rider),
+    [widgetDrafts.rider],
+  );
+  const driverWidgetRequest = useMemo(
+    () => widgetDraftToRequest(widgetDrafts.driver),
+    [widgetDrafts.driver],
+  );
+  const widgetRequests = useMemo(
+    () => ({
+      rider: riderWidgetRequest,
+      driver: driverWidgetRequest,
+    }),
+    [riderWidgetRequest, driverWidgetRequest],
   );
   const widgetBlocked =
-    widgetActive && (!widgetValidation.valid || widgetUploading);
-  // Widget buttons cannot open the store action or active-ride pages (the dialog never shows mid-ride).
-  const widgetButtonRoutes = useMemo(
-    () =>
-      (routesQuery.data?.rider ?? []).filter(
-        (route) => route.path !== '/update-app' && !route.requiresActiveRide,
-      ),
+    (widgetActiveByAudience.rider &&
+      (!riderWidgetValidation.valid || widgetUploadingByAudience.rider)) ||
+    (widgetActiveByAudience.driver &&
+      (!driverWidgetValidation.valid || widgetUploadingByAudience.driver));
+  const widgetButtonRoutesByAudience = useMemo<
+    Record<Audience, AdminMessageAppRoute[]>
+  >(
+    () => ({
+      rider: filterWidgetButtonRoutes(routesQuery.data?.rider),
+      driver: filterWidgetButtonRoutes(routesQuery.data?.driver),
+    }),
     [routesQuery.data],
   );
   const effectiveRoute = (app: Audience) =>
-    pushSelected && routeAudiences.includes(app)
-      ? app === 'rider' && riderAction !== 'route'
-        ? ''
-        : contextRoutes[app]
+    pushSelected &&
+    routeAudiences.includes(app) &&
+    effectiveActions[app] === 'route'
+      ? contextRoutes[app]
       : '';
-  const effectiveRiderUrl =
-    pushSelected && routeAudiences.includes('rider') && riderAction === 'url'
-      ? riderExternalUrl.trim()
+  const effectiveUrl = (app: Audience) =>
+    pushSelected &&
+    routeAudiences.includes(app) &&
+    effectiveActions[app] === 'url'
+      ? externalUrls[app].trim()
       : undefined;
-  const riderUrlError = (() => {
-    if (effectiveRiderUrl === undefined) return '';
-    const message =
-      'Enter a complete HTTPS URL without credentials (up to 2048 characters).';
-    try {
-      const url = new URL(effectiveRiderUrl);
-      return url.protocol === 'https:' &&
-        url.hostname &&
-        !url.username &&
-        !url.password &&
-        effectiveRiderUrl.length <= 2048
-        ? ''
-        : message;
-    } catch {
-      return message;
-    }
-  })();
+  const urlErrors: Record<Audience, string> = {
+    rider: validateExternalUrl(effectiveUrl('rider')),
+    driver: validateExternalUrl(effectiveUrl('driver')),
+  };
+  const hasUrlError = Boolean(urlErrors.rider || urlErrors.driver);
   const inactiveCount = selectedRecipients.filter(
     (recipient) => !recipient.isActive,
   ).length;
@@ -550,6 +641,35 @@ export function SendCustomMessageDialog({
       ) as Record<Channel, number>,
     [selectedChannels, selectedRecipients],
   );
+
+  const previewInput = useMemo(
+    () => ({
+      channels: selectedChannels,
+      recipients: selectedRecipients.map((recipient) => ({
+        userId: recipient.userId,
+        audience: recipient.audience,
+      })),
+      actions: effectiveActions,
+      rateAppExclusions: {
+        excludePositive: excludePositiveReviewUsers,
+        excludeFrictionCooldown: excludeFrictionCooldownUsers,
+      },
+    }),
+    [
+      selectedChannels,
+      selectedRecipients,
+      effectiveActions,
+      excludePositiveReviewUsers,
+      excludeFrictionCooldownUsers,
+    ],
+  );
+  const exclusionPreviewQuery = useQuery({
+    queryKey: adminQueryKeys.messages.campaignPreview(previewInput),
+    queryFn: ({ signal }) =>
+      fetchCampaignExclusionPreview(previewInput, signal),
+    enabled: confirming && rateAppActive && selectedRecipients.length > 0,
+    retry: false,
+  });
 
   // Until a saved rule's recipients have loaded, or while loading them failed or
   // matched nobody and the admin has not changed the selection since, the saved
@@ -570,8 +690,20 @@ export function SendCustomMessageDialog({
       audience,
       channels: selectedChannels,
       routes: contextRoutes,
-      riderAction: { type: riderActionType, externalUrl: riderExternalUrl },
-      widget: widgetDraftToSnapshot(widgetDraft),
+      riderAction: {
+        type: actionTypes.rider,
+        externalUrl: externalUrls.rider,
+      },
+      driverAction: {
+        type: actionTypes.driver,
+        externalUrl: externalUrls.driver,
+      },
+      widget: widgetDraftToSnapshot(widgetDrafts.rider),
+      driverWidget: widgetDraftToSnapshot(widgetDrafts.driver),
+      rateAppExclusions: {
+        excludePositive: excludePositiveReviewUsers,
+        excludeFrictionCooldown: excludeFrictionCooldownUsers,
+      },
       title,
       body,
       recipients: recipientRule,
@@ -580,9 +712,11 @@ export function SendCustomMessageDialog({
       audience,
       selectedChannels,
       contextRoutes,
-      riderActionType,
-      riderExternalUrl,
-      widgetDraft,
+      actionTypes,
+      externalUrls,
+      widgetDrafts,
+      excludePositiveReviewUsers,
+      excludeFrictionCooldownUsers,
       title,
       body,
       recipientRule,
@@ -606,62 +740,26 @@ export function SendCustomMessageDialog({
   const sendMutation = useMutation({
     mutationFn: async () => {
       if (!sendPlan.current) {
-        const request = {
-          title: title.trim(),
-          body: body.trim(),
+        sendPlan.current = buildCampaignBatches({
+          title,
+          body,
           channels: selectedChannels,
           recipients: selectedRecipients.map((recipient) => ({
             userId: recipient.userId,
             audience: recipient.audience,
           })),
           acknowledgeInactiveRecipients: acknowledgeInactive,
-          riderContextRoute: effectiveRoute('rider') || undefined,
-          riderExternalUrl: effectiveRiderUrl,
-          driverContextRoute: effectiveRoute('driver') || undefined,
-          riderActionType: widgetActive ? ('widget' as const) : undefined,
-          riderWidget: widgetActive ? widgetRequest : undefined,
-        };
-        sendPlan.current = Array.from(
-          {
-            length: Math.ceil(request.recipients.length / CAMPAIGN_BATCH_SIZE),
+          actions: effectiveActions,
+          routes: contextRoutes,
+          externalUrls,
+          widgets: widgetRequests,
+          rateAppExclusions: {
+            excludePositive: excludePositiveReviewUsers,
+            excludeFrictionCooldown: excludeFrictionCooldownUsers,
           },
-          (_, index) => {
-            const recipients = request.recipients.slice(
-              index * CAMPAIGN_BATCH_SIZE,
-              (index + 1) * CAMPAIGN_BATCH_SIZE,
-            );
-            return {
-              ...request,
-              clientRequestId: createRequestId(),
-              recipients,
-              riderContextRoute: recipients.some(
-                (recipient) => recipient.audience === 'rider',
-              )
-                ? request.riderContextRoute
-                : undefined,
-              riderExternalUrl: recipients.some(
-                (recipient) => recipient.audience === 'rider',
-              )
-                ? request.riderExternalUrl
-                : undefined,
-              riderActionType: recipients.some(
-                (recipient) => recipient.audience === 'rider',
-              )
-                ? request.riderActionType
-                : undefined,
-              riderWidget: recipients.some(
-                (recipient) => recipient.audience === 'rider',
-              )
-                ? request.riderWidget
-                : undefined,
-              driverContextRoute: recipients.some(
-                (recipient) => recipient.audience === 'driver',
-              )
-                ? request.driverContextRoute
-                : undefined,
-            };
-          },
-        );
+          batchSize: CAMPAIGN_BATCH_SIZE,
+          createId: createRequestId,
+        });
       }
       const batches = sendPlan.current;
       setErrorMessage('');
@@ -817,7 +915,8 @@ export function SendCustomMessageDialog({
     selectedChannels.length > 0 &&
     title.trim() &&
     body.trim() &&
-    !widgetBlocked;
+    !widgetBlocked &&
+    !hasUrlError;
   const canSend = canReview && (inactiveCount === 0 || acknowledgeInactive);
 
   return (
@@ -1072,83 +1171,128 @@ export function SendCustomMessageDialog({
                         Select recipients to choose the page each app opens.
                       </p>
                     ) : (
-                      routeAudiences.map((app) => (
-                        <div
-                          key={app}
-                          className="space-y-2"
-                        >
-                          {app === 'rider' ? (
-                            <ClickableSelectorTab
-                              ariaLabel="Rider push destination"
-                              items={[
-                                {
-                                  value: 'route',
-                                  label: 'Rider app route',
-                                },
-                                {
-                                  value: 'url',
-                                  label: 'HTTPS URL',
-                                },
-                                ...(riderWidgetEnabled
-                                  ? [
-                                      {
-                                        value: 'widget' as const,
-                                        label: 'Widget',
-                                      },
-                                    ]
-                                  : []),
-                              ]}
-                              activeValue={riderAction}
-                              onChange={setRiderActionType}
-                            />
-                          ) : null}
-                          {app === 'rider' && riderAction === 'widget' ? (
-                            <p className="admin-text-caption">
-                              Opens a dialog in the rider app for 12 hours after
-                              sending. Build it below.
-                            </p>
-                          ) : app === 'rider' && riderAction === 'url' ? (
-                            <label className={FORM_LABEL_CLASS}>
-                              Rider HTTPS URL
-                              <InputControl
-                                className="input mt-1 w-full"
-                                type="url"
-                                maxLength={2048}
-                                placeholder="https://example.com/offer"
-                                value={riderExternalUrl}
-                                onChange={(event) =>
-                                  setRiderExternalUrl(event.target.value)
-                                }
-                                aria-invalid={Boolean(riderUrlError)}
-                                aria-describedby="rider-url-feedback"
-                              />
-                              <span
-                                id="rider-url-feedback"
-                                className={`mt-1 block text-xs ${riderUrlError ? 'text-destructive' : 'text-muted-foreground'}`}
-                              >
-                                {riderUrlError ||
-                                  'Opens in the browser when the rider taps the notification.'}
-                              </span>
-                            </label>
-                          ) : (
-                            <AppRoutePicker
-                              audience={app}
-                              routes={routesQuery.data?.[app] ?? []}
-                              value={contextRoutes[app]}
-                              onChange={(path) =>
-                                setContextRoutes((current) => ({
+                      routeAudiences.map((app) => {
+                        const action = effectiveActions[app];
+                        const urlError = urlErrors[app];
+                        const audienceTitle =
+                          app === 'rider' ? 'Rider' : 'Driver';
+                        const feedbackId = `${app}-url-feedback`;
+                        return (
+                          <div
+                            key={app}
+                            className="space-y-2"
+                          >
+                            <ClickableSelectorTab<AdminMessageActionType>
+                              ariaLabel={`${audienceTitle} push destination`}
+                              items={buildPushDestinationOptions(
+                                app,
+                                widgetEnabledByAudience[app],
+                              )}
+                              activeValue={action}
+                              onChange={(nextAction) =>
+                                setActionTypes((current) => ({
                                   ...current,
-                                  [app]: path,
+                                  [app]: nextAction,
                                 }))
                               }
-                              disabled={
-                                routesQuery.isLoading || routesQuery.isError
-                              }
                             />
-                          )}
-                        </div>
-                      ))
+                            {action === 'widget' ? (
+                              <p className="admin-text-caption">
+                                Opens a dialog in the {app} app for 12 hours
+                                after sending. Build it below.
+                              </p>
+                            ) : action === 'rate_app' ? (
+                              <p className="admin-text-caption">
+                                Opens the {app} store review page when tapped.
+                                Older app versions open the store listing.
+                              </p>
+                            ) : action === 'url' ? (
+                              <label className={FORM_LABEL_CLASS}>
+                                {audienceTitle} HTTPS URL
+                                <InputControl
+                                  className="input mt-1 w-full"
+                                  type="url"
+                                  maxLength={2048}
+                                  placeholder="https://example.com/offer"
+                                  value={externalUrls[app]}
+                                  onChange={(event) =>
+                                    setExternalUrls((current) => ({
+                                      ...current,
+                                      [app]: event.target.value,
+                                    }))
+                                  }
+                                  aria-invalid={Boolean(urlError)}
+                                  aria-describedby={feedbackId}
+                                />
+                                <span
+                                  id={feedbackId}
+                                  className={`mt-1 block text-xs ${urlError ? 'text-destructive' : 'text-muted-foreground'}`}
+                                >
+                                  {urlError ||
+                                    `Opens in the browser when the ${app} taps the notification.`}
+                                </span>
+                              </label>
+                            ) : (
+                              <AppRoutePicker
+                                audience={app}
+                                routes={routesQuery.data?.[app] ?? []}
+                                value={contextRoutes[app]}
+                                onChange={(path) =>
+                                  setContextRoutes((current) => ({
+                                    ...current,
+                                    [app]: path,
+                                  }))
+                                }
+                                disabled={
+                                  routesQuery.isLoading || routesQuery.isError
+                                }
+                              />
+                            )}
+                          </div>
+                        );
+                      })
                     )}
+                    {rateAppActive ? (
+                      <div className="space-y-2 border-t border-border pt-3">
+                        <div className="flex items-center gap-2">
+                          <p className="text-xs font-medium text-foreground">
+                            Rate-app exclusions
+                          </p>
+                          <FieldHelpButton
+                            title="Rate-app exclusions"
+                            description="Audience filters applied by the server before sending a Rate app push. Users sent a rate-app push in the last 90 days are always skipped."
+                          />
+                        </div>
+                        <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
+                          <InputControl
+                            type="checkbox"
+                            checked={excludePositiveReviewUsers}
+                            onChange={(event) =>
+                              setExcludePositiveReviewUsers(
+                                event.target.checked,
+                              )
+                            }
+                          />
+                          Skip users who already opened the store review page
+                        </label>
+                        <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
+                          <InputControl
+                            type="checkbox"
+                            checked={excludeFrictionCooldownUsers}
+                            onChange={(event) =>
+                              setExcludeFrictionCooldownUsers(
+                                event.target.checked,
+                              )
+                            }
+                          />
+                          Skip users in friction cooldown
+                        </label>
+                        <p className="admin-text-caption">
+                          Users sent a rate-app push in the last 90 days are
+                          always excluded.
+                        </p>
+                      </div>
+                    ) : null}
                   </div>
                 ) : null}
 
@@ -1214,57 +1358,79 @@ export function SendCustomMessageDialog({
                 </div>
               </div>
             </fieldset>
-            {widgetActive ? (
-              <section
-                aria-labelledby="rider-widget-heading"
-                className="grid min-w-0 gap-5 border-t border-border pt-4 -ml-4 pl-4 lg:grid-cols-[1.2fr_0.8fr] max-sm:ml-0 max-sm:pl-0"
-              >
-                <div className="min-w-0 space-y-3 border-r border-border pr-4 py-4 -my-4 max-sm:border-r-0 max-sm:pr-0">
-                  <div className="flex items-center gap-2">
-                    <p
-                      id="rider-widget-heading"
-                      className="admin-text-section"
-                    >
-                      Rider widget
-                    </p>
-                    <FieldHelpButton
-                      title="Rider widget"
-                      description="Riders on a current app see this dialog when the notification arrives, when they tap it, or the next time they open the app, for 12 hours. It waits until any active ride and its post-ride screens are finished. The title above is the dialog title."
+            {activeWidgetAudiences.map((app) => {
+              const audienceTitle = app === 'rider' ? 'Rider' : 'Driver';
+              const headingId = `${app}-widget-heading`;
+              const draft = widgetDrafts[app];
+              return (
+                <section
+                  key={app}
+                  aria-labelledby={headingId}
+                  className="grid min-w-0 gap-5 border-t border-border pt-4 -ml-4 pl-4 lg:grid-cols-[1.2fr_0.8fr] max-sm:ml-0 max-sm:pl-0"
+                >
+                  <div className="min-w-0 space-y-3 border-r border-border pr-4 py-4 -my-4 max-sm:border-r-0 max-sm:pr-0">
+                    <div className="flex items-center gap-2">
+                      <p
+                        id={headingId}
+                        className="admin-text-section"
+                      >
+                        {audienceTitle} widget
+                      </p>
+                      <FieldHelpButton
+                        title={`${audienceTitle} widget`}
+                        description={
+                          app === 'rider'
+                            ? 'Riders on a current app see this dialog when the notification arrives, when they tap it, or the next time they open the app, for 12 hours. It waits until any active ride and its post-ride screens are finished. The title above is the dialog title.'
+                            : 'Drivers on a current app see this dialog when the notification arrives, when they tap it, or the next time they open the app, for 12 hours. It waits until any active offer or ride flow is finished. The title above is the dialog title.'
+                        }
+                      />
+                    </div>
+                    <AdminMessageWidgetEditor
+                      draft={draft}
+                      onChange={(nextDraft) =>
+                        setWidgetDrafts((current) => ({
+                          ...current,
+                          [app]: nextDraft,
+                        }))
+                      }
+                      validation={widgetValidations[app]}
+                      onUploadingChange={
+                        app === 'rider'
+                          ? handleRiderWidgetUploading
+                          : handleDriverWidgetUploading
+                      }
+                      routePicker={
+                        <AppRoutePicker
+                          audience={app}
+                          label="Page the button opens"
+                          includeDefault={false}
+                          routes={widgetButtonRoutesByAudience[app]}
+                          value={draft.route}
+                          onChange={(route) =>
+                            setWidgetDrafts((current) => ({
+                              ...current,
+                              [app]: { ...current[app], route },
+                            }))
+                          }
+                          disabled={
+                            routesQuery.isLoading || routesQuery.isError
+                          }
+                        />
+                      }
                     />
                   </div>
-                  <AdminMessageWidgetEditor
-                    draft={widgetDraft}
-                    onChange={setWidgetDraft}
-                    validation={widgetValidation}
-                    onUploadingChange={handleWidgetUploading}
-                    routePicker={
-                      <AppRoutePicker
-                        audience="rider"
-                        label="Page the button opens"
-                        includeDefault={false}
-                        routes={widgetButtonRoutes}
-                        value={widgetDraft.route}
-                        onChange={(route) =>
-                          setWidgetDraft((current) => ({
-                            ...current,
-                            route,
-                          }))
-                        }
-                        disabled={routesQuery.isLoading || routesQuery.isError}
-                      />
-                    }
-                  />
-                </div>
-                <div className="min-w-0 lg:sticky lg:top-0 lg:self-start">
-                  <p className="admin-text-section mb-2">Live preview</p>
-                  <RiderWidgetDialogPreview
-                    title={title}
-                    body={body}
-                    widget={widgetRequest}
-                  />
-                </div>
-              </section>
-            ) : null}
+                  <div className="min-w-0 lg:sticky lg:top-0 lg:self-start">
+                    <p className="admin-text-section mb-2">Live preview</p>
+                    <RiderWidgetDialogPreview
+                      title={title}
+                      body={body}
+                      widget={widgetRequests[app]}
+                      audience={app}
+                    />
+                  </div>
+                </section>
+              );
+            })}
           </>
         ) : (
           <div className="space-y-4">
@@ -1360,22 +1526,98 @@ export function SendCustomMessageDialog({
             {pushSelected && routeAudiences.length > 0 ? (
               <div className="space-y-1 border-b border-border pb-4 text-xs max-sm:border-b-0 max-sm:border-t max-sm:pb-0 max-sm:pt-3">
                 <p className="font-medium text-foreground">Push opens</p>
-                {routeAudiences.map((app) => (
+                {routeAudiences.map((app) => {
+                  const action = effectiveActions[app];
+                  const widget = widgetRequests[app];
+                  const url = effectiveUrl(app);
+                  return (
+                    <p
+                      key={app}
+                      className="text-muted-foreground"
+                    >
+                      {APP_LABELS[app]}:{' '}
+                      {action === 'rate_app'
+                        ? 'Store review page (Rate app)'
+                        : action === 'widget'
+                          ? `Widget dialog (${widget.blocks.length} block${widget.blocks.length === 1 ? '' : 's'}) · button “${widgetButtonText(widget.primaryAction)}”${widget.primaryAction.kind === 'route' ? ` opens ${routeLabel(routesQuery.data?.[app], widget.primaryAction.route ?? '')}` : ''} · expires 12 hours after sending`
+                          : action === 'url' && url
+                            ? url
+                            : routeLabel(
+                                routesQuery.data?.[app],
+                                effectiveRoute(app),
+                              )}
+                    </p>
+                  );
+                })}
+              </div>
+            ) : null}
+            {rateAppActive ? (
+              <div className="space-y-2 border-b border-border pb-4 text-xs max-sm:border-b-0 max-sm:border-t max-sm:pb-0 max-sm:pt-3">
+                <p className="font-medium text-foreground">
+                  Rate-app recipient exclusions
+                </p>
+                {exclusionPreviewQuery.isLoading ? (
                   <p
-                    key={app}
                     className="text-muted-foreground"
+                    role="status"
                   >
-                    {APP_LABELS[app]}:{' '}
-                    {app === 'rider' && widgetActive
-                      ? `Widget dialog (${widgetRequest.blocks.length} block${widgetRequest.blocks.length === 1 ? '' : 's'}) · button “${widgetButtonText(widgetRequest.primaryAction)}”${widgetRequest.primaryAction.kind === 'route' ? ` opens ${routeLabel(routesQuery.data?.rider, widgetRequest.primaryAction.route ?? '')}` : ''} · expires 12 hours after sending`
-                      : app === 'rider' && effectiveRiderUrl
-                        ? effectiveRiderUrl
-                        : routeLabel(
-                            routesQuery.data?.[app],
-                            effectiveRoute(app),
-                          )}
+                    Checking excluded recipients...
                   </p>
-                ))}
+                ) : exclusionPreviewQuery.data ? (
+                  <>
+                    <p className="text-muted-foreground">
+                      {exclusionPreviewQuery.data.eligibleCount} eligible
+                      recipient
+                      {exclusionPreviewQuery.data.eligibleCount === 1
+                        ? ''
+                        : 's'}{' '}
+                      · {exclusionPreviewQuery.data.excludedCount} excluded (of{' '}
+                      {selectedRecipients.length} selected)
+                    </p>
+                    {exclusionPreviewQuery.data.reasons.length > 0 ? (
+                      <ul className="divide-y divide-border border-t border-border">
+                        {exclusionPreviewQuery.data.reasons.map((item) => (
+                          <li
+                            key={item.reason}
+                            className="flex items-center justify-between gap-2 py-1.5 text-muted-foreground"
+                          >
+                            <span>{formatExclusionReason(item.reason)}</span>
+                            <span className="font-mono text-foreground">
+                              {item.count}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : exclusionPreviewQuery.data.excludedCount === 0 ? (
+                      <p className="text-muted-foreground">
+                        No selected recipients are excluded by active rate-app
+                        filters.
+                      </p>
+                    ) : null}
+                    {exclusionPreviewQuery.data.eligibleCount === 0 ? (
+                      <InlineNotice tone="warning">
+                        All selected recipients are excluded by the active
+                        rate-app filters.
+                      </InlineNotice>
+                    ) : null}
+                  </>
+                ) : (
+                  <p className="text-muted-foreground">
+                    Server exclusion counts are unavailable. Selected filters (
+                    {[
+                      excludePositiveReviewUsers
+                        ? 'skip users who opened store review'
+                        : null,
+                      excludeFrictionCooldownUsers
+                        ? 'skip users in friction cooldown'
+                        : null,
+                      'skip users sent a rate-app push in last 90 days',
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
+                    ) will be applied when sending.
+                  </p>
+                )}
               </div>
             ) : null}
             {inactiveCount > 0 ? (
@@ -1404,7 +1646,7 @@ export function SendCustomMessageDialog({
               className="btn-blue"
               disabled={
                 !canSend ||
-                Boolean(riderUrlError) ||
+                hasUrlError ||
                 widgetBlocked ||
                 sendMutation.isPending ||
                 savingDraft
@@ -1422,7 +1664,7 @@ export function SendCustomMessageDialog({
               type="button"
               className="btn-blue"
               // A send during a save could finish before the draft exists and leave it behind.
-              disabled={!canReview || Boolean(riderUrlError) || savingDraft}
+              disabled={!canReview || hasUrlError || savingDraft}
               onClick={() => {
                 setErrorMessage('');
                 setConfirming(true);

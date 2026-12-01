@@ -817,3 +817,78 @@ describe('recipientIdChunks', () => {
     expect(() => recipientIdChunks(['a'], 1.5)).toThrow(RangeError);
   });
 });
+
+describe('driverAction, driverWidget and rateAppExclusions draft fields', () => {
+  const extendedState = (): MessageDraftState => ({
+    ...baseState(),
+    riderAction: { type: 'rate_app', externalUrl: '' },
+    driverAction: {
+      type: 'widget',
+      externalUrl: 'https://ecoride.example/driver-bonus',
+    },
+    driverWidget: {
+      blocks: [
+        { type: 'text', style: 'emphasis', text: 'Drive this weekend' },
+        {
+          type: 'image',
+          url: 'https://cdn.example/driver.webp',
+          alt: 'Driver offer',
+          details: { width: 1200, height: 800, bytes: 32_100 },
+        },
+        {
+          type: 'list',
+          items: [{ text: 'Bonus tier', detail: '10 trips' }],
+        },
+      ],
+      actionKind: 'route',
+      dismissLabel: 'Got it',
+      routeLabel: 'Open dashboard',
+      route: '/dashboard',
+    },
+    rateAppExclusions: {
+      excludePositive: true,
+      excludeFrictionCooldown: false,
+    },
+  });
+
+  it('round-trips driverAction, driverWidget, rate_app and rateAppExclusions through JSON', () => {
+    const state = extendedState();
+    const result = parseMessageDraft(throughJson(payloadOf(state)));
+    expect(result).toEqual({ ok: true, state });
+  });
+
+  it('copies driverWidget blocks without leaking editor block ids', () => {
+    const state = extendedState();
+    (state.driverWidget!.blocks[0] as Record<string, unknown>).id = 'driver-w-9';
+    const payload = payloadOf(state);
+    expect(payload.driverWidget?.blocks).not.toBe(state.driverWidget?.blocks);
+    expect(JSON.stringify(payload)).not.toContain('driver-w-9');
+  });
+
+  it.each<[string, (payload: Record<string, any>) => void]>([
+    ['driverAction.type', (p) => (p.driverAction.type = 'invalid')],
+    ['driverAction.externalUrl', (p) => (p.driverAction.externalUrl = 42)],
+    ['driverWidget.blocks', (p) => (p.driverWidget.blocks = 'bad')],
+    ['driverWidget.actionKind', (p) => (p.driverWidget.actionKind = 'url')],
+    ['driverWidget.route', (p) => (p.driverWidget.route = null)],
+    [
+      'rateAppExclusions.excludePositive',
+      (p) => (p.rateAppExclusions.excludePositive = 'yes'),
+    ],
+    [
+      'rateAppExclusions.excludeFrictionCooldown',
+      (p) => delete p.rateAppExclusions.excludeFrictionCooldown,
+    ],
+  ])('rejects invalid optional draft field %s', (field, change) => {
+    const payload = throughJson(payloadOf(extendedState())) as Record<
+      string,
+      any
+    >;
+    change(payload);
+    expect(parseMessageDraft(payload)).toEqual({
+      ok: false,
+      reason: 'invalid_field',
+      field,
+    });
+  });
+});

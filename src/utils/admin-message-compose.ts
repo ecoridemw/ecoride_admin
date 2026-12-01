@@ -1,0 +1,361 @@
+import {
+  previewAdminMessageCampaign,
+  type AdminMessageActionType,
+  type AdminMessageAppRoute,
+  type AdminMessageCampaign,
+  type AdminMessageCampaignPreview,
+  type AdminMessageExclusionReasonCount,
+  type AdminMessageRouteCatalog,
+  type AdminMessageWidget,
+  type CreateAdminMessageCampaignRequest,
+  type PreviewAdminMessageCampaignRequest,
+} from '../api';
+import { createRequestId } from './request-id';
+
+export type AdminMessageAudience = 'driver' | 'rider';
+export type AdminMessageChannel = 'push' | 'sms' | 'email';
+
+export const ADMIN_MESSAGE_CAMPAIGN_BATCH_SIZE = 500;
+
+export const DEFAULT_RATE_APP_EXCLUSIONS = {
+  excludePositive: true,
+  excludeFrictionCooldown: true,
+} as const;
+
+export const EXTERNAL_URL_ERROR =
+  'Enter a complete HTTPS URL without credentials (up to 2048 characters).';
+
+/** Validates an optional HTTPS URL push destination for either audience. */
+export function validateExternalUrl(value: string | undefined): string {
+  if (value === undefined) return '';
+  const trimmed = value.trim();
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === 'https:' &&
+      url.hostname &&
+      !url.username &&
+      !url.password &&
+      trimmed.length <= 2048
+      ? ''
+      : EXTERNAL_URL_ERROR;
+  } catch {
+    return EXTERNAL_URL_ERROR;
+  }
+}
+
+/**
+ * Whether widget messages are enabled for an audience.
+ * Uses the audience-specific flag when present; falls back to `riderWidgetEnabled`
+ * for drivers if the API exposes a single shared flag.
+ */
+export function resolveWidgetEnabled(
+  catalog: AdminMessageRouteCatalog | undefined,
+  audience: AdminMessageAudience,
+): boolean {
+  if (!catalog) return false;
+  if (audience === 'driver' && catalog.driverWidgetEnabled !== undefined) {
+    return catalog.driverWidgetEnabled === true;
+  }
+  return catalog.riderWidgetEnabled === true;
+}
+
+/** A widget tab chosen before its flag was turned off falls back to a route. */
+export function resolveEffectiveAction(
+  requested: AdminMessageActionType,
+  widgetEnabled: boolean,
+): AdminMessageActionType {
+  return requested === 'widget' && !widgetEnabled ? 'route' : requested;
+}
+
+/** Push destination tabs for an audience, inside the compose panel. */
+export function buildPushDestinationOptions(
+  audience: AdminMessageAudience,
+  widgetEnabled: boolean,
+): Array<{ value: AdminMessageActionType; label: string }> {
+  return [
+    {
+      value: 'route',
+      label: audience === 'rider' ? 'Rider app route' : 'Driver app route',
+    },
+    { value: 'url', label: 'HTTPS URL' },
+    ...(widgetEnabled ? [{ value: 'widget' as const, label: 'Widget' }] : []),
+    { value: 'rate_app', label: 'Rate app' },
+  ];
+}
+
+/**
+ * Widget buttons cannot open the store action or active-ride pages
+ * (the dialog never shows mid-ride).
+ */
+export function filterWidgetButtonRoutes(
+  routes: AdminMessageAppRoute[] | undefined,
+): AdminMessageAppRoute[] {
+  return (routes ?? []).filter(
+    (route) => route.path !== '/update-app' && !route.requiresActiveRide,
+  );
+}
+
+export interface BuildCampaignBatchesInput {
+  title: string;
+  body: string;
+  channels: AdminMessageChannel[];
+  recipients: Array<{ userId: string; audience: AdminMessageAudience }>;
+  acknowledgeInactiveRecipients: boolean;
+  actions: Record<AdminMessageAudience, AdminMessageActionType>;
+  routes: Record<AdminMessageAudience, string>;
+  externalUrls: Record<AdminMessageAudience, string>;
+  widgets: Record<AdminMessageAudience, AdminMessageWidget>;
+  rateAppExclusions: {
+    excludePositive: boolean;
+    excludeFrictionCooldown: boolean;
+  };
+  batchSize?: number;
+  createId?: () => string;
+}
+
+/**
+ * Builds the batched `POST /admin/messages/campaigns` request payloads.
+ * Audience-specific push fields are scoped to batches containing that audience.
+ */
+export function buildCampaignBatches(
+  input: BuildCampaignBatchesInput,
+): CreateAdminMessageCampaignRequest[] {
+  const batchSize = input.batchSize ?? ADMIN_MESSAGE_CAMPAIGN_BATCH_SIZE;
+  const createId = input.createId ?? createRequestId;
+  const pushSelected = input.channels.includes('push');
+  const title = input.title.trim();
+  const body = input.body.trim();
+
+  const totalBatches = Math.ceil(input.recipients.length / batchSize);
+  return Array.from({ length: totalBatches }, (_, index) => {
+    const recipients = input.recipients.slice(
+      index * batchSize,
+      (index + 1) * batchSize,
+    );
+    const hasRider = recipients.some(
+      (recipient) => recipient.audience === 'rider',
+    );
+    const hasDriver = recipients.some(
+      (recipient) => recipient.audience === 'driver',
+    );
+
+    const riderAction = pushSelected && hasRider ? input.actions.rider : null;
+    const driverAction =
+      pushSelected && hasDriver ? input.actions.driver : null;
+    const hasRateApp =
+      riderAction === 'rate_app' || driverAction === 'rate_app';
+
+    return {
+      clientRequestId: createId(),
+      title,
+      body,
+      channels: input.channels,
+      recipients,
+      acknowledgeInactiveRecipients: input.acknowledgeInactiveRecipients,
+      riderContextRoute:
+        riderAction === 'route' ? input.routes.rider || undefined : undefined,
+      riderExternalUrl:
+        riderAction === 'url' ? input.externalUrls.rider.trim() : undefined,
+      riderActionType:
+        riderAction && riderAction !== 'route' ? riderAction : undefined,
+      riderWidget: riderAction === 'widget' ? input.widgets.rider : undefined,
+      driverContextRoute:
+        driverAction === 'route' ? input.routes.driver || undefined : undefined,
+      driverExternalUrl:
+        driverAction === 'url' ? input.externalUrls.driver.trim() : undefined,
+      driverActionType:
+        driverAction && driverAction !== 'route' ? driverAction : undefined,
+      driverWidget:
+        driverAction === 'widget' ? input.widgets.driver : undefined,
+      ...(hasRateApp
+        ? {
+            excludePositiveReviewUsers: input.rateAppExclusions.excludePositive,
+            excludeFrictionCooldownUsers:
+              input.rateAppExclusions.excludeFrictionCooldown,
+          }
+        : {}),
+    };
+  });
+}
+
+export interface BuildCampaignPreviewInput {
+  channels: AdminMessageChannel[];
+  recipients: Array<{ userId: string; audience: AdminMessageAudience }>;
+  actions: Record<AdminMessageAudience, AdminMessageActionType>;
+  rateAppExclusions: {
+    excludePositive: boolean;
+    excludeFrictionCooldown: boolean;
+  };
+  batchSize?: number;
+}
+
+/** Splits a rate-app preview lookup into batches of at most 500 recipients. */
+export function buildCampaignPreviewBatches(
+  input: BuildCampaignPreviewInput,
+): PreviewAdminMessageCampaignRequest[] {
+  const batchSize = input.batchSize ?? ADMIN_MESSAGE_CAMPAIGN_BATCH_SIZE;
+  const pushSelected = input.channels.includes('push');
+  const totalBatches = Math.ceil(input.recipients.length / batchSize);
+
+  return Array.from({ length: totalBatches }, (_, index) => {
+    const recipients = input.recipients.slice(
+      index * batchSize,
+      (index + 1) * batchSize,
+    );
+    const hasRider = recipients.some(
+      (recipient) => recipient.audience === 'rider',
+    );
+    const hasDriver = recipients.some(
+      (recipient) => recipient.audience === 'driver',
+    );
+
+    const riderActionType =
+      pushSelected && hasRider && input.actions.rider === 'rate_app'
+        ? ('rate_app' as const)
+        : undefined;
+    const driverActionType =
+      pushSelected && hasDriver && input.actions.driver === 'rate_app'
+        ? ('rate_app' as const)
+        : undefined;
+
+    return {
+      channels: input.channels,
+      recipients,
+      riderActionType,
+      driverActionType,
+      excludePositiveReviewUsers: input.rateAppExclusions.excludePositive,
+      excludeFrictionCooldownUsers:
+        input.rateAppExclusions.excludeFrictionCooldown,
+    };
+  });
+}
+
+/**
+ * Combines per-batch preview responses into one total.
+ * Returns null if any batch returned null (API did not return exclusion counts).
+ */
+export function mergeCampaignPreviews(
+  previews: Array<AdminMessageCampaignPreview | null>,
+): AdminMessageCampaignPreview | null {
+  if (previews.length === 0 || previews.some((preview) => preview === null)) {
+    return null;
+  }
+  let eligibleCount = 0;
+  let excludedCount = 0;
+  const reasonTotals = new Map<string, number>();
+
+  for (const preview of previews) {
+    if (!preview) return null;
+    eligibleCount += preview.eligibleCount;
+    excludedCount += preview.excludedCount;
+    for (const entry of preview.reasons) {
+      reasonTotals.set(
+        entry.reason,
+        (reasonTotals.get(entry.reason) ?? 0) + entry.count,
+      );
+    }
+  }
+
+  const reasons: AdminMessageExclusionReasonCount[] = [
+    ...reasonTotals.entries(),
+  ].map(([reason, count]) => ({ reason, count }));
+
+  return { eligibleCount, excludedCount, reasons };
+}
+
+/** Queries the API preview endpoint across all recipient batches. */
+export async function fetchCampaignExclusionPreview(
+  input: BuildCampaignPreviewInput,
+  signal?: AbortSignal,
+): Promise<AdminMessageCampaignPreview | null> {
+  const batches = buildCampaignPreviewBatches(input);
+  const results: Array<AdminMessageCampaignPreview | null> = [];
+  for (const batch of batches) {
+    const result = await previewAdminMessageCampaign(batch, signal);
+    if (result === null) return null;
+    results.push(result);
+  }
+  return mergeCampaignPreviews(results);
+}
+
+const EXCLUSION_REASON_LABELS: Record<string, string> = {
+  positive: 'Already opened store review',
+  already_positive: 'Already opened store review',
+  positive_review: 'Already opened store review',
+  store_review_opened: 'Already opened store review',
+  friction_cooldown: 'In friction cooldown',
+  friction: 'In friction cooldown',
+  recent_rate_app: 'Sent rate-app push in last 90 days',
+  rate_app_cooldown: 'Sent rate-app push in last 90 days',
+  rate_app_90d: 'Sent rate-app push in last 90 days',
+  recent_rate_app_push: 'Sent rate-app push in last 90 days',
+  cooldown_90d: 'Sent rate-app push in last 90 days',
+};
+
+/** Human-readable label for a server exclusion reason code. */
+export function formatExclusionReason(reason: string): string {
+  const normalized = reason.trim().toLowerCase();
+  if (EXCLUSION_REASON_LABELS[normalized]) {
+    return EXCLUSION_REASON_LABELS[normalized];
+  }
+  const readable = reason.trim().replace(/_/g, ' ');
+  return readable ? readable[0].toUpperCase() + readable.slice(1) : 'Excluded';
+}
+
+function formatAudiencePushOpen(
+  audience: AdminMessageAudience,
+  actionType: AdminMessageActionType | null | undefined,
+  widget: AdminMessageWidget | null | undefined,
+  externalUrl: string | null | undefined,
+  contextRoute: string | null | undefined,
+): string | null {
+  if (actionType === 'rate_app') {
+    return `${audience} app store (rate app)`;
+  }
+  if (widget) {
+    return `${audience} widget (${widget.blocks.length} block${widget.blocks.length === 1 ? '' : 's'}${widget.primaryAction?.kind === 'route' ? `, button opens ${widget.primaryAction.route}` : ''})`;
+  }
+  if (externalUrl) {
+    return `${audience} URL ${externalUrl}`;
+  }
+  if (contextRoute === '/update-app') {
+    return `${audience} app store (update app)`;
+  }
+  if (contextRoute) {
+    return `${audience} app ${contextRoute}`;
+  }
+  return null;
+}
+
+/** Summarizes a sent campaign's push destination across rider and driver audiences. */
+export function formatCampaignPushOpens(
+  campaign: Pick<
+    AdminMessageCampaign,
+    | 'riderActionType'
+    | 'riderWidget'
+    | 'riderExternalUrl'
+    | 'riderContextRoute'
+    | 'driverActionType'
+    | 'driverWidget'
+    | 'driverExternalUrl'
+    | 'driverContextRoute'
+  >,
+): string | null {
+  const parts = [
+    formatAudiencePushOpen(
+      'rider',
+      campaign.riderActionType,
+      campaign.riderWidget,
+      campaign.riderExternalUrl,
+      campaign.riderContextRoute,
+    ),
+    formatAudiencePushOpen(
+      'driver',
+      campaign.driverActionType,
+      campaign.driverWidget,
+      campaign.driverExternalUrl,
+      campaign.driverContextRoute,
+    ),
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : null;
+}

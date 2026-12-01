@@ -80,13 +80,16 @@ export function RiderWidgetDialogPreview({
   title,
   body,
   widget,
+  audience = 'rider',
   className = '',
 }: {
   title: string;
   body: string;
   widget: AdminMessageWidget;
+  audience?: 'rider' | 'driver';
   className?: string;
 }) {
+  const audienceLabel = audience === 'driver' ? 'Driver' : 'Rider';
   return (
     <div className={`space-y-3 font-plusjakartasans ${className}`}>
       <div>
@@ -100,17 +103,17 @@ export function RiderWidgetDialogPreview({
           {personalizeWidgetText(body) || 'Message'}
         </p>
         <p className="mt-1 text-[11px] text-muted-foreground">
-          Older rider apps show only this notification.
+          Older {audience} apps show only this notification.
         </p>
       </div>
       <div>
         <p className="mb-1 text-xs font-medium text-foreground">
-          Rider app dialog
+          {audienceLabel} app dialog
         </p>
         <div className="flex justify-center bg-[#7A7A7A] px-4 py-6 dark:bg-black/60">
           <div
             role="dialog"
-            aria-label="Rider widget preview"
+            aria-label={`${audienceLabel} widget preview`}
             className="max-h-[560px] w-full max-w-[400px] overflow-y-auto rounded-[20px] bg-[#FBFBFB] p-4 shadow-lg dark:bg-[#141414]"
           >
             <p className="text-[14px] font-medium text-[#141414] dark:text-white">

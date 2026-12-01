@@ -5864,8 +5864,18 @@ export interface AdminMessageCampaign {
   riderContextRoute?: string | null;
   riderExternalUrl?: string | null;
   driverContextRoute?: string | null;
-  riderActionType?: AdminMessageRiderActionType | null;
+  driverExternalUrl?: string | null;
+  riderActionType?: AdminMessageActionType | null;
   riderWidget?: AdminMessageWidget | null;
+  driverActionType?: AdminMessageActionType | null;
+  driverWidget?: AdminMessageWidget | null;
+  excludePositiveReviewUsers?: boolean;
+  excludeFrictionCooldownUsers?: boolean;
+  excludedCount?: number;
+  excludedReasons?:
+    | Record<string, number>
+    | AdminMessageExclusionReasonCount[]
+    | null;
   status: string;
   recipientCount: number;
   deliveryCount: number;
@@ -5918,12 +5928,46 @@ export interface CreateAdminMessageCampaignRequest {
   riderExternalUrl?: string;
   /** Driver app page the push opens; omitted opens the app home. */
   driverContextRoute?: string;
-  riderActionType?: AdminMessageRiderActionType;
+  driverExternalUrl?: string;
+  riderActionType?: AdminMessageActionType;
   /** Rider widget dialog content; sent only with riderActionType 'widget'. */
   riderWidget?: AdminMessageWidget;
+  driverActionType?: AdminMessageActionType;
+  /** Driver widget dialog content; sent only with driverActionType 'widget'. */
+  driverWidget?: AdminMessageWidget;
+  /** Rate-app audience filter: skip users who already opened the store review page (default true). */
+  excludePositiveReviewUsers?: boolean;
+  /** Rate-app audience filter: skip users in friction cooldown (default true). */
+  excludeFrictionCooldownUsers?: boolean;
 }
 
-export type AdminMessageRiderActionType = 'route' | 'url' | 'widget';
+export type AdminMessageActionType = 'route' | 'url' | 'widget' | 'rate_app';
+
+/** Alias kept for compatibility with existing imports. */
+export type AdminMessageRiderActionType = AdminMessageActionType;
+
+export interface AdminMessageExclusionReasonCount {
+  reason: string;
+  count: number;
+}
+
+export interface PreviewAdminMessageCampaignRequest {
+  channels: Array<'push' | 'sms' | 'email'>;
+  recipients: Array<{
+    userId: string;
+    audience: 'driver' | 'rider';
+  }>;
+  riderActionType?: AdminMessageActionType;
+  driverActionType?: AdminMessageActionType;
+  excludePositiveReviewUsers?: boolean;
+  excludeFrictionCooldownUsers?: boolean;
+}
+
+export interface AdminMessageCampaignPreview {
+  eligibleCount: number;
+  excludedCount: number;
+  reasons: AdminMessageExclusionReasonCount[];
+}
 
 export type AdminMessageWidgetTextStyle = 'heading' | 'body' | 'emphasis';
 
@@ -5988,6 +6032,8 @@ export interface AdminMessageRouteCatalog {
   driver: AdminMessageAppRoute[];
   /** Features:RiderWidgetMessagesEnabled; absent on older APIs. */
   riderWidgetEnabled?: boolean;
+  /** Features:DriverWidgetMessagesEnabled; absent on older APIs. */
+  driverWidgetEnabled?: boolean;
 }
 
 function toObjectRecord(value: unknown): Record<string, unknown> | null {
@@ -6101,6 +6147,118 @@ export function normalizeAdminMessageSummary(
     system,
     updatedAt: toNullableStringValue(record.updatedAt ?? record.UpdatedAt),
   };
+}
+
+function parseExclusionReasonList(
+  value: unknown,
+): AdminMessageExclusionReasonCount[] {
+  if (Array.isArray(value)) {
+    const out: AdminMessageExclusionReasonCount[] = [];
+    for (const entry of value) {
+      const item = toObjectRecord(entry);
+      if (!item) continue;
+      const reason = toNullableStringValue(
+        item.reason ?? item.Reason ?? item.code ?? item.Code,
+      );
+      const count = toCountValue(item.count ?? item.Count);
+      if (reason && count !== null && count > 0) {
+        out.push({ reason, count });
+      }
+    }
+    return out;
+  }
+  const map = toObjectRecord(value);
+  if (map) {
+    const out: AdminMessageExclusionReasonCount[] = [];
+    for (const [reason, rawCount] of Object.entries(map)) {
+      const count = toCountValue(rawCount);
+      if (reason.trim() && count !== null && count > 0) {
+        out.push({ reason: reason.trim(), count });
+      }
+    }
+    return out;
+  }
+  return [];
+}
+
+/**
+ * Normalizes a rate-app exclusion preview payload from the API.
+ * Returns null when exclusion counts are absent (e.g. an older API build).
+ */
+export function normalizeAdminMessageCampaignPreview(
+  value: unknown,
+  fallbackSelectedCount?: number,
+): AdminMessageCampaignPreview | null {
+  const record = toObjectRecord(value);
+  if (!record) return null;
+
+  const excludedCount = toCountValue(
+    record.excludedCount ?? record.ExcludedCount,
+  );
+  if (excludedCount === null) return null;
+
+  const explicitEligible = toCountValue(
+    record.eligibleCount ??
+      record.EligibleCount ??
+      record.recipientCount ??
+      record.RecipientCount,
+  );
+  const eligibleCount =
+    explicitEligible !== null
+      ? explicitEligible
+      : typeof fallbackSelectedCount === 'number' &&
+          Number.isFinite(fallbackSelectedCount)
+        ? Math.max(0, fallbackSelectedCount - excludedCount)
+        : 0;
+
+  let reasons = parseExclusionReasonList(
+    record.reasons ??
+      record.Reasons ??
+      record.excludedReasons ??
+      record.ExcludedReasons ??
+      record.exclusionReasons ??
+      record.ExclusionReasons ??
+      record.excludedByReason ??
+      record.ExcludedByReason ??
+      record.exclusions ??
+      record.Exclusions,
+  );
+
+  if (reasons.length === 0) {
+    const flatReasons: Array<[string, unknown]> = [
+      [
+        'positive',
+        record.excludedPositiveCount ??
+          record.ExcludedPositiveCount ??
+          record.positiveExcludedCount ??
+          record.PositiveExcludedCount,
+      ],
+      [
+        'friction_cooldown',
+        record.excludedFrictionCount ??
+          record.ExcludedFrictionCount ??
+          record.frictionCooldownExcludedCount ??
+          record.FrictionCooldownExcludedCount,
+      ],
+      [
+        'recent_rate_app',
+        record.excludedRecentRateAppCount ??
+          record.ExcludedRecentRateAppCount ??
+          record.recentRateAppExcludedCount ??
+          record.RecentRateAppExcludedCount ??
+          record.cooldown90dExcludedCount ??
+          record.Cooldown90dExcludedCount,
+      ],
+    ];
+    reasons = flatReasons
+      .map(([reason, raw]) => ({ reason, count: toCountValue(raw) }))
+      .filter(
+        (entry): entry is AdminMessageExclusionReasonCount =>
+          entry.count !== null && entry.count > 0,
+      );
+  }
+
+  return { eligibleCount, excludedCount, reasons };
 }
 
 /** Providers whose quota or wallet is exhausted (`GET admin/external-balances/alerts`). */
@@ -6806,6 +6964,34 @@ export async function createAdminMessageCampaign(
     return res.data;
   } catch (error) {
     throw toApiError(error, 'Unable to queue this message campaign.');
+  }
+}
+
+/**
+ * Previews eligible and excluded recipients (with reasons) for a campaign.
+ * Returns null when the API does not yet expose the preview endpoint or omits exclusion counts.
+ */
+export async function previewAdminMessageCampaign(
+  request: PreviewAdminMessageCampaignRequest,
+  signal?: AbortSignal,
+): Promise<AdminMessageCampaignPreview | null> {
+  try {
+    const res = await api.post<unknown>(
+      '/admin/messages/campaigns/preview',
+      request,
+      { signal },
+    );
+    return normalizeAdminMessageCampaignPreview(
+      res.data,
+      request.recipients.length,
+    );
+  } catch (error) {
+    const status = (error as { response?: { status?: number } })?.response
+      ?.status;
+    if (status === 404 || status === 405 || status === 501) {
+      return null;
+    }
+    throw toApiError(error, 'Unable to preview recipient exclusions.');
   }
 }
 
