@@ -278,6 +278,86 @@ export async function fetchCampaignExclusionPreview(
   return mergeCampaignPreviews(results);
 }
 
+/**
+ * Whether the rate-app exclusion preview query should run.
+ * Stops once queuing begins so batch completions and retries keep the reviewed counts.
+ */
+export function shouldFetchExclusionPreview(input: {
+  confirming: boolean;
+  rateAppActive: boolean;
+  recipientCount: number;
+  hasStartedSending: boolean;
+}): boolean {
+  return (
+    input.confirming &&
+    input.rateAppActive &&
+    input.recipientCount > 0 &&
+    !input.hasStartedSending
+  );
+}
+
+/**
+ * True while a rate-app campaign is waiting on its exclusion preview before sending starts.
+ * Keeps Send disabled until counts or an unavailable state is shown.
+ */
+export function isExclusionPreviewPending(input: {
+  rateAppActive: boolean;
+  hasStartedSending: boolean;
+  isPending: boolean;
+  isFetching: boolean;
+}): boolean {
+  if (!input.rateAppActive || input.hasStartedSending) {
+    return false;
+  }
+  return input.isPending || input.isFetching;
+}
+
+/** Formats the confirmation banner before batch queuing starts. */
+export function formatConfirmQueueSummary(input: {
+  selectedCount: number;
+  batchSize?: number;
+  rateAppActive: boolean;
+  preview: AdminMessageCampaignPreview | null | undefined;
+}): string {
+  const batchSize = input.batchSize ?? ADMIN_MESSAGE_CAMPAIGN_BATCH_SIZE;
+  const batchCount = Math.ceil(input.selectedCount / batchSize);
+  const batchText = `${batchCount} batch${batchCount === 1 ? '' : 'es'} of up to ${batchSize}`;
+
+  if (input.rateAppActive && input.preview) {
+    const { eligibleCount } = input.preview;
+    return `${eligibleCount} eligible recipient${eligibleCount === 1 ? '' : 's'} (of ${input.selectedCount} selected) will be queued in ${batchText}.`;
+  }
+
+  if (input.rateAppActive) {
+    return `${input.selectedCount} selected recipient${input.selectedCount === 1 ? '' : 's'} in ${batchText}.`;
+  }
+
+  return `${input.selectedCount} recipient${input.selectedCount === 1 ? '' : 's'} will be queued in ${batchText}.`;
+}
+
+/**
+ * Resolves how many recipients the API queued for one batch, falling back to
+ * the submitted batch size only when the response omits a valid count.
+ */
+export function resolveBatchQueuedRecipientCount(
+  campaign: Pick<AdminMessageCampaign, 'recipientCount'>,
+  submittedBatchSize: number,
+): number {
+  return typeof campaign.recipientCount === 'number' &&
+    Number.isFinite(campaign.recipientCount) &&
+    campaign.recipientCount >= 0
+    ? campaign.recipientCount
+    : submittedBatchSize;
+}
+
+/** Formats the post-send confirmation toast from API-reported queued totals. */
+export function formatCampaignQueuedMessage(
+  recipientCount: number,
+  channelCount: number,
+): string {
+  return `Message queued for ${recipientCount} recipient${recipientCount === 1 ? '' : 's'} across ${channelCount} channel${channelCount === 1 ? '' : 's'}.`;
+}
+
 const EXCLUSION_REASON_LABELS: Record<string, string> = {
   positive: 'Already opened store review',
   already_positive: 'Already opened store review',

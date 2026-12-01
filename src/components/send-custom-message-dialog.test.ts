@@ -11,10 +11,16 @@ import {
   DEFAULT_RATE_APP_EXCLUSIONS,
   fetchCampaignExclusionPreview,
   formatCampaignPushOpens,
+  formatCampaignQueuedMessage,
+  formatConfirmQueueSummary,
   formatExclusionReason,
+  isExclusionPreviewPending,
   mergeCampaignPreviews,
+  resolveBatchQueuedRecipientCount,
   resolveEffectiveAction,
+  shouldFetchExclusionPreview,
 } from '../utils/admin-message-compose';
+import { adminQueryKeys } from '../utils/admin-query';
 import {
   emptyRecipientRule,
   parseMessageDraft,
@@ -385,8 +391,117 @@ describe('Rate app draft save and restore (#345)', () => {
     const serialized = serializeMessageDraft(state);
     expect(serialized.ok).toBe(true);
     if (!serialized.ok) return;
+    expect(serialized.payload.v).toBe(2);
 
     const restored = parseMessageDraft(JSON.parse(serialized.json));
     expect(restored).toEqual({ ok: true, state });
+  });
+});
+
+describe('Rate app confirm preview gating, queued counts, and batch isolation', () => {
+  it('blocks Send while the exclusion preview is pending or fetching before send starts', () => {
+    expect(
+      isExclusionPreviewPending({
+        rateAppActive: true,
+        hasStartedSending: false,
+        isPending: true,
+        isFetching: true,
+      }),
+    ).toBe(true);
+    expect(
+      isExclusionPreviewPending({
+        rateAppActive: true,
+        hasStartedSending: false,
+        isPending: false,
+        isFetching: true,
+      }),
+    ).toBe(true);
+    expect(
+      isExclusionPreviewPending({
+        rateAppActive: true,
+        hasStartedSending: false,
+        isPending: false,
+        isFetching: false,
+      }),
+    ).toBe(false);
+    expect(
+      isExclusionPreviewPending({
+        rateAppActive: false,
+        hasStartedSending: false,
+        isPending: true,
+        isFetching: true,
+      }),
+    ).toBe(false);
+    expect(
+      isExclusionPreviewPending({
+        rateAppActive: true,
+        hasStartedSending: true,
+        isPending: true,
+        isFetching: true,
+      }),
+    ).toBe(false);
+  });
+
+  it('reports eligible vs selected counts on confirm and accumulates API-reported queued counts', () => {
+    expect(
+      formatConfirmQueueSummary({
+        selectedCount: 100,
+        rateAppActive: true,
+        preview: {
+          eligibleCount: 80,
+          excludedCount: 20,
+          reasons: [{ reason: 'positive', count: 20 }],
+        },
+      }),
+    ).toBe(
+      '80 eligible recipients (of 100 selected) will be queued in 1 batch of up to 500.',
+    );
+
+    expect(
+      formatConfirmQueueSummary({
+        selectedCount: 100,
+        rateAppActive: true,
+        preview: null,
+      }),
+    ).toBe('100 selected recipients in 1 batch of up to 500.');
+
+    expect(
+      formatConfirmQueueSummary({
+        selectedCount: 100,
+        rateAppActive: false,
+        preview: null,
+      }),
+    ).toBe('100 recipients will be queued in 1 batch of up to 500.');
+
+    const queuedAcrossBatches =
+      resolveBatchQueuedRecipientCount({ recipientCount: 420 }, 500) +
+      resolveBatchQueuedRecipientCount({ recipientCount: 0 }, 100) +
+      resolveBatchQueuedRecipientCount({ recipientCount: 35 }, 50);
+    expect(queuedAcrossBatches).toBe(455);
+    expect(formatCampaignQueuedMessage(queuedAcrossBatches, 1)).toBe(
+      'Message queued for 455 recipients across 1 channel.',
+    );
+  });
+
+  it('keeps the exclusion preview out of messages.all invalidation and stops fetching once sending starts', () => {
+    const previewKey = adminQueryKeys.messages.campaignPreview({ test: true });
+    expect(previewKey[0]).not.toBe(adminQueryKeys.messages.all[0]);
+
+    expect(
+      shouldFetchExclusionPreview({
+        confirming: true,
+        rateAppActive: true,
+        recipientCount: 100,
+        hasStartedSending: false,
+      }),
+    ).toBe(true);
+    expect(
+      shouldFetchExclusionPreview({
+        confirming: true,
+        rateAppActive: true,
+        recipientCount: 100,
+        hasStartedSending: true,
+      }),
+    ).toBe(false);
   });
 });

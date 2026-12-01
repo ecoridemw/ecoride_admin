@@ -230,7 +230,7 @@ describe('parseMessageDraft rejections', () => {
     },
   );
 
-  it.each([undefined, 0, 2, '1', null])(
+  it.each([undefined, 0, 3, '1', null])(
     'rejects an unknown version: %j',
     (version) => {
       expect(tampered((payload) => (payload.v = version))).toEqual({
@@ -239,6 +239,19 @@ describe('parseMessageDraft rejections', () => {
       });
     },
   );
+
+  it('rejects rate_app inside a v1 payload', () => {
+    expect(
+      tampered((payload) => {
+        payload.v = 1;
+        payload.riderAction.type = 'rate_app';
+      }),
+    ).toEqual({
+      ok: false,
+      reason: 'invalid_field',
+      field: 'riderAction.type',
+    });
+  });
 
   it.each([
     'audience',
@@ -849,6 +862,22 @@ describe('driverAction, driverWidget and rateAppExclusions draft fields', () => 
       excludePositive: true,
       excludeFrictionCooldown: false,
     },
+  });
+
+  it('writes payload version 2 when new driver or rate-app actions are used', () => {
+    expect(payloadOf(extendedState()).v).toBe(2);
+    expect(
+      payloadOf({
+        ...baseState(),
+        driverAction: { type: 'url', externalUrl: 'https://ecoride.mw/guide' },
+      }).v,
+    ).toBe(2);
+    expect(
+      payloadOf({
+        ...baseState(),
+        riderAction: { type: 'rate_app', externalUrl: '' },
+      }).v,
+    ).toBe(2);
   });
 
   it('round-trips driverAction, driverWidget, rate_app and rateAppExclusions through JSON', () => {

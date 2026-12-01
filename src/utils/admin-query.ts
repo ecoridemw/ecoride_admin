@@ -151,7 +151,7 @@ export const adminQueryKeys = {
     campaign: (campaignId: string | null) =>
       ['adminMessages', 'campaign', campaignId] as const,
     campaignPreview: (params: unknown) =>
-      ['adminMessages', 'campaignPreview', params] as const,
+      ['adminMessageCampaignPreview', params] as const,
     routes: ['adminMessages', 'routes'] as const,
     recipients: (
       audience: string,

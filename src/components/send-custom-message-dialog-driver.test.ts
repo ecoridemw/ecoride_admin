@@ -318,6 +318,7 @@ describe('Driver URL and widget draft persistence (#346)', () => {
     const serialized = serializeMessageDraft(state);
     expect(serialized.ok).toBe(true);
     if (!serialized.ok) return;
+    expect(serialized.payload.v).toBe(2);
 
     const restored = parseMessageDraft(JSON.parse(serialized.json));
     expect(restored).toEqual({ ok: true, state });

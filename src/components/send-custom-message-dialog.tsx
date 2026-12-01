@@ -35,9 +35,14 @@ import {
   DEFAULT_RATE_APP_EXCLUSIONS,
   fetchCampaignExclusionPreview,
   filterWidgetButtonRoutes,
+  formatCampaignQueuedMessage,
+  formatConfirmQueueSummary,
   formatExclusionReason,
+  isExclusionPreviewPending,
+  resolveBatchQueuedRecipientCount,
   resolveEffectiveAction,
   resolveWidgetEnabled,
+  shouldFetchExclusionPreview,
   validateExternalUrl,
   type AdminMessageAudience,
   type AdminMessageChannel,
@@ -408,6 +413,7 @@ export function SendCustomMessageDialog({
   const [errorMessage, setErrorMessage] = useState('');
   const sendPlan = useRef<CreateAdminMessageCampaignRequest[] | null>(null);
   const queuedBatches = useRef(0);
+  const queuedRecipients = useRef(0);
   const [sendProgress, setSendProgress] = useState<{
     queued: number;
     total: number;
@@ -663,11 +669,18 @@ export function SendCustomMessageDialog({
       excludeFrictionCooldownUsers,
     ],
   );
+  const hasStartedSending = sendProgress !== null;
+  const exclusionPreviewEnabled = shouldFetchExclusionPreview({
+    confirming,
+    rateAppActive,
+    recipientCount: selectedRecipients.length,
+    hasStartedSending,
+  });
   const exclusionPreviewQuery = useQuery({
     queryKey: adminQueryKeys.messages.campaignPreview(previewInput),
     queryFn: ({ signal }) =>
       fetchCampaignExclusionPreview(previewInput, signal),
-    enabled: confirming && rateAppActive && selectedRecipients.length > 0,
+    enabled: exclusionPreviewEnabled,
     retry: false,
   });
 
@@ -685,8 +698,20 @@ export function SendCustomMessageDialog({
           }),
     [keepSavedRule, initialRecipients, selectedRecipients, selectAllScopes],
   );
-  const draftState = useMemo<MessageDraftState>(
-    () => ({
+  const emptyWidgetSnapshotJson = useMemo(
+    () => JSON.stringify(widgetDraftToSnapshot(createWidgetDraft())),
+    [],
+  );
+  const draftState = useMemo<MessageDraftState>(() => {
+    const driverWidgetSnapshot = widgetDraftToSnapshot(widgetDrafts.driver);
+    const includeDriverAction =
+      actionTypes.driver !== 'route' || externalUrls.driver.length > 0;
+    const includeDriverWidget =
+      actionTypes.driver === 'widget' ||
+      JSON.stringify(driverWidgetSnapshot) !== emptyWidgetSnapshotJson;
+    const includeRateAppExclusions =
+      actionTypes.rider === 'rate_app' || actionTypes.driver === 'rate_app';
+    return {
       audience,
       channels: selectedChannels,
       routes: contextRoutes,
@@ -694,34 +719,42 @@ export function SendCustomMessageDialog({
         type: actionTypes.rider,
         externalUrl: externalUrls.rider,
       },
-      driverAction: {
-        type: actionTypes.driver,
-        externalUrl: externalUrls.driver,
-      },
+      ...(includeDriverAction
+        ? {
+            driverAction: {
+              type: actionTypes.driver,
+              externalUrl: externalUrls.driver,
+            },
+          }
+        : {}),
       widget: widgetDraftToSnapshot(widgetDrafts.rider),
-      driverWidget: widgetDraftToSnapshot(widgetDrafts.driver),
-      rateAppExclusions: {
-        excludePositive: excludePositiveReviewUsers,
-        excludeFrictionCooldown: excludeFrictionCooldownUsers,
-      },
+      ...(includeDriverWidget ? { driverWidget: driverWidgetSnapshot } : {}),
+      ...(includeRateAppExclusions
+        ? {
+            rateAppExclusions: {
+              excludePositive: excludePositiveReviewUsers,
+              excludeFrictionCooldown: excludeFrictionCooldownUsers,
+            },
+          }
+        : {}),
       title,
       body,
       recipients: recipientRule,
-    }),
-    [
-      audience,
-      selectedChannels,
-      contextRoutes,
-      actionTypes,
-      externalUrls,
-      widgetDrafts,
-      excludePositiveReviewUsers,
-      excludeFrictionCooldownUsers,
-      title,
-      body,
-      recipientRule,
-    ],
-  );
+    };
+  }, [
+    audience,
+    selectedChannels,
+    contextRoutes,
+    actionTypes,
+    externalUrls,
+    widgetDrafts,
+    emptyWidgetSnapshotJson,
+    excludePositiveReviewUsers,
+    excludeFrictionCooldownUsers,
+    title,
+    body,
+    recipientRule,
+  ]);
   // Serialized only when a listener can save drafts; without one nothing changes.
   const listening = Boolean(onStateChange);
   const serializedDraft = useMemo(
@@ -740,6 +773,7 @@ export function SendCustomMessageDialog({
   const sendMutation = useMutation({
     mutationFn: async () => {
       if (!sendPlan.current) {
+        queuedRecipients.current = 0;
         sendPlan.current = buildCampaignBatches({
           title,
           body,
@@ -775,6 +809,10 @@ export function SendCustomMessageDialog({
           batch.clientRequestId = createRequestId();
           throw new Error('Message delivery is temporarily unavailable.');
         }
+        queuedRecipients.current += resolveBatchQueuedRecipientCount(
+          campaign,
+          batch.recipients.length,
+        );
         queuedBatches.current++;
         setSendProgress({
           queued: queuedBatches.current,
@@ -789,10 +827,7 @@ export function SendCustomMessageDialog({
         });
       }
       return {
-        recipientCount: batches.reduce(
-          (total, batch) => total + batch.recipients.length,
-          0,
-        ),
+        recipientCount: queuedRecipients.current,
         channels: batches[0].channels,
       };
     },
@@ -805,7 +840,10 @@ export function SendCustomMessageDialog({
         queryKey: adminQueryKeys.shell.summary,
       });
       onSuccess?.(
-        `Message queued for ${campaign.recipientCount} recipient${campaign.recipientCount === 1 ? '' : 's'} across ${campaign.channels.length} channel${campaign.channels.length === 1 ? '' : 's'}.`,
+        formatCampaignQueuedMessage(
+          campaign.recipientCount,
+          campaign.channels.length,
+        ),
       );
       onClose();
     },
@@ -917,7 +955,20 @@ export function SendCustomMessageDialog({
     body.trim() &&
     !widgetBlocked &&
     !hasUrlError;
-  const canSend = canReview && (inactiveCount === 0 || acknowledgeInactive);
+  const exclusionPreviewPending = isExclusionPreviewPending({
+    rateAppActive,
+    hasStartedSending,
+    isPending: exclusionPreviewQuery.isPending,
+    isFetching: exclusionPreviewQuery.isFetching,
+  });
+  const confirmAttemptRecipients =
+    rateAppActive && exclusionPreviewQuery.data
+      ? exclusionPreviewQuery.data.eligibleCount
+      : selectedRecipients.length;
+  const canSend =
+    canReview &&
+    (inactiveCount === 0 || acknowledgeInactive) &&
+    !exclusionPreviewPending;
 
   return (
     <AdminSidePanel
@@ -1440,11 +1491,16 @@ export function SendCustomMessageDialog({
             >
               {sendProgress
                 ? `${sendProgress.queued} of ${sendProgress.total} batches queued. Keep this panel open to finish queuing.`
-                : `${selectedRecipients.length} recipients will be queued in ${Math.ceil(selectedRecipients.length / CAMPAIGN_BATCH_SIZE)} batches of up to ${CAMPAIGN_BATCH_SIZE}.`}
+                : formatConfirmQueueSummary({
+                    selectedCount: selectedRecipients.length,
+                    batchSize: CAMPAIGN_BATCH_SIZE,
+                    rateAppActive,
+                    preview: exclusionPreviewQuery.data,
+                  })}
             </p>
             <MetricsGrid>
               <MetricCard
-                label="Recipients"
+                label={rateAppActive ? 'Selected recipients' : 'Recipients'}
                 value={selectedRecipients.length}
                 note={
                   <span className="max-sm:hidden">
@@ -1463,7 +1519,7 @@ export function SendCustomMessageDialog({
               />
               <MetricCard
                 label="Attempts"
-                value={selectedRecipients.length * selectedChannels.length}
+                value={confirmAttemptRecipients * selectedChannels.length}
                 note={
                   <span className="max-sm:hidden">
                     Payout batches, withdrawals and external refunds
@@ -1556,7 +1612,7 @@ export function SendCustomMessageDialog({
                 <p className="font-medium text-foreground">
                   Rate-app recipient exclusions
                 </p>
-                {exclusionPreviewQuery.isLoading ? (
+                {exclusionPreviewPending ? (
                   <p
                     className="text-muted-foreground"
                     role="status"
