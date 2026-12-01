@@ -3964,11 +3964,44 @@ export async function requestAdminRideRestoreOtp(
   return response.data;
 }
 
+/** A driver payout already made outside Ecoride, recorded with the restore. */
+export type AdminExternalDriverPayoutRequest = {
+  amountMwk: number;
+  /** UTC ISO 8601; not in the future. */
+  paidAtUtc: string;
+  bankName: string;
+  /** Unique across driver disbursements. */
+  bankTransactionReference: string;
+  note?: string;
+};
+
+export type AdminRestoreCancelledRideRequest = {
+  reason: string;
+  otpCode: string;
+  /** Omitted means the ride's current driver. */
+  driverId?: string;
+  /** Omitted when the driver was not paid outside Ecoride. */
+  externalDriverPayout?: AdminExternalDriverPayoutRequest;
+};
+
+export type AdminExternalDriverPayoutResult = {
+  disbursementId: string;
+  amountMwk: number;
+  /** The credited driver's entitlement for this ride. */
+  entitlementMwk: number;
+  /** Payout above the entitlement, absorbed by Ecoride; 0 when none. */
+  absorbedAdjustmentMwk: number;
+};
+
+export type AdminRestoreCancelledRideResponse = AdminCompleteRideResponse & {
+  externalDriverPayout?: AdminExternalDriverPayoutResult | null;
+};
+
 export async function restoreAdminCancelledRide(
   rideId: string,
-  request: { reason: string; otpCode: string; driverId?: string },
-): Promise<AdminCompleteRideResponse> {
-  const response = await api.post<AdminCompleteRideResponse>(
+  request: AdminRestoreCancelledRideRequest,
+): Promise<AdminRestoreCancelledRideResponse> {
+  const response = await api.post<AdminRestoreCancelledRideResponse>(
     `/admin/rides/${rideId}/restore-completed`,
     request,
   );
