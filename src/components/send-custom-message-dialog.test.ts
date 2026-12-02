@@ -591,10 +591,17 @@ type CapturedRequest = {
     recipients: Array<{ userId: string; audience: 'rider' | 'driver' }>;
     clientRequestId: string;
     driverActionType?: string;
+    attemptId?: string;
     configChanges: Array<{ key: string; value: string; dataType: string }>;
   };
 };
 type AcceptanceWindow = Window & {
+  seedKeyedConfirmation: (attemptId: string) => Promise<void>;
+  tryMixedLegacyConfirmation: (key: string) => Promise<boolean>;
+  startFixtureRefresh: () => void;
+  releaseFixtureRefresh: () => void;
+  fixtureRefreshResult: Promise<string>;
+  loseConfirmationResponse: () => void;
   acceptanceRequests: CapturedRequest[];
   releaseConfirmation: () => void;
   releasePricingRefresh: () => void;
@@ -608,7 +615,7 @@ type AcceptanceWindow = Window & {
   confirmationSettled: boolean;
   endConfigPage: () => void;
   remountConfigPage: () => void;
-  changeFixtureSession: (action: 'sign-in' | 'otp' | 'rotate' | 'legacy-logout') => Promise<void>;
+  changeFixtureSession: (action: 'sign-in' | 'otp' | 'rotate' | 'legacy-logout' | 'legacy-sign-in') => Promise<void>;
   fixtureSession: () => { id: string | null; token: string | null };
   tokenRemovals: number;
   releaseNextLoginConfigs: () => void;
@@ -798,7 +805,7 @@ type SharedAcceptanceServer = {
 };
 
 let sharedBrowserPromise: Promise<import('puppeteer').Browser> | null = null;
-const sharedServers = new Map<boolean, Promise<SharedAcceptanceServer>>();
+const sharedServers = new Map<string, Promise<SharedAcceptanceServer>>();
 
 async function getSharedBrowser() {
   if (!sharedBrowserPromise) {
@@ -810,8 +817,9 @@ async function getSharedBrowser() {
   return sharedBrowserPromise;
 }
 
-async function getSharedServer(enabled: boolean): Promise<SharedAcceptanceServer> {
-  const existing = sharedServers.get(enabled);
+async function getSharedServer(enabled: boolean, settingsEnabled: boolean): Promise<SharedAcceptanceServer> {
+  const key = `${enabled}:${settingsEnabled}`;
+  const existing = sharedServers.get(key);
   if (existing) return existing;
   const created = (async () => {
     const [{ createServer }, { default: react }] = await Promise.all([
@@ -833,7 +841,10 @@ async function getSharedServer(enabled: boolean): Promise<SharedAcceptanceServer
           });
         },
       }],
-      define: { 'import.meta.env.VITE_ADMIN_MESSAGES_ADVANCED_DESTINATIONS_ENABLED': JSON.stringify(String(enabled)) },
+      define: {
+        'import.meta.env.VITE_ADMIN_MESSAGES_ADVANCED_DESTINATIONS_ENABLED': JSON.stringify(String(enabled)),
+        'import.meta.env.VITE_ADMIN_SETTINGS_CONFIRMATION_ENABLED': JSON.stringify(String(settingsEnabled)),
+      },
       resolve: { alias: { '@': `${repoRoot}/src` } },
       server: { host: '127.0.0.1', port: 0 },
       optimizeDeps: { entries: ['src/components/send-custom-message-dialog.tsx', 'src/pages/settings/system-configs-page.tsx'] },
@@ -844,7 +855,7 @@ async function getSharedServer(enabled: boolean): Promise<SharedAcceptanceServer
     if (!address || typeof address === 'string') throw new Error('Vite did not expose a local port');
     return { server, port: address.port };
   })();
-  sharedServers.set(enabled, created);
+  sharedServers.set(key, created);
   return created;
 }
 
@@ -881,10 +892,17 @@ async function withRolloutDialog(
     | 'config-legacy'
     | 'config-preflight-failure'
     | 'config-conflict'
-    | 'config-unsafe-conflict',
+    | 'config-unsafe-conflict'
+    | 'config-legacy-api'
+    | 'config-capability-lost'
+    | 'config-lost-response-no-lock'
+    | 'config-confirm-forbidden'
+    | 'config-refresh-success'
+    | 'config-refresh-failure',
   check: (page: RolloutPage) => Promise<void>,
+  settingsEnabled = true,
 ) {
-  const [browser, { port }] = await Promise.all([getSharedBrowser(), getSharedServer(enabled)]);
+  const [browser, { port }] = await Promise.all([getSharedBrowser(), getSharedServer(enabled, settingsEnabled)]);
   const context = await browser.createBrowserContext();
   try {
     const page = await context.newPage();
@@ -905,17 +923,45 @@ async function withRolloutDialog(
   }
 }
 
+function fixtureAccessToken(credential = '') {
+  return 'fixture.' + btoa(JSON.stringify({ jti: credential + 'access' })) + '.signature';
+}
+
+async function openSettingsPeer(page: RolloutPage, scenario: string) {
+  const peer = await page.browserContext().newPage();
+  const url = new URL('/acceptance?scenario=' + scenario, page.url());
+  await peer.setRequestInterception(true);
+  peer.on('request', (request) => {
+    if (new URL(request.url()).origin === url.origin) void request.continue();
+    else void request.abort();
+  });
+  await peer.goto(url.href, { waitUntil: 'domcontentloaded' });
+  return peer;
+}
+
+async function readLegacyCredentials(page: RolloutPage) {
+  return page.evaluate(() => ({
+    token: localStorage.getItem('ecoride_admin_token'),
+    refresh: localStorage.getItem('ecoride_admin_refresh_token'),
+    user: JSON.parse(localStorage.getItem('ecoride_admin_user') ?? 'null'),
+    expiry: localStorage.getItem('ecoride_admin_expires_at'),
+  }));
+}
+
 const rolloutFixture = `
+${fixtureAccessToken.toString()}
+
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import axios from 'axios';
 import '/src/index.css';
 import api, {
-  getStoredAdminLoginSessionId, getStoredAdminToken, persistAdminSession, refreshAdminSession,
+  confirmSystemChanges, getStoredAdminLoginSessionId, getStoredAdminToken, persistAdminSession, refreshAdminSession,
 } from '/src/api.ts';
 import { SendCustomMessageDialog } from '/src/components/send-custom-message-dialog.tsx';
 import { adminQueryKeys, shouldRetryAdminQuery } from '/src/utils/admin-query.ts';
+import { claimSettingsConfirmation } from '/src/utils/admin-browser-storage.ts';
 import { storagePrefix } from '/src/config/portal-scope.ts';
 
 const scenario = new URLSearchParams(location.search).get('scenario');
@@ -924,6 +970,7 @@ const riders = Array.from({ length: riderCount }, (_, i) => 'r-' + (i + 1));
 const drivers = ['d-1'];
 const requestLog = window.acceptanceRequests = [];
 const configScenario = scenario.startsWith('config');
+const recoveryPeer = scenario === 'config-recovery-peer-no-lock';
 const toolbarFirst = scenario === 'config-toolbar-first';
 const leavingPage = scenario === 'config-logout' || scenario.startsWith('config-remount');
 const sessionScenario = scenario.startsWith('config-session-');
@@ -931,13 +978,19 @@ const preflightFailure = scenario === 'config-preflight-failure';
 const holdPost = scenario === 'config-remount-post' || scenario.startsWith('config-session-post');
 if (scenario.endsWith('-no-lock')) Object.defineProperty(navigator, 'locks', { value: undefined });
 const observeConfirmation = toolbarFirst || leavingPage || sessionScenario;
-const adminUser = { id: 'fixture-admin', role: 'admin', adminRole: scenario.startsWith('config-admin') ? 'admin' : 'super_admin' };
+let capabilityReads = 0;
+const adminUser = {
+  id: recoveryPeer ? 'fixture-replacement-admin' : 'fixture-admin',
+  role: 'admin',
+  adminRole: recoveryPeer || scenario.startsWith('config-admin') ? 'admin' : 'super_admin',
+};
 const originalRevision = '2026-01-01T00:00:00Z';
 const originalPair = { id: 'qa-pairs', key: 'Qa:DummyUserPairs', value: '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222', description: 'One pair per line.', dataType: 'string', isActive: true, createdAt: originalRevision, updatedAt: originalRevision };
+const ordinarySetting = { ...originalPair, id: 'general-example', key: 'General:Example', value: 'before save' };
 const nextLoginPair = { ...originalPair, value: '77777777-7777-7777-7777-777777777777:88888888-8888-8888-8888-888888888888', updatedAt: '2026-01-05T00:00:00Z' };
 const authResponse = (credential) => ({
   user: adminUser,
-  accessToken: 'fixture-' + credential + 'access',
+  accessToken: fixtureAccessToken(credential),
   refreshToken: 'fixture-' + credential + 'refresh',
   expiresAt: new Date(Date.now() + 3600000).toISOString(),
 });
@@ -957,7 +1010,31 @@ api.defaults.adapter = async (config) => {
   const data = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
   requestLog.push({ url: config.url, data, authorization: config.headers.get('Authorization') });
   let result;
-  if ((leavingPage || sessionScenario || scenario === 'config-peer') && config.url.endsWith('/admin/me')) {
+  let status = 200;
+  if (config.url.endsWith('/confirm-changes/capability')) {
+    capabilityReads++;
+    if (scenario === 'config-legacy-api' || (scenario === 'config-capability-lost' && capabilityReads > 1)) {
+      const missing = { data: {}, status: 404, statusText: 'Not Found', headers: {}, config };
+      throw new axios.AxiosError('Capability unavailable', 'ERR_BAD_REQUEST', config, null, missing);
+    }
+    result = { attemptResolution: true };
+  } else if (recoveryPeer && config.url.endsWith('/resolve')) {
+    const attemptId = config.url.split('/').at(-2);
+    const serverState = localStorage.getItem('fixture-attempt-state') || 'pending';
+    if (serverState === 'forbidden') {
+      const denied = { data: {}, status: 403, statusText: 'Forbidden', headers: {}, config };
+      throw new axios.AxiosError('Resolution denied', 'ERR_BAD_REQUEST', config, null, denied);
+    }
+    status = serverState === 'pending' ? 202 : 200;
+    result = { attemptId, status: serverState };
+  } else if ((recoveryPeer || scenario === 'config-lost-response-no-lock' || scenario === 'config-confirm-forbidden') && config.url.endsWith('/system-configurations')) {
+    const row = recoveryPeer ? ordinarySetting : originalPair;
+    result = localStorage.getItem('fixture-attempt-state') === 'committed'
+      ? [{ ...row, value: 'after save', updatedAt: '2026-01-06T00:00:00Z' }]
+      : [row];
+  } else if (scenario === 'config-legacy-api' && config.url.endsWith('/system-configurations')) {
+    result = [ordinarySetting, originalPair, { ...originalPair, key: 'Qa:DummyUsersEnabled', value: 'false' }];
+  } else if ((leavingPage || sessionScenario || scenario === 'config-peer') && config.url.endsWith('/admin/me')) {
     result = adminUser;
   } else if (scenario === 'config-peer' && config.url.endsWith('/auth/login')) {
     result = data.email === 'otp@example.test'
@@ -972,10 +1049,10 @@ api.defaults.adapter = async (config) => {
       { key: 'General:Example', label: 'Example', description: 'Ordinary setting.', dataType: 'string', defaultValue: 'example', layer: 'db', category: 'General' },
       { key: 'DriverAutomaticTripTransitions:AllowedDriverIds', label: 'Pilot driver IDs', description: 'Pilot drivers.', dataType: 'string', defaultValue: '', layer: 'db', category: 'Automatic Trips' },
     ];
-  } else if ((sessionScenario || scenario === 'config-dispatch-switch') && config.headers.get('Authorization') === 'Bearer fixture-next-login-access' && config.url.endsWith('/system-configurations')) {
+  } else if ((sessionScenario || scenario === 'config-dispatch-switch') && config.headers.get('Authorization') === ('Bearer ' + fixtureAccessToken('next-login-')) && config.url.endsWith('/system-configurations')) {
     await new Promise((resolve) => { window.releaseNextLoginConfigs = resolve; });
     result = [nextLoginPair];
-  } else if (sessionScenario && config.headers.get('Authorization') === 'Bearer fixture-next-login-access' && config.url.endsWith('/pricing-rules')) {
+  } else if (sessionScenario && config.headers.get('Authorization') === ('Bearer ' + fixtureAccessToken('next-login-')) && config.url.endsWith('/pricing-rules')) {
     await new Promise((resolve) => { window.releaseNextLoginPricing = resolve; });
     result = [];
   } else if (scenario === 'config-delay' && config.url.endsWith('/pricing-rules')) {
@@ -1068,6 +1145,14 @@ api.defaults.adapter = async (config) => {
     };
     throw new axios.AxiosError('Request failed with status code 409', 'ERR_BAD_REQUEST', config, null, response);
   } else if (configScenario && config.url.endsWith('/confirm-changes')) {
+    if (scenario === 'config-confirm-forbidden') {
+      const denied = { data: {}, status: 403, statusText: 'Forbidden', headers: {}, config };
+      throw new axios.AxiosError('Confirmation denied', 'ERR_BAD_REQUEST', config, null, denied);
+    }
+    if (scenario === 'config-lost-response-no-lock') {
+      await new Promise((resolve) => { window.loseConfirmationResponse = resolve; });
+      throw new axios.AxiosError('Synthetic lost response', 'ERR_NETWORK', config);
+    }
     if (scenario === 'config-delay') {
       if (!window.releaseConfirmation) {
         await new Promise((resolve) => { window.releaseConfirmation = resolve; });
@@ -1112,7 +1197,7 @@ api.defaults.adapter = async (config) => {
     if (scenario === 'retry' && campaignAttempts === 1) recipientCount = 420;
     result = { status: 'queued', recipientCount };
   } else { throw new Error('Unexpected synthetic API request: ' + config.url); }
-  return { data: result, status: 200, statusText: 'OK', headers: {}, config };
+  return { data: result, status, statusText: 'OK', headers: {}, config };
 };
 const widget = { blocks: [], actionKind: 'dismiss', dismissLabel: 'Got it', routeLabel: 'Open', route: '' };
 const draft = {
@@ -1138,8 +1223,7 @@ window.addEventListener('storage', (event) => {
 });
 const credentialKey = storagePrefix + '_token';
 window.expireFixtureAccessToken = () => {
-  const session = JSON.parse(localStorage.getItem(credentialKey));
-  localStorage.setItem(credentialKey, JSON.stringify({ ...session, expiresAt: new Date(0).toISOString() }));
+  localStorage.setItem(storagePrefix + '_expires_at', new Date(0).toISOString());
 };
 window.replaceLegacyRefreshCredential = () => {
   localStorage.setItem(storagePrefix + '_refresh_token', 'fixture-next-login-refresh');
@@ -1149,12 +1233,15 @@ window.replaceSessionAtDispatch = () => {
   const peer = document.body.appendChild(document.createElement('iframe'));
   api.defaults.transformRequest = [...api.defaults.transformRequest, function (data, headers) {
     if (this.url.endsWith('/confirm-changes') && peer.isConnected) {
-      if (headers.get('Authorization') !== 'Bearer fixture-access') {
+      if (headers.get('Authorization') !== ('Bearer ' + fixtureAccessToken())) {
         throw new Error('Expected the old login to pass the earlier Axios interceptor');
       }
-      peer.contentWindow.localStorage.setItem(credentialKey, JSON.stringify({
-        ...authResponse('next-login-'), loginSessionId: 'fixture-replacement',
-      }));
+      const credentials = authResponse('next-login-');
+      const storage = peer.contentWindow.localStorage;
+      storage.setItem(storagePrefix + '_refresh_token', credentials.refreshToken);
+      storage.setItem(storagePrefix + '_expires_at', credentials.expiresAt);
+      storage.setItem(storagePrefix + '_user', JSON.stringify(credentials.user));
+      storage.setItem(credentialKey, credentials.accessToken);
       peer.remove();
     }
     return data;
@@ -1164,6 +1251,13 @@ let refreshAttempts = 0;
 axios.defaults.adapter = async (config) => {
   requestLog.push({ url: config.url, authorization: config.headers.get('Authorization') });
   if (!config.url.endsWith('/auth/refresh')) throw new Error('Unexpected auth request: ' + config.url);
+  if (scenario.startsWith('config-refresh-')) {
+    await new Promise((resolve) => { window.releaseFixtureRefresh = resolve; });
+    if (scenario === 'config-refresh-failure') {
+      const denied = { data: {}, status: 401, statusText: 'Unauthorized', headers: {}, config };
+      throw new axios.AxiosError('Refresh rejected', 'ERR_BAD_REQUEST', config, null, denied);
+    }
+  }
   if (preflightFailure && ++refreshAttempts === 1) {
     throw new axios.AxiosError('Synthetic private rotation failure', 'ERR_NETWORK', config);
   }
@@ -1179,6 +1273,12 @@ if (scenario === 'config-peer') {
       window.changeFixtureSession = async (action) => {
         if (action === 'legacy-logout') {
           localStorage.removeItem(storagePrefix + '_token');
+        } else if (action === 'legacy-sign-in') {
+          const credentials = authResponse('legacy-');
+          localStorage.setItem(credentialKey, credentials.accessToken);
+          localStorage.setItem(storagePrefix + '_refresh_token', credentials.refreshToken);
+          localStorage.setItem(storagePrefix + '_expires_at', credentials.expiresAt);
+          localStorage.setItem(storagePrefix + '_user', JSON.stringify(credentials.user));
         } else if (action === 'rotate') {
           await refreshAdminSession('fixture-refresh');
         } else {
@@ -1205,10 +1305,34 @@ if (scenario === 'config-peer') {
     localStorage.setItem(storagePrefix + '_expires_at', credentials.expiresAt);
     localStorage.setItem(storagePrefix + '_user', JSON.stringify(credentials.user));
   } else {
-    persistAdminSession(authResponse(''));
+    await persistAdminSession(authResponse(recoveryPeer ? 'next-login-' : ''));
+  }
+  if (scenario === 'config-legacy-api') {
+    window.seedKeyedConfirmation = async (attemptId) => {
+      if (!await claimSettingsConfirmation(0, attemptId)) throw new Error('Could not seed a keyed attempt');
+    };
+    window.tryMixedLegacyConfirmation = async (key) => {
+      try {
+        await confirmSystemChanges({
+          configChanges: [{ operation: 'update', key: ordinarySetting.key }, { operation: 'update', key }],
+          pricingRuleChanges: [],
+          sendEmailNotification: false,
+        }, getStoredAdminLoginSessionId(), undefined);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+  }
+  if (scenario.startsWith('config-refresh-')) {
+    window.startFixtureRefresh = () => {
+      window.fixtureRefreshResult = refreshAdminSession('fixture-refresh').then(
+        () => 'published', () => 'discarded',
+      );
+    };
   }
   const rowKey = (key) => [...key, JSON.stringify([adminUser.id, getStoredAdminLoginSessionId()])];
-  window.cachedPairValue = () => client.getQueryData(rowKey(adminQueryKeys.configs.system))?.find((row) => row.key === originalPair.key)?.value;
+  window.cachedPairValue = () => client.getQueryData(rowKey(adminQueryKeys.configs.system))?.find((row) => row.key === (recoveryPeer ? ordinarySetting.key : originalPair.key))?.value;
   let page = React.createElement(SystemConfigsPage);
   if (scenario === 'config-delay' || toolbarFirst) {
     const [{ default: Layout }, { MemoryRouter, Route, Routes }, { PageRefreshProvider }, { LiveChatProvider }] = await Promise.all([
@@ -1663,7 +1787,7 @@ describe('Acceptance pair configuration', () => {
         if (action === 'sign-in' || action === 'otp') {
           const profileReads = await capturedRequests(peer, '/admin/me');
           expect(profileReads[profileReads.length - 1]).toMatchObject({
-            authorization: 'Bearer fixture-next-login-access',
+            authorization: ('Bearer ' + fixtureAccessToken('next-login-')),
           });
         }
       } finally {
@@ -1677,16 +1801,12 @@ describe('Acceptance pair configuration', () => {
         expect(originalSession.id).toBeTruthy();
         expect(nextSession.id).toBeTruthy();
         expect(nextSession.id).not.toBe(originalSession.id);
-        expect(nextSession.token).toBe('fixture-next-login-access');
+        expect(nextSession.token).toBe(fixtureAccessToken('next-login-'));
         await page.waitForFunction(() => !document.querySelector('[title="Qa:DummyUserPairs"]'));
         if (scenario === 'config-session-read') {
           await page.waitForFunction(() => (window as unknown as AcceptanceWindow).isHeldResponseAborted());
         } else {
-          if (scenario === 'config-session-post') {
-            await page.waitForFunction(async () => (await navigator.locks.query()).pending?.filter(
-              (lock) => lock.name.endsWith('_settings_confirmation') && lock.mode === 'shared',
-            ).length === 2);
-          }
+          await waitForText(page, 'A settings save is awaiting confirmation.');
           expect(await buttonDisabled(page, 'Add Configuration')).toBe(true);
           expect(await capturedRequests(page, '/system-configurations')).toHaveLength(1);
           expect(await capturedRequests(page, '/pricing-rules')).toHaveLength(1);
@@ -1703,17 +1823,14 @@ describe('Acceptance pair configuration', () => {
         expect(await buttonDisabled(page, 'Add Configuration')).toBe(true);
         await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseNextLoginConfigs());
         const freshPair = '77777777-7777-7777-7777-777777777777:88888888-8888-8888-8888-888888888888';
-        await page.waitForFunction((value) => (window as unknown as AcceptanceWindow).cachedPairValue() === value, {}, freshPair);
+        expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).cachedPairValue())).toBeUndefined();
         expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).tokenRemovals)).toBe(0);
         expect(await buttonDisabled(page, 'Add Configuration')).toBe(true);
-        await clickRowActionsTrigger(page, 'Qa:DummyUserPairs');
-        await getVisibleMenuItems(page);
-        expect(await buttonDisabled(page, 'Edit')).toBe(true);
-        await page.keyboard.press('Escape');
         await clickButtonContaining(page, 'Pricing Rules');
         expect(await buttonDisabled(page, 'Add Pricing Rule')).toBe(true);
         await waitForText(page, 'Pending Changes: 0');
         await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseNextLoginPricing());
+        await page.waitForFunction((value) => (window as unknown as AcceptanceWindow).cachedPairValue() === value, {}, freshPair);
         await clickButtonContaining(page, 'General Settings');
         await stageEmptyAcceptancePairs(page);
       } else if (action === 'legacy-logout') {
@@ -1741,7 +1858,7 @@ describe('Acceptance pair configuration', () => {
         for (const endpoint of ['/system-configurations', '/pricing-rules']) {
           const requests = await capturedRequests(page, endpoint);
           expect(requests).toHaveLength(scenario === 'config-session-read' ? 3 : 2);
-          expect(requests[requests.length - 1]).toMatchObject({ authorization: 'Bearer fixture-next-login-access' });
+          expect(requests[requests.length - 1]).toMatchObject({ authorization: ('Bearer ' + fixtureAccessToken('next-login-')) });
         }
       } else if (action === 'legacy-logout') {
         expect(await capturedRequests(page, '/system-configurations')).toHaveLength(1);
@@ -1753,7 +1870,7 @@ describe('Acceptance pair configuration', () => {
         for (const endpoint of ['/system-configurations', '/pricing-rules']) {
           expect(await capturedRequests(page, endpoint)).toHaveLength(2);
           expect((await capturedRequests(page, endpoint))[1]).toMatchObject({
-            authorization: 'Bearer fixture-rotated-access',
+            authorization: ('Bearer ' + fixtureAccessToken('rotated-')),
           });
         }
       }
@@ -1776,7 +1893,7 @@ describe('Acceptance pair configuration', () => {
         (request) => request.url.endsWith('/confirm-changes'),
       ));
       expect(await capturedRequests(page, '/confirm-changes')).toEqual([
-        expect.objectContaining({ authorization: 'Bearer fixture-next-login-access' }),
+        expect.objectContaining({ authorization: ('Bearer ' + fixtureAccessToken('next-login-')) }),
       ]);
     });
   }, 120_000);
@@ -1788,30 +1905,22 @@ describe('Acceptance pair configuration', () => {
       await waitForText(page, 'Applied 1 staged change');
       expect(await capturedRequests(page, '/auth/refresh')).toHaveLength(0);
       expect(await capturedRequests(page, '/confirm-changes')).toEqual([
-        expect.objectContaining({ authorization: 'Bearer fixture-access' }),
+        expect.objectContaining({ authorization: ('Bearer ' + fixtureAccessToken()) }),
       ]);
     });
   }, 120_000);
 
-  it('drops a legacy draft when split-key refresh returns credentials for a replacement login', async () => {
+  it('does not refresh or submit a legacy draft with an unverified split credential', async () => {
     await withRolloutDialog(false, 'config-legacy', async (page) => {
       await stageEmptyAcceptancePairs(page);
       const original = await page.evaluate(() => (window as unknown as AcceptanceWindow).fixtureSession());
       await page.evaluate(() => (window as unknown as AcceptanceWindow).replaceLegacyRefreshCredential());
       await clickButton(page, 'Confirm Changes');
-      await waitForText(page, 'Pending Changes: 0');
-      const replacement = await page.evaluate(() => (window as unknown as AcceptanceWindow).fixtureSession());
-      expect(replacement.id).not.toBe(original.id);
-      expect(replacement.token).toBe('fixture-next-login-access');
-      expect(await capturedRequests(page, '/auth/refresh')).toHaveLength(1);
+      await waitForText(page, 'Could not verify your session. Changes were not submitted. Try again.');
+      await waitForText(page, 'Pending Changes: 1');
+      expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).fixtureSession())).toEqual(original);
+      expect(await capturedRequests(page, '/auth/refresh')).toHaveLength(0);
       expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
-      await page.waitForFunction(() => [...document.querySelectorAll('button')].some(
-        (button) => button.textContent?.trim() === 'Add Configuration' && !button.disabled,
-      ));
-      for (const endpoint of ['/system-configurations', '/pricing-rules']) {
-        expect((await capturedRequests(page, endpoint)).map((request) => request.authorization))
-          .toEqual(['Bearer fixture-access', 'Bearer fixture-next-login-access']);
-      }
     });
   }, 120_000);
 
@@ -1836,18 +1945,214 @@ describe('Acceptance pair configuration', () => {
       expect(await capturedRequests(page, '/auth/refresh')).toHaveLength(2);
       expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).fixtureSession())).toEqual({
         id: originalSession.id,
-        token: 'fixture-rotated-access',
+        token: fixtureAccessToken('rotated-'),
       });
       const posts = await capturedRequests(page, '/confirm-changes');
       expect(posts).toHaveLength(1);
       expect(posts[0]).toMatchObject({
-        authorization: 'Bearer fixture-rotated-access',
+        authorization: ('Bearer ' + fixtureAccessToken('rotated-')),
         data: { configChanges: [{
           key: 'Qa:DummyUserPairs', operation: 'update', value: '', expectedUpdatedAt: '2026-01-01T00:00:00Z',
         }] },
       });
     });
   }, 120_000);
+
+  it('keeps staged settings read-only when the enabled capability is unavailable', async () => {
+    await withRolloutDialog(false, 'config-legacy-api', async (page) => {
+      await waitForText(page, 'Settings confirmation is unavailable.');
+      await waitForText(page, 'System Configurations');
+      expect(await buttonDisabled(page, 'Add Configuration')).toBe(true);
+      expect(await capturedRequests(page, '/confirm-changes/capability')).toHaveLength(1);
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
+    });
+  }, 120_000);
+
+  it('saves ordinary settings and pricing with the gate off and blocks QA and mixed batches', async () => {
+    await withRolloutDialog(false, 'config-legacy-api', async (page) => {
+      await page.waitForFunction(() => [...document.querySelectorAll('button')].some(
+        (button) => button.textContent?.trim() === 'Add Configuration' && !button.disabled,
+      ));
+      for (const key of ['Qa:DummyUserPairs', 'Qa:DummyUsersEnabled']) {
+        await clickRowActionsTrigger(page, key);
+        await getVisibleMenuItems(page);
+        expect(await buttonDisabled(page, 'Edit')).toBe(true);
+        expect(await buttonDisabled(page, 'Stage Delete')).toBe(true);
+        await page.keyboard.press('Escape');
+        expect(await page.evaluate(
+          (candidate) => (window as unknown as AcceptanceWindow).tryMixedLegacyConfirmation(candidate),
+          ' ' + key.toLowerCase() + ' ',
+        )).toBe(false);
+      }
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
+
+      await clickRowActionsTrigger(page, 'General:Example');
+      await clickMenuItem(page, 'Edit');
+      await clickButton(page, 'Stage');
+
+      await clickButtonContaining(page, 'Pricing Rules');
+      await clickButton(page, 'Add Pricing Rule');
+      await clickButton(page, 'Stage');
+      await waitForText(page, 'Pending Changes: 2');
+      await clickButton(page, 'Confirm Changes');
+      await waitForText(page, 'Applied 1 staged change');
+      await waitForText(page, 'Pending Changes: 0');
+
+      const posts = await capturedRequests(page, '/confirm-changes');
+      expect(posts).toHaveLength(1);
+      expect(posts[0].data).not.toHaveProperty('attemptId');
+      expect(posts[0].data).toMatchObject({
+        configChanges: [{ key: 'General:Example', operation: 'update', expectedUpdatedAt: '2026-01-01T00:00:00Z' }],
+        pricingRuleChanges: [{ operation: 'create', rideType: 'ecoride_fast' }],
+      });
+      expect(await capturedRequests(page, '/confirm-changes/capability')).toHaveLength(0);
+      expect(await capturedRequests(page, '/system-configurations')).toHaveLength(2);
+      expect(await capturedRequests(page, '/pricing-rules')).toHaveLength(2);
+    }, false);
+  }, 120_000);
+
+  it('keeps a persisted keyed attempt gated in a flag-off replacement tab', async () => {
+    await withRolloutDialog(false, 'config-legacy-api', async (source) => {
+      await source.waitForFunction(() => typeof (window as unknown as AcceptanceWindow).seedKeyedConfirmation === 'function');
+      const attemptId = 'e2611a14-efe7-4737-877c-99beaf1d193c';
+      await source.evaluate((id) => (window as unknown as AcceptanceWindow).seedKeyedConfirmation(id), attemptId);
+      const peer = await openSettingsPeer(source, 'config-recovery-peer-no-lock');
+      await waitForText(peer, 'A settings save is awaiting confirmation.');
+      expect(await buttonDisabled(peer, 'Add Configuration')).toBe(true);
+      await peer.evaluate(() => localStorage.setItem('fixture-attempt-state', 'forbidden'));
+      await clickButton(peer, 'Check save outcome');
+      await waitForText(peer, 'The save outcome could not be checked.');
+      expect(await buttonDisabled(peer, 'Add Configuration')).toBe(true);
+      expect(await capturedRequests(peer, '/confirm-changes')).toHaveLength(0);
+      expect(await capturedRequests(peer, '/system-configurations')).toHaveLength(0);
+      await peer.evaluate(() => localStorage.setItem('fixture-attempt-state', 'closed'));
+      await clickButton(peer, 'Check save outcome');
+      await waitForText(peer, 'The changes were not applied.');
+      await peer.waitForFunction(() => [...document.querySelectorAll('button')].some(
+        (button) => button.textContent?.trim() === 'Add Configuration' && !button.disabled,
+      ));
+      expect(await capturedRequests(peer, '/' + attemptId + '/resolve')).toHaveLength(2);
+      expect(await capturedRequests(peer, '/confirm-changes')).toHaveLength(0);
+      expect(await capturedRequests(peer, '/system-configurations')).toHaveLength(1);
+      expect(await capturedRequests(peer, '/pricing-rules')).toHaveLength(1);
+    }, false);
+  }, 120_000);
+
+  it('checks the capability again at submission and keeps the draft if it disappeared', async () => {
+    await withRolloutDialog(false, 'config-capability-lost', async (page) => {
+      await clickButton(page, 'Add Configuration');
+      await clickButton(page, 'Select a configuration key');
+      await clickButtonContaining(page, 'Qa:DummyUserPairs');
+      const selector = 'textarea[aria-label="Acceptance rider and driver user pairs"]';
+      await page.waitForSelector(selector);
+      await page.type(selector, '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222');
+      await clickButton(page, 'Stage');
+      await clickButton(page, 'Confirm Changes');
+      await waitForText(page, 'Settings confirmation is unavailable.');
+      await waitForText(page, 'Pending Changes: 1');
+      expect(await capturedRequests(page, '/confirm-changes/capability')).toHaveLength(2);
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
+    });
+  }, 120_000);
+
+  it.each(['committed', 'closed'] as const)(
+    'recovers a lost save as %s from a replacement tab without Web Locks',
+    async (outcome) => {
+      await withRolloutDialog(false, 'config-lost-response-no-lock', async (source) => {
+        await stageEmptyAcceptancePairs(source);
+        await clickButton(source, 'Confirm Changes');
+        await source.waitForFunction(() => typeof (window as unknown as AcceptanceWindow).loseConfirmationResponse === 'function');
+        const [post] = await capturedRequests(source, '/confirm-changes');
+        const attemptId = post.data.attemptId;
+        if (!attemptId) throw new Error('The confirmation POST did not include an attempt ID');
+        expect(attemptId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+        const peer = await openSettingsPeer(source, 'config-recovery-peer-no-lock');
+        await waitForText(peer, 'A settings save is awaiting confirmation.');
+        expect((await readLegacyCredentials(peer)).user.id).toBe('fixture-replacement-admin');
+        expect(await buttonDisabled(peer, 'Add Configuration')).toBe(true);
+        await source.evaluate(() => (window as unknown as AcceptanceWindow).loseConfirmationResponse());
+        await source.waitForFunction(() => ![...document.querySelectorAll('button')].some((button) => button.textContent === 'Saving...'));
+        expect(await capturedRequests(source, '/confirm-changes')).toHaveLength(1);
+        await source.close();
+
+        await peer.evaluate(() => localStorage.setItem('fixture-attempt-state', 'forbidden'));
+        await clickButton(peer, 'Check save outcome');
+        await waitForText(peer, 'The save outcome could not be checked.');
+        expect(await buttonDisabled(peer, 'Add Configuration')).toBe(true);
+        expect(await capturedRequests(peer, '/system-configurations')).toHaveLength(0);
+        expect(await capturedRequests(peer, '/pricing-rules')).toHaveLength(0);
+        await peer.evaluate(() => localStorage.setItem('fixture-attempt-state', 'pending'));
+        await clickButton(peer, 'Check save outcome');
+        await waitForText(peer, 'The save is still pending.');
+        expect(await buttonDisabled(peer, 'Add Configuration')).toBe(true);
+        expect(await capturedRequests(peer, '/system-configurations')).toHaveLength(0);
+        expect(await capturedRequests(peer, '/pricing-rules')).toHaveLength(0);
+        await peer.evaluate((status) => localStorage.setItem('fixture-attempt-state', status), outcome);
+        await clickButton(peer, 'Check save outcome');
+        await peer.waitForFunction(() => [...document.querySelectorAll('button')].some(
+          (button) => button.textContent?.trim() === 'Add Configuration' && !button.disabled,
+        ));
+        const resolutions = await capturedRequests(peer, '/' + attemptId + '/resolve');
+        expect(resolutions).toHaveLength(3);
+        for (const request of resolutions) {
+          expect(request.data).toBeUndefined();
+          expect(request.authorization).toBe('Bearer ' + fixtureAccessToken('next-login-'));
+        }
+        expect(await capturedRequests(peer, '/confirm-changes')).toHaveLength(0);
+        expect(await capturedRequests(peer, '/system-configurations')).toHaveLength(1);
+        expect(await capturedRequests(peer, '/pricing-rules')).toHaveLength(1);
+        const value = await peer.evaluate(() => (window as unknown as AcceptanceWindow).cachedPairValue());
+        expect(value).toBe(outcome === 'committed' ? 'after save' : 'before save');
+      });
+    }, 120_000,
+  );
+
+  it('keeps the shared gate after a forbidden confirmation response', async () => {
+    await withRolloutDialog(false, 'config-confirm-forbidden', async (page) => {
+      await stageEmptyAcceptancePairs(page);
+      await clickButton(page, 'Confirm Changes');
+      await waitForText(page, 'A settings save is awaiting confirmation.');
+      expect(await buttonDisabled(page, 'Add Configuration')).toBe(true);
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(1);
+      expect(await capturedRequests(page, '/system-configurations')).toHaveLength(1);
+      expect(await capturedRequests(page, '/pricing-rules')).toHaveLength(1);
+    });
+  }, 120_000);
+
+  it.each(['config-refresh-success', 'config-refresh-failure'] as const)(
+    'keeps the replacement credentials after an older %s and preserves legacy readers',
+    async (scenario) => {
+      await withRolloutDialog(false, scenario, async (page) => {
+        await page.waitForFunction(() => typeof (window as unknown as AcceptanceWindow).startFixtureRefresh === 'function');
+        const peer = await openSettingsPeer(page, 'config-peer');
+        await peer.waitForFunction(() => typeof (window as unknown as AcceptanceWindow).changeFixtureSession === 'function');
+        const initial = await readLegacyCredentials(peer);
+        expect(initial).toMatchObject({
+          token: fixtureAccessToken(), refresh: 'fixture-refresh', user: { id: 'fixture-admin' },
+        });
+        expect(Date.parse(initial.expiry ?? '')).toBeGreaterThan(Date.now());
+
+        await page.evaluate(() => (window as unknown as AcceptanceWindow).startFixtureRefresh());
+        await page.waitForFunction(() => typeof (window as unknown as AcceptanceWindow).releaseFixtureRefresh === 'function');
+        await peer.evaluate(() => (window as unknown as AcceptanceWindow).changeFixtureSession('sign-in'));
+        const replacement = await readLegacyCredentials(peer);
+        expect(replacement).toMatchObject({
+          token: fixtureAccessToken('next-login-'), refresh: 'fixture-next-login-refresh',
+          user: { id: 'fixture-admin' },
+        });
+        await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseFixtureRefresh());
+        expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).fixtureRefreshResult)).toBe('discarded');
+        expect(await readLegacyCredentials(peer)).toEqual(replacement);
+
+        await peer.evaluate(() => (window as unknown as AcceptanceWindow).changeFixtureSession('legacy-sign-in'));
+        await page.waitForFunction(() => (window as unknown as AcceptanceWindow).fixtureSession().token ===
+          'fixture.' + btoa(JSON.stringify({ jti: 'legacy-access' })) + '.signature');
+        expect(await readLegacyCredentials(page)).toMatchObject({
+          token: fixtureAccessToken('legacy-'), refresh: 'fixture-legacy-refresh',
+        });
+      });
+    }, 120_000,
+  );
 
   it('only offers both QA settings to super admins after catalogue load and restricts edit/delete on existing QA rows', async () => {
     await withRolloutDialog(false, 'config-admin', async (page) => {

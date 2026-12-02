@@ -30,3 +30,13 @@ Using the isolated delivery fixture or captured push adapter when available, rec
 ## Acceptance account registry
 
 When the API pair configuration is available, a super administrator can use System Configuration to set `Qa:DummyUsersEnabled` with the existing boolean selector and enter `Qa:DummyUserPairs` as one `riderUserId:driverUserId` pair per line. An empty registry clears access. The API remains responsible for validating UUIDs, roles, distinct membership, and fixture-account ownership. Enabling the setting alone must not register acceptance endpoints on a production host.
+
+### Settings confirmation rollout and rollback
+
+Keep `VITE_ADMIN_SETTINGS_CONFIRMATION_ENABLED` unset or `false` until every serving API replica supports the attempt-resolution contract from [API PR #352](https://github.com/ecoridemw/ecoride/pull/352). Verify `GET /api/admin/system-configurations/confirm-changes/capability` returns `{"attemptResolution":true}` throughout the environment. Admin also checks this capability immediately before submitting, and one successful probe does not establish fleet readiness.
+
+With the gate off, ordinary System Configuration and Pricing batches use the existing save endpoint without an attempt ID. The two QA settings require keyed confirmation. Use this legacy window only while all active settings tabs use the gate-off workflow. Before enabling keyed writes, finish outstanding legacy saves and close or reload older settings tabs. If a legacy response was lost, verify that the request has finished and reconcile its changes before enabling the gate. Legacy saves have no server receipt.
+
+With the gate on, a missing or failed capability check blocks staged saves. An unresolved keyed attempt also blocks legacy saves after switching the gate off. Use **Check save outcome** to resolve it and **Retry Refresh** if settings or pricing could not be loaded afterward. These actions never resubmit the staged changes.
+
+Before rolling back the API, stop new keyed submissions, reload or close keyed settings tabs, and resolve outstanding keyed attempts while all API replicas still support the contract. Redeploy Admin with the gate off before rolling back any replica. If a tab closes during a legacy save and leaves its shared reservation behind, use server-side evidence to establish the outcome before resuming in that browser. The legacy client cannot resolve that reservation through the keyed endpoint.

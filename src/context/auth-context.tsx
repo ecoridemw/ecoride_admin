@@ -4,6 +4,7 @@ import {
   clearAdminSessionStorage,
   getAdminMe,
   getStoredAdminExpiresAt,
+  getStoredAdminLoginSessionId,
   getStoredAdminRefreshToken,
   getStoredAdminToken,
   getStoredAdminUser,
@@ -11,6 +12,7 @@ import {
   persistAdminSession,
   persistAdminUser,
   refreshAdminSession,
+  subscribeAdminLoginChanges,
   resendAdminLoginOtp as apiResendAdminLoginOtp,
   verifyAdminLoginOtp as apiVerifyAdminLoginOtp,
 } from '../api';
@@ -62,83 +64,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const storedRefreshToken = getStoredAdminRefreshToken();
       const storedExpiresAt = getStoredAdminExpiresAt();
       const storedUser = getStoredAdminUser();
-
-      if (
-        !storedToken ||
-        !storedRefreshToken ||
-        !storedUser ||
-        !isAdminPortalUser(storedUser) ||
-        !isPortalCompatibleUser(storedUser)
-      ) {
-        clearAdminSessionStorage();
-        if (isMounted) {
-          setToken(null);
-          setUser(null);
-          setIsLoading(false);
-        }
-        return;
-      }
-
-      if (isMounted) {
-        setToken(storedToken);
-        setUser(storedUser);
-      }
+      const loginScope = getStoredAdminLoginSessionId();
 
       try {
-        const expiresAtMs = storedExpiresAt
-          ? Date.parse(storedExpiresAt)
-          : Number.NaN;
-
         if (
-          !Number.isFinite(expiresAtMs) ||
-          expiresAtMs <= Date.now() + 60_000
+          !storedToken || !storedRefreshToken || !isAdminPortalUser(storedUser) ||
+          !isPortalCompatibleUser(storedUser)
         ) {
-          const refreshed = await refreshAdminSession(storedRefreshToken);
-          if (!isMounted) return;
-
-          setToken(refreshed.accessToken);
-          const refreshedUser = await getAdminMe();
-          if (!isMounted) return;
-
-          if (!isPortalCompatibleUser(refreshedUser))
-            throw new Error('Account is not permitted in this portal.');
-          persistAdminUser(refreshedUser);
-          setUser(refreshedUser);
-        } else {
-          const refreshedUser = await getAdminMe();
-          if (!isMounted) return;
-
-          if (!isPortalCompatibleUser(refreshedUser))
-            throw new Error('Account is not permitted in this portal.');
-          persistAdminUser(refreshedUser);
-          setUser(refreshedUser);
+          if (storedToken) await clearAdminSessionStorage(storedToken);
+          return;
         }
+
+        syncFromStorage();
+        const expiresAtMs = storedExpiresAt ? Date.parse(storedExpiresAt) : Number.NaN;
+        if (!Number.isFinite(expiresAtMs) || expiresAtMs <= Date.now() + 60_000) {
+          await refreshAdminSession(storedRefreshToken, loginScope);
+        }
+        if (!isMounted || getStoredAdminLoginSessionId() !== loginScope) return;
+
+        const refreshedUser = await getAdminMe();
+        if (!isMounted || getStoredAdminLoginSessionId() !== loginScope) return;
+        if (!isPortalCompatibleUser(refreshedUser)) {
+          await clearAdminSessionStorage(getStoredAdminToken());
+          return;
+        }
+        await persistAdminUser(refreshedUser, loginScope);
       } catch {
-        clearAdminSessionStorage();
-        if (isMounted) {
-          setToken(null);
-          setUser(null);
-        }
+        await clearAdminSessionStorage(storedToken).catch(() => false);
       } finally {
         if (isMounted) {
+          syncFromStorage();
           setIsLoading(false);
         }
       }
     };
 
-    void bootstrap();
-
+    const unsubscribe = subscribeAdminLoginChanges(syncFromStorage);
     window.addEventListener('storage', syncFromStorage);
     window.addEventListener('admin-auth-expired', handleSessionExpired);
+    void bootstrap();
 
     return () => {
       isMounted = false;
+      unsubscribe();
       window.removeEventListener('storage', syncFromStorage);
       window.removeEventListener('admin-auth-expired', handleSessionExpired);
     };
   }, []);
 
-  const applyAuthenticatedSession = (response: AuthResponse) => {
+  const applyAuthenticatedSession = async (response: AuthResponse) => {
     if (
       !response.accessToken ||
       !isAdminPortalUser(response.user) ||
@@ -149,10 +123,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       );
     }
 
-    persistAdminSession(response);
-    setToken(response.accessToken);
-    setUser(response.user);
-    queryClient.clear();
+    const loginScope = await persistAdminSession(response);
+    if (getStoredAdminLoginSessionId() === loginScope) {
+      setToken(response.accessToken);
+      setUser(response.user);
+      queryClient.clear();
+    }
+    return loginScope;
+  };
+
+  const loadAuthenticatedUser = async (response: AuthResponse) => {
+    const loginScope = await applyAuthenticatedSession(response);
+    if (getStoredAdminLoginSessionId() !== loginScope) return response.user;
+    const adminUser = await getAdminMe();
+    if (getStoredAdminLoginSessionId() !== loginScope) return response.user;
+    if (!isPortalCompatibleUser(adminUser)) {
+      await clearAdminSessionStorage(getStoredAdminToken());
+      throw new Error('Access denied. This account is not permitted in this portal.');
+    }
+    if (await persistAdminUser(adminUser, loginScope) && getStoredAdminLoginSessionId() === loginScope) {
+      setUser(adminUser);
+    }
+    return adminUser;
   };
 
   const login = async (
@@ -180,9 +172,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
     }
 
-    applyAuthenticatedSession(response);
-    const adminUser = await getAdminMe();
-    updateUser(adminUser);
+    const adminUser = await loadAuthenticatedUser(response);
 
     return {
       status: 'authenticated',
@@ -192,9 +182,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const verifyLoginOtp = async (challengeToken: string, otpCode: string) => {
     const response = await apiVerifyAdminLoginOtp(challengeToken, otpCode);
-    applyAuthenticatedSession(response);
-    const adminUser = await getAdminMe();
-    updateUser(adminUser);
+    await loadAuthenticatedUser(response);
   };
 
   const resendLoginOtp = async (challengeToken: string) => {
@@ -207,7 +195,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.dispatchEvent(new Event('admin-logout'));
     setToken(null);
     setUser(null);
-    clearAdminSessionStorage();
+    void clearAdminSessionStorage().catch(() => undefined);
     queryClient.clear();
   };
 
@@ -219,7 +207,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       );
     }
     setUser(updatedUser);
-    persistAdminUser(updatedUser);
+    void persistAdminUser(updatedUser).catch(() => undefined);
   };
 
   return (
