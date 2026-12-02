@@ -309,6 +309,22 @@ describe('Confirmed delivery attempt counts across push, SMS, email, and mixed a
         selectedCount: 100,
         rateAppActive: true,
         preview: {
+          eligibleCount: 45,
+          excludedCount: 15,
+          reasons: [{ reason: 'positive', count: 15 }],
+        },
+        rateAppRecipientCount: 60,
+        nonPushChannelCount: 0,
+      }),
+    ).toBe(
+      '100 selected recipients will be queued in 1 batch of up to 500. Estimated 85 eligible for push (15 excluded from 60 rate-app push recipients).',
+    );
+
+    expect(
+      formatConfirmQueueSummary({
+        selectedCount: 100,
+        rateAppActive: true,
+        preview: {
           eligibleCount: 80,
           excludedCount: 20,
           reasons: [{ reason: 'positive', count: 20 }],

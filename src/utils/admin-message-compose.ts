@@ -663,13 +663,13 @@ export function formatConfirmQueueSummary(input: {
       if ((input.nonPushChannelCount ?? 0) > 0) {
         return `${input.selectedCount} selected recipient${input.selectedCount === 1 ? '' : 's'} in ${batchText}. ${pushEligibleCount} eligible for push; rate-app filters do not exclude SMS or email.`;
       }
+      const selectedText = `${input.selectedCount} selected recipient${input.selectedCount === 1 ? '' : 's'} will be queued in ${batchText}.`;
       if (
         input.rateAppRecipientCount !== undefined &&
         input.rateAppRecipientCount < input.selectedCount
       ) {
-        return `${input.selectedCount} selected recipient${input.selectedCount === 1 ? '' : 's'} (${pushEligibleCount} eligible for push; ${input.preview.excludedCount} excluded from ${input.rateAppRecipientCount} rate-app push recipient${input.rateAppRecipientCount === 1 ? '' : 's'}) will be queued in ${batchText}.`;
+        return `${selectedText} Estimated ${pushEligibleCount} eligible for push (${input.preview.excludedCount} excluded from ${input.rateAppRecipientCount} rate-app push recipient${input.rateAppRecipientCount === 1 ? '' : 's'}).`;
       }
-      const selectedText = `${input.selectedCount} selected recipient${input.selectedCount === 1 ? '' : 's'} will be queued in ${batchText}.`;
       if (pushEligibleCount === 0) {
         return `${selectedText} Estimated 0 eligible for push; all push deliveries excluded by rate-app filters.`;
       }
