@@ -5,24 +5,34 @@ import api, {
   normalizeAdminMessageCampaignPreview,
   normalizeAdminMessageRouteCatalog,
   previewAdminMessageCampaign,
+  type AdminMessageCampaign,
   type AdminMessageCampaignPreview,
   type AdminMessageWidget,
 } from '../api';
 import {
+  ADVANCED_DESTINATION_ROLLOUT_ERROR,
   buildCampaignBatches,
   buildCampaignPreviewBatches,
   buildPushDestinationOptions,
   computeConfirmAttemptSummary,
   DRIVER_URL_LOOKUP_ERROR,
   DRIVER_URL_UNSUPPORTED_ERROR,
+  executeCampaignSendPlan,
   fetchCampaignExclusionPreview,
   formatConfirmQueueSummary,
+  getWidgetDisabledError,
+  getWidgetLookupError,
+  isAdvancedDestinationRolloutBlocked,
+  isAdvancedMessageDestinationsEnabled,
   isDriverUrlActionBlocked,
   isRateAppEligibilityBlocked,
+  isWidgetActionBlocked,
   resolveDriverUrlSupport,
   resolveWidgetSupport,
   shouldFetchExclusionPreview,
+  verifyCampaignDestinationSupport,
   verifyDriverUrlCampaignSupport,
+  type CampaignSendPlanState,
 } from './admin-message-compose';
 import { adminQueryKeys } from './admin-query';
 import {
@@ -858,5 +868,493 @@ describe('Driver URL rollout gating and intent preservation', () => {
       driverExternalUrl: undefined,
       driverContextRoute: '/dashboard',
     });
+  });
+});
+
+describe('Default-off advanced destination rollout gate (#345/#346)', () => {
+  it('defaults the operator release gate off unless explicitly enabled', () => {
+    expect(isAdvancedMessageDestinationsEnabled()).toBe(false);
+    expect(isAdvancedMessageDestinationsEnabled(undefined)).toBe(false);
+    expect(isAdvancedMessageDestinationsEnabled('')).toBe(false);
+    expect(isAdvancedMessageDestinationsEnabled('false')).toBe(false);
+    expect(isAdvancedMessageDestinationsEnabled('0')).toBe(false);
+    expect(isAdvancedMessageDestinationsEnabled('true')).toBe(true);
+    expect(isAdvancedMessageDestinationsEnabled(' TRUE ')).toBe(true);
+    expect(isAdvancedMessageDestinationsEnabled(true)).toBe(true);
+  });
+
+  it('blocks Rate app (both audiences) and driver URL/widget in review and send when gate is off, even if one catalog reports true', async () => {
+    const loadCatalog = vi.fn().mockResolvedValue({
+      rider: [],
+      driver: [],
+      riderWidgetEnabled: true,
+      driverWidgetEnabled: true,
+    });
+
+    for (const testCase of [
+      {
+        routeAudiences: ['rider'] as const,
+        actions: { rider: 'rate_app' as const, driver: 'route' as const },
+      },
+      {
+        routeAudiences: ['driver'] as const,
+        actions: { rider: 'route' as const, driver: 'rate_app' as const },
+      },
+      {
+        routeAudiences: ['driver'] as const,
+        actions: { rider: 'route' as const, driver: 'url' as const },
+      },
+      {
+        routeAudiences: ['driver'] as const,
+        actions: { rider: 'route' as const, driver: 'widget' as const },
+      },
+    ]) {
+      expect(
+        isAdvancedDestinationRolloutBlocked({
+          advancedDestinationsEnabled: false,
+          pushSelected: true,
+          routeAudiences: [...testCase.routeAudiences],
+          actions: testCase.actions,
+        }),
+      ).toBe(true);
+
+      await expect(
+        verifyCampaignDestinationSupport({
+          advancedDestinationsEnabled: false,
+          pushSelected: true,
+          routeAudiences: [...testCase.routeAudiences],
+          actions: testCase.actions,
+          loadCatalog,
+        }),
+      ).rejects.toThrow(ADVANCED_DESTINATION_ROLLOUT_ERROR);
+    }
+
+    expect(loadCatalog).not.toHaveBeenCalled();
+
+    // Preview fetch is also suppressed while gate is off.
+    expect(
+      shouldFetchExclusionPreview({
+        confirming: true,
+        rateAppActive: true,
+        recipientCount: 10,
+        hasStartedSending: false,
+        advancedDestinationsEnabled: false,
+      }),
+    ).toBe(false);
+
+    // Preserves restored options when passed and omits new options for fresh selection.
+    expect(
+      buildPushDestinationOptions('rider', true, true, false).map(
+        (item) => item.value,
+      ),
+    ).toEqual(['route', 'url', 'widget']);
+    expect(
+      buildPushDestinationOptions('driver', false, false, false).map(
+        (item) => item.value,
+      ),
+    ).toEqual(['route']);
+  });
+
+  it('keeps legacy rider URL/widget, routes, and normal SMS/email available when gate is off', async () => {
+    const loadCatalog = vi.fn().mockResolvedValue({
+      rider: [],
+      driver: [],
+      riderWidgetEnabled: true,
+    });
+
+    // Legacy rider URL
+    expect(
+      isAdvancedDestinationRolloutBlocked({
+        advancedDestinationsEnabled: false,
+        pushSelected: true,
+        routeAudiences: ['rider'],
+        actions: { rider: 'url', driver: 'route' },
+      }),
+    ).toBe(false);
+    await expect(
+      verifyCampaignDestinationSupport({
+        advancedDestinationsEnabled: false,
+        pushSelected: true,
+        routeAudiences: ['rider'],
+        actions: { rider: 'url', driver: 'route' },
+        loadCatalog,
+      }),
+    ).resolves.toBeUndefined();
+
+    // Legacy rider widget (still verifies riderWidgetEnabled on catalog)
+    expect(
+      isAdvancedDestinationRolloutBlocked({
+        advancedDestinationsEnabled: false,
+        pushSelected: true,
+        routeAudiences: ['rider'],
+        actions: { rider: 'widget', driver: 'route' },
+      }),
+    ).toBe(false);
+    await expect(
+      verifyCampaignDestinationSupport({
+        advancedDestinationsEnabled: false,
+        pushSelected: true,
+        routeAudiences: ['rider'],
+        actions: { rider: 'widget', driver: 'route' },
+        loadCatalog,
+      }),
+    ).resolves.toMatchObject({ riderWidgetEnabled: true });
+    expect(loadCatalog).toHaveBeenCalledTimes(1);
+
+    // Routes for both audiences and non-push SMS/email
+    expect(
+      isAdvancedDestinationRolloutBlocked({
+        advancedDestinationsEnabled: false,
+        pushSelected: true,
+        routeAudiences: ['rider', 'driver'],
+        actions: { rider: 'route', driver: 'route' },
+      }),
+    ).toBe(false);
+    expect(
+      isAdvancedDestinationRolloutBlocked({
+        advancedDestinationsEnabled: false,
+        pushSelected: false,
+        routeAudiences: ['rider', 'driver'],
+        actions: { rider: 'rate_app', driver: 'widget' },
+      }),
+    ).toBe(false);
+  });
+
+  it('requires catalog verification when gate is on and disables only driver widgets (not driver URL) on explicit false', async () => {
+    const loadFalseFlagCatalog = vi.fn().mockResolvedValue({
+      rider: [],
+      driver: [],
+      riderWidgetEnabled: true,
+      driverWidgetEnabled: false,
+    });
+
+    await expect(
+      verifyCampaignDestinationSupport({
+        advancedDestinationsEnabled: true,
+        pushSelected: true,
+        routeAudiences: ['driver'],
+        actions: { rider: 'route', driver: 'url' },
+        loadCatalog: loadFalseFlagCatalog,
+      }),
+    ).resolves.toMatchObject({ driverWidgetEnabled: false });
+
+    await expect(
+      verifyCampaignDestinationSupport({
+        advancedDestinationsEnabled: true,
+        pushSelected: true,
+        routeAudiences: ['driver'],
+        actions: { rider: 'route', driver: 'widget' },
+        loadCatalog: loadFalseFlagCatalog,
+      }),
+    ).rejects.toThrow(getWidgetDisabledError('driver'));
+  });
+});
+
+describe('Stale cached widget support and active catalog refresh (#346)', () => {
+  it('treats active catalog refresh (isFetching) as unknown and blocks first review/send', () => {
+    const cachedTrueCatalog = {
+      rider: [],
+      driver: [],
+      riderWidgetEnabled: true,
+      driverWidgetEnabled: true,
+    };
+
+    const riderSupportWhileFetching = resolveWidgetSupport(
+      cachedTrueCatalog,
+      'rider',
+      { isFetching: true },
+    );
+    const driverSupportWhileFetching = resolveWidgetSupport(
+      cachedTrueCatalog,
+      'driver',
+      { isFetching: true },
+    );
+    expect(riderSupportWhileFetching).toBe('unknown');
+    expect(driverSupportWhileFetching).toBe('unknown');
+
+    expect(
+      isWidgetActionBlocked({
+        widgetActive: true,
+        hasStartedSending: false,
+        support: riderSupportWhileFetching,
+      }),
+    ).toBe(true);
+    expect(
+      isWidgetActionBlocked({
+        widgetActive: true,
+        hasStartedSending: false,
+        support: driverSupportWhileFetching,
+      }),
+    ).toBe(true);
+  });
+
+  it('fetches current widget support before beginning first send so cached true cannot authorize a disabled widget', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: 30_000, retry: false } },
+    });
+    queryClient.setQueryData(adminQueryKeys.messages.routes, {
+      rider: [],
+      driver: [],
+      riderWidgetEnabled: true,
+      driverWidgetEnabled: true,
+    });
+
+    const get = vi.spyOn(api, 'get').mockResolvedValueOnce({
+      data: {
+        rider: [],
+        driver: [],
+        riderWidgetEnabled: false,
+        driverWidgetEnabled: false,
+      },
+    });
+    const submitBatch = vi.fn();
+
+    await expect(
+      executeCampaignSendPlan({
+        plan: null,
+        onPlanCreated: vi.fn(),
+        onProgress: vi.fn(),
+        verifyBeforeFirstSend: async () => ({
+          reviewedCatalog: await verifyCampaignDestinationSupport({
+            advancedDestinationsEnabled: true,
+            pushSelected: true,
+            routeAudiences: ['driver'],
+            actions: { rider: 'route', driver: 'widget' },
+            loadCatalog: () =>
+              queryClient.fetchQuery({
+                queryKey: adminQueryKeys.messages.routes,
+                queryFn: getAdminMessageRoutes,
+                staleTime: 0,
+                retry: false,
+              }),
+          }),
+        }),
+        buildBatches: () => [],
+        submitBatch,
+      }),
+    ).rejects.toThrow(getWidgetDisabledError('driver'));
+
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(submitBatch).not.toHaveBeenCalled();
+    queryClient.clear();
+  });
+});
+
+describe('Partial batch retry resilience after catalog failure (#346/#351)', () => {
+  it('keeps Retry Remaining Batches enabled and reuses frozen plan/destination/preview when catalog fails after batch 1', async () => {
+    const reviewedCatalog = {
+      rider: [
+        {
+          path: '/wallet',
+          label: 'Wallet',
+          group: 'Account',
+          backRoute: null,
+          isTab: true,
+          requiresActiveRide: false,
+        },
+      ],
+      driver: [
+        {
+          path: '/dashboard',
+          label: 'Earnings dashboard',
+          group: 'Main',
+          backRoute: null,
+          isTab: true,
+          requiresActiveRide: false,
+        },
+      ],
+      riderWidgetEnabled: true,
+      driverWidgetEnabled: true,
+    };
+    const reviewedPreview: AdminMessageCampaignPreview = {
+      eligibleCount: 1,
+      excludedCount: 1,
+      reasons: [{ reason: 'positive', count: 1 }],
+    };
+    const driverWidget: AdminMessageWidget = {
+      schemaVersion: 1,
+      primaryAction: {
+        kind: 'route',
+        label: 'View earnings',
+        route: '/dashboard',
+      },
+      blocks: [{ type: 'text', style: 'body', text: 'Bonus active' }],
+    };
+
+    const loadCatalog = vi
+      .fn()
+      .mockResolvedValueOnce(reviewedCatalog)
+      .mockRejectedValueOnce(new Error('routes refresh failed'));
+
+    const buildBatches = vi.fn(() =>
+      buildCampaignBatches({
+        title: 'Bonus',
+        body: 'Check widget',
+        channels: ['push'],
+        recipients: [
+          { userId: 'd-1', audience: 'driver' },
+          { userId: 'd-2', audience: 'driver' },
+        ],
+        acknowledgeInactiveRecipients: false,
+        actions: { rider: 'route', driver: 'widget' },
+        routes: { rider: '', driver: '' },
+        externalUrls: { rider: '', driver: '' },
+        widgets: { rider: driverWidget, driver: driverWidget },
+        rateAppExclusions: {
+          excludePositive: true,
+          excludeFrictionCooldown: true,
+        },
+        batchSize: 1,
+        createId: (() => {
+          let i = 0;
+          return () => `req-${++i}`;
+        })(),
+      }),
+    );
+
+    const queuedCampaign = (count: number): AdminMessageCampaign => ({
+      campaignId: `camp-${count}`,
+      title: 'Bonus',
+      body: 'Check widget',
+      channels: ['push'],
+      status: 'queued',
+      recipientCount: count,
+      acceptedCount: count,
+      queuedCount: count,
+      skippedCount: 0,
+      failedCount: 0,
+      createdAt: '2026-12-02T00:00:00Z',
+    });
+
+    const submitBatch = vi
+      .fn()
+      .mockResolvedValueOnce(queuedCampaign(1))
+      .mockRejectedValueOnce(new Error('Batch 2 rejected by API'))
+      .mockRejectedValueOnce(new Error('Batch 2 still rejected'))
+      .mockResolvedValueOnce(queuedCampaign(1));
+
+    let frozenPlan: CampaignSendPlanState | null = null;
+    const progressUpdates: Array<{ queued: number; total: number }> = [];
+
+    const verifyBeforeFirstSend = async () => ({
+      reviewedCatalog: await verifyCampaignDestinationSupport({
+        advancedDestinationsEnabled: true,
+        pushSelected: true,
+        routeAudiences: ['driver'],
+        actions: { rider: 'route', driver: 'widget' },
+        loadCatalog,
+      }),
+      reviewedPreview,
+    });
+
+    // Initial send: batch 1 queues, batch 2 fails.
+    await expect(
+      executeCampaignSendPlan({
+        plan: frozenPlan,
+        onPlanCreated: (plan) => {
+          frozenPlan = plan;
+        },
+        onProgress: (progress) => progressUpdates.push(progress),
+        verifyBeforeFirstSend,
+        buildBatches,
+        submitBatch,
+      }),
+    ).rejects.toThrow('Batch 2 rejected by API');
+
+    expect(frozenPlan).not.toBeNull();
+    expect(frozenPlan?.queuedBatches).toBe(1);
+    expect(frozenPlan?.reviewedCatalog).toEqual(reviewedCatalog);
+    expect(frozenPlan?.reviewedPreview).toEqual(reviewedPreview);
+    expect(progressUpdates).toEqual([
+      { queued: 0, total: 2 },
+      { queued: 1, total: 2 },
+    ]);
+
+    // Even if routes refresh fails afterwards, all send-time retry blockers remain false.
+    expect(
+      isWidgetActionBlocked({
+        widgetActive: true,
+        hasStartedSending: true,
+        support: resolveWidgetSupport(undefined, 'driver', { isError: true }),
+      }),
+    ).toBe(false);
+    expect(
+      isDriverUrlActionBlocked({
+        driverUrlActive: true,
+        hasStartedSending: true,
+        catalog: undefined,
+        isPending: false,
+        isFetching: false,
+        isError: true,
+      }),
+    ).toBe(false);
+    expect(
+      isRateAppEligibilityBlocked({
+        rateAppActive: true,
+        hasStartedSending: true,
+        isPending: false,
+        isFetching: false,
+        isError: true,
+        preview: null,
+      }),
+    ).toBe(false);
+    expect(
+      isAdvancedDestinationRolloutBlocked({
+        advancedDestinationsEnabled: false,
+        pushSelected: true,
+        routeAudiences: ['driver'],
+        actions: { rider: 'route', driver: 'widget' },
+        hasStartedSending: true,
+      }),
+    ).toBe(false);
+
+    // Retry 1: reuses frozen plan without re-verifying catalog, surfaces actual batch 2 API rejection.
+    await expect(
+      executeCampaignSendPlan({
+        plan: frozenPlan,
+        onPlanCreated: vi.fn(),
+        onProgress: (progress) => progressUpdates.push(progress),
+        verifyBeforeFirstSend,
+        buildBatches,
+        submitBatch,
+      }),
+    ).rejects.toThrow('Batch 2 still rejected');
+
+    expect(loadCatalog).toHaveBeenCalledTimes(1);
+    expect(buildBatches).toHaveBeenCalledTimes(1);
+    expect(submitBatch).toHaveBeenCalledTimes(3);
+    expect(submitBatch).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        clientRequestId: 'req-2',
+        driverActionType: 'widget',
+        driverWidget,
+        recipients: [{ userId: 'd-2', audience: 'driver' }],
+      }),
+    );
+
+    // Retry 2: succeeds for remaining batch without resending batch 1.
+    const result = await executeCampaignSendPlan({
+      plan: frozenPlan,
+      onPlanCreated: vi.fn(),
+      onProgress: (progress) => progressUpdates.push(progress),
+      verifyBeforeFirstSend,
+      buildBatches,
+      submitBatch,
+    });
+    expect(result).toEqual({ recipientCount: 2, channels: ['push'] });
+    expect(submitBatch).toHaveBeenCalledTimes(4);
+
+    // Starting a new confirmation/plan runs fresh catalog verification again (and fails on catalog error).
+    await expect(
+      executeCampaignSendPlan({
+        plan: null,
+        onPlanCreated: vi.fn(),
+        onProgress: vi.fn(),
+        verifyBeforeFirstSend,
+        buildBatches,
+        submitBatch,
+      }),
+    ).rejects.toThrow(getWidgetLookupError('driver'));
+    expect(loadCatalog).toHaveBeenCalledTimes(2);
   });
 });

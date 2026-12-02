@@ -48,22 +48,85 @@ export function validateExternalUrl(value: string | undefined): string {
 export type WidgetSupportStatus = 'enabled' | 'disabled' | 'unknown';
 export type DriverUrlSupportStatus = 'supported' | 'unsupported' | 'unknown';
 
+export const ADVANCED_DESTINATION_ROLLOUT_ERROR =
+  'This push destination is disabled until all API instances and dispatch workers support it. Choose another push destination to continue.';
+
 export const DRIVER_URL_UNSUPPORTED_ERROR =
   'Driver URL destinations are not supported by this API yet. Choose another push destination to continue.';
 
 export const DRIVER_URL_LOOKUP_ERROR =
   'Unable to confirm whether driver URL destinations are supported on the API. Choose another push destination to continue.';
 
+export function getWidgetDisabledError(audience: AdminMessageAudience): string {
+  return `${audience === 'rider' ? 'Rider' : 'Driver'} widget messages are disabled on the API. Choose another push destination to continue.`;
+}
+
+export function getWidgetLookupError(audience: AdminMessageAudience): string {
+  return `Unable to confirm whether ${audience} widget messages are enabled on the API. Choose another push destination to continue.`;
+}
+
+/**
+ * Operator release gate for Rate app (both audiences) and driver URL/widget
+ * push destinations (#345/#346). Default-off when absent or not `'true'`.
+ */
+export function isAdvancedMessageDestinationsEnabled(
+  rawValue: string | boolean | undefined = import.meta.env
+    .VITE_ADMIN_MESSAGES_ADVANCED_DESTINATIONS_ENABLED,
+): boolean {
+  if (typeof rawValue === 'boolean') return rawValue;
+  return rawValue?.trim().toLowerCase() === 'true';
+}
+
+/** Whether an audience push destination is gated behind the #345/#346 rollout flag. */
+export function isRolloutGatedPushDestination(
+  audience: AdminMessageAudience,
+  action: AdminMessageActionType,
+): boolean {
+  if (action === 'rate_app') return true;
+  return audience === 'driver' && (action === 'url' || action === 'widget');
+}
+
+/**
+ * Blocks review/first send for Rate app (both audiences) and driver URL/widget
+ * when the operator rollout gate is disabled, while leaving legacy rider URL/widget,
+ * routes, non-push channels, and in-flight partial retries unblocked.
+ */
+export function isAdvancedDestinationRolloutBlocked(input: {
+  advancedDestinationsEnabled: boolean;
+  pushSelected: boolean;
+  routeAudiences: AdminMessageAudience[];
+  actions: Record<AdminMessageAudience, AdminMessageActionType>;
+  hasStartedSending?: boolean;
+}): boolean {
+  if (
+    input.advancedDestinationsEnabled ||
+    !input.pushSelected ||
+    input.hasStartedSending
+  ) {
+    return false;
+  }
+  return input.routeAudiences.some((audience) =>
+    isRolloutGatedPushDestination(audience, input.actions[audience]),
+  );
+}
+
 /**
  * Resolves widget availability for an audience from `GET /admin/messages/routes`
  * without inferring driver support from `riderWidgetEnabled`.
+ * Active catalog refreshes (`isFetching`) are treated as unknown so stale cached
+ * `true` cannot authorize first review/send.
  */
 export function resolveWidgetSupport(
   catalog: AdminMessageRouteCatalog | undefined,
   audience: AdminMessageAudience,
-  options?: { isPending?: boolean; isError?: boolean },
+  options?: { isPending?: boolean; isFetching?: boolean; isError?: boolean },
 ): WidgetSupportStatus {
-  if (options?.isPending || options?.isError || !catalog) {
+  if (
+    options?.isPending ||
+    options?.isFetching ||
+    options?.isError ||
+    !catalog
+  ) {
     return 'unknown';
   }
   const flag =
@@ -73,6 +136,21 @@ export function resolveWidgetSupport(
   if (flag === true) return 'enabled';
   if (flag === false) return 'disabled';
   return 'unknown';
+}
+
+/**
+ * Blocks first review/send for an active widget whenever support cannot be confirmed.
+ * Once sending has started (frozen send plan), partial retries remain unblocked.
+ */
+export function isWidgetActionBlocked(input: {
+  widgetActive: boolean;
+  hasStartedSending?: boolean;
+  support: WidgetSupportStatus;
+}): boolean {
+  if (!input.widgetActive || input.hasStartedSending) {
+    return false;
+  }
+  return input.support !== 'enabled';
 }
 
 /**
@@ -144,6 +222,75 @@ export async function verifyDriverUrlCampaignSupport(
 }
 
 /**
+ * Enforces the operator rollout gate and fetches current route catalog support
+ * before beginning the first send so cached `true` or single-replica responses
+ * cannot authorize unsupported or disabled destinations.
+ */
+export async function verifyCampaignDestinationSupport(input: {
+  advancedDestinationsEnabled: boolean;
+  pushSelected: boolean;
+  routeAudiences: AdminMessageAudience[];
+  actions: Record<AdminMessageAudience, AdminMessageActionType>;
+  loadCatalog: () => Promise<AdminMessageRouteCatalog>;
+}): Promise<AdminMessageRouteCatalog | undefined> {
+  if (
+    isAdvancedDestinationRolloutBlocked({
+      advancedDestinationsEnabled: input.advancedDestinationsEnabled,
+      pushSelected: input.pushSelected,
+      routeAudiences: input.routeAudiences,
+      actions: input.actions,
+    })
+  ) {
+    throw new UserFacingError(ADVANCED_DESTINATION_ROLLOUT_ERROR);
+  }
+  if (!input.pushSelected) {
+    return undefined;
+  }
+
+  const driverUrlActive =
+    input.routeAudiences.includes('driver') && input.actions.driver === 'url';
+  const activeWidgetAudiences = (['rider', 'driver'] as const).filter(
+    (audience) =>
+      input.routeAudiences.includes(audience) &&
+      input.actions[audience] === 'widget',
+  );
+
+  if (!driverUrlActive && activeWidgetAudiences.length === 0) {
+    return undefined;
+  }
+
+  let catalog: AdminMessageRouteCatalog;
+  try {
+    catalog = await input.loadCatalog();
+  } catch (error) {
+    throw new UserFacingError(
+      getUserFacingError(
+        error,
+        driverUrlActive
+          ? DRIVER_URL_LOOKUP_ERROR
+          : getWidgetLookupError(activeWidgetAudiences[0]),
+      ),
+    );
+  }
+
+  if (driverUrlActive && resolveDriverUrlSupport(catalog) !== 'supported') {
+    throw new UserFacingError(DRIVER_URL_UNSUPPORTED_ERROR);
+  }
+
+  for (const audience of activeWidgetAudiences) {
+    const support = resolveWidgetSupport(catalog, audience);
+    if (support === 'disabled') {
+      throw new UserFacingError(getWidgetDisabledError(audience));
+    }
+    if (support !== 'enabled') {
+      throw new UserFacingError(getWidgetLookupError(audience));
+    }
+  }
+
+  return catalog;
+}
+
+/**
  * Whether widget messages are enabled for an audience.
  * Uses the audience-specific flag when present; falls back to `riderWidgetEnabled`
  * for drivers if the API exposes a single shared flag.
@@ -172,6 +319,7 @@ export function buildPushDestinationOptions(
   audience: AdminMessageAudience,
   widgetEnabled: boolean,
   urlEnabled = true,
+  rateAppEnabled = true,
 ): Array<{ value: AdminMessageActionType; label: string }> {
   return [
     {
@@ -180,7 +328,9 @@ export function buildPushDestinationOptions(
     },
     ...(urlEnabled ? [{ value: 'url' as const, label: 'HTTPS URL' }] : []),
     ...(widgetEnabled ? [{ value: 'widget' as const, label: 'Widget' }] : []),
-    { value: 'rate_app', label: 'Rate app' },
+    ...(rateAppEnabled
+      ? [{ value: 'rate_app' as const, label: 'Rate app' }]
+      : []),
   ];
 }
 
@@ -394,10 +544,12 @@ export function shouldFetchExclusionPreview(input: {
   rateAppActive: boolean;
   recipientCount: number;
   hasStartedSending: boolean;
+  advancedDestinationsEnabled?: boolean;
 }): boolean {
   return (
     input.confirming &&
     input.rateAppActive &&
+    input.advancedDestinationsEnabled !== false &&
     input.recipientCount > 0 &&
     !input.hasStartedSending
   );
@@ -422,6 +574,7 @@ export function isExclusionPreviewPending(input: {
 /**
  * Blocks sending a rate-app campaign whenever rate-app eligibility is pending,
  * errored, or missing from the API (e.g. older API without preview support).
+ * Once sending has started (frozen send plan), partial retries remain unblocked.
  */
 export function isRateAppEligibilityBlocked(input: {
   rateAppActive: boolean;
@@ -431,7 +584,7 @@ export function isRateAppEligibilityBlocked(input: {
   isError: boolean;
   preview: AdminMessageCampaignPreview | null | undefined;
 }): boolean {
-  if (!input.rateAppActive) {
+  if (!input.rateAppActive || input.hasStartedSending) {
     return false;
   }
   if (isExclusionPreviewPending(input)) {
@@ -543,6 +696,83 @@ export function resolveBatchQueuedRecipientCount(
     campaign.recipientCount >= 0
     ? campaign.recipientCount
     : submittedBatchSize;
+}
+
+export interface CampaignSendPlanState {
+  batches: CreateAdminMessageCampaignRequest[];
+  queuedBatches: number;
+  queuedRecipients: number;
+  reviewedCatalog?: AdminMessageRouteCatalog;
+  reviewedPreview?: AdminMessageCampaignPreview | null;
+}
+
+/**
+ * Runs pre-send verification once before freezing the campaign batches, then
+ * queues remaining batches from the saved plan position so partial retries
+ * never re-verify routes, alter destinations, or resend queued batches.
+ */
+export async function executeCampaignSendPlan(input: {
+  plan: CampaignSendPlanState | null;
+  onPlanCreated: (plan: CampaignSendPlanState) => void;
+  onProgress: (progress: { queued: number; total: number }) => void;
+  onBatchQueued?: () => void;
+  verifyBeforeFirstSend: () => Promise<{
+    reviewedCatalog?: AdminMessageRouteCatalog;
+    reviewedPreview?: AdminMessageCampaignPreview | null;
+  }>;
+  buildBatches: () => CreateAdminMessageCampaignRequest[];
+  submitBatch: (
+    batch: CreateAdminMessageCampaignRequest,
+  ) => Promise<AdminMessageCampaign>;
+  createId?: () => string;
+}): Promise<{
+  recipientCount: number;
+  channels: AdminMessageChannel[];
+}> {
+  const createId = input.createId ?? createRequestId;
+  let plan = input.plan;
+  if (!plan) {
+    const verified = await input.verifyBeforeFirstSend();
+    const batches = input.buildBatches();
+    plan = {
+      batches,
+      queuedBatches: 0,
+      queuedRecipients: 0,
+      reviewedCatalog: verified.reviewedCatalog,
+      reviewedPreview: verified.reviewedPreview,
+    };
+    input.onPlanCreated(plan);
+  }
+
+  input.onProgress({
+    queued: plan.queuedBatches,
+    total: plan.batches.length,
+  });
+
+  while (plan.queuedBatches < plan.batches.length) {
+    const batch = plan.batches[plan.queuedBatches];
+    const campaign = await input.submitBatch(batch);
+    if (campaign.status === 'failed_to_queue') {
+      // This explicit state confirms that no dispatch was queued for this request.
+      batch.clientRequestId = createId();
+      throw new Error('Message delivery is temporarily unavailable.');
+    }
+    plan.queuedRecipients += resolveBatchQueuedRecipientCount(
+      campaign,
+      batch.recipients.length,
+    );
+    plan.queuedBatches++;
+    input.onProgress({
+      queued: plan.queuedBatches,
+      total: plan.batches.length,
+    });
+    input.onBatchQueued?.();
+  }
+
+  return {
+    recipientCount: plan.queuedRecipients,
+    channels: plan.batches[0]?.channels ?? [],
+  };
 }
 
 /** Formats the post-send confirmation toast from API-reported queued totals. */

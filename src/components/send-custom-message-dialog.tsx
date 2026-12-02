@@ -21,37 +21,46 @@ import {
   createAdminMessageCampaign,
   getAdminMessageRecipients,
   getAdminMessageRoutes,
+  UserFacingError,
   type AdminMessageActionType,
   type AdminMessageAppRoute,
+  type AdminMessageCampaignPreview,
   type AdminMessageRecipient,
-  type CreateAdminMessageCampaignRequest,
+  type AdminMessageRouteCatalog,
   getUserFacingError,
 } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
 import {
   ADMIN_MESSAGE_CAMPAIGN_BATCH_SIZE,
+  ADVANCED_DESTINATION_ROLLOUT_ERROR,
   buildCampaignBatches,
   buildPushDestinationOptions,
   computeConfirmAttemptSummary,
   DEFAULT_RATE_APP_EXCLUSIONS,
   DRIVER_URL_LOOKUP_ERROR,
   DRIVER_URL_UNSUPPORTED_ERROR,
+  executeCampaignSendPlan,
   fetchCampaignExclusionPreview,
   filterWidgetButtonRoutes,
   formatCampaignQueuedMessage,
   formatConfirmQueueSummary,
   formatExclusionReason,
+  getWidgetDisabledError,
+  getWidgetLookupError,
+  isAdvancedDestinationRolloutBlocked,
+  isAdvancedMessageDestinationsEnabled,
   isDriverUrlActionBlocked,
   isExclusionPreviewPending,
   isRateAppEligibilityBlocked,
-  resolveBatchQueuedRecipientCount,
+  isWidgetActionBlocked,
   resolveDriverUrlSupport,
   resolveWidgetSupport,
   shouldFetchExclusionPreview,
   validateExternalUrl,
-  verifyDriverUrlCampaignSupport,
+  verifyCampaignDestinationSupport,
   type AdminMessageAudience,
   type AdminMessageChannel,
+  type CampaignSendPlanState,
   type WidgetSupportStatus,
 } from '../utils/admin-message-compose';
 import { createRequestId } from '../utils/request-id';
@@ -418,13 +427,17 @@ export function SendCustomMessageDialog({
   const [confirming, setConfirming] = useState(false);
   const [acknowledgeInactive, setAcknowledgeInactive] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const sendPlan = useRef<CreateAdminMessageCampaignRequest[] | null>(null);
-  const queuedBatches = useRef(0);
-  const queuedRecipients = useRef(0);
+  const advancedDestinationsEnabled = isAdvancedMessageDestinationsEnabled();
+  const sendPlan = useRef<CampaignSendPlanState | null>(null);
+  const [frozenConfirm, setFrozenConfirm] = useState<{
+    reviewedCatalog?: AdminMessageRouteCatalog;
+    reviewedPreview?: AdminMessageCampaignPreview | null;
+  } | null>(null);
   const [sendProgress, setSendProgress] = useState<{
     queued: number;
     total: number;
   } | null>(null);
+  const hasStartedSending = sendProgress !== null;
   // Every "Select all" still in effect; the saved rule is built from these.
   const [selectAllScopes, setSelectAllScopes] = useState<
     MessageDraftSelectAllScope[]
@@ -527,7 +540,7 @@ export function SendCustomMessageDialog({
   const routesQuery = useQuery({
     queryKey: adminQueryKeys.messages.routes,
     queryFn: getAdminMessageRoutes,
-    enabled: pushSelected,
+    enabled: pushSelected && !hasStartedSending,
     staleTime: 0,
     refetchOnMount: 'always',
   });
@@ -545,14 +558,21 @@ export function SendCustomMessageDialog({
     () => ({
       rider: resolveWidgetSupport(routesQuery.data, 'rider', {
         isPending: routesQuery.isPending,
+        isFetching: routesQuery.isFetching,
         isError: routesQuery.isError,
       }),
       driver: resolveWidgetSupport(routesQuery.data, 'driver', {
         isPending: routesQuery.isPending,
+        isFetching: routesQuery.isFetching,
         isError: routesQuery.isError,
       }),
     }),
-    [routesQuery.data, routesQuery.isPending, routesQuery.isError],
+    [
+      routesQuery.data,
+      routesQuery.isPending,
+      routesQuery.isFetching,
+      routesQuery.isError,
+    ],
   );
   const driverUrlSupport = useMemo(
     () =>
@@ -570,12 +590,21 @@ export function SendCustomMessageDialog({
   );
   // Keep saved/selected destination actions intact; never downgrade widget or driver URL to route.
   const effectiveActions = actionTypes;
+  const advancedRolloutBlocked = isAdvancedDestinationRolloutBlocked({
+    advancedDestinationsEnabled,
+    pushSelected,
+    routeAudiences,
+    actions: effectiveActions,
+    hasStartedSending,
+  });
   const widgetActionUnavailable =
     pushSelected &&
-    routeAudiences.some(
-      (app) =>
-        actionTypes[app] === 'widget' &&
-        widgetSupportByAudience[app] !== 'enabled',
+    routeAudiences.some((app) =>
+      isWidgetActionBlocked({
+        widgetActive: effectiveActions[app] === 'widget',
+        hasStartedSending,
+        support: widgetSupportByAudience[app],
+      }),
     );
   const driverUrlActive =
     pushSelected &&
@@ -699,12 +728,12 @@ export function SendCustomMessageDialog({
       excludeFrictionCooldownUsers,
     ],
   );
-  const hasStartedSending = sendProgress !== null;
   const exclusionPreviewEnabled = shouldFetchExclusionPreview({
     confirming,
     rateAppActive,
     recipientCount: selectedRecipients.length,
     hasStartedSending,
+    advancedDestinationsEnabled,
   });
   const exclusionPreviewQuery = useQuery({
     queryKey: adminQueryKeys.messages.campaignPreview(previewInput),
@@ -805,74 +834,77 @@ export function SendCustomMessageDialog({
 
   const sendMutation = useMutation({
     mutationFn: async () => {
-      if (!sendPlan.current) {
-        if (driverUrlActive) {
-          await verifyDriverUrlCampaignSupport(() =>
-            queryClient.fetchQuery({
-              queryKey: adminQueryKeys.messages.routes,
-              queryFn: getAdminMessageRoutes,
-              staleTime: 0,
-              retry: false,
-            }),
-          );
-        }
-        queuedRecipients.current = 0;
-        sendPlan.current = buildCampaignBatches({
-          title,
-          body,
-          channels: selectedChannels,
-          recipients: selectedRecipients.map((recipient) => ({
-            userId: recipient.userId,
-            audience: recipient.audience,
-          })),
-          acknowledgeInactiveRecipients: acknowledgeInactive,
-          actions: effectiveActions,
-          routes: contextRoutes,
-          externalUrls,
-          widgets: widgetRequests,
-          rateAppExclusions: {
-            excludePositive: excludePositiveReviewUsers,
-            excludeFrictionCooldown: excludeFrictionCooldownUsers,
-          },
-          batchSize: CAMPAIGN_BATCH_SIZE,
-          createId: createRequestId,
-        });
-      }
-      const batches = sendPlan.current;
       setErrorMessage('');
-      setSendProgress({
-        queued: queuedBatches.current,
-        total: batches.length,
+      return executeCampaignSendPlan({
+        plan: sendPlan.current,
+        onPlanCreated: (plan) => {
+          sendPlan.current = plan;
+          setFrozenConfirm({
+            reviewedCatalog: plan.reviewedCatalog,
+            reviewedPreview: plan.reviewedPreview ?? null,
+          });
+        },
+        onProgress: (progress) => setSendProgress(progress),
+        onBatchQueued: () => {
+          queryClient.invalidateQueries({
+            queryKey: adminQueryKeys.messages.all,
+            predicate: (query) => query.queryKey[1] !== 'routes',
+          });
+          // Refresh the sidebar Marketing Messages badge per batch, so a partly failed send still updates it.
+          queryClient.invalidateQueries({
+            queryKey: adminQueryKeys.shell.summary,
+          });
+        },
+        verifyBeforeFirstSend: async () => {
+          const reviewedCatalog = await verifyCampaignDestinationSupport({
+            advancedDestinationsEnabled,
+            pushSelected,
+            routeAudiences,
+            actions: effectiveActions,
+            loadCatalog: () =>
+              queryClient.fetchQuery({
+                queryKey: adminQueryKeys.messages.routes,
+                queryFn: getAdminMessageRoutes,
+                staleTime: 0,
+                retry: false,
+              }),
+          });
+          if (rateAppActive && rateAppEligibilityBlocked) {
+            throw new UserFacingError(
+              exclusionPreviewQuery.isError
+                ? 'Unable to verify rate-app eligibility on the API. Sending is blocked until eligibility can be confirmed, or choose another push destination.'
+                : 'Rate-app exclusion counts are unavailable from the API. Sending is blocked because rate-app eligibility cannot be confirmed; choose another push destination.',
+            );
+          }
+          return {
+            reviewedCatalog: reviewedCatalog ?? routesQuery.data,
+            reviewedPreview: confirmPreview ?? null,
+          };
+        },
+        buildBatches: () =>
+          buildCampaignBatches({
+            title,
+            body,
+            channels: selectedChannels,
+            recipients: selectedRecipients.map((recipient) => ({
+              userId: recipient.userId,
+              audience: recipient.audience,
+            })),
+            acknowledgeInactiveRecipients: acknowledgeInactive,
+            actions: effectiveActions,
+            routes: contextRoutes,
+            externalUrls,
+            widgets: widgetRequests,
+            rateAppExclusions: {
+              excludePositive: excludePositiveReviewUsers,
+              excludeFrictionCooldown: excludeFrictionCooldownUsers,
+            },
+            batchSize: CAMPAIGN_BATCH_SIZE,
+            createId: createRequestId,
+          }),
+        submitBatch: createAdminMessageCampaign,
+        createId: createRequestId,
       });
-      while (queuedBatches.current < batches.length) {
-        const batch = batches[queuedBatches.current];
-        const campaign = await createAdminMessageCampaign(batch);
-        if (campaign.status === 'failed_to_queue') {
-          // This explicit state confirms that no dispatch was queued for this request.
-          batch.clientRequestId = createRequestId();
-          throw new Error('Message delivery is temporarily unavailable.');
-        }
-        queuedRecipients.current += resolveBatchQueuedRecipientCount(
-          campaign,
-          batch.recipients.length,
-        );
-        queuedBatches.current++;
-        setSendProgress({
-          queued: queuedBatches.current,
-          total: batches.length,
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.messages.all,
-        });
-        // Refresh the sidebar Marketing Messages badge per batch, so a partly failed send still updates it.
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.shell.summary,
-        });
-      }
-      return {
-        recipientCount: queuedRecipients.current,
-        channels: batches[0].channels,
-      };
     },
     onSuccess: (campaign) => {
       queryClient.invalidateQueries({
@@ -893,7 +925,7 @@ export function SendCustomMessageDialog({
     onError: (error) =>
       setErrorMessage(
         sendPlan.current
-          ? `${queuedBatches.current} of ${sendPlan.current.length} batches queued. ${getUserFacingError(error, 'Unable to queue this message.')} Retry to continue without resending queued batches.`
+          ? `${sendPlan.current.queuedBatches} of ${sendPlan.current.batches.length} batches queued. ${getUserFacingError(error, 'Unable to queue this message.')} Retry to continue without resending queued batches.`
           : getUserFacingError(error, 'Unable to queue this message.'),
       ),
   });
@@ -1006,6 +1038,7 @@ export function SendCustomMessageDialog({
     selectedChannels.length > 0 &&
     Boolean(title.trim()) &&
     Boolean(body.trim()) &&
+    !advancedRolloutBlocked &&
     !widgetActionUnavailable &&
     !driverUrlActionBlocked &&
     !widgetBlocked &&
@@ -1016,9 +1049,14 @@ export function SendCustomMessageDialog({
     isPending: exclusionPreviewQuery.isPending,
     isFetching: exclusionPreviewQuery.isFetching,
   });
-  const confirmPreview = exclusionPreviewPending
-    ? null
-    : exclusionPreviewQuery.data;
+  const confirmRouteCatalog = hasStartedSending
+    ? (frozenConfirm?.reviewedCatalog ?? routesQuery.data)
+    : routesQuery.data;
+  const confirmPreview = hasStartedSending
+    ? (frozenConfirm?.reviewedPreview ?? exclusionPreviewQuery.data)
+    : exclusionPreviewPending
+      ? null
+      : exclusionPreviewQuery.data;
   const rateAppEligibilityBlocked = isRateAppEligibilityBlocked({
     rateAppActive,
     hasStartedSending,
@@ -1281,11 +1319,14 @@ export function SendCustomMessageDialog({
                     </div>
                     {routesQuery.isError ? (
                       <InlineNotice tone="error">
-                        {routeAudiences.includes('driver')
+                        {routeAudiences.includes('driver') &&
+                        advancedDestinationsEnabled
                           ? routeAudiences.includes('rider')
                             ? 'Unable to load app pages. Rider URL destinations remain available, but driver URL destinations cannot be verified.'
                             : 'Unable to load app pages. Driver URL destinations cannot be verified.'
-                          : 'Unable to load app pages. URL destinations remain available.'}
+                          : routeAudiences.includes('rider')
+                            ? 'Unable to load app pages. URL destinations remain available.'
+                            : 'Unable to load app pages.'}
                       </InlineNotice>
                     ) : null}
                     {routeAudiences.length === 0 ? (
@@ -1309,11 +1350,17 @@ export function SendCustomMessageDialog({
                               ariaLabel={`${audienceTitle} push destination`}
                               items={buildPushDestinationOptions(
                                 app,
-                                widgetSupport === 'enabled' ||
+                                (app === 'rider'
+                                  ? widgetSupport === 'enabled'
+                                  : advancedDestinationsEnabled &&
+                                    widgetSupport === 'enabled') ||
                                   action === 'widget',
                                 app === 'rider' ||
-                                  driverUrlSupport === 'supported' ||
+                                  (advancedDestinationsEnabled &&
+                                    driverUrlSupport === 'supported') ||
                                   action === 'url',
+                                advancedDestinationsEnabled ||
+                                  action === 'rate_app',
                               )}
                               activeValue={action}
                               onChange={(nextAction) =>
@@ -1324,34 +1371,42 @@ export function SendCustomMessageDialog({
                               }
                             />
                             {action === 'widget' ? (
-                              widgetSupport === 'enabled' ? (
+                              app === 'driver' &&
+                              !advancedDestinationsEnabled ? (
+                                <InlineNotice tone="error">
+                                  {ADVANCED_DESTINATION_ROLLOUT_ERROR}
+                                </InlineNotice>
+                              ) : widgetSupport === 'enabled' ? (
                                 <p className="admin-text-caption">
                                   Opens a dialog in the {app} app for 12 hours
                                   after sending. Build it below.
                                 </p>
-                              ) : routesQuery.isPending ? (
+                              ) : routesQuery.isPending ||
+                                routesQuery.isFetching ? (
                                 <InlineNotice tone="info">
                                   Checking whether {app} widget messages are
                                   available on the API...
                                 </InlineNotice>
                               ) : widgetSupport === 'disabled' ? (
                                 <InlineNotice tone="error">
-                                  {audienceTitle} widget messages are disabled
-                                  on the API. Choose another push destination to
-                                  continue.
+                                  {getWidgetDisabledError(app)}
                                 </InlineNotice>
                               ) : (
                                 <InlineNotice tone="error">
-                                  Unable to confirm whether {app} widget
-                                  messages are enabled on the API. Choose
-                                  another push destination to continue.
+                                  {getWidgetLookupError(app)}
                                 </InlineNotice>
                               )
                             ) : action === 'rate_app' ? (
-                              <p className="admin-text-caption">
-                                Opens the {app} store review page when tapped.
-                                Older app versions open the store listing.
-                              </p>
+                              !advancedDestinationsEnabled ? (
+                                <InlineNotice tone="error">
+                                  {ADVANCED_DESTINATION_ROLLOUT_ERROR}
+                                </InlineNotice>
+                              ) : (
+                                <p className="admin-text-caption">
+                                  Opens the {app} store review page when tapped.
+                                  Older app versions open the store listing.
+                                </p>
+                              )
                             ) : action === 'url' ? (
                               <div className="space-y-2">
                                 <label className={FORM_LABEL_CLASS}>
@@ -1380,7 +1435,12 @@ export function SendCustomMessageDialog({
                                   </span>
                                 </label>
                                 {app === 'driver' &&
-                                driverUrlSupport !== 'supported' ? (
+                                !advancedDestinationsEnabled ? (
+                                  <InlineNotice tone="error">
+                                    {ADVANCED_DESTINATION_ROLLOUT_ERROR}
+                                  </InlineNotice>
+                                ) : app === 'driver' &&
+                                  driverUrlSupport !== 'supported' ? (
                                   routesQuery.isPending ||
                                   routesQuery.isFetching ? (
                                     <InlineNotice tone="info">
@@ -1704,17 +1764,24 @@ export function SendCustomMessageDialog({
                       {action === 'rate_app'
                         ? 'Store review page (Rate app)'
                         : action === 'widget'
-                          ? `Widget dialog (${widget.blocks.length} block${widget.blocks.length === 1 ? '' : 's'}) · button “${widgetButtonText(widget.primaryAction)}”${widget.primaryAction.kind === 'route' ? ` opens ${routeLabel(routesQuery.data?.[app], widget.primaryAction.route ?? '')}` : ''} · expires 12 hours after sending`
+                          ? `Widget dialog (${widget.blocks.length} block${widget.blocks.length === 1 ? '' : 's'}) · button “${widgetButtonText(widget.primaryAction)}”${widget.primaryAction.kind === 'route' ? ` opens ${routeLabel(confirmRouteCatalog?.[app], widget.primaryAction.route ?? '')}` : ''} · expires 12 hours after sending`
                           : action === 'url' && url
                             ? url
                             : routeLabel(
-                                routesQuery.data?.[app],
+                                confirmRouteCatalog?.[app],
                                 effectiveRoute(app),
                               )}
                     </p>
                   );
                 })}
-                {driverUrlActive && !hasStartedSending ? (
+                {advancedRolloutBlocked ? (
+                  <InlineNotice tone="error">
+                    {ADVANCED_DESTINATION_ROLLOUT_ERROR}
+                  </InlineNotice>
+                ) : null}
+                {driverUrlActive &&
+                advancedDestinationsEnabled &&
+                !hasStartedSending ? (
                   routesQuery.isPending || routesQuery.isFetching ? (
                     <p
                       className="text-muted-foreground"
@@ -1732,9 +1799,40 @@ export function SendCustomMessageDialog({
                     </InlineNotice>
                   ) : null
                 ) : null}
+                {(['rider', 'driver'] as const).map((app) =>
+                  widgetActiveByAudience[app] &&
+                  !hasStartedSending &&
+                  (app === 'rider' || advancedDestinationsEnabled) ? (
+                    widgetSupportByAudience[app] ===
+                    'enabled' ? null : routesQuery.isPending ||
+                      routesQuery.isFetching ? (
+                      <p
+                        key={`${app}-widget-status`}
+                        className="text-muted-foreground"
+                        role="status"
+                      >
+                        Checking {app} widget support on the API...
+                      </p>
+                    ) : widgetSupportByAudience[app] === 'disabled' ? (
+                      <InlineNotice
+                        key={`${app}-widget-disabled`}
+                        tone="error"
+                      >
+                        {getWidgetDisabledError(app)}
+                      </InlineNotice>
+                    ) : (
+                      <InlineNotice
+                        key={`${app}-widget-unknown`}
+                        tone="error"
+                      >
+                        {getWidgetLookupError(app)}
+                      </InlineNotice>
+                    )
+                  ) : null,
+                )}
               </div>
             ) : null}
-            {rateAppActive ? (
+            {rateAppActive && (advancedDestinationsEnabled || hasStartedSending) ? (
               <div className="space-y-2 border-b border-border pb-4 text-xs max-sm:border-b-0 max-sm:border-t max-sm:pb-0 max-sm:pt-3">
                 <p className="font-medium text-foreground">
                   Rate-app push exclusions
@@ -1859,13 +1957,19 @@ export function SendCustomMessageDialog({
               disabled={!canReview || hasUrlError || savingDraft}
               onClick={() => {
                 setErrorMessage('');
-                if (driverUrlActive) {
+                setFrozenConfirm(null);
+                sendPlan.current = null;
+                if (
+                  driverUrlActive ||
+                  widgetActiveByAudience.rider ||
+                  widgetActiveByAudience.driver
+                ) {
                   void queryClient.invalidateQueries({
                     queryKey: adminQueryKeys.messages.routes,
                     exact: true,
                   });
                 }
-                if (rateAppActive) {
+                if (rateAppActive && advancedDestinationsEnabled) {
                   queryClient.removeQueries({
                     queryKey:
                       adminQueryKeys.messages.campaignPreview(previewInput),
