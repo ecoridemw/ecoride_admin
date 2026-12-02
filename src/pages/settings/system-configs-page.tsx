@@ -62,6 +62,11 @@ import {
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { useAuth } from '../../context/auth-context';
 import { hasAdminTier } from '../../utils/admin-access';
+import {
+  UserFacingError,
+  getUserFacingError,
+  readApiErrorText,
+} from '../../utils/user-facing-error';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMKDecimal } from '../../utils/formatters';
 import { formatConfigName } from '../../utils/system-config-display';
@@ -403,11 +408,128 @@ function FlagBadge({ on }: { on: boolean }) {
   );
 }
 
+function isValidNonZeroUuid(value: string): boolean {
+  return (
+    DRIVER_ID_PATTERN.test(value) &&
+    !/^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(value)
+  );
+}
+
+function validateQaDummyUserPairs(
+  dataType: string,
+  value: string,
+): string | null {
+  if (dataType.trim().toLowerCase() !== 'string') {
+    return 'Acceptance account pairs must use the string data type.';
+  }
+  if (!value.trim()) {
+    return null;
+  }
+
+  const seenMembers = new Set<string>();
+  const lines = value.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index].trim();
+    if (!line) continue;
+
+    const parts = line.split(':');
+    if (parts.length !== 2) {
+      return `Line ${index + 1}: enter a valid rider user UUID:driver user UUID pair.`;
+    }
+
+    const riderId = parts[0].trim();
+    const driverId = parts[1].trim();
+    if (!isValidNonZeroUuid(riderId) || !isValidNonZeroUuid(driverId)) {
+      return `Line ${index + 1}: enter a valid rider user UUID:driver user UUID pair.`;
+    }
+
+    const riderKey = riderId.toLowerCase();
+    const driverKey = driverId.toLowerCase();
+    if (riderKey === driverKey) {
+      return `Line ${index + 1}: rider and driver user UUIDs must be different.`;
+    }
+    if (seenMembers.has(riderKey) || seenMembers.has(driverKey)) {
+      return `Line ${index + 1}: each rider and driver user UUID can only appear once.`;
+    }
+    seenMembers.add(riderKey);
+    seenMembers.add(driverKey);
+  }
+
+  return null;
+}
+
+const CONFIRM_CHANGES_FALLBACK_ERROR = 'Failed to confirm pending changes.';
+
+function isSafeServerValidationText(text: string): boolean {
+  const trimmed = text.trim();
+  return (
+    trimmed.length > 0 &&
+    trimmed.length <= 200 &&
+    !/[\r\n<>]/.test(trimmed) &&
+    !/(?:Exception|StackTrace)\b|\b(?:System|Microsoft|Npgsql)\.[A-Z]|https?:\/\/|\bat\s+\S+\s*\(/i.test(
+      trimmed,
+    )
+  );
+}
+
+function formatSafeServerConflicts(conflicts: unknown): string | null {
+  if (!Array.isArray(conflicts)) return null;
+  const safe = Array.from(
+    new Set(
+      conflicts
+        .filter((entry): entry is string => typeof entry === 'string')
+        .map((entry) => entry.trim())
+        .filter(isSafeServerValidationText),
+    ),
+  );
+  return safe.length > 0 ? safe.join(' | ') : null;
+}
+
+function getConfirmChangesErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    const status = error.response?.status;
+    if (status !== undefined && status >= 500) {
+      const text = getUserFacingError(error, CONFIRM_CHANGES_FALLBACK_ERROR);
+      return isSafeServerValidationText(text)
+        ? text
+        : CONFIRM_CHANGES_FALLBACK_ERROR;
+    }
+    const data = error.response?.data;
+    if (data && typeof data === 'object') {
+      const record = data as Record<string, unknown>;
+      const conflictSummary = formatSafeServerConflicts(record.conflicts);
+      if (conflictSummary) return conflictSummary;
+      if (
+        record.errors &&
+        typeof record.errors === 'object' &&
+        !Array.isArray(record.errors)
+      ) {
+        const validationSummary = formatSafeServerConflicts(
+          Object.values(record.errors as Record<string, unknown>).flat(),
+        );
+        if (validationSummary) return validationSummary;
+      }
+      const apiText = readApiErrorText(record);
+      if (apiText && isSafeServerValidationText(apiText)) return apiText;
+    }
+    return CONFIRM_CHANGES_FALLBACK_ERROR;
+  }
+  if (error instanceof UserFacingError) {
+    return isSafeServerValidationText(error.message)
+      ? error.message.trim()
+      : CONFIRM_CHANGES_FALLBACK_ERROR;
+  }
+  return CONFIRM_CHANGES_FALLBACK_ERROR;
+}
+
 function validateConfigValue(
   configKey: string,
   dataType: string,
   value: string,
 ): string | null {
+  if (configKey === QA_DUMMY_USER_PAIRS_KEY) {
+    return validateQaDummyUserPairs(dataType, value);
+  }
   if (configKey.startsWith(PENALTY_PREFIX))
     return validatePenaltyValue(
       configKey.slice(configKey.lastIndexOf(':') + 1),
@@ -604,12 +726,16 @@ function ConfigValueInput({
   value,
   onChange,
   helpText,
+  ariaInvalid,
+  ariaDescribedBy,
 }: {
   helpText?: string;
   configKey: string;
   dataType: string;
   value: string;
   onChange: (nextValue: string) => void;
+  ariaInvalid?: boolean;
+  ariaDescribedBy?: string;
 }) {
   if (configKey === QA_DUMMY_USER_PAIRS_KEY) {
     return (
@@ -617,6 +743,8 @@ function ConfigValueInput({
         helpText={helpText}
         helpTitle={configKey}
         aria-label="Acceptance rider and driver user pairs"
+        aria-invalid={ariaInvalid}
+        aria-describedby={ariaDescribedBy}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         rows={4}
@@ -939,6 +1067,7 @@ export default function SystemConfigsPage() {
   const [editingConfig, setEditingConfig] =
     useState<SystemConfiguration | null>(null);
   const [configFormError, setConfigFormError] = useState('');
+  const [configValueError, setConfigValueError] = useState('');
   const [configForm, setConfigForm] =
     useState<CreateUpdateSystemConfigurationDto>({
       key: '',
@@ -1185,6 +1314,7 @@ export default function SystemConfigsPage() {
   const resetConfigForm = () => {
     setEditingConfig(null);
     setConfigFormError('');
+    setConfigValueError('');
     setConfigForm({
       key: '',
       value: '',
@@ -1213,6 +1343,7 @@ export default function SystemConfigsPage() {
   const upsertPendingConfigChange = (
     nextChange: PendingSystemConfigurationChange,
   ) => {
+    confirmChangesMutation.reset();
     setPendingConfigChanges((current) => {
       const withoutKey = current.filter(
         (change) => change.key !== nextChange.key,
@@ -1224,6 +1355,7 @@ export default function SystemConfigsPage() {
   const upsertPendingPricingChange = (
     nextChange: LocalPendingPricingChange,
   ) => {
+    confirmChangesMutation.reset();
     setPendingPricingChanges((current) => {
       const withoutKey = current.filter(
         (change) => change.localKey !== nextChange.localKey,
@@ -1235,6 +1367,7 @@ export default function SystemConfigsPage() {
   const handleSubmitConfig = (e: React.FormEvent) => {
     e.preventDefault();
     setConfigFormError('');
+    setConfigValueError('');
 
     if (!configForm.key.trim()) {
       setConfigFormError('Select a configuration key before staging.');
@@ -1247,7 +1380,7 @@ export default function SystemConfigsPage() {
       configForm.value.trim(),
     );
     if (validationError) {
-      setConfigFormError(validationError);
+      setConfigValueError(validationError);
       return;
     }
 
@@ -1865,7 +1998,7 @@ export default function SystemConfigsPage() {
           tone="error"
           className="mb-3"
         >
-          Failed to confirm pending changes.
+          {getConfirmChangesErrorMessage(confirmChangesMutation.error)}
         </InlineNotice>
       ) : null}
 
@@ -1894,7 +2027,8 @@ export default function SystemConfigsPage() {
           tone="warning"
           className="mb-3"
         >
-          {confirmChangesMutation.data.conflicts.join(' | ')}
+          {formatSafeServerConflicts(confirmChangesMutation.data.conflicts) ??
+            CONFIRM_CHANGES_FALLBACK_ERROR}
         </InlineNotice>
       ) : null}
 
@@ -2119,6 +2253,8 @@ export default function SystemConfigsPage() {
                                 {
                                   label: 'Edit',
                                   onSelect: () => {
+                                    setConfigFormError('');
+                                    setConfigValueError('');
                                     setEditingConfig(config);
                                     setConfigForm({
                                       key: config.key,
@@ -2251,6 +2387,8 @@ export default function SystemConfigsPage() {
                                         {
                                           label: 'Edit',
                                           onSelect: () => {
+                                            setConfigFormError('');
+                                            setConfigValueError('');
                                             setEditingConfig(config);
                                             setConfigForm({
                                               key: config.key,
@@ -2829,6 +2967,7 @@ export default function SystemConfigsPage() {
                         );
                         if (entry) {
                           setConfigFormError('');
+                          setConfigValueError('');
                           setConfigForm((current) => ({
                             ...current,
                             key: entry.key,
@@ -2878,13 +3017,29 @@ export default function SystemConfigsPage() {
                     configKey={configForm.key}
                     dataType={configForm.dataType}
                     value={configForm.value}
-                    onChange={(value) =>
+                    ariaInvalid={Boolean(configValueError)}
+                    ariaDescribedBy={
+                      configValueError
+                        ? `${panelTitleId}-value-error`
+                        : undefined
+                    }
+                    onChange={(value) => {
+                      setConfigValueError('');
                       setConfigForm({
                         ...configForm,
                         value,
-                      })
-                    }
+                      });
+                    }}
                   />
+                  {configValueError ? (
+                    <p
+                      id={`${panelTitleId}-value-error`}
+                      role="alert"
+                      className="mt-1 text-xs text-destructive"
+                    >
+                      {configValueError}
+                    </p>
+                  ) : null}
                   {configForm.key === QA_DUMMY_USER_PAIRS_KEY ? (
                     <p className="admin-text-caption mt-1">
                       Enter one rider user UUID:driver user UUID pair per line.

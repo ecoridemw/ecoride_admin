@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import api, {
   normalizeAdminMessageCampaignPreview,
   previewAdminMessageCampaign,
@@ -601,74 +601,263 @@ async function waitForText(page: RolloutPage, text: string) {
 
 async function buttonDisabled(page: RolloutPage, text: string) {
   return page.evaluate((value) => {
-    const button = [...document.querySelectorAll('button')].find((item) => item.textContent?.trim() === value);
-    if (!button) throw new Error(`Missing button: ${value}`);
+    const button = [...document.querySelectorAll('button')].find((item) => {
+      if (item.textContent?.trim() !== value) return false;
+      const rect = item.getBoundingClientRect();
+      const style = window.getComputedStyle(item);
+      return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
+    });
+    if (!button) throw new Error(`Missing visible button: ${value}`);
     return button.disabled;
   }, text);
 }
 
+async function clickElementHandle(page: RolloutPage, element: import('puppeteer').ElementHandle<Element>) {
+  await element.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+  await page.evaluate(
+    (el) =>
+      new Promise<void>((resolve, reject) => {
+        let lastRect: DOMRect | null = null;
+        let stableFrames = 0;
+        let attempts = 0;
+        const step = () => {
+          attempts += 1;
+          const rect = el.getBoundingClientRect();
+          const style = window.getComputedStyle(el);
+          const visible = rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
+          const same =
+            lastRect &&
+            Math.abs(rect.left - lastRect.left) < 0.5 &&
+            Math.abs(rect.top - lastRect.top) < 0.5 &&
+            Math.abs(rect.width - lastRect.width) < 0.5 &&
+            Math.abs(rect.height - lastRect.height) < 0.5;
+          if (visible && same) {
+            stableFrames += 1;
+          } else {
+            stableFrames = 0;
+          }
+          lastRect = rect;
+          if (stableFrames >= 2) {
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const hit = document.elementFromPoint(cx, cy);
+            if (hit && (el === hit || el.contains(hit))) {
+              resolve();
+              return;
+            }
+          }
+          if (attempts >= 120) {
+            reject(new Error('Element was not stationary and hit-testable in viewport'));
+            return;
+          }
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+    element,
+  );
+  await element.click();
+}
+
+async function clickVisibleButton(page: RolloutPage, text: string, matchMode: 'exact' | 'includes') {
+  const handle = await page.waitForFunction(
+    (value, mode): HTMLButtonElement | null => {
+      return [...document.querySelectorAll('button')].find((item) => {
+        const label = item.textContent?.trim() ?? '';
+        const matched = mode === 'exact' ? label === value : label.includes(value);
+        if (!matched || item.disabled || item.getAttribute('aria-disabled') === 'true') return false;
+        const rect = item.getBoundingClientRect();
+        const style = window.getComputedStyle(item);
+        return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden' && style.pointerEvents !== 'none';
+      }) ?? null;
+    },
+    {},
+    text,
+    matchMode,
+  );
+  const element = handle.asElement() as import('puppeteer').ElementHandle<HTMLButtonElement> | null;
+  if (!element) throw new Error(`Missing clickable button: ${text}`);
+  await clickElementHandle(page, element);
+}
+
 async function clickButton(page: RolloutPage, text: string) {
-  await page.waitForFunction((value) => [...document.querySelectorAll('button')].some((item) => item.textContent?.trim() === value && !item.disabled), {}, text);
-  await page.evaluate((value) => {
-    const button = [...document.querySelectorAll('button')].find((item) => item.textContent?.trim() === value);
-    if (!button) throw new Error(`Missing button: ${value}`);
-    button.click();
-  }, text);
+  await clickVisibleButton(page, text, 'exact');
+}
+
+async function clickButtonContaining(page: RolloutPage, text: string) {
+  await clickVisibleButton(page, text, 'includes');
+}
+
+async function clickRowActionsTrigger(page: RolloutPage, configKey: string) {
+  const handle = await page.waitForFunction(
+    (key): HTMLButtonElement | null => {
+      const row = document.querySelector(`[title="${key}"]`)?.closest('tr');
+      const button = row?.querySelector<HTMLButtonElement>('button[aria-label="More actions"]');
+      if (!button || button.disabled) return null;
+      const rect = button.getBoundingClientRect();
+      const style = window.getComputedStyle(button);
+      return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden' ? button : null;
+    },
+    {},
+    configKey,
+  );
+  const element = handle.asElement() as import('puppeteer').ElementHandle<HTMLButtonElement> | null;
+  if (!element) throw new Error(`Missing row actions trigger for ${configKey}`);
+  await clickElementHandle(page, element);
+}
+
+async function getVisibleMenuItems(page: RolloutPage): Promise<string[]> {
+  await page.waitForFunction(() => {
+    const menu = document.querySelector<HTMLElement>('[role="menu"]');
+    if (!menu) return false;
+    const style = window.getComputedStyle(menu);
+    const rect = menu.getBoundingClientRect();
+    return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
+  });
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]')]
+      .filter((item) => {
+        const rect = item.getBoundingClientRect();
+        const style = window.getComputedStyle(item);
+        return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
+      })
+      .map((item) => item.textContent?.trim() ?? ''),
+  );
+}
+
+async function clickMenuItem(page: RolloutPage, label: string) {
+  const handle = await page.waitForFunction(
+    (target): HTMLButtonElement | null => {
+      return [...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')].find((item) => {
+        if (item.textContent?.trim() !== target || item.disabled) return false;
+        const rect = item.getBoundingClientRect();
+        const style = window.getComputedStyle(item);
+        return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
+      }) ?? null;
+    },
+    {},
+    label,
+  );
+  const element = handle.asElement() as import('puppeteer').ElementHandle<HTMLButtonElement> | null;
+  if (!element) throw new Error(`Missing menu item: ${label}`);
+  await clickElementHandle(page, element);
+}
+
+async function clearFieldWithKeyboard(page: RolloutPage, selector: string) {
+  const field = await page.waitForSelector(selector);
+  if (!field) throw new Error(`Missing field: ${selector}`);
+  await clickElementHandle(page, field);
+  await page.keyboard.press('KeyA', { commands: ['selectAll'] });
+  await page.keyboard.press('Backspace');
+  const remaining = await page.$eval(selector, (el) => (el as HTMLTextAreaElement | HTMLInputElement).value);
+  if (remaining !== '') {
+    throw new Error(`Expected field ${selector} to be cleared by keyboard, got ${JSON.stringify(remaining)}`);
+  }
 }
 
 async function capturedRequests(page: RolloutPage, suffix: string): Promise<CapturedRequest[]> {
-  return page.evaluate((value) => (window as AcceptanceWindow).acceptanceRequests.filter((request: CapturedRequest) => request.url.endsWith(value)), suffix);
+  return page.evaluate((value) => (window as unknown as AcceptanceWindow).acceptanceRequests.filter((request: CapturedRequest) => request.url.endsWith(value)), suffix);
 }
 
-async function withRolloutDialog(
-  enabled: boolean,
-  scenario: 'rider' | 'driver' | 'mixed' | 'unavailable' | 'retry' | 'config' | 'config-admin' | 'config-update',
-  check: (page: RolloutPage) => Promise<void>,
-) {
-  const [{ createServer }, { default: react }, { default: puppeteer }] = await Promise.all([
-    import('vite'), import('@vitejs/plugin-react'), import('puppeteer'),
-  ]);
-  const server = await createServer({
-    configFile: false,
-    root: process.cwd(),
-    plugins: [react(), {
-      name: 'acceptance-dialog-fixture',
-      resolveId(id) { return id === 'virtual:acceptance-dialog' ? '\0acceptance-dialog' : undefined; },
-      load(id) { return id === '\0acceptance-dialog' ? rolloutFixture : undefined; },
-      configureServer(vite) {
-        vite.middlewares.use('/acceptance', async (_request, response) => {
-          response.setHeader('Content-Type', 'text/html');
-          response.end(await vite.transformIndexHtml('/acceptance', '<html><head></head><body><div id="root"></div><script type="module" src="/@id/virtual:acceptance-dialog"></script></body></html>'));
-        });
-      },
-    }],
-    define: { 'import.meta.env.VITE_ADMIN_MESSAGES_ADVANCED_DESTINATIONS_ENABLED': JSON.stringify(String(enabled)) },
-    resolve: { alias: { '@': `${process.cwd()}/src` } },
-    server: { host: '127.0.0.1', port: 0 },
-    optimizeDeps: { entries: [scenario.startsWith('config') ? 'src/pages/settings/system-configs-page.tsx' : 'src/components/send-custom-message-dialog.tsx'] },
-    logLevel: 'error',
-  });
-  let browser: import('puppeteer').Browser | undefined;
-  try {
+type SharedAcceptanceServer = {
+  server: import('vite').ViteDevServer;
+  port: number;
+};
+
+let sharedBrowserPromise: Promise<import('puppeteer').Browser> | null = null;
+const sharedServers = new Map<boolean, Promise<SharedAcceptanceServer>>();
+
+async function getSharedBrowser() {
+  if (!sharedBrowserPromise) {
+    sharedBrowserPromise = (async () => {
+      const { default: puppeteer } = await import('puppeteer');
+      return puppeteer.launch({ headless: true });
+    })();
+  }
+  return sharedBrowserPromise;
+}
+
+async function getSharedServer(enabled: boolean): Promise<SharedAcceptanceServer> {
+  const existing = sharedServers.get(enabled);
+  if (existing) return existing;
+  const created = (async () => {
+    const [{ createServer }, { default: react }] = await Promise.all([
+      import('vite'),
+      import('@vitejs/plugin-react'),
+    ]);
+    const repoRoot = decodeURIComponent(new URL('../..', import.meta.url).pathname).replace(/\/$/, '');
+    const server = await createServer({
+      configFile: false,
+      root: repoRoot,
+      plugins: [react(), {
+        name: 'acceptance-dialog-fixture',
+        resolveId(id) { return id === 'virtual:acceptance-dialog' ? '\0acceptance-dialog' : undefined; },
+        load(id) { return id === '\0acceptance-dialog' ? rolloutFixture : undefined; },
+        configureServer(vite) {
+          vite.middlewares.use('/acceptance', async (_request, response) => {
+            response.setHeader('Content-Type', 'text/html');
+            response.end(await vite.transformIndexHtml('/acceptance', '<html><head></head><body><div id="root"></div><script type="module" src="/@id/virtual:acceptance-dialog"></script></body></html>'));
+          });
+        },
+      }],
+      define: { 'import.meta.env.VITE_ADMIN_MESSAGES_ADVANCED_DESTINATIONS_ENABLED': JSON.stringify(String(enabled)) },
+      resolve: { alias: { '@': `${repoRoot}/src` } },
+      server: { host: '127.0.0.1', port: 0 },
+      optimizeDeps: { entries: ['src/components/send-custom-message-dialog.tsx', 'src/pages/settings/system-configs-page.tsx'] },
+      logLevel: 'error',
+    });
     await server.listen();
     const address = server.httpServer?.address();
     if (!address || typeof address === 'string') throw new Error('Vite did not expose a local port');
-    browser = await puppeteer.launch({ headless: true });
-    const page = await browser.newPage();
+    return { server, port: address.port };
+  })();
+  sharedServers.set(enabled, created);
+  return created;
+}
+
+afterAll(async () => {
+  const browser = sharedBrowserPromise ? await sharedBrowserPromise.catch(() => null) : null;
+  sharedBrowserPromise = null;
+  await browser?.close();
+  const servers = await Promise.all([...sharedServers.values()].map((entry) => entry.catch(() => null)));
+  sharedServers.clear();
+  await Promise.all(servers.map((entry) => entry?.server.close()));
+});
+
+async function withRolloutDialog(
+  enabled: boolean,
+  scenario:
+    | 'rider'
+    | 'driver'
+    | 'mixed'
+    | 'unavailable'
+    | 'retry'
+    | 'config'
+    | 'config-admin'
+    | 'config-admin-existing'
+    | 'config-update'
+    | 'config-conflict'
+    | 'config-unsafe-conflict',
+  check: (page: RolloutPage) => Promise<void>,
+) {
+  const [browser, { port }] = await Promise.all([getSharedBrowser(), getSharedServer(enabled)]);
+  const context = await browser.createBrowserContext();
+  try {
+    const page = await context.newPage();
+    await page.setViewport({ width: 1280, height: 900 });
     page.on('pageerror', (error) => console.error('Acceptance fixture error:', error));
     page.on('console', (message) => { if (message.type() === 'error') console.error('Acceptance browser:', message.text()); });
     page.setDefaultTimeout(10_000);
     await page.setRequestInterception(true);
     page.on('request', (request) => {
       const url = new URL(request.url());
-      if (url.hostname === '127.0.0.1' && url.port === String(address.port)) void request.continue();
+      if (url.hostname === '127.0.0.1' && url.port === String(port)) void request.continue();
       else void request.abort();
     });
-    await page.goto(`http://127.0.0.1:${address.port}/acceptance?scenario=${scenario}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.goto(`http://127.0.0.1:${port}/acceptance?scenario=${scenario}`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await check(page);
   } finally {
-    await browser?.close();
-    await server.close();
+    await context.close();
   }
 }
 
@@ -676,6 +865,8 @@ const rolloutFixture = `
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import axios from 'axios';
+import '/src/index.css';
 import api from '/src/api.ts';
 import { SendCustomMessageDialog } from '/src/components/send-custom-message-dialog.tsx';
 
@@ -696,8 +887,48 @@ api.defaults.adapter = async (config) => {
       { key: 'Qa:DummyUsersEnabled', label: 'Acceptance enabled', description: 'Enable test users.', dataType: 'bool', defaultValue: 'false', layer: 'db', category: 'Acceptance' },
       { key: 'General:Example', label: 'Example', description: 'Ordinary setting.', dataType: 'string', defaultValue: 'example', layer: 'db', category: 'General' },
     ];
-  } else if (scenario === 'config-update' && config.url.endsWith('/system-configurations')) {
-    result = [{ id: 'qa-pairs', key: 'Qa:DummyUserPairs', value: '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222', description: 'One pair per line.', dataType: 'string', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' }];
+  } else if ((scenario === 'config-update' || scenario === 'config-admin-existing') && config.url.endsWith('/system-configurations')) {
+    result = [
+      { id: 'qa-pairs', key: 'Qa:DummyUserPairs', value: '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222', description: 'One pair per line.', dataType: 'string', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' },
+      ...(scenario === 'config-admin-existing'
+        ? [
+            { id: 'qa-enabled', key: 'Qa:DummyUsersEnabled', value: 'false', description: 'Enable test users.', dataType: 'bool', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' },
+            { id: 'general-example', key: 'General:Example', value: 'example', description: 'Ordinary setting.', dataType: 'string', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' },
+          ]
+        : []),
+    ];
+  } else if (scenario === 'config-conflict' && config.url.endsWith('/confirm-changes')) {
+    const response = {
+      data: {
+        appliedConfigChanges: 0,
+        appliedPricingRuleChanges: 0,
+        auditEntriesWritten: 0,
+        conflictCount: 1,
+        conflicts: ['Acceptance account pairs must contain unique rider user UUID:driver user UUID pairs, one per line.'],
+        appliedSummaries: [],
+        emailNotificationRequested: false,
+        emailNotificationSent: false,
+        adminHubNotificationSent: false,
+        emailRecipients: [],
+      },
+      status: 409,
+      statusText: 'Conflict',
+      headers: {},
+      config,
+    };
+    throw new axios.AxiosError('Request failed with status code 409', 'ERR_BAD_REQUEST', config, null, response);
+  } else if (scenario === 'config-unsafe-conflict' && config.url.endsWith('/confirm-changes')) {
+    const response = {
+      data: {
+        conflictCount: 1,
+        conflicts: ['System.InvalidOperationException: password=secret\\n at Ecoride.API.Controller()'],
+      },
+      status: 409,
+      statusText: 'Conflict',
+      headers: {},
+      config,
+    };
+    throw new axios.AxiosError('Request failed with status code 409', 'ERR_BAD_REQUEST', config, null, response);
   } else if (configScenario && config.url.endsWith('/confirm-changes')) {
     result = { appliedSummaries: ['Saved'], adminHubNotificationSent: true, emailNotificationRequested: false, emailNotificationSent: false, emailRecipients: [], conflictCount: 0 };
   } else if (configScenario) {
@@ -730,7 +961,7 @@ const draft = {
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 if (configScenario) {
   const [{ default: SystemConfigsPage }, { AuthContext }] = await Promise.all([import('/src/pages/settings/system-configs-page.tsx'), import('/src/context/auth-context-state.ts')]);
-  const auth = { user: { role: 'admin', adminRole: scenario === 'config-admin' ? 'admin' : 'super_admin' } };
+  const auth = { user: { role: 'admin', adminRole: scenario.startsWith('config-admin') ? 'admin' : 'super_admin' } };
   createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, React.createElement(AuthContext.Provider, { value: auth }, React.createElement(SystemConfigsPage))));
 } else {
   createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, React.createElement(SendCustomMessageDialog, { initialState: draft, onClose: () => {}, onSuccess: (message) => { const output = document.createElement('p'); output.textContent = message; document.body.append(output); } })));
@@ -746,19 +977,17 @@ describe('Acceptance pair configuration', () => {
       await waitForText(page, 'System Configurations');
       await clickButton(page, 'Add Configuration');
       await clickButton(page, 'Select a configuration key');
-      await page.waitForFunction(() => [...document.querySelectorAll('button')].some((button) => button.textContent?.includes('Qa:DummyUserPairs')));
-      await page.evaluate(() => {
-        const option = [...document.querySelectorAll('button')].find((button) => button.textContent?.includes('Qa:DummyUserPairs'));
-        if (!option) throw new Error('Missing acceptance pairs option');
-        option.click();
-      });
+      await clickButtonContaining(page, 'Qa:DummyUserPairs');
       const selector = 'textarea[aria-label="Acceptance rider and driver user pairs"]';
       await page.waitForSelector(selector);
-      if (value) await page.type(selector, value);
+      if (value) {
+        await page.click(selector);
+        await page.type(selector, value);
+      }
       await clickButton(page, 'Stage');
       await waitForText(page, 'Pending Changes: 1');
       await clickButton(page, 'Confirm Changes');
-      await page.waitForFunction(() => (window as AcceptanceWindow).acceptanceRequests.some((request: CapturedRequest) => request.url.endsWith('/confirm-changes')));
+      await page.waitForFunction(() => (window as unknown as AcceptanceWindow).acceptanceRequests.some((request: CapturedRequest) => request.url.endsWith('/confirm-changes')));
       const requests = await capturedRequests(page, '/confirm-changes');
       expect(requests[0].data.configChanges).toEqual([
         expect.objectContaining({ key: 'Qa:DummyUserPairs', value, dataType: 'string' }),
@@ -769,24 +998,16 @@ describe('Acceptance pair configuration', () => {
   it('clears an existing registry through an update', async () => {
     await withRolloutDialog(false, 'config-update', async (page) => {
       await page.waitForSelector('[title="Qa:DummyUserPairs"]');
-      await page.evaluate(() => {
-        const row = document.querySelector('[title="Qa:DummyUserPairs"]')?.closest('tr');
-        const menu = row?.querySelector<HTMLButtonElement>('button[aria-label="More actions"]');
-        if (!menu) throw new Error('Missing registry actions');
-        menu.click();
-      });
-      await clickButton(page, 'Edit');
+      await clickRowActionsTrigger(page, 'Qa:DummyUserPairs');
+      expect(await getVisibleMenuItems(page)).toEqual(['Changelog', 'Edit', 'Stage Delete']);
+      await clickMenuItem(page, 'Edit');
       const selector = 'textarea[aria-label="Acceptance rider and driver user pairs"]';
       await page.waitForSelector(selector);
-      await page.$eval(selector, (textarea) => {
-        textarea.focus();
-        textarea.setSelectionRange(0, textarea.value.length);
-      });
-      await page.keyboard.press('Backspace');
+      await clearFieldWithKeyboard(page, selector);
       await clickButton(page, 'Stage');
       await waitForText(page, 'Pending Changes: 1');
       await clickButton(page, 'Confirm Changes');
-      await page.waitForFunction(() => (window as AcceptanceWindow).acceptanceRequests.some((request: CapturedRequest) => request.url.endsWith('/confirm-changes')));
+      await page.waitForFunction(() => (window as unknown as AcceptanceWindow).acceptanceRequests.some((request: CapturedRequest) => request.url.endsWith('/confirm-changes')));
       const requests = await capturedRequests(page, '/confirm-changes');
       expect(requests[0].data.configChanges).toEqual([
         expect.objectContaining({ operation: 'update', key: 'Qa:DummyUserPairs', value: '' }),
@@ -794,27 +1015,127 @@ describe('Acceptance pair configuration', () => {
     });
   }, 120_000);
 
-  it('only offers both QA settings to super admins', async () => {
-    await withRolloutDialog(false, 'config-admin', async (page) => {
-      await waitForText(page, 'System Configurations');
-      await clickButton(page, 'Add Configuration');
-      await clickButton(page, 'Select a configuration key');
-      const text = await page.evaluate(() => document.body.innerText);
-      expect(text).not.toContain('Qa:DummyUserPairs');
-      expect(text).not.toContain('Qa:DummyUsersEnabled');
-    });
+  it('rejects malformed pairs and duplicate members beside the field', async () => {
     await withRolloutDialog(false, 'config', async (page) => {
       await waitForText(page, 'System Configurations');
       await clickButton(page, 'Add Configuration');
       await clickButton(page, 'Select a configuration key');
+      await clickButtonContaining(page, 'Qa:DummyUserPairs');
+      const selector = 'textarea[aria-label="Acceptance rider and driver user pairs"]';
+      await page.waitForSelector(selector);
+
+      for (const invalidValue of [
+        'not-a-uuid:22222222-2222-2222-2222-222222222222',
+        '00000000-0000-0000-0000-000000000000:22222222-2222-2222-2222-222222222222',
+        '11111111-1111-1111-1111-111111111111:11111111-1111-1111-1111-111111111111',
+        '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222\n33333333-3333-3333-3333-333333333333:11111111-1111-1111-1111-111111111111',
+      ]) {
+        await clearFieldWithKeyboard(page, selector);
+        await page.type(selector, invalidValue);
+        await clickButton(page, 'Stage');
+
+        const fieldFeedback = await page.evaluate((fieldSelector) => {
+          const field = document.querySelector<HTMLTextAreaElement>(fieldSelector);
+          const errorId = field?.getAttribute('aria-describedby');
+          const alert = errorId ? document.getElementById(errorId) : null;
+          const container = field?.closest('.mb-4');
+          return {
+            invalid: field?.getAttribute('aria-invalid'),
+            alertInFieldContainer: Boolean(alert && container?.contains(alert)),
+            alertRole: alert?.getAttribute('role'),
+            alertText: alert?.textContent?.trim() ?? '',
+          };
+        }, selector);
+
+        expect(fieldFeedback.invalid).toBe('true');
+        expect(fieldFeedback.alertInFieldContainer).toBe(true);
+        expect(fieldFeedback.alertRole).toBe('alert');
+        expect(fieldFeedback.alertText.length).toBeGreaterThan(0);
+        expect(await page.evaluate(() => document.body.innerText)).toContain('Pending Changes: 0');
+      }
+
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
+
+      await clearFieldWithKeyboard(page, selector);
+      await page.type(selector, '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222');
+      await clickButton(page, 'Stage');
+      await waitForText(page, 'Pending Changes: 1');
+    });
+  }, 120_000);
+
+  it('surfaces safe server validation conflicts and suppresses unsafe server text', async () => {
+    await withRolloutDialog(false, 'config-conflict', async (page) => {
+      await waitForText(page, 'System Configurations');
+      await clickButton(page, 'Add Configuration');
+      await clickButton(page, 'Select a configuration key');
+      await clickButtonContaining(page, 'Qa:DummyUserPairs');
+      const selector = 'textarea[aria-label="Acceptance rider and driver user pairs"]';
+      await page.waitForSelector(selector);
+      await page.click(selector);
+      await page.type(selector, '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222');
+      await clickButton(page, 'Stage');
+      await waitForText(page, 'Pending Changes: 1');
+      await clickButton(page, 'Confirm Changes');
+      await waitForText(page, 'Acceptance account pairs must contain unique rider user UUID:driver user UUID pairs, one per line.');
+      expect(await page.evaluate(() => document.body.innerText)).toContain('Pending Changes: 1');
+    });
+
+    await withRolloutDialog(false, 'config-unsafe-conflict', async (page) => {
+      await waitForText(page, 'System Configurations');
+      await clickButton(page, 'Add Configuration');
+      await clickButton(page, 'Select a configuration key');
+      await clickButtonContaining(page, 'Qa:DummyUserPairs');
+      const selector = 'textarea[aria-label="Acceptance rider and driver user pairs"]';
+      await page.waitForSelector(selector);
+      await page.click(selector);
+      await page.type(selector, '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222');
+      await clickButton(page, 'Stage');
+      await clickButton(page, 'Confirm Changes');
+      await waitForText(page, 'Failed to confirm pending changes.');
+      const text = await page.evaluate(() => document.body.innerText);
+      expect(text).not.toContain('InvalidOperationException');
+      expect(text).not.toContain('password=secret');
+    });
+  }, 120_000);
+
+  it('only offers both QA settings to super admins after catalogue load and restricts edit/delete on existing QA rows', async () => {
+    await withRolloutDialog(false, 'config-admin', async (page) => {
+      await waitForText(page, 'System Configurations');
+      await clickButton(page, 'Add Configuration');
+      await clickButton(page, 'Select a configuration key');
+      await waitForText(page, 'General:Example');
+      const text = await page.evaluate(() => document.body.innerText);
+      expect(text).toContain('General:Example');
+      expect(text).not.toContain('Qa:DummyUserPairs');
+      expect(text).not.toContain('Qa:DummyUsersEnabled');
+    });
+
+    await withRolloutDialog(false, 'config-admin-existing', async (page) => {
+      await page.waitForSelector('[title="Qa:DummyUserPairs"]');
+      await page.waitForSelector('[title="Qa:DummyUsersEnabled"]');
+      await page.waitForSelector('[title="General:Example"]');
+
+      for (const qaKey of ['Qa:DummyUserPairs', 'Qa:DummyUsersEnabled']) {
+        await clickRowActionsTrigger(page, qaKey);
+        const items = await getVisibleMenuItems(page);
+        expect(items).toEqual(['Changelog']);
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => !document.querySelector('[role="menu"]'));
+      }
+
+      await clickRowActionsTrigger(page, 'General:Example');
+      expect(await getVisibleMenuItems(page)).toEqual(['Changelog', 'Edit', 'Stage Delete']);
+    });
+
+    await withRolloutDialog(false, 'config', async (page) => {
+      await waitForText(page, 'System Configurations');
+      await clickButton(page, 'Add Configuration');
+      await clickButton(page, 'Select a configuration key');
+      await waitForText(page, 'General:Example');
       const text = await page.evaluate(() => document.body.innerText);
       expect(text).toContain('Qa:DummyUserPairs');
       expect(text).toContain('Qa:DummyUsersEnabled');
-      await page.evaluate(() => {
-        const option = [...document.querySelectorAll('button')].find((button) => button.textContent?.includes('Qa:DummyUsersEnabled'));
-        if (!option) throw new Error('Missing acceptance enabled option');
-        option.click();
-      });
+      await clickButtonContaining(page, 'Qa:DummyUsersEnabled');
       expect(await page.$('[aria-label="Configuration value"][aria-haspopup="listbox"]')).not.toBeNull();
     });
   }, 120_000);
