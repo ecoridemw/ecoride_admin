@@ -109,6 +109,9 @@ const pricingRideTypeOptions = Object.entries(RIDE_TYPE_LABELS).map(
 );
 
 // Mirrors the API's AutomaticTripConfiguration keys and bounds.
+const QA_DUMMY_USER_PAIRS_KEY = 'Qa:DummyUserPairs';
+const QA_DUMMY_USERS_ENABLED_KEY = 'Qa:DummyUsersEnabled';
+
 const AUTOMATIC_TRIP_ALLOWED_DRIVERS_KEY =
   'DriverAutomaticTripTransitions:AllowedDriverIds';
 const AUTOMATIC_TRIP_ROLLOUT_MODE_KEY =
@@ -202,6 +205,8 @@ function requiresSuperAdminConfig(
 ): boolean {
   return (
     category === 'Disbursements' ||
+    key === QA_DUMMY_USER_PAIRS_KEY ||
+    key === QA_DUMMY_USERS_ENABLED_KEY ||
     key.startsWith('SpecialRewards:') ||
     // Owner decision: penalty money settings, enforced by the API too.
     key.startsWith('CancellationPenalty:') ||
@@ -606,6 +611,20 @@ function ConfigValueInput({
   value: string;
   onChange: (nextValue: string) => void;
 }) {
+  if (configKey === QA_DUMMY_USER_PAIRS_KEY) {
+    return (
+      <TextAreaControl
+        helpText={helpText}
+        helpTitle={configKey}
+        aria-label="Acceptance rider and driver user pairs"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        rows={4}
+        className="input-corporate"
+        placeholder="rider user UUID:driver user UUID, one pair per line"
+      />
+    );
+  }
   if (configKey === 'Analytics:Exports:PersistenceMode')
     return (
       <DataSelector
@@ -1237,7 +1256,10 @@ export default function SystemConfigsPage() {
     upsertPendingConfigChange({
       operation,
       key: configForm.key.trim(),
-      value: configForm.value.trim(),
+      value:
+        configForm.key === QA_DUMMY_USER_PAIRS_KEY
+          ? configForm.value
+          : configForm.value.trim(),
       description: configForm.description.trim(),
       dataType: configForm.dataType,
       isActive: configForm.isActive,
@@ -2836,7 +2858,9 @@ export default function SystemConfigsPage() {
                   <ConfigValueInput
                     helpText={
                       selectedCatalogueEntry &&
-                      (configForm.key.startsWith('Analytics:') ||
+                      (configForm.key === QA_DUMMY_USER_PAIRS_KEY ||
+                        configForm.key === QA_DUMMY_USERS_ENABLED_KEY ||
+                        configForm.key.startsWith('Analytics:') ||
                         configForm.key ===
                           'DriverPresence:OnlinePresenceType' ||
                         configForm.key === 'Sms:MalawiPhoneNumberSmsRouter' ||
@@ -2861,6 +2885,12 @@ export default function SystemConfigsPage() {
                       })
                     }
                   />
+                  {configForm.key === QA_DUMMY_USER_PAIRS_KEY ? (
+                    <p className="admin-text-caption mt-1">
+                      Enter one rider user UUID:driver user UUID pair per line.
+                      Leave blank to clear the registry.
+                    </p>
+                  ) : null}
                 </div>
                 <div className="mb-4">
                   <label className={`mb-2 ${FORM_LABEL_CLASS}`}>

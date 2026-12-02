@@ -505,3 +505,317 @@ describe('Rate app confirm preview gating, queued counts, and batch isolation', 
     ).toBe(false);
   });
 });
+
+// These acceptance checks mount the real dialog in Chromium. The Axios adapter
+// below is the only network boundary: no request reaches an API or a recipient.
+describe('Rate app rollout acceptance in the dialog (#353)', () => {
+  it.each(['rider', 'driver'] as const)('blocks %s Rate app with the build gate off', async (audience) => {
+    await withRolloutDialog(false, audience, async (page) => {
+      await waitForText(page, '2 selected');
+      expect(await buttonDisabled(page, 'Review Message')).toBe(true);
+      expect(await page.evaluate(() => document.body.innerText)).toContain('This push destination is disabled');
+      expect(await capturedRequests(page, '/rate-app/preview')).toHaveLength(0);
+      expect(await capturedRequests(page, '/campaigns')).toHaveLength(0);
+    });
+  }, 120_000);
+
+  it('shows mixed-audience preview, confirmation, and separate delivery counts', async () => {
+    await withRolloutDialog(true, 'mixed', async (page) => {
+      await waitForText(page, '3 selected');
+      await clickButton(page, 'Review Message');
+      await waitForText(page, '1 eligible for rate-app push');
+      const text = await page.evaluate(() => document.body.innerText);
+      expect(text).toContain('1 excluded (of 2 rate-app push selected)');
+      expect(text).toContain('2 eligible for push');
+      expect(text).toContain('2 push + 6 SMS/email');
+      expect(text).toContain('1 selected recipient in non-rate-app push audiences');
+      expect(text).toContain('Already opened store review');
+      const previews = await capturedRequests(page, '/rate-app/preview');
+      expect(previews).toHaveLength(1);
+      expect(previews[0].data.recipients).toEqual([
+        { userId: 'r-1', audience: 'rider' },
+        { userId: 'r-2', audience: 'rider' },
+      ]);
+      expect(await buttonDisabled(page, 'Send Message Now')).toBe(false);
+      await clickButton(page, 'Send Message Now');
+      await waitForText(page, 'Message queued for 3 recipients across 3 channels.');
+      const sends = await capturedRequests(page, '/campaigns');
+      expect(sends).toHaveLength(1);
+      expect(sends[0].data).toMatchObject({
+        channels: ['push', 'sms', 'email'],
+        riderActionType: 'rate_app',
+      });
+      expect(sends[0].data.driverActionType).toBeUndefined();
+      expect(sends[0].data.recipients).toHaveLength(3);
+    });
+  }, 120_000);
+
+  it('blocks confirmation if preview evidence is unavailable', async () => {
+    await withRolloutDialog(true, 'unavailable', async (page) => {
+      await waitForText(page, '2 selected');
+      await clickButton(page, 'Review Message');
+      await waitForText(page, 'Rate-app exclusion counts are unavailable');
+      expect(await buttonDisabled(page, 'Send Message Now')).toBe(true);
+      expect(await capturedRequests(page, '/campaigns')).toHaveLength(0);
+    });
+  }, 120_000);
+
+  it('retries only the failed batch with the reviewed plan and counts frozen', async () => {
+    await withRolloutDialog(true, 'retry', async (page) => {
+      await waitForText(page, '501 selected');
+      await clickButton(page, 'Review Message');
+      await waitForText(page, '500 eligible for rate-app push');
+      await clickButton(page, 'Send Message Now');
+      await waitForText(page, 'Retry Remaining Batches');
+      await waitForText(page, '1 of 2 batches queued');
+      const beforeRetry = await capturedRequests(page, '/campaigns');
+      expect(beforeRetry).toHaveLength(2);
+      expect(beforeRetry.map((request) => request.data.recipients.length)).toEqual([500, 1]);
+      const previewsBefore = await capturedRequests(page, '/rate-app/preview');
+      await clickButton(page, 'Retry Remaining Batches');
+      await waitForText(page, 'Message queued for 501 recipients across 3 channels.');
+      const sends = await capturedRequests(page, '/campaigns');
+      expect(sends).toHaveLength(3);
+      expect(sends[2].data).toEqual(sends[1].data);
+      expect(sends[2].data.clientRequestId).not.toBe(sends[0].data.clientRequestId);
+      expect(await capturedRequests(page, '/rate-app/preview')).toEqual(previewsBefore);
+    });
+  }, 120_000);
+});
+
+type RolloutPage = import('puppeteer').Page;
+type CapturedRequest = {
+  url: string;
+  data: {
+    recipients: Array<{ userId: string; audience: 'rider' | 'driver' }>;
+    clientRequestId: string;
+    driverActionType?: string;
+    configChanges: Array<{ key: string; value: string; dataType: string }>;
+  };
+};
+type AcceptanceWindow = Window & { acceptanceRequests: CapturedRequest[] };
+
+async function waitForText(page: RolloutPage, text: string) {
+  await page.waitForFunction((value) => document.body.innerText.includes(value), {}, text);
+}
+
+async function buttonDisabled(page: RolloutPage, text: string) {
+  return page.evaluate((value) => {
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent?.trim() === value);
+    if (!button) throw new Error(`Missing button: ${value}`);
+    return button.disabled;
+  }, text);
+}
+
+async function clickButton(page: RolloutPage, text: string) {
+  await page.waitForFunction((value) => [...document.querySelectorAll('button')].some((item) => item.textContent?.trim() === value && !item.disabled), {}, text);
+  await page.evaluate((value) => {
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent?.trim() === value);
+    if (!button) throw new Error(`Missing button: ${value}`);
+    button.click();
+  }, text);
+}
+
+async function capturedRequests(page: RolloutPage, suffix: string): Promise<CapturedRequest[]> {
+  return page.evaluate((value) => (window as AcceptanceWindow).acceptanceRequests.filter((request: CapturedRequest) => request.url.endsWith(value)), suffix);
+}
+
+async function withRolloutDialog(
+  enabled: boolean,
+  scenario: 'rider' | 'driver' | 'mixed' | 'unavailable' | 'retry' | 'config' | 'config-admin' | 'config-update',
+  check: (page: RolloutPage) => Promise<void>,
+) {
+  const [{ createServer }, { default: react }, { default: puppeteer }] = await Promise.all([
+    import('vite'), import('@vitejs/plugin-react'), import('puppeteer'),
+  ]);
+  const server = await createServer({
+    configFile: false,
+    root: process.cwd(),
+    plugins: [react(), {
+      name: 'acceptance-dialog-fixture',
+      resolveId(id) { return id === 'virtual:acceptance-dialog' ? '\0acceptance-dialog' : undefined; },
+      load(id) { return id === '\0acceptance-dialog' ? rolloutFixture : undefined; },
+      configureServer(vite) {
+        vite.middlewares.use('/acceptance', async (_request, response) => {
+          response.setHeader('Content-Type', 'text/html');
+          response.end(await vite.transformIndexHtml('/acceptance', '<html><head></head><body><div id="root"></div><script type="module" src="/@id/virtual:acceptance-dialog"></script></body></html>'));
+        });
+      },
+    }],
+    define: { 'import.meta.env.VITE_ADMIN_MESSAGES_ADVANCED_DESTINATIONS_ENABLED': JSON.stringify(String(enabled)) },
+    resolve: { alias: { '@': `${process.cwd()}/src` } },
+    server: { host: '127.0.0.1', port: 0 },
+    optimizeDeps: { entries: [scenario.startsWith('config') ? 'src/pages/settings/system-configs-page.tsx' : 'src/components/send-custom-message-dialog.tsx'] },
+    logLevel: 'error',
+  });
+  let browser: import('puppeteer').Browser | undefined;
+  try {
+    await server.listen();
+    const address = server.httpServer?.address();
+    if (!address || typeof address === 'string') throw new Error('Vite did not expose a local port');
+    browser = await puppeteer.launch({ headless: true });
+    const page = await browser.newPage();
+    page.on('pageerror', (error) => console.error('Acceptance fixture error:', error));
+    page.on('console', (message) => { if (message.type() === 'error') console.error('Acceptance browser:', message.text()); });
+    page.setDefaultTimeout(10_000);
+    await page.setRequestInterception(true);
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.hostname === '127.0.0.1' && url.port === String(address.port)) void request.continue();
+      else void request.abort();
+    });
+    await page.goto(`http://127.0.0.1:${address.port}/acceptance?scenario=${scenario}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await check(page);
+  } finally {
+    await browser?.close();
+    await server.close();
+  }
+}
+
+const rolloutFixture = `
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import api from '/src/api.ts';
+import { SendCustomMessageDialog } from '/src/components/send-custom-message-dialog.tsx';
+
+const scenario = new URLSearchParams(location.search).get('scenario');
+const riderCount = scenario === 'retry' ? 500 : scenario === 'mixed' ? 2 : 1;
+const riders = Array.from({ length: riderCount }, (_, i) => 'r-' + (i + 1));
+const drivers = ['d-1'];
+const requestLog = window.acceptanceRequests = [];
+const configScenario = scenario.startsWith('config');
+let campaignAttempts = 0;
+api.defaults.adapter = async (config) => {
+  const data = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
+  requestLog.push({ url: config.url, data });
+  let result;
+  if (configScenario && config.url.endsWith('/system-configurations/catalogue')) {
+    result = [
+      { key: 'Qa:DummyUserPairs', label: 'Acceptance pairs', description: 'One pair per line.', dataType: 'string', defaultValue: '', layer: 'db', category: 'Acceptance' },
+      { key: 'Qa:DummyUsersEnabled', label: 'Acceptance enabled', description: 'Enable test users.', dataType: 'bool', defaultValue: 'false', layer: 'db', category: 'Acceptance' },
+      { key: 'General:Example', label: 'Example', description: 'Ordinary setting.', dataType: 'string', defaultValue: 'example', layer: 'db', category: 'General' },
+    ];
+  } else if (scenario === 'config-update' && config.url.endsWith('/system-configurations')) {
+    result = [{ id: 'qa-pairs', key: 'Qa:DummyUserPairs', value: '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222', description: 'One pair per line.', dataType: 'string', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' }];
+  } else if (configScenario && config.url.endsWith('/confirm-changes')) {
+    result = { appliedSummaries: ['Saved'], adminHubNotificationSent: true, emailNotificationRequested: false, emailNotificationSent: false, emailRecipients: [], conflictCount: 0 };
+  } else if (configScenario) {
+    result = [];
+  } else if (config.url.endsWith('/recipients')) {
+    const ids = config.params.ids ?? (config.params.audience === 'rider' ? riders : drivers);
+    const all = config.params.audience === 'rider' ? riders : drivers;
+    const selected = ids.filter((id) => all.includes(id));
+    result = { items: selected.map((id) => ({ userId: id, entityId: id, audience: config.params.audience, fullName: id, isActive: true, hasPushDevice: true, hasSmsDestination: true, hasEmailDestination: true })), total: selected.length, page: 1, pageSize: selected.length };
+  } else if (config.url.endsWith('/routes')) {
+    result = { rider: [], driver: [], riderWidgetEnabled: true, driverWidgetEnabled: true };
+  } else if (config.url.endsWith('/rate-app/preview')) {
+    result = scenario === 'unavailable' ? {} : { eligibleCount: data.recipients.length - (data.recipients.some((recipient) => recipient.userId === 'r-1') ? 1 : 0), excludedCount: data.recipients.some((recipient) => recipient.userId === 'r-1') ? 1 : 0, excludedByReason: data.recipients.some((recipient) => recipient.userId === 'r-1') ? { positive: 1 } : {} };
+  } else if (config.url.endsWith('/campaigns')) {
+    campaignAttempts++;
+    if (scenario === 'retry' && campaignAttempts === 2) throw new Error('Synthetic network failure');
+    result = { status: 'queued', recipientCount: data.recipients.length };
+  } else { throw new Error('Unexpected synthetic API request: ' + config.url); }
+  return { data: result, status: 200, statusText: 'OK', headers: {}, config };
+};
+const widget = { blocks: [], actionKind: 'dismiss', dismissLabel: 'Got it', routeLabel: 'Open', route: '' };
+const draft = {
+  audience: 'driver', channels: ['push', 'sms', 'email'], routes: { rider: '', driver: '' },
+  riderAction: { type: scenario === 'driver' ? 'route' : 'rate_app', externalUrl: '' },
+  driverAction: { type: scenario === 'mixed' || scenario === 'rider' ? 'route' : 'rate_app', externalUrl: '' },
+  widget, driverWidget: widget, title: 'Rate EcoRide', body: 'Tell us what you think.',
+  rateAppExclusions: { excludePositive: true, excludeFrictionCooldown: true },
+  recipients: { mode: 'rules', scopes: [], extraIds: { rider: riders, driver: drivers } },
+};
+const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+if (configScenario) {
+  const [{ default: SystemConfigsPage }, { AuthContext }] = await Promise.all([import('/src/pages/settings/system-configs-page.tsx'), import('/src/context/auth-context-state.ts')]);
+  const auth = { user: { role: 'admin', adminRole: scenario === 'config-admin' ? 'admin' : 'super_admin' } };
+  createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, React.createElement(AuthContext.Provider, { value: auth }, React.createElement(SystemConfigsPage))));
+} else {
+  createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, React.createElement(SendCustomMessageDialog, { initialState: draft, onClose: () => {}, onSuccess: (message) => { const output = document.createElement('p'); output.textContent = message; document.body.append(output); } })));
+}
+`;
+
+describe('Acceptance pair configuration', () => {
+  it.each([
+    ['multiple pairs', '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222\n33333333-3333-3333-3333-333333333333:44444444-4444-4444-4444-444444444444'],
+    ['an empty registry', ''],
+  ])('stages %s without changing the value', async (_description, value) => {
+    await withRolloutDialog(false, 'config', async (page) => {
+      await waitForText(page, 'System Configurations');
+      await clickButton(page, 'Add Configuration');
+      await clickButton(page, 'Select a configuration key');
+      await page.waitForFunction(() => [...document.querySelectorAll('button')].some((button) => button.textContent?.includes('Qa:DummyUserPairs')));
+      await page.evaluate(() => {
+        const option = [...document.querySelectorAll('button')].find((button) => button.textContent?.includes('Qa:DummyUserPairs'));
+        if (!option) throw new Error('Missing acceptance pairs option');
+        option.click();
+      });
+      const selector = 'textarea[aria-label="Acceptance rider and driver user pairs"]';
+      await page.waitForSelector(selector);
+      if (value) await page.type(selector, value);
+      await clickButton(page, 'Stage');
+      await waitForText(page, 'Pending Changes: 1');
+      await clickButton(page, 'Confirm Changes');
+      await page.waitForFunction(() => (window as AcceptanceWindow).acceptanceRequests.some((request: CapturedRequest) => request.url.endsWith('/confirm-changes')));
+      const requests = await capturedRequests(page, '/confirm-changes');
+      expect(requests[0].data.configChanges).toEqual([
+        expect.objectContaining({ key: 'Qa:DummyUserPairs', value, dataType: 'string' }),
+      ]);
+    });
+  }, 120_000);
+
+  it('clears an existing registry through an update', async () => {
+    await withRolloutDialog(false, 'config-update', async (page) => {
+      await page.waitForSelector('[title="Qa:DummyUserPairs"]');
+      await page.evaluate(() => {
+        const row = document.querySelector('[title="Qa:DummyUserPairs"]')?.closest('tr');
+        const menu = row?.querySelector<HTMLButtonElement>('button[aria-label="More actions"]');
+        if (!menu) throw new Error('Missing registry actions');
+        menu.click();
+      });
+      await clickButton(page, 'Edit');
+      const selector = 'textarea[aria-label="Acceptance rider and driver user pairs"]';
+      await page.waitForSelector(selector);
+      await page.$eval(selector, (textarea) => {
+        textarea.focus();
+        textarea.setSelectionRange(0, textarea.value.length);
+      });
+      await page.keyboard.press('Backspace');
+      await clickButton(page, 'Stage');
+      await waitForText(page, 'Pending Changes: 1');
+      await clickButton(page, 'Confirm Changes');
+      await page.waitForFunction(() => (window as AcceptanceWindow).acceptanceRequests.some((request: CapturedRequest) => request.url.endsWith('/confirm-changes')));
+      const requests = await capturedRequests(page, '/confirm-changes');
+      expect(requests[0].data.configChanges).toEqual([
+        expect.objectContaining({ operation: 'update', key: 'Qa:DummyUserPairs', value: '' }),
+      ]);
+    });
+  }, 120_000);
+
+  it('only offers both QA settings to super admins', async () => {
+    await withRolloutDialog(false, 'config-admin', async (page) => {
+      await waitForText(page, 'System Configurations');
+      await clickButton(page, 'Add Configuration');
+      await clickButton(page, 'Select a configuration key');
+      const text = await page.evaluate(() => document.body.innerText);
+      expect(text).not.toContain('Qa:DummyUserPairs');
+      expect(text).not.toContain('Qa:DummyUsersEnabled');
+    });
+    await withRolloutDialog(false, 'config', async (page) => {
+      await waitForText(page, 'System Configurations');
+      await clickButton(page, 'Add Configuration');
+      await clickButton(page, 'Select a configuration key');
+      const text = await page.evaluate(() => document.body.innerText);
+      expect(text).toContain('Qa:DummyUserPairs');
+      expect(text).toContain('Qa:DummyUsersEnabled');
+      await page.evaluate(() => {
+        const option = [...document.querySelectorAll('button')].find((button) => button.textContent?.includes('Qa:DummyUsersEnabled'));
+        if (!option) throw new Error('Missing acceptance enabled option');
+        option.click();
+      });
+      expect(await page.$('[aria-label="Configuration value"][aria-haspopup="listbox"]')).not.toBeNull();
+    });
+  }, 120_000);
+});
