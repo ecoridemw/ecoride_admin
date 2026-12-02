@@ -1,6 +1,6 @@
 import { PhoneInputControl } from '@/components/phone-input-control';
 import axios from 'axios';
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { GoogleMapsLimitsSettings } from './google-maps-limits-settings';
 import {
@@ -62,11 +62,7 @@ import {
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { useAuth } from '../../context/auth-context';
 import { hasAdminTier } from '../../utils/admin-access';
-import {
-  UserFacingError,
-  getUserFacingError,
-  readApiErrorText,
-} from '../../utils/user-facing-error';
+import { UserFacingError } from '../../utils/user-facing-error';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMKDecimal } from '../../utils/formatters';
 import { formatConfigName } from '../../utils/system-config-display';
@@ -409,9 +405,10 @@ function FlagBadge({ on }: { on: boolean }) {
 }
 
 function isValidNonZeroUuid(value: string): boolean {
+  const compact = value.replace(/-/g, '');
   return (
-    DRIVER_ID_PATTERN.test(value) &&
-    !/^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(value)
+    (DRIVER_ID_PATTERN.test(value) || /^[0-9a-f]{32}$/i.test(value)) &&
+    !/^0{32}$/.test(compact)
   );
 }
 
@@ -443,8 +440,8 @@ function validateQaDummyUserPairs(
       return `Line ${index + 1}: enter a valid rider user UUID:driver user UUID pair.`;
     }
 
-    const riderKey = riderId.toLowerCase();
-    const driverKey = driverId.toLowerCase();
+    const riderKey = riderId.replace(/-/g, '').toLowerCase();
+    const driverKey = driverId.replace(/-/g, '').toLowerCase();
     if (riderKey === driverKey) {
       return `Line ${index + 1}: rider and driver user UUIDs must be different.`;
     }
@@ -460,27 +457,21 @@ function validateQaDummyUserPairs(
 
 const CONFIRM_CHANGES_FALLBACK_ERROR = 'Failed to confirm pending changes.';
 
-function isSafeServerValidationText(text: string): boolean {
-  const trimmed = text.trim();
-  return (
-    trimmed.length > 0 &&
-    trimmed.length <= 200 &&
-    !/[\r\n<>]/.test(trimmed) &&
-    !/(?:Exception|StackTrace)\b|\b(?:System|Microsoft|Npgsql)\.[A-Z]|https?:\/\/|\bat\s+\S+\s*\(/i.test(
-      trimmed,
-    )
-  );
-}
+const RECOGNIZED_CONFIRM_ERRORS: Record<string, string> = {
+  'Acceptance account pairs must contain unique rider user UUID:driver user UUID pairs, one per line.':
+    'Acceptance account pairs must contain unique rider user UUID:driver user UUID pairs, one per line.',
+  'Acceptance dummy users requires a boolean value and bool data type.':
+    'Acceptance dummy users requires a boolean value and bool data type.',
+};
 
 function formatSafeServerConflicts(conflicts: unknown): string | null {
   if (!Array.isArray(conflicts)) return null;
   const safe = Array.from(
-    new Set(
-      conflicts
-        .filter((entry): entry is string => typeof entry === 'string')
-        .map((entry) => entry.trim())
-        .filter(isSafeServerValidationText),
-    ),
+    new Set(conflicts.map((entry) =>
+      typeof entry === 'string' && Object.prototype.hasOwnProperty.call(RECOGNIZED_CONFIRM_ERRORS, entry)
+        ? RECOGNIZED_CONFIRM_ERRORS[entry]
+        : CONFIRM_CHANGES_FALLBACK_ERROR,
+    )),
   );
   return safe.length > 0 ? safe.join(' | ') : null;
 }
@@ -489,10 +480,7 @@ function getConfirmChangesErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status;
     if (status !== undefined && status >= 500) {
-      const text = getUserFacingError(error, CONFIRM_CHANGES_FALLBACK_ERROR);
-      return isSafeServerValidationText(text)
-        ? text
-        : CONFIRM_CHANGES_FALLBACK_ERROR;
+      return CONFIRM_CHANGES_FALLBACK_ERROR;
     }
     const data = error.response?.data;
     if (data && typeof data === 'object') {
@@ -509,15 +497,13 @@ function getConfirmChangesErrorMessage(error: unknown): string {
         );
         if (validationSummary) return validationSummary;
       }
-      const apiText = readApiErrorText(record);
-      if (apiText && isSafeServerValidationText(apiText)) return apiText;
     }
     return CONFIRM_CHANGES_FALLBACK_ERROR;
   }
   if (error instanceof UserFacingError) {
-    return isSafeServerValidationText(error.message)
-      ? error.message.trim()
-      : CONFIRM_CHANGES_FALLBACK_ERROR;
+    return (
+      formatSafeServerConflicts([error.message]) ?? CONFIRM_CHANGES_FALLBACK_ERROR
+    );
   }
   return CONFIRM_CHANGES_FALLBACK_ERROR;
 }
@@ -1041,6 +1027,7 @@ function formatChangelogLine(entry: ConfigChangelogEntry) {
 
 export default function SystemConfigsPage() {
   const panelTitleId = useId();
+  const confirmInFlight = useRef(false);
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
@@ -1283,9 +1270,12 @@ export default function SystemConfigsPage() {
     configCatalogue.find((entry) => entry.key === configForm.key) ?? null;
 
   const confirmChangesMutation = useMutation({
-    mutationFn: (payload: ConfirmSystemChangesRequest) =>
-      confirmSystemChanges(payload),
-    onSuccess: () => {
+    mutationFn: ({ payload }: {
+      payload: ConfirmSystemChangesRequest;
+      configs: PendingSystemConfigurationChange[];
+      pricing: LocalPendingPricingChange[];
+    }) => confirmSystemChanges(payload),
+    onSuccess: (_data, submitted) => {
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.configs.system,
       });
@@ -1295,9 +1285,16 @@ export default function SystemConfigsPage() {
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.shell.summary,
       });
-      setPendingConfigChanges([]);
-      setPendingPricingChanges([]);
+      setPendingConfigChanges((current) =>
+        current.filter((change) => !submitted.configs.includes(change)),
+      );
+      setPendingPricingChanges((current) =>
+        current.filter((change) => !submitted.pricing.includes(change)),
+      );
       setSendEmailNotification(false);
+    },
+    onSettled: () => {
+      confirmInFlight.current = false;
     },
   });
 
@@ -1343,7 +1340,7 @@ export default function SystemConfigsPage() {
   const upsertPendingConfigChange = (
     nextChange: PendingSystemConfigurationChange,
   ) => {
-    confirmChangesMutation.reset();
+    if (!confirmInFlight.current) confirmChangesMutation.reset();
     setPendingConfigChanges((current) => {
       const withoutKey = current.filter(
         (change) => change.key !== nextChange.key,
@@ -1355,7 +1352,7 @@ export default function SystemConfigsPage() {
   const upsertPendingPricingChange = (
     nextChange: LocalPendingPricingChange,
   ) => {
-    confirmChangesMutation.reset();
+    if (!confirmInFlight.current) confirmChangesMutation.reset();
     setPendingPricingChanges((current) => {
       const withoutKey = current.filter(
         (change) => change.localKey !== nextChange.localKey,
@@ -1377,10 +1374,16 @@ export default function SystemConfigsPage() {
     const validationError = validateConfigValue(
       configForm.key,
       configForm.dataType,
-      configForm.value.trim(),
+      configForm.key === QA_DUMMY_USER_PAIRS_KEY
+        ? configForm.value
+        : configForm.value.trim(),
     );
     if (validationError) {
-      setConfigValueError(validationError);
+      if (configForm.key === QA_DUMMY_USER_PAIRS_KEY) {
+        setConfigValueError(validationError);
+      } else {
+        setConfigFormError(validationError);
+      }
       return;
     }
 
@@ -1457,8 +1460,8 @@ export default function SystemConfigsPage() {
 
   const confirmPendingChanges = () => {
     if (
-      pendingConfigChanges.length === 0 &&
-      pendingPricingChanges.length === 0
+      confirmInFlight.current ||
+      (pendingConfigChanges.length === 0 && pendingPricingChanges.length === 0)
     ) {
       return;
     }
@@ -1473,7 +1476,12 @@ export default function SystemConfigsPage() {
       sendEmailNotification,
     };
 
-    confirmChangesMutation.mutate(payload);
+    confirmInFlight.current = true;
+    confirmChangesMutation.mutate({
+      payload,
+      configs: pendingConfigChanges,
+      pricing: pendingPricingChanges,
+    });
   };
 
   // Function which is const (i.e. can;t be runtime changed in signature) uses useMemo from react
@@ -3019,8 +3027,8 @@ export default function SystemConfigsPage() {
                     value={configForm.value}
                     ariaInvalid={Boolean(configValueError)}
                     ariaDescribedBy={
-                      configValueError
-                        ? `${panelTitleId}-value-error`
+                      configForm.key === QA_DUMMY_USER_PAIRS_KEY
+                        ? `${panelTitleId}-value-help${configValueError ? ` ${panelTitleId}-value-error` : ''}`
                         : undefined
                     }
                     onChange={(value) => {
@@ -3041,7 +3049,10 @@ export default function SystemConfigsPage() {
                     </p>
                   ) : null}
                   {configForm.key === QA_DUMMY_USER_PAIRS_KEY ? (
-                    <p className="admin-text-caption mt-1">
+                    <p
+                      id={`${panelTitleId}-value-help`}
+                      className="admin-text-caption mt-1"
+                    >
                       Enter one rider user UUID:driver user UUID pair per line.
                       Leave blank to clear the registry.
                     </p>

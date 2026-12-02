@@ -593,7 +593,7 @@ type CapturedRequest = {
     configChanges: Array<{ key: string; value: string; dataType: string }>;
   };
 };
-type AcceptanceWindow = Window & { acceptanceRequests: CapturedRequest[] };
+type AcceptanceWindow = Window & { acceptanceRequests: CapturedRequest[]; releaseConfirmation: () => void };
 
 async function waitForText(page: RolloutPage, text: string) {
   await page.waitForFunction((value) => document.body.innerText.includes(value), {}, text);
@@ -836,6 +836,7 @@ async function withRolloutDialog(
     | 'config-admin'
     | 'config-admin-existing'
     | 'config-update'
+    | 'config-delay'
     | 'config-conflict'
     | 'config-unsafe-conflict',
   check: (page: RolloutPage) => Promise<void>,
@@ -886,8 +887,9 @@ api.defaults.adapter = async (config) => {
       { key: 'Qa:DummyUserPairs', label: 'Acceptance pairs', description: 'One pair per line.', dataType: 'string', defaultValue: '', layer: 'db', category: 'Acceptance' },
       { key: 'Qa:DummyUsersEnabled', label: 'Acceptance enabled', description: 'Enable test users.', dataType: 'bool', defaultValue: 'false', layer: 'db', category: 'Acceptance' },
       { key: 'General:Example', label: 'Example', description: 'Ordinary setting.', dataType: 'string', defaultValue: 'example', layer: 'db', category: 'General' },
+      { key: 'DriverAutomaticTripTransitions:AllowedDriverIds', label: 'Pilot driver IDs', description: 'Pilot drivers.', dataType: 'string', defaultValue: '', layer: 'db', category: 'Automatic Trips' },
     ];
-  } else if ((scenario === 'config-update' || scenario === 'config-admin-existing') && config.url.endsWith('/system-configurations')) {
+  } else if ((scenario === 'config-update' || scenario === 'config-delay' || scenario === 'config-admin-existing') && config.url.endsWith('/system-configurations')) {
     result = [
       { id: 'qa-pairs', key: 'Qa:DummyUserPairs', value: '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222', description: 'One pair per line.', dataType: 'string', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' },
       ...(scenario === 'config-admin-existing'
@@ -921,7 +923,7 @@ api.defaults.adapter = async (config) => {
     const response = {
       data: {
         conflictCount: 1,
-        conflicts: ['System.InvalidOperationException: password=secret\\n at Ecoride.API.Controller()'],
+        conflicts: ['database password=secret'],
       },
       status: 409,
       statusText: 'Conflict',
@@ -930,6 +932,9 @@ api.defaults.adapter = async (config) => {
     };
     throw new axios.AxiosError('Request failed with status code 409', 'ERR_BAD_REQUEST', config, null, response);
   } else if (configScenario && config.url.endsWith('/confirm-changes')) {
+    if (scenario === 'config-delay' && !window.releaseConfirmation) {
+      await new Promise((resolve) => { window.releaseConfirmation = resolve; });
+    }
     result = { appliedSummaries: ['Saved'], adminHubNotificationSent: true, emailNotificationRequested: false, emailNotificationSent: false, emailRecipients: [], conflictCount: 0 };
   } else if (configScenario) {
     result = [];
@@ -971,6 +976,7 @@ if (configScenario) {
 describe('Acceptance pair configuration', () => {
   it.each([
     ['multiple pairs', '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222\n33333333-3333-3333-3333-333333333333:44444444-4444-4444-4444-444444444444'],
+    ['compact UUIDs', '11111111111111111111111111111111:22222222222222222222222222222222'],
     ['an empty registry', ''],
   ])('stages %s without changing the value', async (_description, value) => {
     await withRolloutDialog(false, 'config', async (page) => {
@@ -1029,6 +1035,8 @@ describe('Acceptance pair configuration', () => {
         '00000000-0000-0000-0000-000000000000:22222222-2222-2222-2222-222222222222',
         '11111111-1111-1111-1111-111111111111:11111111-1111-1111-1111-111111111111',
         '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222\n33333333-3333-3333-3333-333333333333:11111111-1111-1111-1111-111111111111',
+        '11111111111111111111111111111111:11111111-1111-1111-1111-111111111111',
+        '11111111-1111-1111-1111-111111111111:22222222222222222222222222222222\n33333333-3333-3333-3333-333333333333:22222222-2222-2222-2222-222222222222',
       ]) {
         await clearFieldWithKeyboard(page, selector);
         await page.type(selector, invalidValue);
@@ -1036,8 +1044,8 @@ describe('Acceptance pair configuration', () => {
 
         const fieldFeedback = await page.evaluate((fieldSelector) => {
           const field = document.querySelector<HTMLTextAreaElement>(fieldSelector);
-          const errorId = field?.getAttribute('aria-describedby');
-          const alert = errorId ? document.getElementById(errorId) : null;
+          const descriptions = field?.getAttribute('aria-describedby')?.split(' ') ?? [];
+          const alert = descriptions.map((id) => document.getElementById(id)).find((item) => item?.getAttribute('role') === 'alert');
           const container = field?.closest('.mb-4');
           return {
             invalid: field?.getAttribute('aria-invalid'),
@@ -1057,9 +1065,45 @@ describe('Acceptance pair configuration', () => {
       expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
 
       await clearFieldWithKeyboard(page, selector);
+      await page.type(selector, '\n\nnot-a-uuid:22222222-2222-2222-2222-222222222222');
+      await clickButton(page, 'Stage');
+      await waitForText(page, 'Line 3: enter a valid rider user UUID:driver user UUID pair.');
+
+      await clearFieldWithKeyboard(page, selector);
       await page.type(selector, '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222');
+      const clearedFeedback = await page.$eval(selector, (field) => ({
+        invalid: field.getAttribute('aria-invalid'),
+        descriptions: field.getAttribute('aria-describedby')?.split(' ').map((id) => document.getElementById(id)?.textContent) ?? [],
+      }));
+      expect(clearedFeedback.invalid).toBe('false');
+      expect(clearedFeedback.descriptions).toHaveLength(1);
+      expect(clearedFeedback.descriptions[0]).toContain('Leave blank to clear the registry.');
       await clickButton(page, 'Stage');
       await waitForText(page, 'Pending Changes: 1');
+    });
+  }, 120_000);
+
+  it('retains the existing form notice for ordinary configuration validation', async () => {
+    await withRolloutDialog(false, 'config', async (page) => {
+      await waitForText(page, 'System Configurations');
+      await clickButton(page, 'Add Configuration');
+      await clickButton(page, 'Select a configuration key');
+      await clickButtonContaining(page, 'DriverAutomaticTripTransitions:AllowedDriverIds');
+      const selector = 'input[aria-label="Automatic trip pilot driver IDs"]';
+      await page.type(selector, 'invalid-id');
+      await clickButton(page, 'Stage');
+      await waitForText(page, "'invalid-id' is not a valid driver ID.");
+      const feedback = await page.evaluate((fieldSelector) => {
+        const field = document.querySelector(fieldSelector);
+        const notice = document.querySelector('[data-inline-notice="error"]');
+        return {
+          noticeRole: notice?.getAttribute('role'),
+          fieldHasInlineError: Boolean(field?.closest('.mb-4')?.querySelector('[role="alert"]')),
+        };
+      }, selector);
+      expect(feedback.noticeRole).toBe('alert');
+      expect(feedback.fieldHasInlineError).toBe(false);
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
     });
   }, 120_000);
 
@@ -1093,8 +1137,46 @@ describe('Acceptance pair configuration', () => {
       await clickButton(page, 'Confirm Changes');
       await waitForText(page, 'Failed to confirm pending changes.');
       const text = await page.evaluate(() => document.body.innerText);
-      expect(text).not.toContain('InvalidOperationException');
+      expect(text).not.toContain('database');
       expect(text).not.toContain('password=secret');
+    });
+  }, 120_000);
+
+  it('guards delayed confirmation and preserves changed and newly staged drafts', async () => {
+    await withRolloutDialog(false, 'config-delay', async (page) => {
+      const selector = 'textarea[aria-label="Acceptance rider and driver user pairs"]';
+      await page.waitForSelector('[title="Qa:DummyUserPairs"]');
+      await clickRowActionsTrigger(page, 'Qa:DummyUserPairs');
+      await clickMenuItem(page, 'Edit');
+      await clickButton(page, 'Stage');
+      await clickButton(page, 'Confirm Changes');
+      await page.waitForFunction(() => typeof (window as unknown as AcceptanceWindow).releaseConfirmation === 'function');
+
+      await clickRowActionsTrigger(page, 'Qa:DummyUserPairs');
+      await clickMenuItem(page, 'Edit');
+      await clearFieldWithKeyboard(page, selector);
+      const revised = '33333333-3333-3333-3333-333333333333:44444444-4444-4444-4444-444444444444';
+      await page.type(selector, revised);
+      await clickButton(page, 'Stage');
+      await clickButton(page, 'Add Configuration');
+      await clickButton(page, 'Select a configuration key');
+      await clickButtonContaining(page, 'Qa:DummyUsersEnabled');
+      await clickButton(page, 'Stage');
+      await waitForText(page, 'Pending Changes: 2');
+      expect(await buttonDisabled(page, 'Confirming...')).toBe(true);
+      await page.evaluate(() => [...document.querySelectorAll('button')].filter((button) => button.textContent?.trim() === 'Confirming...').forEach((button) => button.click()));
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(1);
+
+      await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseConfirmation());
+      await waitForText(page, 'Applied 1 staged change.');
+      await waitForText(page, 'Pending Changes: 2');
+      await clickButton(page, 'Confirm Changes');
+      await page.waitForFunction(() => (window as unknown as AcceptanceWindow).acceptanceRequests.filter((request: CapturedRequest) => request.url.endsWith('/confirm-changes')).length === 2);
+      const requests = await capturedRequests(page, '/confirm-changes');
+      expect(requests[1].data.configChanges).toEqual(expect.arrayContaining([
+        expect.objectContaining({ key: 'Qa:DummyUserPairs', value: revised }),
+        expect.objectContaining({ key: 'Qa:DummyUsersEnabled' }),
+      ]));
     });
   }, 120_000);
 
