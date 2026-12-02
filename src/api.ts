@@ -6355,11 +6355,12 @@ export function normalizeExternalBalanceAlerts(
   };
 }
 
-export async function getSystemConfigurations(): Promise<
+export async function getSystemConfigurations(signal?: AbortSignal): Promise<
   SystemConfiguration[]
 > {
   const res = await api.get<SystemConfiguration[]>(
     '/admin/system-configurations',
+    { signal },
   );
   return res.data;
 }
@@ -6752,10 +6753,12 @@ export async function getExternalBalanceAlerts(
 
 export async function confirmSystemChanges(
   payload: ConfirmSystemChangesRequest,
+  signal?: AbortSignal,
 ): Promise<ConfirmSystemChangesResponse> {
   const res = await api.post<ConfirmSystemChangesResponse>(
     '/admin/system-configurations/confirm-changes',
     payload,
+    { signal },
   );
   return res.data;
 }
@@ -7105,8 +7108,8 @@ export interface CreateUpdatePricingRuleDto {
   effectiveUntil?: string | null;
 }
 
-export async function getPricingRules(): Promise<PricingRule[]> {
-  const res = await api.get<PricingRule[]>('/admin/pricing-rules');
+export async function getPricingRules(signal?: AbortSignal): Promise<PricingRule[]> {
+  const res = await api.get<PricingRule[]>('/admin/pricing-rules', { signal });
   return res.data;
 }
 

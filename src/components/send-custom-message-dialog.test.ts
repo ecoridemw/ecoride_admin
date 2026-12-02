@@ -601,10 +601,25 @@ type AcceptanceWindow = Window & {
   releaseToolbarSettings: () => void;
   toolbarSettingsReturned: boolean;
   isToolbarPricingPaused: () => boolean;
+  cachedPairValue: () => string | undefined;
+  releaseHeldResponse: () => void;
+  isHeldResponseAborted: () => boolean;
+  confirmationSettled: boolean;
+  endConfigPage: () => void;
+  remountConfigPage: () => void;
 };
 
 async function waitForText(page: RolloutPage, text: string) {
   await page.waitForFunction((value) => document.body.innerText.includes(value), {}, text);
+}
+
+async function stageEmptyAcceptancePairs(page: RolloutPage) {
+  await page.waitForSelector('[title="Qa:DummyUserPairs"]');
+  await clickRowActionsTrigger(page, 'Qa:DummyUserPairs');
+  await clickMenuItem(page, 'Edit');
+  await clearFieldWithKeyboard(page, 'textarea[aria-label="Acceptance rider and driver user pairs"]');
+  await clickButton(page, 'Stage');
+  await waitForText(page, 'Pending Changes: 1');
 }
 
 async function buttonDisabled(page: RolloutPage, text: string) {
@@ -845,6 +860,9 @@ async function withRolloutDialog(
     | 'config-admin-existing'
     | 'config-update'
     | 'config-delay'
+    | 'config-toolbar-first'
+    | 'config-logout'
+    | 'config-remount'
     | 'config-conflict'
     | 'config-unsafe-conflict',
   check: (page: RolloutPage) => Promise<void>,
@@ -876,7 +894,7 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import axios from 'axios';
 import '/src/index.css';
-import api from '/src/api.ts';
+import api, { persistAdminSession } from '/src/api.ts';
 import { SendCustomMessageDialog } from '/src/components/send-custom-message-dialog.tsx';
 import { adminQueryKeys, shouldRetryAdminQuery } from '/src/utils/admin-query.ts';
 
@@ -886,6 +904,9 @@ const riders = Array.from({ length: riderCount }, (_, i) => 'r-' + (i + 1));
 const drivers = ['d-1'];
 const requestLog = window.acceptanceRequests = [];
 const configScenario = scenario.startsWith('config');
+const toolbarFirst = scenario === 'config-toolbar-first';
+const leavingPage = scenario === 'config-logout' || scenario === 'config-remount';
+const adminUser = { id: 'fixture-admin', role: 'admin', adminRole: scenario.startsWith('config-admin') ? 'admin' : 'super_admin' };
 const originalRevision = '2026-01-01T00:00:00Z';
 const originalPair = { id: 'qa-pairs', key: 'Qa:DummyUserPairs', value: '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222', description: 'One pair per line.', dataType: 'string', isActive: true, createdAt: originalRevision, updatedAt: originalRevision };
 const savedConfigs = new Map([[originalPair.key, originalPair]]);
@@ -893,12 +914,20 @@ let confirmationsApplied = 0;
 let previousConfigs = [];
 let settingsReadsAfterSecondSave = 0;
 let pricingReadsAfterSecondSave = 0;
+let settingsReadsAfterSave = 0;
+let pricingReadsAfterSave = 0;
 let campaignAttempts = 0;
+const holdResponse = (config) => new Promise((resolve) => {
+  window.releaseHeldResponse = resolve;
+  window.isHeldResponseAborted = () => config.signal?.aborted === true;
+});
 api.defaults.adapter = async (config) => {
   const data = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
   requestLog.push({ url: config.url, data });
   let result;
-  if (configScenario && config.url.endsWith('/system-configurations/catalogue')) {
+  if (leavingPage && config.url.endsWith('/admin/me')) {
+    result = adminUser;
+  } else if (configScenario && config.url.endsWith('/system-configurations/catalogue')) {
     result = [
       { key: 'Qa:DummyUserPairs', label: 'Acceptance pairs', description: 'One pair per line.', dataType: 'string', defaultValue: '', layer: 'db', category: 'Acceptance' },
       { key: 'Qa:DummyUsersEnabled', label: 'Acceptance enabled', description: 'Enable test users.', dataType: 'bool', defaultValue: 'false', layer: 'db', category: 'Acceptance' },
@@ -931,6 +960,21 @@ api.defaults.adapter = async (config) => {
       await new Promise((resolve) => { window.releaseToolbarSettings = resolve; });
       result = staleRows;
       window.toolbarSettingsReturned = true;
+    } else {
+      result = [...savedConfigs.values()];
+    }
+  } else if ((toolbarFirst || leavingPage) && config.url.endsWith('/pricing-rules')) {
+    if (confirmationsApplied && ++pricingReadsAfterSave === 1 && scenario !== 'config-logout') {
+      await holdResponse(config);
+    }
+    result = [];
+  } else if ((toolbarFirst || leavingPage) && config.url.endsWith('/system-configurations')) {
+    if (confirmationsApplied) settingsReadsAfterSave++;
+    if (toolbarFirst && settingsReadsAfterSave === 2) {
+      savedConfigs.set(originalPair.key, { ...originalPair, value: '55555555-5555-5555-5555-555555555555:66666666-6666-6666-6666-666666666666', updatedAt: '2026-01-03T00:00:00Z' });
+      result = [...savedConfigs.values()];
+    } else if (scenario === 'config-remount' && settingsReadsAfterSave > 1) {
+      result = [originalPair];
     } else {
       result = [...savedConfigs.values()];
     }
@@ -981,6 +1025,9 @@ api.defaults.adapter = async (config) => {
       if (!window.releaseConfirmation) {
         await new Promise((resolve) => { window.releaseConfirmation = resolve; });
       }
+    }
+    if (scenario === 'config-logout') await holdResponse(config);
+    if (scenario === 'config-delay' || toolbarFirst || leavingPage) {
       for (const change of data.configChanges) {
         const saved = savedConfigs.get(change.key);
         const valid = change.operation === 'create'
@@ -1034,9 +1081,13 @@ const client = new QueryClient({ defaultOptions: { queries: scenario === 'config
 } });
 if (configScenario) {
   const [{ default: SystemConfigsPage }, { AuthContext }] = await Promise.all([import('/src/pages/settings/system-configs-page.tsx'), import('/src/context/auth-context-state.ts')]);
-  const auth = { user: { role: 'admin', adminRole: scenario.startsWith('config-admin') ? 'admin' : 'super_admin' } };
+  persistAdminSession({
+    user: adminUser, accessToken: 'fixture-access', refreshToken: 'fixture-refresh',
+    expiresAt: new Date(Date.now() + 3600000).toISOString(),
+  });
+  window.cachedPairValue = () => client.getQueryData(adminQueryKeys.configs.system)?.find((row) => row.key === originalPair.key)?.value;
   let page = React.createElement(SystemConfigsPage);
-  if (scenario === 'config-delay') {
+  if (scenario === 'config-delay' || toolbarFirst) {
     const [{ default: Layout }, { MemoryRouter, Route, Routes }, { PageRefreshProvider }, { LiveChatProvider }] = await Promise.all([
       import('/src/components/layout.tsx'),
       import('react-router-dom'),
@@ -1051,7 +1102,27 @@ if (configScenario) {
             React.createElement(Route, { element: React.createElement(Layout) },
               React.createElement(Route, { index: true, element: page }))))));
   }
-  createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, React.createElement(AuthContext.Provider, { value: auth }, page)));
+  if (leavingPage) {
+    const { AuthProvider, useAuth } = await import('/src/context/auth-context.tsx');
+    const configPage = page;
+    client.getMutationCache().subscribe(({ type, mutation }) => {
+      if (type === 'updated' && (mutation.state.status === 'success' || mutation.state.status === 'error')) {
+        window.confirmationSettled = true;
+      }
+    });
+    function ConfigPageHost() {
+      const { logout } = useAuth();
+      const [mounted, setMounted] = React.useState(true);
+      window.endConfigPage = scenario === 'config-logout' ? logout : () => setMounted(false);
+      window.remountConfigPage = () => setMounted(true);
+      return mounted ? configPage : null;
+    }
+    page = React.createElement(AuthProvider, null, React.createElement(ConfigPageHost));
+  } else {
+    const auth = { user: adminUser, isAuthenticated: true };
+    page = React.createElement(AuthContext.Provider, { value: auth }, page);
+  }
+  createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, page));
 } else {
   createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, React.createElement(SendCustomMessageDialog, { initialState: draft, onClose: () => {}, onSuccess: (message) => { const output = document.createElement('p'); output.textContent = message; document.body.append(output); } })));
 }
@@ -1329,6 +1400,7 @@ describe('Acceptance pair configuration', () => {
       await waitForText(page, 'Pending Changes: 0');
       await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseToolbarSettings());
       await page.waitForFunction(() => (window as unknown as AcceptanceWindow).toolbarSettingsReturned);
+      expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).cachedPairValue())).toBe('');
       await clickRowActionsTrigger(page, pairKey);
       await clickMenuItem(page, 'Edit');
       expect(await page.$eval(selector, (field: HTMLTextAreaElement) => field.value)).toBe('');
@@ -1338,6 +1410,68 @@ describe('Acceptance pair configuration', () => {
         expect.objectContaining({ key: penaltyKey, operation: 'delete', expectedUpdatedAt: '2026-01-02T00:00:00.000Z' }),
         expect.objectContaining({ key: pairKey, operation: 'update', value: '', expectedUpdatedAt: '2026-01-02T00:00:00.000Z' }),
       ]);
+    });
+  }, 120_000);
+
+  it('keeps a completed toolbar refresh and retries both confirmation reads without reposting', async () => {
+    await withRolloutDialog(false, 'config-toolbar-first', async (page) => {
+      await stageEmptyAcceptancePairs(page);
+      await clickButton(page, 'Confirm Changes');
+      await page.waitForFunction(() => typeof (window as unknown as AcceptanceWindow).releaseHeldResponse === 'function');
+      await clickButton(page, 'Refresh Data');
+      const toolbarValue = '55555555-5555-5555-5555-555555555555:66666666-6666-6666-6666-666666666666';
+      await page.waitForFunction((value) => (window as unknown as AcceptanceWindow).cachedPairValue() === value, {}, toolbarValue);
+      expect(await buttonDisabled(page, 'Saving...')).toBe(true);
+      expect(await buttonDisabled(page, 'Add Configuration')).toBe(true);
+
+      await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseHeldResponse());
+      await waitForText(page, 'Changes were saved, but settings and pricing rules could not be refreshed.');
+      await waitForText(page, 'Pending Changes: 0');
+      expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).cachedPairValue())).toBe(toolbarValue);
+      expect(await buttonDisabled(page, 'Confirm Changes')).toBe(true);
+      expect(await capturedRequests(page, '/system-configurations')).toHaveLength(3);
+      expect(await capturedRequests(page, '/pricing-rules')).toHaveLength(3);
+
+      await clickButton(page, 'Retry Refresh');
+      await page.waitForFunction(() => [...document.querySelectorAll('button')].some(
+        (button) => button.textContent?.trim() === 'Add Configuration' && !button.disabled,
+      ));
+      expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).cachedPairValue())).toBe(toolbarValue);
+      expect(await capturedRequests(page, '/system-configurations')).toHaveLength(4);
+      expect(await capturedRequests(page, '/pricing-rules')).toHaveLength(4);
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(1);
+    });
+  }, 120_000);
+
+  it.each([
+    ['logout during the POST', 'config-logout'],
+    ['remount during the confirmation reads', 'config-remount'],
+  ] as const)('discards a late confirmation after %s', async (_description, scenario) => {
+    await withRolloutDialog(false, scenario, async (page) => {
+      await stageEmptyAcceptancePairs(page);
+      const initialPair = await page.evaluate(() => (window as unknown as AcceptanceWindow).cachedPairValue());
+      await clickButton(page, 'Confirm Changes');
+      await page.waitForFunction(() => typeof (window as unknown as AcceptanceWindow).releaseHeldResponse === 'function');
+      await page.evaluate(() => (window as unknown as AcceptanceWindow).endConfigPage());
+      await page.waitForFunction(() => !document.body.innerText.includes('System Configurations'));
+      expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).isHeldResponseAborted())).toBe(true);
+      if (scenario === 'config-remount') {
+        await page.evaluate(() => (window as unknown as AcceptanceWindow).remountConfigPage());
+        await page.waitForSelector('[title="Qa:DummyUserPairs"]');
+      }
+
+      await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseHeldResponse());
+      await page.waitForFunction(() => (window as unknown as AcceptanceWindow).confirmationSettled);
+      expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).cachedPairValue()))
+        .toBe(scenario === 'config-remount' ? initialPair : undefined);
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(1);
+      if (scenario === 'config-logout') {
+        expect(await capturedRequests(page, '/system-configurations')).toHaveLength(1);
+        expect(await capturedRequests(page, '/pricing-rules')).toHaveLength(1);
+      } else {
+        expect(await buttonDisabled(page, 'Add Configuration')).toBe(false);
+        expect(await page.evaluate(() => document.body.innerText)).not.toContain('Applied 1 staged change');
+      }
     });
   }, 120_000);
 

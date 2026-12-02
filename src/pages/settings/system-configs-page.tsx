@@ -1,6 +1,6 @@
 import { PhoneInputControl } from '@/components/phone-input-control';
 import axios from 'axios';
-import { useId, useRef } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { GoogleMapsLimitsSettings } from './google-maps-limits-settings';
 import {
@@ -10,7 +10,12 @@ import {
   TextAreaControl,
 } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryFunctionContext,
+} from '@tanstack/react-query';
 import {
   ConfigChangelogEntry,
   ConfigCatalogueEntry,
@@ -26,6 +31,8 @@ import {
   getPaymentProviders,
   getPricingRuleChangelog,
   getPricingRules,
+  getStoredAdminToken,
+  getStoredAdminUser,
   getSystemConfigurationChangelog,
   getSystemConfigurations,
   setPaymentProviderActive,
@@ -74,6 +81,7 @@ import {
 import type {
   DriverAppEnforcementMode,
   DriverAppVersionPolicy,
+  User,
 } from '../../types';
 import { ClickableSelectorTab } from '../../components/clickable-selector-tabs';
 import { useAdminDialog } from '../../context/admin-dialog-context';
@@ -102,12 +110,16 @@ type LocalPendingPricingChange = PendingPricingRuleChange & {
 
 const systemConfigsQuery = {
   queryKey: adminQueryKeys.configs.system,
-  queryFn: getSystemConfigurations,
+  queryFn: ({ signal }: QueryFunctionContext) => getSystemConfigurations(signal),
 };
 const pricingRulesQuery = {
   queryKey: adminQueryKeys.configs.pricing,
-  queryFn: getPricingRules,
+  queryFn: ({ signal }: QueryFunctionContext) => getPricingRules(signal),
 };
+const confirmedRowsKeys = [
+  systemConfigsQuery.queryKey,
+  pricingRulesQuery.queryKey,
+];
 
 const RIDE_TYPE_LABELS: Record<string, string> = {
   ecoride_fast: 'Ecoride Fast',
@@ -1035,10 +1047,50 @@ function formatChangelogLine(entry: ConfigChangelogEntry) {
 }
 
 export default function SystemConfigsPage() {
+  const { user, isAuthenticated } = useAuth();
+  return isAuthenticated && user ? (
+    <SystemConfigsForAdmin key={user.id} user={user} />
+  ) : null;
+}
+
+function SystemConfigsForAdmin({ user }: { user: User }) {
   const panelTitleId = useId();
   const confirmInFlight = useRef(false);
+  const sessionSignal = useRef<AbortSignal | null>(null);
   const queryClient = useQueryClient();
-  const { user } = useAuth();
+  const adminId = user.id;
+  const isCurrentSession = (signal: AbortSignal) =>
+    !signal.aborted &&
+    Boolean(getStoredAdminToken()) &&
+    getStoredAdminUser()?.id === adminId;
+
+  useLayoutEffect(() => {
+    const scope = new AbortController();
+    sessionSignal.current = scope.signal;
+    const endSession = () => scope.abort();
+    const onStorage = () => {
+      if (!getStoredAdminToken() || getStoredAdminUser()?.id !== adminId) endSession();
+    };
+    const unsubscribe = queryClient.getQueryCache().subscribe(({ type, query }) => {
+      if (
+        type === 'removed' &&
+        query.queryKey.length === 1 &&
+        confirmedRowsKeys.some(([key]) => key === query.queryKey[0])
+      ) {
+        endSession();
+      }
+    });
+    window.addEventListener('admin-logout', endSession);
+    window.addEventListener('admin-auth-expired', endSession);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      endSession();
+      unsubscribe();
+      window.removeEventListener('admin-logout', endSession);
+      window.removeEventListener('admin-auth-expired', endSession);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [adminId, queryClient]);
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
   const pricingRideTypeMenu = useDropdownMenu();
   const configKeyMenu = useDropdownMenu();
@@ -1277,22 +1329,25 @@ export default function SystemConfigsPage() {
   const selectedCatalogueEntry =
     configCatalogue.find((entry) => entry.key === configForm.key) ?? null;
 
-  const refreshConfirmedRows = async () => {
+  const refreshConfirmedRows = async (signal = sessionSignal.current) => {
+    if (!signal || !isCurrentSession(signal)) return;
     setRowsRefresh('pending');
+    const revisions = confirmedRowsKeys.map(
+      (key) => queryClient.getQueryState(key)?.dataUpdateCount,
+    );
+    const rowsChanged = () => confirmedRowsKeys.some(
+      (key, index) => queryClient.getQueryState(key)?.dataUpdateCount !== revisions[index],
+    );
     // Keep these reads independent of toolbar refetches and query retries.
     const [configsResult, pricingResult] = await Promise.allSettled([
-      getSystemConfigurations(),
-      getPricingRules(),
+      getSystemConfigurations(signal),
+      getPricingRules(signal),
     ]);
-
-    // Cancel overlapping reads before publishing so a late response cannot replace these rows.
-    await Promise.all(
-      [systemConfigsQuery, pricingRulesQuery].map(({ queryKey }) =>
-        queryClient.cancelQueries({ queryKey, exact: true }),
-      ),
-    );
+    if (!isCurrentSession(signal)) return;
 
     if (
+      // A completed refetch may carry newer rows. Keep them and require a fresh pair.
+      rowsChanged() ||
       configsResult.status !== 'fulfilled' ||
       pricingResult.status !== 'fulfilled' ||
       !Array.isArray(configsResult.value) ||
@@ -1310,24 +1365,44 @@ export default function SystemConfigsPage() {
       return;
     }
 
+    // Stop refetches still in flight so their results cannot replace this pair.
+    await Promise.all(
+      confirmedRowsKeys.map((queryKey) =>
+        queryClient.cancelQueries({ queryKey, exact: true }),
+      ),
+    );
+    if (!isCurrentSession(signal)) return;
+    if (rowsChanged()) {
+      setRowsRefresh('failed');
+      return;
+    }
+
     queryClient.setQueryData(systemConfigsQuery.queryKey, configsResult.value);
     queryClient.setQueryData(pricingRulesQuery.queryKey, pricingResult.value);
     setRowsRefresh('idle');
   };
 
   const confirmChangesMutation = useMutation({
-    mutationFn: confirmSystemChanges,
-    onSuccess: async () => {
+    mutationFn: ({
+      payload,
+      signal,
+    }: {
+      payload: ConfirmSystemChangesRequest;
+      signal: AbortSignal;
+    }) => confirmSystemChanges(payload, signal),
+    onSuccess: async (_, { signal }) => {
+      if (!isCurrentSession(signal)) return;
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.shell.summary,
       });
-      await refreshConfirmedRows();
+      await refreshConfirmedRows(signal);
+      if (!isCurrentSession(signal)) return;
       setPendingConfigChanges([]);
       setPendingPricingChanges([]);
       setSendEmailNotification(false);
     },
-    onSettled: () => {
-      confirmInFlight.current = false;
+    onSettled: (_data, _error, { signal }) => {
+      if (!signal.aborted) confirmInFlight.current = false;
     },
   });
 
@@ -1506,7 +1581,10 @@ export default function SystemConfigsPage() {
   };
 
   const confirmPendingChanges = () => {
+    const signal = sessionSignal.current;
     if (
+      !signal ||
+      !isCurrentSession(signal) ||
       !canChangeDraft() ||
       editorOpen ||
       (pendingConfigChanges.length === 0 && pendingPricingChanges.length === 0)
@@ -1525,7 +1603,7 @@ export default function SystemConfigsPage() {
     };
 
     confirmInFlight.current = true;
-    confirmChangesMutation.mutate(payload);
+    confirmChangesMutation.mutate({ payload, signal });
   };
 
   // Function which is const (i.e. can;t be runtime changed in signature) uses useMemo from react
