@@ -168,7 +168,11 @@ import {
 } from './utils/user-facing-error';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
 import { createRequestId } from './utils/request-id';
-import { coordinateAdminCredentials } from './utils/admin-browser-storage';
+import {
+  coordinateAdminCredentials,
+  hasSettingsReservation,
+  type SettingsReservation,
+} from './utils/admin-browser-storage';
 import { storagePrefix } from './config/portal-scope';
 import {
   parseAdminDriverMapLocationsResponse,
@@ -7049,8 +7053,10 @@ export async function prepareSettingsConfirmation(adminLoginSessionId: string | 
 export async function confirmSystemChanges(
   payload: ConfirmSystemChangesRequest,
   adminLoginSessionId: string | null,
-  attemptId: string | undefined,
+  reservation: SettingsReservation,
+  isCurrent: () => boolean,
 ): Promise<ConfirmSystemChangesResponse> {
+  const attemptId = reservation.legacy ? undefined : reservation.attemptId;
   if (
     settingsConfirmationEnabled !== (attemptId !== undefined) ||
     (attemptId === undefined && payload.configChanges.some(({ key }) => requiresKeyedConfirmation(key)))
@@ -7062,7 +7068,10 @@ export async function confirmSystemChanges(
     adminLoginSessionId,
     skipAuthRetry: true,
     observeDispatchedConfirmation: true,
-    adapter: (config: InternalAxiosRequestConfig) => {
+    adapter: async (config: InternalAxiosRequestConfig) => {
+      if (!await hasSettingsReservation(reservation) || !isCurrent()) {
+        throw new ConfirmSystemChangesAuthError();
+      }
       const session = readStoredAdminSession();
       if (!session || session.loginSessionId !== adminLoginSessionId) {
         throw new ConfirmSystemChangesAuthError();

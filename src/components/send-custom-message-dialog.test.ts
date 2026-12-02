@@ -597,6 +597,9 @@ type CapturedRequest = {
   };
 };
 type AcceptanceWindow = Window & {
+  replaceLegacyReservation: () => Promise<void>;
+  failNextLegacyRecovery: () => void;
+  currentSettingsReservation: () => Promise<{ revision: number; attemptId?: string; legacy?: true }>;
   seedKeyedConfirmation: (attemptId: string) => Promise<void>;
   tryMixedLegacyConfirmation: (key: string) => Promise<boolean>;
   startFixtureRefresh: () => void;
@@ -895,6 +898,8 @@ async function withRolloutDialog(
     | 'config-conflict'
     | 'config-unsafe-conflict'
     | 'config-legacy-api'
+    | 'config-legacy-interrupted'
+    | 'config-legacy-stale-dispatch'
     | 'config-capability-lost'
     | 'config-lost-response-no-lock'
     | 'config-confirm-forbidden'
@@ -962,7 +967,8 @@ import api, {
 } from '/src/api.ts';
 import { SendCustomMessageDialog } from '/src/components/send-custom-message-dialog.tsx';
 import { adminQueryKeys, shouldRetryAdminQuery } from '/src/utils/admin-query.ts';
-import { claimSettingsConfirmation } from '/src/utils/admin-browser-storage.ts';
+import { claimSettingsConfirmation, finishSettingsConfirmation, readSettingsConfirmation } from '/src/utils/admin-browser-storage.ts';
+import { AdminDialogProvider } from '/src/context/admin-dialog-context.tsx';
 import { storagePrefix } from '/src/config/portal-scope.ts';
 
 const scenario = new URLSearchParams(location.search).get('scenario');
@@ -972,6 +978,8 @@ const drivers = ['d-1'];
 const requestLog = window.acceptanceRequests = [];
 const configScenario = scenario.startsWith('config');
 const recoveryPeer = scenario === 'config-recovery-peer-no-lock';
+const legacyPeer = scenario.startsWith('config-legacy-peer');
+const legacyFixture = legacyPeer || scenario === 'config-legacy-interrupted' || scenario === 'config-legacy-stale-dispatch';
 const toolbarFirst = scenario === 'config-toolbar-first';
 const leavingPage = scenario === 'config-logout' || scenario.startsWith('config-remount');
 const sessionScenario = scenario.startsWith('config-session-');
@@ -1037,6 +1045,16 @@ api.defaults.adapter = async (config) => {
     result = localStorage.getItem('fixture-attempt-state') === 'committed'
       ? [{ ...row, value: 'after save', updatedAt: '2026-01-06T00:00:00Z' }]
       : [row];
+  } else if (legacyFixture && config.url.endsWith('/system-configurations')) {
+    result = localStorage.getItem('legacy-fixture-server') === 'reconciled'
+      ? [{ ...ordinarySetting, value: 'reconciled setting', updatedAt: '2026-01-06T00:00:00Z' }]
+      : [ordinarySetting];
+  } else if (legacyFixture && config.url.endsWith('/pricing-rules')) {
+    const reconciled = localStorage.getItem('legacy-fixture-server') === 'reconciled';
+    if (reconciled && localStorage.getItem('legacy-fixture-fail-refresh') === 'true') {
+      throw new axios.AxiosError('Fixture pricing unavailable', 'ERR_NETWORK', config);
+    }
+    result = [{ id: 'fast-pricing', rideType: 'ecoride_fast', baseFare: reconciled ? 1700 : 1500, perKmRate: 18, perMinuteRate: 15, minimumFare: 1500, surgeMultiplier: 1, luxuryMarkupPercent: 0, isActive: true, effectiveFrom: null, effectiveUntil: null, createdAt: originalRevision, updatedAt: reconciled ? '2026-01-06T00:00:00Z' : originalRevision }];
   } else if (scenario === 'config-legacy-api' && config.url.endsWith('/system-configurations')) {
     result = [ordinarySetting, originalPair, { ...originalPair, key: 'Qa:DummyUsersEnabled', value: 'false' }];
   } else if ((leavingPage || sessionScenario || scenario === 'config-peer') && config.url.endsWith('/admin/me')) {
@@ -1150,6 +1168,10 @@ api.defaults.adapter = async (config) => {
     };
     throw new axios.AxiosError('Request failed with status code 409', 'ERR_BAD_REQUEST', config, null, response);
   } else if (configScenario && config.url.endsWith('/confirm-changes')) {
+    if (scenario === 'config-legacy-interrupted') {
+      await new Promise((resolve) => { window.loseConfirmationResponse = resolve; });
+      throw new axios.AxiosError('Synthetic lost legacy response', 'ERR_NETWORK', config);
+    }
     if (scenario === 'config-confirm-forbidden') {
       const denied = { data: {}, status: 403, statusText: 'Forbidden', headers: {}, config };
       throw new axios.AxiosError('Confirmation denied', 'ERR_BAD_REQUEST', config, null, denied);
@@ -1309,8 +1331,31 @@ if (scenario === 'config-peer') {
     localStorage.setItem(storagePrefix + '_refresh_token', credentials.refreshToken);
     localStorage.setItem(storagePrefix + '_expires_at', credentials.expiresAt);
     localStorage.setItem(storagePrefix + '_user', JSON.stringify(credentials.user));
-  } else {
+  } else if (!legacyPeer) {
     await persistAdminSession(authResponse(recoveryPeer ? 'next-login-' : ''));
+  }
+  if (legacyFixture) {
+    window.currentSettingsReservation = readSettingsConfirmation;
+    window.replaceLegacyReservation = async () => {
+      const original = await readSettingsConfirmation();
+      const next = await finishSettingsConfirmation(original, true);
+      if (!next || !await claimSettingsConfirmation(next.revision, original.attemptId, true)) {
+        throw new Error('Could not replace the legacy fixture reservation');
+      }
+    };
+    window.failNextLegacyRecovery = () => {
+      const request = navigator.locks.request.bind(navigator.locks);
+      navigator.locks.request = (...args) => {
+        navigator.locks.request = request;
+        return Promise.reject(new Error('Fixture browser lock failure'));
+      };
+    };
+  }
+  if (scenario === 'config-legacy-stale-dispatch') {
+    api.interceptors.request.use(async (config) => {
+      if (config.url.endsWith('/confirm-changes')) await window.replaceLegacyReservation();
+      return config;
+    });
   }
   if (scenario === 'config-legacy-api') {
     window.seedKeyedConfirmation = async (attemptId) => {
@@ -1322,7 +1367,7 @@ if (scenario === 'config-peer') {
           configChanges: [{ operation: 'update', key: ordinarySetting.key }, { operation: 'update', key }],
           pricingRuleChanges: [],
           sendEmailNotification: false,
-        }, getStoredAdminLoginSessionId(), undefined);
+        }, getStoredAdminLoginSessionId(), { revision: 0, attemptId: "mixed-fixture", legacy: true }, () => true);
         return true;
       } catch {
         return false;
@@ -1378,7 +1423,8 @@ if (scenario === 'config-peer') {
     const auth = { user: adminUser, isAuthenticated: true };
     page = React.createElement(AuthContext.Provider, { value: auth }, page);
   }
-  createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, page));
+  createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client },
+    React.createElement(AdminDialogProvider, null, page)));
 } else {
   createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, React.createElement(SendCustomMessageDialog, { initialState: draft, onClose: () => {}, onSuccess: (message) => { const output = document.createElement('p'); output.textContent = message; document.body.append(output); } })));
 }
@@ -2016,6 +2062,109 @@ describe('Acceptance pair configuration', () => {
     }, false);
   }, 120_000);
 
+  it.each(['closed tab', 'lost response'] as const)(
+    'recovers a legacy save after a %s with read-only rows and zero replay',
+    async (interruption) => {
+      await withRolloutDialog(false, 'config-legacy-interrupted', async (source) => {
+        await clickRowActionsTrigger(source, 'General:Example');
+        await clickMenuItem(source, 'Edit');
+        await clickButton(source, 'Stage');
+        await clickButton(source, 'Confirm Changes');
+        await source.waitForFunction(() => typeof (window as unknown as AcceptanceWindow).loseConfirmationResponse === 'function');
+        const posts = await capturedRequests(source, '/confirm-changes');
+        expect(posts).toHaveLength(1);
+        expect(posts[0].data).not.toHaveProperty('attemptId');
+
+        const peer = await openSettingsPeer(source, 'config-legacy-peer');
+        await waitForText(peer, 'A legacy settings save is awaiting reconciliation.');
+        await waitForText(peer, 'before save');
+        expect(await buttonDisabled(peer, 'Add Configuration')).toBe(true);
+        await clickButtonContaining(peer, 'Pricing Rules');
+        await waitForText(peer, '1,500');
+        expect(await buttonDisabled(peer, 'Add Pricing Rule')).toBe(true);
+
+        await clickButton(peer, 'Recover legacy save');
+        await clickButton(peer, 'Cancel');
+        await clickButton(peer, 'Recover legacy save');
+        await clickButton(peer, 'I verified the server outcome');
+        await waitForText(peer, 'The original browser save is still running.');
+        const readReservation = (page: RolloutPage) =>
+          page.evaluate(() => (window as unknown as AcceptanceWindow).currentSettingsReservation());
+        const parked = await readReservation(peer);
+        expect(parked).toMatchObject({ revision: 0, legacy: true, attemptId: expect.any(String) });
+
+        const unsupported = await openSettingsPeer(source, 'config-legacy-peer-no-lock');
+        await waitForText(unsupported, 'Legacy settings saves and recovery require a secure connection and a browser with Web Locks.');
+        await waitForText(unsupported, 'before save');
+        expect(await buttonDisabled(unsupported, 'Recover legacy save')).toBe(true);
+        expect(await buttonDisabled(unsupported, 'Add Configuration')).toBe(true);
+        await clickButtonContaining(unsupported, 'Pricing Rules');
+        await waitForText(unsupported, '1,500');
+        expect(await buttonDisabled(unsupported, 'Add Pricing Rule')).toBe(true);
+        expect(await capturedRequests(unsupported, '/confirm-changes')).toHaveLength(0);
+        await unsupported.close();
+
+        if (interruption === 'lost response') {
+          await source.evaluate(() => (window as unknown as AcceptanceWindow).loseConfirmationResponse());
+          await waitForText(source, 'A legacy settings save is awaiting reconciliation.');
+          expect(await readReservation(source)).toEqual(parked);
+          await waitForText(source, 'Pending Changes: 0');
+        }
+        await source.close();
+        await peer.evaluate(() => {
+          localStorage.setItem('legacy-fixture-server', 'reconciled');
+          localStorage.setItem('legacy-fixture-fail-refresh', 'true');
+          (window as unknown as AcceptanceWindow).failNextLegacyRecovery();
+        });
+        await clickButton(peer, 'Recover legacy save');
+        await clickButton(peer, 'I verified the server outcome');
+        await waitForText(peer, 'The legacy save could not be recovered.');
+        expect(await readReservation(peer)).toEqual(parked);
+        expect(await buttonDisabled(peer, 'Add Pricing Rule')).toBe(true);
+
+        await clickButton(peer, 'Recover legacy save');
+        await clickButton(peer, 'I verified the server outcome');
+        await waitForText(peer, 'Settings and pricing rules could not be refreshed.');
+        expect(await readReservation(peer)).toEqual({ revision: 1 });
+        expect(await buttonDisabled(peer, 'Add Pricing Rule')).toBe(true);
+        await peer.evaluate(() => localStorage.removeItem('legacy-fixture-fail-refresh'));
+        await clickButton(peer, 'Retry Refresh');
+        await waitForText(peer, '1,700');
+        expect(await buttonDisabled(peer, 'Add Pricing Rule')).toBe(false);
+        await clickButtonContaining(peer, 'General Settings');
+        await waitForText(peer, 'reconciled setting');
+        expect(await buttonDisabled(peer, 'Add Configuration')).toBe(false);
+        expect(await capturedRequests(peer, '/confirm-changes')).toHaveLength(0);
+        expect(await capturedRequests(peer, '/confirm-changes/resolve')).toHaveLength(0);
+      }, false);
+    }, 120_000,
+  );
+
+  it('rejects stale legacy dispatch, cleanup and recovery after the reservation generation changes', async () => {
+    await withRolloutDialog(false, 'config-legacy-stale-dispatch', async (source) => {
+      await clickRowActionsTrigger(source, 'General:Example');
+      await clickMenuItem(source, 'Edit');
+      await clickButton(source, 'Stage');
+      await clickButton(source, 'Confirm Changes');
+      await waitForText(source, 'A legacy settings save is awaiting reconciliation.');
+      expect(await capturedRequests(source, '/confirm-changes')).toHaveLength(0);
+      const reservation = await source.evaluate(() => (window as unknown as AcceptanceWindow).currentSettingsReservation());
+      expect(reservation).toMatchObject({ revision: 1, legacy: true, attemptId: expect.any(String) });
+
+      const peer = await openSettingsPeer(source, 'config-legacy-peer');
+      await waitForText(peer, 'A legacy settings save is awaiting reconciliation.');
+      await clickButton(peer, 'Recover legacy save');
+      await source.evaluate(() => (window as unknown as AcceptanceWindow).replaceLegacyReservation());
+      await clickButton(peer, 'I verified the server outcome');
+      await waitForText(peer, 'The pending reservation changed.');
+      expect(await buttonDisabled(peer, 'Add Configuration')).toBe(true);
+      expect(await peer.evaluate(() => (window as unknown as AcceptanceWindow).currentSettingsReservation()))
+        .toEqual({ ...reservation, revision: 2 });
+      expect(await capturedRequests(peer, '/confirm-changes')).toHaveLength(0);
+      expect(await capturedRequests(peer, '/confirm-changes/resolve')).toHaveLength(0);
+    }, false);
+  }, 120_000);
+
   it('keeps a persisted keyed attempt gated in a flag-off replacement tab', async () => {
     await withRolloutDialog(false, 'config-legacy-api', async (source) => {
       await source.waitForFunction(() => typeof (window as unknown as AcceptanceWindow).seedKeyedConfirmation === 'function');
@@ -2033,9 +2182,11 @@ describe('Acceptance pair configuration', () => {
       await peer.evaluate(() => localStorage.setItem('fixture-attempt-state', 'closed'));
       await clickButton(peer, 'Check save outcome');
       await waitForText(peer, 'The changes were not applied.');
-      await peer.waitForFunction(() => [...document.querySelectorAll('button')].some(
-        (button) => button.textContent?.trim() === 'Add Configuration' && !button.disabled,
-      ));
+      await waitForText(peer, 'before save');
+      await waitForText(peer, 'Legacy settings saves and recovery require a secure connection and a browser with Web Locks.');
+      expect(await buttonDisabled(peer, 'Add Configuration')).toBe(true);
+      await clickButtonContaining(peer, 'Pricing Rules');
+      expect(await buttonDisabled(peer, 'Add Pricing Rule')).toBe(true);
       const resolutions = await capturedRequests(peer, '/confirm-changes/resolve');
       expect(resolutions).toHaveLength(2);
       for (const request of resolutions) {

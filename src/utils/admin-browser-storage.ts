@@ -6,6 +6,8 @@ type SettingsConfirmation = {
   legacy?: true;
 };
 
+export type SettingsReservation = SettingsConfirmation & { attemptId: string };
+
 const storeName = 'coordination';
 const settingsKey = 'settings-confirmation';
 const settingsChangedKey = `${storagePrefix}_settings_confirmation_changed`;
@@ -72,8 +74,8 @@ export function readSettingsConfirmation() {
   );
 }
 
-function updateSettingsConfirmation(
-  update: (current: SettingsConfirmation) => SettingsConfirmation | undefined,
+function updateSettingsConfirmation<T extends SettingsConfirmation>(
+  update: (current: SettingsConfirmation) => T | undefined,
 ) {
   return coordinate(settingsKey, 'readwrite', (value, write) => {
     const current = (value as SettingsConfirmation | undefined) ?? {
@@ -99,22 +101,49 @@ export function claimSettingsConfirmation(
   revision: number,
   attemptId: string,
   legacy = false,
+  isCurrent = () => true,
 ) {
   return updateSettingsConfirmation((current) =>
-    current.revision === revision && !current.attemptId
+    current.revision === revision && !current.attemptId && isCurrent()
       ? { revision, attemptId, ...(legacy ? { legacy: true as const } : {}) }
       : undefined,
   );
 }
 
+function matchesReservation(current: SettingsConfirmation, reservation: SettingsReservation) {
+  return current.revision === reservation.revision &&
+    current.attemptId === reservation.attemptId &&
+    current.legacy === reservation.legacy;
+}
+
+export async function hasSettingsReservation(reservation: SettingsReservation) {
+  return matchesReservation(await readSettingsConfirmation(), reservation);
+}
+
 export function finishSettingsConfirmation(
-  attemptId: string,
+  reservation: SettingsReservation,
   rowsMayHaveChanged: boolean,
+  isCurrent = () => true,
 ) {
   return updateSettingsConfirmation((current) =>
-    current.attemptId === attemptId
+    matchesReservation(current, reservation) && isCurrent()
       ? { revision: current.revision + Number(rowsMayHaveChanged) }
       : undefined,
+  );
+}
+
+// The durable reservation survives tab closure. The lock only tracks live browser work.
+export async function withLegacySettingsLock<T>(
+  { revision, attemptId }: SettingsReservation,
+  work: () => Promise<T>,
+) {
+  if (typeof navigator.locks?.request !== 'function') return { status: 'unavailable' as const };
+  return navigator.locks.request(
+    `${storagePrefix}_legacy_settings_confirmation:${revision}:${attemptId}`,
+    { ifAvailable: true },
+    async (lock) => lock
+      ? { status: 'acquired' as const, value: await work() }
+      : { status: 'busy' as const },
   );
 }
 

@@ -106,6 +106,7 @@ import {
   finishSettingsConfirmation,
   readSettingsConfirmation,
   subscribeSettingsConfirmation,
+  withLegacySettingsLock,
 } from '../../utils/admin-browser-storage';
 import { createRequestId } from '../../utils/request-id';
 
@@ -1078,6 +1079,9 @@ export default function SystemConfigsPage() {
   ) : null;
 }
 
+const EMPTY_CONFIG_DRAFTS: PendingSystemConfigurationChange[] = [];
+const EMPTY_PRICING_DRAFTS: LocalPendingPricingChange[] = [];
+
 function SystemConfigsForAdmin({
   user,
   loginSessionId,
@@ -1088,6 +1092,7 @@ function SystemConfigsForAdmin({
   sessionKey: string;
 }) {
   const panelTitleId = useId();
+  const dialog = useAdminDialog();
   const confirmInFlight = useRef(false);
   const refreshInFlight = useRef<AbortSignal | null>(null);
   const sessionSignal = useRef<AbortSignal | null>(null);
@@ -1116,6 +1121,9 @@ function SystemConfigsForAdmin({
   const [rowsRevision, setRowsRevision] = useState<number | null>(null);
   const [observeRows, setObserveRows] = useState(false);
   const [resolvingAttempt, setResolvingAttempt] = useState(false);
+  const [recoveringLegacy, setRecoveringLegacy] = useState(false);
+  const [legacyRecoveryMessage, setLegacyRecoveryMessage] = useState('');
+  const legacyRecoveryInFlight = useRef(false);
   const resolutionInFlight = useRef(false);
   const [resolutionMessage, setResolutionMessage] = useState('');
   const [resolutionOutcome, setResolutionOutcome] = useState<'committed' | 'closed' | null>(null);
@@ -1205,12 +1213,12 @@ function SystemConfigsForAdmin({
   const configsQuery = useQuery({
     queryKey: systemConfigsKey,
     queryFn: ({ signal }) => getSystemConfigurations(signal, rowRequestScope),
-    enabled: observeRows,
+    enabled: observeRows || confirmation?.legacy === true,
   });
   const pricingQuery = useQuery({
     queryKey: pricingRulesKey,
     queryFn: ({ signal }) => getPricingRules(signal, rowRequestScope),
-    enabled: observeRows,
+    enabled: observeRows || confirmation?.legacy === true,
   });
   const { data: configs = [], isLoading: configsLoading } = configsQuery;
   const { data: pricingRules = [], isLoading: pricingLoading } = pricingQuery;
@@ -1540,9 +1548,11 @@ function SystemConfigsForAdmin({
         setResolutionMessage('The save is still pending. Check the outcome again.');
         return;
       }
-      await finishSettingsConfirmation(attemptId, true);
+      const settled = await finishSettingsConfirmation(
+        { ...confirmation, attemptId }, true, () => isCurrentSession(signal),
+      );
       if (isCurrentSession(signal)) {
-        setResolutionOutcome(outcome);
+        if (settled) setResolutionOutcome(outcome);
         void syncConfirmation(signal);
       }
     } catch {
@@ -1555,13 +1565,51 @@ function SystemConfigsForAdmin({
     }
   };
 
+  const recoverLegacySave = async () => {
+    const signal = sessionSignal.current;
+    if (!signal || !confirmation?.legacy || !confirmation.attemptId ||
+      legacyRecoveryInFlight.current || !isCurrentSession(signal)) return;
+    const reservation = { ...confirmation, attemptId: confirmation.attemptId };
+    legacyRecoveryInFlight.current = true;
+    setRecoveringLegacy(true);
+    setLegacyRecoveryMessage('');
+    try {
+      const verified = await dialog.confirm(
+        'Close or reload any older Admin tabs. Confirm only after authoritative server evidence shows that the original request has finished and you have reconciled its outcome. You can use the read-only rows to compare with that evidence.',
+        { title: 'Recover interrupted settings save?', confirmLabel: 'I verified the server outcome' },
+      );
+      if (!verified || !isCurrentSession(signal)) return;
+      const recovery = await withLegacySettingsLock(reservation, () =>
+        finishSettingsConfirmation(reservation, true, () => isCurrentSession(signal)),
+      );
+      if (!isCurrentSession(signal)) return;
+      if (recovery.status === 'busy') {
+        setLegacyRecoveryMessage('The original browser save is still running. Try again after it finishes.');
+      } else if (recovery.status === 'unavailable') {
+        setLegacyRecoveryMessage('This browser context cannot safely recover the save. Open Admin over HTTPS in a supported browser.');
+      } else if (!recovery.value) {
+        setLegacyRecoveryMessage('The pending reservation changed. Review the current save before trying again.');
+      }
+      void syncConfirmation(signal);
+    } catch {
+      if (isCurrentSession(signal)) {
+        setLegacyRecoveryMessage('The legacy save could not be recovered. Try again after verifying its server outcome.');
+      }
+    } finally {
+      legacyRecoveryInFlight.current = false;
+      if (isCurrentSession(signal)) setRecoveringLegacy(false);
+    }
+  };
+
   const confirmationResponse = confirmChangesMutation.data?.response;
   const savingChanges = confirmChangesMutation.isPending || rowsRefresh === 'pending';
+  const legacyLockAvailable = typeof navigator.locks?.request === 'function';
   const capabilityRequired = settingsConfirmationEnabled && confirmationCapability.data !== true;
   const draftsLocked =
-    !confirmedRowsReady || savingChanges || coordinationFailed ||
+    !confirmedRowsReady || savingChanges || recoveringLegacy || coordinationFailed ||
     rowsRefresh === 'failed' || !confirmation || !!confirmation.attemptId ||
-    rowsRevision !== confirmation.revision || capabilityRequired;
+    rowsRevision !== confirmation.revision || capabilityRequired ||
+    (!settingsConfirmationEnabled && !legacyLockAvailable);
   const hasKeyedChanges = pendingConfigChanges.some(({ key }) => requiresKeyedConfirmation(key));
   const legacyBatchBlocked = !settingsConfirmationEnabled && hasKeyedChanges;
   const configWriteLocked = (key: string) =>
@@ -1765,6 +1813,7 @@ function SystemConfigsForAdmin({
     confirmInFlight.current = true;
     setResolutionMessage('');
     setResolutionOutcome(null);
+    setLegacyRecoveryMessage('');
     const revision = rowsRevision;
     const post = (async () => {
       try {
@@ -1779,51 +1828,64 @@ function SystemConfigsForAdmin({
       if (!globalThis.crypto?.getRandomValues) throw new SettingsConfirmationUnavailableError();
       const attemptId = createRequestId();
       const legacy = !settingsConfirmationEnabled;
-      const claimed = await claimSettingsConfirmation(revision, attemptId, legacy);
-      if (!claimed) {
-        void syncConfirmation(signal);
-        throw new SettingsConfirmationUnavailableError();
-      }
-
-      if (isCurrentSession(signal)) setConfirmation(claimed);
-      let response;
-      try {
-        // The adapter still checks the bearer/generation at dispatch.
+      const submit = async () => {
         if (!isCurrentSession(signal)) throw new ConfirmSystemChangesAuthError();
-        response = await confirmSystemChanges(payload, loginSessionId, legacy ? undefined : attemptId);
-      } catch (error) {
-        const response = axios.isAxiosError(error) ? error.response : undefined;
-        const rejected = error instanceof ConfirmSystemChangesAuthError ||
-          (response?.status === 409 && response.data?.code !== 'confirmation_attempt_finalized' &&
-            Array.isArray(response.data?.conflicts) && response.data.conflicts.length > 0);
-        if (rejected) {
-          await finishSettingsConfirmation(attemptId, false);
-        } else {
-          if (legacy) {
-            // The legacy API has no receipt to resolve. Discard the submitted
-            // draft and require fresh rows before allowing a new save.
-            await finishSettingsConfirmation(attemptId, true);
-          }
-          if (isCurrentSession(signal)) {
+        const claimed = await claimSettingsConfirmation(
+          revision, attemptId, legacy, () => isCurrentSession(signal),
+        );
+        if (!claimed) {
+          if (!isCurrentSession(signal)) throw new ConfirmSystemChangesAuthError();
+          void syncConfirmation(signal);
+          throw new SettingsConfirmationUnavailableError();
+        }
+
+        if (isCurrentSession(signal)) setConfirmation(claimed);
+        let response;
+        try {
+          response = await confirmSystemChanges(
+            payload, loginSessionId, claimed, () => isCurrentSession(signal),
+          );
+        } catch (error) {
+          const response = axios.isAxiosError(error) ? error.response : undefined;
+          const rejected = error instanceof ConfirmSystemChangesAuthError ||
+            (response?.status === 409 && response.data?.code !== 'confirmation_attempt_finalized' &&
+              Array.isArray(response.data?.conflicts) && response.data.conflicts.length > 0);
+          if (rejected) {
+            await finishSettingsConfirmation(claimed, false);
+          } else if (isCurrentSession(signal)) {
+            // Ambiguous outcomes leave the reservation parked. A fresh draft
+            // must never be built by replaying the submitted changes.
             setPendingConfigChanges([]);
             setPendingPricingChanges([]);
             setSendEmailNotification(false);
-            if (legacy) setResolutionMessage('The save outcome could not be verified. Review fresh settings and pricing before making another change.');
           }
+          void syncConfirmation(signal);
+          throw error;
         }
-        void syncConfirmation(signal);
-        throw error;
-      }
 
-      const settled = await finishSettingsConfirmation(attemptId, true);
-      void syncConfirmation(signal);
-      return { response, revision: settled?.revision ?? revision + 1 };
+        const settled = await finishSettingsConfirmation(claimed, true);
+        void syncConfirmation(signal);
+        if (!settled) throw new SettingsConfirmationUnavailableError();
+        return { response, revision: settled.revision };
+      };
+      if (!legacy) return submit();
+      const result = await withLegacySettingsLock({ revision, attemptId }, submit);
+      if (result.status === 'unavailable') {
+        throw new UserFacingError('Legacy settings saves require HTTPS and a browser that supports shared locks.');
+      }
+      if (result.status === 'busy') {
+        void syncConfirmation(signal);
+        throw new SettingsConfirmationUnavailableError();
+      }
+      return result.value;
     })();
     confirmChangesMutation.mutate({ post, signal });
   };
 
   // Function which is const (i.e. can;t be runtime changed in signature) uses useMemo from react
   // Use memo 'memoises' a value for a changed dependency
+  const visibleConfigDrafts = confirmation?.legacy ? EMPTY_CONFIG_DRAFTS : pendingConfigChanges;
+  const visiblePricingDrafts = confirmation?.legacy ? EMPTY_PRICING_DRAFTS : pendingPricingChanges;
   const displayConfigs = useMemo(() => {
     // Declare by key to store a mapped object
     // new Map each config to an array built like this:
@@ -1839,7 +1901,7 @@ function SystemConfigsForAdmin({
     );
 
     // Loop through the pending changes and apply them to the byKey map
-    for (const pending of pendingConfigChanges) {
+    for (const pending of visibleConfigDrafts) {
       if (pending.operation === 'create') {
         byKey.set(pending.key, {
           id: `pending:${pending.key}`,
@@ -1878,7 +1940,7 @@ function SystemConfigsForAdmin({
     return Array.from(byKey.values()).sort((a, b) =>
       a.key.localeCompare(b.key),
     );
-  }, [configs, pendingConfigChanges]);
+  }, [configs, visibleConfigDrafts]);
 
   // Staged values count, so a pricing rule shows what Confirm Changes will apply.
   const stagedConfigValue = (key: string): string | undefined => {
@@ -2171,7 +2233,7 @@ function SystemConfigsForAdmin({
       ]),
     );
 
-    for (const pending of pendingPricingChanges) {
+    for (const pending of visiblePricingDrafts) {
       if (pending.operation === 'create') {
         byId.set(pending.localKey, {
           id: pending.localKey,
@@ -2219,7 +2281,7 @@ function SystemConfigsForAdmin({
     }
 
     return Array.from(byId.values());
-  }, [pricingRules, pendingPricingChanges]);
+  }, [pricingRules, visiblePricingDrafts]);
 
   // Mirrors the API's penalty base: the active rule in effect now for the ride
   // type, latest effective-from first. Staged updates and deletes count; a
@@ -2394,8 +2456,24 @@ function SystemConfigsForAdmin({
       ) : null}
 
       {confirmation?.legacy && !confirmChangesMutation.isPending ? (
-        <InlineNotice tone="info" className="mb-3">
-          A legacy settings save is awaiting completion. Review its outcome before continuing.
+        <InlineNotice
+          tone={legacyRecoveryMessage ? 'error' : 'info'}
+          className="mb-3"
+          action={{
+            label: 'Recover legacy save',
+            onClick: () => void recoverLegacySave(),
+            disabled: recoveringLegacy || coordinationFailed || !legacyLockAvailable,
+          }}
+        >
+          A legacy settings save is awaiting reconciliation. Settings and pricing are read-only.
+          {legacyRecoveryMessage && <div>{legacyRecoveryMessage}</div>}
+        </InlineNotice>
+      ) : null}
+
+      {!legacyLockAvailable && (!settingsConfirmationEnabled || confirmation?.legacy) ? (
+        <InlineNotice tone="warning" className="mb-3">
+          Legacy settings saves and recovery require a secure connection and a browser with Web Locks.
+          Settings and pricing can still be viewed.
         </InlineNotice>
       ) : null}
 
