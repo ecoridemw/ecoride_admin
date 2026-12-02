@@ -21,13 +21,48 @@ import {
   createAdminMessageCampaign,
   getAdminMessageRecipients,
   getAdminMessageRoutes,
+  UserFacingError,
+  type AdminMessageActionType,
   type AdminMessageAppRoute,
+  type AdminMessageCampaignPreview,
   type AdminMessageRecipient,
-  type AdminMessageRiderActionType,
-  type CreateAdminMessageCampaignRequest,
+  type AdminMessageRouteCatalog,
   getUserFacingError,
 } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
+import {
+  ADMIN_MESSAGE_CAMPAIGN_BATCH_SIZE,
+  ADVANCED_DESTINATION_ROLLOUT_ERROR,
+  buildCampaignBatches,
+  buildPushDestinationOptions,
+  computeConfirmAttemptSummary,
+  DEFAULT_RATE_APP_EXCLUSIONS,
+  DRIVER_URL_LOOKUP_ERROR,
+  DRIVER_URL_UNSUPPORTED_ERROR,
+  executeCampaignSendPlan,
+  fetchCampaignExclusionPreview,
+  filterWidgetButtonRoutes,
+  formatCampaignQueuedMessage,
+  formatConfirmQueueSummary,
+  formatExclusionReason,
+  getWidgetDisabledError,
+  getWidgetLookupError,
+  isAdvancedDestinationRolloutBlocked,
+  isAdvancedMessageDestinationsEnabled,
+  isDriverUrlActionBlocked,
+  isExclusionPreviewPending,
+  isRateAppEligibilityBlocked,
+  isWidgetActionBlocked,
+  resolveDriverUrlSupport,
+  resolveWidgetSupport,
+  shouldFetchExclusionPreview,
+  validateExternalUrl,
+  verifyCampaignDestinationSupport,
+  type AdminMessageAudience,
+  type AdminMessageChannel,
+  type CampaignSendPlanState,
+  type WidgetSupportStatus,
+} from '../utils/admin-message-compose';
 import { createRequestId } from '../utils/request-id';
 import {
   addSelectAllScope,
@@ -62,9 +97,9 @@ import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { toTitleCase } from '@/utils/input-formatters';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 
-type Audience = 'driver' | 'rider';
-type Channel = 'push' | 'sms' | 'email';
-const CAMPAIGN_BATCH_SIZE = 500;
+type Audience = AdminMessageAudience;
+type Channel = AdminMessageChannel;
+const CAMPAIGN_BATCH_SIZE = ADMIN_MESSAGE_CAMPAIGN_BATCH_SIZE;
 
 const CHANNELS: Array<{ value: Channel; label: string }> = [
   { value: 'push', label: 'Push notification' },
@@ -339,34 +374,70 @@ export function SendCustomMessageDialog({
     driver: initialState?.routes.driver ?? '',
     rider: initialState?.routes.rider ?? '',
   });
-  const [riderActionType, setRiderActionType] =
-    useState<AdminMessageRiderActionType>(
-      initialState?.riderAction.type ?? 'route',
-    );
-  const [widgetDraft, setWidgetDraft] = useState<WidgetDraft>(() =>
-    initialState
+  const [actionTypes, setActionTypes] = useState<
+    Record<Audience, AdminMessageActionType>
+  >({
+    rider: initialState?.riderAction.type ?? 'route',
+    driver: initialState?.driverAction?.type ?? 'route',
+  });
+  const [widgetDrafts, setWidgetDrafts] = useState<
+    Record<Audience, WidgetDraft>
+  >(() => ({
+    rider: initialState
       ? widgetDraftFromSnapshot(initialState.widget)
       : createWidgetDraft(),
-  );
-  const [widgetUploading, setWidgetUploading] = useState(false);
-  const handleWidgetUploading = useCallback(
-    (uploading: boolean) => setWidgetUploading(uploading),
+    driver: initialState?.driverWidget
+      ? widgetDraftFromSnapshot(initialState.driverWidget)
+      : createWidgetDraft(),
+  }));
+  const [widgetUploadingByAudience, setWidgetUploadingByAudience] = useState<
+    Record<Audience, boolean>
+  >({ rider: false, driver: false });
+  const handleRiderWidgetUploading = useCallback(
+    (uploading: boolean) =>
+      setWidgetUploadingByAudience((current) =>
+        current.rider === uploading ? current : { ...current, rider: uploading },
+      ),
     [],
   );
-  const [riderExternalUrl, setRiderExternalUrl] = useState(
-    initialState?.riderAction.externalUrl ?? '',
+  const handleDriverWidgetUploading = useCallback(
+    (uploading: boolean) =>
+      setWidgetUploadingByAudience((current) =>
+        current.driver === uploading
+          ? current
+          : { ...current, driver: uploading },
+      ),
+    [],
   );
+  const [externalUrls, setExternalUrls] = useState<Record<Audience, string>>({
+    rider: initialState?.riderAction.externalUrl ?? '',
+    driver: initialState?.driverAction?.externalUrl ?? '',
+  });
+  const [excludePositiveReviewUsers, setExcludePositiveReviewUsers] = useState(
+    initialState?.rateAppExclusions?.excludePositive ??
+      DEFAULT_RATE_APP_EXCLUSIONS.excludePositive,
+  );
+  const [excludeFrictionCooldownUsers, setExcludeFrictionCooldownUsers] =
+    useState(
+      initialState?.rateAppExclusions?.excludeFrictionCooldown ??
+        DEFAULT_RATE_APP_EXCLUSIONS.excludeFrictionCooldown,
+    );
   const [title, setTitle] = useState(initialState?.title ?? '');
   const [body, setBody] = useState(initialState?.body ?? '');
   const [confirming, setConfirming] = useState(false);
   const [acknowledgeInactive, setAcknowledgeInactive] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const sendPlan = useRef<CreateAdminMessageCampaignRequest[] | null>(null);
-  const queuedBatches = useRef(0);
+  const advancedDestinationsEnabled = isAdvancedMessageDestinationsEnabled();
+  const sendPlan = useRef<CampaignSendPlanState | null>(null);
+  const [frozenConfirm, setFrozenConfirm] = useState<{
+    reviewedCatalog?: AdminMessageRouteCatalog;
+    reviewedPreview?: AdminMessageCampaignPreview | null;
+  } | null>(null);
   const [sendProgress, setSendProgress] = useState<{
     queued: number;
     total: number;
   } | null>(null);
+  const hasStartedSending = sendProgress !== null;
   // Every "Select all" still in effect; the saved rule is built from these.
   const [selectAllScopes, setSelectAllScopes] = useState<
     MessageDraftSelectAllScope[]
@@ -469,8 +540,9 @@ export function SendCustomMessageDialog({
   const routesQuery = useQuery({
     queryKey: adminQueryKeys.messages.routes,
     queryFn: getAdminMessageRoutes,
-    enabled: pushSelected,
-    staleTime: Infinity,
+    enabled: pushSelected && !hasStartedSending,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
   // Pages only apply to push, and only for apps that have selected recipients.
   const routeAudiences = useMemo(
@@ -480,61 +552,145 @@ export function SendCustomMessageDialog({
       ),
     [selectedRecipients],
   );
-  const riderWidgetEnabled = routesQuery.data?.riderWidgetEnabled === true;
-  // A widget tab chosen before the flag was turned off falls back to a route.
-  const riderAction: AdminMessageRiderActionType =
-    riderActionType === 'widget' && !riderWidgetEnabled
-      ? 'route'
-      : riderActionType;
-  const widgetActive =
-    pushSelected &&
-    routeAudiences.includes('rider') &&
-    riderAction === 'widget';
-  const widgetValidation = useMemo(
-    () => validateWidgetDraft(widgetDraft),
-    [widgetDraft],
+  const widgetSupportByAudience = useMemo<
+    Record<Audience, WidgetSupportStatus>
+  >(
+    () => ({
+      rider: resolveWidgetSupport(routesQuery.data, 'rider', {
+        isPending: routesQuery.isPending,
+        isFetching: routesQuery.isFetching,
+        isError: routesQuery.isError,
+      }),
+      driver: resolveWidgetSupport(routesQuery.data, 'driver', {
+        isPending: routesQuery.isPending,
+        isFetching: routesQuery.isFetching,
+        isError: routesQuery.isError,
+      }),
+    }),
+    [
+      routesQuery.data,
+      routesQuery.isPending,
+      routesQuery.isFetching,
+      routesQuery.isError,
+    ],
   );
-  const widgetRequest = useMemo(
-    () => widgetDraftToRequest(widgetDraft),
-    [widgetDraft],
+  const driverUrlSupport = useMemo(
+    () =>
+      resolveDriverUrlSupport(routesQuery.data, {
+        isPending: routesQuery.isPending,
+        isFetching: routesQuery.isFetching,
+        isError: routesQuery.isError,
+      }),
+    [
+      routesQuery.data,
+      routesQuery.isPending,
+      routesQuery.isFetching,
+      routesQuery.isError,
+    ],
+  );
+  // Keep saved/selected destination actions intact; never downgrade widget or driver URL to route.
+  const effectiveActions = actionTypes;
+  const advancedRolloutBlocked = isAdvancedDestinationRolloutBlocked({
+    advancedDestinationsEnabled,
+    pushSelected,
+    routeAudiences,
+    actions: effectiveActions,
+    hasStartedSending,
+  });
+  const widgetActionUnavailable =
+    pushSelected &&
+    routeAudiences.some((app) =>
+      isWidgetActionBlocked({
+        widgetActive: effectiveActions[app] === 'widget',
+        hasStartedSending,
+        support: widgetSupportByAudience[app],
+      }),
+    );
+  const driverUrlActive =
+    pushSelected &&
+    routeAudiences.includes('driver') &&
+    effectiveActions.driver === 'url';
+  const widgetActiveByAudience = useMemo<Record<Audience, boolean>>(
+    () => ({
+      rider:
+        pushSelected &&
+        routeAudiences.includes('rider') &&
+        effectiveActions.rider === 'widget',
+      driver:
+        pushSelected &&
+        routeAudiences.includes('driver') &&
+        effectiveActions.driver === 'widget',
+    }),
+    [pushSelected, routeAudiences, effectiveActions],
+  );
+  const activeWidgetAudiences = useMemo<Audience[]>(
+    () =>
+      (['rider', 'driver'] as const).filter(
+        (app) => widgetActiveByAudience[app],
+      ),
+    [widgetActiveByAudience],
+  );
+  const rateAppActive =
+    pushSelected &&
+    routeAudiences.some((app) => effectiveActions[app] === 'rate_app');
+  const riderWidgetValidation = useMemo(
+    () => validateWidgetDraft(widgetDrafts.rider),
+    [widgetDrafts.rider],
+  );
+  const driverWidgetValidation = useMemo(
+    () => validateWidgetDraft(widgetDrafts.driver),
+    [widgetDrafts.driver],
+  );
+  const widgetValidations = {
+    rider: riderWidgetValidation,
+    driver: driverWidgetValidation,
+  };
+  const riderWidgetRequest = useMemo(
+    () => widgetDraftToRequest(widgetDrafts.rider),
+    [widgetDrafts.rider],
+  );
+  const driverWidgetRequest = useMemo(
+    () => widgetDraftToRequest(widgetDrafts.driver),
+    [widgetDrafts.driver],
+  );
+  const widgetRequests = useMemo(
+    () => ({
+      rider: riderWidgetRequest,
+      driver: driverWidgetRequest,
+    }),
+    [riderWidgetRequest, driverWidgetRequest],
   );
   const widgetBlocked =
-    widgetActive && (!widgetValidation.valid || widgetUploading);
-  // Widget buttons cannot open the store action or active-ride pages (the dialog never shows mid-ride).
-  const widgetButtonRoutes = useMemo(
-    () =>
-      (routesQuery.data?.rider ?? []).filter(
-        (route) => route.path !== '/update-app' && !route.requiresActiveRide,
-      ),
+    (widgetActiveByAudience.rider &&
+      (!riderWidgetValidation.valid || widgetUploadingByAudience.rider)) ||
+    (widgetActiveByAudience.driver &&
+      (!driverWidgetValidation.valid || widgetUploadingByAudience.driver));
+  const widgetButtonRoutesByAudience = useMemo<
+    Record<Audience, AdminMessageAppRoute[]>
+  >(
+    () => ({
+      rider: filterWidgetButtonRoutes(routesQuery.data?.rider),
+      driver: filterWidgetButtonRoutes(routesQuery.data?.driver),
+    }),
     [routesQuery.data],
   );
   const effectiveRoute = (app: Audience) =>
-    pushSelected && routeAudiences.includes(app)
-      ? app === 'rider' && riderAction !== 'route'
-        ? ''
-        : contextRoutes[app]
+    pushSelected &&
+    routeAudiences.includes(app) &&
+    effectiveActions[app] === 'route'
+      ? contextRoutes[app]
       : '';
-  const effectiveRiderUrl =
-    pushSelected && routeAudiences.includes('rider') && riderAction === 'url'
-      ? riderExternalUrl.trim()
+  const effectiveUrl = (app: Audience) =>
+    pushSelected &&
+    routeAudiences.includes(app) &&
+    effectiveActions[app] === 'url'
+      ? externalUrls[app].trim()
       : undefined;
-  const riderUrlError = (() => {
-    if (effectiveRiderUrl === undefined) return '';
-    const message =
-      'Enter a complete HTTPS URL without credentials (up to 2048 characters).';
-    try {
-      const url = new URL(effectiveRiderUrl);
-      return url.protocol === 'https:' &&
-        url.hostname &&
-        !url.username &&
-        !url.password &&
-        effectiveRiderUrl.length <= 2048
-        ? ''
-        : message;
-    } catch {
-      return message;
-    }
-  })();
+  const urlErrors: Record<Audience, string> = {
+    rider: validateExternalUrl(effectiveUrl('rider')),
+    driver: validateExternalUrl(effectiveUrl('driver')),
+  };
+  const hasUrlError = Boolean(urlErrors.rider || urlErrors.driver);
   const inactiveCount = selectedRecipients.filter(
     (recipient) => !recipient.isActive,
   ).length;
@@ -551,6 +707,45 @@ export function SendCustomMessageDialog({
     [selectedChannels, selectedRecipients],
   );
 
+  const previewInput = useMemo(
+    () => ({
+      channels: selectedChannels,
+      recipients: selectedRecipients.map((recipient) => ({
+        userId: recipient.userId,
+        audience: recipient.audience,
+      })),
+      actions: effectiveActions,
+      rateAppExclusions: {
+        excludePositive: excludePositiveReviewUsers,
+        excludeFrictionCooldown: excludeFrictionCooldownUsers,
+      },
+    }),
+    [
+      selectedChannels,
+      selectedRecipients,
+      effectiveActions,
+      excludePositiveReviewUsers,
+      excludeFrictionCooldownUsers,
+    ],
+  );
+  const exclusionPreviewEnabled = shouldFetchExclusionPreview({
+    confirming,
+    rateAppActive,
+    recipientCount: selectedRecipients.length,
+    hasStartedSending,
+    advancedDestinationsEnabled,
+  });
+  const exclusionPreviewQuery = useQuery({
+    queryKey: adminQueryKeys.messages.campaignPreview(previewInput),
+    queryFn: ({ signal }) =>
+      fetchCampaignExclusionPreview(previewInput, signal),
+    enabled: exclusionPreviewEnabled,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: 'always',
+    retry: false,
+  });
+
   // Until a saved rule's recipients have loaded, or while loading them failed or
   // matched nobody and the admin has not changed the selection since, the saved
   // rule is still the selection.
@@ -565,29 +760,63 @@ export function SendCustomMessageDialog({
           }),
     [keepSavedRule, initialRecipients, selectedRecipients, selectAllScopes],
   );
-  const draftState = useMemo<MessageDraftState>(
-    () => ({
+  const emptyWidgetSnapshotJson = useMemo(
+    () => JSON.stringify(widgetDraftToSnapshot(createWidgetDraft())),
+    [],
+  );
+  const draftState = useMemo<MessageDraftState>(() => {
+    const driverWidgetSnapshot = widgetDraftToSnapshot(widgetDrafts.driver);
+    const includeDriverAction =
+      actionTypes.driver !== 'route' || externalUrls.driver.length > 0;
+    const includeDriverWidget =
+      actionTypes.driver === 'widget' ||
+      JSON.stringify(driverWidgetSnapshot) !== emptyWidgetSnapshotJson;
+    const includeRateAppExclusions =
+      actionTypes.rider === 'rate_app' || actionTypes.driver === 'rate_app';
+    return {
       audience,
       channels: selectedChannels,
       routes: contextRoutes,
-      riderAction: { type: riderActionType, externalUrl: riderExternalUrl },
-      widget: widgetDraftToSnapshot(widgetDraft),
+      riderAction: {
+        type: actionTypes.rider,
+        externalUrl: externalUrls.rider,
+      },
+      ...(includeDriverAction
+        ? {
+            driverAction: {
+              type: actionTypes.driver,
+              externalUrl: externalUrls.driver,
+            },
+          }
+        : {}),
+      widget: widgetDraftToSnapshot(widgetDrafts.rider),
+      ...(includeDriverWidget ? { driverWidget: driverWidgetSnapshot } : {}),
+      ...(includeRateAppExclusions
+        ? {
+            rateAppExclusions: {
+              excludePositive: excludePositiveReviewUsers,
+              excludeFrictionCooldown: excludeFrictionCooldownUsers,
+            },
+          }
+        : {}),
       title,
       body,
       recipients: recipientRule,
-    }),
-    [
-      audience,
-      selectedChannels,
-      contextRoutes,
-      riderActionType,
-      riderExternalUrl,
-      widgetDraft,
-      title,
-      body,
-      recipientRule,
-    ],
-  );
+    };
+  }, [
+    audience,
+    selectedChannels,
+    contextRoutes,
+    actionTypes,
+    externalUrls,
+    widgetDrafts,
+    emptyWidgetSnapshotJson,
+    excludePositiveReviewUsers,
+    excludeFrictionCooldownUsers,
+    title,
+    body,
+    recipientRule,
+  ]);
   // Serialized only when a listener can save drafts; without one nothing changes.
   const listening = Boolean(onStateChange);
   const serializedDraft = useMemo(
@@ -605,98 +834,77 @@ export function SendCustomMessageDialog({
 
   const sendMutation = useMutation({
     mutationFn: async () => {
-      if (!sendPlan.current) {
-        const request = {
-          title: title.trim(),
-          body: body.trim(),
-          channels: selectedChannels,
-          recipients: selectedRecipients.map((recipient) => ({
-            userId: recipient.userId,
-            audience: recipient.audience,
-          })),
-          acknowledgeInactiveRecipients: acknowledgeInactive,
-          riderContextRoute: effectiveRoute('rider') || undefined,
-          riderExternalUrl: effectiveRiderUrl,
-          driverContextRoute: effectiveRoute('driver') || undefined,
-          riderActionType: widgetActive ? ('widget' as const) : undefined,
-          riderWidget: widgetActive ? widgetRequest : undefined,
-        };
-        sendPlan.current = Array.from(
-          {
-            length: Math.ceil(request.recipients.length / CAMPAIGN_BATCH_SIZE),
-          },
-          (_, index) => {
-            const recipients = request.recipients.slice(
-              index * CAMPAIGN_BATCH_SIZE,
-              (index + 1) * CAMPAIGN_BATCH_SIZE,
-            );
-            return {
-              ...request,
-              clientRequestId: createRequestId(),
-              recipients,
-              riderContextRoute: recipients.some(
-                (recipient) => recipient.audience === 'rider',
-              )
-                ? request.riderContextRoute
-                : undefined,
-              riderExternalUrl: recipients.some(
-                (recipient) => recipient.audience === 'rider',
-              )
-                ? request.riderExternalUrl
-                : undefined,
-              riderActionType: recipients.some(
-                (recipient) => recipient.audience === 'rider',
-              )
-                ? request.riderActionType
-                : undefined,
-              riderWidget: recipients.some(
-                (recipient) => recipient.audience === 'rider',
-              )
-                ? request.riderWidget
-                : undefined,
-              driverContextRoute: recipients.some(
-                (recipient) => recipient.audience === 'driver',
-              )
-                ? request.driverContextRoute
-                : undefined,
-            };
-          },
-        );
-      }
-      const batches = sendPlan.current;
       setErrorMessage('');
-      setSendProgress({
-        queued: queuedBatches.current,
-        total: batches.length,
+      return executeCampaignSendPlan({
+        plan: sendPlan.current,
+        onPlanCreated: (plan) => {
+          sendPlan.current = plan;
+          setFrozenConfirm({
+            reviewedCatalog: plan.reviewedCatalog,
+            reviewedPreview: plan.reviewedPreview ?? null,
+          });
+        },
+        onProgress: (progress) => setSendProgress(progress),
+        onBatchQueued: () => {
+          queryClient.invalidateQueries({
+            queryKey: adminQueryKeys.messages.all,
+            predicate: (query) => query.queryKey[1] !== 'routes',
+          });
+          // Refresh the sidebar Marketing Messages badge per batch, so a partly failed send still updates it.
+          queryClient.invalidateQueries({
+            queryKey: adminQueryKeys.shell.summary,
+          });
+        },
+        verifyBeforeFirstSend: async () => {
+          const reviewedCatalog = await verifyCampaignDestinationSupport({
+            advancedDestinationsEnabled,
+            pushSelected,
+            routeAudiences,
+            actions: effectiveActions,
+            loadCatalog: () =>
+              queryClient.fetchQuery({
+                queryKey: adminQueryKeys.messages.routes,
+                queryFn: getAdminMessageRoutes,
+                staleTime: 0,
+                retry: false,
+              }),
+          });
+          if (rateAppActive && rateAppEligibilityBlocked) {
+            throw new UserFacingError(
+              exclusionPreviewQuery.isError
+                ? 'Unable to verify rate-app eligibility on the API. Sending is blocked until eligibility can be confirmed, or choose another push destination.'
+                : 'Rate-app exclusion counts are unavailable from the API. Sending is blocked because rate-app eligibility cannot be confirmed; choose another push destination.',
+            );
+          }
+          return {
+            reviewedCatalog: reviewedCatalog ?? routesQuery.data,
+            reviewedPreview: confirmPreview ?? null,
+          };
+        },
+        buildBatches: () =>
+          buildCampaignBatches({
+            title,
+            body,
+            channels: selectedChannels,
+            recipients: selectedRecipients.map((recipient) => ({
+              userId: recipient.userId,
+              audience: recipient.audience,
+            })),
+            acknowledgeInactiveRecipients: acknowledgeInactive,
+            actions: effectiveActions,
+            routes: contextRoutes,
+            externalUrls,
+            widgets: widgetRequests,
+            rateAppExclusions: {
+              excludePositive: excludePositiveReviewUsers,
+              excludeFrictionCooldown: excludeFrictionCooldownUsers,
+            },
+            batchSize: CAMPAIGN_BATCH_SIZE,
+            createId: createRequestId,
+          }),
+        submitBatch: createAdminMessageCampaign,
+        createId: createRequestId,
       });
-      while (queuedBatches.current < batches.length) {
-        const batch = batches[queuedBatches.current];
-        const campaign = await createAdminMessageCampaign(batch);
-        if (campaign.status === 'failed_to_queue') {
-          // This explicit state confirms that no dispatch was queued for this request.
-          batch.clientRequestId = createRequestId();
-          throw new Error('Message delivery is temporarily unavailable.');
-        }
-        queuedBatches.current++;
-        setSendProgress({
-          queued: queuedBatches.current,
-          total: batches.length,
-        });
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.messages.all,
-        });
-        // Refresh the sidebar Marketing Messages badge per batch, so a partly failed send still updates it.
-        queryClient.invalidateQueries({
-          queryKey: adminQueryKeys.shell.summary,
-        });
-      }
-      return {
-        recipientCount: batches.reduce(
-          (total, batch) => total + batch.recipients.length,
-          0,
-        ),
-        channels: batches[0].channels,
-      };
     },
     onSuccess: (campaign) => {
       queryClient.invalidateQueries({
@@ -707,13 +915,18 @@ export function SendCustomMessageDialog({
         queryKey: adminQueryKeys.shell.summary,
       });
       onSuccess?.(
-        `Message queued for ${campaign.recipientCount} recipient${campaign.recipientCount === 1 ? '' : 's'} across ${campaign.channels.length} channel${campaign.channels.length === 1 ? '' : 's'}.`,
+        formatCampaignQueuedMessage(
+          campaign.recipientCount,
+          campaign.channels.length,
+        ),
       );
       onClose();
     },
     onError: (error) =>
       setErrorMessage(
-        `${queuedBatches.current} of ${sendPlan.current?.length ?? 0} batches queued. ${getUserFacingError(error, 'Unable to queue this message.')} Retry to continue without resending queued batches.`,
+        sendPlan.current
+          ? `${sendPlan.current.queuedBatches} of ${sendPlan.current.batches.length} batches queued. ${getUserFacingError(error, 'Unable to queue this message.')} Retry to continue without resending queued batches.`
+          : getUserFacingError(error, 'Unable to queue this message.'),
       ),
   });
 
@@ -810,15 +1023,58 @@ export function SendCustomMessageDialog({
     }
   };
 
+  const driverUrlActionBlocked = isDriverUrlActionBlocked({
+    driverUrlActive,
+    hasStartedSending,
+    catalog: routesQuery.data,
+    isPending: routesQuery.isPending,
+    isFetching: routesQuery.isFetching,
+    isError: routesQuery.isError,
+  });
   const canReview =
     !isLoadingAll &&
     !isRestoring &&
     selectedRecipients.length > 0 &&
     selectedChannels.length > 0 &&
-    title.trim() &&
-    body.trim() &&
-    !widgetBlocked;
-  const canSend = canReview && (inactiveCount === 0 || acknowledgeInactive);
+    Boolean(title.trim()) &&
+    Boolean(body.trim()) &&
+    !advancedRolloutBlocked &&
+    !widgetActionUnavailable &&
+    !driverUrlActionBlocked &&
+    !widgetBlocked &&
+    !hasUrlError;
+  const exclusionPreviewPending = isExclusionPreviewPending({
+    rateAppActive,
+    hasStartedSending,
+    isPending: exclusionPreviewQuery.isPending,
+    isFetching: exclusionPreviewQuery.isFetching,
+  });
+  const confirmRouteCatalog = hasStartedSending
+    ? (frozenConfirm?.reviewedCatalog ?? routesQuery.data)
+    : routesQuery.data;
+  const confirmPreview = hasStartedSending
+    ? (frozenConfirm?.reviewedPreview ?? exclusionPreviewQuery.data)
+    : exclusionPreviewPending
+      ? null
+      : exclusionPreviewQuery.data;
+  const rateAppEligibilityBlocked = isRateAppEligibilityBlocked({
+    rateAppActive,
+    hasStartedSending,
+    isPending: exclusionPreviewQuery.isPending,
+    isFetching: exclusionPreviewQuery.isFetching,
+    isError: exclusionPreviewQuery.isError,
+    preview: exclusionPreviewQuery.data,
+  });
+  const attemptSummary = computeConfirmAttemptSummary({
+    recipients: selectedRecipients,
+    channels: selectedChannels,
+    actions: effectiveActions,
+    preview: confirmPreview,
+  });
+  const canSend =
+    canReview &&
+    (inactiveCount === 0 || acknowledgeInactive) &&
+    !rateAppEligibilityBlocked;
 
   return (
     <AdminSidePanel
@@ -1063,8 +1319,14 @@ export function SendCustomMessageDialog({
                     </div>
                     {routesQuery.isError ? (
                       <InlineNotice tone="error">
-                        Unable to load app pages. URL destinations remain
-                        available.
+                        {routeAudiences.includes('driver') &&
+                        advancedDestinationsEnabled
+                          ? routeAudiences.includes('rider')
+                            ? 'Unable to load app pages. Rider URL destinations remain available, but driver URL destinations cannot be verified.'
+                            : 'Unable to load app pages. Driver URL destinations cannot be verified.'
+                          : routeAudiences.includes('rider')
+                            ? 'Unable to load app pages. URL destinations remain available.'
+                            : 'Unable to load app pages.'}
                       </InlineNotice>
                     ) : null}
                     {routeAudiences.length === 0 ? (
@@ -1072,83 +1334,191 @@ export function SendCustomMessageDialog({
                         Select recipients to choose the page each app opens.
                       </p>
                     ) : (
-                      routeAudiences.map((app) => (
-                        <div
-                          key={app}
-                          className="space-y-2"
-                        >
-                          {app === 'rider' ? (
-                            <ClickableSelectorTab
-                              ariaLabel="Rider push destination"
-                              items={[
-                                {
-                                  value: 'route',
-                                  label: 'Rider app route',
-                                },
-                                {
-                                  value: 'url',
-                                  label: 'HTTPS URL',
-                                },
-                                ...(riderWidgetEnabled
-                                  ? [
-                                      {
-                                        value: 'widget' as const,
-                                        label: 'Widget',
-                                      },
-                                    ]
-                                  : []),
-                              ]}
-                              activeValue={riderAction}
-                              onChange={setRiderActionType}
-                            />
-                          ) : null}
-                          {app === 'rider' && riderAction === 'widget' ? (
-                            <p className="admin-text-caption">
-                              Opens a dialog in the rider app for 12 hours after
-                              sending. Build it below.
-                            </p>
-                          ) : app === 'rider' && riderAction === 'url' ? (
-                            <label className={FORM_LABEL_CLASS}>
-                              Rider HTTPS URL
-                              <InputControl
-                                className="input mt-1 w-full"
-                                type="url"
-                                maxLength={2048}
-                                placeholder="https://example.com/offer"
-                                value={riderExternalUrl}
-                                onChange={(event) =>
-                                  setRiderExternalUrl(event.target.value)
-                                }
-                                aria-invalid={Boolean(riderUrlError)}
-                                aria-describedby="rider-url-feedback"
-                              />
-                              <span
-                                id="rider-url-feedback"
-                                className={`mt-1 block text-xs ${riderUrlError ? 'text-destructive' : 'text-muted-foreground'}`}
-                              >
-                                {riderUrlError ||
-                                  'Opens in the browser when the rider taps the notification.'}
-                              </span>
-                            </label>
-                          ) : (
-                            <AppRoutePicker
-                              audience={app}
-                              routes={routesQuery.data?.[app] ?? []}
-                              value={contextRoutes[app]}
-                              onChange={(path) =>
-                                setContextRoutes((current) => ({
+                      routeAudiences.map((app) => {
+                        const action = effectiveActions[app];
+                        const widgetSupport = widgetSupportByAudience[app];
+                        const urlError = urlErrors[app];
+                        const audienceTitle =
+                          app === 'rider' ? 'Rider' : 'Driver';
+                        const feedbackId = `${app}-url-feedback`;
+                        return (
+                          <div
+                            key={app}
+                            className="space-y-2"
+                          >
+                            <ClickableSelectorTab<AdminMessageActionType>
+                              ariaLabel={`${audienceTitle} push destination`}
+                              items={buildPushDestinationOptions(
+                                app,
+                                (app === 'rider'
+                                  ? widgetSupport === 'enabled'
+                                  : advancedDestinationsEnabled &&
+                                    widgetSupport === 'enabled') ||
+                                  action === 'widget',
+                                app === 'rider' ||
+                                  (advancedDestinationsEnabled &&
+                                    driverUrlSupport === 'supported') ||
+                                  action === 'url',
+                                advancedDestinationsEnabled ||
+                                  action === 'rate_app',
+                              )}
+                              activeValue={action}
+                              onChange={(nextAction) =>
+                                setActionTypes((current) => ({
                                   ...current,
-                                  [app]: path,
+                                  [app]: nextAction,
                                 }))
                               }
-                              disabled={
-                                routesQuery.isLoading || routesQuery.isError
-                              }
                             />
-                          )}
-                        </div>
-                      ))
+                            {action === 'widget' ? (
+                              app === 'driver' &&
+                              !advancedDestinationsEnabled ? (
+                                <InlineNotice tone="error">
+                                  {ADVANCED_DESTINATION_ROLLOUT_ERROR}
+                                </InlineNotice>
+                              ) : widgetSupport === 'enabled' ? (
+                                <p className="admin-text-caption">
+                                  Opens a dialog in the {app} app for 12 hours
+                                  after sending. Build it below.
+                                </p>
+                              ) : routesQuery.isPending ||
+                                routesQuery.isFetching ? (
+                                <InlineNotice tone="info">
+                                  Checking whether {app} widget messages are
+                                  available on the API...
+                                </InlineNotice>
+                              ) : widgetSupport === 'disabled' ? (
+                                <InlineNotice tone="error">
+                                  {getWidgetDisabledError(app)}
+                                </InlineNotice>
+                              ) : (
+                                <InlineNotice tone="error">
+                                  {getWidgetLookupError(app)}
+                                </InlineNotice>
+                              )
+                            ) : action === 'rate_app' ? (
+                              !advancedDestinationsEnabled ? (
+                                <InlineNotice tone="error">
+                                  {ADVANCED_DESTINATION_ROLLOUT_ERROR}
+                                </InlineNotice>
+                              ) : (
+                                <p className="admin-text-caption">
+                                  Opens the {app} store review page when tapped.
+                                  Older app versions open the store listing.
+                                </p>
+                              )
+                            ) : action === 'url' ? (
+                              <div className="space-y-2">
+                                <label className={FORM_LABEL_CLASS}>
+                                  {audienceTitle} HTTPS URL
+                                  <InputControl
+                                    className="input mt-1 w-full"
+                                    type="url"
+                                    maxLength={2048}
+                                    placeholder="https://example.com/offer"
+                                    value={externalUrls[app]}
+                                    onChange={(event) =>
+                                      setExternalUrls((current) => ({
+                                        ...current,
+                                        [app]: event.target.value,
+                                      }))
+                                    }
+                                    aria-invalid={Boolean(urlError)}
+                                    aria-describedby={feedbackId}
+                                  />
+                                  <span
+                                    id={feedbackId}
+                                    className={`mt-1 block text-xs ${urlError ? 'text-destructive' : 'text-muted-foreground'}`}
+                                  >
+                                    {urlError ||
+                                      `Opens in the browser when the ${app} taps the notification.`}
+                                  </span>
+                                </label>
+                                {app === 'driver' &&
+                                !advancedDestinationsEnabled ? (
+                                  <InlineNotice tone="error">
+                                    {ADVANCED_DESTINATION_ROLLOUT_ERROR}
+                                  </InlineNotice>
+                                ) : app === 'driver' &&
+                                  driverUrlSupport !== 'supported' ? (
+                                  routesQuery.isPending ||
+                                  routesQuery.isFetching ? (
+                                    <InlineNotice tone="info">
+                                      Checking whether driver URL destinations
+                                      are available on the API...
+                                    </InlineNotice>
+                                  ) : driverUrlSupport === 'unsupported' ? (
+                                    <InlineNotice tone="error">
+                                      {DRIVER_URL_UNSUPPORTED_ERROR}
+                                    </InlineNotice>
+                                  ) : (
+                                    <InlineNotice tone="error">
+                                      {DRIVER_URL_LOOKUP_ERROR}
+                                    </InlineNotice>
+                                  )
+                                ) : null}
+                              </div>
+                            ) : (
+                              <AppRoutePicker
+                                audience={app}
+                                routes={routesQuery.data?.[app] ?? []}
+                                value={contextRoutes[app]}
+                                onChange={(path) =>
+                                  setContextRoutes((current) => ({
+                                    ...current,
+                                    [app]: path,
+                                  }))
+                                }
+                                disabled={
+                                  routesQuery.isLoading || routesQuery.isError
+                                }
+                              />
+                            )}
+                          </div>
+                        );
+                      })
                     )}
+                    {rateAppActive ? (
+                      <div className="space-y-2 border-t border-border pt-3">
+                        <div className="flex items-center gap-2">
+                          <p className="text-xs font-medium text-foreground">
+                            Rate-app exclusions
+                          </p>
+                          <FieldHelpButton
+                            title="Rate-app exclusions"
+                            description="Audience filters applied by the server before sending a Rate app push. Users sent a rate-app push in the last 90 days are always skipped."
+                          />
+                        </div>
+                        <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
+                          <InputControl
+                            type="checkbox"
+                            checked={excludePositiveReviewUsers}
+                            onChange={(event) =>
+                              setExcludePositiveReviewUsers(
+                                event.target.checked,
+                              )
+                            }
+                          />
+                          Skip users who already opened the store review page
+                        </label>
+                        <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
+                          <InputControl
+                            type="checkbox"
+                            checked={excludeFrictionCooldownUsers}
+                            onChange={(event) =>
+                              setExcludeFrictionCooldownUsers(
+                                event.target.checked,
+                              )
+                            }
+                          />
+                          Skip users in friction cooldown
+                        </label>
+                        <p className="admin-text-caption">
+                          Users sent a rate-app push in the last 90 days are
+                          always excluded.
+                        </p>
+                      </div>
+                    ) : null}
                   </div>
                 ) : null}
 
@@ -1214,57 +1584,79 @@ export function SendCustomMessageDialog({
                 </div>
               </div>
             </fieldset>
-            {widgetActive ? (
-              <section
-                aria-labelledby="rider-widget-heading"
-                className="grid min-w-0 gap-5 border-t border-border pt-4 -ml-4 pl-4 lg:grid-cols-[1.2fr_0.8fr] max-sm:ml-0 max-sm:pl-0"
-              >
-                <div className="min-w-0 space-y-3 border-r border-border pr-4 py-4 -my-4 max-sm:border-r-0 max-sm:pr-0">
-                  <div className="flex items-center gap-2">
-                    <p
-                      id="rider-widget-heading"
-                      className="admin-text-section"
-                    >
-                      Rider widget
-                    </p>
-                    <FieldHelpButton
-                      title="Rider widget"
-                      description="Riders on a current app see this dialog when the notification arrives, when they tap it, or the next time they open the app, for 12 hours. It waits until any active ride and its post-ride screens are finished. The title above is the dialog title."
+            {activeWidgetAudiences.map((app) => {
+              const audienceTitle = app === 'rider' ? 'Rider' : 'Driver';
+              const headingId = `${app}-widget-heading`;
+              const draft = widgetDrafts[app];
+              return (
+                <section
+                  key={app}
+                  aria-labelledby={headingId}
+                  className="grid min-w-0 gap-5 border-t border-border pt-4 -ml-4 pl-4 lg:grid-cols-[1.2fr_0.8fr] max-sm:ml-0 max-sm:pl-0"
+                >
+                  <div className="min-w-0 space-y-3 border-r border-border pr-4 py-4 -my-4 max-sm:border-r-0 max-sm:pr-0">
+                    <div className="flex items-center gap-2">
+                      <p
+                        id={headingId}
+                        className="admin-text-section"
+                      >
+                        {audienceTitle} widget
+                      </p>
+                      <FieldHelpButton
+                        title={`${audienceTitle} widget`}
+                        description={
+                          app === 'rider'
+                            ? 'Riders on a current app see this dialog when the notification arrives, when they tap it, or the next time they open the app, for 12 hours. It waits until any active ride and its post-ride screens are finished. The title above is the dialog title.'
+                            : 'Drivers on a current app see this dialog when the notification arrives, when they tap it, or the next time they open the app, for 12 hours. It waits until any active offer or ride flow is finished. The title above is the dialog title.'
+                        }
+                      />
+                    </div>
+                    <AdminMessageWidgetEditor
+                      draft={draft}
+                      onChange={(nextDraft) =>
+                        setWidgetDrafts((current) => ({
+                          ...current,
+                          [app]: nextDraft,
+                        }))
+                      }
+                      validation={widgetValidations[app]}
+                      onUploadingChange={
+                        app === 'rider'
+                          ? handleRiderWidgetUploading
+                          : handleDriverWidgetUploading
+                      }
+                      routePicker={
+                        <AppRoutePicker
+                          audience={app}
+                          label="Page the button opens"
+                          includeDefault={false}
+                          routes={widgetButtonRoutesByAudience[app]}
+                          value={draft.route}
+                          onChange={(route) =>
+                            setWidgetDrafts((current) => ({
+                              ...current,
+                              [app]: { ...current[app], route },
+                            }))
+                          }
+                          disabled={
+                            routesQuery.isLoading || routesQuery.isError
+                          }
+                        />
+                      }
                     />
                   </div>
-                  <AdminMessageWidgetEditor
-                    draft={widgetDraft}
-                    onChange={setWidgetDraft}
-                    validation={widgetValidation}
-                    onUploadingChange={handleWidgetUploading}
-                    routePicker={
-                      <AppRoutePicker
-                        audience="rider"
-                        label="Page the button opens"
-                        includeDefault={false}
-                        routes={widgetButtonRoutes}
-                        value={widgetDraft.route}
-                        onChange={(route) =>
-                          setWidgetDraft((current) => ({
-                            ...current,
-                            route,
-                          }))
-                        }
-                        disabled={routesQuery.isLoading || routesQuery.isError}
-                      />
-                    }
-                  />
-                </div>
-                <div className="min-w-0 lg:sticky lg:top-0 lg:self-start">
-                  <p className="admin-text-section mb-2">Live preview</p>
-                  <RiderWidgetDialogPreview
-                    title={title}
-                    body={body}
-                    widget={widgetRequest}
-                  />
-                </div>
-              </section>
-            ) : null}
+                  <div className="min-w-0 lg:sticky lg:top-0 lg:self-start">
+                    <p className="admin-text-section mb-2">Live preview</p>
+                    <RiderWidgetDialogPreview
+                      title={title}
+                      body={body}
+                      widget={widgetRequests[app]}
+                      audience={app}
+                    />
+                  </div>
+                </section>
+              );
+            })}
           </>
         ) : (
           <div className="space-y-4">
@@ -1274,44 +1666,43 @@ export function SendCustomMessageDialog({
             >
               {sendProgress
                 ? `${sendProgress.queued} of ${sendProgress.total} batches queued. Keep this panel open to finish queuing.`
-                : `${selectedRecipients.length} recipients will be queued in ${Math.ceil(selectedRecipients.length / CAMPAIGN_BATCH_SIZE)} batches of up to ${CAMPAIGN_BATCH_SIZE}.`}
+                : formatConfirmQueueSummary({
+                    selectedCount: selectedRecipients.length,
+                    batchSize: CAMPAIGN_BATCH_SIZE,
+                    rateAppActive,
+                    preview: confirmPreview,
+                    rateAppRecipientCount: attemptSummary.rateAppRecipients,
+                    nonPushChannelCount: attemptSummary.nonPushChannelCount,
+                  })}
             </p>
             <MetricsGrid>
               <MetricCard
-                label="Recipients"
+                label={rateAppActive ? 'Selected recipients' : 'Recipients'}
                 value={selectedRecipients.length}
-                note={
-                  <span className="max-sm:hidden">
-                    Wallet-related intents and movements
-                  </span>
-                }
               />
               <MetricCard
                 label="Channels"
                 value={toTitleCase(selectedChannels.join(', '))}
-                note={
-                  <span className="max-sm:hidden">
-                    External payments into Ecoride
-                  </span>
-                }
               />
               <MetricCard
                 label="Attempts"
-                value={selectedRecipients.length * selectedChannels.length}
+                value={attemptSummary.totalAttempts}
                 note={
-                  <span className="max-sm:hidden">
-                    Payout batches, withdrawals and external refunds
-                  </span>
+                  rateAppActive &&
+                  confirmPreview &&
+                  attemptSummary.nonPushChannelCount > 0 ? (
+                    <span className="max-sm:hidden">
+                      {attemptSummary.confirmedPushRecipients} push +{' '}
+                      {selectedRecipients.length *
+                        attemptSummary.nonPushChannelCount}{' '}
+                      SMS/email
+                    </span>
+                  ) : undefined
                 }
               />
               <MetricCard
                 label="Inactive"
                 value={inactiveCount}
-                note={
-                  <span className="max-sm:hidden">
-                    Internal ride payments, transfers and adjustments
-                  </span>
-                }
               />
             </MetricsGrid>
 
@@ -1360,22 +1751,163 @@ export function SendCustomMessageDialog({
             {pushSelected && routeAudiences.length > 0 ? (
               <div className="space-y-1 border-b border-border pb-4 text-xs max-sm:border-b-0 max-sm:border-t max-sm:pb-0 max-sm:pt-3">
                 <p className="font-medium text-foreground">Push opens</p>
-                {routeAudiences.map((app) => (
+                {routeAudiences.map((app) => {
+                  const action = effectiveActions[app];
+                  const widget = widgetRequests[app];
+                  const url = effectiveUrl(app);
+                  return (
+                    <p
+                      key={app}
+                      className="text-muted-foreground"
+                    >
+                      {APP_LABELS[app]}:{' '}
+                      {action === 'rate_app'
+                        ? 'Store review page (Rate app)'
+                        : action === 'widget'
+                          ? `Widget dialog (${widget.blocks.length} block${widget.blocks.length === 1 ? '' : 's'}) · button “${widgetButtonText(widget.primaryAction)}”${widget.primaryAction.kind === 'route' ? ` opens ${routeLabel(confirmRouteCatalog?.[app], widget.primaryAction.route ?? '')}` : ''} · expires 12 hours after sending`
+                          : action === 'url' && url
+                            ? url
+                            : routeLabel(
+                                confirmRouteCatalog?.[app],
+                                effectiveRoute(app),
+                              )}
+                    </p>
+                  );
+                })}
+                {advancedRolloutBlocked ? (
+                  <InlineNotice tone="error">
+                    {ADVANCED_DESTINATION_ROLLOUT_ERROR}
+                  </InlineNotice>
+                ) : null}
+                {driverUrlActive &&
+                advancedDestinationsEnabled &&
+                !hasStartedSending ? (
+                  routesQuery.isPending || routesQuery.isFetching ? (
+                    <p
+                      className="text-muted-foreground"
+                      role="status"
+                    >
+                      Checking driver URL support on the API...
+                    </p>
+                  ) : driverUrlSupport === 'unsupported' ? (
+                    <InlineNotice tone="error">
+                      {DRIVER_URL_UNSUPPORTED_ERROR}
+                    </InlineNotice>
+                  ) : driverUrlSupport === 'unknown' ? (
+                    <InlineNotice tone="error">
+                      {DRIVER_URL_LOOKUP_ERROR}
+                    </InlineNotice>
+                  ) : null
+                ) : null}
+                {(['rider', 'driver'] as const).map((app) =>
+                  widgetActiveByAudience[app] &&
+                  !hasStartedSending &&
+                  (app === 'rider' || advancedDestinationsEnabled) ? (
+                    widgetSupportByAudience[app] ===
+                    'enabled' ? null : routesQuery.isPending ||
+                      routesQuery.isFetching ? (
+                      <p
+                        key={`${app}-widget-status`}
+                        className="text-muted-foreground"
+                        role="status"
+                      >
+                        Checking {app} widget support on the API...
+                      </p>
+                    ) : widgetSupportByAudience[app] === 'disabled' ? (
+                      <InlineNotice
+                        key={`${app}-widget-disabled`}
+                        tone="error"
+                      >
+                        {getWidgetDisabledError(app)}
+                      </InlineNotice>
+                    ) : (
+                      <InlineNotice
+                        key={`${app}-widget-unknown`}
+                        tone="error"
+                      >
+                        {getWidgetLookupError(app)}
+                      </InlineNotice>
+                    )
+                  ) : null,
+                )}
+              </div>
+            ) : null}
+            {rateAppActive && (advancedDestinationsEnabled || hasStartedSending) ? (
+              <div className="space-y-2 border-b border-border pb-4 text-xs max-sm:border-b-0 max-sm:border-t max-sm:pb-0 max-sm:pt-3">
+                <p className="font-medium text-foreground">
+                  Rate-app push exclusions
+                </p>
+                {exclusionPreviewPending ? (
                   <p
-                    key={app}
                     className="text-muted-foreground"
+                    role="status"
                   >
-                    {APP_LABELS[app]}:{' '}
-                    {app === 'rider' && widgetActive
-                      ? `Widget dialog (${widgetRequest.blocks.length} block${widgetRequest.blocks.length === 1 ? '' : 's'}) · button “${widgetButtonText(widgetRequest.primaryAction)}”${widgetRequest.primaryAction.kind === 'route' ? ` opens ${routeLabel(routesQuery.data?.rider, widgetRequest.primaryAction.route ?? '')}` : ''} · expires 12 hours after sending`
-                      : app === 'rider' && effectiveRiderUrl
-                        ? effectiveRiderUrl
-                        : routeLabel(
-                            routesQuery.data?.[app],
-                            effectiveRoute(app),
-                          )}
+                    Checking excluded recipients...
                   </p>
-                ))}
+                ) : confirmPreview ? (
+                  <>
+                    <p className="text-muted-foreground">
+                      {confirmPreview.eligibleCount} eligible for rate-app push
+                      {' · '}
+                      {confirmPreview.excludedCount} excluded (of{' '}
+                      {attemptSummary.rateAppRecipients} rate-app push selected)
+                    </p>
+                    {attemptSummary.nonPushChannelCount > 0 ? (
+                      <p className="text-muted-foreground">
+                        Rate-app exclusions apply to rate-app push only; SMS and
+                        email still target all {selectedRecipients.length}{' '}
+                        selected recipients.
+                      </p>
+                    ) : null}
+                    {attemptSummary.rateAppRecipients <
+                    selectedRecipients.length ? (
+                      <p className="text-muted-foreground">
+                        {selectedRecipients.length -
+                          attemptSummary.rateAppRecipients}{' '}
+                        selected recipient
+                        {selectedRecipients.length -
+                          attemptSummary.rateAppRecipients ===
+                        1
+                          ? ''
+                          : 's'}{' '}
+                        in non-rate-app push audiences are not filtered by
+                        rate-app exclusions.
+                      </p>
+                    ) : null}
+                    {confirmPreview.reasons.length > 0 ? (
+                      <ul className="divide-y divide-border border-t border-border">
+                        {confirmPreview.reasons.map((item) => (
+                          <li
+                            key={item.reason}
+                            className="flex items-center justify-between gap-2 py-1.5 text-muted-foreground"
+                          >
+                            <span>{formatExclusionReason(item.reason)}</span>
+                            <span className="font-mono text-foreground">
+                              {item.count}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : confirmPreview.excludedCount === 0 ? (
+                      <p className="text-muted-foreground">
+                        No selected rate-app push recipients are excluded by
+                        active rate-app filters.
+                      </p>
+                    ) : null}
+                    {confirmPreview.eligibleCount === 0 ? (
+                      <InlineNotice tone="warning">
+                        All selected rate-app push recipients are excluded by
+                        the active rate-app filters.
+                      </InlineNotice>
+                    ) : null}
+                  </>
+                ) : (
+                  <InlineNotice tone="error">
+                    {exclusionPreviewQuery.isError
+                      ? 'Unable to verify rate-app eligibility on the API. Sending is blocked until eligibility can be confirmed, or choose another push destination.'
+                      : 'Rate-app exclusion counts are unavailable from the API. Sending is blocked because rate-app eligibility cannot be confirmed; choose another push destination.'}
+                  </InlineNotice>
+                )}
               </div>
             ) : null}
             {inactiveCount > 0 ? (
@@ -1404,7 +1936,7 @@ export function SendCustomMessageDialog({
               className="btn-blue"
               disabled={
                 !canSend ||
-                Boolean(riderUrlError) ||
+                hasUrlError ||
                 widgetBlocked ||
                 sendMutation.isPending ||
                 savingDraft
@@ -1422,9 +1954,28 @@ export function SendCustomMessageDialog({
               type="button"
               className="btn-blue"
               // A send during a save could finish before the draft exists and leave it behind.
-              disabled={!canReview || Boolean(riderUrlError) || savingDraft}
+              disabled={!canReview || hasUrlError || savingDraft}
               onClick={() => {
                 setErrorMessage('');
+                setFrozenConfirm(null);
+                sendPlan.current = null;
+                if (
+                  driverUrlActive ||
+                  widgetActiveByAudience.rider ||
+                  widgetActiveByAudience.driver
+                ) {
+                  void queryClient.invalidateQueries({
+                    queryKey: adminQueryKeys.messages.routes,
+                    exact: true,
+                  });
+                }
+                if (rateAppActive && advancedDestinationsEnabled) {
+                  queryClient.removeQueries({
+                    queryKey:
+                      adminQueryKeys.messages.campaignPreview(previewInput),
+                    exact: true,
+                  });
+                }
                 setConfirming(true);
               }}
             >

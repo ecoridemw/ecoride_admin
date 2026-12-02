@@ -11,19 +11,30 @@
  * This module is pure (no React, no API calls) so it can be unit tested.
  */
 
-export const MESSAGE_DRAFT_VERSION = 1;
+export const MESSAGE_DRAFT_V1_VERSION = 1;
+export const MESSAGE_DRAFT_VERSION = 2;
+export type MessageDraftVersion =
+  | typeof MESSAGE_DRAFT_V1_VERSION
+  | typeof MESSAGE_DRAFT_VERSION;
 
 export type MessageDraftAudience = 'driver' | 'rider';
 export type MessageDraftChannel = 'push' | 'sms' | 'email';
-export type MessageDraftRiderActionType = 'route' | 'url' | 'widget';
+export type MessageDraftActionType = 'route' | 'url' | 'widget' | 'rate_app';
+export type MessageDraftRiderActionType = MessageDraftActionType;
 export type MessageDraftTextStyle = 'heading' | 'body' | 'emphasis';
 
 const AUDIENCES: readonly MessageDraftAudience[] = ['driver', 'rider'];
 const CHANNELS: readonly MessageDraftChannel[] = ['push', 'sms', 'email'];
-const RIDER_ACTION_TYPES: readonly MessageDraftRiderActionType[] = [
+const V1_ACTION_TYPES: readonly MessageDraftActionType[] = [
   'route',
   'url',
   'widget',
+];
+const ACTION_TYPES: readonly MessageDraftActionType[] = [
+  'route',
+  'url',
+  'widget',
+  'rate_app',
 ];
 const TEXT_STYLES: readonly MessageDraftTextStyle[] = [
   'heading',
@@ -71,21 +82,29 @@ export interface MessageDraftRecipients {
   extraIds: Record<MessageDraftAudience, string[]>;
 }
 
+export interface MessageDraftRateAppExclusions {
+  excludePositive: boolean;
+  excludeFrictionCooldown: boolean;
+}
+
 export interface MessageDraftState {
   /** The recipient tab that was open. */
   audience: MessageDraftAudience;
   channels: MessageDraftChannel[];
   /** Page each app opens from a push notification; '' is the app home. */
   routes: Record<MessageDraftAudience, string>;
-  riderAction: { type: MessageDraftRiderActionType; externalUrl: string };
+  riderAction: { type: MessageDraftActionType; externalUrl: string };
+  driverAction?: { type: MessageDraftActionType; externalUrl: string };
   widget: MessageDraftWidget;
+  driverWidget?: MessageDraftWidget;
+  rateAppExclusions?: MessageDraftRateAppExclusions;
   title: string;
   body: string;
   recipients: MessageDraftRecipients;
 }
 
 export type MessageDraftPayload = {
-  v: typeof MESSAGE_DRAFT_VERSION;
+  v: MessageDraftVersion;
 } & MessageDraftState;
 
 export type MessageDraftParseFailureReason =
@@ -133,9 +152,31 @@ export function serializeMessageDraft(
   return { ok: true, payload, json, bytes };
 }
 
-function buildPayload(state: MessageDraftState): MessageDraftPayload {
+function copyWidget(widget: MessageDraftWidget): MessageDraftWidget {
   return {
-    v: MESSAGE_DRAFT_VERSION,
+    blocks: widget.blocks.map(copyBlock),
+    actionKind: widget.actionKind,
+    dismissLabel: widget.dismissLabel,
+    routeLabel: widget.routeLabel,
+    route: widget.route,
+  };
+}
+
+function requiresDraftV2(state: MessageDraftState): boolean {
+  return (
+    state.riderAction.type === 'rate_app' ||
+    state.driverAction !== undefined ||
+    state.driverWidget !== undefined ||
+    state.rateAppExclusions !== undefined
+  );
+}
+
+function buildPayload(state: MessageDraftState): MessageDraftPayload {
+  const version: MessageDraftVersion = requiresDraftV2(state)
+    ? MESSAGE_DRAFT_VERSION
+    : MESSAGE_DRAFT_V1_VERSION;
+  return {
+    v: version,
     audience: state.audience,
     channels: CHANNELS.filter((channel) => state.channels.includes(channel)),
     routes: { driver: state.routes.driver, rider: state.routes.rider },
@@ -143,13 +184,27 @@ function buildPayload(state: MessageDraftState): MessageDraftPayload {
       type: state.riderAction.type,
       externalUrl: state.riderAction.externalUrl,
     },
-    widget: {
-      blocks: state.widget.blocks.map(copyBlock),
-      actionKind: state.widget.actionKind,
-      dismissLabel: state.widget.dismissLabel,
-      routeLabel: state.widget.routeLabel,
-      route: state.widget.route,
-    },
+    ...(state.driverAction
+      ? {
+          driverAction: {
+            type: state.driverAction.type,
+            externalUrl: state.driverAction.externalUrl,
+          },
+        }
+      : {}),
+    widget: copyWidget(state.widget),
+    ...(state.driverWidget
+      ? { driverWidget: copyWidget(state.driverWidget) }
+      : {}),
+    ...(state.rateAppExclusions
+      ? {
+          rateAppExclusions: {
+            excludePositive: state.rateAppExclusions.excludePositive,
+            excludeFrictionCooldown:
+              state.rateAppExclusions.excludeFrictionCooldown,
+          },
+        }
+      : {}),
     title: state.title,
     body: state.body,
     recipients: {
@@ -321,41 +376,98 @@ function parseRecipients(value: unknown): MessageDraftRecipients {
   };
 }
 
-function parseState(input: JsonObject): MessageDraftState {
+function parseWidget(value: unknown, field: string): MessageDraftWidget {
+  const widget = object(value, field);
+  return {
+    blocks: array(widget.blocks, `${field}.blocks`).map((block, index) =>
+      parseBlock(block, `${field}.blocks[${index}]`),
+    ),
+    actionKind: oneOf(
+      widget.actionKind,
+      ['dismiss', 'route'] as const,
+      `${field}.actionKind`,
+    ),
+    dismissLabel: string(widget.dismissLabel, `${field}.dismissLabel`),
+    routeLabel: string(widget.routeLabel, `${field}.routeLabel`),
+    route: string(widget.route, `${field}.route`),
+  };
+}
+
+function parseAction(
+  value: unknown,
+  field: string,
+  allowedTypes: readonly MessageDraftActionType[],
+): { type: MessageDraftActionType; externalUrl: string } {
+  const action = object(value, field);
+  return {
+    type: oneOf(action.type, allowedTypes, `${field}.type`),
+    externalUrl: string(action.externalUrl, `${field}.externalUrl`),
+  };
+}
+
+function parseRateAppExclusions(
+  value: unknown,
+  field: string,
+): MessageDraftRateAppExclusions {
+  const exclusions = object(value, field);
+  return {
+    excludePositive: boolean(
+      exclusions.excludePositive,
+      `${field}.excludePositive`,
+    ),
+    excludeFrictionCooldown: boolean(
+      exclusions.excludeFrictionCooldown,
+      `${field}.excludeFrictionCooldown`,
+    ),
+  };
+}
+
+function parseState(
+  input: JsonObject,
+  version: MessageDraftVersion,
+): MessageDraftState {
   const routes = object(input.routes, 'routes');
-  const riderAction = object(input.riderAction, 'riderAction');
-  const widget = object(input.widget, 'widget');
   const channels = array(input.channels, 'channels').map((channel, index) =>
     oneOf(channel, CHANNELS, `channels[${index}]`),
   );
-  return {
+  const allowedActionTypes =
+    version === MESSAGE_DRAFT_V1_VERSION ? V1_ACTION_TYPES : ACTION_TYPES;
+  const state: MessageDraftState = {
     audience: oneOf(input.audience, AUDIENCES, 'audience'),
     channels: CHANNELS.filter((channel) => channels.includes(channel)),
     routes: {
       driver: string(routes.driver, 'routes.driver'),
       rider: string(routes.rider, 'routes.rider'),
     },
-    riderAction: {
-      type: oneOf(riderAction.type, RIDER_ACTION_TYPES, 'riderAction.type'),
-      externalUrl: string(riderAction.externalUrl, 'riderAction.externalUrl'),
-    },
-    widget: {
-      blocks: array(widget.blocks, 'widget.blocks').map((block, index) =>
-        parseBlock(block, `widget.blocks[${index}]`),
-      ),
-      actionKind: oneOf(
-        widget.actionKind,
-        ['dismiss', 'route'] as const,
-        'widget.actionKind',
-      ),
-      dismissLabel: string(widget.dismissLabel, 'widget.dismissLabel'),
-      routeLabel: string(widget.routeLabel, 'widget.routeLabel'),
-      route: string(widget.route, 'widget.route'),
-    },
+    riderAction: parseAction(
+      input.riderAction,
+      'riderAction',
+      allowedActionTypes,
+    ),
+    widget: parseWidget(input.widget, 'widget'),
     title: string(input.title, 'title'),
     body: string(input.body, 'body'),
     recipients: parseRecipients(input.recipients),
   };
+  if (version === MESSAGE_DRAFT_VERSION) {
+    if (input.driverAction !== undefined) {
+      state.driverAction = parseAction(
+        input.driverAction,
+        'driverAction',
+        ACTION_TYPES,
+      );
+    }
+    if (input.driverWidget !== undefined) {
+      state.driverWidget = parseWidget(input.driverWidget, 'driverWidget');
+    }
+    if (input.rateAppExclusions !== undefined) {
+      state.rateAppExclusions = parseRateAppExclusions(
+        input.rateAppExclusions,
+        'rateAppExclusions',
+      );
+    }
+  }
+  return state;
 }
 
 /**
@@ -366,9 +478,12 @@ function parseState(input: JsonObject): MessageDraftState {
 export function parseMessageDraft(input: unknown): MessageDraftParseResult {
   try {
     if (!isObject(input)) return { ok: false, reason: 'not_an_object' };
-    if (input.v !== MESSAGE_DRAFT_VERSION)
+    if (
+      input.v !== MESSAGE_DRAFT_V1_VERSION &&
+      input.v !== MESSAGE_DRAFT_VERSION
+    )
       return { ok: false, reason: 'unsupported_version' };
-    return { ok: true, state: parseState(input) };
+    return { ok: true, state: parseState(input, input.v) };
   } catch (error) {
     // Hostile input (a throwing getter or proxy) is also only a failure.
     return {
