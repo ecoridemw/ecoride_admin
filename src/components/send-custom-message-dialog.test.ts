@@ -586,6 +586,7 @@ describe('Rate app rollout acceptance in the dialog (#353)', () => {
 type RolloutPage = import('puppeteer').Page;
 type CapturedRequest = {
   url: string;
+  method?: string;
   authorization?: string;
   data: {
     recipients: Array<{ userId: string; audience: 'rider' | 'driver' }>;
@@ -1018,8 +1019,12 @@ api.defaults.adapter = async (config) => {
       throw new axios.AxiosError('Capability unavailable', 'ERR_BAD_REQUEST', config, null, missing);
     }
     result = { attemptResolution: true };
-  } else if (recoveryPeer && config.url.endsWith('/resolve')) {
-    const attemptId = config.url.split('/').at(-2);
+  } else if (recoveryPeer && config.url === '/admin/system-configurations/confirm-changes/resolve') {
+    if (config.method !== 'post' || typeof data?.attemptId !== 'string' || Object.keys(data).length !== 1) {
+      throw new Error('Resolution requires POST with an attemptId JSON field');
+    }
+    requestLog[requestLog.length - 1].method = config.method;
+    const { attemptId } = data;
     const serverState = localStorage.getItem('fixture-attempt-state') || 'pending';
     if (serverState === 'forbidden') {
       const denied = { data: {}, status: 403, statusText: 'Forbidden', headers: {}, config };
@@ -2031,7 +2036,12 @@ describe('Acceptance pair configuration', () => {
       await peer.waitForFunction(() => [...document.querySelectorAll('button')].some(
         (button) => button.textContent?.trim() === 'Add Configuration' && !button.disabled,
       ));
-      expect(await capturedRequests(peer, '/' + attemptId + '/resolve')).toHaveLength(2);
+      const resolutions = await capturedRequests(peer, '/confirm-changes/resolve');
+      expect(resolutions).toHaveLength(2);
+      for (const request of resolutions) {
+        expect(request.method).toBe('post');
+        expect(request.data).toEqual({ attemptId });
+      }
       expect(await capturedRequests(peer, '/confirm-changes')).toHaveLength(0);
       expect(await capturedRequests(peer, '/system-configurations')).toHaveLength(1);
       expect(await capturedRequests(peer, '/pricing-rules')).toHaveLength(1);
@@ -2092,10 +2102,11 @@ describe('Acceptance pair configuration', () => {
         await peer.waitForFunction(() => [...document.querySelectorAll('button')].some(
           (button) => button.textContent?.trim() === 'Add Configuration' && !button.disabled,
         ));
-        const resolutions = await capturedRequests(peer, '/' + attemptId + '/resolve');
+        const resolutions = await capturedRequests(peer, '/confirm-changes/resolve');
         expect(resolutions).toHaveLength(3);
         for (const request of resolutions) {
-          expect(request.data).toBeUndefined();
+          expect(request.method).toBe('post');
+          expect(request.data).toEqual({ attemptId });
           expect(request.authorization).toBe('Bearer ' + fixtureAccessToken('next-login-'));
         }
         expect(await capturedRequests(peer, '/confirm-changes')).toHaveLength(0);

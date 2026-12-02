@@ -7025,7 +7025,7 @@ export async function resolveSettingsConfirmation(
   await getValidAdminAccessToken(false, adminLoginSessionId);
   const scope = { adminLoginSessionId, skipAuthRetry: true, signal };
   const { status, data } = await api.post<{ attemptId?: string; status?: string }>(
-    `${settingsConfirmationPath}/${attemptId}/resolve`, undefined, scope,
+    `${settingsConfirmationPath}/resolve`, { attemptId }, scope,
   );
   if (data?.attemptId === attemptId) {
     if (status === 202 && data.status === 'pending') return 'pending';
