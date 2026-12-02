@@ -43,6 +43,29 @@ export function validateExternalUrl(value: string | undefined): string {
   }
 }
 
+export type WidgetSupportStatus = 'enabled' | 'disabled' | 'unknown';
+
+/**
+ * Resolves widget availability for an audience from `GET /admin/messages/routes`
+ * without inferring driver support from `riderWidgetEnabled`.
+ */
+export function resolveWidgetSupport(
+  catalog: AdminMessageRouteCatalog | undefined,
+  audience: AdminMessageAudience,
+  options?: { isPending?: boolean; isError?: boolean },
+): WidgetSupportStatus {
+  if (options?.isPending || options?.isError || !catalog) {
+    return 'unknown';
+  }
+  const flag =
+    audience === 'driver'
+      ? catalog.driverWidgetEnabled
+      : catalog.riderWidgetEnabled;
+  if (flag === true) return 'enabled';
+  if (flag === false) return 'disabled';
+  return 'unknown';
+}
+
 /**
  * Whether widget messages are enabled for an audience.
  * Uses the audience-specific flag when present; falls back to `riderWidgetEnabled`
@@ -189,16 +212,23 @@ export interface BuildCampaignPreviewInput {
   batchSize?: number;
 }
 
-/** Splits a rate-app preview lookup into batches of at most 500 recipients. */
+/**
+ * Filters to recipients whose audience has `rate_app` selected when push is enabled,
+ * then splits the rate-app preview lookup into batches of at most 500 recipients.
+ */
 export function buildCampaignPreviewBatches(
   input: BuildCampaignPreviewInput,
 ): PreviewAdminMessageCampaignRequest[] {
+  if (!input.channels.includes('push')) return [];
+
   const batchSize = input.batchSize ?? ADMIN_MESSAGE_CAMPAIGN_BATCH_SIZE;
-  const pushSelected = input.channels.includes('push');
-  const totalBatches = Math.ceil(input.recipients.length / batchSize);
+  const rateAppRecipients = input.recipients.filter(
+    (recipient) => input.actions[recipient.audience] === 'rate_app',
+  );
+  const totalBatches = Math.ceil(rateAppRecipients.length / batchSize);
 
   return Array.from({ length: totalBatches }, (_, index) => {
-    const recipients = input.recipients.slice(
+    const recipients = rateAppRecipients.slice(
       index * batchSize,
       (index + 1) * batchSize,
     );
@@ -210,16 +240,15 @@ export function buildCampaignPreviewBatches(
     );
 
     const riderActionType =
-      pushSelected && hasRider && input.actions.rider === 'rate_app'
+      hasRider && input.actions.rider === 'rate_app'
         ? ('rate_app' as const)
         : undefined;
     const driverActionType =
-      pushSelected && hasDriver && input.actions.driver === 'rate_app'
+      hasDriver && input.actions.driver === 'rate_app'
         ? ('rate_app' as const)
         : undefined;
 
     return {
-      channels: input.channels,
       recipients,
       riderActionType,
       driverActionType,
@@ -312,18 +341,106 @@ export function isExclusionPreviewPending(input: {
   return input.isPending || input.isFetching;
 }
 
+/**
+ * Blocks sending a rate-app campaign whenever rate-app eligibility is pending,
+ * errored, or missing from the API (e.g. older API without preview support).
+ */
+export function isRateAppEligibilityBlocked(input: {
+  rateAppActive: boolean;
+  hasStartedSending: boolean;
+  isPending: boolean;
+  isFetching: boolean;
+  isError: boolean;
+  preview: AdminMessageCampaignPreview | null | undefined;
+}): boolean {
+  if (!input.rateAppActive) {
+    return false;
+  }
+  if (isExclusionPreviewPending(input)) {
+    return true;
+  }
+  return input.isError || !input.preview;
+}
+
+export interface ConfirmAttemptSummary {
+  selectedRecipients: number;
+  rateAppRecipients: number;
+  confirmedPushRecipients: number;
+  nonPushChannelCount: number;
+  totalAttempts: number;
+}
+
+/**
+ * Computes confirmed delivery attempts per channel: rate-app exclusions affect
+ * only push recipients, while SMS and email still target every selected recipient.
+ */
+export function computeConfirmAttemptSummary(input: {
+  recipients: Array<{ audience: AdminMessageAudience }>;
+  channels: AdminMessageChannel[];
+  actions: Record<AdminMessageAudience, AdminMessageActionType>;
+  preview: AdminMessageCampaignPreview | null | undefined;
+}): ConfirmAttemptSummary {
+  const pushSelected = input.channels.includes('push');
+  const nonPushChannelCount = input.channels.filter(
+    (channel) => channel !== 'push',
+  ).length;
+  const selectedRecipients = input.recipients.length;
+  const rateAppRecipients = pushSelected
+    ? input.recipients.filter(
+        (recipient) => input.actions[recipient.audience] === 'rate_app',
+      ).length
+    : 0;
+  const previewExcludedPushRecipients =
+    rateAppRecipients > 0 && input.preview ? input.preview.excludedCount : 0;
+  const confirmedPushRecipients = pushSelected
+    ? Math.max(0, selectedRecipients - previewExcludedPushRecipients)
+    : 0;
+  const totalAttempts =
+    selectedRecipients * nonPushChannelCount + confirmedPushRecipients;
+
+  return {
+    selectedRecipients,
+    rateAppRecipients,
+    confirmedPushRecipients,
+    nonPushChannelCount,
+    totalAttempts,
+  };
+}
+
 /** Formats the confirmation banner before batch queuing starts. */
 export function formatConfirmQueueSummary(input: {
   selectedCount: number;
   batchSize?: number;
   rateAppActive: boolean;
   preview: AdminMessageCampaignPreview | null | undefined;
+  rateAppRecipientCount?: number;
+  nonPushChannelCount?: number;
 }): string {
   const batchSize = input.batchSize ?? ADMIN_MESSAGE_CAMPAIGN_BATCH_SIZE;
   const batchCount = Math.ceil(input.selectedCount / batchSize);
   const batchText = `${batchCount} batch${batchCount === 1 ? '' : 'es'} of up to ${batchSize}`;
 
   if (input.rateAppActive && input.preview) {
+    const hasChannelBreakdown =
+      input.nonPushChannelCount !== undefined ||
+      input.rateAppRecipientCount !== undefined;
+    if (hasChannelBreakdown) {
+      const pushEligibleCount = Math.max(
+        0,
+        input.selectedCount - input.preview.excludedCount,
+      );
+      if ((input.nonPushChannelCount ?? 0) > 0) {
+        return `${input.selectedCount} selected recipient${input.selectedCount === 1 ? '' : 's'} in ${batchText}. ${pushEligibleCount} eligible for push; rate-app filters do not exclude SMS or email.`;
+      }
+      if (
+        input.rateAppRecipientCount !== undefined &&
+        input.rateAppRecipientCount < input.selectedCount
+      ) {
+        return `${input.selectedCount} selected recipient${input.selectedCount === 1 ? '' : 's'} (${pushEligibleCount} eligible for push; ${input.preview.excludedCount} excluded from ${input.rateAppRecipientCount} rate-app push recipient${input.rateAppRecipientCount === 1 ? '' : 's'}) will be queued in ${batchText}.`;
+      }
+      return `${pushEligibleCount} eligible recipient${pushEligibleCount === 1 ? '' : 's'} (of ${input.selectedCount} selected) will be queued in ${batchText}.`;
+    }
+
     const { eligibleCount } = input.preview;
     return `${eligibleCount} eligible recipient${eligibleCount === 1 ? '' : 's'} (of ${input.selectedCount} selected) will be queued in ${batchText}.`;
   }

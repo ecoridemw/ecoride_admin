@@ -5952,15 +5952,17 @@ export interface AdminMessageExclusionReasonCount {
 }
 
 export interface PreviewAdminMessageCampaignRequest {
-  channels: Array<'push' | 'sms' | 'email'>;
   recipients: Array<{
     userId: string;
     audience: 'driver' | 'rider';
   }>;
-  riderActionType?: AdminMessageActionType;
-  driverActionType?: AdminMessageActionType;
   excludePositiveReviewUsers?: boolean;
   excludeFrictionCooldownUsers?: boolean;
+  excludeRecentRateAppDays?: number;
+  /** Client-side batch metadata kept optional for compatibility; omitted on `/admin/messages/rate-app/preview`. */
+  channels?: Array<'push' | 'sms' | 'email'>;
+  riderActionType?: AdminMessageActionType;
+  driverActionType?: AdminMessageActionType;
 }
 
 export interface AdminMessageCampaignPreview {
@@ -6203,12 +6205,19 @@ export function normalizeAdminMessageCampaignPreview(
       record.recipientCount ??
       record.RecipientCount,
   );
+  const totalRecipients = toCountValue(
+    record.totalRecipients ?? record.TotalRecipients,
+  );
+  const baseRecipientCount =
+    typeof fallbackSelectedCount === 'number' &&
+    Number.isFinite(fallbackSelectedCount)
+      ? fallbackSelectedCount
+      : totalRecipients;
   const eligibleCount =
     explicitEligible !== null
       ? explicitEligible
-      : typeof fallbackSelectedCount === 'number' &&
-          Number.isFinite(fallbackSelectedCount)
-        ? Math.max(0, fallbackSelectedCount - excludedCount)
+      : baseRecipientCount !== null
+        ? Math.max(0, baseRecipientCount - excludedCount)
         : 0;
 
   let reasons = parseExclusionReasonList(
@@ -6235,7 +6244,9 @@ export function normalizeAdminMessageCampaignPreview(
       ],
       [
         'friction_cooldown',
-        record.excludedFrictionCount ??
+        record.excludedFrictionCooldownCount ??
+          record.ExcludedFrictionCooldownCount ??
+          record.excludedFrictionCount ??
           record.ExcludedFrictionCount ??
           record.frictionCooldownExcludedCount ??
           record.FrictionCooldownExcludedCount,
@@ -6975,10 +6986,18 @@ export async function previewAdminMessageCampaign(
   request: PreviewAdminMessageCampaignRequest,
   signal?: AbortSignal,
 ): Promise<AdminMessageCampaignPreview | null> {
+  const payload = {
+    recipients: request.recipients,
+    excludePositiveReviewUsers: request.excludePositiveReviewUsers,
+    excludeFrictionCooldownUsers: request.excludeFrictionCooldownUsers,
+    ...(request.excludeRecentRateAppDays !== undefined
+      ? { excludeRecentRateAppDays: request.excludeRecentRateAppDays }
+      : {}),
+  };
   try {
     const res = await api.post<unknown>(
-      '/admin/messages/campaigns/preview',
-      request,
+      '/admin/messages/rate-app/preview',
+      payload,
       { signal },
     );
     return normalizeAdminMessageCampaignPreview(

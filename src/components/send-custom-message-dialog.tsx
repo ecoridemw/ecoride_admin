@@ -32,6 +32,7 @@ import {
   ADMIN_MESSAGE_CAMPAIGN_BATCH_SIZE,
   buildCampaignBatches,
   buildPushDestinationOptions,
+  computeConfirmAttemptSummary,
   DEFAULT_RATE_APP_EXCLUSIONS,
   fetchCampaignExclusionPreview,
   filterWidgetButtonRoutes,
@@ -39,13 +40,14 @@ import {
   formatConfirmQueueSummary,
   formatExclusionReason,
   isExclusionPreviewPending,
+  isRateAppEligibilityBlocked,
   resolveBatchQueuedRecipientCount,
-  resolveEffectiveAction,
-  resolveWidgetEnabled,
+  resolveWidgetSupport,
   shouldFetchExclusionPreview,
   validateExternalUrl,
   type AdminMessageAudience,
   type AdminMessageChannel,
+  type WidgetSupportStatus,
 } from '../utils/admin-message-compose';
 import { createRequestId } from '../utils/request-id';
 import {
@@ -531,26 +533,30 @@ export function SendCustomMessageDialog({
       ),
     [selectedRecipients],
   );
-  const widgetEnabledByAudience = useMemo<Record<Audience, boolean>>(
+  const widgetSupportByAudience = useMemo<
+    Record<Audience, WidgetSupportStatus>
+  >(
     () => ({
-      rider: resolveWidgetEnabled(routesQuery.data, 'rider'),
-      driver: resolveWidgetEnabled(routesQuery.data, 'driver'),
+      rider: resolveWidgetSupport(routesQuery.data, 'rider', {
+        isPending: routesQuery.isPending,
+        isError: routesQuery.isError,
+      }),
+      driver: resolveWidgetSupport(routesQuery.data, 'driver', {
+        isPending: routesQuery.isPending,
+        isError: routesQuery.isError,
+      }),
     }),
-    [routesQuery.data],
+    [routesQuery.data, routesQuery.isPending, routesQuery.isError],
   );
-  const effectiveActions = useMemo<Record<Audience, AdminMessageActionType>>(
-    () => ({
-      rider: resolveEffectiveAction(
-        actionTypes.rider,
-        widgetEnabledByAudience.rider,
-      ),
-      driver: resolveEffectiveAction(
-        actionTypes.driver,
-        widgetEnabledByAudience.driver,
-      ),
-    }),
-    [actionTypes, widgetEnabledByAudience],
-  );
+  // Keep saved/selected destination actions intact; never downgrade widget to route.
+  const effectiveActions = actionTypes;
+  const widgetActionUnavailable =
+    pushSelected &&
+    routeAudiences.some(
+      (app) =>
+        actionTypes[app] === 'widget' &&
+        widgetSupportByAudience[app] !== 'enabled',
+    );
   const widgetActiveByAudience = useMemo<Record<Audience, boolean>>(
     () => ({
       rider:
@@ -681,6 +687,9 @@ export function SendCustomMessageDialog({
     queryFn: ({ signal }) =>
       fetchCampaignExclusionPreview(previewInput, signal),
     enabled: exclusionPreviewEnabled,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: 'always',
     retry: false,
   });
 
@@ -951,8 +960,9 @@ export function SendCustomMessageDialog({
     !isRestoring &&
     selectedRecipients.length > 0 &&
     selectedChannels.length > 0 &&
-    title.trim() &&
-    body.trim() &&
+    Boolean(title.trim()) &&
+    Boolean(body.trim()) &&
+    !widgetActionUnavailable &&
     !widgetBlocked &&
     !hasUrlError;
   const exclusionPreviewPending = isExclusionPreviewPending({
@@ -961,14 +971,27 @@ export function SendCustomMessageDialog({
     isPending: exclusionPreviewQuery.isPending,
     isFetching: exclusionPreviewQuery.isFetching,
   });
-  const confirmAttemptRecipients =
-    rateAppActive && exclusionPreviewQuery.data
-      ? exclusionPreviewQuery.data.eligibleCount
-      : selectedRecipients.length;
+  const confirmPreview = exclusionPreviewPending
+    ? null
+    : exclusionPreviewQuery.data;
+  const rateAppEligibilityBlocked = isRateAppEligibilityBlocked({
+    rateAppActive,
+    hasStartedSending,
+    isPending: exclusionPreviewQuery.isPending,
+    isFetching: exclusionPreviewQuery.isFetching,
+    isError: exclusionPreviewQuery.isError,
+    preview: exclusionPreviewQuery.data,
+  });
+  const attemptSummary = computeConfirmAttemptSummary({
+    recipients: selectedRecipients,
+    channels: selectedChannels,
+    actions: effectiveActions,
+    preview: confirmPreview,
+  });
   const canSend =
     canReview &&
     (inactiveCount === 0 || acknowledgeInactive) &&
-    !exclusionPreviewPending;
+    !rateAppEligibilityBlocked;
 
   return (
     <AdminSidePanel
@@ -1224,6 +1247,7 @@ export function SendCustomMessageDialog({
                     ) : (
                       routeAudiences.map((app) => {
                         const action = effectiveActions[app];
+                        const widgetSupport = widgetSupportByAudience[app];
                         const urlError = urlErrors[app];
                         const audienceTitle =
                           app === 'rider' ? 'Rider' : 'Driver';
@@ -1237,7 +1261,8 @@ export function SendCustomMessageDialog({
                               ariaLabel={`${audienceTitle} push destination`}
                               items={buildPushDestinationOptions(
                                 app,
-                                widgetEnabledByAudience[app],
+                                widgetSupport === 'enabled' ||
+                                  action === 'widget',
                               )}
                               activeValue={action}
                               onChange={(nextAction) =>
@@ -1248,10 +1273,29 @@ export function SendCustomMessageDialog({
                               }
                             />
                             {action === 'widget' ? (
-                              <p className="admin-text-caption">
-                                Opens a dialog in the {app} app for 12 hours
-                                after sending. Build it below.
-                              </p>
+                              widgetSupport === 'enabled' ? (
+                                <p className="admin-text-caption">
+                                  Opens a dialog in the {app} app for 12 hours
+                                  after sending. Build it below.
+                                </p>
+                              ) : routesQuery.isPending ? (
+                                <InlineNotice tone="info">
+                                  Checking whether {app} widget messages are
+                                  available on the API...
+                                </InlineNotice>
+                              ) : widgetSupport === 'disabled' ? (
+                                <InlineNotice tone="error">
+                                  {audienceTitle} widget messages are disabled
+                                  on the API. Choose another push destination to
+                                  continue.
+                                </InlineNotice>
+                              ) : (
+                                <InlineNotice tone="error">
+                                  Unable to confirm whether {app} widget
+                                  messages are enabled on the API. Choose
+                                  another push destination to continue.
+                                </InlineNotice>
+                              )
                             ) : action === 'rate_app' ? (
                               <p className="admin-text-caption">
                                 Opens the {app} store review page when tapped.
@@ -1495,45 +1539,39 @@ export function SendCustomMessageDialog({
                     selectedCount: selectedRecipients.length,
                     batchSize: CAMPAIGN_BATCH_SIZE,
                     rateAppActive,
-                    preview: exclusionPreviewQuery.data,
+                    preview: confirmPreview,
+                    rateAppRecipientCount: attemptSummary.rateAppRecipients,
+                    nonPushChannelCount: attemptSummary.nonPushChannelCount,
                   })}
             </p>
             <MetricsGrid>
               <MetricCard
                 label={rateAppActive ? 'Selected recipients' : 'Recipients'}
                 value={selectedRecipients.length}
-                note={
-                  <span className="max-sm:hidden">
-                    Wallet-related intents and movements
-                  </span>
-                }
               />
               <MetricCard
                 label="Channels"
                 value={toTitleCase(selectedChannels.join(', '))}
-                note={
-                  <span className="max-sm:hidden">
-                    External payments into Ecoride
-                  </span>
-                }
               />
               <MetricCard
                 label="Attempts"
-                value={confirmAttemptRecipients * selectedChannels.length}
+                value={attemptSummary.totalAttempts}
                 note={
-                  <span className="max-sm:hidden">
-                    Payout batches, withdrawals and external refunds
-                  </span>
+                  rateAppActive &&
+                  confirmPreview &&
+                  attemptSummary.nonPushChannelCount > 0 ? (
+                    <span className="max-sm:hidden">
+                      {attemptSummary.confirmedPushRecipients} push +{' '}
+                      {selectedRecipients.length *
+                        attemptSummary.nonPushChannelCount}{' '}
+                      SMS/email
+                    </span>
+                  ) : undefined
                 }
               />
               <MetricCard
                 label="Inactive"
                 value={inactiveCount}
-                note={
-                  <span className="max-sm:hidden">
-                    Internal ride payments, transfers and adjustments
-                  </span>
-                }
               />
             </MetricsGrid>
 
@@ -1610,7 +1648,7 @@ export function SendCustomMessageDialog({
             {rateAppActive ? (
               <div className="space-y-2 border-b border-border pb-4 text-xs max-sm:border-b-0 max-sm:border-t max-sm:pb-0 max-sm:pt-3">
                 <p className="font-medium text-foreground">
-                  Rate-app recipient exclusions
+                  Rate-app push exclusions
                 </p>
                 {exclusionPreviewPending ? (
                   <p
@@ -1619,20 +1657,39 @@ export function SendCustomMessageDialog({
                   >
                     Checking excluded recipients...
                   </p>
-                ) : exclusionPreviewQuery.data ? (
+                ) : confirmPreview ? (
                   <>
                     <p className="text-muted-foreground">
-                      {exclusionPreviewQuery.data.eligibleCount} eligible
-                      recipient
-                      {exclusionPreviewQuery.data.eligibleCount === 1
-                        ? ''
-                        : 's'}{' '}
-                      · {exclusionPreviewQuery.data.excludedCount} excluded (of{' '}
-                      {selectedRecipients.length} selected)
+                      {confirmPreview.eligibleCount} eligible for rate-app push
+                      {' · '}
+                      {confirmPreview.excludedCount} excluded (of{' '}
+                      {attemptSummary.rateAppRecipients} rate-app push selected)
                     </p>
-                    {exclusionPreviewQuery.data.reasons.length > 0 ? (
+                    {attemptSummary.nonPushChannelCount > 0 ? (
+                      <p className="text-muted-foreground">
+                        Rate-app exclusions apply to rate-app push only; SMS and
+                        email still target all {selectedRecipients.length}{' '}
+                        selected recipients.
+                      </p>
+                    ) : null}
+                    {attemptSummary.rateAppRecipients <
+                    selectedRecipients.length ? (
+                      <p className="text-muted-foreground">
+                        {selectedRecipients.length -
+                          attemptSummary.rateAppRecipients}{' '}
+                        selected recipient
+                        {selectedRecipients.length -
+                          attemptSummary.rateAppRecipients ===
+                        1
+                          ? ''
+                          : 's'}{' '}
+                        in non-rate-app push audiences are not filtered by
+                        rate-app exclusions.
+                      </p>
+                    ) : null}
+                    {confirmPreview.reasons.length > 0 ? (
                       <ul className="divide-y divide-border border-t border-border">
-                        {exclusionPreviewQuery.data.reasons.map((item) => (
+                        {confirmPreview.reasons.map((item) => (
                           <li
                             key={item.reason}
                             className="flex items-center justify-between gap-2 py-1.5 text-muted-foreground"
@@ -1644,35 +1701,25 @@ export function SendCustomMessageDialog({
                           </li>
                         ))}
                       </ul>
-                    ) : exclusionPreviewQuery.data.excludedCount === 0 ? (
+                    ) : confirmPreview.excludedCount === 0 ? (
                       <p className="text-muted-foreground">
-                        No selected recipients are excluded by active rate-app
-                        filters.
+                        No selected rate-app push recipients are excluded by
+                        active rate-app filters.
                       </p>
                     ) : null}
-                    {exclusionPreviewQuery.data.eligibleCount === 0 ? (
+                    {confirmPreview.eligibleCount === 0 ? (
                       <InlineNotice tone="warning">
-                        All selected recipients are excluded by the active
-                        rate-app filters.
+                        All selected rate-app push recipients are excluded by
+                        the active rate-app filters.
                       </InlineNotice>
                     ) : null}
                   </>
                 ) : (
-                  <p className="text-muted-foreground">
-                    Server exclusion counts are unavailable. Selected filters (
-                    {[
-                      excludePositiveReviewUsers
-                        ? 'skip users who opened store review'
-                        : null,
-                      excludeFrictionCooldownUsers
-                        ? 'skip users in friction cooldown'
-                        : null,
-                      'skip users sent a rate-app push in last 90 days',
-                    ]
-                      .filter(Boolean)
-                      .join(', ')}
-                    ) will be applied when sending.
-                  </p>
+                  <InlineNotice tone="error">
+                    {exclusionPreviewQuery.isError
+                      ? 'Unable to verify rate-app eligibility on the API. Sending is blocked until eligibility can be confirmed, or choose another push destination.'
+                      : 'Rate-app exclusion counts are unavailable from the API. Sending is blocked because rate-app eligibility cannot be confirmed; choose another push destination.'}
+                  </InlineNotice>
                 )}
               </div>
             ) : null}
@@ -1723,6 +1770,13 @@ export function SendCustomMessageDialog({
               disabled={!canReview || hasUrlError || savingDraft}
               onClick={() => {
                 setErrorMessage('');
+                if (rateAppActive) {
+                  queryClient.removeQueries({
+                    queryKey:
+                      adminQueryKeys.messages.campaignPreview(previewInput),
+                    exact: true,
+                  });
+                }
                 setConfirming(true);
               }}
             >
