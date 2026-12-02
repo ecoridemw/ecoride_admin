@@ -1,6 +1,6 @@
 import { PhoneInputControl } from '@/components/phone-input-control';
 import axios from 'axios';
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { GoogleMapsLimitsSettings } from './google-maps-limits-settings';
 import {
@@ -14,6 +14,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
   type QueryFunctionContext,
 } from '@tanstack/react-query';
 import {
@@ -31,11 +32,13 @@ import {
   getPaymentProviders,
   getPricingRuleChangelog,
   getPricingRules,
+  getStoredAdminLoginSessionId,
   getStoredAdminToken,
   getStoredAdminUser,
   getSystemConfigurationChangelog,
   getSystemConfigurations,
   setPaymentProviderActive,
+  subscribeAdminLoginChanges,
   getDriverAppVersionPolicy,
   getDriverAppVersionPolicyStatus,
   updateDriverAppVersionPolicy,
@@ -120,6 +123,25 @@ const confirmedRowsKeys = [
   systemConfigsQuery.queryKey,
   pricingRulesQuery.queryKey,
 ];
+
+// Route changes keep the query cache, so they must also keep its recovery gate.
+const confirmationRecovery = new WeakMap<QueryClient, {
+  sessionKey: string;
+  postSettled: Promise<void>;
+}>();
+
+function watchAdminLoginEnd(isCurrentLogin: () => boolean, end: () => void) {
+  const unsubscribe = subscribeAdminLoginChanges(() => {
+    if (!isCurrentLogin()) end();
+  });
+  window.addEventListener('admin-logout', end);
+  window.addEventListener('admin-auth-expired', end);
+  return () => {
+    unsubscribe();
+    window.removeEventListener('admin-logout', end);
+    window.removeEventListener('admin-auth-expired', end);
+  };
+}
 
 const RIDE_TYPE_LABELS: Record<string, string> = {
   ecoride_fast: 'Ecoride Fast',
@@ -1048,49 +1070,51 @@ function formatChangelogLine(entry: ConfigChangelogEntry) {
 
 export default function SystemConfigsPage() {
   const { user, isAuthenticated } = useAuth();
+  const loginSessionId = useSyncExternalStore(
+    subscribeAdminLoginChanges,
+    getStoredAdminLoginSessionId,
+  );
+  const sessionKey = JSON.stringify([user?.id, loginSessionId]);
   return isAuthenticated && user ? (
-    <SystemConfigsForAdmin key={user.id} user={user} />
+    <SystemConfigsForAdmin
+      key={sessionKey}
+      user={user}
+      loginSessionId={loginSessionId}
+      sessionKey={sessionKey}
+    />
   ) : null;
 }
 
-function SystemConfigsForAdmin({ user }: { user: User }) {
+function SystemConfigsForAdmin({
+  user,
+  loginSessionId,
+  sessionKey,
+}: {
+  user: User;
+  loginSessionId: string | null;
+  sessionKey: string;
+}) {
   const panelTitleId = useId();
   const confirmInFlight = useRef(false);
+  const refreshInFlight = useRef<AbortSignal | null>(null);
   const sessionSignal = useRef<AbortSignal | null>(null);
   const queryClient = useQueryClient();
   const adminId = user.id;
-  const isCurrentSession = (signal: AbortSignal) =>
-    !signal.aborted &&
-    Boolean(getStoredAdminToken()) &&
-    getStoredAdminUser()?.id === adminId;
-
-  useLayoutEffect(() => {
-    const scope = new AbortController();
-    sessionSignal.current = scope.signal;
-    const endSession = () => scope.abort();
-    const onStorage = () => {
-      if (!getStoredAdminToken() || getStoredAdminUser()?.id !== adminId) endSession();
-    };
-    const unsubscribe = queryClient.getQueryCache().subscribe(({ type, query }) => {
-      if (
-        type === 'removed' &&
-        query.queryKey.length === 1 &&
-        confirmedRowsKeys.some(([key]) => key === query.queryKey[0])
-      ) {
-        endSession();
-      }
-    });
-    window.addEventListener('admin-logout', endSession);
-    window.addEventListener('admin-auth-expired', endSession);
-    window.addEventListener('storage', onStorage);
-    return () => {
-      endSession();
-      unsubscribe();
-      window.removeEventListener('admin-logout', endSession);
-      window.removeEventListener('admin-auth-expired', endSession);
-      window.removeEventListener('storage', onStorage);
-    };
-  }, [adminId, queryClient]);
+  const isCurrentLogin = useCallback(
+    () =>
+      Boolean(getStoredAdminToken()) &&
+      getStoredAdminLoginSessionId() === loginSessionId &&
+      getStoredAdminUser()?.id === adminId,
+    [adminId, loginSessionId],
+  );
+  const isCurrentSession = useCallback(
+    (signal: AbortSignal) => !signal.aborted && isCurrentLogin(),
+    [isCurrentLogin],
+  );
+  const [recoveryOnMount] = useState(
+    () => confirmationRecovery.get(queryClient)?.sessionKey === sessionKey,
+  );
+  const [observeRows, setObserveRows] = useState(!recoveryOnMount);
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
   const pricingRideTypeMenu = useDropdownMenu();
   const configKeyMenu = useDropdownMenu();
@@ -1111,7 +1135,7 @@ function SystemConfigsForAdmin({ user }: { user: User }) {
   const [configSearchInput, setConfigSearchInput] = useState('');
   const [sendEmailNotification, setSendEmailNotification] = useState(false);
   const [rowsRefresh, setRowsRefresh] = useState<'idle' | 'pending' | 'failed'>(
-    'idle',
+    recoveryOnMount ? 'pending' : 'idle',
   );
 
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
@@ -1168,10 +1192,10 @@ function SystemConfigsForAdmin({ user }: { user: User }) {
   >({});
 
   const { data: configs = [], isLoading: configsLoading } =
-    useQuery(systemConfigsQuery);
+    useQuery({ ...systemConfigsQuery, enabled: observeRows });
 
   const { data: pricingRules = [], isLoading: pricingLoading } =
-    useQuery(pricingRulesQuery);
+    useQuery({ ...pricingRulesQuery, enabled: observeRows });
 
   const {
     data: remoteConfigCatalogue = [],
@@ -1329,70 +1353,106 @@ function SystemConfigsForAdmin({ user }: { user: User }) {
   const selectedCatalogueEntry =
     configCatalogue.find((entry) => entry.key === configForm.key) ?? null;
 
-  const refreshConfirmedRows = async (signal = sessionSignal.current) => {
-    if (!signal || !isCurrentSession(signal)) return;
+  const refreshConfirmedRows = useCallback(async (signal = sessionSignal.current) => {
+    if (!signal || !isCurrentSession(signal) || refreshInFlight.current === signal) return;
+    const recovery = confirmationRecovery.get(queryClient);
+    if (recovery?.sessionKey !== sessionKey) return;
+
+    refreshInFlight.current = signal;
     setRowsRefresh('pending');
-    const revisions = confirmedRowsKeys.map(
-      (key) => queryClient.getQueryState(key)?.dataUpdateCount,
-    );
-    const rowsChanged = () => confirmedRowsKeys.some(
-      (key, index) => queryClient.getQueryState(key)?.dataUpdateCount !== revisions[index],
-    );
-    // Keep these reads independent of toolbar refetches and query retries.
-    const [configsResult, pricingResult] = await Promise.allSettled([
-      getSystemConfigurations(signal),
-      getPricingRules(signal),
-    ]);
-    if (!isCurrentSession(signal)) return;
+    try {
+      // On a quick remount, wait for the original POST before reading either row set.
+      await recovery.postSettled;
+      if (!isCurrentSession(signal)) return;
 
-    if (
-      // A completed refetch may carry newer rows. Keep them and require a fresh pair.
-      rowsChanged() ||
-      configsResult.status !== 'fulfilled' ||
-      pricingResult.status !== 'fulfilled' ||
-      !Array.isArray(configsResult.value) ||
-      !Array.isArray(pricingResult.value) ||
-      !configsResult.value.every(
-        (row) => row && typeof row.key === 'string' && row.key &&
-          typeof row.updatedAt === 'string' && row.updatedAt,
-      ) ||
-      !pricingResult.value.every(
-        (row) => row && typeof row.id === 'string' && row.id &&
-          typeof row.updatedAt === 'string' && row.updatedAt,
-      )
-    ) {
-      setRowsRefresh('failed');
-      return;
+      const revisions = confirmedRowsKeys.map(
+        (key) => queryClient.getQueryState(key)?.dataUpdateCount,
+      );
+      const rowsChanged = () => confirmedRowsKeys.some(
+        (key, index) => queryClient.getQueryState(key)?.dataUpdateCount !== revisions[index],
+      );
+      // Keep these reads independent of toolbar refetches and query retries.
+      const scope = { adminLoginSessionId: loginSessionId };
+      const [configsResult, pricingResult] = await Promise.allSettled([
+        getSystemConfigurations(signal, scope),
+        getPricingRules(signal, scope),
+      ]);
+      if (!isCurrentSession(signal)) return;
+
+      if (
+        // A completed refetch may carry newer rows. Keep them and require a fresh pair.
+        rowsChanged() ||
+        configsResult.status !== 'fulfilled' ||
+        pricingResult.status !== 'fulfilled' ||
+        !Array.isArray(configsResult.value) ||
+        !Array.isArray(pricingResult.value) ||
+        !configsResult.value.every(
+          (row) => row && typeof row.key === 'string' && row.key &&
+            typeof row.updatedAt === 'string' && row.updatedAt,
+        ) ||
+        !pricingResult.value.every(
+          (row) => row && typeof row.id === 'string' && row.id &&
+            typeof row.updatedAt === 'string' && row.updatedAt,
+        )
+      ) {
+        setRowsRefresh('failed');
+        return;
+      }
+
+      // Stop refetches still in flight so their results cannot replace this pair.
+      await Promise.all(
+        confirmedRowsKeys.map((queryKey) =>
+          queryClient.cancelQueries({ queryKey, exact: true }),
+        ),
+      );
+      if (!isCurrentSession(signal)) return;
+      if (rowsChanged()) {
+        setRowsRefresh('failed');
+        return;
+      }
+
+      queryClient.setQueryData(systemConfigsQuery.queryKey, configsResult.value);
+      queryClient.setQueryData(pricingRulesQuery.queryKey, pricingResult.value);
+      confirmationRecovery.delete(queryClient);
+      setObserveRows(true);
+      setRowsRefresh('idle');
+    } finally {
+      if (refreshInFlight.current === signal) refreshInFlight.current = null;
     }
+  }, [isCurrentSession, loginSessionId, queryClient, sessionKey]);
 
-    // Stop refetches still in flight so their results cannot replace this pair.
-    await Promise.all(
-      confirmedRowsKeys.map((queryKey) =>
-        queryClient.cancelQueries({ queryKey, exact: true }),
-      ),
-    );
-    if (!isCurrentSession(signal)) return;
-    if (rowsChanged()) {
-      setRowsRefresh('failed');
-      return;
-    }
-
-    queryClient.setQueryData(systemConfigsQuery.queryKey, configsResult.value);
-    queryClient.setQueryData(pricingRulesQuery.queryKey, pricingResult.value);
-    setRowsRefresh('idle');
-  };
+  useLayoutEffect(() => {
+    const scope = new AbortController();
+    sessionSignal.current = scope.signal;
+    const endSession = () => scope.abort();
+    const unwatchLogin = watchAdminLoginEnd(isCurrentLogin, endSession);
+    const unsubscribe = queryClient.getQueryCache().subscribe(({ type, query }) => {
+      if (
+        type === 'removed' &&
+        query.queryKey.length === 1 &&
+        confirmedRowsKeys.some(([key]) => key === query.queryKey[0])
+      ) {
+        endSession();
+      }
+    });
+    if (recoveryOnMount) void refreshConfirmedRows(scope.signal);
+    return () => {
+      endSession();
+      unsubscribe();
+      unwatchLogin();
+    };
+  }, [isCurrentLogin, queryClient, recoveryOnMount, refreshConfirmedRows]);
 
   const confirmChangesMutation = useMutation({
-    mutationFn: ({
-      payload,
-      signal,
-    }: {
-      payload: ConfirmSystemChangesRequest;
+    // The POST starts once, immediately. Observe its outcome even if the route unmounts.
+    networkMode: 'always',
+    mutationFn: ({ post }: {
+      post: ReturnType<typeof confirmSystemChanges>;
       signal: AbortSignal;
-    }) => confirmSystemChanges(payload, signal),
+    }) => post,
     onSuccess: async (_, { signal }) => {
       if (!isCurrentSession(signal)) return;
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: adminQueryKeys.shell.summary,
       });
       await refreshConfirmedRows(signal);
@@ -1401,8 +1461,21 @@ function SystemConfigsForAdmin({ user }: { user: User }) {
       setPendingPricingChanges([]);
       setSendEmailNotification(false);
     },
+    onError: (error, { signal }) => {
+      if (!isCurrentSession(signal)) return;
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      if (status === 400 || status === 401 || status === 403 || status === 409) {
+        confirmationRecovery.delete(queryClient);
+        return;
+      }
+      // A lost response leaves the outcome unknown. Recover rows before accepting more edits.
+      setPendingConfigChanges([]);
+      setPendingPricingChanges([]);
+      setSendEmailNotification(false);
+      setRowsRefresh('failed');
+    },
     onSettled: (_data, _error, { signal }) => {
-      if (!signal.aborted) confirmInFlight.current = false;
+      if (isCurrentSession(signal)) confirmInFlight.current = false;
     },
   });
 
@@ -1414,7 +1487,8 @@ function SystemConfigsForAdmin({ user }: { user: User }) {
     isPricingModalOpen ||
     Boolean(penaltyRule) ||
     isWaitingFeeOpen;
-  const canChangeDraft = () => !confirmInFlight.current && !draftsLocked;
+  const canChangeDraft = () =>
+    !confirmInFlight.current && !draftsLocked && isCurrentLogin();
 
   const toggleProviderMutation = useMutation({
     mutationFn: ({ code, isActive }: { code: string; isActive: boolean }) =>
@@ -1603,7 +1677,16 @@ function SystemConfigsForAdmin({ user }: { user: User }) {
     };
 
     confirmInFlight.current = true;
-    confirmChangesMutation.mutate({ payload, signal });
+    // Keep a dispatched POST alive across route changes. Cancelling the client
+    // request would let a remount read before the server finishes the write.
+    const postScope = new AbortController();
+    const unwatchLogin = watchAdminLoginEnd(isCurrentLogin, () => postScope.abort());
+    const post = confirmSystemChanges(payload, postScope.signal, loginSessionId);
+    confirmationRecovery.set(queryClient, {
+      sessionKey,
+      postSettled: post.then(unwatchLogin, unwatchLogin),
+    });
+    confirmChangesMutation.mutate({ post, signal });
   };
 
   // Function which is const (i.e. can;t be runtime changed in signature) uses useMemo from react
@@ -2148,8 +2231,10 @@ function SystemConfigsForAdmin({ user }: { user: User }) {
             },
           }}
         >
-          Changes were saved, but settings and pricing rules could not be refreshed.
-          Refresh to continue editing.
+          {recoveryOnMount || confirmChangesMutation.isError
+            ? 'Settings and pricing rules could not be refreshed.'
+            : 'Changes were saved, but settings and pricing rules could not be refreshed.'}
+          {' '}Refresh to continue editing.
         </InlineNotice>
       ) : null}
 

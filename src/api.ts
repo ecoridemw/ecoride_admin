@@ -180,10 +180,16 @@ const ADMIN_TOKEN_STORAGE_KEY = `${storagePrefix}_token`;
 const ADMIN_REFRESH_TOKEN_STORAGE_KEY = `${storagePrefix}_refresh_token`;
 const ADMIN_EXPIRES_AT_STORAGE_KEY = `${storagePrefix}_expires_at`;
 const ADMIN_USER_STORAGE_KEY = `${storagePrefix}_user`;
+const ADMIN_LOGIN_SESSION_ID_STORAGE_KEY = `${storagePrefix}_login_session_id`;
+const ADMIN_LOGIN_CHANGED_EVENT = 'admin-login-changed';
 
-type RetryableRequestConfig = InternalAxiosRequestConfig & {
-  _retry?: boolean;
+type AdminLoginRequestScope = {
+  adminLoginSessionId: string | null;
+  skipAuthRetry?: boolean;
 };
+
+type RetryableRequestConfig = InternalAxiosRequestConfig &
+  Partial<AdminLoginRequestScope> & { _retry?: boolean };
 
 function toApiError(error: unknown, fallbackMessage: string): Error {
   if (axios.isAxiosError(error)) {
@@ -235,7 +241,11 @@ function resolveApiBase() {
 
 const API_BASE = resolveApiBase();
 
-let refreshPromise: Promise<AuthResponse> | null = null;
+let pendingRefresh: {
+  refreshToken: string;
+  loginSessionId: string | null;
+  promise: Promise<AuthResponse>;
+} | null = null;
 
 function parseStoredAdminUser(raw: string | null): User | null {
   if (!raw) return null;
@@ -360,6 +370,25 @@ export function getStoredAdminExpiresAt() {
   return localStorage.getItem(ADMIN_EXPIRES_AT_STORAGE_KEY);
 }
 
+// A null ID supports sessions already signed in before this key was added.
+export function getStoredAdminLoginSessionId() {
+  return localStorage.getItem(ADMIN_LOGIN_SESSION_ID_STORAGE_KEY);
+}
+
+export function subscribeAdminLoginChanges(listener: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === ADMIN_LOGIN_SESSION_ID_STORAGE_KEY || event.key === null) {
+      listener();
+    }
+  };
+  window.addEventListener('storage', onStorage);
+  window.addEventListener(ADMIN_LOGIN_CHANGED_EVENT, listener);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener(ADMIN_LOGIN_CHANGED_EVENT, listener);
+  };
+}
+
 export function getStoredAdminUser() {
   return parseStoredAdminUser(localStorage.getItem(ADMIN_USER_STORAGE_KEY));
 }
@@ -371,12 +400,45 @@ export function persistAdminUser(user: User) {
   );
 }
 
-export function persistAdminSession(response: AuthResponse) {
-  const user = assertAdminUser(response.user);
-  localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, response.accessToken);
+function writeAdminCredentials(response: AuthResponse, user: User) {
   localStorage.setItem(ADMIN_REFRESH_TOKEN_STORAGE_KEY, response.refreshToken);
   localStorage.setItem(ADMIN_EXPIRES_AT_STORAGE_KEY, response.expiresAt);
   localStorage.setItem(ADMIN_USER_STORAGE_KEY, JSON.stringify(user));
+  localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, response.accessToken);
+}
+
+async function resolveAdminLoginSessionId(accessToken: string): Promise<string> {
+  try {
+    // Bind the lookup to the newly issued credential, even if this tab has an older login.
+    const { data } = await axios.get<unknown>(`${API_BASE}/auth/sessions`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      timeout: 5_000,
+    });
+    if (Array.isArray(data)) {
+      const current = data.filter((session) => session?.isCurrent === true);
+      const id: unknown = current.length === 1 ? current[0].id : null;
+      if (
+        typeof id === 'string' &&
+        /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)
+      ) {
+        return id.toLowerCase();
+      }
+    }
+  } catch (error) {
+    if (!axios.isAxiosError(error)) throw error;
+    // A session-list outage should not prevent a successful sign-in.
+  }
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return `local:${btoa(String.fromCharCode(...bytes))}`;
+}
+
+export async function persistAdminSession(response: AuthResponse) {
+  const user = assertAdminUser(response.user);
+  const loginSessionId = await resolveAdminLoginSessionId(response.accessToken);
+  localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+  localStorage.setItem(ADMIN_LOGIN_SESSION_ID_STORAGE_KEY, loginSessionId);
+  writeAdminCredentials(response, user);
+  window.dispatchEvent(new Event(ADMIN_LOGIN_CHANGED_EVENT));
 }
 
 export function clearAdminSessionStorage() {
@@ -384,12 +446,19 @@ export function clearAdminSessionStorage() {
   localStorage.removeItem(ADMIN_REFRESH_TOKEN_STORAGE_KEY);
   localStorage.removeItem(ADMIN_EXPIRES_AT_STORAGE_KEY);
   localStorage.removeItem(ADMIN_USER_STORAGE_KEY);
+  localStorage.removeItem(ADMIN_LOGIN_SESSION_ID_STORAGE_KEY);
+  window.dispatchEvent(new Event(ADMIN_LOGIN_CHANGED_EVENT));
 }
 
 export async function refreshAdminSession(
   refreshToken: string,
+  loginSessionId = getStoredAdminLoginSessionId(),
 ): Promise<AuthResponse> {
+  const isCurrentRefresh = () =>
+    getStoredAdminLoginSessionId() === loginSessionId &&
+    getStoredAdminRefreshToken() === refreshToken;
   try {
+    if (!isCurrentRefresh()) throw new axios.CanceledError();
     const response = await axios.post<AuthResponse>(
       `${API_BASE}/auth/refresh`,
       { refreshToken },
@@ -401,15 +470,12 @@ export async function refreshAdminSession(
       },
     );
 
-    if (getStoredAdminRefreshToken() !== refreshToken) {
-      throw new Error('The session changed while refreshing.');
-    }
-    assertAdminUser(response.data.user);
-    persistAdminSession(response.data);
+    if (!isCurrentRefresh()) throw new axios.CanceledError();
+    writeAdminCredentials(response.data, assertAdminUser(response.data.user));
     return response.data;
   } catch (error) {
     if (
-      getStoredAdminRefreshToken() === refreshToken &&
+      isCurrentRefresh() &&
       axios.isAxiosError(error) &&
       (error.response?.status === 401 || error.response?.status === 403)
     ) {
@@ -425,8 +491,12 @@ export async function refreshAdminSession(
 /** Shares credential refresh between HTTP requests and real-time reconnects. */
 export async function getValidAdminAccessToken(
   forceRefresh = false,
+  loginSessionId = getStoredAdminLoginSessionId(),
 ): Promise<string> {
   const token = getStoredAdminToken();
+  if (getStoredAdminLoginSessionId() !== loginSessionId) {
+    throw new axios.CanceledError();
+  }
   const refreshToken = getStoredAdminRefreshToken();
   if (!token || !refreshToken)
     throw new UserFacingError('Your session expired. Please sign in again.');
@@ -437,13 +507,23 @@ export async function getValidAdminAccessToken(
     expiresAt > Date.now() + 60_000
   )
     return token;
-  refreshPromise ??= refreshAdminSession(refreshToken).finally(() => {
-    refreshPromise = null;
-  });
+  if (
+    pendingRefresh?.refreshToken !== refreshToken ||
+    pendingRefresh.loginSessionId !== loginSessionId
+  ) {
+    const promise = refreshAdminSession(refreshToken, loginSessionId).finally(() => {
+      if (pendingRefresh?.promise === promise) pendingRefresh = null;
+    });
+    pendingRefresh = { refreshToken, loginSessionId, promise };
+  }
   try {
-    return (await refreshPromise).accessToken;
+    const { accessToken } = await pendingRefresh.promise;
+    if (getStoredAdminLoginSessionId() !== loginSessionId) {
+      throw new axios.CanceledError();
+    }
+    return accessToken;
   } catch (error) {
-    if (!getStoredAdminToken()) {
+    if (!getStoredAdminToken() && !axios.isCancel(error)) {
       notifyAdminSessionExpired();
       throw new UserFacingError('Your session expired. Please sign in again.');
     }
@@ -487,9 +567,20 @@ function triggerBrowserDownload(blob: Blob, filename: string) {
   window.URL.revokeObjectURL(url);
 }
 
+function isExpiredLoginRequest(
+  config: RetryableRequestConfig,
+  token?: string | null,
+) {
+  return config.adminLoginSessionId !== undefined &&
+    (config.signal?.aborted ||
+      !(token === undefined ? getStoredAdminToken() : token) ||
+      config.adminLoginSessionId !== getStoredAdminLoginSessionId());
+}
+
 // Add auth token to requests
 api.interceptors.request.use((config) => {
   const token = getStoredAdminToken();
+  if (isExpiredLoginRequest(config, token)) throw new axios.CanceledError();
   if (token) {
     setAuthorizationHeader(config, token);
   }
@@ -498,13 +589,21 @@ api.interceptors.request.use((config) => {
 
 // Handle 401 responses
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (isExpiredLoginRequest(response.config)) throw new axios.CanceledError();
+    return response;
+  },
   async (error) => {
     if (!axios.isAxiosError(error)) {
       return Promise.reject(error);
     }
 
     const originalRequest = error.config as RetryableRequestConfig | undefined;
+    if (originalRequest && isExpiredLoginRequest(originalRequest)) {
+      return Promise.reject(new axios.CanceledError());
+    }
+    if (originalRequest?.skipAuthRetry) return Promise.reject(error);
+
     const hasStoredToken = !!getStoredAdminToken();
     const hasRefreshToken = !!getStoredAdminRefreshToken();
 
@@ -518,11 +617,16 @@ api.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        const accessToken = await getValidAdminAccessToken(true);
+        const accessToken = await getValidAdminAccessToken(
+          true,
+          originalRequest.adminLoginSessionId,
+        );
         setAuthorizationHeader(originalRequest, accessToken);
         return api(originalRequest);
       } catch (refreshError) {
-        if (!getStoredAdminToken()) notifyAdminSessionExpired();
+        if (!getStoredAdminToken() && !axios.isCancel(refreshError)) {
+          notifyAdminSessionExpired();
+        }
         return Promise.reject(refreshError);
       }
     }
@@ -6355,12 +6459,13 @@ export function normalizeExternalBalanceAlerts(
   };
 }
 
-export async function getSystemConfigurations(signal?: AbortSignal): Promise<
-  SystemConfiguration[]
-> {
+export async function getSystemConfigurations(
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
+): Promise<SystemConfiguration[]> {
   const res = await api.get<SystemConfiguration[]>(
     '/admin/system-configurations',
-    { signal },
+    { signal, ...scope },
   );
   return res.data;
 }
@@ -6753,12 +6858,15 @@ export async function getExternalBalanceAlerts(
 
 export async function confirmSystemChanges(
   payload: ConfirmSystemChangesRequest,
-  signal?: AbortSignal,
+  signal: AbortSignal,
+  adminLoginSessionId: string | null,
 ): Promise<ConfirmSystemChangesResponse> {
+  await getValidAdminAccessToken(false, adminLoginSessionId);
+  const scope: AdminLoginRequestScope = { adminLoginSessionId, skipAuthRetry: true };
   const res = await api.post<ConfirmSystemChangesResponse>(
     '/admin/system-configurations/confirm-changes',
     payload,
-    { signal },
+    { signal, ...scope },
   );
   return res.data;
 }
@@ -7108,8 +7216,11 @@ export interface CreateUpdatePricingRuleDto {
   effectiveUntil?: string | null;
 }
 
-export async function getPricingRules(signal?: AbortSignal): Promise<PricingRule[]> {
-  const res = await api.get<PricingRule[]>('/admin/pricing-rules', { signal });
+export async function getPricingRules(
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
+): Promise<PricingRule[]> {
+  const res = await api.get<PricingRule[]>('/admin/pricing-rules', { signal, ...scope });
   return res.data;
 }
 
