@@ -1,20 +1,36 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import api, {
+  getAdminMessageRoutes,
   normalizeAdminMessageCampaignPreview,
+  normalizeAdminMessageRouteCatalog,
   previewAdminMessageCampaign,
   type AdminMessageCampaignPreview,
+  type AdminMessageWidget,
 } from '../api';
 import {
+  buildCampaignBatches,
   buildCampaignPreviewBatches,
+  buildPushDestinationOptions,
   computeConfirmAttemptSummary,
+  DRIVER_URL_LOOKUP_ERROR,
+  DRIVER_URL_UNSUPPORTED_ERROR,
   fetchCampaignExclusionPreview,
   formatConfirmQueueSummary,
+  isDriverUrlActionBlocked,
   isRateAppEligibilityBlocked,
+  resolveDriverUrlSupport,
   resolveWidgetSupport,
   shouldFetchExclusionPreview,
+  verifyDriverUrlCampaignSupport,
 } from './admin-message-compose';
 import { adminQueryKeys } from './admin-query';
+import {
+  emptyRecipientRule,
+  parseMessageDraft,
+  serializeMessageDraft,
+  type MessageDraftState,
+} from './message-draft';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -554,5 +570,293 @@ describe('Widget support and rate-app eligibility gating', () => {
 
     unsubscribe();
     queryClient.clear();
+  });
+});
+
+describe('Driver URL rollout gating and intent preservation', () => {
+  it('preserves absence and non-boolean driverWidgetEnabled during route catalog normalization', async () => {
+    const absent = normalizeAdminMessageRouteCatalog({
+      rider: [{ path: '/wallet', label: 'Wallet', group: 'Account', backRoute: null, isTab: true, requiresActiveRide: false }],
+      driver: [],
+      riderWidgetEnabled: true,
+    });
+    expect(absent.riderWidgetEnabled).toBe(true);
+    expect(absent.driverWidgetEnabled).toBeUndefined();
+    expect('driverWidgetEnabled' in absent).toBe(false);
+
+    const nonBoolean = normalizeAdminMessageRouteCatalog({
+      rider: [],
+      driver: [],
+      riderWidgetEnabled: true,
+      driverWidgetEnabled: null,
+    });
+    expect(nonBoolean.driverWidgetEnabled).toBeUndefined();
+
+    const explicitFalse = normalizeAdminMessageRouteCatalog({
+      rider: [],
+      driver: [],
+      riderWidgetEnabled: true,
+      driverWidgetEnabled: false,
+    });
+    expect(explicitFalse.driverWidgetEnabled).toBe(false);
+
+    const explicitTrue = normalizeAdminMessageRouteCatalog({
+      rider: [],
+      driver: [],
+      riderWidgetEnabled: false,
+      driverWidgetEnabled: true,
+    });
+    expect(explicitTrue.driverWidgetEnabled).toBe(true);
+
+    const get = vi.spyOn(api, 'get').mockResolvedValueOnce({
+      data: {
+        rider: [],
+        driver: [],
+        riderWidgetEnabled: true,
+        driverWidgetEnabled: 'true',
+      },
+    });
+    const fetched = await getAdminMessageRoutes();
+    expect(get).toHaveBeenCalledWith('/admin/messages/routes');
+    expect(fetched.driverWidgetEnabled).toBeUndefined();
+  });
+
+  it('handles absent, false, and true driverWidgetEnabled and unavailable catalogs without inferring from riderWidgetEnabled', () => {
+    const olderCatalog = { rider: [], driver: [], riderWidgetEnabled: true };
+    expect(resolveDriverUrlSupport(olderCatalog)).toBe('unsupported');
+    expect(
+      isDriverUrlActionBlocked({
+        driverUrlActive: true,
+        catalog: olderCatalog,
+        isPending: false,
+        isFetching: false,
+        isError: false,
+      }),
+    ).toBe(true);
+
+    const falseFlagCatalog = {
+      rider: [],
+      driver: [],
+      riderWidgetEnabled: true,
+      driverWidgetEnabled: false,
+    };
+    expect(resolveWidgetSupport(falseFlagCatalog, 'driver')).toBe('disabled');
+    expect(resolveDriverUrlSupport(falseFlagCatalog)).toBe('supported');
+    expect(
+      isDriverUrlActionBlocked({
+        driverUrlActive: true,
+        catalog: falseFlagCatalog,
+        isPending: false,
+        isFetching: false,
+        isError: false,
+      }),
+    ).toBe(false);
+
+    const trueFlagCatalog = {
+      rider: [],
+      driver: [],
+      riderWidgetEnabled: false,
+      driverWidgetEnabled: true,
+    };
+    expect(resolveDriverUrlSupport(trueFlagCatalog)).toBe('supported');
+    expect(
+      isDriverUrlActionBlocked({
+        driverUrlActive: true,
+        catalog: trueFlagCatalog,
+        isPending: false,
+        isFetching: false,
+        isError: false,
+      }),
+    ).toBe(false);
+
+    expect(resolveDriverUrlSupport(undefined)).toBe('unknown');
+    expect(
+      resolveDriverUrlSupport(trueFlagCatalog, { isPending: true }),
+    ).toBe('unknown');
+    expect(
+      resolveDriverUrlSupport(trueFlagCatalog, { isFetching: true }),
+    ).toBe('unknown');
+    expect(resolveDriverUrlSupport(trueFlagCatalog, { isError: true })).toBe(
+      'unknown',
+    );
+    expect(
+      isDriverUrlActionBlocked({
+        driverUrlActive: true,
+        catalog: trueFlagCatalog,
+        isPending: false,
+        isFetching: true,
+        isError: false,
+      }),
+    ).toBe(true);
+    expect(
+      isDriverUrlActionBlocked({
+        driverUrlActive: true,
+        catalog: trueFlagCatalog,
+        isPending: false,
+        isFetching: false,
+        isError: true,
+      }),
+    ).toBe(true);
+
+    // Normal, rider-only, and already-started campaigns remain unblocked.
+    expect(
+      isDriverUrlActionBlocked({
+        driverUrlActive: false,
+        catalog: olderCatalog,
+        isPending: true,
+        isFetching: true,
+        isError: true,
+      }),
+    ).toBe(false);
+    expect(
+      isDriverUrlActionBlocked({
+        driverUrlActive: true,
+        hasStartedSending: true,
+        catalog: trueFlagCatalog,
+        isPending: false,
+        isFetching: true,
+        isError: false,
+      }),
+    ).toBe(false);
+  });
+
+  it('verifies support using the current catalog before issuing a driver-URL campaign', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { staleTime: 30_000, retry: false },
+      },
+    });
+    queryClient.setQueryData(adminQueryKeys.messages.routes, {
+      rider: [],
+      driver: [],
+      riderWidgetEnabled: true,
+      driverWidgetEnabled: true,
+    });
+
+    const get = vi
+      .spyOn(api, 'get')
+      .mockResolvedValueOnce({
+        data: { rider: [], driver: [], riderWidgetEnabled: true },
+      })
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockResolvedValueOnce({
+        data: {
+          rider: [],
+          driver: [],
+          riderWidgetEnabled: true,
+          driverWidgetEnabled: false,
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          rider: [],
+          driver: [],
+          riderWidgetEnabled: false,
+          driverWidgetEnabled: true,
+        },
+      });
+
+    const loadCurrentCatalog = () =>
+      queryClient.fetchQuery({
+        queryKey: adminQueryKeys.messages.routes,
+        queryFn: getAdminMessageRoutes,
+        staleTime: 0,
+        retry: false,
+      });
+
+    await expect(
+      verifyDriverUrlCampaignSupport(loadCurrentCatalog),
+    ).rejects.toThrow(DRIVER_URL_UNSUPPORTED_ERROR);
+
+    await expect(
+      verifyDriverUrlCampaignSupport(loadCurrentCatalog),
+    ).rejects.toThrow(DRIVER_URL_LOOKUP_ERROR);
+
+    const falseCatalog =
+      await verifyDriverUrlCampaignSupport(loadCurrentCatalog);
+    expect(falseCatalog.driverWidgetEnabled).toBe(false);
+
+    const trueCatalog =
+      await verifyDriverUrlCampaignSupport(loadCurrentCatalog);
+    expect(trueCatalog.driverWidgetEnabled).toBe(true);
+
+    expect(get).toHaveBeenCalledTimes(4);
+    queryClient.clear();
+  });
+
+  it('preserves intended driver URL selection and leaves normal and rider-only routing intact', () => {
+    expect(
+      buildPushDestinationOptions('driver', false, false).map(
+        (item) => item.value,
+      ),
+    ).toEqual(['route', 'rate_app']);
+    expect(
+      buildPushDestinationOptions('driver', false, true).map(
+        (item) => item.value,
+      ),
+    ).toEqual(['route', 'url', 'rate_app']);
+
+    const state: MessageDraftState = {
+      audience: 'driver',
+      channels: ['push'],
+      routes: { driver: '/dashboard', rider: '' },
+      riderAction: { type: 'route', externalUrl: '' },
+      driverAction: {
+        type: 'url',
+        externalUrl: 'https://ecoride.mw/driver-bonus',
+      },
+      widget: {
+        blocks: [],
+        actionKind: 'dismiss',
+        dismissLabel: 'Got it',
+        routeLabel: 'Go there',
+        route: '',
+      },
+      title: 'Driver bonus',
+      body: 'Open the guide.',
+      recipients: emptyRecipientRule(),
+    };
+    const serialized = serializeMessageDraft(state);
+    expect(serialized.ok).toBe(true);
+    if (!serialized.ok) return;
+    expect(parseMessageDraft(JSON.parse(serialized.json))).toEqual({
+      ok: true,
+      state,
+    });
+
+    const emptyWidget: AdminMessageWidget = {
+      schemaVersion: 1,
+      primaryAction: { kind: 'dismiss', label: 'Got it' },
+      blocks: [{ type: 'text', style: 'body', text: 'Note' }],
+    };
+    const riderOnlyUrlAndDriverRoute = buildCampaignBatches({
+      title: 'Mixed update',
+      body: 'Details inside.',
+      channels: ['push'],
+      recipients: [
+        { userId: 'r-1', audience: 'rider' },
+        { userId: 'd-1', audience: 'driver' },
+      ],
+      acknowledgeInactiveRecipients: false,
+      actions: { rider: 'url', driver: 'route' },
+      routes: { rider: '', driver: '/dashboard' },
+      externalUrls: {
+        rider: 'https://ecoride.mw/rider-offer',
+        driver: 'https://ecoride.mw/driver-bonus',
+      },
+      widgets: { rider: emptyWidget, driver: emptyWidget },
+      rateAppExclusions: {
+        excludePositive: true,
+        excludeFrictionCooldown: true,
+      },
+      createId: () => 'req-mixed',
+    });
+    expect(riderOnlyUrlAndDriverRoute[0]).toMatchObject({
+      riderActionType: 'url',
+      riderExternalUrl: 'https://ecoride.mw/rider-offer',
+      driverActionType: undefined,
+      driverExternalUrl: undefined,
+      driverContextRoute: '/dashboard',
+    });
   });
 });

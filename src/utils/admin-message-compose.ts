@@ -1,5 +1,7 @@
 import {
+  getUserFacingError,
   previewAdminMessageCampaign,
+  UserFacingError,
   type AdminMessageActionType,
   type AdminMessageAppRoute,
   type AdminMessageCampaign,
@@ -44,6 +46,13 @@ export function validateExternalUrl(value: string | undefined): string {
 }
 
 export type WidgetSupportStatus = 'enabled' | 'disabled' | 'unknown';
+export type DriverUrlSupportStatus = 'supported' | 'unsupported' | 'unknown';
+
+export const DRIVER_URL_UNSUPPORTED_ERROR =
+  'Driver URL destinations are not supported by this API yet. Choose another push destination to continue.';
+
+export const DRIVER_URL_LOOKUP_ERROR =
+  'Unable to confirm whether driver URL destinations are supported on the API. Choose another push destination to continue.';
 
 /**
  * Resolves widget availability for an audience from `GET /admin/messages/routes`
@@ -64,6 +73,74 @@ export function resolveWidgetSupport(
   if (flag === true) return 'enabled';
   if (flag === false) return 'disabled';
   return 'unknown';
+}
+
+/**
+ * Resolves driver HTTPS URL support from `GET /admin/messages/routes`.
+ * The companion API added `driverWidgetEnabled` in the same rollout as driver URL
+ * support, so any supplied boolean (`true` or `false`) confirms driver URL support,
+ * while absence, loading, or lookup failure leaves support unavailable.
+ */
+export function resolveDriverUrlSupport(
+  catalog: AdminMessageRouteCatalog | undefined,
+  options?: { isPending?: boolean; isFetching?: boolean; isError?: boolean },
+): DriverUrlSupportStatus {
+  if (
+    options?.isPending ||
+    options?.isFetching ||
+    options?.isError ||
+    !catalog
+  ) {
+    return 'unknown';
+  }
+  return typeof catalog.driverWidgetEnabled === 'boolean'
+    ? 'supported'
+    : 'unsupported';
+}
+
+/**
+ * Blocks review/send for a driver-URL campaign whenever support cannot be confirmed
+ * from a non-loading, non-errored catalog with a boolean `driverWidgetEnabled` flag.
+ */
+export function isDriverUrlActionBlocked(input: {
+  driverUrlActive: boolean;
+  hasStartedSending?: boolean;
+  catalog: AdminMessageRouteCatalog | undefined;
+  isPending: boolean;
+  isFetching: boolean;
+  isError: boolean;
+}): boolean {
+  if (!input.driverUrlActive || input.hasStartedSending) {
+    return false;
+  }
+  return (
+    resolveDriverUrlSupport(input.catalog, {
+      isPending: input.isPending,
+      isFetching: input.isFetching,
+      isError: input.isError,
+    }) !== 'supported'
+  );
+}
+
+/**
+ * Fetches and verifies the current route catalog before issuing a driver-URL campaign
+ * so a stale or unavailable response cannot authorize silent fallback.
+ */
+export async function verifyDriverUrlCampaignSupport(
+  loadCatalog: () => Promise<AdminMessageRouteCatalog>,
+): Promise<AdminMessageRouteCatalog> {
+  let catalog: AdminMessageRouteCatalog;
+  try {
+    catalog = await loadCatalog();
+  } catch (error) {
+    throw new UserFacingError(
+      getUserFacingError(error, DRIVER_URL_LOOKUP_ERROR),
+    );
+  }
+  if (resolveDriverUrlSupport(catalog) !== 'supported') {
+    throw new UserFacingError(DRIVER_URL_UNSUPPORTED_ERROR);
+  }
+  return catalog;
 }
 
 /**
@@ -94,13 +171,14 @@ export function resolveEffectiveAction(
 export function buildPushDestinationOptions(
   audience: AdminMessageAudience,
   widgetEnabled: boolean,
+  urlEnabled = true,
 ): Array<{ value: AdminMessageActionType; label: string }> {
   return [
     {
       value: 'route',
       label: audience === 'rider' ? 'Rider app route' : 'Driver app route',
     },
-    { value: 'url', label: 'HTTPS URL' },
+    ...(urlEnabled ? [{ value: 'url' as const, label: 'HTTPS URL' }] : []),
     ...(widgetEnabled ? [{ value: 'widget' as const, label: 'Widget' }] : []),
     { value: 'rate_app', label: 'Rate app' },
   ];

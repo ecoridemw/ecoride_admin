@@ -34,17 +34,22 @@ import {
   buildPushDestinationOptions,
   computeConfirmAttemptSummary,
   DEFAULT_RATE_APP_EXCLUSIONS,
+  DRIVER_URL_LOOKUP_ERROR,
+  DRIVER_URL_UNSUPPORTED_ERROR,
   fetchCampaignExclusionPreview,
   filterWidgetButtonRoutes,
   formatCampaignQueuedMessage,
   formatConfirmQueueSummary,
   formatExclusionReason,
+  isDriverUrlActionBlocked,
   isExclusionPreviewPending,
   isRateAppEligibilityBlocked,
   resolveBatchQueuedRecipientCount,
+  resolveDriverUrlSupport,
   resolveWidgetSupport,
   shouldFetchExclusionPreview,
   validateExternalUrl,
+  verifyDriverUrlCampaignSupport,
   type AdminMessageAudience,
   type AdminMessageChannel,
   type WidgetSupportStatus,
@@ -523,7 +528,8 @@ export function SendCustomMessageDialog({
     queryKey: adminQueryKeys.messages.routes,
     queryFn: getAdminMessageRoutes,
     enabled: pushSelected,
-    staleTime: Infinity,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
   // Pages only apply to push, and only for apps that have selected recipients.
   const routeAudiences = useMemo(
@@ -548,7 +554,21 @@ export function SendCustomMessageDialog({
     }),
     [routesQuery.data, routesQuery.isPending, routesQuery.isError],
   );
-  // Keep saved/selected destination actions intact; never downgrade widget to route.
+  const driverUrlSupport = useMemo(
+    () =>
+      resolveDriverUrlSupport(routesQuery.data, {
+        isPending: routesQuery.isPending,
+        isFetching: routesQuery.isFetching,
+        isError: routesQuery.isError,
+      }),
+    [
+      routesQuery.data,
+      routesQuery.isPending,
+      routesQuery.isFetching,
+      routesQuery.isError,
+    ],
+  );
+  // Keep saved/selected destination actions intact; never downgrade widget or driver URL to route.
   const effectiveActions = actionTypes;
   const widgetActionUnavailable =
     pushSelected &&
@@ -557,6 +577,10 @@ export function SendCustomMessageDialog({
         actionTypes[app] === 'widget' &&
         widgetSupportByAudience[app] !== 'enabled',
     );
+  const driverUrlActive =
+    pushSelected &&
+    routeAudiences.includes('driver') &&
+    effectiveActions.driver === 'url';
   const widgetActiveByAudience = useMemo<Record<Audience, boolean>>(
     () => ({
       rider:
@@ -782,6 +806,16 @@ export function SendCustomMessageDialog({
   const sendMutation = useMutation({
     mutationFn: async () => {
       if (!sendPlan.current) {
+        if (driverUrlActive) {
+          await verifyDriverUrlCampaignSupport(() =>
+            queryClient.fetchQuery({
+              queryKey: adminQueryKeys.messages.routes,
+              queryFn: getAdminMessageRoutes,
+              staleTime: 0,
+              retry: false,
+            }),
+          );
+        }
         queuedRecipients.current = 0;
         sendPlan.current = buildCampaignBatches({
           title,
@@ -858,7 +892,9 @@ export function SendCustomMessageDialog({
     },
     onError: (error) =>
       setErrorMessage(
-        `${queuedBatches.current} of ${sendPlan.current?.length ?? 0} batches queued. ${getUserFacingError(error, 'Unable to queue this message.')} Retry to continue without resending queued batches.`,
+        sendPlan.current
+          ? `${queuedBatches.current} of ${sendPlan.current.length} batches queued. ${getUserFacingError(error, 'Unable to queue this message.')} Retry to continue without resending queued batches.`
+          : getUserFacingError(error, 'Unable to queue this message.'),
       ),
   });
 
@@ -955,6 +991,14 @@ export function SendCustomMessageDialog({
     }
   };
 
+  const driverUrlActionBlocked = isDriverUrlActionBlocked({
+    driverUrlActive,
+    hasStartedSending,
+    catalog: routesQuery.data,
+    isPending: routesQuery.isPending,
+    isFetching: routesQuery.isFetching,
+    isError: routesQuery.isError,
+  });
   const canReview =
     !isLoadingAll &&
     !isRestoring &&
@@ -963,6 +1007,7 @@ export function SendCustomMessageDialog({
     Boolean(title.trim()) &&
     Boolean(body.trim()) &&
     !widgetActionUnavailable &&
+    !driverUrlActionBlocked &&
     !widgetBlocked &&
     !hasUrlError;
   const exclusionPreviewPending = isExclusionPreviewPending({
@@ -1236,8 +1281,11 @@ export function SendCustomMessageDialog({
                     </div>
                     {routesQuery.isError ? (
                       <InlineNotice tone="error">
-                        Unable to load app pages. URL destinations remain
-                        available.
+                        {routeAudiences.includes('driver')
+                          ? routeAudiences.includes('rider')
+                            ? 'Unable to load app pages. Rider URL destinations remain available, but driver URL destinations cannot be verified.'
+                            : 'Unable to load app pages. Driver URL destinations cannot be verified.'
+                          : 'Unable to load app pages. URL destinations remain available.'}
                       </InlineNotice>
                     ) : null}
                     {routeAudiences.length === 0 ? (
@@ -1263,6 +1311,9 @@ export function SendCustomMessageDialog({
                                 app,
                                 widgetSupport === 'enabled' ||
                                   action === 'widget',
+                                app === 'rider' ||
+                                  driverUrlSupport === 'supported' ||
+                                  action === 'url',
                               )}
                               activeValue={action}
                               onChange={(nextAction) =>
@@ -1302,31 +1353,51 @@ export function SendCustomMessageDialog({
                                 Older app versions open the store listing.
                               </p>
                             ) : action === 'url' ? (
-                              <label className={FORM_LABEL_CLASS}>
-                                {audienceTitle} HTTPS URL
-                                <InputControl
-                                  className="input mt-1 w-full"
-                                  type="url"
-                                  maxLength={2048}
-                                  placeholder="https://example.com/offer"
-                                  value={externalUrls[app]}
-                                  onChange={(event) =>
-                                    setExternalUrls((current) => ({
-                                      ...current,
-                                      [app]: event.target.value,
-                                    }))
-                                  }
-                                  aria-invalid={Boolean(urlError)}
-                                  aria-describedby={feedbackId}
-                                />
-                                <span
-                                  id={feedbackId}
-                                  className={`mt-1 block text-xs ${urlError ? 'text-destructive' : 'text-muted-foreground'}`}
-                                >
-                                  {urlError ||
-                                    `Opens in the browser when the ${app} taps the notification.`}
-                                </span>
-                              </label>
+                              <div className="space-y-2">
+                                <label className={FORM_LABEL_CLASS}>
+                                  {audienceTitle} HTTPS URL
+                                  <InputControl
+                                    className="input mt-1 w-full"
+                                    type="url"
+                                    maxLength={2048}
+                                    placeholder="https://example.com/offer"
+                                    value={externalUrls[app]}
+                                    onChange={(event) =>
+                                      setExternalUrls((current) => ({
+                                        ...current,
+                                        [app]: event.target.value,
+                                      }))
+                                    }
+                                    aria-invalid={Boolean(urlError)}
+                                    aria-describedby={feedbackId}
+                                  />
+                                  <span
+                                    id={feedbackId}
+                                    className={`mt-1 block text-xs ${urlError ? 'text-destructive' : 'text-muted-foreground'}`}
+                                  >
+                                    {urlError ||
+                                      `Opens in the browser when the ${app} taps the notification.`}
+                                  </span>
+                                </label>
+                                {app === 'driver' &&
+                                driverUrlSupport !== 'supported' ? (
+                                  routesQuery.isPending ||
+                                  routesQuery.isFetching ? (
+                                    <InlineNotice tone="info">
+                                      Checking whether driver URL destinations
+                                      are available on the API...
+                                    </InlineNotice>
+                                  ) : driverUrlSupport === 'unsupported' ? (
+                                    <InlineNotice tone="error">
+                                      {DRIVER_URL_UNSUPPORTED_ERROR}
+                                    </InlineNotice>
+                                  ) : (
+                                    <InlineNotice tone="error">
+                                      {DRIVER_URL_LOOKUP_ERROR}
+                                    </InlineNotice>
+                                  )
+                                ) : null}
+                              </div>
                             ) : (
                               <AppRoutePicker
                                 audience={app}
@@ -1643,6 +1714,24 @@ export function SendCustomMessageDialog({
                     </p>
                   );
                 })}
+                {driverUrlActive && !hasStartedSending ? (
+                  routesQuery.isPending || routesQuery.isFetching ? (
+                    <p
+                      className="text-muted-foreground"
+                      role="status"
+                    >
+                      Checking driver URL support on the API...
+                    </p>
+                  ) : driverUrlSupport === 'unsupported' ? (
+                    <InlineNotice tone="error">
+                      {DRIVER_URL_UNSUPPORTED_ERROR}
+                    </InlineNotice>
+                  ) : driverUrlSupport === 'unknown' ? (
+                    <InlineNotice tone="error">
+                      {DRIVER_URL_LOOKUP_ERROR}
+                    </InlineNotice>
+                  ) : null
+                ) : null}
               </div>
             ) : null}
             {rateAppActive ? (
@@ -1770,6 +1859,12 @@ export function SendCustomMessageDialog({
               disabled={!canReview || hasUrlError || savingDraft}
               onClick={() => {
                 setErrorMessage('');
+                if (driverUrlActive) {
+                  void queryClient.invalidateQueries({
+                    queryKey: adminQueryKeys.messages.routes,
+                    exact: true,
+                  });
+                }
                 if (rateAppActive) {
                   queryClient.removeQueries({
                     queryKey:

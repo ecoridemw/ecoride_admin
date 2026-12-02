@@ -6060,6 +6060,64 @@ function toBooleanValue(value: unknown, fallback = false): boolean {
   return typeof value === 'boolean' ? value : fallback;
 }
 
+function toOptionalBooleanValue(value: unknown): boolean | undefined {
+  return typeof value === 'boolean' ? value : undefined;
+}
+
+function normalizeAdminMessageAppRoute(
+  value: unknown,
+): AdminMessageAppRoute | null {
+  const record = toObjectRecord(value);
+  if (!record) return null;
+  const path = toNullableStringValue(record.path ?? record.Path);
+  if (!path) return null;
+  return {
+    path,
+    label: toStringValue(record.label ?? record.Label, path),
+    group: toStringValue(record.group ?? record.Group),
+    backRoute: toNullableStringValue(record.backRoute ?? record.BackRoute),
+    isTab: toBooleanValue(record.isTab ?? record.IsTab),
+    requiresActiveRide: toBooleanValue(
+      record.requiresActiveRide ?? record.RequiresActiveRide,
+    ),
+  };
+}
+
+/**
+ * Normalizes `GET /admin/messages/routes`, preserving explicit boolean flags
+ * and leaving missing or non-boolean flags absent (`undefined`).
+ */
+export function normalizeAdminMessageRouteCatalog(
+  value: unknown,
+): AdminMessageRouteCatalog {
+  const record = toObjectRecord(value);
+  if (!record) {
+    return { rider: [], driver: [] };
+  }
+  const rawRider = record.rider ?? record.Rider;
+  const rawDriver = record.driver ?? record.Driver;
+  const riderWidgetEnabled = toOptionalBooleanValue(
+    record.riderWidgetEnabled ?? record.RiderWidgetEnabled,
+  );
+  const driverWidgetEnabled = toOptionalBooleanValue(
+    record.driverWidgetEnabled ?? record.DriverWidgetEnabled,
+  );
+  return {
+    rider: Array.isArray(rawRider)
+      ? rawRider
+          .map(normalizeAdminMessageAppRoute)
+          .filter((route): route is AdminMessageAppRoute => route !== null)
+      : [],
+    driver: Array.isArray(rawDriver)
+      ? rawDriver
+          .map(normalizeAdminMessageAppRoute)
+          .filter((route): route is AdminMessageAppRoute => route !== null)
+      : [],
+    ...(riderWidgetEnabled !== undefined ? { riderWidgetEnabled } : {}),
+    ...(driverWidgetEnabled !== undefined ? { driverWidgetEnabled } : {}),
+  };
+}
+
 function normalizeAdminMessageItem(value: unknown): AdminMessageItem | null {
   const record = toObjectRecord(value);
   if (!record) {
@@ -6913,8 +6971,8 @@ export async function getAdminMessageRecipients(params: {
 }
 
 export async function getAdminMessageRoutes(): Promise<AdminMessageRouteCatalog> {
-  const res = await api.get<AdminMessageRouteCatalog>('/admin/messages/routes');
-  return res.data;
+  const res = await api.get<unknown>('/admin/messages/routes');
+  return normalizeAdminMessageRouteCatalog(res.data);
 }
 
 /** Uploads a cropped, compressed rider widget image; the API re-encodes it as WebP in R2. */
