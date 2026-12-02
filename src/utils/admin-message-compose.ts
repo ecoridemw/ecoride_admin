@@ -669,7 +669,11 @@ export function formatConfirmQueueSummary(input: {
       ) {
         return `${input.selectedCount} selected recipient${input.selectedCount === 1 ? '' : 's'} (${pushEligibleCount} eligible for push; ${input.preview.excludedCount} excluded from ${input.rateAppRecipientCount} rate-app push recipient${input.rateAppRecipientCount === 1 ? '' : 's'}) will be queued in ${batchText}.`;
       }
-      return `${pushEligibleCount} eligible recipient${pushEligibleCount === 1 ? '' : 's'} (of ${input.selectedCount} selected) will be queued in ${batchText}.`;
+      const selectedText = `${input.selectedCount} selected recipient${input.selectedCount === 1 ? '' : 's'} will be queued in ${batchText}.`;
+      if (pushEligibleCount === 0) {
+        return `${selectedText} Estimated 0 eligible for push; all push deliveries excluded by rate-app filters.`;
+      }
+      return `${selectedText} Estimated ${pushEligibleCount} eligible for push (${input.preview.excludedCount} excluded by rate-app filters).`;
     }
 
     const { eligibleCount } = input.preview;

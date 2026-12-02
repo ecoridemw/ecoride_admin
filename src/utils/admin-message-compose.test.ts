@@ -303,6 +303,48 @@ describe('Confirmed delivery attempt counts across push, SMS, email, and mixed a
     ).toBe(
       '100 selected recipients in 1 batch of up to 500. 80 eligible for push; rate-app filters do not exclude SMS or email.',
     );
+
+    expect(
+      formatConfirmQueueSummary({
+        selectedCount: 100,
+        rateAppActive: true,
+        preview: {
+          eligibleCount: 80,
+          excludedCount: 20,
+          reasons: [{ reason: 'positive', count: 20 }],
+        },
+        rateAppRecipientCount: 100,
+        nonPushChannelCount: 0,
+      }),
+    ).toBe(
+      '100 selected recipients will be queued in 1 batch of up to 500. Estimated 80 eligible for push (20 excluded by rate-app filters).',
+    );
+
+    expect(
+      formatConfirmQueueSummary({
+        selectedCount: 100,
+        rateAppActive: true,
+        preview: {
+          eligibleCount: 0,
+          excludedCount: 100,
+          reasons: [{ reason: 'recent_rate_app', count: 100 }],
+        },
+        rateAppRecipientCount: 100,
+        nonPushChannelCount: 0,
+      }),
+    ).toBe(
+      '100 selected recipients will be queued in 1 batch of up to 500. Estimated 0 eligible for push; all push deliveries excluded by rate-app filters.',
+    );
+
+    expect(
+      formatConfirmQueueSummary({
+        selectedCount: 100,
+        rateAppActive: false,
+        preview: null,
+        rateAppRecipientCount: 0,
+        nonPushChannelCount: 0,
+      }),
+    ).toBe('100 recipients will be queued in 1 batch of up to 500.');
   });
 });
 
@@ -1213,14 +1255,18 @@ describe('Partial batch retry resilience after catalog failure (#346/#351)', () 
     );
 
     const queuedCampaign = (count: number): AdminMessageCampaign => ({
-      campaignId: `camp-${count}`,
+      id: `camp-${count}`,
+      clientRequestId: `req-${count}`,
+      createdByAdminUserId: 'admin-1',
+      createdByName: 'Ops Admin',
       title: 'Bonus',
       body: 'Check widget',
       channels: ['push'],
       status: 'queued',
       recipientCount: count,
-      acceptedCount: count,
+      deliveryCount: count,
       queuedCount: count,
+      acceptedCount: count,
       skippedCount: 0,
       failedCount: 0,
       createdAt: '2026-12-02T00:00:00Z',
@@ -1233,7 +1279,9 @@ describe('Partial batch retry resilience after catalog failure (#346/#351)', () 
       .mockRejectedValueOnce(new Error('Batch 2 still rejected'))
       .mockResolvedValueOnce(queuedCampaign(1));
 
-    let frozenPlan: CampaignSendPlanState | null = null;
+    const planCapture: { current: CampaignSendPlanState | null } = {
+      current: null,
+    };
     const progressUpdates: Array<{ queued: number; total: number }> = [];
 
     const verifyBeforeFirstSend = async () => ({
@@ -1250,9 +1298,9 @@ describe('Partial batch retry resilience after catalog failure (#346/#351)', () 
     // Initial send: batch 1 queues, batch 2 fails.
     await expect(
       executeCampaignSendPlan({
-        plan: frozenPlan,
+        plan: planCapture.current,
         onPlanCreated: (plan) => {
-          frozenPlan = plan;
+          planCapture.current = plan;
         },
         onProgress: (progress) => progressUpdates.push(progress),
         verifyBeforeFirstSend,
@@ -1261,10 +1309,14 @@ describe('Partial batch retry resilience after catalog failure (#346/#351)', () 
       }),
     ).rejects.toThrow('Batch 2 rejected by API');
 
-    expect(frozenPlan).not.toBeNull();
-    expect(frozenPlan?.queuedBatches).toBe(1);
-    expect(frozenPlan?.reviewedCatalog).toEqual(reviewedCatalog);
-    expect(frozenPlan?.reviewedPreview).toEqual(reviewedPreview);
+    expect(planCapture.current).not.toBeNull();
+    const frozenPlan = planCapture.current;
+    if (!frozenPlan) {
+      throw new Error('Expected frozen send plan to be captured');
+    }
+    expect(frozenPlan.queuedBatches).toBe(1);
+    expect(frozenPlan.reviewedCatalog).toEqual(reviewedCatalog);
+    expect(frozenPlan.reviewedPreview).toEqual(reviewedPreview);
     expect(progressUpdates).toEqual([
       { queued: 0, total: 2 },
       { queued: 1, total: 2 },
