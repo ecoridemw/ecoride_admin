@@ -614,6 +614,8 @@ type AcceptanceWindow = Window & {
   releaseNextLoginConfigs: () => void;
   releaseNextLoginPricing: () => void;
   expireFixtureAccessToken: () => void;
+  replaceLegacyRefreshCredential: () => void;
+  replaceSessionAtDispatch: () => void;
   summaryInvalidated: () => boolean;
 };
 
@@ -874,6 +876,9 @@ async function withRolloutDialog(
     | 'config-remount-post'
     | 'config-session-read'
     | 'config-session-post'
+    | 'config-session-post-no-lock'
+    | 'config-dispatch-switch'
+    | 'config-legacy'
     | 'config-preflight-failure'
     | 'config-conflict'
     | 'config-unsafe-conflict',
@@ -923,7 +928,8 @@ const toolbarFirst = scenario === 'config-toolbar-first';
 const leavingPage = scenario === 'config-logout' || scenario.startsWith('config-remount');
 const sessionScenario = scenario.startsWith('config-session-');
 const preflightFailure = scenario === 'config-preflight-failure';
-const holdPost = scenario === 'config-remount-post' || scenario === 'config-session-post';
+const holdPost = scenario === 'config-remount-post' || scenario.startsWith('config-session-post');
+if (scenario.endsWith('-no-lock')) Object.defineProperty(navigator, 'locks', { value: undefined });
 const observeConfirmation = toolbarFirst || leavingPage || sessionScenario;
 const adminUser = { id: 'fixture-admin', role: 'admin', adminRole: scenario.startsWith('config-admin') ? 'admin' : 'super_admin' };
 const originalRevision = '2026-01-01T00:00:00Z';
@@ -966,7 +972,7 @@ api.defaults.adapter = async (config) => {
       { key: 'General:Example', label: 'Example', description: 'Ordinary setting.', dataType: 'string', defaultValue: 'example', layer: 'db', category: 'General' },
       { key: 'DriverAutomaticTripTransitions:AllowedDriverIds', label: 'Pilot driver IDs', description: 'Pilot drivers.', dataType: 'string', defaultValue: '', layer: 'db', category: 'Automatic Trips' },
     ];
-  } else if (sessionScenario && config.headers.get('Authorization') === 'Bearer fixture-next-login-access' && config.url.endsWith('/system-configurations')) {
+  } else if ((sessionScenario || scenario === 'config-dispatch-switch') && config.headers.get('Authorization') === 'Bearer fixture-next-login-access' && config.url.endsWith('/system-configurations')) {
     await new Promise((resolve) => { window.releaseNextLoginConfigs = resolve; });
     result = [nextLoginPair];
   } else if (sessionScenario && config.headers.get('Authorization') === 'Bearer fixture-next-login-access' && config.url.endsWith('/pricing-rules')) {
@@ -1019,7 +1025,7 @@ api.defaults.adapter = async (config) => {
     } else {
       result = [...savedConfigs.values()];
     }
-  } else if ((preflightFailure || scenario === 'config-update' || scenario === 'config-admin-existing') && config.url.endsWith('/system-configurations')) {
+  } else if ((preflightFailure || scenario === 'config-update' || scenario === 'config-dispatch-switch' || scenario === 'config-legacy' || scenario === 'config-admin-existing') && config.url.endsWith('/system-configurations')) {
     result = [
       originalPair,
       ...(scenario === 'config-admin-existing'
@@ -1130,7 +1136,30 @@ window.tokenRemovals = 0;
 window.addEventListener('storage', (event) => {
   if (event.key === storagePrefix + '_token' && event.newValue === null) window.tokenRemovals++;
 });
-window.expireFixtureAccessToken = () => localStorage.setItem(storagePrefix + '_expires_at', new Date(0).toISOString());
+const credentialKey = storagePrefix + '_token';
+window.expireFixtureAccessToken = () => {
+  const session = JSON.parse(localStorage.getItem(credentialKey));
+  localStorage.setItem(credentialKey, JSON.stringify({ ...session, expiresAt: new Date(0).toISOString() }));
+};
+window.replaceLegacyRefreshCredential = () => {
+  localStorage.setItem(storagePrefix + '_refresh_token', 'fixture-next-login-refresh');
+  localStorage.setItem(storagePrefix + '_expires_at', new Date(0).toISOString());
+};
+window.replaceSessionAtDispatch = () => {
+  const peer = document.body.appendChild(document.createElement('iframe'));
+  api.defaults.transformRequest = [...api.defaults.transformRequest, function (data, headers) {
+    if (this.url.endsWith('/confirm-changes') && peer.isConnected) {
+      if (headers.get('Authorization') !== 'Bearer fixture-access') {
+        throw new Error('Expected the old login to pass the earlier Axios interceptor');
+      }
+      peer.contentWindow.localStorage.setItem(credentialKey, JSON.stringify({
+        ...authResponse('next-login-'), loginSessionId: 'fixture-replacement',
+      }));
+      peer.remove();
+    }
+    return data;
+  }];
+};
 let refreshAttempts = 0;
 axios.defaults.adapter = async (config) => {
   requestLog.push({ url: config.url, authorization: config.headers.get('Authorization') });
@@ -1138,7 +1167,9 @@ axios.defaults.adapter = async (config) => {
   if (preflightFailure && ++refreshAttempts === 1) {
     throw new axios.AxiosError('Synthetic private rotation failure', 'ERR_NETWORK', config);
   }
-  return { data: authResponse('rotated-'), status: 200, statusText: 'OK', headers: {}, config };
+  const refreshToken = JSON.parse(config.data).refreshToken;
+  const credential = refreshToken === 'fixture-next-login-refresh' ? 'next-login-' : 'rotated-';
+  return { data: authResponse(credential), status: 200, statusText: 'OK', headers: {}, config };
 };
 if (scenario === 'config-peer') {
   const { AuthProvider, useAuth } = await import('/src/context/auth-context.tsx');
@@ -1167,7 +1198,15 @@ if (scenario === 'config-peer') {
     React.createElement(AuthProvider, null, React.createElement(Peer))));
 } else if (configScenario) {
   const [{ default: SystemConfigsPage }, { AuthContext }] = await Promise.all([import('/src/pages/settings/system-configs-page.tsx'), import('/src/context/auth-context-state.ts')]);
-  persistAdminSession(authResponse(''));
+  if (scenario === 'config-legacy') {
+    const credentials = authResponse('');
+    localStorage.setItem(credentialKey, credentials.accessToken);
+    localStorage.setItem(storagePrefix + '_refresh_token', credentials.refreshToken);
+    localStorage.setItem(storagePrefix + '_expires_at', credentials.expiresAt);
+    localStorage.setItem(storagePrefix + '_user', JSON.stringify(credentials.user));
+  } else {
+    persistAdminSession(authResponse(''));
+  }
   const rowKey = (key) => [...key, JSON.stringify([adminUser.id, getStoredAdminLoginSessionId()])];
   window.cachedPairValue = () => client.getQueryData(rowKey(adminQueryKeys.configs.system))?.find((row) => row.key === originalPair.key)?.value;
   let page = React.createElement(SystemConfigsPage);
@@ -1538,7 +1577,7 @@ describe('Acceptance pair configuration', () => {
       await page.waitForFunction(() => typeof (window as unknown as AcceptanceWindow).releaseHeldResponse === 'function');
       await page.evaluate(() => (window as unknown as AcceptanceWindow).endConfigPage());
       await page.waitForFunction(() => !document.body.innerText.includes('System Configurations'));
-      expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).isHeldResponseAborted())).toBe(true);
+      expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).isHeldResponseAborted())).toBe(false);
       await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseHeldResponse());
       await page.waitForFunction(() => (window as unknown as AcceptanceWindow).confirmationSettled);
       expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).cachedPairValue())).toBeUndefined();
@@ -1597,6 +1636,7 @@ describe('Acceptance pair configuration', () => {
 
   it.each([
     ['config-session-post', 'sign-in'],
+    ['config-session-post-no-lock', 'sign-in'],
     ['config-session-read', 'otp'],
     ['config-session-post', 'rotate'],
     ['config-session-post', 'legacy-logout'],
@@ -1638,7 +1678,21 @@ describe('Acceptance pair configuration', () => {
         expect(nextSession.id).toBeTruthy();
         expect(nextSession.id).not.toBe(originalSession.id);
         expect(nextSession.token).toBe('fixture-next-login-access');
-        await page.waitForFunction(() => (window as unknown as AcceptanceWindow).isHeldResponseAborted());
+        await page.waitForFunction(() => !document.querySelector('[title="Qa:DummyUserPairs"]'));
+        if (scenario === 'config-session-read') {
+          await page.waitForFunction(() => (window as unknown as AcceptanceWindow).isHeldResponseAborted());
+        } else {
+          if (scenario === 'config-session-post') {
+            await page.waitForFunction(async () => (await navigator.locks.query()).pending?.filter(
+              (lock) => lock.name.endsWith('_settings_confirmation') && lock.mode === 'shared',
+            ).length === 2);
+          }
+          expect(await buttonDisabled(page, 'Add Configuration')).toBe(true);
+          expect(await capturedRequests(page, '/system-configurations')).toHaveLength(1);
+          expect(await capturedRequests(page, '/pricing-rules')).toHaveLength(1);
+          expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).isHeldResponseAborted())).toBe(false);
+        }
+        await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseHeldResponse());
         await page.waitForFunction(() => {
           const fixture = window as unknown as AcceptanceWindow;
           return typeof fixture.releaseNextLoginConfigs === 'function' &&
@@ -1663,8 +1717,8 @@ describe('Acceptance pair configuration', () => {
         await clickButtonContaining(page, 'General Settings');
         await stageEmptyAcceptancePairs(page);
       } else if (action === 'legacy-logout') {
-        expect(nextSession).toEqual({ id: originalSession.id, token: null });
-        await page.waitForFunction(() => (window as unknown as AcceptanceWindow).isHeldResponseAborted());
+        expect(nextSession).toEqual({ id: null, token: null });
+        expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).isHeldResponseAborted())).toBe(false);
         await page.waitForFunction(() => !document.body.innerText.includes('System Configurations'));
       } else {
         expect(nextSession.id).toBe(originalSession.id);
@@ -1673,7 +1727,9 @@ describe('Acceptance pair configuration', () => {
         expect(await buttonDisabled(page, 'Add Configuration')).toBe(true);
       }
 
-      await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseHeldResponse());
+      if (!signedInAgain) {
+        await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseHeldResponse());
+      }
       await page.waitForFunction(() => (window as unknown as AcceptanceWindow).confirmationSettled);
       expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(1);
       if (signedInAgain) {
@@ -1700,6 +1756,61 @@ describe('Acceptance pair configuration', () => {
             authorization: 'Bearer fixture-rotated-access',
           });
         }
+      }
+    });
+  }, 120_000);
+
+  it('blocks a confirmed draft when another document replaces the login between the interceptor and dispatch', async () => {
+    await withRolloutDialog(false, 'config-dispatch-switch', async (page) => {
+      await stageEmptyAcceptancePairs(page);
+      await page.evaluate(() => (window as unknown as AcceptanceWindow).replaceSessionAtDispatch());
+      await clickButton(page, 'Confirm Changes');
+      await page.waitForFunction(() => typeof (window as unknown as AcceptanceWindow).releaseNextLoginConfigs === 'function');
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
+      expect(await buttonDisabled(page, 'Add Configuration')).toBe(true);
+      await waitForText(page, 'Pending Changes: 0');
+      await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseNextLoginConfigs());
+      await stageEmptyAcceptancePairs(page);
+      await clickButton(page, 'Confirm Changes');
+      await page.waitForFunction(() => (window as unknown as AcceptanceWindow).acceptanceRequests.some(
+        (request) => request.url.endsWith('/confirm-changes'),
+      ));
+      expect(await capturedRequests(page, '/confirm-changes')).toEqual([
+        expect.objectContaining({ authorization: 'Bearer fixture-next-login-access' }),
+      ]);
+    });
+  }, 120_000);
+
+  it('submits with the original bearer from fresh legacy split-key storage', async () => {
+    await withRolloutDialog(false, 'config-legacy', async (page) => {
+      await stageEmptyAcceptancePairs(page);
+      await clickButton(page, 'Confirm Changes');
+      await waitForText(page, 'Applied 1 staged change');
+      expect(await capturedRequests(page, '/auth/refresh')).toHaveLength(0);
+      expect(await capturedRequests(page, '/confirm-changes')).toEqual([
+        expect.objectContaining({ authorization: 'Bearer fixture-access' }),
+      ]);
+    });
+  }, 120_000);
+
+  it('drops a legacy draft when split-key refresh returns credentials for a replacement login', async () => {
+    await withRolloutDialog(false, 'config-legacy', async (page) => {
+      await stageEmptyAcceptancePairs(page);
+      const original = await page.evaluate(() => (window as unknown as AcceptanceWindow).fixtureSession());
+      await page.evaluate(() => (window as unknown as AcceptanceWindow).replaceLegacyRefreshCredential());
+      await clickButton(page, 'Confirm Changes');
+      await waitForText(page, 'Pending Changes: 0');
+      const replacement = await page.evaluate(() => (window as unknown as AcceptanceWindow).fixtureSession());
+      expect(replacement.id).not.toBe(original.id);
+      expect(replacement.token).toBe('fixture-next-login-access');
+      expect(await capturedRequests(page, '/auth/refresh')).toHaveLength(1);
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
+      await page.waitForFunction(() => [...document.querySelectorAll('button')].some(
+        (button) => button.textContent?.trim() === 'Add Configuration' && !button.disabled,
+      ));
+      for (const endpoint of ['/system-configurations', '/pricing-rules']) {
+        expect((await capturedRequests(page, endpoint)).map((request) => request.authorization))
+          .toEqual(['Bearer fixture-access', 'Bearer fixture-next-login-access']);
       }
     });
   }, 120_000);

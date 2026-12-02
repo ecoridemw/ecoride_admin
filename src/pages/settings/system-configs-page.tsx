@@ -33,8 +33,7 @@ import {
   getPricingRuleChangelog,
   getPricingRules,
   getStoredAdminLoginSessionId,
-  getStoredAdminToken,
-  getStoredAdminUser,
+  isStoredAdminLogin,
   getSystemConfigurationChangelog,
   getSystemConfigurations,
   setPaymentProviderActive,
@@ -1063,7 +1062,7 @@ export default function SystemConfigsPage() {
     getStoredAdminLoginSessionId,
   );
   const sessionKey = JSON.stringify([user?.id, loginSessionId]);
-  return isAuthenticated && user ? (
+  return isAuthenticated && user && isStoredAdminLogin(loginSessionId, user.id) ? (
     <SystemConfigsForAdmin
       key={sessionKey}
       user={user}
@@ -1097,10 +1096,7 @@ function SystemConfigsForAdmin({
   const [systemConfigsKey, pricingRulesKey] = confirmedRowsKeys;
   const adminId = user.id;
   const isCurrentLogin = useCallback(
-    () =>
-      Boolean(getStoredAdminToken()) &&
-      getStoredAdminLoginSessionId() === loginSessionId &&
-      getStoredAdminUser()?.id === adminId,
+    () => isStoredAdminLogin(loginSessionId, adminId),
     [adminId, loginSessionId],
   );
   const isCurrentSession = useCallback(
@@ -1692,14 +1688,10 @@ function SystemConfigsForAdmin({
     };
 
     confirmInFlight.current = true;
-    // Keep a dispatched POST alive across route changes. Cancelling the client
-    // request would let a remount read before the server finishes the write.
-    const postScope = new AbortController();
-    const unwatchLogin = watchAdminLoginEnd(isCurrentLogin, () => postScope.abort());
-    const post = confirmSystemChanges(payload, postScope.signal, loginSessionId);
+    const post = confirmSystemChanges(payload, loginSessionId);
     confirmationRecovery.set(queryClient, {
       sessionKey,
-      postSettled: post.then(unwatchLogin, unwatchLogin),
+      postSettled: post.then(() => undefined, () => undefined),
     });
     confirmChangesMutation.mutate({ post, signal });
   };
