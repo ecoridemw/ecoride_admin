@@ -1049,6 +1049,9 @@ export default function SystemConfigsPage() {
     useState<ConfigCategory>('all');
   const [configSearchInput, setConfigSearchInput] = useState('');
   const [sendEmailNotification, setSendEmailNotification] = useState(false);
+  const [rowsRefresh, setRowsRefresh] = useState<'idle' | 'pending' | 'failed'>(
+    'idle',
+  );
 
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
   const [editingConfig, setEditingConfig] =
@@ -1269,34 +1272,53 @@ export default function SystemConfigsPage() {
   const selectedCatalogueEntry =
     configCatalogue.find((entry) => entry.key === configForm.key) ?? null;
 
+  const refreshConfirmedRows = async () => {
+    setRowsRefresh('pending');
+    const keys = [adminQueryKeys.configs.system, adminQueryKeys.configs.pricing];
+    const results = await Promise.allSettled(
+      keys.map(async (queryKey) => {
+        // Replace reads that may have started before the confirmation completed.
+        await queryClient.cancelQueries({ queryKey, exact: true });
+        await queryClient.invalidateQueries(
+          { queryKey, exact: true, refetchType: 'all' },
+          { throwOnError: true },
+        );
+        // Invalidation can resolve without fetching (for example, while offline).
+        return queryClient.getQueryState(queryKey)?.isInvalidated === false;
+      }),
+    );
+    setRowsRefresh(
+      results.every((result) => result.status === 'fulfilled' && result.value)
+        ? 'idle'
+        : 'failed',
+    );
+  };
+
   const confirmChangesMutation = useMutation({
-    mutationFn: ({ payload }: {
-      payload: ConfirmSystemChangesRequest;
-      configs: PendingSystemConfigurationChange[];
-      pricing: LocalPendingPricingChange[];
-    }) => confirmSystemChanges(payload),
-    onSuccess: (_data, submitted) => {
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.configs.system,
-      });
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.configs.pricing,
-      });
+    mutationFn: confirmSystemChanges,
+    onSuccess: async () => {
       queryClient.invalidateQueries({
         queryKey: adminQueryKeys.shell.summary,
       });
-      setPendingConfigChanges((current) =>
-        current.filter((change) => !submitted.configs.includes(change)),
-      );
-      setPendingPricingChanges((current) =>
-        current.filter((change) => !submitted.pricing.includes(change)),
-      );
+      await refreshConfirmedRows();
+      setPendingConfigChanges([]);
+      setPendingPricingChanges([]);
       setSendEmailNotification(false);
     },
     onSettled: () => {
       confirmInFlight.current = false;
     },
   });
+
+  const savingChanges =
+    confirmChangesMutation.isPending || rowsRefresh === 'pending';
+  const draftsLocked = savingChanges || rowsRefresh === 'failed';
+  const editorOpen =
+    isConfigModalOpen ||
+    isPricingModalOpen ||
+    Boolean(penaltyRule) ||
+    isWaitingFeeOpen;
+  const canChangeDraft = () => !confirmInFlight.current && !draftsLocked;
 
   const toggleProviderMutation = useMutation({
     mutationFn: ({ code, isActive }: { code: string; isActive: boolean }) =>
@@ -1340,7 +1362,8 @@ export default function SystemConfigsPage() {
   const upsertPendingConfigChange = (
     nextChange: PendingSystemConfigurationChange,
   ) => {
-    if (!confirmInFlight.current) confirmChangesMutation.reset();
+    if (!canChangeDraft()) return;
+    confirmChangesMutation.reset();
     setPendingConfigChanges((current) => {
       const withoutKey = current.filter(
         (change) => change.key !== nextChange.key,
@@ -1352,7 +1375,8 @@ export default function SystemConfigsPage() {
   const upsertPendingPricingChange = (
     nextChange: LocalPendingPricingChange,
   ) => {
-    if (!confirmInFlight.current) confirmChangesMutation.reset();
+    if (!canChangeDraft()) return;
+    confirmChangesMutation.reset();
     setPendingPricingChanges((current) => {
       const withoutKey = current.filter(
         (change) => change.localKey !== nextChange.localKey,
@@ -1363,6 +1387,7 @@ export default function SystemConfigsPage() {
 
   const handleSubmitConfig = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canChangeDraft()) return;
     setConfigFormError('');
     setConfigValueError('');
 
@@ -1408,6 +1433,7 @@ export default function SystemConfigsPage() {
 
   const handleSubmitPricing = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canChangeDraft()) return;
 
     const localKey = editingRule?.id ?? `create:${Date.now()}`;
     upsertPendingPricingChange({
@@ -1460,7 +1486,8 @@ export default function SystemConfigsPage() {
 
   const confirmPendingChanges = () => {
     if (
-      confirmInFlight.current ||
+      !canChangeDraft() ||
+      editorOpen ||
       (pendingConfigChanges.length === 0 && pendingPricingChanges.length === 0)
     ) {
       return;
@@ -1477,11 +1504,7 @@ export default function SystemConfigsPage() {
     };
 
     confirmInFlight.current = true;
-    confirmChangesMutation.mutate({
-      payload,
-      configs: pendingConfigChanges,
-      pricing: pendingPricingChanges,
-    });
+    confirmChangesMutation.mutate(payload);
   };
 
   // Function which is const (i.e. can;t be runtime changed in signature) uses useMemo from react
@@ -1610,6 +1633,7 @@ export default function SystemConfigsPage() {
   };
 
   const openPenaltyPanel = (rule: PricingRule) => {
+    if (!canChangeDraft()) return;
     const penalty = penaltyFor(rule.rideType);
     setPenaltyRule(rule);
     setPenaltyUsesRideType(penalty.overridden.length > 0);
@@ -1618,6 +1642,7 @@ export default function SystemConfigsPage() {
   };
 
   const closePenaltyPanel = () => {
+    if (!canChangeDraft()) return;
     setPenaltyRule(null);
     setPenaltyForm(null);
     setPenaltyErrors({});
@@ -1625,7 +1650,7 @@ export default function SystemConfigsPage() {
 
   const handleStagePenalty = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!penaltyRule || !penaltyForm) return;
+    if (!canChangeDraft() || !penaltyRule || !penaltyForm) return;
     const rideType = penaltyRule.rideType;
     const rideTypeLabel = RIDE_TYPE_LABELS[rideType] || rideType;
 
@@ -1680,6 +1705,7 @@ export default function SystemConfigsPage() {
   };
 
   const openWaitingFeePanel = () => {
+    if (!canChangeDraft()) return;
     const values: Record<string, string> = {
       [WAITING_FEE_ENABLED_KEY]:
         stagedConfigValue(WAITING_FEE_ENABLED_KEY) ?? 'false',
@@ -1694,6 +1720,7 @@ export default function SystemConfigsPage() {
 
   const handleStageWaitingFee = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canChangeDraft()) return;
     const keys = [
       WAITING_FEE_ENABLED_KEY,
       ...WAITING_FEE_FIELDS.map((field) => field.key),
@@ -1954,7 +1981,9 @@ export default function SystemConfigsPage() {
               {activeTab === 'configs' ? (
                 <button
                   type="button"
+                  disabled={draftsLocked}
                   onClick={() => {
+                    if (!canChangeDraft()) return;
                     resetConfigForm();
                     setIsConfigModalOpen(true);
                   }}
@@ -1970,7 +1999,9 @@ export default function SystemConfigsPage() {
               {activeTab === 'pricing' ? (
                 <button
                   type="button"
+                  disabled={draftsLocked}
                   onClick={() => {
+                    if (!canChangeDraft()) return;
                     resetPricingForm();
                     setIsPricingModalOpen(true);
                   }}
@@ -2000,6 +2031,28 @@ export default function SystemConfigsPage() {
       {/* <div className="mb-4 rounded-2xl border border-slate-200 bg-white/80 px-4 py-2 text-xs text-slate-600 shadow-sm">
         AdminHub notifications are always sent after a successful confirmation. Email is optional and defaults to off.
       </div> */}
+
+      {savingChanges ? (
+        <InlineNotice tone="info" className="mb-3">
+          Saving changes and refreshing settings and pricing rules…
+        </InlineNotice>
+      ) : null}
+
+      {rowsRefresh === 'failed' ? (
+        <InlineNotice
+          tone="error"
+          className="mb-3"
+          action={{
+            label: 'Retry Refresh',
+            onClick: () => {
+              void refreshConfirmedRows();
+            },
+          }}
+        >
+          Changes were saved, but settings and pricing rules could not be refreshed.
+          Refresh to continue editing.
+        </InlineNotice>
+      ) : null}
 
       {confirmChangesMutation.isError ? (
         <InlineNotice
@@ -2078,14 +2131,10 @@ export default function SystemConfigsPage() {
               <button
                 type="button"
                 onClick={confirmPendingChanges}
-                disabled={
-                  pendingTotal === 0 || confirmChangesMutation.isPending
-                }
+                disabled={pendingTotal === 0 || draftsLocked || editorOpen}
                 className="btn-green disabled:opacity-50"
               >
-                {confirmChangesMutation.isPending
-                  ? 'Confirming...'
-                  : 'Confirm Changes'}
+                {savingChanges ? 'Saving...' : 'Confirm Changes'}
               </button>
             </div>
           </div>
@@ -2260,7 +2309,9 @@ export default function SystemConfigsPage() {
                             ? [
                                 {
                                   label: 'Edit',
+                                  disabled: draftsLocked,
                                   onSelect: () => {
+                                    if (!canChangeDraft()) return;
                                     setConfigFormError('');
                                     setConfigValueError('');
                                     setEditingConfig(config);
@@ -2276,6 +2327,7 @@ export default function SystemConfigsPage() {
                                 } as const,
                                 {
                                   label: 'Stage Delete',
+                                  disabled: draftsLocked,
                                   tone: 'danger',
                                   onSelect: () =>
                                     handleStageConfigDelete(config),
@@ -2394,7 +2446,9 @@ export default function SystemConfigsPage() {
                                     ? [
                                         {
                                           label: 'Edit',
+                                          disabled: draftsLocked,
                                           onSelect: () => {
+                                            if (!canChangeDraft()) return;
                                             setConfigFormError('');
                                             setConfigValueError('');
                                             setEditingConfig(config);
@@ -2410,6 +2464,7 @@ export default function SystemConfigsPage() {
                                         } as const,
                                         {
                                           label: 'Stage Delete',
+                                          disabled: draftsLocked,
                                           tone: 'danger',
                                           onSelect: () =>
                                             handleStageConfigDelete(config),
@@ -2441,14 +2496,10 @@ export default function SystemConfigsPage() {
               <button
                 type="button"
                 onClick={confirmPendingChanges}
-                disabled={
-                  pendingTotal === 0 || confirmChangesMutation.isPending
-                }
+                disabled={pendingTotal === 0 || draftsLocked || editorOpen}
                 className="btn-green disabled:opacity-50"
               >
-                {confirmChangesMutation.isPending
-                  ? 'Confirming...'
-                  : 'Confirm Changes'}
+                {savingChanges ? 'Saving...' : 'Confirm Changes'}
               </button>
             </div>
           </div>
@@ -2506,7 +2557,9 @@ export default function SystemConfigsPage() {
                             : []),
                           {
                             label: 'Edit',
+                            disabled: draftsLocked,
                             onSelect: () => {
+                              if (!canChangeDraft()) return;
                               setEditingRule(rule as PricingRule);
                               setPricingForm({
                                 rideType: rule.rideType,
@@ -2533,6 +2586,7 @@ export default function SystemConfigsPage() {
                                   ? [
                                       {
                                         label: 'Edit Cancellation Penalty',
+                                        disabled: draftsLocked,
                                         onSelect: () =>
                                           openPenaltyPanel(rule as PricingRule),
                                       },
@@ -2540,12 +2594,14 @@ export default function SystemConfigsPage() {
                                   : []),
                                 {
                                   label: 'Edit Waiting Fee',
+                                  disabled: draftsLocked,
                                   onSelect: openWaitingFeePanel,
                                 },
                               ]
                             : []),
                           {
                             label: 'Delete',
+                            disabled: draftsLocked,
                             tone: 'danger',
                             onSelect: () =>
                               handleStagePricingDelete(rule as PricingRule),
@@ -2917,6 +2973,7 @@ export default function SystemConfigsPage() {
       {isConfigModalOpen && (
         <AdminSidePanel
           labelledBy={panelTitleId + '-1'}
+          closeDisabled={draftsLocked}
           onClose={() => setIsConfigModalOpen(false)}
           size="md"
         >
@@ -2928,7 +2985,10 @@ export default function SystemConfigsPage() {
               onSubmit={handleSubmitConfig}
               className="flex flex-1 flex-col"
             >
-              <div className="bg-card p-4 sm:p-5">
+              <fieldset
+                disabled={draftsLocked}
+                className="min-w-0 bg-card p-4 sm:p-5"
+              >
                 <h3
                   id={panelTitleId + '-1'}
                   className="mb-4 text-base font-medium text-foreground"
@@ -3122,16 +3182,18 @@ export default function SystemConfigsPage() {
                     Active
                   </label>
                 </div>
-              </div>
+              </fieldset>
               <div className={`${PANEL_BOTTOM_STYLE} mt-auto !mx-0 sm:!px-5`}>
                 <button
                   type="submit"
+                  disabled={draftsLocked}
                   className="btn-green"
                 >
-                  Stage
+                  {savingChanges ? 'Saving...' : 'Stage'}
                 </button>
                 <button
                   type="button"
+                  disabled={draftsLocked}
                   onClick={() => setIsConfigModalOpen(false)}
                   className="btn-outline"
                 >
@@ -3146,6 +3208,7 @@ export default function SystemConfigsPage() {
       {isPricingModalOpen && (
         <AdminSidePanel
           labelledBy={panelTitleId + '-2'}
+          closeDisabled={draftsLocked}
           onClose={() => setIsPricingModalOpen(false)}
           size="md"
         >
@@ -3157,7 +3220,10 @@ export default function SystemConfigsPage() {
               onSubmit={handleSubmitPricing}
               className="flex flex-1 flex-col"
             >
-              <div className="bg-card p-4 sm:p-4">
+              <fieldset
+                disabled={draftsLocked}
+                className="min-w-0 bg-card p-4 sm:p-4"
+              >
                 <h3
                   id={panelTitleId + '-2'}
                   className="mb-4 text-base font-medium text-foreground"
@@ -3350,17 +3416,19 @@ export default function SystemConfigsPage() {
                     Active
                   </label>
                 </div>
-              </div>
+              </fieldset>
 
               <div className={`${PANEL_BOTTOM_STYLE} mt-auto !mx-0`}>
                 <button
                   type="submit"
+                  disabled={draftsLocked}
                   className="btn-green"
                 >
-                  Stage
+                  {savingChanges ? 'Saving...' : 'Stage'}
                 </button>
                 <button
                   type="button"
+                  disabled={draftsLocked}
                   onClick={() => setIsPricingModalOpen(false)}
                   className="btn-outline"
                 >
@@ -3375,6 +3443,7 @@ export default function SystemConfigsPage() {
       {penaltyRule && penaltyForm && (
         <AdminSidePanel
           labelledBy={panelTitleId + '-4'}
+          closeDisabled={draftsLocked}
           onClose={closePenaltyPanel}
           size="md"
         >
@@ -3387,7 +3456,10 @@ export default function SystemConfigsPage() {
               noValidate
               className="flex flex-1 flex-col"
             >
-              <div className="bg-card p-4 sm:p-4">
+              <fieldset
+                disabled={draftsLocked}
+                className="min-w-0 bg-card p-4 sm:p-4"
+              >
                 <h3
                   id={panelTitleId + '-4'}
                   className="mb-4 text-base font-medium text-foreground"
@@ -3713,17 +3785,19 @@ export default function SystemConfigsPage() {
                   The fixed base also applies when the ride type has no active
                   pricing rule. No penalty is charged inside the free window.
                 </p>
-              </div>
+              </fieldset>
 
               <div className={`${PANEL_BOTTOM_STYLE} mt-auto !mx-0`}>
                 <button
                   type="submit"
+                  disabled={draftsLocked}
                   className="btn-green"
                 >
-                  Stage
+                  {savingChanges ? 'Saving...' : 'Stage'}
                 </button>
                 <button
                   type="button"
+                  disabled={draftsLocked}
                   onClick={closePenaltyPanel}
                   className="btn-outline"
                 >
@@ -3738,6 +3812,7 @@ export default function SystemConfigsPage() {
       {isWaitingFeeOpen && (
         <AdminSidePanel
           labelledBy={panelTitleId + '-5'}
+          closeDisabled={draftsLocked}
           onClose={() => setIsWaitingFeeOpen(false)}
           size="md"
         >
@@ -3750,7 +3825,10 @@ export default function SystemConfigsPage() {
               noValidate
               className="flex flex-1 flex-col"
             >
-              <div className="bg-card p-4 sm:p-4">
+              <fieldset
+                disabled={draftsLocked}
+                className="min-w-0 bg-card p-4 sm:p-4"
+              >
                 <h3
                   id={panelTitleId + '-5'}
                   className="mb-4 text-base font-medium text-foreground"
@@ -3825,17 +3903,19 @@ export default function SystemConfigsPage() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </fieldset>
 
               <div className={`${PANEL_BOTTOM_STYLE} mt-auto !mx-0`}>
                 <button
                   type="submit"
+                  disabled={draftsLocked}
                   className="btn-green"
                 >
-                  Stage
+                  {savingChanges ? 'Saving...' : 'Stage'}
                 </button>
                 <button
                   type="button"
+                  disabled={draftsLocked}
                   onClick={() => setIsWaitingFeeOpen(false)}
                   className="btn-outline"
                 >

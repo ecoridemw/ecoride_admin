@@ -538,7 +538,7 @@ describe('Rate app rollout acceptance in the dialog (#353)', () => {
       ]);
       expect(await buttonDisabled(page, 'Send Message Now')).toBe(false);
       await clickButton(page, 'Send Message Now');
-      await waitForText(page, 'Message queued for 3 recipients across 3 channels.');
+      await waitForText(page, 'Message queued for 0 recipients across 3 channels.');
       const sends = await capturedRequests(page, '/campaigns');
       expect(sends).toHaveLength(1);
       expect(sends[0].data).toMatchObject({
@@ -573,7 +573,7 @@ describe('Rate app rollout acceptance in the dialog (#353)', () => {
       expect(beforeRetry.map((request) => request.data.recipients.length)).toEqual([500, 1]);
       const previewsBefore = await capturedRequests(page, '/rate-app/preview');
       await clickButton(page, 'Retry Remaining Batches');
-      await waitForText(page, 'Message queued for 501 recipients across 3 channels.');
+      await waitForText(page, 'Message queued for 421 recipients across 3 channels.');
       const sends = await capturedRequests(page, '/campaigns');
       expect(sends).toHaveLength(3);
       expect(sends[2].data).toEqual(sends[1].data);
@@ -593,7 +593,11 @@ type CapturedRequest = {
     configChanges: Array<{ key: string; value: string; dataType: string }>;
   };
 };
-type AcceptanceWindow = Window & { acceptanceRequests: CapturedRequest[]; releaseConfirmation: () => void };
+type AcceptanceWindow = Window & {
+  acceptanceRequests: CapturedRequest[];
+  releaseConfirmation: () => void;
+  releasePricingRefresh: () => void;
+};
 
 async function waitForText(page: RolloutPage, text: string) {
   await page.waitForFunction((value) => document.body.innerText.includes(value), {}, text);
@@ -877,6 +881,10 @@ const riders = Array.from({ length: riderCount }, (_, i) => 'r-' + (i + 1));
 const drivers = ['d-1'];
 const requestLog = window.acceptanceRequests = [];
 const configScenario = scenario.startsWith('config');
+const originalRevision = '2026-01-01T00:00:00Z';
+const originalPair = { id: 'qa-pairs', key: 'Qa:DummyUserPairs', value: '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222', description: 'One pair per line.', dataType: 'string', isActive: true, createdAt: originalRevision, updatedAt: originalRevision };
+const savedConfigs = new Map([[originalPair.key, originalPair]]);
+let confirmationsApplied = 0;
 let campaignAttempts = 0;
 api.defaults.adapter = async (config) => {
   const data = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
@@ -889,9 +897,17 @@ api.defaults.adapter = async (config) => {
       { key: 'General:Example', label: 'Example', description: 'Ordinary setting.', dataType: 'string', defaultValue: 'example', layer: 'db', category: 'General' },
       { key: 'DriverAutomaticTripTransitions:AllowedDriverIds', label: 'Pilot driver IDs', description: 'Pilot drivers.', dataType: 'string', defaultValue: '', layer: 'db', category: 'Automatic Trips' },
     ];
-  } else if ((scenario === 'config-update' || scenario === 'config-delay' || scenario === 'config-admin-existing') && config.url.endsWith('/system-configurations')) {
+  } else if (scenario === 'config-delay' && config.url.endsWith('/pricing-rules')) {
+    if (confirmationsApplied === 1 && !window.releasePricingRefresh) {
+      await new Promise((resolve) => { window.releasePricingRefresh = resolve; });
+      throw new Error('Synthetic pricing refresh failure');
+    }
+    result = [{ id: 'fast-pricing', rideType: 'ecoride_fast', baseFare: 1500, perKmRate: 750, perMinuteRate: 150, minimumFare: 3500, surgeMultiplier: 1, luxuryMarkupPercent: 65, isActive: true, effectiveFrom: originalRevision, effectiveUntil: null, createdAt: originalRevision, updatedAt: originalRevision }];
+  } else if (scenario === 'config-delay' && config.url.endsWith('/system-configurations')) {
+    result = [...savedConfigs.values()];
+  } else if ((scenario === 'config-update' || scenario === 'config-admin-existing') && config.url.endsWith('/system-configurations')) {
     result = [
-      { id: 'qa-pairs', key: 'Qa:DummyUserPairs', value: '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222', description: 'One pair per line.', dataType: 'string', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' },
+      originalPair,
       ...(scenario === 'config-admin-existing'
         ? [
             { id: 'qa-enabled', key: 'Qa:DummyUsersEnabled', value: 'false', description: 'Enable test users.', dataType: 'bool', isActive: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' },
@@ -932,10 +948,26 @@ api.defaults.adapter = async (config) => {
     };
     throw new axios.AxiosError('Request failed with status code 409', 'ERR_BAD_REQUEST', config, null, response);
   } else if (configScenario && config.url.endsWith('/confirm-changes')) {
-    if (scenario === 'config-delay' && !window.releaseConfirmation) {
-      await new Promise((resolve) => { window.releaseConfirmation = resolve; });
+    if (scenario === 'config-delay') {
+      if (!window.releaseConfirmation) {
+        await new Promise((resolve) => { window.releaseConfirmation = resolve; });
+      }
+      for (const change of data.configChanges) {
+        const saved = savedConfigs.get(change.key);
+        const valid = change.operation === 'create'
+          ? !saved
+          : saved && change.expectedUpdatedAt === saved.updatedAt;
+        if (!valid) throw new Error('Unexpected operation or stale fixture revision for ' + change.key);
+      }
+      confirmationsApplied++;
+      const revision = new Date(Date.UTC(2026, 0, 1 + confirmationsApplied)).toISOString();
+      for (const { operation, expectedUpdatedAt, ...change } of data.configChanges) {
+        const saved = savedConfigs.get(change.key);
+        if (operation === 'delete') savedConfigs.delete(change.key);
+        else savedConfigs.set(change.key, { id: saved?.id ?? change.key, createdAt: saved?.createdAt ?? revision, ...change, updatedAt: revision });
+      }
     }
-    result = { appliedSummaries: ['Saved'], adminHubNotificationSent: true, emailNotificationRequested: false, emailNotificationSent: false, emailRecipients: [], conflictCount: 0 };
+    result = { appliedSummaries: data.configChanges.map(() => 'Saved'), adminHubNotificationSent: true, emailNotificationRequested: false, emailNotificationSent: false, emailRecipients: [], conflictCount: 0 };
   } else if (configScenario) {
     result = [];
   } else if (config.url.endsWith('/recipients')) {
@@ -950,7 +982,10 @@ api.defaults.adapter = async (config) => {
   } else if (config.url.endsWith('/campaigns')) {
     campaignAttempts++;
     if (scenario === 'retry' && campaignAttempts === 2) throw new Error('Synthetic network failure');
-    result = { status: 'queued', recipientCount: data.recipients.length };
+    let recipientCount = data.recipients.length;
+    if (scenario === 'mixed') recipientCount = 0;
+    if (scenario === 'retry' && campaignAttempts === 1) recipientCount = 420;
+    result = { status: 'queued', recipientCount };
   } else { throw new Error('Unexpected synthetic API request: ' + config.url); }
   return { data: result, status: 200, statusText: 'OK', headers: {}, config };
 };
@@ -1142,41 +1177,94 @@ describe('Acceptance pair configuration', () => {
     });
   }, 120_000);
 
-  it('guards delayed confirmation and preserves changed and newly staged drafts', async () => {
+  it('locks staging until confirmation and refresh finish, then uses current revisions', async () => {
     await withRolloutDialog(false, 'config-delay', async (page) => {
       const selector = 'textarea[aria-label="Acceptance rider and driver user pairs"]';
+      const pairKey = 'Qa:DummyUserPairs';
+      const penaltyKey = 'CancellationPenalty:ecoride_fast:Enabled';
+      const pricingMenu = 'button[aria-label="More actions"]';
+      const revised = '33333333-3333-3333-3333-333333333333:44444444-4444-4444-4444-444444444444';
+
+      await clickButtonContaining(page, 'Pricing Rules');
+      await page.waitForSelector(pricingMenu);
+      await page.click(pricingMenu);
+      await clickMenuItem(page, 'Edit Cancellation Penalty');
+      await clickButton(page, 'Default values (all ride types)');
+      await clickButton(page, 'Ecoride Fast values');
+      await clickButton(page, 'False');
+      await clickButton(page, 'True');
+      await clickButton(page, 'Stage');
+      await waitForText(page, 'Pending Changes: 1');
+
+      await clickButtonContaining(page, 'General Settings');
       await page.waitForSelector('[title="Qa:DummyUserPairs"]');
-      await clickRowActionsTrigger(page, 'Qa:DummyUserPairs');
+      await clickRowActionsTrigger(page, pairKey);
       await clickMenuItem(page, 'Edit');
+      await clearFieldWithKeyboard(page, selector);
+      await page.type(selector, revised);
+      expect(await buttonDisabled(page, 'Confirm Changes')).toBe(true);
+      expect(await page.$eval(selector, (field: HTMLTextAreaElement) => field.value)).toBe(revised);
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
       await clickButton(page, 'Stage');
       await clickButton(page, 'Confirm Changes');
       await page.waitForFunction(() => typeof (window as unknown as AcceptanceWindow).releaseConfirmation === 'function');
+      await waitForText(page, 'Saving changes and refreshing settings and pricing rules');
 
-      await clickRowActionsTrigger(page, 'Qa:DummyUserPairs');
-      await clickMenuItem(page, 'Edit');
-      await clearFieldWithKeyboard(page, selector);
-      const revised = '33333333-3333-3333-3333-333333333333:44444444-4444-4444-4444-444444444444';
-      await page.type(selector, revised);
-      await clickButton(page, 'Stage');
-      await clickButton(page, 'Add Configuration');
-      await clickButton(page, 'Select a configuration key');
-      await clickButtonContaining(page, 'Qa:DummyUsersEnabled');
-      await clickButton(page, 'Stage');
+      expect(await buttonDisabled(page, 'Saving...')).toBe(true);
+      expect(await buttonDisabled(page, 'Add Configuration')).toBe(true);
+      await clickRowActionsTrigger(page, pairKey);
+      await getVisibleMenuItems(page);
+      expect(await buttonDisabled(page, 'Edit')).toBe(true);
+      expect(await buttonDisabled(page, 'Stage Delete')).toBe(true);
       await waitForText(page, 'Pending Changes: 2');
-      expect(await buttonDisabled(page, 'Confirming...')).toBe(true);
-      await page.evaluate(() => [...document.querySelectorAll('button')].filter((button) => button.textContent?.trim() === 'Confirming...').forEach((button) => button.click()));
-      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(1);
+
+      await clickButtonContaining(page, 'Pricing Rules');
+      await page.click(pricingMenu);
+      await getVisibleMenuItems(page);
+      expect(await buttonDisabled(page, 'Add Pricing Rule')).toBe(true);
+      for (const label of ['Edit', 'Delete', 'Edit Cancellation Penalty', 'Edit Waiting Fee']) {
+        expect(await buttonDisabled(page, label)).toBe(true);
+      }
+      const beforeRefresh = await capturedRequests(page, '/confirm-changes');
+      expect(beforeRefresh).toHaveLength(1);
+      expect(beforeRefresh[0].data.configChanges).toEqual([
+        expect.objectContaining({ key: penaltyKey, operation: 'create', value: 'true' }),
+        expect.objectContaining({ key: pairKey, operation: 'update', value: revised, expectedUpdatedAt: '2026-01-01T00:00:00Z' }),
+      ]);
 
       await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseConfirmation());
-      await waitForText(page, 'Applied 1 staged change.');
-      await waitForText(page, 'Pending Changes: 2');
+      await page.waitForFunction(() => typeof (window as unknown as AcceptanceWindow).releasePricingRefresh === 'function');
+      expect(await buttonDisabled(page, 'Saving...')).toBe(true);
+      expect(await buttonDisabled(page, 'Edit Cancellation Penalty')).toBe(true);
+      await page.evaluate(() => (window as unknown as AcceptanceWindow).releasePricingRefresh());
+      await waitForText(page, 'Changes were saved, but settings and pricing rules could not be refreshed.');
+      expect(await buttonDisabled(page, 'Add Pricing Rule')).toBe(true);
+      expect(await buttonDisabled(page, 'Confirm Changes')).toBe(true);
+      await clickButton(page, 'Retry Refresh');
+      await waitForText(page, 'Applied 2 staged changes.');
+      await waitForText(page, 'Pending Changes: 0');
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(1);
+
+      await page.click(pricingMenu);
+      await clickMenuItem(page, 'Edit Cancellation Penalty');
+      await clickButton(page, 'Ecoride Fast values');
+      await clickButton(page, 'Default values (all ride types)');
+      await clickButton(page, 'Stage');
+      await waitForText(page, 'Pending Changes: 1');
+      await clickButtonContaining(page, 'General Settings');
+      await clickRowActionsTrigger(page, pairKey);
+      await clickMenuItem(page, 'Edit');
+      expect(await page.$eval(selector, (field: HTMLTextAreaElement) => field.value)).toBe(revised);
+      await clearFieldWithKeyboard(page, selector);
+      await clickButton(page, 'Stage');
       await clickButton(page, 'Confirm Changes');
-      await page.waitForFunction(() => (window as unknown as AcceptanceWindow).acceptanceRequests.filter((request: CapturedRequest) => request.url.endsWith('/confirm-changes')).length === 2);
+      await waitForText(page, 'Applied 2 staged changes.');
       const requests = await capturedRequests(page, '/confirm-changes');
-      expect(requests[1].data.configChanges).toEqual(expect.arrayContaining([
-        expect.objectContaining({ key: 'Qa:DummyUserPairs', value: revised }),
-        expect.objectContaining({ key: 'Qa:DummyUsersEnabled' }),
-      ]));
+      expect(requests).toHaveLength(2);
+      expect(requests[1].data.configChanges).toEqual([
+        expect.objectContaining({ key: penaltyKey, operation: 'delete', expectedUpdatedAt: '2026-01-02T00:00:00.000Z' }),
+        expect.objectContaining({ key: pairKey, operation: 'update', value: '', expectedUpdatedAt: '2026-01-02T00:00:00.000Z' }),
+      ]);
     });
   }, 120_000);
 
