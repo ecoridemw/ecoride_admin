@@ -1,6 +1,6 @@
 import { PhoneInputControl } from '@/components/phone-input-control';
 import axios from 'axios';
-import { useId } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { GoogleMapsLimitsSettings } from './google-maps-limits-settings';
 import {
@@ -10,25 +10,41 @@ import {
   TextAreaControl,
 } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   ConfigChangelogEntry,
   ConfigCatalogueEntry,
+  ConfirmSystemChangesAuthError,
   ConfirmSystemChangesRequest,
+  SettingsConfirmationUnavailableError,
   CreateUpdatePricingRuleDto,
   CreateUpdateSystemConfigurationDto,
   PendingPricingRuleChange,
   PendingSystemConfigurationChange,
   PricingRule,
   SystemConfiguration,
+  checkSettingsConfirmationCapability,
   confirmSystemChanges,
+  prepareSettingsConfirmation,
+  resolveSettingsConfirmation,
+  requiresKeyedConfirmation,
+  QA_DUMMY_USER_PAIRS_KEY,
+  QA_DUMMY_USERS_ENABLED_KEY,
+  settingsConfirmationEnabled,
   getConfigCatalogue,
   getPaymentProviders,
   getPricingRuleChangelog,
   getPricingRules,
+  getStoredAdminLoginSessionId,
+  isStoredAdminLogin,
   getSystemConfigurationChangelog,
   getSystemConfigurations,
   setPaymentProviderActive,
+  subscribeAdminLoginChanges,
   getDriverAppVersionPolicy,
   getDriverAppVersionPolicyStatus,
   updateDriverAppVersionPolicy,
@@ -62,6 +78,7 @@ import {
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { useAuth } from '../../context/auth-context';
 import { hasAdminTier } from '../../utils/admin-access';
+import { UserFacingError } from '../../utils/user-facing-error';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMKDecimal } from '../../utils/formatters';
 import { formatConfigName } from '../../utils/system-config-display';
@@ -73,6 +90,7 @@ import {
 import type {
   DriverAppEnforcementMode,
   DriverAppVersionPolicy,
+  User,
 } from '../../types';
 import { ClickableSelectorTab } from '../../components/clickable-selector-tabs';
 import { useAdminDialog } from '../../context/admin-dialog-context';
@@ -82,6 +100,15 @@ import {
   PAGE_TAB_WRAPPER,
   PANEL_BOTTOM_STYLE,
 } from '@/components/shared-classes-2';
+
+import {
+  claimSettingsConfirmation,
+  finishSettingsConfirmation,
+  readSettingsConfirmation,
+  subscribeSettingsConfirmation,
+  withLegacySettingsLock,
+} from '../../utils/admin-browser-storage';
+import { createRequestId } from '../../utils/request-id';
 
 type TabType =
   | 'configs'
@@ -99,6 +126,19 @@ type LocalPendingPricingChange = PendingPricingRuleChange & {
   localKey: string;
 };
 
+function watchAdminLoginEnd(isCurrentLogin: () => boolean, end: () => void) {
+  const unsubscribe = subscribeAdminLoginChanges(() => {
+    if (!isCurrentLogin()) end();
+  });
+  window.addEventListener('admin-logout', end);
+  window.addEventListener('admin-auth-expired', end);
+  return () => {
+    unsubscribe();
+    window.removeEventListener('admin-logout', end);
+    window.removeEventListener('admin-auth-expired', end);
+  };
+}
+
 const RIDE_TYPE_LABELS: Record<string, string> = {
   ecoride_fast: 'Ecoride Fast',
   ecoride_luxury: 'Ecoride Luxury',
@@ -109,6 +149,7 @@ const pricingRideTypeOptions = Object.entries(RIDE_TYPE_LABELS).map(
 );
 
 // Mirrors the API's AutomaticTripConfiguration keys and bounds.
+
 const AUTOMATIC_TRIP_ALLOWED_DRIVERS_KEY =
   'DriverAutomaticTripTransitions:AllowedDriverIds';
 const AUTOMATIC_TRIP_ROLLOUT_MODE_KEY =
@@ -202,6 +243,7 @@ function requiresSuperAdminConfig(
 ): boolean {
   return (
     category === 'Disbursements' ||
+    requiresKeyedConfirmation(key) ||
     key.startsWith('SpecialRewards:') ||
     // Owner decision: penalty money settings, enforced by the API too.
     key.startsWith('CancellationPenalty:') ||
@@ -398,11 +440,119 @@ function FlagBadge({ on }: { on: boolean }) {
   );
 }
 
+function isValidNonZeroUuid(value: string): boolean {
+  const compact = value.replace(/-/g, '');
+  return (
+    (DRIVER_ID_PATTERN.test(value) || /^[0-9a-f]{32}$/i.test(value)) &&
+    !/^0{32}$/.test(compact)
+  );
+}
+
+function validateQaDummyUserPairs(
+  dataType: string,
+  value: string,
+): string | null {
+  if (dataType.trim().toLowerCase() !== 'string') {
+    return 'Acceptance account pairs must use the string data type.';
+  }
+  if (!value.trim()) {
+    return null;
+  }
+
+  const seenMembers = new Set<string>();
+  const lines = value.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index].trim();
+    if (!line) continue;
+
+    const parts = line.split(':');
+    if (parts.length !== 2) {
+      return `Line ${index + 1}: enter a valid rider user UUID:driver user UUID pair.`;
+    }
+
+    const riderId = parts[0].trim();
+    const driverId = parts[1].trim();
+    if (!isValidNonZeroUuid(riderId) || !isValidNonZeroUuid(driverId)) {
+      return `Line ${index + 1}: enter a valid rider user UUID:driver user UUID pair.`;
+    }
+
+    const riderKey = riderId.replace(/-/g, '').toLowerCase();
+    const driverKey = driverId.replace(/-/g, '').toLowerCase();
+    if (riderKey === driverKey) {
+      return `Line ${index + 1}: rider and driver user UUIDs must be different.`;
+    }
+    if (seenMembers.has(riderKey) || seenMembers.has(driverKey)) {
+      return `Line ${index + 1}: each rider and driver user UUID can only appear once.`;
+    }
+    seenMembers.add(riderKey);
+    seenMembers.add(driverKey);
+  }
+
+  return null;
+}
+
+const CONFIRM_CHANGES_FALLBACK_ERROR = 'Failed to confirm pending changes.';
+
+const RECOGNIZED_CONFIRM_ERRORS: Record<string, string> = {
+  'Acceptance account pairs must contain unique rider user UUID:driver user UUID pairs, one per line.':
+    'Acceptance account pairs must contain unique rider user UUID:driver user UUID pairs, one per line.',
+  'Acceptance dummy users requires a boolean value and bool data type.':
+    'Acceptance dummy users requires a boolean value and bool data type.',
+};
+
+function formatSafeServerConflicts(conflicts: unknown): string | null {
+  if (!Array.isArray(conflicts)) return null;
+  const safe = Array.from(
+    new Set(conflicts.map((entry) =>
+      typeof entry === 'string' && Object.prototype.hasOwnProperty.call(RECOGNIZED_CONFIRM_ERRORS, entry)
+        ? RECOGNIZED_CONFIRM_ERRORS[entry]
+        : CONFIRM_CHANGES_FALLBACK_ERROR,
+    )),
+  );
+  return safe.length > 0 ? safe.join(' | ') : null;
+}
+
+function getConfirmChangesErrorMessage(error: unknown): string {
+  if (error instanceof ConfirmSystemChangesAuthError || error instanceof SettingsConfirmationUnavailableError) return error.message;
+  if (axios.isAxiosError(error)) {
+    const status = error.response?.status;
+    if (status !== undefined && status >= 500) {
+      return CONFIRM_CHANGES_FALLBACK_ERROR;
+    }
+    const data = error.response?.data;
+    if (data && typeof data === 'object') {
+      const record = data as Record<string, unknown>;
+      const conflictSummary = formatSafeServerConflicts(record.conflicts);
+      if (conflictSummary) return conflictSummary;
+      if (
+        record.errors &&
+        typeof record.errors === 'object' &&
+        !Array.isArray(record.errors)
+      ) {
+        const validationSummary = formatSafeServerConflicts(
+          Object.values(record.errors as Record<string, unknown>).flat(),
+        );
+        if (validationSummary) return validationSummary;
+      }
+    }
+    return CONFIRM_CHANGES_FALLBACK_ERROR;
+  }
+  if (error instanceof UserFacingError) {
+    return (
+      formatSafeServerConflicts([error.message]) ?? CONFIRM_CHANGES_FALLBACK_ERROR
+    );
+  }
+  return CONFIRM_CHANGES_FALLBACK_ERROR;
+}
+
 function validateConfigValue(
   configKey: string,
   dataType: string,
   value: string,
 ): string | null {
+  if (configKey === QA_DUMMY_USER_PAIRS_KEY) {
+    return validateQaDummyUserPairs(dataType, value);
+  }
   if (configKey.startsWith(PENALTY_PREFIX))
     return validatePenaltyValue(
       configKey.slice(configKey.lastIndexOf(':') + 1),
@@ -599,13 +749,33 @@ function ConfigValueInput({
   value,
   onChange,
   helpText,
+  ariaInvalid,
+  ariaDescribedBy,
 }: {
   helpText?: string;
   configKey: string;
   dataType: string;
   value: string;
   onChange: (nextValue: string) => void;
+  ariaInvalid?: boolean;
+  ariaDescribedBy?: string;
 }) {
+  if (configKey === QA_DUMMY_USER_PAIRS_KEY) {
+    return (
+      <TextAreaControl
+        helpText={helpText}
+        helpTitle={configKey}
+        aria-label="Acceptance rider and driver user pairs"
+        aria-invalid={ariaInvalid}
+        aria-describedby={ariaDescribedBy}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        rows={4}
+        className="input-corporate"
+        placeholder="rider user UUID:driver user UUID, one pair per line"
+      />
+    );
+  }
   if (configKey === 'Analytics:Exports:PersistenceMode')
     return (
       <DataSelector
@@ -893,9 +1063,70 @@ function formatChangelogLine(entry: ConfigChangelogEntry) {
 }
 
 export default function SystemConfigsPage() {
+  const { user, isAuthenticated } = useAuth();
+  const loginSessionId = useSyncExternalStore(
+    subscribeAdminLoginChanges,
+    getStoredAdminLoginSessionId,
+  );
+  const sessionKey = JSON.stringify([user?.id, loginSessionId]);
+  return isAuthenticated && user && isStoredAdminLogin(loginSessionId, user.id) ? (
+    <SystemConfigsForAdmin
+      key={sessionKey}
+      user={user}
+      loginSessionId={loginSessionId}
+      sessionKey={sessionKey}
+    />
+  ) : null;
+}
+
+const EMPTY_CONFIG_DRAFTS: PendingSystemConfigurationChange[] = [];
+const EMPTY_PRICING_DRAFTS: LocalPendingPricingChange[] = [];
+
+function SystemConfigsForAdmin({
+  user,
+  loginSessionId,
+  sessionKey,
+}: {
+  user: User;
+  loginSessionId: string | null;
+  sessionKey: string;
+}) {
   const panelTitleId = useId();
+  const dialog = useAdminDialog();
+  const confirmInFlight = useRef(false);
+  const refreshInFlight = useRef<AbortSignal | null>(null);
+  const sessionSignal = useRef<AbortSignal | null>(null);
   const queryClient = useQueryClient();
-  const { user } = useAuth();
+  const confirmedRowsKeys = useMemo(
+    () => [
+      [...adminQueryKeys.configs.system, sessionKey],
+      [...adminQueryKeys.configs.pricing, sessionKey],
+    ] as const,
+    [sessionKey],
+  );
+  const [systemConfigsKey, pricingRulesKey] = confirmedRowsKeys;
+  const adminId = user.id;
+  const isCurrentLogin = useCallback(
+    () => isStoredAdminLogin(loginSessionId, adminId),
+    [adminId, loginSessionId],
+  );
+  const isCurrentSession = useCallback(
+    (signal: AbortSignal) => !signal.aborted && isCurrentLogin(),
+    [isCurrentLogin],
+  );
+  const [confirmation, setConfirmation] = useState<
+    Awaited<ReturnType<typeof readSettingsConfirmation>> | null
+  >(null);
+  const [coordinationFailed, setCoordinationFailed] = useState(false);
+  const [rowsRevision, setRowsRevision] = useState<number | null>(null);
+  const [observeRows, setObserveRows] = useState(false);
+  const [resolvingAttempt, setResolvingAttempt] = useState(false);
+  const [recoveringLegacy, setRecoveringLegacy] = useState(false);
+  const [legacyRecoveryMessage, setLegacyRecoveryMessage] = useState('');
+  const legacyRecoveryInFlight = useRef(false);
+  const resolutionInFlight = useRef(false);
+  const [resolutionMessage, setResolutionMessage] = useState('');
+  const [resolutionOutcome, setResolutionOutcome] = useState<'committed' | 'closed' | null>(null);
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
   const pricingRideTypeMenu = useDropdownMenu();
   const configKeyMenu = useDropdownMenu();
@@ -915,11 +1146,13 @@ export default function SystemConfigsPage() {
     useState<ConfigCategory>('all');
   const [configSearchInput, setConfigSearchInput] = useState('');
   const [sendEmailNotification, setSendEmailNotification] = useState(false);
+  const [rowsRefresh, setRowsRefresh] = useState<'idle' | 'pending' | 'failed'>('idle');
 
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
   const [editingConfig, setEditingConfig] =
     useState<SystemConfiguration | null>(null);
   const [configFormError, setConfigFormError] = useState('');
+  const [configValueError, setConfigValueError] = useState('');
   const [configForm, setConfigForm] =
     useState<CreateUpdateSystemConfigurationDto>({
       key: '',
@@ -968,15 +1201,33 @@ export default function SystemConfigsPage() {
     Record<string, string>
   >({});
 
-  const { data: configs = [], isLoading: configsLoading } = useQuery({
-    queryKey: adminQueryKeys.configs.system,
-    queryFn: getSystemConfigurations,
+  const rowRequestScope = { adminLoginSessionId: loginSessionId };
+  const confirmationCapabilityKey = ['settings-confirmation-capability', sessionKey];
+  const confirmationCapability = useQuery({
+    queryKey: confirmationCapabilityKey,
+    queryFn: ({ signal }) => checkSettingsConfirmationCapability(loginSessionId, signal),
+    enabled: settingsConfirmationEnabled,
+    retry: false,
+    refetchOnMount: 'always',
   });
-
-  const { data: pricingRules = [], isLoading: pricingLoading } = useQuery({
-    queryKey: adminQueryKeys.configs.pricing,
-    queryFn: getPricingRules,
+  const configsQuery = useQuery({
+    queryKey: systemConfigsKey,
+    queryFn: ({ signal }) => getSystemConfigurations(signal, rowRequestScope),
+    enabled: observeRows || confirmation?.legacy === true,
   });
+  const pricingQuery = useQuery({
+    queryKey: pricingRulesKey,
+    queryFn: ({ signal }) => getPricingRules(signal, rowRequestScope),
+    enabled: observeRows || confirmation?.legacy === true,
+  });
+  const { data: configs = [], isLoading: configsLoading } = configsQuery;
+  const { data: pricingRules = [], isLoading: pricingLoading } = pricingQuery;
+  const confirmedRowsReady =
+    configsQuery.data !== undefined && pricingQuery.data !== undefined;
+  const initialRowsFailed = rowsRefresh === 'idle' && (
+    (configsQuery.data === undefined && configsQuery.isError) ||
+    (pricingQuery.data === undefined && pricingQuery.isError)
+  );
 
   const {
     data: remoteConfigCatalogue = [],
@@ -1121,6 +1372,7 @@ export default function SystemConfigsPage() {
 
   const configCatalogueOptions = configCatalogue
     .filter((entry) => !configuredKeys.has(entry.key))
+    .filter((entry) => settingsConfirmationEnabled || !requiresKeyedConfirmation(entry.key))
     .filter(
       (entry) =>
         isSuperAdmin || !requiresSuperAdminConfig(entry.key, entry.category),
@@ -1134,24 +1386,241 @@ export default function SystemConfigsPage() {
   const selectedCatalogueEntry =
     configCatalogue.find((entry) => entry.key === configForm.key) ?? null;
 
+  const syncConfirmation = useCallback(async (signal = sessionSignal.current) => {
+    if (!signal || !isCurrentSession(signal)) return;
+    try {
+      const next = await readSettingsConfirmation();
+      if (!isCurrentSession(signal)) return;
+      setConfirmation(next);
+      setCoordinationFailed(false);
+    } catch {
+      if (isCurrentSession(signal)) setCoordinationFailed(true);
+    }
+  }, [isCurrentSession]);
+
+  const refreshConfirmedRows = useCallback(async (
+    revision: number,
+    signal = sessionSignal.current,
+  ) => {
+    if (!signal || !isCurrentSession(signal) || refreshInFlight.current === signal) return;
+    refreshInFlight.current = signal;
+    setRowsRefresh('pending');
+    try {
+      const revisions = confirmedRowsKeys.map(
+        (key) => queryClient.getQueryState(key)?.dataUpdateCount,
+      );
+      const rowsChanged = () => confirmedRowsKeys.some(
+        (key, index) => queryClient.getQueryState(key)?.dataUpdateCount !== revisions[index],
+      );
+      // Keep these reads independent of toolbar refetches and query retries.
+      const scope = { adminLoginSessionId: loginSessionId };
+      const [configsResult, pricingResult] = await Promise.allSettled([
+        getSystemConfigurations(signal, scope),
+        getPricingRules(signal, scope),
+      ]);
+      if (!isCurrentSession(signal)) return;
+
+      if (
+        // A completed refetch may carry newer rows. Keep them and require a fresh pair.
+        rowsChanged() ||
+        configsResult.status !== 'fulfilled' ||
+        pricingResult.status !== 'fulfilled' ||
+        !Array.isArray(configsResult.value) ||
+        !Array.isArray(pricingResult.value) ||
+        !configsResult.value.every(
+          (row) => row && typeof row.key === 'string' && row.key &&
+            typeof row.updatedAt === 'string' && row.updatedAt,
+        ) ||
+        !pricingResult.value.every(
+          (row) => row && typeof row.id === 'string' && row.id &&
+            typeof row.updatedAt === 'string' && row.updatedAt,
+        )
+      ) {
+        setRowsRefresh('failed');
+        return;
+      }
+
+      const latest = await readSettingsConfirmation();
+      if (!isCurrentSession(signal)) return;
+      if (latest.revision !== revision || latest.attemptId) {
+        setConfirmation(latest);
+        setRowsRefresh('idle');
+        return;
+      }
+      // Stop refetches still in flight so their results cannot replace this pair.
+      await Promise.all(
+        confirmedRowsKeys.map((queryKey) =>
+          queryClient.cancelQueries({ queryKey, exact: true }),
+        ),
+      );
+      if (!isCurrentSession(signal)) return;
+      if (rowsChanged()) {
+        setRowsRefresh('failed');
+        return;
+      }
+      queryClient.setQueryData(systemConfigsKey, configsResult.value);
+      queryClient.setQueryData(pricingRulesKey, pricingResult.value);
+      setRowsRevision(revision);
+      setObserveRows(true);
+      setRowsRefresh('idle');
+    } catch {
+      if (isCurrentSession(signal)) setRowsRefresh('failed');
+    } finally {
+      if (refreshInFlight.current === signal) refreshInFlight.current = null;
+    }
+  }, [confirmedRowsKeys, isCurrentSession, loginSessionId, pricingRulesKey, queryClient, systemConfigsKey]);
+
+  useLayoutEffect(() => {
+    const scope = new AbortController();
+    sessionSignal.current = scope.signal;
+    const endSession = () => scope.abort();
+    const unwatchLogin = watchAdminLoginEnd(isCurrentLogin, endSession);
+    const unsubscribe = queryClient.getQueryCache().subscribe(({ type, query }) => {
+      if (
+        type === 'removed' &&
+        query.queryKey.length === 2 &&
+        query.queryKey[1] === sessionKey &&
+        confirmedRowsKeys.some(([key]) => key === query.queryKey[0])
+      ) {
+        endSession();
+      }
+    });
+    const unsubscribeConfirmation = subscribeSettingsConfirmation(() => void syncConfirmation(scope.signal));
+    void syncConfirmation(scope.signal);
+    return () => {
+      endSession();
+      unsubscribe();
+      unwatchLogin();
+      unsubscribeConfirmation();
+    };
+  }, [confirmedRowsKeys, isCurrentLogin, queryClient, sessionKey, syncConfirmation]);
+
+  useEffect(() => {
+    if (!confirmation || confirmation.attemptId || rowsRevision === confirmation.revision) return;
+    if (rowsRevision === null && confirmation.revision === 0) {
+      setRowsRevision(0);
+      setObserveRows(true);
+    } else if (rowsRefresh === 'idle') {
+      setPendingConfigChanges([]);
+      setPendingPricingChanges([]);
+      setSendEmailNotification(false);
+      setIsConfigModalOpen(false);
+      setIsPricingModalOpen(false);
+      setPenaltyRule(null);
+      setIsWaitingFeeOpen(false);
+      void refreshConfirmedRows(confirmation.revision);
+    }
+  }, [confirmation, rowsRevision, rowsRefresh, refreshConfirmedRows]);
+
   const confirmChangesMutation = useMutation({
-    mutationFn: (payload: ConfirmSystemChangesRequest) =>
-      confirmSystemChanges(payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.configs.system,
-      });
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.configs.pricing,
-      });
-      queryClient.invalidateQueries({
-        queryKey: adminQueryKeys.shell.summary,
-      });
+    networkMode: 'always',
+    mutationFn: ({ post }: {
+      post: Promise<{ response: Awaited<ReturnType<typeof confirmSystemChanges>>; revision: number }>;
+      signal: AbortSignal;
+    }) => post,
+    onSuccess: async ({ revision }, { signal }) => {
+      if (!isCurrentSession(signal)) return;
+      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.summary });
+      await refreshConfirmedRows(revision, signal);
+      if (!isCurrentSession(signal)) return;
       setPendingConfigChanges([]);
       setPendingPricingChanges([]);
       setSendEmailNotification(false);
     },
+    onSettled: (_data, _error, { signal }) => {
+      if (isCurrentSession(signal)) confirmInFlight.current = false;
+    },
   });
+
+  const checkSaveOutcome = async () => {
+    const signal = sessionSignal.current;
+    const attemptId = confirmation?.attemptId;
+    if (!signal || !attemptId || confirmation.legacy || resolutionInFlight.current || !isCurrentSession(signal)) return;
+    resolutionInFlight.current = true;
+    setResolvingAttempt(true);
+    setResolutionMessage('');
+    try {
+      // Resolving an older attempt is allowed with the build gate off.
+      // This path never submits the draft again.
+      const outcome = await resolveSettingsConfirmation(attemptId, loginSessionId, signal);
+      if (!isCurrentSession(signal)) return;
+      if (outcome === 'pending') {
+        setResolutionMessage('The save is still pending. Check the outcome again.');
+        return;
+      }
+      const settled = await finishSettingsConfirmation(
+        { ...confirmation, attemptId }, true, () => isCurrentSession(signal),
+      );
+      if (isCurrentSession(signal)) {
+        if (settled) setResolutionOutcome(outcome);
+        void syncConfirmation(signal);
+      }
+    } catch {
+      if (isCurrentSession(signal)) {
+        setResolutionMessage('The save outcome could not be checked. Try again.');
+      }
+    } finally {
+      resolutionInFlight.current = false;
+      if (isCurrentSession(signal)) setResolvingAttempt(false);
+    }
+  };
+
+  const recoverLegacySave = async () => {
+    const signal = sessionSignal.current;
+    if (!signal || !confirmation?.legacy || !confirmation.attemptId ||
+      legacyRecoveryInFlight.current || !isCurrentSession(signal)) return;
+    const reservation = { ...confirmation, attemptId: confirmation.attemptId };
+    legacyRecoveryInFlight.current = true;
+    setRecoveringLegacy(true);
+    setLegacyRecoveryMessage('');
+    try {
+      const verified = await dialog.confirm(
+        'Close or reload any older Admin tabs. Confirm only after authoritative server evidence shows that the original request has finished and you have reconciled its outcome. You can use the read-only rows to compare with that evidence.',
+        { title: 'Recover interrupted settings save?', confirmLabel: 'I verified the server outcome' },
+      );
+      if (!verified || !isCurrentSession(signal)) return;
+      const recovery = await withLegacySettingsLock(reservation, () =>
+        finishSettingsConfirmation(reservation, true, () => isCurrentSession(signal)),
+      );
+      if (!isCurrentSession(signal)) return;
+      if (recovery.status === 'busy') {
+        setLegacyRecoveryMessage('The original browser save is still running. Try again after it finishes.');
+      } else if (recovery.status === 'unavailable') {
+        setLegacyRecoveryMessage('This browser context cannot safely recover the save. Open Admin over HTTPS in a supported browser.');
+      } else if (!recovery.value) {
+        setLegacyRecoveryMessage('The pending reservation changed. Review the current save before trying again.');
+      }
+      void syncConfirmation(signal);
+    } catch {
+      if (isCurrentSession(signal)) {
+        setLegacyRecoveryMessage('The legacy save could not be recovered. Try again after verifying its server outcome.');
+      }
+    } finally {
+      legacyRecoveryInFlight.current = false;
+      if (isCurrentSession(signal)) setRecoveringLegacy(false);
+    }
+  };
+
+  const confirmationResponse = confirmChangesMutation.data?.response;
+  const savingChanges = confirmChangesMutation.isPending || rowsRefresh === 'pending';
+  const legacyLockAvailable = typeof navigator.locks?.request === 'function';
+  const capabilityRequired = settingsConfirmationEnabled && confirmationCapability.data !== true;
+  const draftsLocked =
+    !confirmedRowsReady || savingChanges || recoveringLegacy || coordinationFailed ||
+    rowsRefresh === 'failed' || !confirmation || !!confirmation.attemptId ||
+    rowsRevision !== confirmation.revision || capabilityRequired ||
+    (!settingsConfirmationEnabled && !legacyLockAvailable);
+  const hasKeyedChanges = pendingConfigChanges.some(({ key }) => requiresKeyedConfirmation(key));
+  const legacyBatchBlocked = !settingsConfirmationEnabled && hasKeyedChanges;
+  const configWriteLocked = (key: string) =>
+    draftsLocked || (!settingsConfirmationEnabled && requiresKeyedConfirmation(key));
+  const editorOpen =
+    isConfigModalOpen ||
+    isPricingModalOpen ||
+    Boolean(penaltyRule) ||
+    isWaitingFeeOpen;
+  const canChangeDraft = () =>
+    !confirmInFlight.current && !draftsLocked && isCurrentLogin();
 
   const toggleProviderMutation = useMutation({
     mutationFn: ({ code, isActive }: { code: string; isActive: boolean }) =>
@@ -1166,6 +1635,7 @@ export default function SystemConfigsPage() {
   const resetConfigForm = () => {
     setEditingConfig(null);
     setConfigFormError('');
+    setConfigValueError('');
     setConfigForm({
       key: '',
       value: '',
@@ -1194,6 +1664,8 @@ export default function SystemConfigsPage() {
   const upsertPendingConfigChange = (
     nextChange: PendingSystemConfigurationChange,
   ) => {
+    if (!canChangeDraft() || configWriteLocked(nextChange.key)) return;
+    confirmChangesMutation.reset();
     setPendingConfigChanges((current) => {
       const withoutKey = current.filter(
         (change) => change.key !== nextChange.key,
@@ -1205,6 +1677,8 @@ export default function SystemConfigsPage() {
   const upsertPendingPricingChange = (
     nextChange: LocalPendingPricingChange,
   ) => {
+    if (!canChangeDraft()) return;
+    confirmChangesMutation.reset();
     setPendingPricingChanges((current) => {
       const withoutKey = current.filter(
         (change) => change.localKey !== nextChange.localKey,
@@ -1215,7 +1689,9 @@ export default function SystemConfigsPage() {
 
   const handleSubmitConfig = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canChangeDraft() || configWriteLocked(configForm.key)) return;
     setConfigFormError('');
+    setConfigValueError('');
 
     if (!configForm.key.trim()) {
       setConfigFormError('Select a configuration key before staging.');
@@ -1225,10 +1701,16 @@ export default function SystemConfigsPage() {
     const validationError = validateConfigValue(
       configForm.key,
       configForm.dataType,
-      configForm.value.trim(),
+      configForm.key === QA_DUMMY_USER_PAIRS_KEY
+        ? configForm.value
+        : configForm.value.trim(),
     );
     if (validationError) {
-      setConfigFormError(validationError);
+      if (configForm.key === QA_DUMMY_USER_PAIRS_KEY) {
+        setConfigValueError(validationError);
+      } else {
+        setConfigFormError(validationError);
+      }
       return;
     }
 
@@ -1237,7 +1719,10 @@ export default function SystemConfigsPage() {
     upsertPendingConfigChange({
       operation,
       key: configForm.key.trim(),
-      value: configForm.value.trim(),
+      value:
+        configForm.key === QA_DUMMY_USER_PAIRS_KEY
+          ? configForm.value
+          : configForm.value.trim(),
       description: configForm.description.trim(),
       dataType: configForm.dataType,
       isActive: configForm.isActive,
@@ -1250,6 +1735,7 @@ export default function SystemConfigsPage() {
 
   const handleSubmitPricing = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canChangeDraft()) return;
 
     const localKey = editingRule?.id ?? `create:${Date.now()}`;
     upsertPendingPricingChange({
@@ -1301,9 +1787,14 @@ export default function SystemConfigsPage() {
   };
 
   const confirmPendingChanges = () => {
+    const signal = sessionSignal.current;
     if (
-      pendingConfigChanges.length === 0 &&
-      pendingPricingChanges.length === 0
+      !signal ||
+      !isCurrentSession(signal) ||
+      !canChangeDraft() ||
+      legacyBatchBlocked ||
+      editorOpen ||
+      (pendingConfigChanges.length === 0 && pendingPricingChanges.length === 0)
     ) {
       return;
     }
@@ -1318,11 +1809,83 @@ export default function SystemConfigsPage() {
       sendEmailNotification,
     };
 
-    confirmChangesMutation.mutate(payload);
+    if (rowsRevision === null) return;
+    confirmInFlight.current = true;
+    setResolutionMessage('');
+    setResolutionOutcome(null);
+    setLegacyRecoveryMessage('');
+    const revision = rowsRevision;
+    const post = (async () => {
+      try {
+        await prepareSettingsConfirmation(loginSessionId);
+      } catch (error) {
+        if (error instanceof SettingsConfirmationUnavailableError && isCurrentSession(signal)) {
+          queryClient.setQueryData(confirmationCapabilityKey, false);
+        }
+        throw error;
+      }
+      if (!isCurrentSession(signal)) throw new ConfirmSystemChangesAuthError();
+      if (!globalThis.crypto?.getRandomValues) throw new SettingsConfirmationUnavailableError();
+      const attemptId = createRequestId();
+      const legacy = !settingsConfirmationEnabled;
+      const submit = async () => {
+        if (!isCurrentSession(signal)) throw new ConfirmSystemChangesAuthError();
+        const claimed = await claimSettingsConfirmation(
+          revision, attemptId, legacy, () => isCurrentSession(signal),
+        );
+        if (!claimed) {
+          if (!isCurrentSession(signal)) throw new ConfirmSystemChangesAuthError();
+          void syncConfirmation(signal);
+          throw new SettingsConfirmationUnavailableError();
+        }
+
+        if (isCurrentSession(signal)) setConfirmation(claimed);
+        let response;
+        try {
+          response = await confirmSystemChanges(
+            payload, loginSessionId, claimed, () => isCurrentSession(signal),
+          );
+        } catch (error) {
+          const response = axios.isAxiosError(error) ? error.response : undefined;
+          const rejected = error instanceof ConfirmSystemChangesAuthError ||
+            (response?.status === 409 && response.data?.code !== 'confirmation_attempt_finalized' &&
+              Array.isArray(response.data?.conflicts) && response.data.conflicts.length > 0);
+          if (rejected) {
+            await finishSettingsConfirmation(claimed, false);
+          } else if (isCurrentSession(signal)) {
+            // Ambiguous outcomes leave the reservation parked. A fresh draft
+            // must never be built by replaying the submitted changes.
+            setPendingConfigChanges([]);
+            setPendingPricingChanges([]);
+            setSendEmailNotification(false);
+          }
+          void syncConfirmation(signal);
+          throw error;
+        }
+
+        const settled = await finishSettingsConfirmation(claimed, true);
+        void syncConfirmation(signal);
+        if (!settled) throw new SettingsConfirmationUnavailableError();
+        return { response, revision: settled.revision };
+      };
+      if (!legacy) return submit();
+      const result = await withLegacySettingsLock({ revision, attemptId }, submit);
+      if (result.status === 'unavailable') {
+        throw new UserFacingError('Legacy settings saves require HTTPS and a browser that supports shared locks.');
+      }
+      if (result.status === 'busy') {
+        void syncConfirmation(signal);
+        throw new SettingsConfirmationUnavailableError();
+      }
+      return result.value;
+    })();
+    confirmChangesMutation.mutate({ post, signal });
   };
 
   // Function which is const (i.e. can;t be runtime changed in signature) uses useMemo from react
   // Use memo 'memoises' a value for a changed dependency
+  const visibleConfigDrafts = confirmation?.legacy ? EMPTY_CONFIG_DRAFTS : pendingConfigChanges;
+  const visiblePricingDrafts = confirmation?.legacy ? EMPTY_PRICING_DRAFTS : pendingPricingChanges;
   const displayConfigs = useMemo(() => {
     // Declare by key to store a mapped object
     // new Map each config to an array built like this:
@@ -1338,7 +1901,7 @@ export default function SystemConfigsPage() {
     );
 
     // Loop through the pending changes and apply them to the byKey map
-    for (const pending of pendingConfigChanges) {
+    for (const pending of visibleConfigDrafts) {
       if (pending.operation === 'create') {
         byKey.set(pending.key, {
           id: `pending:${pending.key}`,
@@ -1377,7 +1940,7 @@ export default function SystemConfigsPage() {
     return Array.from(byKey.values()).sort((a, b) =>
       a.key.localeCompare(b.key),
     );
-  }, [configs, pendingConfigChanges]);
+  }, [configs, visibleConfigDrafts]);
 
   // Staged values count, so a pricing rule shows what Confirm Changes will apply.
   const stagedConfigValue = (key: string): string | undefined => {
@@ -1447,6 +2010,7 @@ export default function SystemConfigsPage() {
   };
 
   const openPenaltyPanel = (rule: PricingRule) => {
+    if (!canChangeDraft()) return;
     const penalty = penaltyFor(rule.rideType);
     setPenaltyRule(rule);
     setPenaltyUsesRideType(penalty.overridden.length > 0);
@@ -1455,6 +2019,7 @@ export default function SystemConfigsPage() {
   };
 
   const closePenaltyPanel = () => {
+    if (!canChangeDraft()) return;
     setPenaltyRule(null);
     setPenaltyForm(null);
     setPenaltyErrors({});
@@ -1462,7 +2027,7 @@ export default function SystemConfigsPage() {
 
   const handleStagePenalty = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!penaltyRule || !penaltyForm) return;
+    if (!canChangeDraft() || !penaltyRule || !penaltyForm) return;
     const rideType = penaltyRule.rideType;
     const rideTypeLabel = RIDE_TYPE_LABELS[rideType] || rideType;
 
@@ -1517,6 +2082,7 @@ export default function SystemConfigsPage() {
   };
 
   const openWaitingFeePanel = () => {
+    if (!canChangeDraft()) return;
     const values: Record<string, string> = {
       [WAITING_FEE_ENABLED_KEY]:
         stagedConfigValue(WAITING_FEE_ENABLED_KEY) ?? 'false',
@@ -1531,6 +2097,7 @@ export default function SystemConfigsPage() {
 
   const handleStageWaitingFee = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canChangeDraft()) return;
     const keys = [
       WAITING_FEE_ENABLED_KEY,
       ...WAITING_FEE_FIELDS.map((field) => field.key),
@@ -1666,7 +2233,7 @@ export default function SystemConfigsPage() {
       ]),
     );
 
-    for (const pending of pendingPricingChanges) {
+    for (const pending of visiblePricingDrafts) {
       if (pending.operation === 'create') {
         byId.set(pending.localKey, {
           id: pending.localKey,
@@ -1714,7 +2281,7 @@ export default function SystemConfigsPage() {
     }
 
     return Array.from(byId.values());
-  }, [pricingRules, pendingPricingChanges]);
+  }, [pricingRules, visiblePricingDrafts]);
 
   // Mirrors the API's penalty base: the active rule in effect now for the ride
   // type, latest effective-from first. Staged updates and deletes count; a
@@ -1791,7 +2358,9 @@ export default function SystemConfigsPage() {
               {activeTab === 'configs' ? (
                 <button
                   type="button"
+                  disabled={draftsLocked}
                   onClick={() => {
+                    if (!canChangeDraft()) return;
                     resetConfigForm();
                     setIsConfigModalOpen(true);
                   }}
@@ -1807,7 +2376,9 @@ export default function SystemConfigsPage() {
               {activeTab === 'pricing' ? (
                 <button
                   type="button"
+                  disabled={draftsLocked}
                   onClick={() => {
+                    if (!canChangeDraft()) return;
                     resetPricingForm();
                     setIsPricingModalOpen(true);
                   }}
@@ -1838,41 +2409,147 @@ export default function SystemConfigsPage() {
         AdminHub notifications are always sent after a successful confirmation. Email is optional and defaults to off.
       </div> */}
 
-      {confirmChangesMutation.isError ? (
-        <InlineNotice
-          tone="error"
-          className="mb-3"
-        >
-          Failed to confirm pending changes.
+      {savingChanges ? (
+        <InlineNotice tone="info" className="mb-3">
+          Saving changes and refreshing settings and pricing rules…
         </InlineNotice>
       ) : null}
 
-      {confirmChangesMutation.isSuccess && confirmChangesMutation.data ? (
+      {initialRowsFailed ? (
+        <InlineNotice
+          tone="error"
+          className="mb-3"
+          action={{
+            label: 'Retry Refresh',
+            onClick: () => {
+              if (configsQuery.data === undefined && configsQuery.isError) {
+                void configsQuery.refetch();
+              }
+              if (pricingQuery.data === undefined && pricingQuery.isError) {
+                void pricingQuery.refetch();
+              }
+            },
+          }}
+        >
+          Settings and pricing rules could not be loaded. Refresh to continue editing.
+        </InlineNotice>
+      ) : null}
+
+      {coordinationFailed ? (
+        <InlineNotice tone="error" className="mb-3" action={{
+          label: 'Retry',
+          onClick: () => void syncConfirmation(),
+        }}>
+          Settings confirmation could not access shared browser storage.
+        </InlineNotice>
+      ) : null}
+
+      {confirmation?.attemptId && !confirmation.legacy && !confirmChangesMutation.isPending ? (
+        <InlineNotice tone="error" className="mb-3" action={resolvingAttempt ? undefined : {
+          label: 'Check save outcome',
+          onClick: () => void checkSaveOutcome(),
+        }}>
+          {resolutionMessage || (resolvingAttempt
+            ? 'Checking the save outcome.'
+            : 'A settings save is awaiting confirmation. Check its outcome to continue editing.')}
+        </InlineNotice>
+      ) : null}
+
+      {confirmation?.legacy && !confirmChangesMutation.isPending ? (
+        <InlineNotice
+          tone={legacyRecoveryMessage ? 'error' : 'info'}
+          className="mb-3"
+          action={{
+            label: 'Recover legacy save',
+            onClick: () => void recoverLegacySave(),
+            disabled: recoveringLegacy || coordinationFailed || !legacyLockAvailable,
+          }}
+        >
+          A legacy settings save is awaiting reconciliation. Settings and pricing are read-only.
+          {legacyRecoveryMessage && <div>{legacyRecoveryMessage}</div>}
+        </InlineNotice>
+      ) : null}
+
+      {!legacyLockAvailable && (!settingsConfirmationEnabled || confirmation?.legacy) ? (
+        <InlineNotice tone="warning" className="mb-3">
+          Legacy settings saves and recovery require a secure connection and a browser with Web Locks.
+          Settings and pricing can still be viewed.
+        </InlineNotice>
+      ) : null}
+
+      {!settingsConfirmationEnabled && activeTab === 'configs' && isSuperAdmin ? (
+        <InlineNotice tone="info" className="mb-3">
+          Acceptance account settings require the upgraded confirmation service.
+        </InlineNotice>
+      ) : null}
+
+      {!confirmation?.attemptId && !coordinationFailed && settingsConfirmationEnabled &&
+        (confirmationCapability.isError || confirmationCapability.data === false) ? (
+        <InlineNotice tone="error" className="mb-3" action={{
+          label: 'Retry',
+          onClick: () => void confirmationCapability.refetch(),
+        }}>
+          Settings confirmation is unavailable. Settings and pricing can still be viewed.
+        </InlineNotice>
+      ) : null}
+
+      {rowsRefresh === 'failed' && !confirmation?.attemptId && confirmation ? (
+        <InlineNotice
+          tone="error"
+          className="mb-3"
+          action={{
+            label: 'Retry Refresh',
+            onClick: () => {
+              void refreshConfirmedRows(confirmation.revision);
+            },
+          }}
+        >
+          {confirmationResponse
+            ? 'Changes were saved, but settings and pricing rules could not be refreshed.'
+            : 'Settings and pricing rules could not be refreshed.'}
+          {' '}Refresh to continue editing.
+        </InlineNotice>
+      ) : null}
+
+      {resolutionOutcome && !confirmation?.attemptId && rowsRefresh === 'idle' ? (
+        <InlineNotice tone={resolutionOutcome === 'committed' ? 'success' : 'info'} className="mb-3">
+          {resolutionOutcome === 'committed' ? 'The changes were saved.' : 'The changes were not applied.'}
+        </InlineNotice>
+      ) : null}
+
+      {confirmChangesMutation.isError && !confirmation?.attemptId && !resolutionOutcome && !capabilityRequired ? (
+        <InlineNotice tone="error" className="mb-3">
+          {resolutionMessage || getConfirmChangesErrorMessage(confirmChangesMutation.error)}
+        </InlineNotice>
+      ) : null}
+
+      {confirmChangesMutation.isSuccess && confirmationResponse ? (
         <InlineNotice
           tone="success"
           className="mb-3"
         >
-          Applied {confirmChangesMutation.data.appliedSummaries.length} staged
+          Applied {confirmationResponse.appliedSummaries.length} staged
           change
-          {confirmChangesMutation.data.appliedSummaries.length === 1 ? '' : 's'}
+          {confirmationResponse.appliedSummaries.length === 1 ? '' : 's'}
           .
-          {confirmChangesMutation.data.adminHubNotificationSent
+          {confirmationResponse.adminHubNotificationSent
             ? ' Admin notification sent.'
             : ' Admin notification could not be sent.'}
-          {confirmChangesMutation.data.emailNotificationRequested
-            ? confirmChangesMutation.data.emailNotificationSent
-              ? ` Email sent to ${confirmChangesMutation.data.emailRecipients.length} recipient${confirmChangesMutation.data.emailRecipients.length === 1 ? '' : 's'}.`
+          {confirmationResponse.emailNotificationRequested
+            ? confirmationResponse.emailNotificationSent
+              ? ` Email sent to ${confirmationResponse.emailRecipients.length} recipient${confirmationResponse.emailRecipients.length === 1 ? '' : 's'}.`
               : ' Email was requested but not sent.'
             : ' Email not requested.'}
         </InlineNotice>
       ) : null}
 
-      {confirmChangesMutation.data?.conflictCount ? (
+      {confirmationResponse?.conflictCount ? (
         <InlineNotice
           tone="warning"
           className="mb-3"
         >
-          {confirmChangesMutation.data.conflicts.join(' | ')}
+          {formatSafeServerConflicts(confirmationResponse.conflicts) ??
+            CONFIRM_CHANGES_FALLBACK_ERROR}
         </InlineNotice>
       ) : null}
 
@@ -1914,14 +2591,10 @@ export default function SystemConfigsPage() {
               <button
                 type="button"
                 onClick={confirmPendingChanges}
-                disabled={
-                  pendingTotal === 0 || confirmChangesMutation.isPending
-                }
+                disabled={pendingTotal === 0 || draftsLocked || legacyBatchBlocked || editorOpen}
                 className="btn-green disabled:opacity-50"
               >
-                {confirmChangesMutation.isPending
-                  ? 'Confirming...'
-                  : 'Confirm Changes'}
+                {savingChanges ? 'Saving...' : 'Confirm Changes'}
               </button>
             </div>
           </div>
@@ -2096,7 +2769,11 @@ export default function SystemConfigsPage() {
                             ? [
                                 {
                                   label: 'Edit',
+                                  disabled: configWriteLocked(config.key),
                                   onSelect: () => {
+                                    if (!canChangeDraft() || configWriteLocked(config.key)) return;
+                                    setConfigFormError('');
+                                    setConfigValueError('');
                                     setEditingConfig(config);
                                     setConfigForm({
                                       key: config.key,
@@ -2110,6 +2787,7 @@ export default function SystemConfigsPage() {
                                 } as const,
                                 {
                                   label: 'Stage Delete',
+                                  disabled: configWriteLocked(config.key),
                                   tone: 'danger',
                                   onSelect: () =>
                                     handleStageConfigDelete(config),
@@ -2228,7 +2906,11 @@ export default function SystemConfigsPage() {
                                     ? [
                                         {
                                           label: 'Edit',
+                                          disabled: configWriteLocked(config.key),
                                           onSelect: () => {
+                                            if (!canChangeDraft() || configWriteLocked(config.key)) return;
+                                            setConfigFormError('');
+                                            setConfigValueError('');
                                             setEditingConfig(config);
                                             setConfigForm({
                                               key: config.key,
@@ -2242,6 +2924,7 @@ export default function SystemConfigsPage() {
                                         } as const,
                                         {
                                           label: 'Stage Delete',
+                                          disabled: configWriteLocked(config.key),
                                           tone: 'danger',
                                           onSelect: () =>
                                             handleStageConfigDelete(config),
@@ -2273,14 +2956,10 @@ export default function SystemConfigsPage() {
               <button
                 type="button"
                 onClick={confirmPendingChanges}
-                disabled={
-                  pendingTotal === 0 || confirmChangesMutation.isPending
-                }
+                disabled={pendingTotal === 0 || draftsLocked || legacyBatchBlocked || editorOpen}
                 className="btn-green disabled:opacity-50"
               >
-                {confirmChangesMutation.isPending
-                  ? 'Confirming...'
-                  : 'Confirm Changes'}
+                {savingChanges ? 'Saving...' : 'Confirm Changes'}
               </button>
             </div>
           </div>
@@ -2338,7 +3017,9 @@ export default function SystemConfigsPage() {
                             : []),
                           {
                             label: 'Edit',
+                            disabled: draftsLocked,
                             onSelect: () => {
+                              if (!canChangeDraft()) return;
                               setEditingRule(rule as PricingRule);
                               setPricingForm({
                                 rideType: rule.rideType,
@@ -2365,6 +3046,7 @@ export default function SystemConfigsPage() {
                                   ? [
                                       {
                                         label: 'Edit Cancellation Penalty',
+                                        disabled: draftsLocked,
                                         onSelect: () =>
                                           openPenaltyPanel(rule as PricingRule),
                                       },
@@ -2372,12 +3054,14 @@ export default function SystemConfigsPage() {
                                   : []),
                                 {
                                   label: 'Edit Waiting Fee',
+                                  disabled: draftsLocked,
                                   onSelect: openWaitingFeePanel,
                                 },
                               ]
                             : []),
                           {
                             label: 'Delete',
+                            disabled: draftsLocked,
                             tone: 'danger',
                             onSelect: () =>
                               handleStagePricingDelete(rule as PricingRule),
@@ -2760,7 +3444,10 @@ export default function SystemConfigsPage() {
               onSubmit={handleSubmitConfig}
               className="flex flex-1 flex-col"
             >
-              <div className="bg-card p-4 sm:p-5">
+              <fieldset
+                disabled={draftsLocked}
+                className="min-w-0 bg-card p-4 sm:p-5"
+              >
                 <h3
                   id={panelTitleId + '-1'}
                   className="mb-4 text-base font-medium text-foreground"
@@ -2807,6 +3494,7 @@ export default function SystemConfigsPage() {
                         );
                         if (entry) {
                           setConfigFormError('');
+                          setConfigValueError('');
                           setConfigForm((current) => ({
                             ...current,
                             key: entry.key,
@@ -2836,7 +3524,9 @@ export default function SystemConfigsPage() {
                   <ConfigValueInput
                     helpText={
                       selectedCatalogueEntry &&
-                      (configForm.key.startsWith('Analytics:') ||
+                      (configForm.key === QA_DUMMY_USER_PAIRS_KEY ||
+                        configForm.key === QA_DUMMY_USERS_ENABLED_KEY ||
+                        configForm.key.startsWith('Analytics:') ||
                         configForm.key ===
                           'DriverPresence:OnlinePresenceType' ||
                         configForm.key === 'Sms:MalawiPhoneNumberSmsRouter' ||
@@ -2854,13 +3544,38 @@ export default function SystemConfigsPage() {
                     configKey={configForm.key}
                     dataType={configForm.dataType}
                     value={configForm.value}
-                    onChange={(value) =>
+                    ariaInvalid={Boolean(configValueError)}
+                    ariaDescribedBy={
+                      configForm.key === QA_DUMMY_USER_PAIRS_KEY
+                        ? `${panelTitleId}-value-help${configValueError ? ` ${panelTitleId}-value-error` : ''}`
+                        : undefined
+                    }
+                    onChange={(value) => {
+                      setConfigValueError('');
                       setConfigForm({
                         ...configForm,
                         value,
-                      })
-                    }
+                      });
+                    }}
                   />
+                  {configValueError ? (
+                    <p
+                      id={`${panelTitleId}-value-error`}
+                      role="alert"
+                      className="mt-1 text-xs text-destructive"
+                    >
+                      {configValueError}
+                    </p>
+                  ) : null}
+                  {configForm.key === QA_DUMMY_USER_PAIRS_KEY ? (
+                    <p
+                      id={`${panelTitleId}-value-help`}
+                      className="admin-text-caption mt-1"
+                    >
+                      Enter one rider user UUID:driver user UUID pair per line.
+                      Leave blank to clear the registry.
+                    </p>
+                  ) : null}
                 </div>
                 <div className="mb-4">
                   <label className={`mb-2 ${FORM_LABEL_CLASS}`}>
@@ -2926,13 +3641,14 @@ export default function SystemConfigsPage() {
                     Active
                   </label>
                 </div>
-              </div>
+              </fieldset>
               <div className={`${PANEL_BOTTOM_STYLE} mt-auto !mx-0 sm:!px-5`}>
                 <button
                   type="submit"
+                  disabled={draftsLocked}
                   className="btn-green"
                 >
-                  Stage
+                  {savingChanges ? 'Saving...' : 'Stage'}
                 </button>
                 <button
                   type="button"
@@ -2961,7 +3677,10 @@ export default function SystemConfigsPage() {
               onSubmit={handleSubmitPricing}
               className="flex flex-1 flex-col"
             >
-              <div className="bg-card p-4 sm:p-4">
+              <fieldset
+                disabled={draftsLocked}
+                className="min-w-0 bg-card p-4 sm:p-4"
+              >
                 <h3
                   id={panelTitleId + '-2'}
                   className="mb-4 text-base font-medium text-foreground"
@@ -3154,14 +3873,15 @@ export default function SystemConfigsPage() {
                     Active
                   </label>
                 </div>
-              </div>
+              </fieldset>
 
               <div className={`${PANEL_BOTTOM_STYLE} mt-auto !mx-0`}>
                 <button
                   type="submit"
+                  disabled={draftsLocked}
                   className="btn-green"
                 >
-                  Stage
+                  {savingChanges ? 'Saving...' : 'Stage'}
                 </button>
                 <button
                   type="button"
@@ -3191,7 +3911,10 @@ export default function SystemConfigsPage() {
               noValidate
               className="flex flex-1 flex-col"
             >
-              <div className="bg-card p-4 sm:p-4">
+              <fieldset
+                disabled={draftsLocked}
+                className="min-w-0 bg-card p-4 sm:p-4"
+              >
                 <h3
                   id={panelTitleId + '-4'}
                   className="mb-4 text-base font-medium text-foreground"
@@ -3517,14 +4240,15 @@ export default function SystemConfigsPage() {
                   The fixed base also applies when the ride type has no active
                   pricing rule. No penalty is charged inside the free window.
                 </p>
-              </div>
+              </fieldset>
 
               <div className={`${PANEL_BOTTOM_STYLE} mt-auto !mx-0`}>
                 <button
                   type="submit"
+                  disabled={draftsLocked}
                   className="btn-green"
                 >
-                  Stage
+                  {savingChanges ? 'Saving...' : 'Stage'}
                 </button>
                 <button
                   type="button"
@@ -3554,7 +4278,10 @@ export default function SystemConfigsPage() {
               noValidate
               className="flex flex-1 flex-col"
             >
-              <div className="bg-card p-4 sm:p-4">
+              <fieldset
+                disabled={draftsLocked}
+                className="min-w-0 bg-card p-4 sm:p-4"
+              >
                 <h3
                   id={panelTitleId + '-5'}
                   className="mb-4 text-base font-medium text-foreground"
@@ -3629,14 +4356,15 @@ export default function SystemConfigsPage() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </fieldset>
 
               <div className={`${PANEL_BOTTOM_STYLE} mt-auto !mx-0`}>
                 <button
                   type="submit"
+                  disabled={draftsLocked}
                   className="btn-green"
                 >
-                  Stage
+                  {savingChanges ? 'Saving...' : 'Stage'}
                 </button>
                 <button
                   type="button"

@@ -18,6 +18,7 @@ interface ImportMetaEnv {
    * replicas and dispatch workers support those campaign fields.
    */
   readonly VITE_ADMIN_MESSAGES_ADVANCED_DESTINATIONS_ENABLED?: string;
+  readonly VITE_ADMIN_SETTINGS_CONFIRMATION_ENABLED?: string;
 }
 
 interface ImportMeta {

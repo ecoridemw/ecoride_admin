@@ -14,6 +14,7 @@ import OtpCodeInput, {
 } from '../../components/otp-code-input';
 import {
   clearAdminSessionStorage,
+  getStoredAdminToken,
   requestAdminPasswordResetOtp,
   resetAdminPassword,
   getUserFacingError,
@@ -202,6 +203,7 @@ export default function ForgotPasswordPage() {
     }
 
     setIsSubmittingReset(true);
+    const sessionToken = getStoredAdminToken();
 
     try {
       await resetAdminPassword({
@@ -209,7 +211,7 @@ export default function ForgotPasswordPage() {
         otpCode: otpValue,
         newPassword,
       });
-      clearAdminSessionStorage();
+      await clearAdminSessionStorage(sessionToken);
       setIsResetComplete(true);
       setInfoMessage(
         'Password updated successfully. Sign in with your new password',

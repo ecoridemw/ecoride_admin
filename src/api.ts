@@ -168,6 +168,11 @@ import {
 } from './utils/user-facing-error';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
 import { createRequestId } from './utils/request-id';
+import {
+  coordinateAdminCredentials,
+  hasSettingsReservation,
+  type SettingsReservation,
+} from './utils/admin-browser-storage';
 import { storagePrefix } from './config/portal-scope';
 import {
   parseAdminDriverMapLocationsResponse,
@@ -180,10 +185,20 @@ const ADMIN_TOKEN_STORAGE_KEY = `${storagePrefix}_token`;
 const ADMIN_REFRESH_TOKEN_STORAGE_KEY = `${storagePrefix}_refresh_token`;
 const ADMIN_EXPIRES_AT_STORAGE_KEY = `${storagePrefix}_expires_at`;
 const ADMIN_USER_STORAGE_KEY = `${storagePrefix}_user`;
+const ADMIN_LOGIN_SESSION_ID_STORAGE_KEY = `${storagePrefix}_login_session_id`;
+const ADMIN_LOGIN_CHANGED_EVENT = 'admin-login-changed';
 
-type RetryableRequestConfig = InternalAxiosRequestConfig & {
-  _retry?: boolean;
+type AdminLoginRequestScope = {
+  adminLoginSessionId: string | null;
+  skipAuthRetry?: boolean;
 };
+
+type RetryableRequestConfig = InternalAxiosRequestConfig &
+  Partial<AdminLoginRequestScope> & {
+    _retry?: boolean;
+    sentAdminToken?: string;
+    observeDispatchedConfirmation?: boolean;
+  };
 
 function toApiError(error: unknown, fallbackMessage: string): Error {
   if (axios.isAxiosError(error)) {
@@ -235,7 +250,73 @@ function resolveApiBase() {
 
 const API_BASE = resolveApiBase();
 
-let refreshPromise: Promise<AuthResponse> | null = null;
+let pendingRefresh: {
+  refreshToken: string;
+  loginSessionId: string | null;
+  promise: Promise<AuthResponse>;
+} | null = null;
+
+type LoginMetadata = {
+  loginSessionId: string;
+  bearerId: string | null;
+  refreshDigest: string | null;
+};
+
+let observedLogin: { accessToken: string; loginSessionId: string } | undefined;
+
+function readBearerClaims(accessToken: string) {
+  try {
+    const payload = accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(payload)) as {
+      jti?: string;
+      sub?: string;
+      nameid?: string;
+      'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'?: string;
+    } | null;
+  } catch {
+    return null;
+  }
+}
+
+async function refreshDigest(refreshToken: string): Promise<string | null> {
+  if (!globalThis.crypto?.subtle) return null;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(refreshToken));
+  return btoa(String.fromCharCode(...new Uint8Array(digest)));
+}
+
+function readStoredAdminSession() {
+  const accessToken = localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+  if (!accessToken || accessToken.startsWith('{')) {
+    observedLogin = undefined;
+    return null;
+  }
+
+  const refreshToken = localStorage.getItem(ADMIN_REFRESH_TOKEN_STORAGE_KEY);
+  const expiresAt = localStorage.getItem(ADMIN_EXPIRES_AT_STORAGE_KEY);
+  const user = parseStoredAdminUser(localStorage.getItem(ADMIN_USER_STORAGE_KEY));
+  const claims = readBearerClaims(accessToken);
+  const subject = claims?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] ??
+    claims?.nameid ?? claims?.sub;
+  let metadata: LoginMetadata | null = null;
+  try {
+    metadata = JSON.parse(localStorage.getItem(ADMIN_LOGIN_SESSION_ID_STORAGE_KEY) ?? 'null');
+  } catch {
+    // Older builds have no usable metadata.
+  }
+  if (localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY) !== accessToken) return null;
+
+  const id = claims?.jti;
+  if (subject && subject !== user?.id) return null;
+  const matchingMetadata = metadata && (
+    id ? metadata.bearerId === id :
+      observedLogin?.accessToken === accessToken &&
+      observedLogin.loginSessionId === metadata.loginSessionId
+  ) ? metadata : null;
+  const loginSessionId = matchingMetadata?.loginSessionId ??
+    (observedLogin?.accessToken === accessToken ? observedLogin.loginSessionId : createRequestId());
+  observedLogin = { accessToken, loginSessionId };
+  return { accessToken, refreshToken, expiresAt, user, loginSessionId, matchingMetadata };
+}
 
 function parseStoredAdminUser(raw: string | null): User | null {
   if (!raw) return null;
@@ -332,14 +413,11 @@ function assertAdminUser(user: User) {
   return user;
 }
 
-function notifyAdminSessionExpired() {
-  clearAdminSessionStorage();
-
-  if (typeof window === 'undefined') return;
+async function notifyAdminSessionExpired(expectedToken: string | null) {
+  if (!await clearAdminSessionStorage(expectedToken) || getStoredAdminToken()) return;
 
   window.dispatchEvent(new Event('admin-auth-expired'));
   // Public reset links hold their one-time token in memory after clearing the fragment.
-  // Revoked sessions must be cleared without navigating away from that recovery form.
   if (
     window.location.pathname !== '/login' &&
     window.location.pathname.replace(/\/+$/, '') !== '/login/reset-credentials'
@@ -349,7 +427,8 @@ function notifyAdminSessionExpired() {
 }
 
 export function getStoredAdminToken() {
-  return localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+  const raw = localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+  return raw?.startsWith('{') ? null : raw;
 }
 
 export function getStoredAdminRefreshToken() {
@@ -360,91 +439,204 @@ export function getStoredAdminExpiresAt() {
   return localStorage.getItem(ADMIN_EXPIRES_AT_STORAGE_KEY);
 }
 
+export function getStoredAdminLoginSessionId() {
+  return readStoredAdminSession()?.loginSessionId ?? null;
+}
+
+export function isStoredAdminLogin(loginSessionId: string | null, adminId: string) {
+  const session = readStoredAdminSession();
+  return !!session && session.loginSessionId === loginSessionId && session.user?.id === adminId;
+}
+
+export function subscribeAdminLoginChanges(listener: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === ADMIN_TOKEN_STORAGE_KEY || event.key === null) listener();
+  };
+  window.addEventListener('storage', onStorage);
+  window.addEventListener(ADMIN_LOGIN_CHANGED_EVENT, listener);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener(ADMIN_LOGIN_CHANGED_EVENT, listener);
+  };
+}
+
 export function getStoredAdminUser() {
   return parseStoredAdminUser(localStorage.getItem(ADMIN_USER_STORAGE_KEY));
 }
 
-export function persistAdminUser(user: User) {
-  localStorage.setItem(
-    ADMIN_USER_STORAGE_KEY,
-    JSON.stringify(assertAdminUser(user)),
-  );
+export function persistAdminUser(user: User, expectedLogin = getStoredAdminLoginSessionId()) {
+  const admin = assertAdminUser(user);
+  return coordinateAdminCredentials(() => {
+    if (!isStoredAdminLogin(expectedLogin, admin.id)) return false;
+    localStorage.setItem(ADMIN_USER_STORAGE_KEY, JSON.stringify(admin));
+    return true;
+  });
 }
 
-export function persistAdminSession(response: AuthResponse) {
-  const user = assertAdminUser(response.user);
-  localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, response.accessToken);
+function writeAdminCredentials(response: AuthResponse, user: User, metadata: LoginMetadata) {
   localStorage.setItem(ADMIN_REFRESH_TOKEN_STORAGE_KEY, response.refreshToken);
   localStorage.setItem(ADMIN_EXPIRES_AT_STORAGE_KEY, response.expiresAt);
   localStorage.setItem(ADMIN_USER_STORAGE_KEY, JSON.stringify(user));
+  localStorage.setItem(ADMIN_LOGIN_SESSION_ID_STORAGE_KEY, JSON.stringify(metadata));
+  observedLogin = { accessToken: response.accessToken, loginSessionId: metadata.loginSessionId };
+  localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, response.accessToken);
 }
 
-export function clearAdminSessionStorage() {
+async function loginMetadata(response: AuthResponse, loginSessionId: string): Promise<LoginMetadata> {
+  return {
+    loginSessionId,
+    bearerId: readBearerClaims(response.accessToken)?.jti ?? null,
+    refreshDigest: await refreshDigest(response.refreshToken),
+  };
+}
+
+export async function persistAdminSession(response: AuthResponse) {
+  const user = assertAdminUser(response.user);
+  const loginSessionId = createRequestId();
+  const metadata = {
+    loginSessionId,
+    bearerId: readBearerClaims(response.accessToken)?.jti ?? null,
+    refreshDigest: null,
+  };
+  // Publish as soon as the credential transaction runs. The digest must
+  // never delay an older login's publication until after a newer login.
+  await coordinateAdminCredentials(() => writeAdminCredentials(response, user, metadata));
+  window.dispatchEvent(new Event(ADMIN_LOGIN_CHANGED_EVENT));
+
+  const digest = await refreshDigest(response.refreshToken).catch(() => null);
+  if (digest) {
+    await coordinateAdminCredentials(() => {
+      const current = readStoredAdminSession();
+      if (
+        current?.loginSessionId === loginSessionId &&
+        current.accessToken === response.accessToken &&
+        current.refreshToken === response.refreshToken
+      ) {
+        localStorage.setItem(ADMIN_LOGIN_SESSION_ID_STORAGE_KEY, JSON.stringify({
+          ...metadata,
+          refreshDigest: digest,
+        }));
+      }
+    }).catch(() => undefined);
+  }
+  return loginSessionId;
+}
+
+function removeAdminCredentials() {
   localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
   localStorage.removeItem(ADMIN_REFRESH_TOKEN_STORAGE_KEY);
   localStorage.removeItem(ADMIN_EXPIRES_AT_STORAGE_KEY);
   localStorage.removeItem(ADMIN_USER_STORAGE_KEY);
+  localStorage.removeItem(ADMIN_LOGIN_SESSION_ID_STORAGE_KEY);
+  observedLogin = undefined;
+}
+
+export async function clearAdminSessionStorage(expectedToken = getStoredAdminToken()) {
+  // Capture the physical key value as well so a legacy write cannot be
+  // mistaken for an empty session when clearing old preview credentials.
+  const raw = localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+  const cleared = await coordinateAdminCredentials(() => {
+    if (getStoredAdminToken() !== expectedToken || localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY) !== raw) {
+      return false;
+    }
+    removeAdminCredentials();
+    return true;
+  });
+  if (cleared) window.dispatchEvent(new Event(ADMIN_LOGIN_CHANGED_EVENT));
+  return cleared;
 }
 
 export async function refreshAdminSession(
   refreshToken: string,
+  loginSessionId = getStoredAdminLoginSessionId(),
+  requireBoundRefresh = false,
 ): Promise<AuthResponse> {
+  const started = readStoredAdminSession();
+  const currentRefresh = () => {
+    const current = readStoredAdminSession();
+    return !!current && current.accessToken === started?.accessToken &&
+      current.loginSessionId === loginSessionId && current.refreshToken === refreshToken;
+  };
   try {
-    const response = await axios.post<AuthResponse>(
+    if (!started || !currentRefresh()) throw new axios.CanceledError();
+    if (requireBoundRefresh && (
+      !started.matchingMetadata?.refreshDigest ||
+      await refreshDigest(refreshToken) !== started.matchingMetadata.refreshDigest ||
+      !currentRefresh()
+    )) {
+      throw new axios.CanceledError();
+    }
+
+    const { data } = await axios.post<AuthResponse>(
       `${API_BASE}/auth/refresh`,
       { refreshToken },
-      {
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-      },
+      { headers: { 'Content-Type': 'application/json', Accept: 'application/json' } },
     );
-
-    if (getStoredAdminRefreshToken() !== refreshToken) {
-      throw new Error('The session changed while refreshing.');
-    }
-    assertAdminUser(response.data.user);
-    persistAdminSession(response.data);
-    return response.data;
+    const user = assertAdminUser(data.user);
+    const metadata = await loginMetadata(data, started.loginSessionId);
+    await coordinateAdminCredentials(() => {
+      if (user.id !== started.user?.id || !currentRefresh()) throw new axios.CanceledError();
+      writeAdminCredentials(data, user, metadata);
+    });
+    window.dispatchEvent(new Event(ADMIN_LOGIN_CHANGED_EVENT));
+    return data;
   } catch (error) {
-    if (
-      getStoredAdminRefreshToken() === refreshToken &&
-      axios.isAxiosError(error) &&
-      (error.response?.status === 401 || error.response?.status === 403)
-    ) {
-      clearAdminSessionStorage();
+    if (axios.isAxiosError(error) && (error.response?.status === 401 || error.response?.status === 403)) {
+      const cleared = await coordinateAdminCredentials(() => {
+        if (!currentRefresh()) return false;
+        removeAdminCredentials();
+        return true;
+      });
+      if (cleared) window.dispatchEvent(new Event(ADMIN_LOGIN_CHANGED_EVENT));
+      else throw new axios.CanceledError();
     }
-    throw toApiError(
-      error,
-      'Unable to refresh your session. Please try again.',
-    );
+    throw toApiError(error, 'Unable to refresh your session. Please try again.');
   }
 }
 
 /** Shares credential refresh between HTTP requests and real-time reconnects. */
 export async function getValidAdminAccessToken(
   forceRefresh = false,
+  expectedLoginSessionId?: string | null,
 ): Promise<string> {
-  const token = getStoredAdminToken();
-  const refreshToken = getStoredAdminRefreshToken();
-  if (!token || !refreshToken)
-    throw new UserFacingError('Your session expired. Please sign in again.');
-  const expiresAt = Date.parse(getStoredAdminExpiresAt() ?? '');
+  const session = readStoredAdminSession();
+  if (expectedLoginSessionId !== undefined && session?.loginSessionId !== expectedLoginSessionId) {
+    throw new axios.CanceledError();
+  }
+  if (!session?.refreshToken) throw new UserFacingError('Your session expired. Please sign in again.');
+  const { accessToken, refreshToken, loginSessionId } = session;
+  const expiresAt = Date.parse(session.expiresAt ?? '');
+  if (!forceRefresh && Number.isFinite(expiresAt) && expiresAt > Date.now() + 60_000) {
+    return accessToken;
+  }
+  // Do not join a generic refresh for a scoped request until the split keys
+  // have been verified to belong to the same credential publication.
+  if (expectedLoginSessionId !== undefined && (
+    !session.matchingMetadata?.refreshDigest ||
+    await refreshDigest(refreshToken) !== session.matchingMetadata.refreshDigest ||
+    getStoredAdminToken() !== accessToken ||
+    getStoredAdminRefreshToken() !== refreshToken
+  )) {
+    throw new axios.CanceledError();
+  }
   if (
-    !forceRefresh &&
-    Number.isFinite(expiresAt) &&
-    expiresAt > Date.now() + 60_000
-  )
-    return token;
-  refreshPromise ??= refreshAdminSession(refreshToken).finally(() => {
-    refreshPromise = null;
-  });
+    pendingRefresh?.refreshToken !== refreshToken ||
+    pendingRefresh.loginSessionId !== loginSessionId
+  ) {
+    const promise = refreshAdminSession(refreshToken, loginSessionId, expectedLoginSessionId !== undefined)
+      .finally(() => {
+        if (pendingRefresh?.promise === promise) pendingRefresh = null;
+      });
+    pendingRefresh = { refreshToken, loginSessionId, promise };
+  }
   try {
-    return (await refreshPromise).accessToken;
+    await pendingRefresh.promise;
+    const refreshed = readStoredAdminSession();
+    if (refreshed?.loginSessionId !== loginSessionId) throw new axios.CanceledError();
+    return refreshed.accessToken;
   } catch (error) {
-    if (!getStoredAdminToken()) {
-      notifyAdminSessionExpired();
+    if (!getStoredAdminToken() && !axios.isCancel(error)) {
+      await notifyAdminSessionExpired(null);
       throw new UserFacingError('Your session expired. Please sign in again.');
     }
     throw error;
@@ -487,25 +679,54 @@ function triggerBrowserDownload(blob: Blob, filename: string) {
   window.URL.revokeObjectURL(url);
 }
 
+function isExpiredLoginRequest(
+  config: RetryableRequestConfig,
+  session = readStoredAdminSession(),
+) {
+  return config.adminLoginSessionId !== undefined &&
+    (config.signal?.aborted || !session || config.adminLoginSessionId !== session.loginSessionId);
+}
+
 // Add auth token to requests
-api.interceptors.request.use((config) => {
-  const token = getStoredAdminToken();
-  if (token) {
-    setAuthorizationHeader(config, token);
+api.interceptors.request.use((config: RetryableRequestConfig) => {
+  const session = readStoredAdminSession();
+  if (isExpiredLoginRequest(config, session)) {
+    if (config.skipAuthRetry) {
+      throw new ConfirmSystemChangesAuthError();
+    }
+    throw new axios.CanceledError();
+  }
+  if (session) {
+    setAuthorizationHeader(config, session.accessToken);
+    config.sentAdminToken = session.accessToken;
   }
   return config;
 });
 
 // Handle 401 responses
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const config = response.config as RetryableRequestConfig;
+    if (!config.observeDispatchedConfirmation && isExpiredLoginRequest(config)) {
+      throw new axios.CanceledError();
+    }
+    return response;
+  },
   async (error) => {
     if (!axios.isAxiosError(error)) {
       return Promise.reject(error);
     }
 
     const originalRequest = error.config as RetryableRequestConfig | undefined;
-    const hasStoredToken = !!getStoredAdminToken();
+    if (originalRequest?.skipAuthRetry) return Promise.reject(error);
+    if (originalRequest && isExpiredLoginRequest(originalRequest)) {
+      return Promise.reject(new axios.CanceledError());
+    }
+
+    const storedToken = getStoredAdminToken();
+    if (error.response?.status === 401 && originalRequest?.sentAdminToken !== storedToken) {
+      return Promise.reject(new axios.CanceledError());
+    }
     const hasRefreshToken = !!getStoredAdminRefreshToken();
 
     if (
@@ -518,17 +739,22 @@ api.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        const accessToken = await getValidAdminAccessToken(true);
+        const accessToken = await getValidAdminAccessToken(
+          true,
+          originalRequest.adminLoginSessionId,
+        );
         setAuthorizationHeader(originalRequest, accessToken);
         return api(originalRequest);
       } catch (refreshError) {
-        if (!getStoredAdminToken()) notifyAdminSessionExpired();
+        if (!getStoredAdminToken() && !axios.isCancel(refreshError)) {
+          await notifyAdminSessionExpired(null);
+        }
         return Promise.reject(refreshError);
       }
     }
 
-    if (error.response?.status === 401 && hasStoredToken) {
-      notifyAdminSessionExpired();
+    if (error.response?.status === 401 && storedToken) {
+      await notifyAdminSessionExpired(storedToken);
     }
 
     return Promise.reject(error);
@@ -6355,11 +6581,13 @@ export function normalizeExternalBalanceAlerts(
   };
 }
 
-export async function getSystemConfigurations(): Promise<
-  SystemConfiguration[]
-> {
+export async function getSystemConfigurations(
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
+): Promise<SystemConfiguration[]> {
   const res = await api.get<SystemConfiguration[]>(
     '/admin/system-configurations',
+    { signal, ...scope },
   );
   return res.data;
 }
@@ -6750,13 +6978,116 @@ export async function getExternalBalanceAlerts(
   return normalizeExternalBalanceAlerts(response.data);
 }
 
+export class ConfirmSystemChangesAuthError extends Error {
+  constructor() {
+    super('Could not verify your session. Changes were not submitted. Try again.');
+  }
+}
+
+export const settingsConfirmationEnabled =
+  import.meta.env.VITE_ADMIN_SETTINGS_CONFIRMATION_ENABLED === 'true';
+const settingsConfirmationPath = '/admin/system-configurations/confirm-changes';
+export const QA_DUMMY_USER_PAIRS_KEY = 'Qa:DummyUserPairs';
+export const QA_DUMMY_USERS_ENABLED_KEY = 'Qa:DummyUsersEnabled';
+
+export function requiresKeyedConfirmation(key: string): boolean {
+  const normalized = key.trim().toLowerCase();
+  return normalized === QA_DUMMY_USER_PAIRS_KEY.toLowerCase() ||
+    normalized === QA_DUMMY_USERS_ENABLED_KEY.toLowerCase();
+}
+
+export class SettingsConfirmationUnavailableError extends Error {
+  constructor() {
+    super('Settings confirmation is unavailable. Try again when the service is ready.');
+  }
+}
+
+export async function checkSettingsConfirmationCapability(
+  adminLoginSessionId: string | null,
+  signal?: AbortSignal,
+) {
+  if (!settingsConfirmationEnabled) return false;
+  const scope = {
+    adminLoginSessionId,
+    skipAuthRetry: true,
+    signal,
+    params: { check: createRequestId() },
+  };
+  const { status, data } = await api.get<{ attemptResolution?: boolean }>(
+    `${settingsConfirmationPath}/capability`, scope,
+  );
+  return status === 200 && data?.attemptResolution === true;
+}
+
+export type SettingsConfirmationOutcome = 'committed' | 'closed' | 'pending';
+
+export async function resolveSettingsConfirmation(
+  attemptId: string,
+  adminLoginSessionId: string | null,
+  signal: AbortSignal,
+): Promise<SettingsConfirmationOutcome> {
+  await getValidAdminAccessToken(false, adminLoginSessionId);
+  const scope = { adminLoginSessionId, skipAuthRetry: true, signal };
+  const { status, data } = await api.post<{ attemptId?: string; status?: string }>(
+    `${settingsConfirmationPath}/resolve`, { attemptId }, scope,
+  );
+  if (data?.attemptId === attemptId) {
+    if (status === 202 && data.status === 'pending') return 'pending';
+    if (status === 200 && (data.status === 'committed' || data.status === 'closed')) return data.status;
+  }
+  throw new SettingsConfirmationUnavailableError();
+}
+
+export async function prepareSettingsConfirmation(adminLoginSessionId: string | null) {
+  try {
+    await getValidAdminAccessToken(false, adminLoginSessionId);
+  } catch {
+    throw new ConfirmSystemChangesAuthError();
+  }
+  if (settingsConfirmationEnabled &&
+    !await checkSettingsConfirmationCapability(adminLoginSessionId).catch(() => false)) {
+    throw new SettingsConfirmationUnavailableError();
+  }
+}
+
 export async function confirmSystemChanges(
   payload: ConfirmSystemChangesRequest,
+  adminLoginSessionId: string | null,
+  reservation: SettingsReservation,
+  isCurrent: () => boolean,
 ): Promise<ConfirmSystemChangesResponse> {
+  const attemptId = reservation.legacy ? undefined : reservation.attemptId;
+  if (
+    settingsConfirmationEnabled !== (attemptId !== undefined) ||
+    (attemptId === undefined && payload.configChanges.some(({ key }) => requiresKeyedConfirmation(key)))
+  ) {
+    throw new SettingsConfirmationUnavailableError();
+  }
+  const transport = axios.getAdapter(api.defaults.adapter);
+  const options = {
+    adminLoginSessionId,
+    skipAuthRetry: true,
+    observeDispatchedConfirmation: true,
+    adapter: async (config: InternalAxiosRequestConfig) => {
+      if (!await hasSettingsReservation(reservation) || !isCurrent()) {
+        throw new ConfirmSystemChangesAuthError();
+      }
+      const session = readStoredAdminSession();
+      if (!session || session.loginSessionId !== adminLoginSessionId) {
+        throw new ConfirmSystemChangesAuthError();
+      }
+      setAuthorizationHeader(config, session.accessToken);
+      return transport(config);
+    },
+  };
   const res = await api.post<ConfirmSystemChangesResponse>(
-    '/admin/system-configurations/confirm-changes',
-    payload,
+    settingsConfirmationPath,
+    attemptId === undefined ? payload : { ...payload, attemptId },
+    options,
   );
+  if (res.status !== 200 || !Array.isArray(res.data?.appliedSummaries) || res.data.conflictCount !== 0) {
+    throw new SettingsConfirmationUnavailableError();
+  }
   return res.data;
 }
 
@@ -7105,8 +7436,11 @@ export interface CreateUpdatePricingRuleDto {
   effectiveUntil?: string | null;
 }
 
-export async function getPricingRules(): Promise<PricingRule[]> {
-  const res = await api.get<PricingRule[]>('/admin/pricing-rules');
+export async function getPricingRules(
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
+): Promise<PricingRule[]> {
+  const res = await api.get<PricingRule[]>('/admin/pricing-rules', { signal, ...scope });
   return res.data;
 }
 
