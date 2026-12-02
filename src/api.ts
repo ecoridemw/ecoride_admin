@@ -377,7 +377,11 @@ export function getStoredAdminLoginSessionId() {
 
 export function subscribeAdminLoginChanges(listener: () => void) {
   const onStorage = (event: StorageEvent) => {
-    if (event.key === ADMIN_LOGIN_SESSION_ID_STORAGE_KEY || event.key === null) {
+    if (
+      event.key === ADMIN_LOGIN_SESSION_ID_STORAGE_KEY ||
+      (event.key === ADMIN_TOKEN_STORAGE_KEY && event.newValue === null) ||
+      event.key === null
+    ) {
       listener();
     }
   };
@@ -401,43 +405,18 @@ export function persistAdminUser(user: User) {
 }
 
 function writeAdminCredentials(response: AuthResponse, user: User) {
+  localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, response.accessToken);
   localStorage.setItem(ADMIN_REFRESH_TOKEN_STORAGE_KEY, response.refreshToken);
   localStorage.setItem(ADMIN_EXPIRES_AT_STORAGE_KEY, response.expiresAt);
   localStorage.setItem(ADMIN_USER_STORAGE_KEY, JSON.stringify(user));
-  localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, response.accessToken);
 }
 
-async function resolveAdminLoginSessionId(accessToken: string): Promise<string> {
-  try {
-    // Bind the lookup to the newly issued credential, even if this tab has an older login.
-    const { data } = await axios.get<unknown>(`${API_BASE}/auth/sessions`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-      timeout: 5_000,
-    });
-    if (Array.isArray(data)) {
-      const current = data.filter((session) => session?.isCurrent === true);
-      const id: unknown = current.length === 1 ? current[0].id : null;
-      if (
-        typeof id === 'string' &&
-        /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)
-      ) {
-        return id.toLowerCase();
-      }
-    }
-  } catch (error) {
-    if (!axios.isAxiosError(error)) throw error;
-    // A session-list outage should not prevent a successful sign-in.
-  }
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  return `local:${btoa(String.fromCharCode(...bytes))}`;
-}
-
-export async function persistAdminSession(response: AuthResponse) {
+export function persistAdminSession(response: AuthResponse) {
   const user = assertAdminUser(response.user);
-  const loginSessionId = await resolveAdminLoginSessionId(response.accessToken);
-  localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
-  localStorage.setItem(ADMIN_LOGIN_SESSION_ID_STORAGE_KEY, loginSessionId);
   writeAdminCredentials(response, user);
+  // Publish the generation after credentials so other tabs can start using them.
+  // Token rotation keeps the same generation.
+  localStorage.setItem(ADMIN_LOGIN_SESSION_ID_STORAGE_KEY, createRequestId());
   window.dispatchEvent(new Event(ADMIN_LOGIN_CHANGED_EVENT));
 }
 
@@ -455,6 +434,7 @@ export async function refreshAdminSession(
   loginSessionId = getStoredAdminLoginSessionId(),
 ): Promise<AuthResponse> {
   const isCurrentRefresh = () =>
+    Boolean(getStoredAdminToken()) &&
     getStoredAdminLoginSessionId() === loginSessionId &&
     getStoredAdminRefreshToken() === refreshToken;
   try {
@@ -578,9 +558,14 @@ function isExpiredLoginRequest(
 }
 
 // Add auth token to requests
-api.interceptors.request.use((config) => {
+api.interceptors.request.use((config: RetryableRequestConfig) => {
   const token = getStoredAdminToken();
-  if (isExpiredLoginRequest(config, token)) throw new axios.CanceledError();
+  if (isExpiredLoginRequest(config, token)) {
+    if (config.skipAuthRetry) {
+      throw new ConfirmSystemChangesAuthError();
+    }
+    throw new axios.CanceledError();
+  }
   if (token) {
     setAuthorizationHeader(config, token);
   }
@@ -6856,12 +6841,22 @@ export async function getExternalBalanceAlerts(
   return normalizeExternalBalanceAlerts(response.data);
 }
 
+export class ConfirmSystemChangesAuthError extends Error {
+  constructor() {
+    super('Could not verify your session. Changes were not submitted. Try again.');
+  }
+}
+
 export async function confirmSystemChanges(
   payload: ConfirmSystemChangesRequest,
   signal: AbortSignal,
   adminLoginSessionId: string | null,
 ): Promise<ConfirmSystemChangesResponse> {
-  await getValidAdminAccessToken(false, adminLoginSessionId);
+  try {
+    await getValidAdminAccessToken(false, adminLoginSessionId);
+  } catch {
+    throw new ConfirmSystemChangesAuthError();
+  }
   const scope: AdminLoginRequestScope = { adminLoginSessionId, skipAuthRetry: true };
   const res = await api.post<ConfirmSystemChangesResponse>(
     '/admin/system-configurations/confirm-changes',

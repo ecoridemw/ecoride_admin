@@ -138,7 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const applyAuthenticatedSession = async (response: AuthResponse) => {
+  const applyAuthenticatedSession = (response: AuthResponse) => {
     if (
       !response.accessToken ||
       !isAdminPortalUser(response.user) ||
@@ -149,7 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       );
     }
 
-    await persistAdminSession(response);
+    persistAdminSession(response);
     setToken(response.accessToken);
     setUser(response.user);
     queryClient.clear();
@@ -180,7 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
     }
 
-    await applyAuthenticatedSession(response);
+    applyAuthenticatedSession(response);
     const adminUser = await getAdminMe();
     updateUser(adminUser);
 
@@ -192,7 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const verifyLoginOtp = async (challengeToken: string, otpCode: string) => {
     const response = await apiVerifyAdminLoginOtp(challengeToken, otpCode);
-    await applyAuthenticatedSession(response);
+    applyAuthenticatedSession(response);
     const adminUser = await getAdminMe();
     updateUser(adminUser);
   };

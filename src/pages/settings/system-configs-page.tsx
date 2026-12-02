@@ -15,11 +15,11 @@ import {
   useQuery,
   useQueryClient,
   type QueryClient,
-  type QueryFunctionContext,
 } from '@tanstack/react-query';
 import {
   ConfigChangelogEntry,
   ConfigCatalogueEntry,
+  ConfirmSystemChangesAuthError,
   ConfirmSystemChangesRequest,
   CreateUpdatePricingRuleDto,
   CreateUpdateSystemConfigurationDto,
@@ -110,19 +110,6 @@ type ConfigCategory = 'all' | string;
 type LocalPendingPricingChange = PendingPricingRuleChange & {
   localKey: string;
 };
-
-const systemConfigsQuery = {
-  queryKey: adminQueryKeys.configs.system,
-  queryFn: ({ signal }: QueryFunctionContext) => getSystemConfigurations(signal),
-};
-const pricingRulesQuery = {
-  queryKey: adminQueryKeys.configs.pricing,
-  queryFn: ({ signal }: QueryFunctionContext) => getPricingRules(signal),
-};
-const confirmedRowsKeys = [
-  systemConfigsQuery.queryKey,
-  pricingRulesQuery.queryKey,
-];
 
 // Route changes keep the query cache, so they must also keep its recovery gate.
 const confirmationRecovery = new WeakMap<QueryClient, {
@@ -520,6 +507,7 @@ function formatSafeServerConflicts(conflicts: unknown): string | null {
 }
 
 function getConfirmChangesErrorMessage(error: unknown): string {
+  if (error instanceof ConfirmSystemChangesAuthError) return error.message;
   if (axios.isAxiosError(error)) {
     const status = error.response?.status;
     if (status !== undefined && status >= 500) {
@@ -1099,6 +1087,14 @@ function SystemConfigsForAdmin({
   const refreshInFlight = useRef<AbortSignal | null>(null);
   const sessionSignal = useRef<AbortSignal | null>(null);
   const queryClient = useQueryClient();
+  const confirmedRowsKeys = useMemo(
+    () => [
+      [...adminQueryKeys.configs.system, sessionKey],
+      [...adminQueryKeys.configs.pricing, sessionKey],
+    ] as const,
+    [sessionKey],
+  );
+  const [systemConfigsKey, pricingRulesKey] = confirmedRowsKeys;
   const adminId = user.id;
   const isCurrentLogin = useCallback(
     () =>
@@ -1191,11 +1187,25 @@ function SystemConfigsForAdmin({
     Record<string, string>
   >({});
 
-  const { data: configs = [], isLoading: configsLoading } =
-    useQuery({ ...systemConfigsQuery, enabled: observeRows });
-
-  const { data: pricingRules = [], isLoading: pricingLoading } =
-    useQuery({ ...pricingRulesQuery, enabled: observeRows });
+  const rowRequestScope = { adminLoginSessionId: loginSessionId };
+  const configsQuery = useQuery({
+    queryKey: systemConfigsKey,
+    queryFn: ({ signal }) => getSystemConfigurations(signal, rowRequestScope),
+    enabled: observeRows,
+  });
+  const pricingQuery = useQuery({
+    queryKey: pricingRulesKey,
+    queryFn: ({ signal }) => getPricingRules(signal, rowRequestScope),
+    enabled: observeRows,
+  });
+  const { data: configs = [], isLoading: configsLoading } = configsQuery;
+  const { data: pricingRules = [], isLoading: pricingLoading } = pricingQuery;
+  const confirmedRowsReady =
+    configsQuery.data !== undefined && pricingQuery.data !== undefined;
+  const initialRowsFailed = rowsRefresh === 'idle' && (
+    (configsQuery.data === undefined && configsQuery.isError) ||
+    (pricingQuery.data === undefined && pricingQuery.isError)
+  );
 
   const {
     data: remoteConfigCatalogue = [],
@@ -1411,15 +1421,15 @@ function SystemConfigsForAdmin({
         return;
       }
 
-      queryClient.setQueryData(systemConfigsQuery.queryKey, configsResult.value);
-      queryClient.setQueryData(pricingRulesQuery.queryKey, pricingResult.value);
+      queryClient.setQueryData(systemConfigsKey, configsResult.value);
+      queryClient.setQueryData(pricingRulesKey, pricingResult.value);
       confirmationRecovery.delete(queryClient);
       setObserveRows(true);
       setRowsRefresh('idle');
     } finally {
       if (refreshInFlight.current === signal) refreshInFlight.current = null;
     }
-  }, [isCurrentSession, loginSessionId, queryClient, sessionKey]);
+  }, [confirmedRowsKeys, isCurrentSession, loginSessionId, pricingRulesKey, queryClient, sessionKey, systemConfigsKey]);
 
   useLayoutEffect(() => {
     const scope = new AbortController();
@@ -1429,7 +1439,8 @@ function SystemConfigsForAdmin({
     const unsubscribe = queryClient.getQueryCache().subscribe(({ type, query }) => {
       if (
         type === 'removed' &&
-        query.queryKey.length === 1 &&
+        query.queryKey.length === 2 &&
+        query.queryKey[1] === sessionKey &&
         confirmedRowsKeys.some(([key]) => key === query.queryKey[0])
       ) {
         endSession();
@@ -1441,7 +1452,7 @@ function SystemConfigsForAdmin({
       unsubscribe();
       unwatchLogin();
     };
-  }, [isCurrentLogin, queryClient, recoveryOnMount, refreshConfirmedRows]);
+  }, [confirmedRowsKeys, isCurrentLogin, queryClient, recoveryOnMount, refreshConfirmedRows, sessionKey]);
 
   const confirmChangesMutation = useMutation({
     // The POST starts once, immediately. Observe its outcome even if the route unmounts.
@@ -1464,7 +1475,10 @@ function SystemConfigsForAdmin({
     onError: (error, { signal }) => {
       if (!isCurrentSession(signal)) return;
       const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-      if (status === 400 || status === 401 || status === 403 || status === 409) {
+      if (
+        error instanceof ConfirmSystemChangesAuthError ||
+        status === 400 || status === 401 || status === 403 || status === 409
+      ) {
         confirmationRecovery.delete(queryClient);
         return;
       }
@@ -1481,7 +1495,8 @@ function SystemConfigsForAdmin({
 
   const savingChanges =
     confirmChangesMutation.isPending || rowsRefresh === 'pending';
-  const draftsLocked = savingChanges || rowsRefresh === 'failed';
+  const draftsLocked =
+    !confirmedRowsReady || savingChanges || rowsRefresh === 'failed';
   const editorOpen =
     isConfigModalOpen ||
     isPricingModalOpen ||
@@ -2217,6 +2232,26 @@ function SystemConfigsForAdmin({
       {savingChanges ? (
         <InlineNotice tone="info" className="mb-3">
           Saving changes and refreshing settings and pricing rules…
+        </InlineNotice>
+      ) : null}
+
+      {initialRowsFailed ? (
+        <InlineNotice
+          tone="error"
+          className="mb-3"
+          action={{
+            label: 'Retry Refresh',
+            onClick: () => {
+              if (configsQuery.data === undefined && configsQuery.isError) {
+                void configsQuery.refetch();
+              }
+              if (pricingQuery.data === undefined && pricingQuery.isError) {
+                void pricingQuery.refetch();
+              }
+            },
+          }}
+        >
+          Settings and pricing rules could not be loaded. Refresh to continue editing.
         </InlineNotice>
       ) : null}
 

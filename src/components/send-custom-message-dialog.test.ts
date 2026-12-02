@@ -586,6 +586,7 @@ describe('Rate app rollout acceptance in the dialog (#353)', () => {
 type RolloutPage = import('puppeteer').Page;
 type CapturedRequest = {
   url: string;
+  authorization?: string;
   data: {
     recipients: Array<{ userId: string; audience: 'rider' | 'driver' }>;
     clientRequestId: string;
@@ -607,8 +608,12 @@ type AcceptanceWindow = Window & {
   confirmationSettled: boolean;
   endConfigPage: () => void;
   remountConfigPage: () => void;
-  changeFixtureSession: (action: 'sign-in' | 'rotate') => Promise<void>;
+  changeFixtureSession: (action: 'sign-in' | 'otp' | 'rotate' | 'legacy-logout') => Promise<void>;
   fixtureSession: () => { id: string | null; token: string | null };
+  tokenRemovals: number;
+  releaseNextLoginConfigs: () => void;
+  releaseNextLoginPricing: () => void;
+  expireFixtureAccessToken: () => void;
   summaryInvalidated: () => boolean;
 };
 
@@ -869,6 +874,7 @@ async function withRolloutDialog(
     | 'config-remount-post'
     | 'config-session-read'
     | 'config-session-post'
+    | 'config-preflight-failure'
     | 'config-conflict'
     | 'config-unsafe-conflict',
   check: (page: RolloutPage) => Promise<void>,
@@ -905,6 +911,7 @@ import api, {
 } from '/src/api.ts';
 import { SendCustomMessageDialog } from '/src/components/send-custom-message-dialog.tsx';
 import { adminQueryKeys, shouldRetryAdminQuery } from '/src/utils/admin-query.ts';
+import { storagePrefix } from '/src/config/portal-scope.ts';
 
 const scenario = new URLSearchParams(location.search).get('scenario');
 const riderCount = scenario === 'retry' ? 500 : scenario === 'mixed' ? 2 : 1;
@@ -915,11 +922,19 @@ const configScenario = scenario.startsWith('config');
 const toolbarFirst = scenario === 'config-toolbar-first';
 const leavingPage = scenario === 'config-logout' || scenario.startsWith('config-remount');
 const sessionScenario = scenario.startsWith('config-session-');
+const preflightFailure = scenario === 'config-preflight-failure';
 const holdPost = scenario === 'config-remount-post' || scenario === 'config-session-post';
 const observeConfirmation = toolbarFirst || leavingPage || sessionScenario;
 const adminUser = { id: 'fixture-admin', role: 'admin', adminRole: scenario.startsWith('config-admin') ? 'admin' : 'super_admin' };
 const originalRevision = '2026-01-01T00:00:00Z';
 const originalPair = { id: 'qa-pairs', key: 'Qa:DummyUserPairs', value: '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222', description: 'One pair per line.', dataType: 'string', isActive: true, createdAt: originalRevision, updatedAt: originalRevision };
+const nextLoginPair = { ...originalPair, value: '77777777-7777-7777-7777-777777777777:88888888-8888-8888-8888-888888888888', updatedAt: '2026-01-05T00:00:00Z' };
+const authResponse = (credential) => ({
+  user: adminUser,
+  accessToken: 'fixture-' + credential + 'access',
+  refreshToken: 'fixture-' + credential + 'refresh',
+  expiresAt: new Date(Date.now() + 3600000).toISOString(),
+});
 const savedConfigs = new Map([[originalPair.key, originalPair]]);
 let confirmationsApplied = 0;
 let previousConfigs = [];
@@ -936,8 +951,14 @@ api.defaults.adapter = async (config) => {
   const data = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
   requestLog.push({ url: config.url, data, authorization: config.headers.get('Authorization') });
   let result;
-  if ((leavingPage || sessionScenario) && config.url.endsWith('/admin/me')) {
+  if ((leavingPage || sessionScenario || scenario === 'config-peer') && config.url.endsWith('/admin/me')) {
     result = adminUser;
+  } else if (scenario === 'config-peer' && config.url.endsWith('/auth/login')) {
+    result = data.email === 'otp@example.test'
+      ? { user: adminUser, requiresTwoFactorVerification: true, loginChallenge: { challengeToken: 'fixture-challenge' } }
+      : authResponse('next-login-');
+  } else if (scenario === 'config-peer' && config.url.endsWith('/auth/admin/verify-login-otp')) {
+    result = authResponse('next-login-');
   } else if (configScenario && config.url.endsWith('/system-configurations/catalogue')) {
     result = [
       { key: 'Qa:DummyUserPairs', label: 'Acceptance pairs', description: 'One pair per line.', dataType: 'string', defaultValue: '', layer: 'db', category: 'Acceptance' },
@@ -945,6 +966,12 @@ api.defaults.adapter = async (config) => {
       { key: 'General:Example', label: 'Example', description: 'Ordinary setting.', dataType: 'string', defaultValue: 'example', layer: 'db', category: 'General' },
       { key: 'DriverAutomaticTripTransitions:AllowedDriverIds', label: 'Pilot driver IDs', description: 'Pilot drivers.', dataType: 'string', defaultValue: '', layer: 'db', category: 'Automatic Trips' },
     ];
+  } else if (sessionScenario && config.headers.get('Authorization') === 'Bearer fixture-next-login-access' && config.url.endsWith('/system-configurations')) {
+    await new Promise((resolve) => { window.releaseNextLoginConfigs = resolve; });
+    result = [nextLoginPair];
+  } else if (sessionScenario && config.headers.get('Authorization') === 'Bearer fixture-next-login-access' && config.url.endsWith('/pricing-rules')) {
+    await new Promise((resolve) => { window.releaseNextLoginPricing = resolve; });
+    result = [];
   } else if (scenario === 'config-delay' && config.url.endsWith('/pricing-rules')) {
     if (confirmationsApplied === 1 && !window.releasePricingRefresh) {
       await new Promise((resolve) => {
@@ -992,7 +1019,7 @@ api.defaults.adapter = async (config) => {
     } else {
       result = [...savedConfigs.values()];
     }
-  } else if ((scenario === 'config-update' || scenario === 'config-admin-existing') && config.url.endsWith('/system-configurations')) {
+  } else if ((preflightFailure || scenario === 'config-update' || scenario === 'config-admin-existing') && config.url.endsWith('/system-configurations')) {
     result = [
       originalPair,
       ...(scenario === 'config-admin-existing'
@@ -1091,46 +1118,58 @@ const draft = {
   recipients: { mode: 'rules', scopes: [], extraIds: { rider: riders, driver: drivers } },
 };
 const client = new QueryClient({ defaultOptions: { queries: {
-  retry: scenario === 'config-delay' ? shouldRetryAdminQuery : false,
+  retry: scenario === 'config-delay' || sessionScenario || preflightFailure ? shouldRetryAdminQuery : false,
   staleTime: 30_000,
+  gcTime: 10 * 60_000,
   refetchOnMount: false,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: true,
 } } });
 window.fixtureSession = () => ({ id: getStoredAdminLoginSessionId(), token: getStoredAdminToken() });
+window.tokenRemovals = 0;
+window.addEventListener('storage', (event) => {
+  if (event.key === storagePrefix + '_token' && event.newValue === null) window.tokenRemovals++;
+});
+window.expireFixtureAccessToken = () => localStorage.setItem(storagePrefix + '_expires_at', new Date(0).toISOString());
+let refreshAttempts = 0;
 axios.defaults.adapter = async (config) => {
-  if (!config.url.endsWith('/auth/sessions')) throw new Error('Unexpected auth request: ' + config.url);
-  const token = config.headers.get('Authorization');
-  const ids = {
-    'Bearer fixture-access': '10000000-0000-0000-0000-000000000000',
-    'Bearer fixture-next-login-access': '20000000-0000-0000-0000-000000000000',
-  };
-  if (!ids[token]) throw new Error('Unexpected session lookup token');
-  const data = [{ id: '30000000-0000-0000-0000-000000000000', isCurrent: false }, { id: ids[token], isCurrent: true }];
-  return { data, status: 200, statusText: 'OK', headers: {}, config };
+  requestLog.push({ url: config.url, authorization: config.headers.get('Authorization') });
+  if (!config.url.endsWith('/auth/refresh')) throw new Error('Unexpected auth request: ' + config.url);
+  if (preflightFailure && ++refreshAttempts === 1) {
+    throw new axios.AxiosError('Synthetic private rotation failure', 'ERR_NETWORK', config);
+  }
+  return { data: authResponse('rotated-'), status: 200, statusText: 'OK', headers: {}, config };
 };
 if (scenario === 'config-peer') {
-  window.changeFixtureSession = async (action) => {
-    const response = {
-      user: adminUser,
-      accessToken: action === 'rotate' ? 'fixture-rotated-access' : 'fixture-next-login-access',
-      refreshToken: action === 'rotate' ? 'fixture-rotated-refresh' : 'fixture-next-login-refresh',
-      expiresAt: new Date(Date.now() + 3600000).toISOString(),
-    };
-    if (action === 'rotate') {
-      axios.defaults.adapter = async (config) => ({
-        data: response, status: 200, statusText: 'OK', headers: {}, config,
-      });
-      await refreshAdminSession('fixture-refresh');
-    } else {
-      await persistAdminSession(response);
+  const { AuthProvider, useAuth } = await import('/src/context/auth-context.tsx');
+  function Peer() {
+    const { isLoading, login, verifyLoginOtp } = useAuth();
+    if (!isLoading) {
+      window.changeFixtureSession = async (action) => {
+        if (action === 'legacy-logout') {
+          localStorage.removeItem(storagePrefix + '_token');
+        } else if (action === 'rotate') {
+          await refreshAdminSession('fixture-refresh');
+        } else {
+          const result = await login(action + '@example.test', 'fixture-password');
+          if (action === 'otp') {
+            if (result.status !== 'otp_required') throw new Error('Expected an OTP challenge');
+            await verifyLoginOtp(result.challenge.challengeToken, '123456');
+          } else if (result.status !== 'authenticated') {
+            throw new Error('Expected an authenticated login');
+          }
+        }
+      };
     }
-  };
+    return null;
+  }
+  createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client },
+    React.createElement(AuthProvider, null, React.createElement(Peer))));
 } else if (configScenario) {
   const [{ default: SystemConfigsPage }, { AuthContext }] = await Promise.all([import('/src/pages/settings/system-configs-page.tsx'), import('/src/context/auth-context-state.ts')]);
-  await persistAdminSession({
-    user: adminUser, accessToken: 'fixture-access', refreshToken: 'fixture-refresh',
-    expiresAt: new Date(Date.now() + 3600000).toISOString(),
-  });
-  window.cachedPairValue = () => client.getQueryData(adminQueryKeys.configs.system)?.find((row) => row.key === originalPair.key)?.value;
+  persistAdminSession(authResponse(''));
+  const rowKey = (key) => [...key, JSON.stringify([adminUser.id, getStoredAdminLoginSessionId()])];
+  window.cachedPairValue = () => client.getQueryData(rowKey(adminQueryKeys.configs.system))?.find((row) => row.key === originalPair.key)?.value;
   let page = React.createElement(SystemConfigsPage);
   if (scenario === 'config-delay' || toolbarFirst) {
     const [{ default: Layout }, { MemoryRouter, Route, Routes }, { PageRefreshProvider }, { LiveChatProvider }] = await Promise.all([
@@ -1139,7 +1178,7 @@ if (scenario === 'config-peer') {
       import('/src/context/page-refresh-context.tsx'),
       import('/src/context/live-chat-context.tsx'),
     ]);
-    window.isToolbarPricingPaused = () => client.getQueryState(adminQueryKeys.configs.pricing)?.fetchStatus === 'paused';
+    window.isToolbarPricingPaused = () => client.getQueryState(rowKey(adminQueryKeys.configs.pricing))?.fetchStatus === 'paused';
     page = React.createElement(MemoryRouter, null,
       React.createElement(PageRefreshProvider, null,
         React.createElement(LiveChatProvider, null,
@@ -1558,8 +1597,9 @@ describe('Acceptance pair configuration', () => {
 
   it.each([
     ['config-session-post', 'sign-in'],
-    ['config-session-read', 'sign-in'],
+    ['config-session-read', 'otp'],
     ['config-session-post', 'rotate'],
+    ['config-session-post', 'legacy-logout'],
   ] as const)('scopes %s across a same-admin %s in another tab', async (scenario, action) => {
     await withRolloutDialog(false, scenario, async (page) => {
       await stageEmptyAcceptancePairs(page);
@@ -1579,22 +1619,56 @@ describe('Acceptance pair configuration', () => {
         await peer.goto(peerUrl.href, { waitUntil: 'domcontentloaded' });
         await peer.waitForFunction(() => typeof (window as unknown as AcceptanceWindow).changeFixtureSession === 'function');
         await peer.evaluate((nextAction) => (window as unknown as AcceptanceWindow).changeFixtureSession(nextAction), action);
+        expect(await capturedRequests(peer, '/auth/sessions')).toHaveLength(0);
+        if (action === 'sign-in' || action === 'otp') {
+          const profileReads = await capturedRequests(peer, '/admin/me');
+          expect(profileReads[profileReads.length - 1]).toMatchObject({
+            authorization: 'Bearer fixture-next-login-access',
+          });
+        }
       } finally {
         await peer.close();
         await page.bringToFront();
       }
       const nextSession = await page.evaluate(() => (window as unknown as AcceptanceWindow).fixtureSession());
       expect(nextSession.token).not.toBe(originalSession.token);
-      if (action === 'sign-in') {
-        expect(originalSession.id).toBe('10000000-0000-0000-0000-000000000000');
-        expect(nextSession.id).toBe('20000000-0000-0000-0000-000000000000');
+      const signedInAgain = action === 'sign-in' || action === 'otp';
+      if (signedInAgain) {
+        expect(originalSession.id).toBeTruthy();
+        expect(nextSession.id).toBeTruthy();
+        expect(nextSession.id).not.toBe(originalSession.id);
+        expect(nextSession.token).toBe('fixture-next-login-access');
         await page.waitForFunction(() => (window as unknown as AcceptanceWindow).isHeldResponseAborted());
-        await page.waitForFunction(() => [...document.querySelectorAll('button')].some(
-          (button) => button.textContent?.trim() === 'Add Configuration' && !button.disabled,
-        ));
+        await page.waitForFunction(() => {
+          const fixture = window as unknown as AcceptanceWindow;
+          return typeof fixture.releaseNextLoginConfigs === 'function' &&
+            typeof fixture.releaseNextLoginPricing === 'function';
+        });
+        expect(await page.$('[title="Qa:DummyUserPairs"]')).toBeNull();
+        expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).cachedPairValue())).toBeUndefined();
+        expect(await buttonDisabled(page, 'Add Configuration')).toBe(true);
+        await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseNextLoginConfigs());
+        const freshPair = '77777777-7777-7777-7777-777777777777:88888888-8888-8888-8888-888888888888';
+        await page.waitForFunction((value) => (window as unknown as AcceptanceWindow).cachedPairValue() === value, {}, freshPair);
+        expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).tokenRemovals)).toBe(0);
+        expect(await buttonDisabled(page, 'Add Configuration')).toBe(true);
+        await clickRowActionsTrigger(page, 'Qa:DummyUserPairs');
+        await getVisibleMenuItems(page);
+        expect(await buttonDisabled(page, 'Edit')).toBe(true);
+        await page.keyboard.press('Escape');
+        await clickButtonContaining(page, 'Pricing Rules');
+        expect(await buttonDisabled(page, 'Add Pricing Rule')).toBe(true);
+        await waitForText(page, 'Pending Changes: 0');
+        await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseNextLoginPricing());
+        await clickButtonContaining(page, 'General Settings');
         await stageEmptyAcceptancePairs(page);
+      } else if (action === 'legacy-logout') {
+        expect(nextSession).toEqual({ id: originalSession.id, token: null });
+        await page.waitForFunction(() => (window as unknown as AcceptanceWindow).isHeldResponseAborted());
+        await page.waitForFunction(() => !document.body.innerText.includes('System Configurations'));
       } else {
         expect(nextSession.id).toBe(originalSession.id);
+        expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).tokenRemovals)).toBe(0);
         expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).isHeldResponseAborted())).toBe(false);
         expect(await buttonDisabled(page, 'Add Configuration')).toBe(true);
       }
@@ -1602,15 +1676,21 @@ describe('Acceptance pair configuration', () => {
       await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseHeldResponse());
       await page.waitForFunction(() => (window as unknown as AcceptanceWindow).confirmationSettled);
       expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(1);
-      if (action === 'sign-in') {
+      if (signedInAgain) {
         await waitForText(page, 'Pending Changes: 1');
-        expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).cachedPairValue())).toBe(initialPair);
+        expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).cachedPairValue())).not.toBe(initialPair);
         expect(await page.evaluate(() => document.body.innerText)).not.toContain('Applied 1 staged change');
         expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).summaryInvalidated()))
           .toBe(scenario === 'config-session-read');
-        const reads = scenario === 'config-session-read' ? 2 : 1;
-        expect(await capturedRequests(page, '/system-configurations')).toHaveLength(reads);
-        expect(await capturedRequests(page, '/pricing-rules')).toHaveLength(reads);
+        for (const endpoint of ['/system-configurations', '/pricing-rules']) {
+          const requests = await capturedRequests(page, endpoint);
+          expect(requests).toHaveLength(scenario === 'config-session-read' ? 3 : 2);
+          expect(requests[requests.length - 1]).toMatchObject({ authorization: 'Bearer fixture-next-login-access' });
+        }
+      } else if (action === 'legacy-logout') {
+        expect(await capturedRequests(page, '/system-configurations')).toHaveLength(1);
+        expect(await capturedRequests(page, '/pricing-rules')).toHaveLength(1);
+        expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).summaryInvalidated())).toBe(false);
       } else {
         await waitForText(page, 'Applied 1 staged change');
         expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).cachedPairValue())).toBe('');
@@ -1621,6 +1701,40 @@ describe('Acceptance pair configuration', () => {
           });
         }
       }
+    });
+  }, 120_000);
+
+  it('keeps the draft after a pre-dispatch rotation failure and posts only on retry', async () => {
+    await withRolloutDialog(false, 'config-preflight-failure', async (page) => {
+      await stageEmptyAcceptancePairs(page);
+      const originalSession = await page.evaluate(() => (window as unknown as AcceptanceWindow).fixtureSession());
+      await page.evaluate(() => (window as unknown as AcceptanceWindow).expireFixtureAccessToken());
+      await clickButton(page, 'Confirm Changes');
+      await waitForText(page, 'Could not verify your session. Changes were not submitted. Try again.');
+      await waitForText(page, 'Pending Changes: 1');
+      expect(await page.evaluate(() => document.body.innerText)).not.toContain('Synthetic private rotation failure');
+      expect(await page.evaluate(() => document.body.innerText)).not.toContain('Retry Refresh');
+      expect(await capturedRequests(page, '/auth/refresh')).toHaveLength(1);
+      expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(0);
+      expect(await capturedRequests(page, '/system-configurations')).toHaveLength(1);
+      expect(await capturedRequests(page, '/pricing-rules')).toHaveLength(1);
+
+      await clickButton(page, 'Confirm Changes');
+      await waitForText(page, 'Applied 1 staged change');
+      await waitForText(page, 'Pending Changes: 0');
+      expect(await capturedRequests(page, '/auth/refresh')).toHaveLength(2);
+      expect(await page.evaluate(() => (window as unknown as AcceptanceWindow).fixtureSession())).toEqual({
+        id: originalSession.id,
+        token: 'fixture-rotated-access',
+      });
+      const posts = await capturedRequests(page, '/confirm-changes');
+      expect(posts).toHaveLength(1);
+      expect(posts[0]).toMatchObject({
+        authorization: 'Bearer fixture-rotated-access',
+        data: { configChanges: [{
+          key: 'Qa:DummyUserPairs', operation: 'update', value: '', expectedUpdatedAt: '2026-01-01T00:00:00Z',
+        }] },
+      });
     });
   }, 120_000);
 
