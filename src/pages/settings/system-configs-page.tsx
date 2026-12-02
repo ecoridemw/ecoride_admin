@@ -100,6 +100,15 @@ type LocalPendingPricingChange = PendingPricingRuleChange & {
   localKey: string;
 };
 
+const systemConfigsQuery = {
+  queryKey: adminQueryKeys.configs.system,
+  queryFn: getSystemConfigurations,
+};
+const pricingRulesQuery = {
+  queryKey: adminQueryKeys.configs.pricing,
+  queryFn: getPricingRules,
+};
+
 const RIDE_TYPE_LABELS: Record<string, string> = {
   ecoride_fast: 'Ecoride Fast',
   ecoride_luxury: 'Ecoride Luxury',
@@ -1106,15 +1115,11 @@ export default function SystemConfigsPage() {
     Record<string, string>
   >({});
 
-  const { data: configs = [], isLoading: configsLoading } = useQuery({
-    queryKey: adminQueryKeys.configs.system,
-    queryFn: getSystemConfigurations,
-  });
+  const { data: configs = [], isLoading: configsLoading } =
+    useQuery(systemConfigsQuery);
 
-  const { data: pricingRules = [], isLoading: pricingLoading } = useQuery({
-    queryKey: adminQueryKeys.configs.pricing,
-    queryFn: getPricingRules,
-  });
+  const { data: pricingRules = [], isLoading: pricingLoading } =
+    useQuery(pricingRulesQuery);
 
   const {
     data: remoteConfigCatalogue = [],
@@ -1274,21 +1279,24 @@ export default function SystemConfigsPage() {
 
   const refreshConfirmedRows = async () => {
     setRowsRefresh('pending');
-    const keys = [adminQueryKeys.configs.system, adminQueryKeys.configs.pricing];
-    const results = await Promise.allSettled(
-      keys.map(async (queryKey) => {
-        // Replace reads that may have started before the confirmation completed.
-        await queryClient.cancelQueries({ queryKey, exact: true });
-        await queryClient.invalidateQueries(
-          { queryKey, exact: true, refetchType: 'all' },
-          { throwOnError: true },
-        );
-        // Invalidation can resolve without fetching (for example, while offline).
-        return queryClient.getQueryState(queryKey)?.isInvalidated === false;
-      }),
+    // Replace any earlier reads, including ones paused by ordinary retry behavior.
+    await Promise.all(
+      [systemConfigsQuery, pricingRulesQuery].map(({ queryKey }) =>
+        queryClient.cancelQueries({ queryKey, exact: true }),
+      ),
     );
+    // Force fresh data and let a failed attempt reach the manual retry control.
+    const refreshOptions = {
+      staleTime: 0,
+      retry: false,
+      networkMode: 'always',
+    } as const;
+    const results = await Promise.allSettled([
+      queryClient.query({ ...systemConfigsQuery, ...refreshOptions }),
+      queryClient.query({ ...pricingRulesQuery, ...refreshOptions }),
+    ]);
     setRowsRefresh(
-      results.every((result) => result.status === 'fulfilled' && result.value)
+      results.every((result) => result.status === 'fulfilled')
         ? 'idle'
         : 'failed',
     );

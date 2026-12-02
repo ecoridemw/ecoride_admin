@@ -874,6 +874,7 @@ import axios from 'axios';
 import '/src/index.css';
 import api from '/src/api.ts';
 import { SendCustomMessageDialog } from '/src/components/send-custom-message-dialog.tsx';
+import { shouldRetryAdminQuery } from '/src/utils/admin-query.ts';
 
 const scenario = new URLSearchParams(location.search).get('scenario');
 const riderCount = scenario === 'retry' ? 500 : scenario === 'mixed' ? 2 : 1;
@@ -899,8 +900,13 @@ api.defaults.adapter = async (config) => {
     ];
   } else if (scenario === 'config-delay' && config.url.endsWith('/pricing-rules')) {
     if (confirmationsApplied === 1 && !window.releasePricingRefresh) {
-      await new Promise((resolve) => { window.releasePricingRefresh = resolve; });
-      throw new Error('Synthetic pricing refresh failure');
+      await new Promise((resolve) => {
+        window.releasePricingRefresh = () => {
+          window.dispatchEvent(new Event('offline'));
+          resolve();
+        };
+      });
+      throw new axios.AxiosError('Synthetic pricing refresh failure', 'ERR_NETWORK', config);
     }
     result = [{ id: 'fast-pricing', rideType: 'ecoride_fast', baseFare: 1500, perKmRate: 750, perMinuteRate: 150, minimumFare: 3500, surgeMultiplier: 1, luxuryMarkupPercent: 65, isActive: true, effectiveFrom: originalRevision, effectiveUntil: null, createdAt: originalRevision, updatedAt: originalRevision }];
   } else if (scenario === 'config-delay' && config.url.endsWith('/system-configurations')) {
@@ -998,7 +1004,10 @@ const draft = {
   rateAppExclusions: { excludePositive: true, excludeFrictionCooldown: true },
   recipients: { mode: 'rules', scopes: [], extraIds: { rider: riders, driver: drivers } },
 };
-const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const client = new QueryClient({ defaultOptions: { queries: scenario === 'config-delay'
+  ? { retry: shouldRetryAdminQuery, staleTime: 30_000 }
+  : { retry: false }
+} });
 if (configScenario) {
   const [{ default: SystemConfigsPage }, { AuthContext }] = await Promise.all([import('/src/pages/settings/system-configs-page.tsx'), import('/src/context/auth-context-state.ts')]);
   const auth = { user: { role: 'admin', adminRole: scenario.startsWith('config-admin') ? 'admin' : 'super_admin' } };
@@ -1240,10 +1249,19 @@ describe('Acceptance pair configuration', () => {
       await waitForText(page, 'Changes were saved, but settings and pricing rules could not be refreshed.');
       expect(await buttonDisabled(page, 'Add Pricing Rule')).toBe(true);
       expect(await buttonDisabled(page, 'Confirm Changes')).toBe(true);
+      expect(await capturedRequests(page, '/system-configurations')).toHaveLength(2);
+      expect(await capturedRequests(page, '/pricing-rules')).toHaveLength(2);
+
       await clickButton(page, 'Retry Refresh');
+      await page.waitForFunction(() => [...document.querySelectorAll('button')].some(
+        (button) => button.textContent?.trim() === 'Add Pricing Rule' && !button.disabled,
+      ));
       await waitForText(page, 'Applied 2 staged changes.');
       await waitForText(page, 'Pending Changes: 0');
+      expect(await capturedRequests(page, '/system-configurations')).toHaveLength(3);
+      expect(await capturedRequests(page, '/pricing-rules')).toHaveLength(3);
       expect(await capturedRequests(page, '/confirm-changes')).toHaveLength(1);
+      await page.evaluate(() => window.dispatchEvent(new Event('online')));
 
       await page.click(pricingMenu);
       await clickMenuItem(page, 'Edit Cancellation Penalty');
