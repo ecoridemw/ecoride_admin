@@ -597,6 +597,10 @@ type AcceptanceWindow = Window & {
   acceptanceRequests: CapturedRequest[];
   releaseConfirmation: () => void;
   releasePricingRefresh: () => void;
+  releaseOverlappingPricingRefresh: () => void;
+  releaseToolbarSettings: () => void;
+  toolbarSettingsReturned: boolean;
+  isToolbarPricingPaused: () => boolean;
 };
 
 async function waitForText(page: RolloutPage, text: string) {
@@ -874,7 +878,7 @@ import axios from 'axios';
 import '/src/index.css';
 import api from '/src/api.ts';
 import { SendCustomMessageDialog } from '/src/components/send-custom-message-dialog.tsx';
-import { shouldRetryAdminQuery } from '/src/utils/admin-query.ts';
+import { adminQueryKeys, shouldRetryAdminQuery } from '/src/utils/admin-query.ts';
 
 const scenario = new URLSearchParams(location.search).get('scenario');
 const riderCount = scenario === 'retry' ? 500 : scenario === 'mixed' ? 2 : 1;
@@ -886,6 +890,9 @@ const originalRevision = '2026-01-01T00:00:00Z';
 const originalPair = { id: 'qa-pairs', key: 'Qa:DummyUserPairs', value: '11111111-1111-1111-1111-111111111111:22222222-2222-2222-2222-222222222222', description: 'One pair per line.', dataType: 'string', isActive: true, createdAt: originalRevision, updatedAt: originalRevision };
 const savedConfigs = new Map([[originalPair.key, originalPair]]);
 let confirmationsApplied = 0;
+let previousConfigs = [];
+let settingsReadsAfterSecondSave = 0;
+let pricingReadsAfterSecondSave = 0;
 let campaignAttempts = 0;
 api.defaults.adapter = async (config) => {
   const data = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
@@ -908,9 +915,25 @@ api.defaults.adapter = async (config) => {
       });
       throw new axios.AxiosError('Synthetic pricing refresh failure', 'ERR_NETWORK', config);
     }
+    if (confirmationsApplied === 2) {
+      pricingReadsAfterSecondSave++;
+      if (pricingReadsAfterSecondSave === 1) {
+        await new Promise((resolve) => { window.releaseOverlappingPricingRefresh = resolve; });
+      } else if (pricingReadsAfterSecondSave === 2) {
+        window.dispatchEvent(new Event('offline'));
+        throw new axios.AxiosError('Synthetic toolbar refresh failure', 'ERR_NETWORK', config);
+      }
+    }
     result = [{ id: 'fast-pricing', rideType: 'ecoride_fast', baseFare: 1500, perKmRate: 750, perMinuteRate: 150, minimumFare: 3500, surgeMultiplier: 1, luxuryMarkupPercent: 65, isActive: true, effectiveFrom: originalRevision, effectiveUntil: null, createdAt: originalRevision, updatedAt: originalRevision }];
   } else if (scenario === 'config-delay' && config.url.endsWith('/system-configurations')) {
-    result = [...savedConfigs.values()];
+    if (confirmationsApplied === 2 && ++settingsReadsAfterSecondSave === 2) {
+      const staleRows = previousConfigs;
+      await new Promise((resolve) => { window.releaseToolbarSettings = resolve; });
+      result = staleRows;
+      window.toolbarSettingsReturned = true;
+    } else {
+      result = [...savedConfigs.values()];
+    }
   } else if ((scenario === 'config-update' || scenario === 'config-admin-existing') && config.url.endsWith('/system-configurations')) {
     result = [
       originalPair,
@@ -965,6 +988,7 @@ api.defaults.adapter = async (config) => {
           : saved && change.expectedUpdatedAt === saved.updatedAt;
         if (!valid) throw new Error('Unexpected operation or stale fixture revision for ' + change.key);
       }
+      previousConfigs = [...savedConfigs.values()];
       confirmationsApplied++;
       const revision = new Date(Date.UTC(2026, 0, 1 + confirmationsApplied)).toISOString();
       for (const { operation, expectedUpdatedAt, ...change } of data.configChanges) {
@@ -1011,7 +1035,23 @@ const client = new QueryClient({ defaultOptions: { queries: scenario === 'config
 if (configScenario) {
   const [{ default: SystemConfigsPage }, { AuthContext }] = await Promise.all([import('/src/pages/settings/system-configs-page.tsx'), import('/src/context/auth-context-state.ts')]);
   const auth = { user: { role: 'admin', adminRole: scenario.startsWith('config-admin') ? 'admin' : 'super_admin' } };
-  createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, React.createElement(AuthContext.Provider, { value: auth }, React.createElement(SystemConfigsPage))));
+  let page = React.createElement(SystemConfigsPage);
+  if (scenario === 'config-delay') {
+    const [{ default: Layout }, { MemoryRouter, Route, Routes }, { PageRefreshProvider }, { LiveChatProvider }] = await Promise.all([
+      import('/src/components/layout.tsx'),
+      import('react-router-dom'),
+      import('/src/context/page-refresh-context.tsx'),
+      import('/src/context/live-chat-context.tsx'),
+    ]);
+    window.isToolbarPricingPaused = () => client.getQueryState(adminQueryKeys.configs.pricing)?.fetchStatus === 'paused';
+    page = React.createElement(MemoryRouter, null,
+      React.createElement(PageRefreshProvider, null,
+        React.createElement(LiveChatProvider, null,
+          React.createElement(Routes, null,
+            React.createElement(Route, { element: React.createElement(Layout) },
+              React.createElement(Route, { index: true, element: page }))))));
+  }
+  createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, React.createElement(AuthContext.Provider, { value: auth }, page)));
 } else {
   createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, React.createElement(SendCustomMessageDialog, { initialState: draft, onClose: () => {}, onSuccess: (message) => { const output = document.createElement('p'); output.textContent = message; document.body.append(output); } })));
 }
@@ -1276,7 +1316,22 @@ describe('Acceptance pair configuration', () => {
       await clearFieldWithKeyboard(page, selector);
       await clickButton(page, 'Stage');
       await clickButton(page, 'Confirm Changes');
+      await page.waitForFunction(() => typeof (window as unknown as AcceptanceWindow).releaseOverlappingPricingRefresh === 'function');
+      await clickButton(page, 'Refresh Data');
+      await page.waitForFunction(() => {
+        const fixture = window as unknown as AcceptanceWindow;
+        return fixture.isToolbarPricingPaused() && typeof fixture.releaseToolbarSettings === 'function';
+      });
+      expect(await buttonDisabled(page, 'Saving...')).toBe(true);
+      expect(await buttonDisabled(page, 'Add Configuration')).toBe(true);
+      await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseOverlappingPricingRefresh());
       await waitForText(page, 'Applied 2 staged changes.');
+      await waitForText(page, 'Pending Changes: 0');
+      await page.evaluate(() => (window as unknown as AcceptanceWindow).releaseToolbarSettings());
+      await page.waitForFunction(() => (window as unknown as AcceptanceWindow).toolbarSettingsReturned);
+      await clickRowActionsTrigger(page, pairKey);
+      await clickMenuItem(page, 'Edit');
+      expect(await page.$eval(selector, (field: HTMLTextAreaElement) => field.value)).toBe('');
       const requests = await capturedRequests(page, '/confirm-changes');
       expect(requests).toHaveLength(2);
       expect(requests[1].data.configChanges).toEqual([

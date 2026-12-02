@@ -1279,27 +1279,40 @@ export default function SystemConfigsPage() {
 
   const refreshConfirmedRows = async () => {
     setRowsRefresh('pending');
-    // Replace any earlier reads, including ones paused by ordinary retry behavior.
+    // Keep these reads independent of toolbar refetches and query retries.
+    const [configsResult, pricingResult] = await Promise.allSettled([
+      getSystemConfigurations(),
+      getPricingRules(),
+    ]);
+
+    // Cancel overlapping reads before publishing so a late response cannot replace these rows.
     await Promise.all(
       [systemConfigsQuery, pricingRulesQuery].map(({ queryKey }) =>
         queryClient.cancelQueries({ queryKey, exact: true }),
       ),
     );
-    // Force fresh data and let a failed attempt reach the manual retry control.
-    const refreshOptions = {
-      staleTime: 0,
-      retry: false,
-      networkMode: 'always',
-    } as const;
-    const results = await Promise.allSettled([
-      queryClient.query({ ...systemConfigsQuery, ...refreshOptions }),
-      queryClient.query({ ...pricingRulesQuery, ...refreshOptions }),
-    ]);
-    setRowsRefresh(
-      results.every((result) => result.status === 'fulfilled')
-        ? 'idle'
-        : 'failed',
-    );
+
+    if (
+      configsResult.status !== 'fulfilled' ||
+      pricingResult.status !== 'fulfilled' ||
+      !Array.isArray(configsResult.value) ||
+      !Array.isArray(pricingResult.value) ||
+      !configsResult.value.every(
+        (row) => row && typeof row.key === 'string' && row.key &&
+          typeof row.updatedAt === 'string' && row.updatedAt,
+      ) ||
+      !pricingResult.value.every(
+        (row) => row && typeof row.id === 'string' && row.id &&
+          typeof row.updatedAt === 'string' && row.updatedAt,
+      )
+    ) {
+      setRowsRefresh('failed');
+      return;
+    }
+
+    queryClient.setQueryData(systemConfigsQuery.queryKey, configsResult.value);
+    queryClient.setQueryData(pricingRulesQuery.queryKey, pricingResult.value);
+    setRowsRefresh('idle');
   };
 
   const confirmChangesMutation = useMutation({
