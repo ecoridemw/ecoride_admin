@@ -1,12 +1,12 @@
 # Ecoride Admin Portal README
 
 [![Version](https://img.shields.io/badge/version-1.05.008-blue)](https://github.com/computemore/ecoride/releases/tag/1.0.1.7)
-[![TypeScript](https://img.shields.io/badge/TypeScript-4.9-blue)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React-18-blue)](https://reactjs.org/)
-[![Vite](https://img.shields.io/badge/Vite-4.0-blue)](https://vitejs.dev/)
-[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.2-blue)](https://tailwindcss.com/)
-[![React Router](https://img.shields.io/badge/React%20Router-6-blue)](https://reactrouter.com/)
-[![TanStack React Query](https://img.shields.io/badge/TanStack%20React%20Query-4-blue)](https://tanstack.com/query/v4)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-blue)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-19.3-blue)](https://reactjs.org/)
+[![Vite](https://img.shields.io/badge/Vite-8.3-blue)](https://vitejs.dev/)
+[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.3-blue)](https://tailwindcss.com/)
+[![React Router](https://img.shields.io/badge/React%20Router-7.18-blue)](https://reactrouter.com/)
+[![TanStack React Query](https://img.shields.io/badge/TanStack%20React%20Query-5.103-blue)](https://tanstack.com/query/v4)
 [![Axios](https://img.shields.io/badge/Axios-1.4-blue)](https://axios-http.com/)
 <!-- [![Google Sign-In](https://img.shields.io/badge/Google%20Sign--In-OAuth%202.0-red)](https://developers.google.com/identity)
 [![Microsoft Identity](https://img.shields.io/badge/Microsoft-OIDC-blue)](https://learn.microsoft.com/en-us/entra/identity-platform/) -->
@@ -43,6 +43,7 @@ This portal allows administrators to:
   - [Version](#version)
   - [Rider favorite drivers](#rider-favorite-drivers)
   - [Admin credential management](#admin-credential-management)
+  - [Marketing push advanced destinations (#345/#346)](#marketing-push-advanced-destinations-345346)
 
 ---
 
@@ -165,9 +166,7 @@ Only authorised portal roles can access admin API endpoints. Exact live-driver l
 
 ## Version
 
-Check the [CHANGELOG.md](./CHANGELOG.md) for the latest updates and release notes. The current version of the Ecoride Driver Admin Portal is:
-
-- **v1.0.0.0** (August 25, 2026) from [CHANGELOG.md](./CHANGELOG.md).
+Check the [Version documentation logs](./.commits/) for the latest updates and release notes per version. Current version is pinned at the [top](#ecoride-admin-portal-readme) of this doc.
 
 ## Rider favorite drivers
 
