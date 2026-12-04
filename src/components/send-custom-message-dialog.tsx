@@ -4,6 +4,7 @@ import { FieldHelpButton } from './field-help-button';
 import {
   AdminMessageWidgetEditor,
   createWidgetDraft,
+  selectWidgetRoute,
   validateWidgetDraft,
   widgetDraftFromSnapshot,
   widgetDraftToRequest,
@@ -674,8 +675,8 @@ export function SendCustomMessageDialog({
     Record<Audience, AdminMessageAppRoute[]>
   >(
     () => ({
-      rider: filterWidgetButtonRoutes(routesQuery.data?.rider),
-      driver: filterWidgetButtonRoutes(routesQuery.data?.driver),
+      rider: filterWidgetButtonRoutes(routesQuery.data?.rider, 'rider'),
+      driver: filterWidgetButtonRoutes(routesQuery.data?.driver, 'driver'),
     }),
     [routesQuery.data],
   );
@@ -1644,7 +1645,7 @@ export function SendCustomMessageDialog({
                           onChange={(route) =>
                             setWidgetDrafts((current) => ({
                               ...current,
-                              [app]: { ...current[app], route },
+                              [app]: selectWidgetRoute(current[app], route),
                             }))
                           }
                           disabled={

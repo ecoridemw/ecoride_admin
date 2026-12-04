@@ -4,6 +4,7 @@ import {
   createWidgetDraft,
   validateWidgetDraft,
   widgetDraftFromSnapshot,
+  selectWidgetRoute,
   widgetDraftToRequest,
   widgetDraftToSnapshot,
   type WidgetDraft,
@@ -142,9 +143,21 @@ describe('Driver URL and widget actions (#346)', () => {
       },
     ];
 
-    expect(filterWidgetButtonRoutes(driverRoutes).map((r) => r.path)).toEqual([
-      '/dashboard',
-    ]);
+    expect(
+      filterWidgetButtonRoutes(driverRoutes, 'driver').map((route) => route.path),
+    ).toEqual(['/dashboard']);
+    expect(
+      filterWidgetButtonRoutes(driverRoutes, 'rider').map((route) => route.path),
+    ).toEqual(['/dashboard', '/update-app']);
+    const draft = selectWidgetRoute(
+      { ...sampleDriverWidgetDraft(), actionKind: 'route', routeLabel: 'Go there' },
+      '/update-app',
+    );
+    expect(widgetDraftToRequest(draft).primaryAction).toEqual({
+      kind: 'route',
+      label: 'Update app',
+      route: '/update-app',
+    });
   });
 
   it('reuses the shared widget validation, request builder, and preview formatters for drivers', () => {

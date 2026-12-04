@@ -335,14 +335,16 @@ export function buildPushDestinationOptions(
 }
 
 /**
- * Widget buttons cannot open the store action or active-ride pages
- * (the dialog never shows mid-ride).
+ * Widget buttons can open the Rider store listing and pages available outside an active ride.
  */
 export function filterWidgetButtonRoutes(
   routes: AdminMessageAppRoute[] | undefined,
+  audience: AdminMessageAudience,
 ): AdminMessageAppRoute[] {
   return (routes ?? []).filter(
-    (route) => route.path !== '/update-app' && !route.requiresActiveRide,
+    (route) =>
+      !route.requiresActiveRide &&
+      (route.path !== '/update-app' || audience === 'rider'),
   );
 }
 
