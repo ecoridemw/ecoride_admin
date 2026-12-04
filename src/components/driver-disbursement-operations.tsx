@@ -5,7 +5,7 @@ import { PlatformFundingPanel } from './platform-funding-panel';
 import { AdminPeriodSelector, useAdminPeriod } from './admin-period-selector';
 import type { StandardTableSort } from './data-page-primitives';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   approveManualDisbursementImport,
@@ -37,7 +37,10 @@ import type {
   ManualDisbursementImport,
 } from '../types';
 import { formatDate, formatMoney } from '../utils/formatters';
-import { reviewQueueParams } from '../utils/driver-disbursement-review';
+import {
+  clampReviewPage,
+  reviewQueueParams,
+} from '../utils/driver-disbursement-review';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import {
   BorderedPageSection,
@@ -309,6 +312,14 @@ export function DriverDisbursementOperations({
       getDriverDisbursements(reviewQueueParams(reviewPage, PAGE_SIZE), signal),
     staleTime: 15_000,
   });
+  useEffect(() => {
+    if (reviewQuery.data) {
+      const totalCount = reviewQuery.data.totalCount;
+      setReviewPage((current) =>
+        clampReviewPage(current, totalCount, PAGE_SIZE),
+      );
+    }
+  }, [reviewQuery.data]);
   const batchesQuery = useQuery({
     queryKey: operationQueryKeys.batches,
     queryFn: getDriverDisbursementBatches,
@@ -494,11 +505,6 @@ export function DriverDisbursementOperations({
     1,
     Math.ceil((payoutsQuery.data?.totalCount ?? 0) / PAGE_SIZE),
   );
-  const attentionCount = payoutItems.filter((item) =>
-    ['failed', 'unknown', 'requires_review'].includes(
-      item.status.toLowerCase(),
-    ),
-  ).length;
   const totalSucceededMwk =
     payoutsQuery.data?.totalSucceededMwk ??
     payoutItems
@@ -794,7 +800,11 @@ export function DriverDisbursementOperations({
         />
         <MetricCard
           label="Needs attention"
-          value={attentionCount.toLocaleString()}
+          value={
+            reviewQuery.data
+              ? reviewQuery.data.totalCount.toLocaleString()
+              : '—'
+          }
           note={<span className="max-sm:hidden">review-required payouts</span>}
         />
         <MetricCard
@@ -2449,6 +2459,22 @@ export function DriverDisbursementOperations({
               </button>
             </BorderedPageSection>
 
+            {disbursementActionMutation.variables?.id ===
+            selectedDisbursement.id ? (
+              disbursementActionMutation.isPending ? (
+                <InlineNotice tone="info">Updating payout…</InlineNotice>
+              ) : disbursementActionMutation.isError ? (
+                <InlineNotice tone="error">
+                  The payout action could not be completed. Try again.
+                </InlineNotice>
+              ) : disbursementActionMutation.isSuccess ? (
+                <InlineNotice tone="success">
+                  Disbursement is now{' '}
+                  {formatStatus(selectedDisbursement.status)}.
+                </InlineNotice>
+              ) : null
+            ) : null}
+
             <section aria-labelledby="disbursment-details-heading">
               <h3
                 id="disbursement-details-heading"
@@ -2558,6 +2584,7 @@ export function DriverDisbursementOperations({
                   <button
                     type="button"
                     className="btn-secondary"
+                    disabled={disbursementActionMutation.isPending}
                     onClick={() =>
                       disbursementActionMutation.mutate({
                         action: 'reconcile',

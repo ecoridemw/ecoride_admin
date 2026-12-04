@@ -8,3 +8,11 @@ export function reviewQueueParams(page: number, pageSize: number) {
     pageSize,
   };
 }
+
+export function clampReviewPage(
+  page: number,
+  totalCount: number,
+  pageSize: number,
+) {
+  return Math.min(page, Math.max(1, Math.ceil(totalCount / pageSize)));
+}
