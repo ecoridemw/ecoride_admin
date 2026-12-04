@@ -330,9 +330,6 @@ export default function DriversPage() {
     [selectedDriversById],
   );
   const [bulkUpdateDraft, setBulkUpdateDraft] = useState<MessageDraftState | null>(null);
-  const [bulkSmsDrivers, setBulkSmsDrivers] = useState<DriverSummary[] | null>(
-    null,
-  );
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [statusActionError, setStatusActionError] = useState<string | null>(
     null,
@@ -983,33 +980,24 @@ export default function DriversPage() {
                 Clear selection
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            {isOperationsAdmin ? (
               <button
                 type="button"
                 className="btn-green"
-                onClick={() => {
-                  setBulkSmsDrivers([...selectedDriversById.values()]);
-                }}
-              >
-                Send Bulk App Update SMS ({selectedDriverIds.size})
-              </button>
-              {isOperationsAdmin ? (
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() =>
-                    setBulkUpdateDraft(
-                      createDriverUpdateMessageDraft(
-                        [...selectedDriversById.values()].map((driver) => driver.userId),
-                        currentDriverAppVersion,
+                onClick={() =>
+                  setBulkUpdateDraft(
+                    createDriverUpdateMessageDraft(
+                      [...selectedDriversById.values()].map(
+                        (driver) => driver.userId,
                       ),
-                    )
-                  }
-                >
-                  Send bulk app update email or push
-                </button>
-              ) : null}
-            </div>
+                      currentDriverAppVersion,
+                    ),
+                  )
+                }
+              >
+                Send bulk app update email or push
+              </button>
+            ) : null}
           </div>
         )}
 
@@ -1584,21 +1572,10 @@ export default function DriversPage() {
       {bulkUpdateDraft ? (
         <SendCustomMessageDialog
           initialState={bulkUpdateDraft}
+          allowSms={false}
           onClose={() => setBulkUpdateDraft(null)}
           onSuccess={(message) => {
             setToastMsg(message);
-            setSelectedDriversById(new Map());
-          }}
-        />
-      ) : null}
-      {bulkSmsDrivers ? (
-        <SendDriverUpdateSmsDialog
-          bulkDrivers={bulkSmsDrivers}
-          driverOptions={displayedDrivers}
-          defaultTargetVersion={currentDriverAppVersion ?? undefined}
-          onClose={() => setBulkSmsDrivers(null)}
-          onSuccess={(msg) => {
-            setToastMsg(msg);
             setSelectedDriversById(new Map());
           }}
         />
