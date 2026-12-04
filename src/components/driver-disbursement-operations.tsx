@@ -25,6 +25,7 @@ import {
   rejectManualDisbursementImport,
   resolveDriverDisbursementReview,
   retryDriverDisbursement,
+  restartDriverDisbursementRetryCycle,
   reverseDriverDisbursement,
   submitManualDisbursementImport,
   getUserFacingError,
@@ -89,6 +90,7 @@ type ActionDialog =
   | { kind: 'execute' }
   | { kind: 'resolve'; id: string }
   | { kind: 'reverse'; id: string }
+  | { kind: 'restart'; id: string }
   | { kind: 'reject-import'; id: string };
 
 const PAGE_SIZE = 25;
@@ -185,6 +187,24 @@ const resolutionOptions = [
   },
 ];
 
+const evidenceOptions = [
+  {
+    value: 'none',
+    label: 'Online provider verification',
+    description: 'Use current provider verification.',
+  },
+  {
+    value: 'provider_support',
+    label: 'Provider support',
+    description: 'Use an independently verified support case.',
+  },
+  {
+    value: 'provider_dashboard',
+    label: 'Provider dashboard',
+    description: 'Use an independently verified dashboard transaction.',
+  },
+];
+
 const positionOptions = [
   {
     value: 'owed',
@@ -236,6 +256,7 @@ export function DriverDisbursementOperations({
   const statusMenu = useDropdownMenu();
   const methodMenu = useDropdownMenu();
   const resolutionMenu = useDropdownMenu();
+  const evidenceMenu = useDropdownMenu();
   const positionMenu = useDropdownMenu();
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('disbursements');
@@ -276,6 +297,9 @@ export function DriverDisbursementOperations({
   const [actionStatus, setActionStatus] = useState<'succeeded' | 'failed'>(
     'succeeded',
   );
+  const [evidenceSource, setEvidenceSource] = useState<
+    'none' | 'provider_support' | 'provider_dashboard'
+  >('none');
   const [actionReason, setActionReason] = useState('');
   const [actionReference, setActionReference] = useState('');
 
@@ -452,12 +476,14 @@ export function DriverDisbursementOperations({
       status: resolutionStatus,
       reason,
       reference,
+      evidence,
     }: {
-      action: 'reconcile' | 'retry' | 'resolve' | 'reverse';
+      action: 'reconcile' | 'retry' | 'resolve' | 'reverse' | 'restart';
       id: string;
       status?: 'succeeded' | 'failed';
       reason?: string;
       reference?: string;
+      evidence?: 'provider_support' | 'provider_dashboard';
     }) => {
       if (action === 'reconcile') {
         await reconcileDriverDisbursement(id);
@@ -469,7 +495,10 @@ export function DriverDisbursementOperations({
           resolutionStatus,
           reason,
           reference || undefined,
+          evidence,
         );
+      } else if (action === 'restart' && reason) {
+        await restartDriverDisbursementRetryCycle(id, reason);
       } else if (action === 'reverse' && reason) {
         await reverseDriverDisbursement(id, reason);
       }
@@ -479,6 +508,7 @@ export function DriverDisbursementOperations({
       setActionDialog(null);
       setActionReason('');
       setActionReference('');
+      setEvidenceSource('none');
       setSelectedDisbursement(data);
       setOperationMessage(`Disbursement is now ${formatStatus(data.status)}.`);
       await invalidate();
@@ -612,6 +642,7 @@ export function DriverDisbursementOperations({
     setActionReason('');
     setActionReference('');
     setActionStatus('succeeded');
+    setEvidenceSource('none');
   };
 
   const submitActionDialog = () => {
@@ -621,6 +652,17 @@ export function DriverDisbursementOperations({
       return;
     }
     if (!actionReason.trim()) return;
+    if (
+      actionDialog.kind === 'restart' &&
+      (actionReason.trim().length < 3 || actionReason.trim().length > 500)
+    )
+      return;
+    if (
+      actionDialog.kind === 'resolve' &&
+      evidenceSource !== 'none' &&
+      !actionReference.trim()
+    )
+      return;
     if (actionDialog.kind === 'reject-import') {
       rejectMutation.mutate({
         id: actionDialog.id,
@@ -634,6 +676,10 @@ export function DriverDisbursementOperations({
       status: actionDialog.kind === 'resolve' ? actionStatus : undefined,
       reason: actionReason.trim(),
       reference: actionReference.trim(),
+      evidence:
+        actionDialog.kind === 'resolve' && evidenceSource !== 'none'
+          ? evidenceSource
+          : undefined,
     });
   };
 
@@ -662,9 +708,11 @@ export function DriverDisbursementOperations({
           {
             label: 'Retry payout',
             onSelect: () =>
-              disbursementActionMutation.mutate({
-                action: 'retry',
-                id,
+              loadDisbursementMutation.mutate(id, {
+                onSuccess: (detail) => {
+                  if (!detail.canRestartRetryCycle)
+                    disbursementActionMutation.mutate({ action: 'retry', id });
+                },
               }),
             disabled: !canManage,
           },
@@ -674,7 +722,16 @@ export function DriverDisbursementOperations({
       ? [
           {
             label: 'Resolve review',
-            onSelect: () => setActionDialog({ kind: 'resolve', id }),
+            onSelect: () =>
+              loadDisbursementMutation.mutate(id, {
+                onSuccess: (detail) => {
+                  if (
+                    detail.canResolveReview !== false &&
+                    !detail.canRestartRetryCycle
+                  )
+                    setActionDialog({ kind: 'resolve', id });
+                },
+              }),
             disabled: !canManage,
           },
         ]
@@ -2595,7 +2652,8 @@ export function DriverDisbursementOperations({
                     Reconcile now
                   </button>
                 ) : null}
-                {selectedDisbursement.status === 'failed' ? (
+                {selectedDisbursement.status === 'failed' &&
+                !selectedDisbursement.canRestartRetryCycle ? (
                   <button
                     type="button"
                     className="btn-blue"
@@ -2609,7 +2667,9 @@ export function DriverDisbursementOperations({
                     Retry payout
                   </button>
                 ) : null}
-                {selectedDisbursement.status === 'requires_review' ? (
+                {selectedDisbursement.status === 'requires_review' &&
+                selectedDisbursement.canResolveReview !== false &&
+                !selectedDisbursement.canRestartRetryCycle ? (
                   <button
                     type="button"
                     className="btn-blue"
@@ -2621,6 +2681,20 @@ export function DriverDisbursementOperations({
                     }
                   >
                     Resolve review
+                  </button>
+                ) : null}
+                {selectedDisbursement.canRestartRetryCycle ? (
+                  <button
+                    type="button"
+                    className="btn-blue"
+                    onClick={() =>
+                      setActionDialog({
+                        kind: 'restart',
+                        id: selectedDisbursement.id,
+                      })
+                    }
+                  >
+                    Restart retry cycle
                   </button>
                 ) : null}
                 {selectedDisbursement.status === 'succeeded' ? (
@@ -2729,21 +2803,38 @@ export function DriverDisbursementOperations({
               >
                 {actionDialog.kind === 'execute'
                   ? 'Execute payout run'
-                  : actionDialog.kind === 'resolve'
-                    ? 'Resolve provider review'
-                    : actionDialog.kind === 'reverse'
-                      ? 'Reverse successful payout'
-                      : 'Reject manual import'}
+                  : actionDialog.kind === 'restart'
+                    ? 'Restart payout retry cycle'
+                    : actionDialog.kind === 'resolve'
+                      ? 'Resolve provider review'
+                      : actionDialog.kind === 'reverse'
+                        ? 'Reverse successful payout'
+                        : 'Reject manual import'}
               </h3>
               <p className="mt-1 text-xs text-muted-foreground">
                 {actionDialog.kind === 'execute'
                   ? 'The active system configuration still determines dry-run versus live provider submission.'
-                  : actionDialog.kind === 'reverse'
-                    ? 'The driver will owe the payout amount, recovered from future earnings. To link the reversal to a fare dispute, reverse it from that dispute’s page.'
-                    : 'This financial action is audited. Record enough evidence for a later reconciliation review.'}
+                  : actionDialog.kind === 'restart'
+                    ? 'Restarting schedules a new automatic retry cycle. Record the reason for this audited recovery.'
+                    : actionDialog.kind === 'reverse'
+                      ? 'The driver will owe the payout amount, recovered from future earnings. To link the reversal to a fare dispute, reverse it from that dispute’s page.'
+                      : 'This financial action is audited. Record enough evidence for a later reconciliation review.'}
               </p>
             </div>
             <div className="space-y-4 py-5 max-sm:py-4">
+              {(actionDialog.kind === 'resolve' ||
+                actionDialog.kind === 'restart') &&
+              disbursementActionMutation.isError ? (
+                <InlineNotice tone="error">
+                  The payout action could not be completed. Check the evidence
+                  and try again.
+                </InlineNotice>
+              ) : null}
+              {(actionDialog.kind === 'resolve' ||
+                actionDialog.kind === 'restart') &&
+              disbursementActionMutation.isPending ? (
+                <InlineNotice tone="info">Applying action…</InlineNotice>
+              ) : null}
               {actionDialog.kind === 'resolve' ? (
                 <div>
                   <label className={`${FORM_LABEL_CLASS} mb-1`}>
@@ -2778,12 +2869,51 @@ export function DriverDisbursementOperations({
                       value={actionReason}
                       onChange={(event) => setActionReason(event.target.value)}
                       placeholder="Describe the provider evidence, bank record, or correction reason."
+                      maxLength={
+                        actionDialog.kind === 'restart' ? 500 : undefined
+                      }
                     />
+                    {actionDialog.kind === 'restart' ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Enter 3–500 characters.
+                      </p>
+                    ) : null}
                   </div>
                   {actionDialog.kind === 'resolve' ? (
                     <div>
                       <label className={`${FORM_LABEL_CLASS} mb-1`}>
-                        Provider reference (optional)
+                        Evidence source
+                      </label>
+                      <SelectorMenu
+                        menuRef={evidenceMenu.menuRef}
+                        isOpen={evidenceMenu.isOpen}
+                        selectedLabel={selectorLabel(
+                          evidenceOptions,
+                          evidenceSource,
+                        )}
+                        options={evidenceOptions}
+                        onToggle={evidenceMenu.toggleMenu}
+                        onSelect={(value) => {
+                          if (
+                            value === 'none' ||
+                            value === 'provider_support' ||
+                            value === 'provider_dashboard'
+                          )
+                            setEvidenceSource(value);
+                          evidenceMenu.closeMenu();
+                        }}
+                        showDescriptions
+                        wrapperClassName="w-full"
+                      />
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        For independent evidence, enter a provider support case
+                        or dashboard transaction reference.
+                      </p>
+                      <label className={`${FORM_LABEL_CLASS} mb-1 mt-3`}>
+                        Provider reference{' '}
+                        {evidenceSource === 'none'
+                          ? '(optional)'
+                          : '(required)'}
                       </label>
                       <InputControl
                         className="input-corporate"
@@ -2815,6 +2945,12 @@ export function DriverDisbursementOperations({
                 }
                 disabled={
                   (actionDialog.kind !== 'execute' && !actionReason.trim()) ||
+                  (actionDialog.kind === 'restart' &&
+                    (actionReason.trim().length < 3 ||
+                      actionReason.trim().length > 500)) ||
+                  (actionDialog.kind === 'resolve' &&
+                    evidenceSource !== 'none' &&
+                    !actionReference.trim()) ||
                   executeRunMutation.isPending ||
                   disbursementActionMutation.isPending ||
                   rejectMutation.isPending
@@ -2823,11 +2959,13 @@ export function DriverDisbursementOperations({
               >
                 {actionDialog.kind === 'execute'
                   ? 'Execute run'
-                  : actionDialog.kind === 'resolve'
-                    ? 'Apply resolution'
-                    : actionDialog.kind === 'reverse'
-                      ? 'Reverse payout'
-                      : 'Reject import'}
+                  : actionDialog.kind === 'restart'
+                    ? 'Restart retry cycle'
+                    : actionDialog.kind === 'resolve'
+                      ? 'Apply resolution'
+                      : actionDialog.kind === 'reverse'
+                        ? 'Reverse payout'
+                        : 'Reject import'}
               </button>
             </div>
           </div>
