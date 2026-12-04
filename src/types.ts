@@ -2740,6 +2740,7 @@ export interface DriverDisbursementDetail {
   failureCode?: string | null;
   failureMessage?: string | null;
   canRestartRetryCycle?: boolean;
+  canReleaseHold?: boolean;
   canResolveReview?: boolean;
   createdAt: string;
   updatedAt: string;
