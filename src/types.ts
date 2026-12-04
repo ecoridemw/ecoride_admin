@@ -2837,12 +2837,34 @@ export interface DriverFinancialPositionCandidate {
   currentNetBalance: number;
   matureAvailableBalance: number;
   pendingReservedAmount: number;
+  immatureBalance?: number;
+  pendingDisbursementId?: string | null;
   position: 'owed' | 'owing' | 'settled';
   eligibleForDisbursement: boolean;
   ineligibilityReason?: string | null;
   payoutMethodType?: string | null;
   payoutMethodMasked?: string | null;
   disbursementHoldUntil?: string | null;
+}
+
+export interface DriverMaturityReleasePreview {
+  driverId: string;
+  currentNetBalance: number;
+  matureLedgerBalance: number;
+  pendingReservedAmount: number;
+  immatureBalance: number;
+  matureAvailableBalance: number;
+  eligibleAmount: number;
+  currency: string;
+  asOfUtc: string;
+}
+
+export interface DriverMaturityRelease extends DriverMaturityReleasePreview {
+  releaseId: string;
+  amountMwk: number;
+  reason: string;
+  requestId: string;
+  releasedAtUtc: string;
 }
 
 export interface DriverFinancialPositionCandidatesResponse {

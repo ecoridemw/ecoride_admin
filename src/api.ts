@@ -144,6 +144,8 @@ import type {
   ManualDisbursementImport,
   ManualDisbursementImportListItem,
   DriverFinancialPositionCandidatesResponse,
+  DriverMaturityReleasePreview,
+  DriverMaturityRelease,
   DriverOwingForgivenessOperation,
   DriverOwingForgivenessPreviewRequest,
   TargetedDisbursementRunResponse,
@@ -1645,6 +1647,28 @@ export async function executeDriverDisbursementRun(): Promise<{
   eligibleDriverCount: number;
 }> {
   const response = await api.post('/admin/finances/disbursement-runs/execute');
+  return response.data;
+}
+
+export async function previewDriverMaturityRelease(
+  driverId: string,
+  signal?: AbortSignal,
+): Promise<DriverMaturityReleasePreview> {
+  const response = await api.get<DriverMaturityReleasePreview>(
+    `/admin/finances/drivers/${encodeURIComponent(driverId)}/maturity-release/preview`,
+    { signal },
+  );
+  return response.data;
+}
+
+export async function confirmDriverMaturityRelease(
+  driverId: string,
+  request: { amountMwk: number; reason: string; requestId: string },
+): Promise<DriverMaturityRelease> {
+  const response = await api.post<DriverMaturityRelease>(
+    `/admin/finances/drivers/${encodeURIComponent(driverId)}/maturity-release`,
+    request,
+  );
   return response.data;
 }
 
