@@ -1563,11 +1563,10 @@ export async function resolveDriverDisbursementReview(
   status: 'succeeded' | 'failed',
   reason: string,
   providerReference?: string,
-  independentEvidenceSource?: 'provider_support' | 'provider_dashboard',
 ): Promise<DriverDisbursementDetail> {
   const response = await api.post<DriverDisbursementDetail>(
     `/admin/finances/disbursements/${encodeURIComponent(id)}/resolve-review`,
-    { status, reason, providerReference, independentEvidenceSource },
+    { status, reason, providerReference },
   );
   return response.data;
 }

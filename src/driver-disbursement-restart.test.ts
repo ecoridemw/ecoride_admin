@@ -22,24 +22,18 @@ it('submits an audited restart against the selected payout', async () => {
   );
 });
 
-it('includes independent evidence and its reference in a resolution', async () => {
+it('preserves the legacy resolution body when independent evidence is unavailable', async () => {
   const post = vi
     .spyOn(api, 'post')
     .mockResolvedValue({ data: { id: 'payout-1' } });
   await resolveDriverDisbursementReview(
     'payout-1',
-    'succeeded',
-    'Confirmed by support',
-    'case-42',
-    'provider_support',
+    'failed',
+    'Reviewed',
+    'ref',
   );
   expect(post).toHaveBeenCalledWith(
     '/admin/finances/disbursements/payout-1/resolve-review',
-    {
-      status: 'succeeded',
-      reason: 'Confirmed by support',
-      providerReference: 'case-42',
-      independentEvidenceSource: 'provider_support',
-    },
+    { status: 'failed', reason: 'Reviewed', providerReference: 'ref' },
   );
 });

@@ -16,3 +16,16 @@ export function clampReviewPage(
 ) {
   return Math.min(page, Math.max(1, Math.ceil(totalCount / pageSize)));
 }
+
+export function payoutActionMessage(status: string | undefined): string {
+  switch (status?.toLowerCase()) {
+    case 'unknown':
+    case 'submitted':
+    case 'processing':
+      return 'Payout action completed. Awaiting provider confirmation.';
+    case 'requires_review':
+      return 'Payout action completed. The payout still requires review.';
+    default:
+      return 'Payout action completed.';
+  }
+}
