@@ -1,0 +1,270 @@
+import { useId, useRef, useState } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import axios from 'axios';
+import {
+  confirmDriverMaturityRelease,
+  previewDriverMaturityRelease,
+} from '../api';
+import type { DriverFinancialPositionCandidate } from '../types';
+import { formatMoney } from '../utils/formatters';
+import { createRequestId } from '../utils/request-id';
+import {
+  maturityReleaseRequest,
+  canConfirmMaturityRelease,
+  type MaturityReleaseRequest,
+} from '../utils/driver-maturity-release';
+import { AdminSidePanel } from './admin-side-panel';
+import { DataState } from './data-state';
+import { InlineNotice } from './inline-notice';
+import { FORM_LABEL_CLASS, TextAreaControl } from './form-controls';
+import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
+
+export function DriverMaturityReleaseDialog({
+  driver,
+  onClose,
+  onApplied,
+}: {
+  driver: DriverFinancialPositionCandidate;
+  onClose: () => void;
+  onApplied: () => void | Promise<void>;
+}) {
+  const titleId = useId();
+  const reasonId = useId();
+  const [reason, setReason] = useState('');
+  const [request, setRequest] = useState<MaturityReleaseRequest | null>(null);
+  const inFlight = useRef(false);
+  const preview = useQuery({
+    queryKey: ['driverMaturityReleasePreview', driver.driverId],
+    queryFn: ({ signal }) =>
+      previewDriverMaturityRelease(driver.driverId, signal),
+    staleTime: 0,
+  });
+  const confirm = useMutation({
+    mutationFn: (value: MaturityReleaseRequest) =>
+      confirmDriverMaturityRelease(driver.driverId, value),
+    onSuccess: async () => {
+      await onApplied();
+    },
+    onError: (error) => {
+      if (axios.isAxiosError(error) && error.response?.status === 400)
+        setRequest(null);
+    },
+    onSettled: () => {
+      inFlight.current = false;
+    },
+  });
+  const stale =
+    axios.isAxiosError(confirm.error) && confirm.error.response?.status === 409;
+  const rejected =
+    axios.isAxiosError(confirm.error) && confirm.error.response?.status === 400;
+  const submit = () => {
+    if (
+      inFlight.current ||
+      !canConfirmMaturityRelease(
+        request,
+        reason,
+        preview.data?.eligibleAmount,
+        preview.isError || preview.isFetching,
+      ) ||
+      stale
+    )
+      return;
+    const operation = maturityReleaseRequest(
+      request,
+      preview.data?.eligibleAmount ?? 0,
+      reason,
+      createRequestId,
+    );
+    inFlight.current = true;
+    setRequest(operation);
+    confirm.mutate(operation);
+  };
+  const refresh = () => {
+    setRequest(null);
+    confirm.reset();
+    void preview.refetch();
+  };
+
+  return (
+    <AdminSidePanel
+      labelledBy={titleId}
+      onClose={onClose}
+      size="md"
+      closeDisabled={confirm.isPending}
+    >
+      <div className="flex min-h-full flex-col bg-card px-4">
+        <div className="-mx-4 border-b border-border px-4 py-5">
+          <h3
+            id={titleId}
+            className="text-base font-medium"
+          >
+            Release immature earnings
+          </h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {driver.driverName} · This changes availability, not the net
+            balance. Existing payout controls still apply.
+          </p>
+        </div>
+        <div className="flex-1 space-y-4 py-5">
+          {preview.isLoading ? (
+            <DataState
+              kind="loading"
+              label="Loading release preview…"
+            />
+          ) : preview.isError ? (
+            <DataState
+              kind="error"
+              message="The release preview could not be loaded."
+              onRetry={() => void preview.refetch()}
+            />
+          ) : preview.data ? (
+            <>
+              <dl className="divide-y divide-border border-y border-border text-sm">
+                {[
+                  [
+                    'Owed balance',
+                    formatMoney(
+                      Math.max(0, preview.data.currentNetBalance),
+                      preview.data.currency,
+                    ),
+                  ],
+                  [
+                    'Mature available',
+                    formatMoney(
+                      Math.max(0, preview.data.matureAvailableBalance),
+                      preview.data.currency,
+                    ),
+                  ],
+                  [
+                    'Immature',
+                    formatMoney(
+                      preview.data.immatureBalance,
+                      preview.data.currency,
+                    ),
+                  ],
+                  [
+                    'Reserved',
+                    formatMoney(
+                      preview.data.pendingReservedAmount,
+                      preview.data.currency,
+                    ),
+                  ],
+                  [
+                    'Eligible to release',
+                    formatMoney(
+                      preview.data.eligibleAmount,
+                      preview.data.currency,
+                    ),
+                  ],
+                ].map(([label, value]) => (
+                  <div
+                    key={label}
+                    className="flex justify-between gap-4 py-2"
+                  >
+                    <dt>{label}</dt>
+                    <dd className="font-medium">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {preview.data.pendingReservedAmount > 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  Reserved funds are held by{' '}
+                  {driver.pendingDisbursementId
+                    ? `payout ${driver.pendingDisbursementId}`
+                    : 'an existing payout'}{' '}
+                  and cannot be released here.
+                </p>
+              ) : null}
+              {preview.data.eligibleAmount <= 0 ? (
+                <InlineNotice tone="info">
+                  No immature earnings are eligible for release.
+                </InlineNotice>
+              ) : null}
+              <div>
+                <label
+                  htmlFor={reasonId}
+                  className={`${FORM_LABEL_CLASS} mb-1`}
+                >
+                  Reason
+                </label>
+                <TextAreaControl
+                  id={reasonId}
+                  className="input-corporate min-h-28 py-2"
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  disabled={request !== null}
+                  maxLength={500}
+                  aria-describedby={`${reasonId}-hint`}
+                  required
+                />
+                <p
+                  id={`${reasonId}-hint`}
+                  className="mt-1 text-xs text-muted-foreground"
+                >
+                  Enter 3–500 characters.
+                </p>
+              </div>
+            </>
+          ) : null}
+          {stale ? (
+            <InlineNotice tone="error">
+              Eligibility changed or the request conflicts with an existing
+              release. Refresh the preview before continuing.
+            </InlineNotice>
+          ) : rejected ? (
+            <InlineNotice tone="error">
+              The release was rejected. Check the reason and preview before
+              trying again.
+            </InlineNotice>
+          ) : confirm.isError ? (
+            <InlineNotice tone="error">
+              The release could not be confirmed. Retry the same request to
+              avoid a duplicate.
+            </InlineNotice>
+          ) : null}
+        </div>
+        <div className={PANEL_BOTTOM_STYLE}>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={confirm.isPending}
+            onClick={onClose}
+          >
+            Cancel
+          </button>
+          {stale ? (
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={preview.isFetching}
+              onClick={refresh}
+            >
+              Refresh preview
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={
+                confirm.isPending ||
+                !canConfirmMaturityRelease(
+                  request,
+                  reason,
+                  preview.data?.eligibleAmount,
+                  preview.isError || preview.isFetching,
+                )
+              }
+              onClick={submit}
+            >
+              {confirm.isPending
+                ? 'Releasing…'
+                : request
+                  ? 'Retry release'
+                  : 'Confirm release'}
+            </button>
+          )}
+        </div>
+      </div>
+    </AdminSidePanel>
+  );
+}

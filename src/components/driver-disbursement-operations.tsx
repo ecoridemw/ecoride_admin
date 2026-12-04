@@ -37,6 +37,7 @@ import type {
   ManualDisbursementImport,
 } from '../types';
 import { formatDate, formatMoney } from '../utils/formatters';
+import { canOfferMaturityRelease } from '../utils/driver-maturity-release';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import {
   BorderedPageSection,
@@ -71,6 +72,7 @@ import {
   TextAreaControl,
 } from './form-controls';
 import { DriverOwingForgivenessDialog } from './driver-owing-forgiveness-dialog';
+import { DriverMaturityReleaseDialog } from './driver-maturity-release-dialog';
 import {
   LINK_STYLE_1,
   PAGE_TAB_NAV,
@@ -253,6 +255,8 @@ export function DriverDisbursementOperations({
   const [targetedDrivers, setTargetedDrivers] = useState<
     DriverFinancialPositionCandidate[] | null
   >(null);
+  const [maturityDriver, setMaturityDriver] =
+    useState<DriverFinancialPositionCandidate | null>(null);
   const [forgivenessDrivers, setForgivenessDrivers] = useState<
     DriverFinancialPositionCandidate[] | null
   >(null);
@@ -1236,6 +1240,31 @@ export function DriverDisbursementOperations({
                         </div>
                       </div>
                     </div>
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <div>
+                        <div className="admin-mobile-stat-label">Immature</div>
+                        <div className="admin-mobile-stat-value">
+                          {driver.immatureBalance == null
+                            ? '—'
+                            : formatMoney(driver.immatureBalance)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="admin-mobile-stat-label">Reserved</div>
+                        <div className="admin-mobile-stat-value">
+                          {formatMoney(driver.pendingReservedAmount)}
+                        </div>
+                      </div>
+                    </div>
+                    {driver.pendingReservedAmount > 0 ? (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        Reserved by{' '}
+                        {driver.pendingDisbursementId
+                          ? `payout ${driver.pendingDisbursementId}`
+                          : 'an existing payout'}
+                        .
+                      </p>
+                    ) : null}
                     {!driver.eligibleForDisbursement &&
                     driver.position === 'owed' ? (
                       <p className="mt-2 text-xs text-[color:var(--status-warning-fg)]">
@@ -1271,6 +1300,14 @@ export function DriverDisbursementOperations({
                                 {
                                   label: 'Trigger Disbursement',
                                   onSelect: () => setTargetedDrivers([driver]),
+                                },
+                              ]
+                            : []),
+                          ...(canOfferMaturityRelease(canManage, driver)
+                            ? [
+                                {
+                                  label: 'Release immature earnings',
+                                  onSelect: () => setMaturityDriver(driver),
                                 },
                               ]
                             : []),
@@ -1318,6 +1355,8 @@ export function DriverDisbursementOperations({
                         >
                           Available
                         </StandardHeadCell>
+                        <StandardHeadCell numeric>Immature</StandardHeadCell>
+                        <StandardHeadCell numeric>Reserved</StandardHeadCell>
                         <StandardHeadCell className="w-[112px]">
                           Payout method
                         </StandardHeadCell>
@@ -1374,6 +1413,25 @@ export function DriverDisbursementOperations({
                                 Math.max(0, driver.matureAvailableBalance),
                               )}
                             </td>
+                            <td
+                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-xs`}
+                            >
+                              {driver.immatureBalance == null
+                                ? '—'
+                                : formatMoney(driver.immatureBalance)}
+                            </td>
+                            <td
+                              className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-xs`}
+                            >
+                              {formatMoney(driver.pendingReservedAmount)}
+                              {driver.pendingReservedAmount > 0 ? (
+                                <div className="text-muted-foreground">
+                                  {driver.pendingDisbursementId
+                                    ? `Payout ${driver.pendingDisbursementId}`
+                                    : 'Existing payout'}
+                                </div>
+                              ) : null}
+                            </td>
                             <td className="truncate px-4 py-2 text-xs capitalize text-muted-foreground">
                               {driver.payoutMethodType ? (
                                 <>
@@ -1417,6 +1475,15 @@ export function DriverDisbursementOperations({
                                           label: 'Trigger Disbursement',
                                           onSelect: () =>
                                             setTargetedDrivers([driver]),
+                                        },
+                                      ]
+                                    : []),
+                                  ...(canOfferMaturityRelease(canManage, driver)
+                                    ? [
+                                        {
+                                          label: 'Release immature earnings',
+                                          onSelect: () =>
+                                            setMaturityDriver(driver),
                                         },
                                       ]
                                     : []),
@@ -2217,6 +2284,24 @@ export function DriverDisbursementOperations({
             </div>
           </div>
         </AdminSidePanel>
+      ) : null}
+
+      {maturityDriver && canManage ? (
+        <DriverMaturityReleaseDialog
+          driver={maturityDriver}
+          onClose={() => setMaturityDriver(null)}
+          onApplied={async () => {
+            setMaturityDriver(null);
+            setOperationMessage(
+              'Immature earnings released. Existing payout controls still apply.',
+            );
+            await invalidate();
+            if (runPreview) {
+              setRunPreview(null);
+              runPreviewMutation.mutate();
+            }
+          }}
+        />
       ) : null}
 
       {targetedDrivers ? (
