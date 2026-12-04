@@ -71,7 +71,10 @@ import {
   TextAreaControl,
 } from './form-controls';
 import { DriverOwingForgivenessDialog } from './driver-owing-forgiveness-dialog';
-import { canOfferMaturityRelease } from '../utils/driver-maturity-release';
+import {
+  canOfferMaturityRelease,
+  type MaturityReleaseRequest,
+} from '../utils/driver-maturity-release';
 import { DriverMaturityReleaseDialog } from './driver-maturity-release-dialog';
 import {
   LINK_STYLE_1,
@@ -255,6 +258,7 @@ export function DriverDisbursementOperations({
   const [targetedDrivers, setTargetedDrivers] = useState<
     DriverFinancialPositionCandidate[] | null
   >(null);
+  const maturityRequests = useRef(new Map<string, MaturityReleaseRequest>());
   const [maturityDriver, setMaturityDriver] =
     useState<DriverFinancialPositionCandidate | null>(null);
   const [forgivenessDrivers, setForgivenessDrivers] = useState<
@@ -1302,7 +1306,9 @@ export function DriverDisbursementOperations({
                                 },
                               ]
                             : []),
-                          ...(canOfferMaturityRelease(canManage, driver)
+                          ...((canManage &&
+                            maturityRequests.current.has(driver.driverId)) ||
+                          canOfferMaturityRelease(canManage, driver)
                             ? [
                                 {
                                   label: 'Release immature earnings',
@@ -1477,7 +1483,11 @@ export function DriverDisbursementOperations({
                                         },
                                       ]
                                     : []),
-                                  ...(canOfferMaturityRelease(canManage, driver)
+                                  ...((canManage &&
+                                    maturityRequests.current.has(
+                                      driver.driverId,
+                                    )) ||
+                                  canOfferMaturityRelease(canManage, driver)
                                     ? [
                                         {
                                           label: 'Release immature earnings',
@@ -2288,6 +2298,14 @@ export function DriverDisbursementOperations({
       {maturityDriver && canManage ? (
         <DriverMaturityReleaseDialog
           driver={maturityDriver}
+          pendingRequest={
+            maturityRequests.current.get(maturityDriver.driverId) ?? null
+          }
+          onRequestChange={(request) => {
+            if (request)
+              maturityRequests.current.set(maturityDriver.driverId, request);
+            else maturityRequests.current.delete(maturityDriver.driverId);
+          }}
           onClose={() => setMaturityDriver(null)}
           onApplied={async () => {
             setMaturityDriver(null);

@@ -22,33 +22,52 @@ import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 
 export function DriverMaturityReleaseDialog({
   driver,
+  pendingRequest,
+  onRequestChange,
   onClose,
   onApplied,
 }: {
   driver: DriverFinancialPositionCandidate;
+  pendingRequest: MaturityReleaseRequest | null;
+  onRequestChange: (request: MaturityReleaseRequest | null) => void;
   onClose: () => void;
   onApplied: () => void | Promise<void>;
 }) {
   const titleId = useId();
   const reasonId = useId();
-  const [reason, setReason] = useState('');
-  const [request, setRequest] = useState<MaturityReleaseRequest | null>(null);
+  const [reason, setReason] = useState(pendingRequest?.reason ?? '');
+  const [request, setRequest] = useState(pendingRequest);
   const inFlight = useRef(false);
+  const previouslyUncertain = useRef(pendingRequest !== null);
   const preview = useQuery({
     queryKey: ['driverMaturityReleasePreview', driver.driverId],
     queryFn: ({ signal }) =>
       previewDriverMaturityRelease(driver.driverId, signal),
     staleTime: 0,
   });
+  const rememberRequest = (value: MaturityReleaseRequest | null) => {
+    onRequestChange(value);
+    setRequest(value);
+  };
   const confirm = useMutation({
     mutationFn: (value: MaturityReleaseRequest) =>
       confirmDriverMaturityRelease(driver.driverId, value),
     onSuccess: async () => {
+      rememberRequest(null);
       await onApplied();
     },
     onError: (error) => {
-      if (axios.isAxiosError(error) && error.response?.status === 400)
-        setRequest(null);
+      const status = axios.isAxiosError(error)
+        ? error.response?.status
+        : undefined;
+      if (
+        status === 400 ||
+        ((status === 403 || status === 404) && !previouslyUncertain.current)
+      ) {
+        rememberRequest(null);
+      } else if (status !== 403 && status !== 404 && status !== 409) {
+        previouslyUncertain.current = true;
+      }
     },
     onSettled: () => {
       inFlight.current = false;
@@ -58,10 +77,14 @@ export function DriverMaturityReleaseDialog({
     axios.isAxiosError(confirm.error) && confirm.error.response?.status === 409;
   const rejected =
     axios.isAxiosError(confirm.error) && confirm.error.response?.status === 400;
+  const unavailable = axios.isAxiosError(confirm.error)
+    ? confirm.error.response?.status
+    : undefined;
+  const accessUnavailable = unavailable === 403 || unavailable === 404;
   const closeBlocked = maturityReleaseCloseBlocked(
     request,
     confirm.isPending,
-    stale,
+    stale || accessUnavailable,
   );
   const submit = () => {
     if (
@@ -72,7 +95,8 @@ export function DriverMaturityReleaseDialog({
         preview.data?.eligibleAmount,
         preview.isError || preview.isFetching,
       ) ||
-      stale
+      stale ||
+      accessUnavailable
     )
       return;
     const operation = maturityReleaseRequest(
@@ -82,11 +106,12 @@ export function DriverMaturityReleaseDialog({
       createRequestId,
     );
     inFlight.current = true;
-    setRequest(operation);
+    rememberRequest(operation);
     confirm.mutate(operation);
   };
   const refresh = () => {
-    setRequest(null);
+    rememberRequest(null);
+    previouslyUncertain.current = false;
     confirm.reset();
     void preview.refetch();
   };
@@ -208,7 +233,7 @@ export function DriverMaturityReleaseDialog({
               </div>
             </>
           ) : null}
-          {request && !stale ? (
+          {request && !stale && !accessUnavailable ? (
             <InlineNotice tone="info">
               Submitted amount: {formatMKDecimal(request.amountMwk)}. Retry this
               request until its result is confirmed.
@@ -223,6 +248,12 @@ export function DriverMaturityReleaseDialog({
             <InlineNotice tone="error">
               The release was rejected. Check the reason and preview before
               trying again.
+            </InlineNotice>
+          ) : accessUnavailable ? (
+            <InlineNotice tone="error">
+              {unavailable === 403
+                ? 'You no longer have permission to release these earnings.'
+                : 'This driver or the maturity release service is unavailable.'}
             </InlineNotice>
           ) : confirm.isError ? (
             <InlineNotice tone="error">
@@ -249,7 +280,7 @@ export function DriverMaturityReleaseDialog({
             >
               Refresh preview
             </button>
-          ) : (
+          ) : accessUnavailable ? null : (
             <button
               type="button"
               className="btn-primary"
