@@ -1538,6 +1538,17 @@ export async function reconcileDriverDisbursement(
   return response.data;
 }
 
+export async function restartDriverDisbursementRetryCycle(
+  id: string,
+  reason: string,
+): Promise<{ id: string; status: string; nextAutomaticRetryAt: string }> {
+  const response = await api.post<{ id: string; status: string; nextAutomaticRetryAt: string }>(
+    `/admin/finances/disbursements/${encodeURIComponent(id)}/restart-retry-cycle`,
+    { reason },
+  );
+  return response.data;
+}
+
 export async function retryDriverDisbursement(
   id: string,
 ): Promise<DriverDisbursementDetail> {

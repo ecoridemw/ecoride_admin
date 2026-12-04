@@ -2739,6 +2739,8 @@ export interface DriverDisbursementDetail {
   bankTransactionReference?: string | null;
   failureCode?: string | null;
   failureMessage?: string | null;
+  canRestartRetryCycle?: boolean;
+  canResolveReview?: boolean;
   createdAt: string;
   updatedAt: string;
   attempts: Array<{
