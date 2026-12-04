@@ -358,11 +358,21 @@ export function DriverDisbursementOperations({
     staleTime: 15_000,
   });
 
-  const invalidate = async () => {
+  const invalidate = async (requireReviewRefresh = false) => {
     await Promise.all([
       queryClient.invalidateQueries({
         queryKey: ['driverDisbursements'],
+        predicate: (query) =>
+          !requireReviewRefresh || query.queryKey[1] !== 'review',
       }),
+      ...(requireReviewRefresh
+        ? [
+            queryClient.invalidateQueries(
+              { queryKey: ['driverDisbursements', 'review'] },
+              { throwOnError: true },
+            ),
+          ]
+        : []),
       queryClient.invalidateQueries({
         queryKey: operationQueryKeys.batches,
       }),
@@ -495,7 +505,7 @@ export function DriverDisbursementOperations({
         `${payoutActionMessage(status)} Refreshing the queue and count.`,
       );
       try {
-        await invalidate();
+        await invalidate(true);
         setOperationMessage(
           `${payoutActionMessage(status)} Check the queue for current details.`,
         );
@@ -706,7 +716,7 @@ export function DriverDisbursementOperations({
             onSelect: () =>
               loadDisbursementMutation.mutate(id, {
                 onSuccess: (detail) => {
-                  if (detail.canResolveReview !== false)
+                  if (detail.canResolveReview === true)
                     setActionDialog({ kind: 'resolve', id });
                 },
               }),
@@ -2646,7 +2656,7 @@ export function DriverDisbursementOperations({
                   </button>
                 ) : null}
                 {selectedDisbursement.status === 'requires_review' &&
-                selectedDisbursement.canResolveReview !== false ? (
+                selectedDisbursement.canResolveReview === true ? (
                   <button
                     type="button"
                     className="btn-blue"
