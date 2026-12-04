@@ -37,6 +37,7 @@ import type {
   ManualDisbursementImport,
 } from '../types';
 import { formatDate, formatMoney } from '../utils/formatters';
+import { reviewQueueParams } from '../utils/driver-disbursement-review';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import {
   BorderedPageSection,
@@ -78,7 +79,8 @@ import {
   PANEL_BOTTOM_STYLE,
 } from './shared-classes-2';
 
-type WorkspaceTab = 'disbursements' | 'positions' | 'batches' | 'manual';
+type WorkspaceTab =
+  'disbursements' | 'review' | 'positions' | 'batches' | 'manual';
 type PositionView = 'owed' | 'owing';
 type ActionDialog =
   | { kind: 'execute' }
@@ -243,6 +245,7 @@ export function DriverDisbursementOperations({
   const [method, setMethod] = useState('all');
   const [source, setSource] = useState('all');
   const [page, setPage] = useState(1);
+  const [reviewPage, setReviewPage] = useState(1);
   const [positionView, setPositionView] = useState<PositionView>('owed');
   const [positionPage, setPositionPage] = useState(1);
   const [positionSearch, setPositionSearch] = useState('');
@@ -298,6 +301,12 @@ export function DriverDisbursementOperations({
         signal,
       ),
     enabled: !bounds.error,
+    staleTime: 15_000,
+  });
+  const reviewQuery = useQuery({
+    queryKey: ['driverDisbursements', 'review', reviewPage],
+    queryFn: ({ signal }) =>
+      getDriverDisbursements(reviewQueueParams(reviewPage, PAGE_SIZE), signal),
     staleTime: 15_000,
   });
   const batchesQuery = useQuery({
@@ -516,6 +525,11 @@ export function DriverDisbursementOperations({
       value: 'disbursements',
       label: 'Disbursements',
       count: payoutsQuery.data?.totalCount ?? 0,
+    },
+    {
+      value: 'review',
+      label: 'Requires review',
+      count: reviewQuery.data?.totalCount,
     },
     {
       value: 'positions',
@@ -1092,6 +1106,150 @@ export function DriverDisbursementOperations({
             }
             summary={`${(payoutsQuery.data?.totalCount ?? 0).toLocaleString()} disbursements`}
           />
+        </DataCard>
+      ) : null}
+
+      {activeTab === 'review' ? (
+        <DataCard>
+          <DataCardHeader>
+            <h2 className="admin-text-section">Requires review</h2>
+            <p className="text-xs text-muted-foreground">
+              Open a payout to see its review reason and provider attempt
+              history.
+            </p>
+          </DataCardHeader>
+          {reviewQuery.isLoading ? (
+            <DataState
+              kind="loading"
+              label="Loading review queue…"
+            />
+          ) : reviewQuery.isError ? (
+            <DataState
+              kind="error"
+              message="The review queue could not be loaded."
+              onRetry={() => void reviewQuery.refetch()}
+            />
+          ) : !reviewQuery.data?.items.length ? (
+            <DataState
+              kind="empty"
+              title="No payouts require review"
+            />
+          ) : (
+            <ResponsiveDataSurface
+              mobile={reviewQuery.data.items.map((item) => {
+                const id = item.id.replace('driver_disbursement:', '');
+                return (
+                  <div
+                    key={item.id}
+                    className="admin-mobile-data-card"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-sm font-medium">
+                        {item.userName}
+                      </span>
+                      <StatusPill status={item.status}>
+                        {formatStatus(item.status)}
+                      </StatusPill>
+                    </div>
+                    <p className="mt-2 text-xs">
+                      {formatMoney(item.amount, item.currency)} · Created{' '}
+                      {formatDate(item.createdAt)}
+                    </p>
+                    <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => loadDisbursementMutation.mutate(id)}
+                      >
+                        View reason and attempts
+                      </button>
+                      <RowActionsMenu
+                        items={disbursementActions(id, item.status)}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+              desktop={
+                <TableSurface>
+                  <StandardTable>
+                    <StandardTableHead>
+                      <tr>
+                        <StandardHeadCell sortable={false}>
+                          Driver
+                        </StandardHeadCell>
+                        <StandardHeadCell sortable={false}>
+                          Reference
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          sortable={false}
+                          numeric
+                        >
+                          Amount
+                        </StandardHeadCell>
+                        <StandardHeadCell sortable={false}>
+                          Created
+                        </StandardHeadCell>
+                        <StandardActionsHead />
+                      </tr>
+                    </StandardTableHead>
+                    <tbody className="divide-y divide-border bg-card">
+                      {reviewQuery.data.items.map((item) => {
+                        const id = item.id.replace('driver_disbursement:', '');
+                        return (
+                          <tr key={item.id}>
+                            <td className="px-4 py-2">
+                              <button
+                                type="button"
+                                className={LINK_STYLE_1}
+                                onClick={() =>
+                                  loadDisbursementMutation.mutate(id)
+                                }
+                              >
+                                {item.userName}
+                              </button>
+                            </td>
+                            <td className="px-4 py-2 text-xs">
+                              {item.reference ?? '—'}
+                            </td>
+                            <td className={`px-4 py-2 ${TABLE_NUMERIC_CELL}`}>
+                              {formatMoney(item.amount, item.currency)}
+                            </td>
+                            <td className="px-4 py-2 text-xs">
+                              {formatDate(item.createdAt)}
+                            </td>
+                            <StandardActionsCell>
+                              <RowActionsMenu
+                                items={disbursementActions(id, item.status)}
+                              />
+                            </StandardActionsCell>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </StandardTable>
+                </TableSurface>
+              }
+            />
+          )}
+          {reviewQuery.data ? (
+            <DataPagination
+              page={reviewPage}
+              totalPages={Math.max(
+                1,
+                Math.ceil(reviewQuery.data.totalCount / PAGE_SIZE),
+              )}
+              canPrev={reviewPage > 1}
+              canNext={
+                reviewPage < Math.ceil(reviewQuery.data.totalCount / PAGE_SIZE)
+              }
+              onPrev={() =>
+                setReviewPage((current) => Math.max(1, current - 1))
+              }
+              onNext={() => setReviewPage((current) => current + 1)}
+              summary={`${reviewQuery.data.totalCount.toLocaleString()} payouts require review`}
+            />
+          ) : null}
         </DataCard>
       ) : null}
 
