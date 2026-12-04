@@ -37,7 +37,6 @@ import type {
   ManualDisbursementImport,
 } from '../types';
 import { formatDate, formatMoney } from '../utils/formatters';
-import { canOfferMaturityRelease } from '../utils/driver-maturity-release';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import {
   BorderedPageSection,
@@ -72,6 +71,7 @@ import {
   TextAreaControl,
 } from './form-controls';
 import { DriverOwingForgivenessDialog } from './driver-owing-forgiveness-dialog';
+import { canOfferMaturityRelease } from '../utils/driver-maturity-release';
 import { DriverMaturityReleaseDialog } from './driver-maturity-release-dialog';
 import {
   LINK_STYLE_1,
