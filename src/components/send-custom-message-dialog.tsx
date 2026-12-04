@@ -325,6 +325,7 @@ export function SendCustomMessageDialog({
   onStateChange,
   onSaveDraft,
   savingDraft = false,
+  allowSms = true,
 }: {
   onClose: () => void;
   onSuccess?: (message: string) => void;
@@ -348,6 +349,7 @@ export function SendCustomMessageDialog({
   onSaveDraft?: () => void;
   /** True while the caller is saving; disables "Save draft", review and send. */
   savingDraft?: boolean;
+  allowSms?: boolean;
 }) {
   const queryClient = useQueryClient();
   // The filters of the latest "Select all" on the open tab are shown again.
@@ -535,7 +537,10 @@ export function SendCustomMessageDialog({
     }
   }, [isIndeterminate]);
   const selectedRecipients = useMemo(() => [...selected.values()], [selected]);
-  const selectedChannels = useMemo(() => [...channels], [channels]);
+  const selectedChannels = useMemo(
+    () => [...channels].filter((channel) => allowSms || channel !== 'sms'),
+    [allowSms, channels],
+  );
   const pushSelected = channels.has('push');
   const routesQuery = useQuery({
     queryKey: adminQueryKeys.messages.routes,
@@ -1283,26 +1288,30 @@ export function SendCustomMessageDialog({
                     Delivery channels
                   </p>
                   <div className="space-y-2">
-                    {CHANNELS.map((channel) => (
-                      <label
-                        key={channel.value}
-                        className="flex cursor-pointer items-center gap-2 text-xs text-foreground"
-                      >
-                        <InputControl
-                          type="checkbox"
-                          checked={channels.has(channel.value)}
-                          onChange={(event) =>
-                            setChannels((current) => {
-                              const next = new Set(current);
-                              if (event.target.checked) next.add(channel.value);
-                              else next.delete(channel.value);
-                              return next;
-                            })
-                          }
-                        />
-                        {channel.label}
-                      </label>
-                    ))}
+                    {CHANNELS.map((channel) => {
+                      const disabled = channel.value === 'sms' && !allowSms;
+                      return (
+                        <label
+                          key={channel.value}
+                          className={`flex items-center gap-2 text-xs ${disabled ? 'cursor-not-allowed text-muted-foreground opacity-60' : 'cursor-pointer text-foreground'}`}
+                        >
+                          <InputControl
+                            type="checkbox"
+                            checked={!disabled && channels.has(channel.value)}
+                            disabled={disabled}
+                            onChange={(event) =>
+                              setChannels((current) => {
+                                const next = new Set(current);
+                                if (event.target.checked) next.add(channel.value);
+                                else next.delete(channel.value);
+                                return next;
+                              })
+                            }
+                          />
+                          {channel.label}
+                        </label>
+                      );
+                    })}
                   </div>
                 </div>
 

@@ -508,6 +508,29 @@ describe('Rate app confirm preview gating, queued counts, and batch isolation', 
 
 // These acceptance checks mount the real dialog in Chromium. The Axios adapter
 // below is the only network boundary: no request reaches an API or a recipient.
+describe('Bulk driver update channels', () => {
+  it('disables SMS and excludes it from the campaign even if the draft contains it', async () => {
+    await withRolloutDialog(false, 'bulk-driver-update', async (page) => {
+      await waitForText(page, '1 selected');
+      const channel = await page.evaluate(() => {
+        const label = [...document.querySelectorAll('label')].find(
+          (item) => item.textContent?.trim() === 'SMS',
+        );
+        const checkbox = label?.querySelector('input');
+        return { disabled: checkbox?.disabled, checked: checkbox?.checked };
+      });
+      expect(channel).toEqual({ disabled: true, checked: false });
+      await clickButton(page, 'Review Message');
+      await clickButton(page, 'Send Message Now');
+      await page.waitForFunction(() => (window as unknown as AcceptanceWindow).acceptanceRequests.some(
+        (request) => request.url.endsWith('/campaigns'),
+      ));
+      const [send] = await capturedRequests(page, '/campaigns');
+      expect(send.data).toMatchObject({ channels: ['push', 'email'] });
+    });
+  }, 120_000);
+});
+
 describe('Rate app rollout acceptance in the dialog (#353)', () => {
   it.each(['rider', 'driver'] as const)('blocks %s Rate app with the build gate off', async (audience) => {
     await withRolloutDialog(false, audience, async (page) => {
@@ -880,6 +903,7 @@ async function withRolloutDialog(
     | 'mixed'
     | 'unavailable'
     | 'retry'
+    | 'bulk-driver-update'
     | 'config'
     | 'config-admin'
     | 'config-admin-existing'
@@ -1230,10 +1254,10 @@ const widget = { blocks: [], actionKind: 'dismiss', dismissLabel: 'Got it', rout
 const draft = {
   audience: 'driver', channels: ['push', 'sms', 'email'], routes: { rider: '', driver: '' },
   riderAction: { type: scenario === 'driver' ? 'route' : 'rate_app', externalUrl: '' },
-  driverAction: { type: scenario === 'mixed' || scenario === 'rider' ? 'route' : 'rate_app', externalUrl: '' },
+  driverAction: { type: ['mixed', 'rider', 'bulk-driver-update'].includes(scenario) ? 'route' : 'rate_app', externalUrl: '' },
   widget, driverWidget: widget, title: 'Rate EcoRide', body: 'Tell us what you think.',
   rateAppExclusions: { excludePositive: true, excludeFrictionCooldown: true },
-  recipients: { mode: 'rules', scopes: [], extraIds: { rider: riders, driver: drivers } },
+  recipients: { mode: 'rules', scopes: [], extraIds: { rider: scenario === 'bulk-driver-update' ? [] : riders, driver: drivers } },
 };
 const client = new QueryClient({ defaultOptions: { queries: {
   retry: scenario === 'config-delay' || sessionScenario || preflightFailure ? shouldRetryAdminQuery : false,
@@ -1426,7 +1450,7 @@ if (scenario === 'config-peer') {
   createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client },
     React.createElement(AdminDialogProvider, null, page)));
 } else {
-  createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, React.createElement(SendCustomMessageDialog, { initialState: draft, onClose: () => {}, onSuccess: (message) => { const output = document.createElement('p'); output.textContent = message; document.body.append(output); } })));
+  createRoot(document.getElementById('root')).render(React.createElement(QueryClientProvider, { client }, React.createElement(SendCustomMessageDialog, { initialState: draft, allowSms: scenario !== 'bulk-driver-update', onClose: () => {}, onSuccess: (message) => { const output = document.createElement('p'); output.textContent = message; document.body.append(output); } })));
 }
 `;
 
