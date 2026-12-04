@@ -6,6 +6,7 @@ import api, {
 import {
   canOfferMaturityRelease,
   canConfirmMaturityRelease,
+  maturityReleaseCloseBlocked,
   maturityReleaseRequest,
 } from './utils/driver-maturity-release';
 
@@ -66,6 +67,29 @@ describe('driver disbursement maturity release', () => {
     expect(
       canOfferMaturityRelease(true, { ...driver, position: 'owing' }),
     ).toBe(false);
+  });
+
+  it('validates maturity reasons by Unicode characters', () => {
+    expect(canConfirmMaturityRelease(null, '😀😀😀', 100, false)).toBe(true);
+    expect(canConfirmMaturityRelease(null, '😀😀', 100, false)).toBe(false);
+    expect(canConfirmMaturityRelease(null, '😀'.repeat(500), 100, false)).toBe(
+      true,
+    );
+    expect(canConfirmMaturityRelease(null, '😀'.repeat(501), 100, false)).toBe(
+      false,
+    );
+  });
+
+  it('keeps an uncertain request open until replay or a definitive conflict', () => {
+    const request = {
+      amountMwk: 0.49,
+      reason: 'Reason',
+      requestId: 'original',
+    };
+    expect(maturityReleaseCloseBlocked(null, false, false)).toBe(false);
+    expect(maturityReleaseCloseBlocked(request, true, false)).toBe(true);
+    expect(maturityReleaseCloseBlocked(request, false, false)).toBe(true);
+    expect(maturityReleaseCloseBlocked(request, false, true)).toBe(false);
   });
 
   it('replays an uncertain request after eligibility changes or preview failure', () => {

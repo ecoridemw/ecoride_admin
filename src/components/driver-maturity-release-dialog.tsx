@@ -6,11 +6,12 @@ import {
   previewDriverMaturityRelease,
 } from '../api';
 import type { DriverFinancialPositionCandidate } from '../types';
-import { formatMoney } from '../utils/formatters';
+import { formatMKDecimal, formatMoney } from '../utils/formatters';
 import { createRequestId } from '../utils/request-id';
 import {
   maturityReleaseRequest,
   canConfirmMaturityRelease,
+  maturityReleaseCloseBlocked,
   type MaturityReleaseRequest,
 } from '../utils/driver-maturity-release';
 import { AdminSidePanel } from './admin-side-panel';
@@ -57,6 +58,11 @@ export function DriverMaturityReleaseDialog({
     axios.isAxiosError(confirm.error) && confirm.error.response?.status === 409;
   const rejected =
     axios.isAxiosError(confirm.error) && confirm.error.response?.status === 400;
+  const closeBlocked = maturityReleaseCloseBlocked(
+    request,
+    confirm.isPending,
+    stale,
+  );
   const submit = () => {
     if (
       inFlight.current ||
@@ -90,7 +96,7 @@ export function DriverMaturityReleaseDialog({
       labelledBy={titleId}
       onClose={onClose}
       size="md"
-      closeDisabled={confirm.isPending}
+      closeDisabled={closeBlocked}
     >
       <div className="flex min-h-full flex-col bg-card px-4">
         <div className="-mx-4 border-b border-border px-4 py-5">
@@ -151,10 +157,7 @@ export function DriverMaturityReleaseDialog({
                   ],
                   [
                     'Eligible to release',
-                    formatMoney(
-                      preview.data.eligibleAmount,
-                      preview.data.currency,
-                    ),
+                    formatMKDecimal(preview.data.eligibleAmount),
                   ],
                 ].map(([label, value]) => (
                   <div
@@ -168,14 +171,14 @@ export function DriverMaturityReleaseDialog({
               </dl>
               {preview.data.pendingReservedAmount > 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  Reserved funds are held by{' '}
+                  Reserved funds are held across active payouts and cannot be
+                  released here.
                   {driver.pendingDisbursementId
-                    ? `payout ${driver.pendingDisbursementId}`
-                    : 'an existing payout'}{' '}
-                  and cannot be released here.
+                    ? ` Latest payout: ${driver.pendingDisbursementId}.`
+                    : ''}
                 </p>
               ) : null}
-              {preview.data.eligibleAmount <= 0 ? (
+              {!request && preview.data.eligibleAmount <= 0 ? (
                 <InlineNotice tone="info">
                   No immature earnings are eligible for release.
                 </InlineNotice>
@@ -193,7 +196,6 @@ export function DriverMaturityReleaseDialog({
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
                   disabled={request !== null}
-                  maxLength={500}
                   aria-describedby={`${reasonId}-hint`}
                   required
                 />
@@ -205,6 +207,12 @@ export function DriverMaturityReleaseDialog({
                 </p>
               </div>
             </>
+          ) : null}
+          {request && !stale ? (
+            <InlineNotice tone="info">
+              Submitted amount: {formatMKDecimal(request.amountMwk)}. Retry this
+              request until its result is confirmed.
+            </InlineNotice>
           ) : null}
           {stale ? (
             <InlineNotice tone="error">
@@ -227,7 +235,7 @@ export function DriverMaturityReleaseDialog({
           <button
             type="button"
             className="btn-secondary"
-            disabled={confirm.isPending}
+            disabled={closeBlocked}
             onClick={onClose}
           >
             Cancel

@@ -36,10 +36,20 @@ export function canConfirmMaturityRelease(
   eligibility: number | undefined,
   previewUnavailable: boolean,
 ): boolean {
+  const reasonLength = Array.from(reason.trim()).length;
   return (
-    reason.trim().length >= 3 &&
-    reason.trim().length <= 500 &&
+    reasonLength >= 3 &&
+    reasonLength <= 500 &&
     (request !== null ||
       (!previewUnavailable && eligibility !== undefined && eligibility > 0))
   );
+}
+
+/** Keep an uncertain submission available for replay with its original identity. */
+export function maturityReleaseCloseBlocked(
+  request: MaturityReleaseRequest | null,
+  pending: boolean,
+  stale: boolean,
+): boolean {
+  return pending || (request !== null && !stale);
 }

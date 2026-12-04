@@ -1258,11 +1258,10 @@ export function DriverDisbursementOperations({
                     </div>
                     {driver.pendingReservedAmount > 0 ? (
                       <p className="mt-2 text-xs text-muted-foreground">
-                        Reserved by{' '}
+                        Reserved across active payouts.
                         {driver.pendingDisbursementId
-                          ? `payout ${driver.pendingDisbursementId}`
-                          : 'an existing payout'}
-                        .
+                          ? ` Latest payout: ${driver.pendingDisbursementId}.`
+                          : ''}
                       </p>
                     ) : null}
                     {!driver.eligibleForDisbursement &&
@@ -1427,8 +1426,8 @@ export function DriverDisbursementOperations({
                               {driver.pendingReservedAmount > 0 ? (
                                 <div className="text-muted-foreground">
                                   {driver.pendingDisbursementId
-                                    ? `Payout ${driver.pendingDisbursementId}`
-                                    : 'Existing payout'}
+                                    ? `Active payouts · latest: ${driver.pendingDisbursementId}`
+                                    : 'Active payouts'}
                                 </div>
                               ) : null}
                             </td>
