@@ -2749,14 +2749,15 @@ export function DriverDisbursementOperations({
               ) : null}
             </div>
             {canManage &&
-            [
-              'submitted',
-              'processing',
-              'unknown',
-              'requires_review',
-              'failed',
-              'succeeded',
-            ].includes(selectedDisbursement.status) ? (
+            (selectedDisbursement.failureCode === 'operator_released_hold' ||
+              [
+                'submitted',
+                'processing',
+                'unknown',
+                'requires_review',
+                'failed',
+                'succeeded',
+              ].includes(selectedDisbursement.status)) ? (
               <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
                 {[
                   'submitted',
