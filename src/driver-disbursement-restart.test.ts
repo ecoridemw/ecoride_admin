@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import api, {
+  releaseHeldDriverDisbursement,
   restartDriverDisbursementRetryCycle,
   resolveDriverDisbursementReview,
 } from './api';
@@ -35,5 +36,21 @@ it('preserves the legacy resolution body when independent evidence is unavailabl
   expect(post).toHaveBeenCalledWith(
     '/admin/finances/disbursements/payout-1/resolve-review',
     { status: 'failed', reason: 'Reviewed', providerReference: 'ref' },
+  );
+});
+
+it('submits the payment record attestation for the selected hold', async () => {
+  const response = { id: 'payout/1', status: 'cancelled' };
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: response });
+  await expect(
+    releaseHeldDriverDisbursement(
+      'payout/1',
+      'Finance reviewed transfers',
+      true,
+    ),
+  ).resolves.toEqual(response);
+  expect(post).toHaveBeenCalledWith(
+    '/admin/finances/disbursements/payout%2F1/release-hold',
+    { reason: 'Finance reviewed transfers', confirmedNoTransfer: true },
   );
 });

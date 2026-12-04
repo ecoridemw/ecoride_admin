@@ -1560,6 +1560,18 @@ export async function retryDriverDisbursement(
   return response.data;
 }
 
+export async function releaseHeldDriverDisbursement(
+  id: string,
+  reason: string,
+  confirmedNoTransfer: boolean,
+): Promise<{ id: string; status: string }> {
+  const response = await api.post<{ id: string; status: string }>(
+    `/admin/finances/disbursements/${encodeURIComponent(id)}/release-hold`,
+    { reason, confirmedNoTransfer },
+  );
+  return response.data;
+}
+
 export async function resolveDriverDisbursementReview(
   id: string,
   status: 'succeeded' | 'failed',

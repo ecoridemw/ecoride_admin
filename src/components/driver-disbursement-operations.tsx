@@ -23,6 +23,7 @@ import {
   previewManualDisbursementImport,
   reconcileDriverDisbursement,
   rejectManualDisbursementImport,
+  releaseHeldDriverDisbursement,
   resolveDriverDisbursementReview,
   retryDriverDisbursement,
   restartDriverDisbursementRetryCycle,
@@ -97,6 +98,7 @@ type ActionDialog =
   | { kind: 'resolve'; id: string }
   | { kind: 'reverse'; id: string }
   | { kind: 'restart'; id: string }
+  | { kind: 'release-hold'; id: string }
   | { kind: 'reject-import'; id: string };
 
 const PAGE_SIZE = 25;
@@ -291,6 +293,7 @@ export function DriverDisbursementOperations({
   );
   const [actionReason, setActionReason] = useState('');
   const [actionReference, setActionReference] = useState('');
+  const [confirmedNoTransfer, setConfirmedNoTransfer] = useState(false);
 
   const payoutsQuery = useQuery({
     queryKey: [
@@ -475,12 +478,20 @@ export function DriverDisbursementOperations({
       status: resolutionStatus,
       reason,
       reference,
+      confirmedNoTransfer,
     }: {
-      action: 'reconcile' | 'retry' | 'resolve' | 'reverse' | 'restart';
+      action:
+        | 'reconcile'
+        | 'retry'
+        | 'resolve'
+        | 'reverse'
+        | 'restart'
+        | 'release-hold';
       id: string;
       status?: 'succeeded' | 'failed';
       reason?: string;
       reference?: string;
+      confirmedNoTransfer?: boolean;
     }) => {
       if (action === 'reconcile') {
         return (await reconcileDriverDisbursement(id)).status;
@@ -495,6 +506,10 @@ export function DriverDisbursementOperations({
             reference || undefined,
           )
         ).status;
+      } else if (action === 'release-hold' && reason && confirmedNoTransfer) {
+        return (
+          await releaseHeldDriverDisbursement(id, reason, confirmedNoTransfer)
+        ).status;
       } else if (action === 'restart' && reason) {
         return (await restartDriverDisbursementRetryCycle(id, reason)).status;
       } else if (action === 'reverse' && reason) {
@@ -504,23 +519,33 @@ export function DriverDisbursementOperations({
       throw new Error('Invalid payout action');
     },
     onMutate: () => setOperationMessage(null),
-    onSuccess: async (status) => {
-      setActionDialog(null);
-      setActionReason('');
-      setActionReference('');
-      setSelectedDisbursement(null);
-      setOperationMessage(
-        `${payoutActionMessage(status)} Refreshing the queue and count.`,
-      );
+    onSuccess: async (status, { action, id }) => {
+      closeActionDialog();
+      if (action !== 'release-hold') setSelectedDisbursement(null);
+      const message =
+        action === 'release-hold'
+          ? 'Payout hold released. Use Trigger Disbursement from the driver’s financial position to send a new payout.'
+          : payoutActionMessage(status);
+      setOperationMessage(`${message} Refreshing the queue and balances.`);
       try {
-        await invalidate(true);
+        await Promise.all([
+          invalidate(true),
+          action === 'release-hold' ? refreshSelectedPayout(id) : undefined,
+        ]);
         setOperationMessage(
-          `${payoutActionMessage(status)} Check the queue for current details.`,
+          action === 'release-hold'
+            ? message
+            : `${message} Check the queue for current details.`,
         );
       } catch {
         setOperationMessage(
-          `${payoutActionMessage(status)} The queue could not be refreshed. Refresh the page before taking further action.`,
+          `${message} The queue could not be refreshed. Refresh the page before taking further action.`,
         );
+      }
+    },
+    onError: async (_error, { action, id }) => {
+      if (action === 'release-hold') {
+        await Promise.allSettled([refreshSelectedPayout(id), invalidate()]);
       }
     },
   });
@@ -647,11 +672,19 @@ export function DriverDisbursementOperations({
     });
   };
 
+  const refreshSelectedPayout = async (id: string) => {
+    const detail = await getDriverDisbursement(id);
+    setSelectedDisbursement((current) =>
+      current?.id === id ? detail : current,
+    );
+  };
+
   const closeActionDialog = () => {
     setActionDialog(null);
     setActionReason('');
     setActionReference('');
     setActionStatus('succeeded');
+    setConfirmedNoTransfer(false);
   };
 
   const submitActionDialog = () => {
@@ -662,10 +695,12 @@ export function DriverDisbursementOperations({
     }
     if (!actionReason.trim()) return;
     if (
-      actionDialog.kind === 'restart' &&
+      (actionDialog.kind === 'restart' ||
+        actionDialog.kind === 'release-hold') &&
       (actionReason.trim().length < 3 || actionReason.trim().length > 500)
     )
       return;
+    if (actionDialog.kind === 'release-hold' && !confirmedNoTransfer) return;
     if (actionDialog.kind === 'reject-import') {
       rejectMutation.mutate({
         id: actionDialog.id,
@@ -679,6 +714,7 @@ export function DriverDisbursementOperations({
       status: actionDialog.kind === 'resolve' ? actionStatus : undefined,
       reason: actionReason.trim(),
       reference: actionReference.trim(),
+      confirmedNoTransfer,
     });
   };
 
@@ -2713,21 +2749,24 @@ export function DriverDisbursementOperations({
               ) : null}
             </div>
             {canManage &&
-            [
-              'submitted',
-              'processing',
-              'unknown',
-              'requires_review',
-              'failed',
-              'succeeded',
-            ].includes(selectedDisbursement.status) ? (
+            (selectedDisbursement.failureCode === 'operator_released_hold' ||
+              [
+                'submitted',
+                'processing',
+                'unknown',
+                'requires_review',
+                'failed',
+                'succeeded',
+              ].includes(selectedDisbursement.status)) ? (
               <div className={`${PANEL_BOTTOM_STYLE} max-sm:flex-wrap`}>
                 {[
                   'submitted',
                   'processing',
                   'unknown',
                   'requires_review',
-                ].includes(selectedDisbursement.status) ? (
+                ].includes(selectedDisbursement.status) ||
+                selectedDisbursement.failureCode ===
+                  'operator_released_hold' ? (
                   <button
                     type="button"
                     className="btn-secondary"
@@ -2770,6 +2809,22 @@ export function DriverDisbursementOperations({
                     }
                   >
                     Resolve review
+                  </button>
+                ) : null}
+                {selectedDisbursement.canReleaseHold === true ? (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={disbursementActionMutation.isPending}
+                    onClick={() => {
+                      disbursementActionMutation.reset();
+                      setActionDialog({
+                        kind: 'release-hold',
+                        id: selectedDisbursement.id,
+                      });
+                    }}
+                  >
+                    Release payout hold
                   </button>
                 ) : null}
                 {selectedDisbursement.canRestartRetryCycle ? (
@@ -2890,39 +2945,50 @@ export function DriverDisbursementOperations({
                 id={panelTitleId + '-4'}
                 className="text-base font-medium text-foreground"
               >
-                {actionDialog.kind === 'execute'
-                  ? 'Execute payout run'
-                  : actionDialog.kind === 'restart'
-                    ? 'Restart payout retry cycle'
-                    : actionDialog.kind === 'resolve'
-                      ? 'Resolve provider review'
-                      : actionDialog.kind === 'reverse'
-                        ? 'Reverse successful payout'
-                        : 'Reject manual import'}
+                {actionDialog.kind === 'release-hold'
+                  ? 'Release payout hold'
+                  : actionDialog.kind === 'execute'
+                    ? 'Execute payout run'
+                    : actionDialog.kind === 'restart'
+                      ? 'Restart payout retry cycle'
+                      : actionDialog.kind === 'resolve'
+                        ? 'Resolve provider review'
+                        : actionDialog.kind === 'reverse'
+                          ? 'Reverse successful payout'
+                          : 'Reject manual import'}
               </h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                {actionDialog.kind === 'execute'
-                  ? 'The active system configuration still determines dry-run versus live provider submission.'
-                  : actionDialog.kind === 'restart'
-                    ? 'Restarting schedules a new automatic retry cycle. Record the reason for this audited recovery.'
-                    : actionDialog.kind === 'reverse'
-                      ? 'The driver will owe the payout amount, recovered from future earnings. To link the reversal to a fare dispute, reverse it from that dispute’s page.'
-                      : actionDialog.kind === 'resolve'
-                        ? 'Provider confirmation is required for the selected outcome. This action is audited.'
-                        : 'This financial action is audited. Record enough evidence for a later reconciliation review.'}
+                {actionDialog.kind === 'release-hold'
+                  ? 'This cancels the held payout and releases its reserved balance. You can then trigger a new payout from the driver’s financial position. The original charge and your reason stay in the audit history.'
+                  : actionDialog.kind === 'execute'
+                    ? 'The active system configuration still determines dry-run versus live provider submission.'
+                    : actionDialog.kind === 'restart'
+                      ? 'Restarting schedules a new automatic retry cycle. Record the reason for this audited recovery.'
+                      : actionDialog.kind === 'reverse'
+                        ? 'The driver will owe the payout amount, recovered from future earnings. To link the reversal to a fare dispute, reverse it from that dispute’s page.'
+                        : actionDialog.kind === 'resolve'
+                          ? 'Provider confirmation is required for the selected outcome. This action is audited.'
+                          : 'This financial action is audited. Record enough evidence for a later reconciliation review.'}
               </p>
             </div>
             <div className="space-y-4 py-5 max-sm:py-4">
               {(actionDialog.kind === 'resolve' ||
+                actionDialog.kind === 'release-hold' ||
                 actionDialog.kind === 'restart') &&
               disbursementActionMutation.isError ? (
                 <InlineNotice tone="error">
                   {actionDialog.kind === 'resolve'
                     ? 'Resolution requires provider confirmation. Check the payout and try again.'
-                    : 'The payout action could not be completed. Check the reason and try again.'}
+                    : actionDialog.kind === 'release-hold'
+                      ? getUserFacingError(
+                          disbursementActionMutation.error,
+                          'The payout hold could not be released.',
+                        )
+                      : 'The payout action could not be completed. Check the reason and try again.'}
                 </InlineNotice>
               ) : null}
               {(actionDialog.kind === 'resolve' ||
+                actionDialog.kind === 'release-hold' ||
                 actionDialog.kind === 'restart') &&
               disbursementActionMutation.isPending ? (
                 <InlineNotice tone="info">Applying action…</InlineNotice>
@@ -2961,12 +3027,14 @@ export function DriverDisbursementOperations({
                     <TextAreaControl
                       id={actionReasonId}
                       aria-describedby={
-                        actionDialog.kind === 'restart'
+                        actionDialog.kind === 'restart' ||
+                        actionDialog.kind === 'release-hold'
                           ? `${actionReasonId}-hint`
                           : undefined
                       }
                       aria-invalid={
-                        actionDialog.kind === 'restart' &&
+                        (actionDialog.kind === 'restart' ||
+                          actionDialog.kind === 'release-hold') &&
                         actionReason.length > 0 &&
                         actionReason.trim().length < 3
                           ? true
@@ -2977,10 +3045,14 @@ export function DriverDisbursementOperations({
                       onChange={(event) => setActionReason(event.target.value)}
                       placeholder="Describe the provider evidence, bank record, or correction reason."
                       maxLength={
-                        actionDialog.kind === 'restart' ? 500 : undefined
+                        actionDialog.kind === 'restart' ||
+                        actionDialog.kind === 'release-hold'
+                          ? 500
+                          : undefined
                       }
                     />
-                    {actionDialog.kind === 'restart' ? (
+                    {actionDialog.kind === 'restart' ||
+                    actionDialog.kind === 'release-hold' ? (
                       <p
                         id={`${actionReasonId}-hint`}
                         className="mt-1 text-xs text-muted-foreground"
@@ -2989,6 +3061,19 @@ export function DriverDisbursementOperations({
                       </p>
                     ) : null}
                   </div>
+                  {actionDialog.kind === 'release-hold' ? (
+                    <label className="flex items-start gap-2 text-sm text-foreground">
+                      <input
+                        type="checkbox"
+                        checked={confirmedNoTransfer}
+                        onChange={(event) =>
+                          setConfirmedNoTransfer(event.target.checked)
+                        }
+                      />
+                      I checked the payment records and found no completed or
+                      pending transfer for this payout.
+                    </label>
+                  ) : null}
                   {actionDialog.kind === 'resolve' ? (
                     <div>
                       <label
@@ -3022,30 +3107,36 @@ export function DriverDisbursementOperations({
                 type="button"
                 className={
                   actionDialog.kind === 'execute' ||
-                  actionDialog.kind === 'reverse'
+                  actionDialog.kind === 'reverse' ||
+                  actionDialog.kind === 'release-hold'
                     ? 'btn-red'
                     : 'btn-green'
                 }
                 disabled={
                   (actionDialog.kind !== 'execute' && !actionReason.trim()) ||
-                  (actionDialog.kind === 'restart' &&
+                  ((actionDialog.kind === 'restart' ||
+                    actionDialog.kind === 'release-hold') &&
                     (actionReason.trim().length < 3 ||
                       actionReason.trim().length > 500)) ||
+                  (actionDialog.kind === 'release-hold' &&
+                    !confirmedNoTransfer) ||
                   executeRunMutation.isPending ||
                   disbursementActionMutation.isPending ||
                   rejectMutation.isPending
                 }
                 onClick={submitActionDialog}
               >
-                {actionDialog.kind === 'execute'
-                  ? 'Execute run'
-                  : actionDialog.kind === 'restart'
-                    ? 'Restart retry cycle'
-                    : actionDialog.kind === 'resolve'
-                      ? 'Apply resolution'
-                      : actionDialog.kind === 'reverse'
-                        ? 'Reverse payout'
-                        : 'Reject import'}
+                {actionDialog.kind === 'release-hold'
+                  ? 'Release hold'
+                  : actionDialog.kind === 'execute'
+                    ? 'Execute run'
+                    : actionDialog.kind === 'restart'
+                      ? 'Restart retry cycle'
+                      : actionDialog.kind === 'resolve'
+                        ? 'Apply resolution'
+                        : actionDialog.kind === 'reverse'
+                          ? 'Reverse payout'
+                          : 'Reject import'}
               </button>
             </div>
           </div>
