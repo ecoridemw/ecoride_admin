@@ -2712,42 +2712,88 @@ export function DriverDisbursementOperations({
                 {selectedDisbursement.failureMessage}
               </InlineNotice>
             ) : null}
-            <h4 className={`pt-5 ${HEADING_CLASS}`}>Provider Attempts</h4>
-            <div className="mt-2 divide-y divide-border">
-              {selectedDisbursement.attempts.map((attempt) => (
-                <div
-                  key={attempt.id}
-                  className="py-3 first:pt-0"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm max-sm:text-xs font-medium">
-                      Attempt {attempt.attemptNumber}
-                    </span>
-                    <StatusPill status={attempt.status}>
-                      {formatStatus(attempt.status)}
-                    </StatusPill>
-                  </div>
-                  <div className="mt-1 break-all text-xs text-muted-foreground">
-                    Ref: {attempt.providerChargeId}
-                  </div>
-                  {attempt.errorCode ? (
-                    <div className="mt-1 text-xs font-medium text-foreground">
-                      {formatStatus(attempt.errorCode)}
-                    </div>
-                  ) : null}
-                  {attempt.sanitizedErrorMessage ? (
-                    <div className="mt-1 text-xs text-muted-foreground">
-                      {attempt.sanitizedErrorMessage}
-                    </div>
-                  ) : null}
-                </div>
-              ))}
-              {selectedDisbursement.attempts.length === 0 ? (
-                <p className="text-sm max-sm:text-xs text-muted-foreground">
-                  No provider attempts. This may be a manual bank payment.
-                </p>
-              ) : null}
-            </div>
+            <h4
+              id={`${panelTitleId}-provider-attempts`}
+              className={`pt-5 ${HEADING_CLASS}`}
+            >
+              Provider Attempts
+            </h4>
+            {selectedDisbursement.attempts.length === 0 ? (
+              <p className="mt-2 text-sm max-sm:text-xs text-muted-foreground">
+                No provider attempts. This may be a manual bank payment.
+              </p>
+            ) : (
+              <div
+                role="region"
+                aria-labelledby={`${panelTitleId}-provider-attempts`}
+                tabIndex={0}
+                className="mt-2 min-w-0 overflow-x-auto overscroll-x-contain rounded-md border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <TableSurface className="min-w-[30rem] !rounded-none !border-0">
+                  <StandardTable
+                    className="w-full table-fixed text-sm max-sm:text-xs"
+                    resizable={false}
+                  >
+                    <caption className="sr-only">Provider Attempts</caption>
+                    <StandardTableHead>
+                      <tr>
+                        <StandardHeadCell className="w-20" sortable={false}>
+                          Attempt
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-28" sortable={false}>
+                          Started
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-28" sortable={false}>
+                          Status
+                        </StandardHeadCell>
+                        <StandardHeadCell sortable={false}>
+                          Provider details
+                        </StandardHeadCell>
+                      </tr>
+                    </StandardTableHead>
+                    <tbody className="divide-y divide-border">
+                      {[...selectedDisbursement.attempts]
+                        .sort((a, b) => b.attemptNumber - a.attemptNumber)
+                        .map((attempt) => (
+                          <tr key={attempt.id}>
+                            <th
+                              scope="row"
+                              className="px-3 py-2 text-left font-medium tabular-nums"
+                            >
+                              {attempt.attemptNumber}
+                            </th>
+                            <td className="px-3 py-2 tabular-nums">
+                              {formatDate(attempt.initiatedAt)}
+                            </td>
+                            <td className="px-3 py-2">
+                              <StatusPill status={attempt.status}>
+                                {formatStatus(attempt.status)}
+                              </StatusPill>
+                            </td>
+                            <td className="px-3 py-2 text-xs">
+                              <div className="break-all text-muted-foreground">
+                                {attempt.providerChargeId}
+                              </div>
+                              {attempt.status !== 'succeeded' &&
+                              attempt.errorCode ? (
+                                <div className="mt-1 font-medium text-foreground">
+                                  {formatStatus(attempt.errorCode)}
+                                </div>
+                              ) : null}
+                              {attempt.status !== 'succeeded' &&
+                              attempt.sanitizedErrorMessage ? (
+                                <div className="mt-1 text-muted-foreground">
+                                  {attempt.sanitizedErrorMessage}
+                                </div>
+                              ) : null}
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </StandardTable>
+                </TableSurface>
+              </div>
+            )}
             {canManage &&
             (selectedDisbursement.failureCode === 'operator_released_hold' ||
               [
