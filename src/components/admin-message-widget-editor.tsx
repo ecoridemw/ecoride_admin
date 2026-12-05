@@ -43,6 +43,7 @@ export const WIDGET_LIMITS = {
 
 const DEFAULT_DISMISS_LABEL = 'Got it';
 const DEFAULT_ROUTE_LABEL = 'Go there';
+const UPDATE_APP_LABEL = 'Update app';
 
 interface DraftListItem {
   id: string;
@@ -174,6 +175,26 @@ export function widgetDraftFromSnapshot(
   };
 }
 
+function defaultWidgetRouteLabel(route: string) {
+  return route === '/update-app' ? UPDATE_APP_LABEL : DEFAULT_ROUTE_LABEL;
+}
+
+function routeButtonLabel(draft: WidgetDraft) {
+  return draft.routeLabel.trim() || defaultWidgetRouteLabel(draft.route);
+}
+
+export function selectWidgetRoute(draft: WidgetDraft, route: string): WidgetDraft {
+  const label = draft.routeLabel.trim();
+  return {
+    ...draft,
+    route,
+    routeLabel:
+      !label || label === defaultWidgetRouteLabel(draft.route)
+        ? defaultWidgetRouteLabel(route)
+        : draft.routeLabel,
+  };
+}
+
 export function widgetDraftToRequest(draft: WidgetDraft): AdminMessageWidget {
   const blocks: AdminMessageWidgetBlock[] = draft.blocks.map((block) => {
     if (block.type === 'image')
@@ -200,7 +221,7 @@ export function widgetDraftToRequest(draft: WidgetDraft): AdminMessageWidget {
   });
   const label =
     draft.actionKind === 'route'
-      ? draft.routeLabel.trim() || DEFAULT_ROUTE_LABEL
+      ? routeButtonLabel(draft)
       : draft.dismissLabel.trim() || DEFAULT_DISMISS_LABEL;
   return {
     schemaVersion: 1,
@@ -769,7 +790,7 @@ export function AdminMessageWidgetEditor({
             className="w-full text-xs"
             placeholder={
               draft.actionKind === 'route'
-                ? DEFAULT_ROUTE_LABEL
+                ? defaultWidgetRouteLabel(draft.route)
                 : DEFAULT_DISMISS_LABEL
             }
             onChange={(event) =>
@@ -788,7 +809,7 @@ export function AdminMessageWidgetEditor({
           />
           <span className="admin-text-caption mt-1 block">
             {draft.actionKind === 'route'
-              ? `Shown as “${label.trim() || DEFAULT_ROUTE_LABEL} →”. Closes the dialog, then opens the page.`
+              ? `Shown as “${routeButtonLabel(draft)} →”. Closes the dialog, then opens ${draft.route === '/update-app' ? 'the app store' : 'the page'}.`
               : 'Closes the dialog.'}
           </span>
         </label>
