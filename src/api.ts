@@ -1501,9 +1501,11 @@ export async function getDriverDisbursementBatch(
 
 export async function getDriverDisbursement(
   id: string,
+  signal?: AbortSignal,
 ): Promise<DriverDisbursementDetail> {
   const response = await api.get<DriverDisbursementDetail>(
     `/admin/finances/disbursements/${encodeURIComponent(id)}`,
+    { signal },
   );
   return response.data;
 }

@@ -1,3 +1,26 @@
+import type { DriverDisbursementDetail } from '../types';
+
+export function scheduledPayoutRetry(
+  payout: Pick<DriverDisbursementDetail, 'status' | 'nextAutomaticRetryAt'>,
+) {
+  const scheduledAt = payout.nextAutomaticRetryAt;
+  return payout.status === 'failed' &&
+    scheduledAt &&
+    Number.isFinite(Date.parse(scheduledAt))
+    ? scheduledAt
+    : null;
+}
+
+export function payoutAwaitingVerification(
+  payout: Pick<DriverDisbursementDetail, 'status' | 'failureCode'>,
+) {
+  return (
+    ['submitted', 'processing', 'unknown'].includes(payout.status) ||
+    (payout.status === 'requires_review' &&
+      payout.failureCode === 'operator_released_transfer_pending')
+  );
+}
+
 /** Request the complete open review queue, including old unresolved payouts. */
 export function reviewQueueParams(page: number, pageSize: number) {
   return {

@@ -4,7 +4,12 @@ import { AdminSidePanel } from './admin-side-panel';
 import { PlatformFundingPanel } from './platform-funding-panel';
 import { AdminPeriodSelector, useAdminPeriod } from './admin-period-selector';
 import type { StandardTableSort } from './data-page-primitives';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
@@ -35,14 +40,16 @@ import type {
   DisbursementRunPreview,
   DriverFinancialPositionCandidate,
   DriverDisbursementBatchDetail,
-  DriverDisbursementDetail,
   ManualDisbursementImport,
 } from '../types';
 import { formatDate, formatMoney } from '../utils/formatters';
+import { adminPollingTiers, shouldRetryAdminQuery } from '../utils/admin-query';
 import {
   clampReviewPage,
+  payoutAwaitingVerification,
   reviewQueueParams,
   payoutActionMessage,
+  scheduledPayoutRetry,
 } from '../utils/driver-disbursement-review';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import {
@@ -112,6 +119,16 @@ const operationQueryKeys = {
   imports: ['manualDriverDisbursementImports'] as const,
   payChanguBalance: ['payChanguAccountBalance'] as const,
 };
+
+function payoutDetailOptions(id: string) {
+  return queryOptions({
+    queryKey: ['driverDisbursementDetail', id],
+    queryFn: ({ signal }) => getDriverDisbursement(id, signal),
+    retry: shouldRetryAdminQuery,
+    staleTime: 0,
+    refetchOnMount: 'always',
+  });
+}
 
 const sourceOptions = [
   {
@@ -279,8 +296,9 @@ export function DriverDisbursementOperations({
   >(null);
   const [selectedImport, setSelectedImport] =
     useState<ManualDisbursementImport | null>(null);
-  const [selectedDisbursement, setSelectedDisbursement] =
-    useState<DriverDisbursementDetail | null>(null);
+  const [selectedDisbursementId, setSelectedDisbursementId] =
+    useState<string | null>(null);
+  const [elapsedRetryAt, setElapsedRetryAt] = useState<string | null>(null);
   const [selectedBatch, setSelectedBatch] =
     useState<DriverDisbursementBatchDetail | null>(null);
   const [runPreview, setRunPreview] = useState<DisbursementRunPreview | null>(
@@ -294,6 +312,36 @@ export function DriverDisbursementOperations({
   const [actionReason, setActionReason] = useState('');
   const [actionReference, setActionReference] = useState('');
   const [confirmedNoTransfer, setConfirmedNoTransfer] = useState(false);
+
+  const payoutDetailQuery = useQuery({
+    ...payoutDetailOptions(selectedDisbursementId ?? ''),
+    enabled: selectedDisbursementId !== null,
+    refetchInterval: ({ state: { data } }) =>
+      data && (scheduledPayoutRetry(data) || payoutAwaitingVerification(data))
+        ? adminPollingTiers.realtime
+        : false,
+    refetchIntervalInBackground: false,
+  });
+  const selectedDisbursement = payoutDetailQuery.data;
+  const retryAt = selectedDisbursement
+    ? scheduledPayoutRetry(selectedDisbursement)
+    : null;
+  useEffect(() => {
+    if (!retryAt) return;
+    const timer = window.setTimeout(
+      () => setElapsedRetryAt(retryAt),
+      Math.max(0, Date.parse(retryAt) - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [retryAt]);
+  const retryDue =
+    retryAt !== null &&
+    (elapsedRetryAt === retryAt ||
+      Date.parse(retryAt) <= payoutDetailQuery.dataUpdatedAt);
+  const providerAttempts = [...(selectedDisbursement?.attempts ?? [])].sort(
+    (a, b) => b.attemptNumber - a.attemptNumber,
+  );
+  const latestAttempt = providerAttempts[0];
 
   const payoutsQuery = useQuery({
     queryKey: [
@@ -464,8 +512,7 @@ export function DriverDisbursementOperations({
     onSuccess: setSelectedImport,
   });
   const loadDisbursementMutation = useMutation({
-    mutationFn: getDriverDisbursement,
-    onSuccess: setSelectedDisbursement,
+    mutationFn: (id: string) => queryClient.fetchQuery(payoutDetailOptions(id)),
   });
   const loadBatchMutation = useMutation({
     mutationFn: getDriverDisbursementBatch,
@@ -494,43 +541,65 @@ export function DriverDisbursementOperations({
       confirmedNoTransfer?: boolean;
     }) => {
       if (action === 'reconcile') {
-        return (await reconcileDriverDisbursement(id)).status;
+        return { status: (await reconcileDriverDisbursement(id)).status };
       } else if (action === 'retry') {
-        return (await retryDriverDisbursement(id)).status;
+        return { status: (await retryDriverDisbursement(id)).status };
       } else if (action === 'resolve' && resolutionStatus && reason) {
-        return (
-          await resolveDriverDisbursementReview(
-            id,
-            resolutionStatus,
-            reason,
-            reference || undefined,
-          )
-        ).status;
+        const payout = await resolveDriverDisbursementReview(
+          id,
+          resolutionStatus,
+          reason,
+          reference || undefined,
+        );
+        return { status: payout.status };
       } else if (action === 'release-hold' && reason && confirmedNoTransfer) {
-        return (
-          await releaseHeldDriverDisbursement(id, reason, confirmedNoTransfer)
-        ).status;
+        const payout = await releaseHeldDriverDisbursement(
+          id,
+          reason,
+          confirmedNoTransfer,
+        );
+        return { status: payout.status };
       } else if (action === 'restart' && reason) {
-        return (await restartDriverDisbursementRetryCycle(id, reason)).status;
+        return restartDriverDisbursementRetryCycle(id, reason);
       } else if (action === 'reverse' && reason) {
         await reverseDriverDisbursement(id, reason);
-        return undefined;
+        return { status: undefined };
       }
       throw new Error('Invalid payout action');
     },
     onMutate: () => setOperationMessage(null),
-    onSuccess: async (status, { action, id }) => {
+    onSuccess: async (result, { action, id }) => {
       closeActionDialog();
-      if (action !== 'release-hold') setSelectedDisbursement(null);
+      if (action !== 'release-hold' && action !== 'restart') {
+        setSelectedDisbursementId((current) => (current === id ? null : current));
+      }
+      if ('nextAutomaticRetryAt' in result && result.nextAutomaticRetryAt) {
+        queryClient.setQueryData(payoutDetailOptions(id).queryKey, (current) =>
+          current?.canRestartRetryCycle
+            ? {
+                ...current,
+                status: result.status,
+                failureCode: 'automatic_retry_restarted',
+                failureMessage: null,
+                nextAutomaticRetryAt: result.nextAutomaticRetryAt,
+                canRestartRetryCycle: false,
+              }
+            : current,
+        );
+      }
       const message =
         action === 'release-hold'
           ? 'Payout hold released. Use Trigger Disbursement from the driver’s financial position to send a new payout.'
-          : payoutActionMessage(status);
+          : action === 'restart'
+            ? 'Automatic retry cycle restarted.'
+            : payoutActionMessage(result.status);
       setOperationMessage(`${message} Refreshing the queue and balances.`);
       try {
         await Promise.all([
           invalidate(true),
-          action === 'release-hold' ? refreshSelectedPayout(id) : undefined,
+          action === 'release-hold' || action === 'restart'
+            ? refreshSelectedPayout(id)
+            : undefined,
         ]);
         setOperationMessage(
           action === 'release-hold'
@@ -559,6 +628,7 @@ export function DriverDisbursementOperations({
     rejectMutation.error ??
     loadImportMutation.error ??
     loadDisbursementMutation.error ??
+    (!selectedDisbursement ? payoutDetailQuery.error : null) ??
     loadBatchMutation.error ??
     disbursementActionMutation.error;
 
@@ -672,11 +742,18 @@ export function DriverDisbursementOperations({
     });
   };
 
-  const refreshSelectedPayout = async (id: string) => {
-    const detail = await getDriverDisbursement(id);
-    setSelectedDisbursement((current) =>
-      current?.id === id ? detail : current,
+  const refreshSelectedPayout = (id: string) =>
+    queryClient.invalidateQueries(
+      { queryKey: payoutDetailOptions(id).queryKey, exact: true },
+      { throwOnError: true },
     );
+
+  const openDisbursement = (id: string) => {
+    if (id === selectedDisbursementId) {
+      void payoutDetailQuery.refetch();
+    } else {
+      setSelectedDisbursementId(id);
+    }
   };
 
   const closeActionDialog = () => {
@@ -721,7 +798,7 @@ export function DriverDisbursementOperations({
   const disbursementActions = (id: string, itemStatus: string) => [
     {
       label: 'View details',
-      onSelect: () => loadDisbursementMutation.mutate(id),
+      onSelect: () => openDisbursement(id),
     },
     ...(['submitted', 'processing', 'unknown', 'requires_review'].includes(
       itemStatus,
@@ -742,13 +819,15 @@ export function DriverDisbursementOperations({
       ? [
           {
             label: 'Retry payout',
-            onSelect: () =>
+            onSelect: () => {
+              setSelectedDisbursementId(id);
               loadDisbursementMutation.mutate(id, {
                 onSuccess: (detail) => {
                   if (!detail.canRestartRetryCycle)
                     disbursementActionMutation.mutate({ action: 'retry', id });
                 },
-              }),
+              });
+            },
             disabled: !canManage,
           },
         ]
@@ -757,13 +836,15 @@ export function DriverDisbursementOperations({
       ? [
           {
             label: 'Resolve review',
-            onSelect: () =>
+            onSelect: () => {
+              setSelectedDisbursementId(id);
               loadDisbursementMutation.mutate(id, {
                 onSuccess: (detail) => {
                   if (detail.canResolveReview === true)
                     setActionDialog({ kind: 'resolve', id });
                 },
-              }),
+              });
+            },
             disabled: !canManage,
           },
         ]
@@ -1143,7 +1224,7 @@ export function DriverDisbursementOperations({
                             className="cursor-pointer hover:bg-muted/40"
                             onClick={() =>
                               item.kind === 'driver_payout' &&
-                              loadDisbursementMutation.mutate(id)
+                              openDisbursement(id)
                             }
                           >
                             <td
@@ -1258,7 +1339,7 @@ export function DriverDisbursementOperations({
                       <button
                         type="button"
                         className="btn-secondary"
-                        onClick={() => loadDisbursementMutation.mutate(id)}
+                        onClick={() => openDisbursement(id)}
                       >
                         View reason and attempts
                       </button>
@@ -1302,7 +1383,7 @@ export function DriverDisbursementOperations({
                                 type="button"
                                 className={LINK_STYLE_1}
                                 onClick={() =>
-                                  loadDisbursementMutation.mutate(id)
+                                  openDisbursement(id)
                                 }
                               >
                                 {item.userName}
@@ -2599,7 +2680,7 @@ export function DriverDisbursementOperations({
       {selectedDisbursement ? (
         <AdminSidePanel
           labelledBy={panelTitleId + '-2'}
-          onClose={() => setSelectedDisbursement(null)}
+          onClose={() => setSelectedDisbursementId(null)}
           size="lg"
         >
           <aside
@@ -2636,7 +2717,7 @@ export function DriverDisbursementOperations({
               <button
                 type="button"
                 className="btn-secondary shrink-0"
-                onClick={() => setSelectedDisbursement(null)}
+                onClick={() => setSelectedDisbursementId(null)}
               >
                 Close
               </button>
@@ -2650,7 +2731,8 @@ export function DriverDisbursementOperations({
                 <InlineNotice tone="error">
                   The payout action could not be completed. Try again.
                 </InlineNotice>
-              ) : disbursementActionMutation.isSuccess ? (
+              ) : disbursementActionMutation.isSuccess &&
+                disbursementActionMutation.variables.action !== 'restart' ? (
                 <InlineNotice tone="success">
                   Disbursement is now{' '}
                   {formatStatus(selectedDisbursement.status)}.
@@ -2698,8 +2780,41 @@ export function DriverDisbursementOperations({
                 />
               </div>
             </section>
-            {selectedDisbursement.failureCode ||
-            selectedDisbursement.failureMessage ? (
+            {payoutDetailQuery.isRefetchError ? (
+              <InlineNotice tone="warning" className="mt-4">
+                Could not refresh. Showing the last confirmed payout details.
+              </InlineNotice>
+            ) : null}
+            {retryAt ? (
+              <InlineNotice
+                tone="info"
+                className="mt-4"
+                title={
+                  retryDue ? 'Automatic retry due' : 'Automatic retry scheduled'
+                }
+              >
+                {retryDue
+                  ? `Waiting for the payout worker. Scheduled for ${formatDate(retryAt)}.`
+                  : formatDate(retryAt)}
+              </InlineNotice>
+            ) : payoutAwaitingVerification(selectedDisbursement) ? (
+              <InlineNotice
+                tone="info"
+                className="mt-4"
+                title={
+                  latestAttempt &&
+                  ['submitted', 'processing'].includes(latestAttempt.status)
+                    ? `Attempt ${latestAttempt.attemptNumber} ${latestAttempt.status}`
+                    : 'Provider verification pending'
+                }
+              >
+                Waiting for provider confirmation.
+              </InlineNotice>
+            ) : null}
+            {(selectedDisbursement.failureCode ||
+              selectedDisbursement.failureMessage) &&
+            !(retryAt &&
+              selectedDisbursement.failureCode === 'automatic_retry_restarted') ? (
               <InlineNotice
                 tone="warning"
                 className="mt-4"
@@ -2718,7 +2833,7 @@ export function DriverDisbursementOperations({
             >
               Provider Attempts
             </h4>
-            {selectedDisbursement.attempts.length === 0 ? (
+            {providerAttempts.length === 0 ? (
               <p className="mt-2 text-sm max-sm:text-xs text-muted-foreground">
                 No provider attempts. This may be a manual bank payment.
               </p>
@@ -2752,43 +2867,41 @@ export function DriverDisbursementOperations({
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border">
-                      {[...selectedDisbursement.attempts]
-                        .sort((a, b) => b.attemptNumber - a.attemptNumber)
-                        .map((attempt) => (
-                          <tr key={attempt.id}>
-                            <th
-                              scope="row"
-                              className="px-3 py-2 text-left font-medium tabular-nums"
-                            >
-                              {attempt.attemptNumber}
-                            </th>
-                            <td className="px-3 py-2 tabular-nums">
-                              {formatDate(attempt.initiatedAt)}
-                            </td>
-                            <td className="px-3 py-2">
-                              <StatusPill status={attempt.status}>
-                                {formatStatus(attempt.status)}
-                              </StatusPill>
-                            </td>
-                            <td className="px-3 py-2 text-xs">
-                              <div className="break-all text-muted-foreground">
-                                {attempt.providerChargeId}
+                      {providerAttempts.map((attempt) => (
+                        <tr key={attempt.id}>
+                          <th
+                            scope="row"
+                            className="px-3 py-2 text-left font-medium tabular-nums"
+                          >
+                            {attempt.attemptNumber}
+                          </th>
+                          <td className="px-3 py-2 tabular-nums">
+                            {formatDate(attempt.initiatedAt)}
+                          </td>
+                          <td className="px-3 py-2">
+                            <StatusPill status={attempt.status}>
+                              {formatStatus(attempt.status)}
+                            </StatusPill>
+                          </td>
+                          <td className="px-3 py-2 text-xs">
+                            <div className="break-all text-muted-foreground">
+                              {attempt.providerChargeId}
+                            </div>
+                            {attempt.status !== 'succeeded' &&
+                            attempt.errorCode ? (
+                              <div className="mt-1 font-medium text-foreground">
+                                {formatStatus(attempt.errorCode)}
                               </div>
-                              {attempt.status !== 'succeeded' &&
-                              attempt.errorCode ? (
-                                <div className="mt-1 font-medium text-foreground">
-                                  {formatStatus(attempt.errorCode)}
-                                </div>
-                              ) : null}
-                              {attempt.status !== 'succeeded' &&
-                              attempt.sanitizedErrorMessage ? (
-                                <div className="mt-1 text-muted-foreground">
-                                  {attempt.sanitizedErrorMessage}
-                                </div>
-                              ) : null}
-                            </td>
-                          </tr>
-                        ))}
+                            ) : null}
+                            {attempt.status !== 'succeeded' &&
+                            attempt.sanitizedErrorMessage ? (
+                              <div className="mt-1 text-muted-foreground">
+                                {attempt.sanitizedErrorMessage}
+                              </div>
+                            ) : null}
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </StandardTable>
                 </TableSurface>
@@ -2945,7 +3058,7 @@ export function DriverDisbursementOperations({
                   className="flex w-full items-center justify-between gap-4 !rounded-none py-3 text-left hover:bg-muted/40"
                   onClick={() => {
                     setSelectedBatch(null);
-                    loadDisbursementMutation.mutate(item.id);
+                    openDisbursement(item.id);
                   }}
                 >
                   <div>
