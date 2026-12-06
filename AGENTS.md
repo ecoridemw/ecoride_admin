@@ -272,3 +272,11 @@ A task is complete only when:
 - The final response summarizes files/behaviour, validation run, and any commands not run with reasons.
 
 Before completion, review `git diff` and `git status`. Use concise, imperative commit messages if explicitly asked to commit. Do not create commits, push branches, or open pull requests unless explicitly instructed.
+
+## Plans and task documents (mandatory)
+
+- Plans live in the shared plans repository `ecoridemw/ecoride_dev_plans`, checked out at `../tasks/` (workspace root, beside this repository).
+- Give each feature its own kebab-case folder, for example `../tasks/card-ride-payments/`. Keep every document for that feature inside it: `plan.md` (planning output, decisions and issue index), research notes, renders, agent briefs, and any issue-population script with its state file.
+- Planning skills that default to `tasks/plan.md` or `tasks/todo.md` write `../tasks/<feature>/plan.md` instead. Issue `Implementation plan` artifacts are synced from that file.
+- Do not add new flat plan files at the plans repository root, and do not put plans in this repository's own `tasks/` or `docs/` folders. Before writing into an existing feature folder, check that its `plan.md` has no unchecked tasks for different work.
+- Plan documents are committed in the plans repository, never inside an application repository's pull requests.
