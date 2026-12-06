@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getRideActivity, getRiderAccountHistory } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
-import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
+import { formatDate, formatMK, formatStatus } from '../utils/formatters';
+import { getRideFareBeforeWallet } from '../utils/ride-fare';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { SearchInputControl } from './form-controls';
 import { ScrollableTabNav } from './scrollable-tab-nav';
@@ -171,6 +172,9 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
               mobile={rideQuery.data.items.map((item) => {
                 const ride = item.ride;
                 const estimate = item.estimate;
+                const fare = ride
+                  ? getRideFareBeforeWallet(ride)
+                  : estimate?.ecorideFastFare;
                 const id = ride?.id ?? estimate?.id ?? '';
                 const expanded = expandedRideId === id;
                 return (
@@ -227,12 +231,7 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
                       <div>
                         <p className="admin-mobile-stat-label">Fare</p>
                         <p className="admin-mobile-stat-value font-medium">
-                          {ride?.fare != null ||
-                          estimate?.ecorideFastFare != null
-                            ? formatMoney(
-                                ride?.fare ?? estimate?.ecorideFastFare ?? 0,
-                              )
-                            : '—'}
+                          {formatMK(fare)}
                         </p>
                       </div>
                       <div className="col-span-2">
@@ -282,6 +281,9 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
                       {rideQuery.data.items.map((item) => {
                         const ride = item.ride;
                         const estimate = item.estimate;
+                        const fare = ride
+                          ? getRideFareBeforeWallet(ride)
+                          : estimate?.ecorideFastFare;
                         const id = ride?.id ?? estimate?.id ?? '';
                         const expanded = expandedRideId === id;
                         return (
@@ -361,14 +363,7 @@ export function RiderActivityTabs({ riderId }: { riderId: string }) {
                               <td
                                 className={`px-4 py-3 ${TABLE_NUMERIC_CELL} text-xs`}
                               >
-                                {ride?.fare != null ||
-                                estimate?.ecorideFastFare != null
-                                  ? formatMoney(
-                                      ride?.fare ??
-                                        estimate?.ecorideFastFare ??
-                                        0,
-                                    )
-                                  : '—'}
+                                {formatMK(fare)}
                               </td>
                             </tr>
                             {ride && expanded ? (
