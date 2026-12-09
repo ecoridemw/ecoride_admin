@@ -18,6 +18,15 @@ export const allAdminPeriods: AdminPeriodSelection = {
   to: '',
 };
 
+export const adminCustomPeriodDays = [3, 7, 30, 90, 180] as const;
+
+export function getAdminCustomPresetRange(
+  days: (typeof adminCustomPeriodDays)[number],
+  today: string,
+): AdminPeriodSelection {
+  return { preset: 'custom', from: addDays(today, 1 - days), to: today };
+}
+
 function isCalendarDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00Z`);

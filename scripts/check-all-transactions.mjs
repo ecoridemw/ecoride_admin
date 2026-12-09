@@ -59,6 +59,14 @@ try {
   await server.listen(); const base = server.resolvedUrls.local[0];
   browser = await puppeteer.launch({ headless: true, executablePath }); const page = await browser.newPage();
   const errors = []; page.on('pageerror', error => errors.push(error.message));
+  await page.evaluateOnNewDocument(() => {
+    const NativeDate = Date;
+    const fixtureNow = NativeDate.parse('2026-09-25T12:00:00.000Z');
+    window.Date = new Proxy(NativeDate, {
+      construct: (target, args, newTarget) => Reflect.construct(target, args.length ? args : [fixtureNow], newTarget),
+      get: (target, key, receiver) => key === 'now' ? () => fixtureNow : Reflect.get(target, key, receiver),
+    });
+  });
   await page.setRequestInterception(true);
   page.on('request', request => new URL(request.url()).origin === new URL(base).origin ? request.continue() : request.abort());
   const click = async (text, last = false) => {
@@ -72,18 +80,6 @@ try {
   const openBatch = async (index = 0) => {
     await page.waitForSelector('tr[aria-expanded]');
     await page.evaluate(index => document.querySelectorAll('tr[aria-expanded]')[index].click(), index);
-  };
-  const dates = async (from,to) => {
-    await page.evaluate(from=>{
-      const inputs=document.querySelectorAll('input[type=date]');
-      const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
-      set.call(inputs[0],from); inputs[0].dispatchEvent(new Event('input',{bubbles:true}));
-    },from);
-    await page.evaluate(to=>{
-      const input=document.querySelectorAll('input[type=date]')[1];
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,to);
-      input.dispatchEvent(new Event('input',{bubbles:true}));
-    },to);
   };
   for (const width of [1440, 768]) {
     await page.setViewport({width,height:1000}); await page.goto(base+'__transactions');
@@ -111,12 +107,24 @@ try {
     assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.url==='/admin/finances/transactions').at(-1).params.page),2);
     await click('Today'); await waitText('daily-2026-09-25');
     assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.url==='/admin/finances/transactions').at(-1).params.page),1);
-    await click('Custom'); await page.waitForSelector('input[type=date]');
-    await dates('2026-09-01','2026-09-25'); await waitText('daily-2026-09-25');
-    const period=await page.evaluate(()=>window.requests.filter(r=>r.url==='/admin/finances/transactions').at(-1).params);
-    assert.equal(period.fromUtc,'2026-08-31T22:00:00.000Z'); assert.equal(period.toUtc,'2026-09-25T22:00:00.000Z');
-    await dates('2026-09-27','2026-09-25'); await page.waitForSelector('[role=alert]');
-    assert.equal(await page.$$('table').then(t=>t.length),0);
+    await click('Next',true); await waitText('TOPUP-51');
+    const beforeCustom = await page.evaluate(() => window.requests.filter(r => r.url === '/admin/finances/transactions').length);
+    await click('Custom');
+    await page.waitForSelector('.admin-custom-period-picker');
+    await page.click('.admin-custom-period-preset:nth-child(2)');
+    assert.equal(await page.evaluate(() => window.requests.filter(r => r.url === '/admin/finances/transactions').length), beforeCustom);
+    await click('Cancel');
+    await page.waitForSelector('.admin-custom-period-picker', { hidden: true });
+    assert.equal(await page.evaluate(() => window.requests.filter(r => r.url === '/admin/finances/transactions').length), beforeCustom);
+    await click('Custom');
+    await page.waitForSelector('.admin-custom-period-picker');
+    await page.click('.admin-custom-period-preset:nth-child(2)');
+    await click('Apply');
+    await page.waitForFunction(beforeCustom => window.requests.filter(r => r.url === '/admin/finances/transactions').length === beforeCustom + 1, {}, beforeCustom);
+    const period = await page.evaluate(() => window.requests.filter(r => r.url === '/admin/finances/transactions').at(-1).params);
+    assert.equal(period.fromUtc, '2026-09-18T22:00:00.000Z');
+    assert.equal(period.toUtc, '2026-09-25T22:00:00.000Z');
+    assert.equal(period.page, 1);
     await click('All time'); await waitText('daily-2026-09-25');
     await page.type('input[placeholder^="Search"]','TOPUP-51'); await waitText('TOPUP-51');
     await page.waitForFunction(()=>document.querySelector('table > tbody').children.length===1);
