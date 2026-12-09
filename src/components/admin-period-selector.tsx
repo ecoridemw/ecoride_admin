@@ -105,6 +105,15 @@ export function AdminPeriodSelector({
               }[key];
               event.preventDefault();
               buttons[nextIndex]?.focus();
+              const nextPreset = periods[nextIndex]?.value;
+              if (
+                nextPreset &&
+                nextPreset !== 'custom' &&
+                nextPreset !== value.preset
+              ) {
+                closeCustom(false);
+                onChange({ ...value, preset: nextPreset });
+              }
             }}
           >
             {periods.map(({ value: preset, label: periodLabel }) => {
@@ -115,6 +124,7 @@ export function AdminPeriodSelector({
                   key={preset}
                   ref={isCustom ? customTrigger : undefined}
                   type="button"
+                  tabIndex={isActive || (isCustom && isCustomOpen) ? 0 : -1}
                   aria-pressed={isActive}
                   aria-haspopup={isCustom ? 'dialog' : undefined}
                   aria-expanded={isCustom ? isCustomOpen : undefined}

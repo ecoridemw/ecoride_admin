@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { DayPicker, TZDate } from 'react-day-picker';
 import 'react-day-picker/style.css';
 import {
@@ -124,6 +123,7 @@ export function AdminCustomPeriodPicker({
       event.stopPropagation();
       onClose(true);
     };
+    const dismissOnWindowBlur = () => onClose(false);
 
     positionPanel();
     const firstControl =
@@ -135,6 +135,7 @@ export function AdminCustomPeriodPicker({
     resizeObserver.observe(anchor);
     window.addEventListener('resize', positionPanel);
     window.addEventListener('scroll', positionPanel, true);
+    window.addEventListener('blur', dismissOnWindowBlur);
     window.visualViewport?.addEventListener('resize', positionPanel);
     window.visualViewport?.addEventListener('scroll', positionPanel);
     document.addEventListener('pointerdown', dismissOutside, true);
@@ -146,6 +147,7 @@ export function AdminCustomPeriodPicker({
       resizeObserver.disconnect();
       window.removeEventListener('resize', positionPanel);
       window.removeEventListener('scroll', positionPanel, true);
+      window.removeEventListener('blur', dismissOnWindowBlur);
       window.visualViewport?.removeEventListener('resize', positionPanel);
       window.visualViewport?.removeEventListener('scroll', positionPanel);
       document.removeEventListener('pointerdown', dismissOutside, true);
@@ -155,7 +157,8 @@ export function AdminCustomPeriodPicker({
     };
   }, [anchor, onClose, supportsPopover, trigger]);
 
-  const picker = (
+  // Keep the fallback in sequential focus order next to its trigger.
+  return (
     <div
       ref={panelRef}
       id={id}
@@ -277,12 +280,4 @@ export function AdminCustomPeriodPicker({
       </div>
     </div>
   );
-
-  // Native popovers escape overflow while keeping their DOM order and side-panel ancestry.
-  return supportsPopover
-    ? picker
-    : createPortal(
-        picker,
-        trigger.closest('.admin-side-panel') ?? document.body,
-      );
 }

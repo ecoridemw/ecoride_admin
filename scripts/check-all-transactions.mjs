@@ -105,7 +105,12 @@ try {
     assert.equal(await page.$$('table table').then(t=>t.length),0);
     await click('Next',true); await waitText('TOPUP-51');
     assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.url==='/admin/finances/transactions').at(-1).params.page),2);
-    await click('Today'); await waitText('daily-2026-09-25');
+    const periodButtons = '[aria-label="Transactions period"] button';
+    assert.equal(await page.$$eval(periodButtons, buttons => buttons.filter(button => button.tabIndex === 0).length), 1);
+    await page.focus(periodButtons + '[aria-pressed="true"]');
+    await page.keyboard.press('Home');
+    await waitText('daily-2026-09-25');
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Today');
     assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.url==='/admin/finances/transactions').at(-1).params.page),1);
     await click('Next',true); await waitText('TOPUP-51');
     const beforeCustom = await page.evaluate(() => window.requests.filter(r => r.url === '/admin/finances/transactions').length);
