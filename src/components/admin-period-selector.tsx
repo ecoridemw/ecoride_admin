@@ -67,6 +67,13 @@ export function AdminPeriodSelector({
       role="group"
       aria-label={label}
     >
+      <span
+        id={`${id}-keyboard-help`}
+        className="sr-only"
+      >
+        Use the Left and Right arrow keys to change periods. Press Enter on
+        Custom to open the calendar.
+      </span>
       <div
         className="min-w-0"
         data-tour="page-tabs"
@@ -126,6 +133,7 @@ export function AdminPeriodSelector({
                   type="button"
                   tabIndex={isActive || (isCustom && isCustomOpen) ? 0 : -1}
                   aria-pressed={isActive}
+                  aria-describedby={`${id}-keyboard-help`}
                   aria-haspopup={isCustom ? 'dialog' : undefined}
                   aria-expanded={isCustom ? isCustomOpen : undefined}
                   aria-controls={isCustom && isCustomOpen ? id : undefined}
