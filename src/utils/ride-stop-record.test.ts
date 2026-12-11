@@ -38,8 +38,29 @@ describe('getNextRecordableRideStop', () => {
     });
     expect(
       getNextRecordableRideStop(
-        makeRide({ status: 'IN_PROGRESS', completedStopCount: 0 }),
+        makeRide({
+          status: 'IN_PROGRESS',
+          stops: [
+            makeStop({ order: 1 }),
+            makeStop({ order: 2, name: 'Game Stores', address: 'City Mall' }),
+          ],
+          completedStopCount: 0,
+        }),
       ),
+    ).toMatchObject({ index: 0, order: 1, label: 'Shoprite' });
+  });
+
+  it('follows completedStopCount when it conflicts with the isCompleted flags', () => {
+    // The API accepts only stopIndex === completedStopCount, so the count wins.
+    const stops = [
+      makeStop({ order: 1, isCompleted: false }),
+      makeStop({ order: 2, name: 'Game Stores', isCompleted: true }),
+    ];
+    expect(
+      getNextRecordableRideStop(makeRide({ stops, completedStopCount: 1 })),
+    ).toMatchObject({ index: 1, order: 2, label: 'Game Stores' });
+    expect(
+      getNextRecordableRideStop(makeRide({ stops, completedStopCount: 0 })),
     ).toMatchObject({ index: 0, order: 1, label: 'Shoprite' });
   });
 

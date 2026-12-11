@@ -4229,13 +4229,21 @@ export default function RidesActivityPage() {
         <RideStopRecordDialog
           ride={stopPendingRecord.ride}
           stop={stopPendingRecord.stop}
+          loadCurrentRide={async () => {
+            const result = await query.refetch();
+            if (result.error) throw result.error;
+            return (
+              result.data?.items.find(
+                (item) => item.ride?.id === stopPendingRecord.ride.id,
+              )?.ride ?? null
+            );
+          }}
           onClose={() => setStopPendingRecord(null)}
           onRecorded={() => {
             const { order } = stopPendingRecord.stop;
             setStopPendingRecord(null);
-            setDeletionNotice(
-              `Stop ${order} recorded at the booked stop location.`,
-            );
+            // A 200 can also be an idempotent repeat after the driver recorded it.
+            setDeletionNotice(`Stop ${order} is marked complete.`);
             void queryClient.invalidateQueries();
           }}
         />

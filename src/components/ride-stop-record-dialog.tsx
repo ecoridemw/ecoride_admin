@@ -11,15 +11,25 @@ import {
   getNextRecordableRideStop,
   type NextRecordableRideStop,
 } from '../utils/ride-stop-record';
+import {
+  UserFacingError,
+  getUserFacingError,
+} from '../utils/user-facing-error';
+
+const STOP_PROGRESS_CHANGED =
+  'Stop progress changed. Refresh the ride and try again.';
 
 export function RideStopRecordDialog({
   ride,
   stop,
+  loadCurrentRide,
   onClose,
   onRecorded,
 }: {
   ride: AdminLiveRide;
   stop: NextRecordableRideStop;
+  /** Refetches the ride; null when it is no longer available. */
+  loadCurrentRide: () => Promise<AdminLiveRide | null>;
   onClose: () => void;
   onRecorded: () => void;
 }) {
@@ -27,8 +37,15 @@ export function RideStopRecordDialog({
   const [showError, setShowError] = useState(false);
   const dismissError = useCallback(() => setShowError(false), []);
   const mutation = useMutation({
-    mutationFn: () =>
-      adminCompleteRideStop(ride.id, stop.index, { reason: reason.trim() }),
+    mutationFn: async () => {
+      // The driver may have recorded the stop since the menu was opened.
+      const current = await loadCurrentRide();
+      if (!current || getNextRecordableRideStop(current)?.index !== stop.index)
+        throw new UserFacingError(STOP_PROGRESS_CHANGED);
+      return adminCompleteRideStop(ride.id, stop.index, {
+        reason: reason.trim(),
+      });
+    },
     onSuccess: onRecorded,
     onError: () => setShowError(true),
   });
@@ -139,7 +156,10 @@ export function RideStopRecordDialog({
         <ActionSnackbar
           tone="error"
           title="Stop recording failed"
-          description="Could not record this stop. Refresh the ride and try again."
+          description={getUserFacingError(
+            mutation.error,
+            'Could not record this stop. Refresh the ride and try again.',
+          )}
           onDismiss={dismissError}
         />
       )}
