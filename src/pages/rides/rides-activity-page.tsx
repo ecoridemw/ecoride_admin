@@ -1358,6 +1358,14 @@ function RideDetailsPanel({
   const previousAssignmentEnd = previousAssignment
     ? formatPreviousAssignmentEndNoun(previousAssignment.status)
     : null;
+  // The ride's last-assigned name is used only when it is the same driver.
+  const previousAssignmentName = previousAssignment
+    ? previousAssignment.driverName?.trim() ||
+      (ride.lastAssignedDriverId === previousAssignment.driverId
+        ? ride.lastAssignedDriverName?.trim()
+        : null) ||
+      null
+    : null;
   const completionOutcome = getCompletionOutcome(ride);
   const orderedStops = (ride.stops ?? [])
     .map((stop, index) => ({
@@ -1445,6 +1453,26 @@ function RideDetailsPanel({
               mono
               renderValue={(assignment) => assignment.vehicleId ?? '—'}
             />
+            {!ride.driverId && (
+              <>
+                <MultiDriverDetailItem
+                  label="Acceptance Coordinates"
+                  assignments={driverAssignments}
+                  mono
+                  renderValue={(assignment) => (
+                    <CoordinateLink
+                      latitude={assignment.acceptedLatitude ?? null}
+                      longitude={assignment.acceptedLongitude ?? null}
+                    />
+                  )}
+                />
+                <MultiDriverDetailItem
+                  label="Assignment Ended At"
+                  assignments={driverAssignments}
+                  renderValue={(assignment) => formatDate(assignment.endedAt)}
+                />
+              </>
+            )}
           </>
         ) : (
           <>
@@ -1458,16 +1486,15 @@ function RideDetailsPanel({
                 previousAssignment ? (
                   <div className="space-y-0.5">
                     <div>
-                      {previousAssignment.driverId &&
-                      (previousAssignment.driverName || driver.name) ? (
+                      {previousAssignment.driverId && previousAssignmentName ? (
                         <Link
                           to={`/drivers/${previousAssignment.driverId}`}
                           className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                         >
-                          {previousAssignment.driverName || driver.name}
+                          {previousAssignmentName}
                         </Link>
                       ) : (
-                        previousAssignment.driverName || driver.name || '—'
+                        previousAssignmentName || '—'
                       )}
                     </div>
                     {previousAssignment.acceptedAt && (

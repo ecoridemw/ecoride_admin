@@ -525,6 +525,63 @@ describe('withSolePreviousDriverAcceptanceLeg', () => {
     expect(result).toBe(snapshot);
   });
 
+  function withdrawnSnapshot(
+    segmentOverrides: Partial<
+      NonNullable<AdminRideRouteSnapshot['driverSegments']>[number]
+    > = {},
+    snapshotOverrides: Partial<AdminRideRouteSnapshot> = {},
+  ): AdminRideRouteSnapshot {
+    const fallback = buildFallbackRouteSnapshotFromLiveRide(
+      makeLiveRide({
+        status: 'Cancelled',
+        driverId: null,
+        acceptedLatitude: null,
+        acceptedLongitude: null,
+        approachDistanceMeters: null,
+        driverAssignments: [withdrawnAssignment],
+      }),
+    );
+    return {
+      ...fallback,
+      driverSegments: [
+        { ...fallback.driverSegments![0], ...segmentOverrides },
+      ],
+      ...snapshotOverrides,
+    };
+  }
+
+  const trailPoint = (latitude: number, recordedAt: string) => ({
+    latitude,
+    longitude: 33.79,
+    recordedAt,
+    speedKmh: null,
+    heading: null,
+  });
+
+  it('prefers a drawable assignment trail over a single ride-level point', () => {
+    const segmentPoints = [
+      trailPoint(-13.99, '2026-12-11T08:17:40Z'),
+      trailPoint(-13.985, '2026-12-11T08:30:00Z'),
+    ];
+    const snapshot = withdrawnSnapshot(
+      { approachPoints: segmentPoints },
+      { approachPoints: [trailPoint(-13.98, '2026-12-11T08:20:00Z')] },
+    );
+
+    const result = withSolePreviousDriverAcceptanceLeg(snapshot);
+    expect(result.approachPoints).toEqual(segmentPoints);
+  });
+
+  it('fills a distance-only assignment approach without geometry', () => {
+    const snapshot = withdrawnSnapshot({ approachDistanceMeters: 850 });
+    expect(snapshot.approachDistanceMeters).toBeNull();
+
+    const result = withSolePreviousDriverAcceptanceLeg(snapshot);
+    expect(result.approachDistanceMeters).toBe(850);
+    expect(result.approachPoints).toEqual([]);
+    expect(result.approachPolyline).toBeNull();
+  });
+
   it('leaves multi-driver snapshots unchanged', () => {
     const ride = makeLiveRide({
       driverId: null,

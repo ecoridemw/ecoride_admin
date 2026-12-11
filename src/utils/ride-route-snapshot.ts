@@ -790,17 +790,22 @@ export function withSolePreviousDriverAcceptanceLeg(
   const status = (segment.status ?? '').trim().toLowerCase();
   if (status === 'active' || status === 'completed') return snapshot;
 
-  const hasTopApproach =
+  // Prefer the assignment trail when the ride-level one cannot draw a line.
+  const fillApproach =
     decodePhasePoints(snapshot.approachPolyline, snapshot.approachPoints)
-      .length > 0;
-  const hasSegmentApproach =
+      .length < 2 &&
     decodePhasePoints(segment.approachPolyline, segment.approachPoints)
-      .length > 0;
+      .length >= 2;
+  // Historical assignments can carry a distance without any geometry.
+  const fillDistance =
+    snapshot.approachDistanceMeters == null &&
+    segment.approachDistanceMeters != null;
   const segmentAccepted = segment.pointsOfInterest?.accepted ?? null;
   const fillAccepted = !snapshot.pointsOfInterest.accepted && segmentAccepted;
-  const fillApproach = !hasTopApproach && hasSegmentApproach;
   const fillAcceptedAt = !snapshot.timestamps?.acceptedAt && segment.acceptedAt;
-  if (!fillAccepted && !fillApproach && !fillAcceptedAt) return snapshot;
+  if (!fillAccepted && !fillApproach && !fillDistance && !fillAcceptedAt) {
+    return snapshot;
+  }
 
   return {
     ...snapshot,
@@ -808,12 +813,10 @@ export function withSolePreviousDriverAcceptanceLeg(
       ? {
           approachPolyline: segment.approachPolyline ?? null,
           approachPoints: segment.approachPoints ?? [],
-          approachDistanceMeters:
-            snapshot.approachDistanceMeters ??
-            segment.approachDistanceMeters ??
-            null,
         }
       : {}),
+    approachDistanceMeters:
+      snapshot.approachDistanceMeters ?? segment.approachDistanceMeters ?? null,
     timestamps: {
       ...snapshot.timestamps,
       acceptedAt: snapshot.timestamps?.acceptedAt ?? segment.acceptedAt ?? null,
