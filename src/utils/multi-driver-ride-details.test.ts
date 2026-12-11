@@ -57,13 +57,15 @@ describe('selectPreviousDriverAssignment', () => {
     ).toBeNull();
   });
 
-  it('returns null for an active sole assignment', () => {
-    expect(
-      selectPreviousDriverAssignment({
-        driverId: null,
-        driverAssignments: [makeAssignment({ status: 'active' })],
-      }),
-    ).toBeNull();
+  it('returns null for an active or completed sole assignment', () => {
+    for (const status of ['active', 'completed', ' Completed ']) {
+      expect(
+        selectPreviousDriverAssignment({
+          driverId: null,
+          driverAssignments: [makeAssignment({ status })],
+        }),
+      ).toBeNull();
+    }
   });
 
   it('returns null for multi-driver rides and rides without assignments', () => {

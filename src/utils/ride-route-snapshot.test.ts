@@ -489,6 +489,7 @@ describe('withSolePreviousDriverAcceptanceLeg', () => {
 
     const result = withSolePreviousDriverAcceptanceLeg(
       mergeRouteSnapshotWithFallback(primary, fallback),
+      ride.driverId,
     );
 
     expect(result.pointsOfInterest.accepted).toMatchObject({
@@ -506,7 +507,7 @@ describe('withSolePreviousDriverAcceptanceLeg', () => {
       driverAssignments: [{ ...withdrawnAssignment, status: 'completed' }],
     });
     const snapshot = buildFallbackRouteSnapshotFromLiveRide(ride);
-    expect(withSolePreviousDriverAcceptanceLeg(snapshot)).toBe(snapshot);
+    expect(withSolePreviousDriverAcceptanceLeg(snapshot, null)).toBe(snapshot);
   });
 
   it('keeps the ride-level acceptance point when it is present', () => {
@@ -517,7 +518,7 @@ describe('withSolePreviousDriverAcceptanceLeg', () => {
       driverAssignments: [withdrawnAssignment],
     });
     const snapshot = buildFallbackRouteSnapshotFromLiveRide(ride);
-    const result = withSolePreviousDriverAcceptanceLeg(snapshot);
+    const result = withSolePreviousDriverAcceptanceLeg(snapshot, null);
     expect(result.pointsOfInterest.accepted).toMatchObject({
       latitude: -13.9,
       longitude: 33.7,
@@ -568,7 +569,7 @@ describe('withSolePreviousDriverAcceptanceLeg', () => {
       { approachPoints: [trailPoint(-13.98, '2026-12-11T08:20:00Z')] },
     );
 
-    const result = withSolePreviousDriverAcceptanceLeg(snapshot);
+    const result = withSolePreviousDriverAcceptanceLeg(snapshot, null);
     expect(result.approachPoints).toEqual(segmentPoints);
   });
 
@@ -576,10 +577,23 @@ describe('withSolePreviousDriverAcceptanceLeg', () => {
     const snapshot = withdrawnSnapshot({ approachDistanceMeters: 850 });
     expect(snapshot.approachDistanceMeters).toBeNull();
 
-    const result = withSolePreviousDriverAcceptanceLeg(snapshot);
+    const result = withSolePreviousDriverAcceptanceLeg(snapshot, null);
     expect(result.approachDistanceMeters).toBe(850);
     expect(result.approachPoints).toEqual([]);
     expect(result.approachPolyline).toBeNull();
+  });
+
+  it('leaves a cached withdrawn snapshot unchanged once the ride has a new driver', () => {
+    const snapshot = withdrawnSnapshot({
+      approachPoints: [
+        trailPoint(-13.99, '2026-12-11T08:17:40Z'),
+        trailPoint(-13.985, '2026-12-11T08:30:00Z'),
+      ],
+      approachDistanceMeters: 850,
+    });
+    expect(withSolePreviousDriverAcceptanceLeg(snapshot, 'driver-2')).toBe(
+      snapshot,
+    );
   });
 
   it('leaves multi-driver snapshots unchanged', () => {
@@ -593,6 +607,6 @@ describe('withSolePreviousDriverAcceptanceLeg', () => {
       ],
     });
     const snapshot = buildFallbackRouteSnapshotFromLiveRide(ride);
-    expect(withSolePreviousDriverAcceptanceLeg(snapshot)).toBe(snapshot);
+    expect(withSolePreviousDriverAcceptanceLeg(snapshot, null)).toBe(snapshot);
   });
 });

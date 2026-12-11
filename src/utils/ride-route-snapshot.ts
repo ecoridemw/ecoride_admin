@@ -779,11 +779,15 @@ export function mergeRouteSnapshotWithFallback(
  * has its acceptance leg only on that driver's segment: the ride row's own
  * acceptance fields are cleared. The single-driver map reads the top-level
  * fields, so fill the empty ones from that segment. Rides with an active or
- * completed driver, or with several drivers, are returned unchanged.
+ * completed driver, with several drivers, or whose live row has a current
+ * driver are returned unchanged.
  */
 export function withSolePreviousDriverAcceptanceLeg(
   snapshot: AdminRideRouteSnapshot,
+  /** The live ride's current driver. A cached snapshot can predate a new one. */
+  currentDriverId: string | null | undefined,
 ): AdminRideRouteSnapshot {
+  if (currentDriverId) return snapshot;
   const segments = normalizeRouteDriverSegments(snapshot);
   if (segments.length !== 1) return snapshot;
   const [segment] = segments;

@@ -1327,8 +1327,9 @@ function RideDetailsPanel({
             : undefined,
           fallbackRouteSnapshot,
         ),
+        ride.driverId,
       ),
-    [fallbackRouteSnapshot, ride.id, routeSnapshotQuery.data],
+    [fallbackRouteSnapshot, ride.driverId, ride.id, routeSnapshotQuery.data],
   );
 
   if (speedLogOnly)

@@ -53,21 +53,19 @@ export function isMultiDriverRide(
 /**
  * The single earlier driver assignment of a ride that has no current driver,
  * for example a driver who accepted and then withdrew. Returns null for
- * multi-driver rides, which show every assignment side by side, and for
- * rides whose driver is still assigned.
+ * multi-driver rides, which show every assignment side by side, for rides
+ * whose driver is still assigned, and for an active or completed assignment.
  */
 export function selectPreviousDriverAssignment(
   ride:
-    | Pick<AdminLiveRide, 'driverAssignments' | 'driverId'>
-    | null
-    | undefined,
+    Pick<AdminLiveRide, 'driverAssignments' | 'driverId'> | null | undefined,
 ): AdminRideDriverAssignment | null {
   if (!ride || ride.driverId) return null;
   const assignments = normalizeDriverAssignments(ride);
   if (assignments.length !== 1) return null;
   const [assignment] = assignments;
   const status = (assignment.status ?? '').trim().toLowerCase();
-  return status === 'active' ? null : assignment;
+  return status === 'active' || status === 'completed' ? null : assignment;
 }
 
 /** Row-label noun for how a previous driver's assignment ended. */
