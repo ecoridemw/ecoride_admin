@@ -46,6 +46,35 @@ describe('validateStopSurchargePercent', () => {
   });
 });
 
+describe('stop surcharge boundaries', () => {
+  it.each([
+    ['0', 0],
+    ['100', 100],
+    ['10.5', 10.5],
+    ['10.55', 10.55],
+  ])('accepts %s', (input, value) => {
+    expect(parseStopSurchargePercent(input)).toEqual({ ok: true, value });
+  });
+
+  it('rejects 100.001 as out of range', () => {
+    expect(validateStopSurchargePercent('100.001')).toBe(
+      'Use a percentage from 0 to 100.',
+    );
+  });
+
+  it('rejects -0.01 as out of range', () => {
+    expect(validateStopSurchargePercent('-0.01')).toBe(
+      'Use a percentage from 0 to 100.',
+    );
+  });
+
+  it('rejects more than two decimal places', () => {
+    expect(validateStopSurchargePercent('10.555')).toBe(
+      'Use at most two decimal places.',
+    );
+  });
+});
+
 describe('parseStopSurchargePercent', () => {
   it('returns the number for a valid value', () => {
     expect(parseStopSurchargePercent('15')).toEqual({ ok: true, value: 15 });

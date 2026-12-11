@@ -8,6 +8,8 @@ const STOP_SURCHARGE_MAX = 100;
 
 // Plain decimal digits only; Number() would also accept 1e2 and 0x10.
 const DECIMAL_PATTERN = /^[+-]?(\d+\.?\d*|\.\d+)$/;
+// The API stores numeric(5,2): at most two decimal places.
+const MAX_DECIMALS_PATTERN = /^[+-]?\d*(\.\d{0,2})?$/;
 
 export interface StopSurchargeValidationOptions {
   // True when the field may be left blank, so the request omits it and the
@@ -40,6 +42,9 @@ export function parseStopSurchargePercent(
     value > STOP_SURCHARGE_MAX
   ) {
     return { ok: false, message: 'Use a percentage from 0 to 100.' };
+  }
+  if (!MAX_DECIMALS_PATTERN.test(text)) {
+    return { ok: false, message: 'Use at most two decimal places.' };
   }
   return { ok: true, value };
 }

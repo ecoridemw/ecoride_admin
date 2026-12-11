@@ -1758,13 +1758,19 @@ function SystemConfigsForAdmin({
     e.preventDefault();
     if (!canChangeDraft()) return;
 
-    // Blank is allowed only when editing a rule with no stored value, so the
-    // request omits the field and the server keeps what it has.
+    // Blank is allowed only when editing a confirmed server rule with no
+    // stored value, so the request omits the field and the server keeps what
+    // it has. Judged on the server rule, not a staged draft, so a blank can
+    // be staged again after an earlier draft set a value.
+    const confirmedRule = editingRule
+      ? pricingRules.find((rule) => rule.id === editingRule.id)
+      : undefined;
     const stopSurcharge = parseStopSurchargePercent(
       pricingForm.stopSurchargePercent,
       {
         allowEmpty:
-          editingRule !== null && editingRule.stopSurchargePercent == null,
+          confirmedRule !== undefined &&
+          confirmedRule.stopSurchargePercent == null,
       },
     );
     if (!stopSurcharge.ok) {
@@ -3838,7 +3844,7 @@ function SystemConfigsForAdmin({
                       required
                     />
                   </div>
-                  <div>
+                  <div className="sm:col-span-2">
                     <label className={`mb-2 ${FORM_LABEL_CLASS}`}>
                       Surge Multiplier
                     </label>
@@ -3893,7 +3899,7 @@ function SystemConfigsForAdmin({
                           : undefined
                       }
                       type="number"
-                      step="0.01"
+                      step="any"
                       className="input-corporate"
                       value={pricingForm.stopSurchargePercent}
                       onChange={(e) => {
