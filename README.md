@@ -24,6 +24,8 @@ This portal allows administrators to:
 - Add and manage vehicles for drivers
 - Activate/deactivate drivers
 - Overlay bounded five-minute driver snapshots on the hotspot heatmap and open selected-driver live tracking
+- Manage rides and the entire ride pipeline
+- Book rides for riders
 
 ## Contents
 
