@@ -97,9 +97,13 @@ export function getRideAuditEntryLocation(
   return { latitude, longitude };
 }
 
-/** Reason to show beside an automatic-trip attempt, or null when there is none. */
+/**
+ * Reason to show beside an automatic-trip attempt, without trailing periods
+ * (the timeline adds one), or null when there is none.
+ */
 export function getAutomaticTripAttemptReason(
   details: Pick<AutomaticTripAttemptDetails, 'reason'> | null,
 ): string | null {
-  return details?.reason ?? null;
+  const reason = details?.reason?.replace(/[.\s]+$/, '').trim();
+  return reason || null;
 }

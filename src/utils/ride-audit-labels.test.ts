@@ -114,6 +114,13 @@ describe('getAutomaticTripAttemptReason', () => {
       'Route changed',
     );
     expect(getAutomaticTripAttemptReason({ reason: null })).toBeNull();
+    expect(getAutomaticTripAttemptReason({ reason: 'Route changed.' })).toBe(
+      'Route changed',
+    );
+    expect(
+      getAutomaticTripAttemptReason({ reason: 'Route changed...  ' }),
+    ).toBe('Route changed');
+    expect(getAutomaticTripAttemptReason({ reason: '.' })).toBeNull();
     expect(getAutomaticTripAttemptReason(null)).toBeNull();
   });
 });
