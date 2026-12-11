@@ -34,6 +34,12 @@ import {
   buildFallbackRouteSnapshotFromLiveRide,
   mergeRouteSnapshotWithFallback,
 } from '../../utils/ride-route-snapshot';
+import {
+  countCompletedRideStops,
+  formatRideStopLabel,
+  formatRideStopStatus,
+  orderRideStops,
+} from '../../utils/ride-stops';
 import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dialog';
 import { PendingRideBookingDialog } from '../../components/pending-ride-booking-dialog';
 import { PendingRideBookingsSection } from '../../components/pending-ride-bookings-section';
@@ -1350,27 +1356,8 @@ function RideDetailsPanel({
   const driverAssignments = normalizeDriverAssignments(ride);
   const isMultiDriver = driverAssignments.length > 1;
   const completionOutcome = getCompletionOutcome(ride);
-  const orderedStops = (ride.stops ?? [])
-    .map((stop, index) => ({
-      stop,
-      order:
-        typeof stop.order === 'number' &&
-        Number.isFinite(stop.order) &&
-        stop.order > 0
-          ? stop.order
-          : index + 1,
-      index,
-    }))
-    .sort((a, b) => a.order - b.order || a.index - b.index);
-  const completedStopCount =
-    typeof ride.completedStopCount === 'number' &&
-    Number.isFinite(ride.completedStopCount)
-      ? Math.min(
-          Math.max(Math.trunc(ride.completedStopCount), 0),
-          orderedStops.length,
-        )
-      : orderedStops.filter(({ stop }) => stop.isCompleted).length;
-  const rideStatusLower = ride.status.toLowerCase();
+  const orderedStops = orderRideStops(ride.stops);
+  const completedStopCount = countCompletedRideStops(ride, orderedStops);
 
   return (
     <div className="space-y-4 bg-background/80 p-4 max-sm:px-0">
@@ -1496,6 +1483,60 @@ function RideDetailsPanel({
 
           <div className="flex-1 min-w-0 space-y-2">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
+              {orderedStops.length > 0 && (
+                <>
+                  <DetailItem
+                    label="Stops"
+                    value={`${orderedStops.length} ${orderedStops.length === 1 ? 'stop' : 'stops'} (${completedStopCount} completed)`}
+                  />
+                  {ride.stopProgressUpdatedAt && (
+                    <DetailItem
+                      label="Stop Progress Updated"
+                      value={formatDate(ride.stopProgressUpdatedAt)}
+                    />
+                  )}
+                  {orderedStops.map(({ stop, order, index }) => (
+                    <Fragment key={`${order}-${index}`}>
+                      <DetailItem
+                        label={`Stop ${order} Label`}
+                        value={formatRideStopLabel(stop)}
+                      />
+                      <DetailItem
+                        label={`Stop ${order} Address`}
+                        value={stop.address?.trim() || '—'}
+                      />
+                      <DetailItem
+                        label={`Stop ${order} Coordinates`}
+                        value={
+                          <CoordinateLink
+                            latitude={stop.latitude}
+                            longitude={stop.longitude}
+                          />
+                        }
+                        mono
+                      />
+                      <DetailItem
+                        label={`Stop ${order} Status`}
+                        value={formatRideStopStatus(stop, ride.status)}
+                      />
+                      <DetailItem
+                        label={`Stop ${order} Completed At`}
+                        value={formatDate(stop.completedAt)}
+                      />
+                      <DetailItem
+                        label={`Stop ${order} Completed At Coordinates`}
+                        value={
+                          <CoordinateLink
+                            latitude={stop.completedLatitude ?? null}
+                            longitude={stop.completedLongitude ?? null}
+                          />
+                        }
+                        mono
+                      />
+                    </Fragment>
+                  ))}
+                </>
+              )}
               <DetailItem
                 label="Pickup Label"
                 value={ride.pickupLabel || '—'}
@@ -1514,57 +1555,6 @@ function RideDetailsPanel({
                 }
                 mono
               />
-              {orderedStops.length > 0 && (
-                <>
-                  <DetailItem
-                    label="Stops"
-                    value={`${orderedStops.length} ${orderedStops.length === 1 ? 'stop' : 'stops'} (${completedStopCount} completed)`}
-                  />
-                  {ride.stopProgressUpdatedAt && (
-                    <DetailItem
-                      label="Stop Progress Updated"
-                      value={formatDate(ride.stopProgressUpdatedAt)}
-                    />
-                  )}
-                  {orderedStops.map(({ stop, order, index }) => (
-                    <Fragment key={`${order}-${index}`}>
-                      <DetailItem
-                        label={`Stop ${order} Label`}
-                        value={
-                          stop.name?.trim() ||
-                          stop.poiNameCity?.trim() ||
-                          '—'
-                        }
-                      />
-                      <DetailItem
-                        label={`Stop ${order} Address`}
-                        value={stop.address?.trim() || '—'}
-                      />
-                      <DetailItem
-                        label={`Stop ${order} Coordinates`}
-                        value={
-                          <CoordinateLink
-                            latitude={stop.latitude}
-                            longitude={stop.longitude}
-                          />
-                        }
-                        mono
-                      />
-                      <DetailItem
-                        label={`Stop ${order} Status`}
-                        value={
-                          stop.isCompleted
-                            ? 'Completed'
-                            : rideStatusLower === 'completed' ||
-                                rideStatusLower === 'cancelled'
-                              ? 'Not completed'
-                              : 'Pending'
-                        }
-                      />
-                    </Fragment>
-                  ))}
-                </>
-              )}
               <DetailItem
                 label="Destination Label"
                 value={ride.destinationLabel || '—'}
