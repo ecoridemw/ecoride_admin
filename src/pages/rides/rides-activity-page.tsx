@@ -77,6 +77,7 @@ import {
   type AdminLiveRide,
   type AdminAutomaticTripDetectionStep,
   type AdminRideDriverAssignment,
+  type AdminRideDispatchOffer,
   type AdminRideSpeedLog,
   type AdminRideSpeedLogMarker,
   type AdminRideSpeedLogPoint,
@@ -99,6 +100,12 @@ import {
   shouldShowMultiDriverDrivenToPickup,
   shouldShowMultiDriverRiderPenalty,
 } from '../../utils/multi-driver-ride-details';
+import {
+  buildDispatchOfferLifecycle,
+  matchDispatchOfferAssignments,
+  type DispatchLifecycleEvent,
+  type DispatchOfferLifecycle,
+} from '../../utils/dispatch-queue-lifecycle';
 import { openExternalTrackingLink } from '../../utils/external-tracking-link';
 import {
   ClickableSelectorTab,
@@ -1003,7 +1010,70 @@ function resolvedDriver(ride: AdminLiveRide) {
   };
 }
 
+function DispatchOfferOutcomePills({
+  offer,
+  lifecycle,
+}: {
+  offer: AdminRideDispatchOffer;
+  lifecycle: DispatchOfferLifecycle | undefined;
+}) {
+  if (!lifecycle) {
+    return (
+      <StatusPill status={offer.outcome}>
+        {formatStatus(offer.outcome)}
+      </StatusPill>
+    );
+  }
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      {lifecycle.pills.map((pill) => (
+        <StatusPill
+          key={pill.key}
+          tone={pill.tone}
+        >
+          {pill.label}
+        </StatusPill>
+      ))}
+    </span>
+  );
+}
+
+function DispatchLifecycleEvents({
+  events,
+}: {
+  events: readonly DispatchLifecycleEvent[];
+}) {
+  return (
+    <ul className="min-w-0 space-y-0.5">
+      {events.map((event) => (
+        <li
+          key={event.key}
+          className="text-[11px] text-muted-foreground"
+        >
+          <span className="font-medium text-foreground">
+            {event.label}
+            {event.automatic ? ' (automatic)' : ''}
+          </span>{' '}
+          <span className="font-mono">{formatDate(event.at)}</span>{' '}
+          <span className="font-mono">
+            <CoordinateLink
+              latitude={event.latitude}
+              longitude={event.longitude}
+            />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
+  const offerAssignments = matchDispatchOfferAssignments(ride);
+  const lifecycles = new Map<string, DispatchOfferLifecycle>();
+  for (const [offerId, assignment] of offerAssignments) {
+    lifecycles.set(offerId, buildDispatchOfferLifecycle(assignment));
+  }
+  const hasLifecycle = lifecycles.size > 0;
   return (
     <div className="space-y-2">
       <div>
@@ -1042,9 +1112,10 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
                       : 'Primary'}
                   </p>
                 </div>
-                <StatusPill status={offer.outcome}>
-                  {formatStatus(offer.outcome)}
-                </StatusPill>
+                <DispatchOfferOutcomePills
+                  offer={offer}
+                  lifecycle={lifecycles.get(offer.offerId)}
+                />
               </div>
               <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-2">
                 <div>
@@ -1071,12 +1142,22 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
                     {formatDuration(offer.etaSeconds)}
                   </p>
                 </div>
+                {lifecycles.has(offer.offerId) && (
+                  <div className="col-span-2">
+                    <p className="admin-mobile-stat-label">Lifecycle</p>
+                    <DispatchLifecycleEvents
+                      events={lifecycles.get(offer.offerId)?.events ?? []}
+                    />
+                  </div>
+                )}
               </div>
             </div>
           ))}
           desktop={
             <TableSurface>
-              <StandardTable className="w-full min-w-[720px] table-fixed text-xs">
+              <StandardTable
+                className={`w-full ${hasLifecycle ? 'min-w-[960px]' : 'min-w-[720px]'} table-fixed text-xs`}
+              >
                 <StandardTableHead>
                   <tr>
                     <StandardHeadCell
@@ -1094,7 +1175,9 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
                     <StandardHeadCell className="w-[132px]">
                       Offered
                     </StandardHeadCell>
-                    <StandardHeadCell className="w-[72px]">
+                    <StandardHeadCell
+                      className={hasLifecycle ? 'w-[312px]' : 'w-[72px]'}
+                    >
                       Outcome
                     </StandardHeadCell>
                     <StandardHeadCell
@@ -1145,9 +1228,19 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
                         {formatDate(offer.offeredAt)}
                       </td>
                       <td className="px-4 py-2">
-                        <StatusPill status={offer.outcome}>
-                          {formatStatus(offer.outcome)}
-                        </StatusPill>
+                        <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
+                          <DispatchOfferOutcomePills
+                            offer={offer}
+                            lifecycle={lifecycles.get(offer.offerId)}
+                          />
+                          {lifecycles.has(offer.offerId) && (
+                            <DispatchLifecycleEvents
+                              events={
+                                lifecycles.get(offer.offerId)?.events ?? []
+                              }
+                            />
+                          )}
+                        </div>
                       </td>
                       <td
                         className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-muted-foreground`}
