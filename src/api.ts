@@ -8179,6 +8179,15 @@ export type AdminRideAuditEntry = {
   driverId?: string;
   relatedDriverId?: string;
   relatedDriverName?: string;
+  /**
+   * The ride event's details, for events the timeline reads in full such as
+   * `automatic_trip_attempt` (C5). Untrusted: parse before use. Absent on
+   * older API builds.
+   */
+  details?: unknown;
+  /** Where the event was recorded, when the call carried a fix. */
+  latitude?: number | null;
+  longitude?: number | null;
 };
 export type AdminUserActivity = {
   user: AdminUserSummary;
