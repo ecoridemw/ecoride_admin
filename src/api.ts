@@ -6136,6 +6136,9 @@ export interface PendingPricingRuleChange {
   minimumFare: number;
   surgeMultiplier: number;
   luxuryMarkupPercent: number;
+  // Omitted on update when the rule has no known value, so the server keeps
+  // its stored value.
+  stopSurchargePercent?: number;
   isActive: boolean;
   effectiveFrom?: string | null;
   effectiveUntil?: string | null;
@@ -7570,6 +7573,8 @@ export interface PricingRule {
   minimumFare: number;
   surgeMultiplier: number;
   luxuryMarkupPercent: number;
+  // Percent of the subtotal added per intermediate stop; an older API omits it.
+  stopSurchargePercent?: number | null;
   isActive: boolean;
   effectiveFrom: string;
   effectiveUntil: string | null;
@@ -7585,6 +7590,8 @@ export interface CreateUpdatePricingRuleDto {
   minimumFare: number;
   surgeMultiplier: number;
   luxuryMarkupPercent: number;
+  // Omitted on update to keep the stored value; the API defaults a create to 10.
+  stopSurchargePercent?: number;
   isActive: boolean;
   effectiveFrom?: string | null;
   effectiveUntil?: string | null;

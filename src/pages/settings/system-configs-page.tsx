@@ -83,6 +83,14 @@ import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMKDecimal } from '../../utils/formatters';
 import { formatConfigName } from '../../utils/system-config-display';
 import {
+  DEFAULT_STOP_SURCHARGE_PERCENT,
+  STOP_SURCHARGE_NOT_A_NUMBER_MESSAGE,
+  formatStopSurchargePercent,
+  parseStopSurchargePercent,
+  stopSurchargeInputFor,
+  validateStopSurchargePercent,
+} from '../../utils/stop-surcharge';
+import {
   imageUploadSizeKey,
   imageUploadSizeUnits,
   validateImageUploadSize,
@@ -124,6 +132,15 @@ type ConfigCategory = 'all' | string;
 
 type LocalPendingPricingChange = PendingPricingRuleChange & {
   localKey: string;
+};
+
+// The stop surcharge is held as text so an edited rule an older API returned
+// without one can stay blank and be omitted from the request.
+type PricingFormState = Omit<
+  CreateUpdatePricingRuleDto,
+  'stopSurchargePercent'
+> & {
+  stopSurchargePercent: string;
 };
 
 function watchAdminLoginEnd(isCurrentLogin: () => boolean, end: () => void) {
@@ -1164,7 +1181,7 @@ function SystemConfigsForAdmin({
 
   const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
   const [editingRule, setEditingRule] = useState<PricingRule | null>(null);
-  const [pricingForm, setPricingForm] = useState<CreateUpdatePricingRuleDto>({
+  const [pricingForm, setPricingForm] = useState<PricingFormState>({
     rideType: 'ecoride_fast',
     baseFare: 1500,
     perKmRate: 750,
@@ -1172,10 +1189,14 @@ function SystemConfigsForAdmin({
     minimumFare: 3500,
     surgeMultiplier: 1.0,
     luxuryMarkupPercent: 65,
+    stopSurchargePercent: String(DEFAULT_STOP_SURCHARGE_PERCENT),
     isActive: true,
     effectiveFrom: null,
     effectiveUntil: null,
   });
+  const [stopSurchargeError, setStopSurchargeError] = useState<string | null>(
+    null,
+  );
 
   const [pendingConfigChanges, setPendingConfigChanges] = useState<
     PendingSystemConfigurationChange[]
@@ -1647,6 +1668,7 @@ function SystemConfigsForAdmin({
 
   const resetPricingForm = () => {
     setEditingRule(null);
+    setStopSurchargeError(null);
     setPricingForm({
       rideType: 'ecoride_fast',
       baseFare: 1500,
@@ -1655,6 +1677,7 @@ function SystemConfigsForAdmin({
       minimumFare: 3500,
       surgeMultiplier: 1.0,
       luxuryMarkupPercent: 65,
+      stopSurchargePercent: String(DEFAULT_STOP_SURCHARGE_PERCENT),
       isActive: true,
       effectiveFrom: null,
       effectiveUntil: null,
@@ -1737,6 +1760,27 @@ function SystemConfigsForAdmin({
     e.preventDefault();
     if (!canChangeDraft()) return;
 
+    // Blank is allowed only when editing a confirmed server rule with no
+    // stored value, so the request omits the field and the server keeps what
+    // it has. Judged on the server rule, not a staged draft, so a blank can
+    // be staged again after an earlier draft set a value.
+    const confirmedRule = editingRule
+      ? pricingRules.find((rule) => rule.id === editingRule.id)
+      : undefined;
+    const stopSurcharge = parseStopSurchargePercent(
+      pricingForm.stopSurchargePercent,
+      {
+        allowEmpty:
+          confirmedRule !== undefined &&
+          confirmedRule.stopSurchargePercent == null,
+      },
+    );
+    if (!stopSurcharge.ok) {
+      setStopSurchargeError(stopSurcharge.message);
+      return;
+    }
+    setStopSurchargeError(null);
+
     const localKey = editingRule?.id ?? `create:${Date.now()}`;
     upsertPendingPricingChange({
       localKey,
@@ -1749,6 +1793,7 @@ function SystemConfigsForAdmin({
       minimumFare: pricingForm.minimumFare,
       surgeMultiplier: pricingForm.surgeMultiplier,
       luxuryMarkupPercent: pricingForm.luxuryMarkupPercent,
+      stopSurchargePercent: stopSurcharge.value,
       isActive: pricingForm.isActive,
       effectiveFrom: pricingForm.effectiveFrom ?? null,
       effectiveUntil: pricingForm.effectiveUntil ?? null,
@@ -1779,6 +1824,7 @@ function SystemConfigsForAdmin({
       minimumFare: rule.minimumFare,
       surgeMultiplier: rule.surgeMultiplier,
       luxuryMarkupPercent: rule.luxuryMarkupPercent,
+      stopSurchargePercent: rule.stopSurchargePercent ?? undefined,
       isActive: rule.isActive,
       effectiveFrom: rule.effectiveFrom,
       effectiveUntil: rule.effectiveUntil,
@@ -2244,6 +2290,7 @@ function SystemConfigsForAdmin({
           minimumFare: pending.minimumFare,
           surgeMultiplier: pending.surgeMultiplier,
           luxuryMarkupPercent: pending.luxuryMarkupPercent,
+          stopSurchargePercent: pending.stopSurchargePercent,
           isActive: pending.isActive,
           effectiveFrom: pending.effectiveFrom ?? new Date().toISOString(),
           effectiveUntil: pending.effectiveUntil ?? null,
@@ -2272,6 +2319,8 @@ function SystemConfigsForAdmin({
           minimumFare: pending.minimumFare,
           surgeMultiplier: pending.surgeMultiplier,
           luxuryMarkupPercent: pending.luxuryMarkupPercent,
+          stopSurchargePercent:
+            pending.stopSurchargePercent ?? existing.stopSurchargePercent,
           isActive: pending.isActive,
           effectiveFrom: pending.effectiveFrom ?? existing.effectiveFrom,
           effectiveUntil: pending.effectiveUntil ?? existing.effectiveUntil,
@@ -3021,6 +3070,7 @@ function SystemConfigsForAdmin({
                             onSelect: () => {
                               if (!canChangeDraft()) return;
                               setEditingRule(rule as PricingRule);
+                              setStopSurchargeError(null);
                               setPricingForm({
                                 rideType: rule.rideType,
                                 baseFare: rule.baseFare,
@@ -3029,6 +3079,9 @@ function SystemConfigsForAdmin({
                                 minimumFare: rule.minimumFare,
                                 surgeMultiplier: rule.surgeMultiplier,
                                 luxuryMarkupPercent: rule.luxuryMarkupPercent,
+                                stopSurchargePercent: stopSurchargeInputFor(
+                                  rule.stopSurchargePercent,
+                                ),
                                 isActive: rule.isActive,
                                 effectiveFrom: rule.effectiveFrom
                                   ? rule.effectiveFrom.split('T')[0]
@@ -3089,7 +3142,7 @@ function SystemConfigsForAdmin({
                       value={formatMKDecimal(rule.minimumFare)}
                     />
                   </MetricsGrid>
-                  <MetricsGrid extraClass="pt-4 mb-3">
+                  <MetricsGrid gridSize={5} extraClass="pt-4 mb-3">
                     <MetricCard
                       label="Surge Multiplier"
                       value={`${rule.surgeMultiplier}x`}
@@ -3097,6 +3150,12 @@ function SystemConfigsForAdmin({
                     <MetricCard
                       label="Luxury Markup"
                       value={`${rule.luxuryMarkupPercent}%`}
+                    />
+                    <MetricCard
+                      label="Stop Surcharge"
+                      value={formatStopSurchargePercent(
+                        rule.stopSurchargePercent,
+                      )}
                     />
                     <MetricCard
                       label="Effective From"
@@ -3787,7 +3846,7 @@ function SystemConfigsForAdmin({
                       required
                     />
                   </div>
-                  <div>
+                  <div className="sm:col-span-2">
                     <label className={`mb-2 ${FORM_LABEL_CLASS}`}>
                       Surge Multiplier
                     </label>
@@ -3824,6 +3883,56 @@ function SystemConfigsForAdmin({
                       }
                       required
                     />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor={`${panelTitleId}-stopSurchargePercent`}
+                      className={`mb-2 ${FORM_LABEL_CLASS}`}
+                    >
+                      Stop surcharge (% per stop)
+                    </label>
+                    <InputControl
+                      id={`${panelTitleId}-stopSurchargePercent`}
+                      aria-label="Stop surcharge percent per stop"
+                      aria-invalid={Boolean(stopSurchargeError)}
+                      aria-describedby={
+                        stopSurchargeError
+                          ? `${panelTitleId}-stopSurchargePercent-error`
+                          : undefined
+                      }
+                      type="number"
+                      step="any"
+                      className="input-corporate"
+                      value={pricingForm.stopSurchargePercent}
+                      onInvalid={(e) => {
+                        // Keep native validation (such as badInput for "1e")
+                        // in the inline message, not a browser tooltip.
+                        e.preventDefault();
+                        setStopSurchargeError(
+                          e.currentTarget.validity.badInput
+                            ? STOP_SURCHARGE_NOT_A_NUMBER_MESSAGE
+                            : (validateStopSurchargePercent(
+                                e.currentTarget.value,
+                              ) ?? STOP_SURCHARGE_NOT_A_NUMBER_MESSAGE),
+                        );
+                      }}
+                      onChange={(e) => {
+                        setStopSurchargeError(null);
+                        setPricingForm({
+                          ...pricingForm,
+                          stopSurchargePercent: e.target.value,
+                        });
+                      }}
+                    />
+                    {stopSurchargeError ? (
+                      <p
+                        id={`${panelTitleId}-stopSurchargePercent-error`}
+                        role="alert"
+                        className="mt-1 text-xs text-destructive"
+                      >
+                        {stopSurchargeError}
+                      </p>
+                    ) : null}
                   </div>
                 </div>
 
