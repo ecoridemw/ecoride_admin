@@ -3,6 +3,11 @@
 
 export const DEFAULT_STOP_SURCHARGE_PERCENT = 10;
 
+// Shown for text that is not a plain number, including a number input the
+// browser reports as badInput (such as "1e").
+export const STOP_SURCHARGE_NOT_A_NUMBER_MESSAGE =
+  'Use a number for the stop surcharge.';
+
 const STOP_SURCHARGE_MIN = 0;
 const STOP_SURCHARGE_MAX = 100;
 
@@ -33,7 +38,7 @@ export function parseStopSurchargePercent(
       : { ok: false, message: 'Enter a stop surcharge percentage.' };
   }
   if (!DECIMAL_PATTERN.test(text)) {
-    return { ok: false, message: 'Use a number for the stop surcharge.' };
+    return { ok: false, message: STOP_SURCHARGE_NOT_A_NUMBER_MESSAGE };
   }
   const value = Number(text);
   if (

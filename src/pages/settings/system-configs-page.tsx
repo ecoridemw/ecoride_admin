@@ -84,9 +84,11 @@ import { formatDate, formatMKDecimal } from '../../utils/formatters';
 import { formatConfigName } from '../../utils/system-config-display';
 import {
   DEFAULT_STOP_SURCHARGE_PERCENT,
+  STOP_SURCHARGE_NOT_A_NUMBER_MESSAGE,
   formatStopSurchargePercent,
   parseStopSurchargePercent,
   stopSurchargeInputFor,
+  validateStopSurchargePercent,
 } from '../../utils/stop-surcharge';
 import {
   imageUploadSizeKey,
@@ -3902,6 +3904,18 @@ function SystemConfigsForAdmin({
                       step="any"
                       className="input-corporate"
                       value={pricingForm.stopSurchargePercent}
+                      onInvalid={(e) => {
+                        // Keep native validation (such as badInput for "1e")
+                        // in the inline message, not a browser tooltip.
+                        e.preventDefault();
+                        setStopSurchargeError(
+                          e.currentTarget.validity.badInput
+                            ? STOP_SURCHARGE_NOT_A_NUMBER_MESSAGE
+                            : (validateStopSurchargePercent(
+                                e.currentTarget.value,
+                              ) ?? STOP_SURCHARGE_NOT_A_NUMBER_MESSAGE),
+                        );
+                      }}
                       onChange={(e) => {
                         setStopSurchargeError(null);
                         setPricingForm({
