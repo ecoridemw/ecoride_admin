@@ -10,14 +10,18 @@ import {
   buildRideRestoreRequest,
   canRestoreCancelledRide,
   canSendRideRestoreCode,
+  describeRestoreCashConfirmation,
   describeRestorePromo,
   describeRestoreWalletCredit,
+  describeRestoreWalletCreditConfirmation,
   describeRestoreWalletCreditOption,
   describeRideRestore,
   formatRestoreWalletCreditBuckets,
   getReclaimUnavailableReason,
+  getRestorePromo,
   getRestoreWalletCredit,
   getRideRestoreGate,
+  isMissingRestorePreviewEndpoint,
   isRestoreWalletCreditChoiceValid,
   toLocalDateTimeInputValue,
   validateExternalDriverPayout,
@@ -307,21 +311,24 @@ describe('getRideRestoreGate', () => {
     expect(canSendRideRestoreCode(gate)).toBe(false);
   });
 
-  it('blocks with the API reason when the ride is ineligible', () => {
+  it('blocks with the API reason and keeps the wallet and promo details', () => {
+    const blockedPreview = preview({
+      eligible: false,
+      blockReason: 'The rider no longer has the wallet credit.',
+    });
     const gate = getRideRestoreGate({
       isPending: false,
       isError: false,
-      preview: preview({
-        eligible: false,
-        blockReason: 'The rider no longer has the wallet credit.',
-      }),
+      preview: blockedPreview,
     });
     expect(gate).toEqual({
       kind: 'blocked',
       reason: 'The rider no longer has the wallet credit.',
+      preview: blockedPreview,
     });
     expect(canSendRideRestoreCode(gate)).toBe(false);
-    expect(getRestoreWalletCredit(gate)).toBeNull();
+    expect(getRestoreWalletCredit(gate)?.amount).toBe(10000);
+    expect(getRestorePromo(gate)?.code).toBe('WEEKEND15');
   });
 
   it('uses a generic reason when an ineligible preview has none', () => {
@@ -331,7 +338,10 @@ describe('getRideRestoreGate', () => {
         isError: false,
         preview: preview({ eligible: false, blockReason: ' ' }),
       }),
-    ).toEqual({ kind: 'blocked', reason: 'This ride cannot be restored.' });
+    ).toMatchObject({
+      kind: 'blocked',
+      reason: 'This ride cannot be restored.',
+    });
   });
 
   it('keeps the earlier flow when the API has no preview (404)', () => {
@@ -402,6 +412,32 @@ describe('wallet credit statements', () => {
     ).toBe(getReclaimUnavailableReason(short));
   });
 
+  it('says the fare cannot take the credit back when the balance is there', () => {
+    const fareRefusal = walletCredit({
+      canReclaim: false,
+      riderAvailable: 10000,
+    });
+    expect(getReclaimUnavailableReason(fareRefusal)).toBe(
+      'The fare cannot take the credit back.',
+    );
+    expect(
+      getReclaimUnavailableReason(
+        walletCredit({ canReclaim: false, riderAvailable: 12000 }),
+      ),
+    ).toBe('The fare cannot take the credit back.');
+  });
+
+  it('words the cash option by whether the credit was refunded', () => {
+    expect(
+      describeRestoreWalletCreditOption(
+        'driver_collected_cash',
+        walletCredit({ refundedAtCancellation: false }),
+      ),
+    ).toBe(
+      'The rider keeps the wallet credit. The driver is recorded as holding MWK\u00a026,350 cash.',
+    );
+  });
+
   it('shows the resulting cash fare for the cash option', () => {
     expect(
       describeRestoreWalletCreditOption(
@@ -464,5 +500,69 @@ describe('describeRestorePromo', () => {
         canReconsume: false,
       }),
     ).toBe('The promotion (MWK\u00a01,000 discount) stays applied.');
+  });
+});
+
+describe('isMissingRestorePreviewEndpoint', () => {
+  it('falls back only for a 404 without an API error', () => {
+    expect(isMissingRestorePreviewEndpoint(404, undefined)).toBe(true);
+    expect(isMissingRestorePreviewEndpoint(404, '')).toBe(true);
+    expect(isMissingRestorePreviewEndpoint(404, {})).toBe(true);
+    expect(isMissingRestorePreviewEndpoint(404, { error: ' ' })).toBe(true);
+  });
+
+  it('shows a ride-not-found error and other statuses', () => {
+    expect(
+      isMissingRestorePreviewEndpoint(404, { error: 'Ride not found.' }),
+    ).toBe(false);
+    expect(isMissingRestorePreviewEndpoint(500, undefined)).toBe(false);
+    expect(isMissingRestorePreviewEndpoint(undefined, undefined)).toBe(false);
+  });
+});
+
+describe('restore confirmation text', () => {
+  it('keeps the booked cash fare wording without the cash resolution', () => {
+    const booked =
+      'The ride is marked Completed at its booked cash fare and credited to the driver you choose, who is recorded as holding that cash.';
+    expect(describeRestoreCashConfirmation(null, null)).toBe(booked);
+    expect(
+      describeRestoreCashConfirmation(walletCredit(), 'reclaim_from_wallet'),
+    ).toBe(booked);
+    expect(describeRestoreCashConfirmation(walletCredit(), null)).toBe(booked);
+  });
+
+  it('states the resulting cash fare when the driver collected the credit', () => {
+    expect(
+      describeRestoreCashConfirmation(walletCredit(), 'driver_collected_cash'),
+    ).toBe(
+      'The ride is marked Completed and credited to the driver you choose, who is recorded as holding MWK\u00a026,350 cash, including the MWK\u00a010,000 of wallet credit the rider keeps.',
+    );
+  });
+
+  it('states what the resolution does to the rider wallet', () => {
+    expect(describeRestoreWalletCreditConfirmation(null, null)).toBeNull();
+    expect(
+      describeRestoreWalletCreditConfirmation(walletCredit(), null),
+    ).toBeNull();
+    expect(
+      describeRestoreWalletCreditConfirmation(
+        walletCredit(),
+        'reclaim_from_wallet',
+      ),
+    ).toBe(
+      "MWK\u00a010,000 of wallet credit is taken back from the rider's wallet as this ride's wallet spend.",
+    );
+    expect(
+      describeRestoreWalletCreditConfirmation(
+        walletCredit(),
+        'driver_collected_cash',
+      ),
+    ).toBe('The rider keeps the MWK\u00a010,000 wallet credit refund.');
+    expect(
+      describeRestoreWalletCreditConfirmation(
+        walletCredit({ refundedAtCancellation: false }),
+        'driver_collected_cash',
+      ),
+    ).toBe('The rider keeps the MWK\u00a010,000 of wallet credit.');
   });
 });

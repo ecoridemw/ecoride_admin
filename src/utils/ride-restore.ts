@@ -213,7 +213,8 @@ export function describeRideRestore(
 export type RideRestoreGate =
   | { kind: 'checking' }
   | { kind: 'failed' }
-  | { kind: 'blocked'; reason: string }
+  /** Ineligible; the preview's wallet and promo details stay visible. */
+  | { kind: 'blocked'; reason: string; preview: AdminRideRestorePreview }
   /** The API does not serve the preview yet: keep the earlier flow. */
   | { kind: 'unavailable' }
   | { kind: 'eligible'; preview: AdminRideRestorePreview };
@@ -234,6 +235,7 @@ export function getRideRestoreGate({
     return {
       kind: 'blocked',
       reason: preview.blockReason?.trim() || 'This ride cannot be restored.',
+      preview,
     };
   }
   return { kind: 'eligible', preview };
@@ -244,11 +246,37 @@ export function canSendRideRestoreCode(gate: RideRestoreGate): boolean {
   return gate.kind === 'eligible' || gate.kind === 'unavailable';
 }
 
-/** The wallet-credit choice the restore must send, or null when none applies. */
+/** The preview's wallet credit, shown when eligible or blocked; else null. */
 export function getRestoreWalletCredit(
   gate: RideRestoreGate,
 ): AdminRideRestoreWalletCreditPreview | null {
-  return gate.kind === 'eligible' ? gate.preview.walletCredit : null;
+  return gate.kind === 'eligible' || gate.kind === 'blocked'
+    ? (gate.preview.walletCredit ?? null)
+    : null;
+}
+
+/** The preview's promotion, shown when eligible or blocked; else null. */
+export function getRestorePromo(
+  gate: RideRestoreGate,
+): AdminRideRestorePromoPreview | null {
+  return gate.kind === 'eligible' || gate.kind === 'blocked'
+    ? (gate.preview.promo ?? null)
+    : null;
+}
+
+/**
+ * True for a 404 that does not come from the preview endpoint itself: an API
+ * that does not serve it yet answers without an `error` body. The endpoint's
+ * own 404 (for example a missing ride) carries `{ error }` and is shown.
+ */
+export function isMissingRestorePreviewEndpoint(
+  status: number | undefined,
+  data: unknown,
+): boolean {
+  if (status !== 404) return false;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return true;
+  const apiError = (data as Record<string, unknown>).error;
+  return !(typeof apiError === 'string' && apiError.trim());
 }
 
 /** "MWK X of wallet credit was used and refunded to the rider at cancellation." */
@@ -281,6 +309,9 @@ export function getReclaimUnavailableReason(
   walletCredit: AdminRideRestoreWalletCreditPreview,
 ): string | null {
   if (walletCredit.canReclaim) return null;
+  if (walletCredit.riderAvailable >= walletCredit.amount) {
+    return 'The fare cannot take the credit back.';
+  }
   return `The rider's wallet holds only ${formatMK(walletCredit.riderAvailable)} of the ${formatMK(walletCredit.amount)} in the same buckets now.`;
 }
 
@@ -306,7 +337,35 @@ export function describeRestoreWalletCreditOption(
       `${formatMK(walletCredit.amount)} is debited from the rider's wallet as this ride's wallet spend.`
     );
   }
-  return `The rider keeps the refund. The driver is recorded as holding ${formatMK(walletCredit.cashFareIfDriverCollected)} cash.`;
+  const keeps = walletCredit.refundedAtCancellation
+    ? 'The rider keeps the refund.'
+    : 'The rider keeps the wallet credit.';
+  return `${keeps} The driver is recorded as holding ${formatMK(walletCredit.cashFareIfDriverCollected)} cash.`;
+}
+
+/** The cash-ride confirmation sentence for the chosen resolution. */
+export function describeRestoreCashConfirmation(
+  walletCredit: AdminRideRestoreWalletCreditPreview | null,
+  resolution: AdminRestoreWalletCreditResolution | null,
+): string {
+  if (walletCredit && resolution === 'driver_collected_cash') {
+    return `The ride is marked Completed and credited to the driver you choose, who is recorded as holding ${formatMK(walletCredit.cashFareIfDriverCollected)} cash, including the ${formatMK(walletCredit.amount)} of wallet credit the rider keeps.`;
+  }
+  return 'The ride is marked Completed at its booked cash fare and credited to the driver you choose, who is recorded as holding that cash.';
+}
+
+/** What the chosen resolution does to the rider's wallet, or null. */
+export function describeRestoreWalletCreditConfirmation(
+  walletCredit: AdminRideRestoreWalletCreditPreview | null,
+  resolution: AdminRestoreWalletCreditResolution | null,
+): string | null {
+  if (!walletCredit || !resolution) return null;
+  if (resolution === 'reclaim_from_wallet') {
+    return `${formatMK(walletCredit.amount)} of wallet credit is taken back from the rider's wallet as this ride's wallet spend.`;
+  }
+  return walletCredit.refundedAtCancellation
+    ? `The rider keeps the ${formatMK(walletCredit.amount)} wallet credit refund.`
+    : `The rider keeps the ${formatMK(walletCredit.amount)} of wallet credit.`;
 }
 
 /** True when the restore can be sent with the chosen wallet-credit resolution. */

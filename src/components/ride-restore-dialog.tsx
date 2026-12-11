@@ -29,10 +29,13 @@ import {
   EMPTY_EXTERNAL_DRIVER_PAYOUT,
   RESTORE_WALLET_CREDIT_OPTIONS,
   canSendRideRestoreCode,
+  describeRestoreCashConfirmation,
   describeRestorePromo,
   describeRestoreWalletCredit,
+  describeRestoreWalletCreditConfirmation,
   describeRestoreWalletCreditOption,
   formatRestoreWalletCreditBuckets,
+  getRestorePromo,
   getRestoreWalletCredit,
   getRideRestoreGate,
   isRestoreWalletCreditChoiceValid,
@@ -122,20 +125,27 @@ export function RideRestoreDialog({
     queryKey: adminQueryKeys.rideActivity.restorePreview(ride.id),
     queryFn: ({ signal }) => getAdminRideRestorePreview(ride.id, signal),
     retry: shouldRetryAdminQuery,
+    // Every open checks again: no cached result is reused between opens.
     staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: 'always',
     refetchOnWindowFocus: false,
   });
   const gate = getRideRestoreGate({
-    isPending: previewQuery.isPending,
+    // A refetch counts as checking, so a stale result never enables actions.
+    isPending: previewQuery.isPending || previewQuery.isFetching,
     isError: previewQuery.isError,
     preview: previewQuery.data,
   });
   const codeAllowed = canSendRideRestoreCode(gate);
   const walletCredit = getRestoreWalletCredit(gate);
-  const promoStatement =
-    gate.kind === 'eligible' ? describeRestorePromo(gate.preview.promo) : null;
+  const promoStatement = describeRestorePromo(getRestorePromo(gate));
   const [walletCreditResolution, setWalletCreditResolution] =
     useState<AdminRestoreWalletCreditResolution | null>(null);
+  const walletCreditConfirmation = describeRestoreWalletCreditConfirmation(
+    walletCredit,
+    walletCreditResolution,
+  );
   const walletChoiceValid = isRestoreWalletCreditChoiceValid(
     walletCredit,
     walletCreditResolution,
@@ -218,18 +228,27 @@ export function RideRestoreDialog({
                   marked Completed at its booked fare and credited to the driver
                   you choose. The refund of the rider&apos;s mobile-money
                   payment to their Ecoride wallet is taken back, and that
-                  payment pays the fare. The driver&apos;s cancellation penalty
-                  for this ride is reversed. The cancellation is kept in the
-                  ride log, and no driver&apos;s current status is changed.
+                  payment pays the fare.{' '}
+                  {walletCreditConfirmation
+                    ? `${walletCreditConfirmation} `
+                    : ''}
+                  The driver&apos;s cancellation penalty for this ride is
+                  reversed. The cancellation is kept in the ride log, and no
+                  driver&apos;s current status is changed.
                 </p>
               ) : (
                 <p className="text-muted-foreground">
-                  Use this only for a ride that was actually taken. The ride is
-                  marked Completed at its booked cash fare and credited to the
-                  driver you choose, who is recorded as holding that cash. Their
-                  cancellation penalty for this ride is reversed. The
-                  cancellation is kept in the ride log, and no driver&apos;s
-                  current status is changed.
+                  Use this only for a ride that was actually taken.{' '}
+                  {describeRestoreCashConfirmation(
+                    walletCredit,
+                    walletCreditResolution,
+                  )}{' '}
+                  {walletCreditConfirmation
+                    ? `${walletCreditConfirmation} `
+                    : ''}
+                  The driver&apos;s cancellation penalty for this ride is
+                  reversed. The cancellation is kept in the ride log, and no
+                  driver&apos;s current status is changed.
                 </p>
               )
             }
@@ -317,7 +336,7 @@ export function RideRestoreDialog({
                           type="radio"
                           name={`${fieldId}-wallet-credit`}
                           checked={walletCreditResolution === option.value}
-                          disabled={isBusy || optionDisabled}
+                          disabled={isBusy || optionDisabled || !codeAllowed}
                           aria-describedby={helpId}
                           onChange={() => {
                             setWalletCreditResolution(option.value);

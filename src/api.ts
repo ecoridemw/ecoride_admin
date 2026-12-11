@@ -8,6 +8,7 @@ import type {
   DriverPerformanceRides,
 } from './types';
 import { parseRiderAcquisitionMetrics } from './utils/rider-acquisition';
+import { isMissingRestorePreviewEndpoint } from './utils/ride-restore';
 import type {
   SpecialRewardRequest,
   ReallocateSpecialRewardRequest,
@@ -4299,8 +4300,9 @@ export type AdminRideRestorePreview = {
 };
 
 /**
- * Restore preview for a cancelled ride. Resolves to null on 404, so the dialog
- * keeps its earlier flow against an API that does not serve the preview yet.
+ * Restore preview for a cancelled ride. Resolves to null when the API does not
+ * serve the preview yet (a bare 404), so the dialog keeps its earlier flow. A
+ * 404 with an API error, such as a missing ride, is thrown and shown.
  */
 export async function getAdminRideRestorePreview(
   rideId: string,
@@ -4313,7 +4315,13 @@ export async function getAdminRideRestorePreview(
     );
     return response.data;
   } catch (error: unknown) {
-    if (axios.isAxiosError(error) && error.response?.status === 404) {
+    if (
+      axios.isAxiosError(error) &&
+      isMissingRestorePreviewEndpoint(
+        error.response?.status,
+        error.response?.data,
+      )
+    ) {
       return null;
     }
     throw error;
