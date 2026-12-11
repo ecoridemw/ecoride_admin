@@ -774,6 +774,68 @@ export function mergeRouteSnapshotWithFallback(
   };
 }
 
+/**
+ * A ride with one earlier driver who withdrew, was re-assigned or cancelled
+ * has its acceptance leg only on that driver's segment: the ride row's own
+ * acceptance fields are cleared. The single-driver map reads the top-level
+ * fields, so fill the empty ones from that segment. Rides with an active or
+ * completed driver, with several drivers, or whose live row has a current
+ * driver are returned unchanged.
+ */
+export function withSolePreviousDriverAcceptanceLeg(
+  snapshot: AdminRideRouteSnapshot,
+  /** The live ride's current driver. A cached snapshot can predate a new one. */
+  currentDriverId: string | null | undefined,
+): AdminRideRouteSnapshot {
+  if (currentDriverId) return snapshot;
+  const segments = normalizeRouteDriverSegments(snapshot);
+  if (segments.length !== 1) return snapshot;
+  const [segment] = segments;
+  const status = (segment.status ?? '').trim().toLowerCase();
+  if (status === 'active' || status === 'completed') return snapshot;
+
+  // Prefer the assignment trail when the ride-level one cannot draw a line.
+  const fillApproach =
+    decodePhasePoints(snapshot.approachPolyline, snapshot.approachPoints)
+      .length < 2 &&
+    decodePhasePoints(segment.approachPolyline, segment.approachPoints)
+      .length >= 2;
+  // Historical assignments can carry a distance without any geometry.
+  const fillDistance =
+    snapshot.approachDistanceMeters == null &&
+    segment.approachDistanceMeters != null;
+  const segmentAccepted = segment.pointsOfInterest?.accepted ?? null;
+  const fillAccepted = !snapshot.pointsOfInterest.accepted && segmentAccepted;
+  const fillAcceptedAt = !snapshot.timestamps?.acceptedAt && segment.acceptedAt;
+  if (!fillAccepted && !fillApproach && !fillDistance && !fillAcceptedAt) {
+    return snapshot;
+  }
+
+  return {
+    ...snapshot,
+    ...(fillApproach
+      ? {
+          approachPolyline: segment.approachPolyline ?? null,
+          approachPoints: segment.approachPoints ?? [],
+        }
+      : {}),
+    approachDistanceMeters:
+      snapshot.approachDistanceMeters ?? segment.approachDistanceMeters ?? null,
+    timestamps: {
+      ...snapshot.timestamps,
+      acceptedAt: snapshot.timestamps?.acceptedAt ?? segment.acceptedAt ?? null,
+    },
+    pointsOfInterest: {
+      ...snapshot.pointsOfInterest,
+      accepted:
+        snapshot.pointsOfInterest.accepted ??
+        (segmentAccepted
+          ? { ...segmentAccepted, label: 'Accepted (S)' }
+          : null),
+    },
+  };
+}
+
 export function hasRenderableRouteSnapshotData(
   snapshot: AdminRideRouteSnapshot,
 ): boolean {

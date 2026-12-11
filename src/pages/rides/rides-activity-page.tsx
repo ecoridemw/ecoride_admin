@@ -33,6 +33,7 @@ import {
   PHASE_ROUTE_COLORS,
   buildFallbackRouteSnapshotFromLiveRide,
   mergeRouteSnapshotWithFallback,
+  withSolePreviousDriverAcceptanceLeg,
 } from '../../utils/ride-route-snapshot';
 import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dialog';
 import { PendingRideBookingDialog } from '../../components/pending-ride-booking-dialog';
@@ -92,9 +93,11 @@ import {
   formatDriverColumnHeader,
   formatDriverDrivenToPickup,
   formatDriverWaitAtPickup,
+  formatPreviousAssignmentEndNoun,
   formatRiderCancellationPenalty,
   normalizeDriverAssignments,
   riderNoChargeLabel,
+  selectPreviousDriverAssignment,
   shouldShowMultiDriverCancellationRating,
   shouldShowMultiDriverDrivenToPickup,
   shouldShowMultiDriverRiderPenalty,
@@ -1317,13 +1320,16 @@ function RideDetailsPanel({
   );
   const resolvedRouteSnapshot = useMemo(
     () =>
-      mergeRouteSnapshotWithFallback(
-        routeSnapshotQuery.data?.rideId === ride.id
-          ? routeSnapshotQuery.data
-          : undefined,
-        fallbackRouteSnapshot,
+      withSolePreviousDriverAcceptanceLeg(
+        mergeRouteSnapshotWithFallback(
+          routeSnapshotQuery.data?.rideId === ride.id
+            ? routeSnapshotQuery.data
+            : undefined,
+          fallbackRouteSnapshot,
+        ),
+        ride.driverId,
       ),
-    [fallbackRouteSnapshot, ride.id, routeSnapshotQuery.data],
+    [fallbackRouteSnapshot, ride.driverId, ride.id, routeSnapshotQuery.data],
   );
 
   if (speedLogOnly)
@@ -1349,6 +1355,18 @@ function RideDetailsPanel({
   const driver = resolvedDriver(ride);
   const driverAssignments = normalizeDriverAssignments(ride);
   const isMultiDriver = driverAssignments.length > 1;
+  const previousAssignment = selectPreviousDriverAssignment(ride);
+  const previousAssignmentEnd = previousAssignment
+    ? formatPreviousAssignmentEndNoun(previousAssignment.status)
+    : null;
+  // The ride's last-assigned name is used only when it is the same driver.
+  const previousAssignmentName = previousAssignment
+    ? previousAssignment.driverName?.trim() ||
+      (ride.lastAssignedDriverId === previousAssignment.driverId
+        ? ride.lastAssignedDriverName?.trim()
+        : null) ||
+      null
+    : null;
   const completionOutcome = getCompletionOutcome(ride);
   const orderedStops = (ride.stops ?? [])
     .map((stop, index) => ({
@@ -1436,13 +1454,57 @@ function RideDetailsPanel({
               mono
               renderValue={(assignment) => assignment.vehicleId ?? '—'}
             />
+            {!ride.driverId && (
+              <>
+                <MultiDriverDetailItem
+                  label="Acceptance Coordinates"
+                  assignments={driverAssignments}
+                  mono
+                  renderValue={(assignment) => (
+                    <CoordinateLink
+                      latitude={assignment.acceptedLatitude ?? null}
+                      longitude={assignment.acceptedLongitude ?? null}
+                    />
+                  )}
+                />
+                <MultiDriverDetailItem
+                  label="Assignment Ended At"
+                  assignments={driverAssignments}
+                  renderValue={(assignment) => formatDate(assignment.endedAt)}
+                />
+              </>
+            )}
           </>
         ) : (
           <>
             <DetailItem
-              label={driver.isPrevious ? 'Last Assigned Driver' : 'Driver Name'}
+              label={
+                driver.isPrevious || previousAssignment
+                  ? 'Last Assigned Driver'
+                  : 'Driver Name'
+              }
               value={
-                driver.id && driver.name ? (
+                previousAssignment ? (
+                  <div className="space-y-0.5">
+                    <div>
+                      {previousAssignment.driverId && previousAssignmentName ? (
+                        <Link
+                          to={`/drivers/${previousAssignment.driverId}`}
+                          className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                        >
+                          {previousAssignmentName}
+                        </Link>
+                      ) : (
+                        previousAssignmentName || '—'
+                      )}
+                    </div>
+                    {previousAssignment.acceptedAt && (
+                      <p className="font-mono text-[11px] text-muted-foreground">
+                        Accepted {formatDate(previousAssignment.acceptedAt)}
+                      </p>
+                    )}
+                  </div>
+                ) : driver.id && driver.name ? (
                   <Link
                     to={`/drivers/${driver.id}`}
                     className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
@@ -1456,16 +1518,30 @@ function RideDetailsPanel({
             />
             <DetailItem
               label={
-                driver.isPrevious ? 'Last Assigned Driver ID' : 'Driver ID'
+                driver.isPrevious || previousAssignment
+                  ? 'Last Assigned Driver ID'
+                  : 'Driver ID'
               }
-              value={driver.id ?? '—'}
+              value={previousAssignment?.driverId || driver.id || '—'}
               mono
             />
             <DetailItem
               label="Vehicle ID"
-              value={ride.vehicleId ?? '—'}
+              value={previousAssignment?.vehicleId ?? ride.vehicleId ?? '—'}
               mono
             />
+            {previousAssignment && (
+              <DetailItem
+                label="Acceptance Coordinates"
+                value={
+                  <CoordinateLink
+                    latitude={previousAssignment.acceptedLatitude ?? null}
+                    longitude={previousAssignment.acceptedLongitude ?? null}
+                  />
+                }
+                mono
+              />
+            )}
           </>
         )}
         <DetailItem
@@ -1856,6 +1932,36 @@ function RideDetailsPanel({
           </>
         ) : (
           <>
+            {previousAssignment && previousAssignmentEnd && (
+              <>
+                <DetailItem
+                  label={`${previousAssignmentEnd} At`}
+                  value={formatDate(previousAssignment.endedAt)}
+                />
+                <DetailItem
+                  label={`${previousAssignmentEnd} By`}
+                  value={formatDriverCancelledBy(previousAssignment)}
+                />
+                <DetailItem
+                  label={`${previousAssignmentEnd} Code`}
+                  value={formatDriverCancellationCode(previousAssignment)}
+                />
+                <DetailItem
+                  label={`${previousAssignmentEnd} Reason`}
+                  value={formatDriverCancellationReason(previousAssignment)}
+                />
+                <DetailItem
+                  label={`${previousAssignmentEnd} Coordinates`}
+                  value={
+                    <CoordinateLink
+                      latitude={previousAssignment.cancelledLatitude ?? null}
+                      longitude={previousAssignment.cancelledLongitude ?? null}
+                    />
+                  }
+                  mono
+                />
+              </>
+            )}
             <DetailItem
               label="Cancelled By"
               value={formatRideType(ride.cancelledBy)}

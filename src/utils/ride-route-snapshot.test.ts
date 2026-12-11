@@ -7,6 +7,7 @@ import {
   resolveDefaultRouteBounds,
   resolveMaxRouteBounds,
   resolveSharedRideStops,
+  withSolePreviousDriverAcceptanceLeg,
 } from './ride-route-snapshot';
 
 function makeLiveRide(overrides: Partial<AdminLiveRide> = {}): AdminLiveRide {
@@ -430,5 +431,182 @@ describe('bounds and invalid coordinate filtering for stops', () => {
       bounds: null,
       singlePoint: [-13.965, 33.82],
     });
+  });
+});
+
+describe('withSolePreviousDriverAcceptanceLeg', () => {
+  const withdrawnAssignment = {
+    sequence: 1,
+    driverId: 'driver-1',
+    driverName: 'Sylvester Zangalama',
+    status: 'withdrawn',
+    acceptedAt: '2026-12-11T08:17:36Z',
+    endedAt: '2026-12-11T09:01:46Z',
+    acceptedLatitude: -13.99,
+    acceptedLongitude: 33.79,
+    cancelledLatitude: -13.985,
+    cancelledLongitude: 33.78,
+  };
+
+  it('fills the empty acceptance leg from the sole withdrawn driver', () => {
+    const ride = makeLiveRide({
+      status: 'Cancelled',
+      driverId: null,
+      driverName: null,
+      acceptedAt: null,
+      acceptedLatitude: null,
+      acceptedLongitude: null,
+      driverAssignments: [withdrawnAssignment],
+    });
+    const approachPoints = [
+      {
+        latitude: -13.99,
+        longitude: 33.79,
+        recordedAt: '2026-12-11T08:17:40Z',
+        speedKmh: null,
+        heading: null,
+      },
+      {
+        latitude: -13.985,
+        longitude: 33.78,
+        recordedAt: '2026-12-11T08:30:00Z',
+        speedKmh: 20,
+        heading: null,
+      },
+    ];
+    const fallback = buildFallbackRouteSnapshotFromLiveRide(ride);
+    const primary = makeSnapshot({
+      status: 'Cancelled',
+      timestamps: { ...makeSnapshot().timestamps, acceptedAt: null },
+      driverSegments: [
+        {
+          ...fallback.driverSegments![0],
+          approachDistanceMeters: 1200,
+          approachPoints,
+        },
+      ],
+    });
+
+    const result = withSolePreviousDriverAcceptanceLeg(
+      mergeRouteSnapshotWithFallback(primary, fallback),
+      ride.driverId,
+    );
+
+    expect(result.pointsOfInterest.accepted).toMatchObject({
+      latitude: -13.99,
+      longitude: 33.79,
+      label: 'Accepted (S)',
+    });
+    expect(result.timestamps.acceptedAt).toBe('2026-12-11T08:17:36Z');
+    expect(result.approachPoints).toEqual(approachPoints);
+    expect(result.approachDistanceMeters).toBe(1200);
+  });
+
+  it('leaves single-driver completed rides unchanged', () => {
+    const ride = makeLiveRide({
+      driverAssignments: [{ ...withdrawnAssignment, status: 'completed' }],
+    });
+    const snapshot = buildFallbackRouteSnapshotFromLiveRide(ride);
+    expect(withSolePreviousDriverAcceptanceLeg(snapshot, null)).toBe(snapshot);
+  });
+
+  it('keeps the ride-level acceptance point when it is present', () => {
+    const ride = makeLiveRide({
+      driverId: null,
+      acceptedLatitude: -13.9,
+      acceptedLongitude: 33.7,
+      driverAssignments: [withdrawnAssignment],
+    });
+    const snapshot = buildFallbackRouteSnapshotFromLiveRide(ride);
+    const result = withSolePreviousDriverAcceptanceLeg(snapshot, null);
+    expect(result.pointsOfInterest.accepted).toMatchObject({
+      latitude: -13.9,
+      longitude: 33.7,
+    });
+    expect(result).toBe(snapshot);
+  });
+
+  function withdrawnSnapshot(
+    segmentOverrides: Partial<
+      NonNullable<AdminRideRouteSnapshot['driverSegments']>[number]
+    > = {},
+    snapshotOverrides: Partial<AdminRideRouteSnapshot> = {},
+  ): AdminRideRouteSnapshot {
+    const fallback = buildFallbackRouteSnapshotFromLiveRide(
+      makeLiveRide({
+        status: 'Cancelled',
+        driverId: null,
+        acceptedLatitude: null,
+        acceptedLongitude: null,
+        approachDistanceMeters: null,
+        driverAssignments: [withdrawnAssignment],
+      }),
+    );
+    return {
+      ...fallback,
+      driverSegments: [
+        { ...fallback.driverSegments![0], ...segmentOverrides },
+      ],
+      ...snapshotOverrides,
+    };
+  }
+
+  const trailPoint = (latitude: number, recordedAt: string) => ({
+    latitude,
+    longitude: 33.79,
+    recordedAt,
+    speedKmh: null,
+    heading: null,
+  });
+
+  it('prefers a drawable assignment trail over a single ride-level point', () => {
+    const segmentPoints = [
+      trailPoint(-13.99, '2026-12-11T08:17:40Z'),
+      trailPoint(-13.985, '2026-12-11T08:30:00Z'),
+    ];
+    const snapshot = withdrawnSnapshot(
+      { approachPoints: segmentPoints },
+      { approachPoints: [trailPoint(-13.98, '2026-12-11T08:20:00Z')] },
+    );
+
+    const result = withSolePreviousDriverAcceptanceLeg(snapshot, null);
+    expect(result.approachPoints).toEqual(segmentPoints);
+  });
+
+  it('fills a distance-only assignment approach without geometry', () => {
+    const snapshot = withdrawnSnapshot({ approachDistanceMeters: 850 });
+    expect(snapshot.approachDistanceMeters).toBeNull();
+
+    const result = withSolePreviousDriverAcceptanceLeg(snapshot, null);
+    expect(result.approachDistanceMeters).toBe(850);
+    expect(result.approachPoints).toEqual([]);
+    expect(result.approachPolyline).toBeNull();
+  });
+
+  it('leaves a cached withdrawn snapshot unchanged once the ride has a new driver', () => {
+    const snapshot = withdrawnSnapshot({
+      approachPoints: [
+        trailPoint(-13.99, '2026-12-11T08:17:40Z'),
+        trailPoint(-13.985, '2026-12-11T08:30:00Z'),
+      ],
+      approachDistanceMeters: 850,
+    });
+    expect(withSolePreviousDriverAcceptanceLeg(snapshot, 'driver-2')).toBe(
+      snapshot,
+    );
+  });
+
+  it('leaves multi-driver snapshots unchanged', () => {
+    const ride = makeLiveRide({
+      driverId: null,
+      acceptedLatitude: null,
+      acceptedLongitude: null,
+      driverAssignments: [
+        withdrawnAssignment,
+        { ...withdrawnAssignment, sequence: 2, driverId: 'driver-2' },
+      ],
+    });
+    const snapshot = buildFallbackRouteSnapshotFromLiveRide(ride);
+    expect(withSolePreviousDriverAcceptanceLeg(snapshot, null)).toBe(snapshot);
   });
 });
