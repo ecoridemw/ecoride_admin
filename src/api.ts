@@ -4247,6 +4247,19 @@ export async function adminStartRide(
   return response.data;
 }
 
+/** Records the ride's next pending stop for the driver, at the booked stop location. */
+export async function adminCompleteRideStop(
+  rideId: string,
+  stopIndex: number,
+  request: { reason: string },
+): Promise<{ id: string; status: string }> {
+  const response = await api.post<{ id: string; status: string }>(
+    `/admin/rides/${rideId}/stops/${stopIndex}/complete`,
+    request,
+  );
+  return response.data;
+}
+
 export async function requestAdminRideRestoreOtp(
   rideId: string,
 ): Promise<AdminRideDeletionOtpResponse> {
