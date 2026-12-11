@@ -8,7 +8,10 @@ import type {
   DriverPerformanceRides,
 } from './types';
 import { parseRiderAcquisitionMetrics } from './utils/rider-acquisition';
-import { isMissingRestorePreviewEndpoint } from './utils/ride-restore';
+import {
+  isMissingRestorePreviewEndpoint,
+  parseRideRestorePreview,
+} from './utils/ride-restore';
 import type {
   SpecialRewardRequest,
   ReallocateSpecialRewardRequest,
@@ -4309,11 +4312,17 @@ export async function getAdminRideRestorePreview(
   signal?: AbortSignal,
 ): Promise<AdminRideRestorePreview | null> {
   try {
-    const response = await api.get<AdminRideRestorePreview>(
+    const response = await api.get<unknown>(
       `/admin/rides/${encodeURIComponent(rideId)}/restore-preview`,
       { signal },
     );
-    return response.data;
+    const preview = parseRideRestorePreview(response.data);
+    if (!preview) {
+      throw new UserFacingError(
+        'The restore check returned an unexpected response. Please retry.',
+      );
+    }
+    return preview;
   } catch (error: unknown) {
     if (
       axios.isAxiosError(error) &&

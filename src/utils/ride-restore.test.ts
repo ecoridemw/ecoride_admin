@@ -23,6 +23,7 @@ import {
   getRideRestoreGate,
   isMissingRestorePreviewEndpoint,
   isRestoreWalletCreditChoiceValid,
+  parseRideRestorePreview,
   toLocalDateTimeInputValue,
   validateExternalDriverPayout,
   type ExternalDriverPayoutForm,
@@ -564,5 +565,99 @@ describe('restore confirmation text', () => {
         'driver_collected_cash',
       ),
     ).toBe('The rider keeps the MWK\u00a010,000 of wallet credit.');
+  });
+});
+
+describe('getRideRestoreGate with cached results', () => {
+  it('keeps a cached eligible preview checking while it refetches or is paused', () => {
+    for (const fetchStatus of ['fetching', 'paused'] as const) {
+      const gate = getRideRestoreGate({
+        isPending: false,
+        isError: false,
+        fetchStatus,
+        preview: preview(),
+      });
+      expect(gate.kind).toBe('checking');
+      expect(canSendRideRestoreCode(gate)).toBe(false);
+    }
+    expect(
+      getRideRestoreGate({
+        isPending: false,
+        isError: false,
+        fetchStatus: 'idle',
+        preview: preview(),
+      }).kind,
+    ).toBe('eligible');
+  });
+
+  it('keeps a cached legacy 404 checking until the new check settles', () => {
+    const gate = getRideRestoreGate({
+      isPending: false,
+      isError: false,
+      fetchStatus: 'paused',
+      preview: null,
+    });
+    expect(gate.kind).toBe('checking');
+    expect(canSendRideRestoreCode(gate)).toBe(false);
+    expect(
+      getRideRestoreGate({
+        isPending: false,
+        isError: false,
+        fetchStatus: 'idle',
+        preview: null,
+      }).kind,
+    ).toBe('unavailable');
+  });
+});
+
+describe('parseRideRestorePreview', () => {
+  it('accepts a C1 body', () => {
+    expect(parseRideRestorePreview(preview())).toEqual(preview());
+    expect(
+      parseRideRestorePreview({
+        eligible: true,
+        bookedFare: 16350,
+        walletCredit: null,
+        promo: null,
+      }),
+    ).toEqual({
+      eligible: true,
+      blockReason: null,
+      bookedFare: 16350,
+      walletCredit: null,
+      promo: null,
+    });
+  });
+
+  it('rejects a null or malformed body instead of falling back', () => {
+    expect(parseRideRestorePreview(null)).toBeNull();
+    expect(parseRideRestorePreview('')).toBeNull();
+    expect(parseRideRestorePreview([])).toBeNull();
+    expect(
+      parseRideRestorePreview({ ...preview(), eligible: 'yes' }),
+    ).toBeNull();
+    expect(
+      parseRideRestorePreview({ ...preview(), bookedFare: Number.NaN }),
+    ).toBeNull();
+    expect(
+      parseRideRestorePreview({
+        ...preview(),
+        walletCredit: { ...walletCredit(), canReclaim: 'true' },
+      }),
+    ).toBeNull();
+  });
+
+  it('rejects a non-string promo code', () => {
+    expect(
+      parseRideRestorePreview({
+        ...preview(),
+        promo: {
+          code: 15,
+          discount: 4650,
+          releasedAtCancellation: true,
+          canReconsume: true,
+        },
+      }),
+    ).toBeNull();
   });
 });

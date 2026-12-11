@@ -222,14 +222,22 @@ export type RideRestoreGate =
 export function getRideRestoreGate({
   isPending,
   isError,
+  fetchStatus = 'idle',
   preview,
 }: {
   isPending: boolean;
   isError: boolean;
+  /**
+   * React Query's fetch status. A running ('fetching') or offline-paused
+   * ('paused') check never lets a cached result enable actions.
+   */
+  fetchStatus?: 'fetching' | 'paused' | 'idle';
   preview: AdminRideRestorePreview | null | undefined;
 }): RideRestoreGate {
   if (isError) return { kind: 'failed' };
-  if (isPending || preview === undefined) return { kind: 'checking' };
+  if (isPending || fetchStatus !== 'idle' || preview === undefined) {
+    return { kind: 'checking' };
+  }
   if (preview === null) return { kind: 'unavailable' };
   if (!preview.eligible) {
     return {
@@ -239,6 +247,106 @@ export function getRideRestoreGate({
     };
   }
   return { kind: 'eligible', preview };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function parseWalletCreditPreview(
+  value: unknown,
+): AdminRideRestoreWalletCreditPreview | null | undefined {
+  if (value === null || value === undefined) return null;
+  if (!isRecord(value)) return undefined;
+  const {
+    amount,
+    referral,
+    restricted,
+    rideHub,
+    refundedAtCancellation,
+    riderAvailable,
+    canReclaim,
+    cashFareIfDriverCollected,
+  } = value;
+  if (
+    !isFiniteNumber(amount) ||
+    !isFiniteNumber(referral) ||
+    !isFiniteNumber(restricted) ||
+    !isFiniteNumber(rideHub) ||
+    typeof refundedAtCancellation !== 'boolean' ||
+    !isFiniteNumber(riderAvailable) ||
+    typeof canReclaim !== 'boolean' ||
+    !isFiniteNumber(cashFareIfDriverCollected)
+  ) {
+    return undefined;
+  }
+  return {
+    amount,
+    referral,
+    restricted,
+    rideHub,
+    refundedAtCancellation,
+    riderAvailable,
+    canReclaim,
+    cashFareIfDriverCollected,
+  };
+}
+
+function parsePromoPreview(
+  value: unknown,
+): AdminRideRestorePromoPreview | null | undefined {
+  if (value === null || value === undefined) return null;
+  if (!isRecord(value)) return undefined;
+  const { code, discount, releasedAtCancellation, canReconsume } = value;
+  if (
+    (code !== null && code !== undefined && typeof code !== 'string') ||
+    !isFiniteNumber(discount) ||
+    typeof releasedAtCancellation !== 'boolean' ||
+    typeof canReconsume !== 'boolean'
+  ) {
+    return undefined;
+  }
+  return {
+    code: typeof code === 'string' ? code : null,
+    discount,
+    releasedAtCancellation,
+    canReconsume,
+  };
+}
+
+/**
+ * Validates a successful restore-preview body against contract C1. Returns
+ * null for a null or malformed body, which the caller treats as a failed
+ * check (never as the earlier flow).
+ */
+export function parseRideRestorePreview(
+  data: unknown,
+): AdminRideRestorePreview | null {
+  if (!isRecord(data)) return null;
+  const { eligible, blockReason, bookedFare } = data;
+  if (
+    typeof eligible !== 'boolean' ||
+    (blockReason !== null &&
+      blockReason !== undefined &&
+      typeof blockReason !== 'string') ||
+    !isFiniteNumber(bookedFare)
+  ) {
+    return null;
+  }
+  const walletCredit = parseWalletCreditPreview(data.walletCredit);
+  const promo = parsePromoPreview(data.promo);
+  if (walletCredit === undefined || promo === undefined) return null;
+  return {
+    eligible,
+    blockReason: typeof blockReason === 'string' ? blockReason : null,
+    bookedFare,
+    walletCredit,
+    promo,
+  };
 }
 
 /** A verification code may be sent only after the check passes or is unavailable. */

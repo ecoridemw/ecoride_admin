@@ -132,8 +132,10 @@ export function RideRestoreDialog({
     refetchOnWindowFocus: false,
   });
   const gate = getRideRestoreGate({
-    // A refetch counts as checking, so a stale result never enables actions.
-    isPending: previewQuery.isPending || previewQuery.isFetching,
+    // A refetch, or one paused while offline, counts as checking, so a stale
+    // result never enables actions.
+    isPending: previewQuery.isPending,
+    fetchStatus: previewQuery.fetchStatus,
     isError: previewQuery.isError,
     preview: previewQuery.data,
   });
