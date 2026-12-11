@@ -1,4 +1,5 @@
 import type { AdminLiveRide, AdminRideStop } from '../api.ts';
+import type { StatusPillTone } from '../components/status-pill.tsx';
 
 export type OrderedRideStop = {
   stop: AdminRideStop;
@@ -45,13 +46,22 @@ export function formatRideStopLabel(
   return stop.name?.trim() || stop.poiNameCity?.trim() || '—';
 }
 
+export type RideStopStatus = {
+  label: 'Completed' | 'Pending' | 'Not completed';
+  tone: StatusPillTone;
+};
+
+/**
+ * A stop's status for the shared StatusPill. Only `isCompleted` decides
+ * completion; `completedAt` is shown as metadata.
+ */
 export function formatRideStopStatus(
-  stop: Pick<AdminRideStop, 'isCompleted' | 'completedAt'>,
+  stop: Pick<AdminRideStop, 'isCompleted'>,
   rideStatus: string,
-): string {
-  if (stop.isCompleted || stop.completedAt) return 'Completed';
+): RideStopStatus {
+  if (stop.isCompleted) return { label: 'Completed', tone: 'success' };
   const status = rideStatus.trim().toLowerCase();
   return status === 'completed' || status === 'cancelled'
-    ? 'Not completed'
-    : 'Pending';
+    ? { label: 'Not completed', tone: 'neutral' }
+    : { label: 'Pending', tone: 'warning' };
 }

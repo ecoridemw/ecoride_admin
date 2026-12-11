@@ -1495,46 +1495,53 @@ function RideDetailsPanel({
                       value={formatDate(ride.stopProgressUpdatedAt)}
                     />
                   )}
-                  {orderedStops.map(({ stop, order, index }) => (
-                    <Fragment key={`${order}-${index}`}>
-                      <DetailItem
-                        label={`Stop ${order} Label`}
-                        value={formatRideStopLabel(stop)}
-                      />
-                      <DetailItem
-                        label={`Stop ${order} Address`}
-                        value={stop.address?.trim() || '—'}
-                      />
-                      <DetailItem
-                        label={`Stop ${order} Coordinates`}
-                        value={
-                          <CoordinateLink
-                            latitude={stop.latitude}
-                            longitude={stop.longitude}
-                          />
-                        }
-                        mono
-                      />
-                      <DetailItem
-                        label={`Stop ${order} Status`}
-                        value={formatRideStopStatus(stop, ride.status)}
-                      />
-                      <DetailItem
-                        label={`Stop ${order} Completed At`}
-                        value={formatDate(stop.completedAt)}
-                      />
-                      <DetailItem
-                        label={`Stop ${order} Completed At Coordinates`}
-                        value={
-                          <CoordinateLink
-                            latitude={stop.completedLatitude ?? null}
-                            longitude={stop.completedLongitude ?? null}
-                          />
-                        }
-                        mono
-                      />
-                    </Fragment>
-                  ))}
+                  {orderedStops.map(({ stop, order, index }) => {
+                    const stopStatus = formatRideStopStatus(stop, ride.status);
+                    return (
+                      <Fragment key={`${order}-${index}`}>
+                        <DetailItem
+                          label={`Stop ${order} Label`}
+                          value={formatRideStopLabel(stop)}
+                        />
+                        <DetailItem
+                          label={`Stop ${order} Address`}
+                          value={stop.address?.trim() || '—'}
+                        />
+                        <DetailItem
+                          label={`Stop ${order} Coordinates`}
+                          value={
+                            <CoordinateLink
+                              latitude={stop.latitude}
+                              longitude={stop.longitude}
+                            />
+                          }
+                          mono
+                        />
+                        <DetailItem
+                          label={`Stop ${order} Status`}
+                          value={
+                            <StatusPill tone={stopStatus.tone}>
+                              {stopStatus.label}
+                            </StatusPill>
+                          }
+                        />
+                        <DetailItem
+                          label={`Stop ${order} Completed At`}
+                          value={formatDate(stop.completedAt)}
+                        />
+                        <DetailItem
+                          label={`Stop ${order} Completed At Coordinates`}
+                          value={
+                            <CoordinateLink
+                              latitude={stop.completedLatitude ?? null}
+                              longitude={stop.completedLongitude ?? null}
+                            />
+                          }
+                          mono
+                        />
+                      </Fragment>
+                    );
+                  })}
                 </>
               )}
               <DetailItem

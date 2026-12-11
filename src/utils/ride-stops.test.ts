@@ -71,27 +71,32 @@ describe('formatRideStopLabel', () => {
 });
 
 describe('formatRideStopStatus', () => {
-  it('reports completed stops, including ones with only a completion time', () => {
-    expect(formatRideStopStatus({ isCompleted: true }, 'in_progress')).toBe(
-      'Completed',
-    );
-    expect(
-      formatRideStopStatus(
-        { isCompleted: false, completedAt: '2026-12-11T09:30:00Z' },
-        'in_progress',
-      ),
-    ).toBe('Completed');
+  it('reports completed stops from isCompleted only', () => {
+    expect(formatRideStopStatus({ isCompleted: true }, 'in_progress')).toEqual({
+      label: 'Completed',
+      tone: 'success',
+    });
+    const stopWithTimeOnly = makeStop({
+      isCompleted: false,
+      completedAt: '2026-12-11T09:30:00Z',
+    });
+    expect(formatRideStopStatus(stopWithTimeOnly, 'in_progress')).toEqual({
+      label: 'Pending',
+      tone: 'warning',
+    });
   });
 
   it('reports open stops as pending or not completed by ride status', () => {
-    expect(formatRideStopStatus({ isCompleted: false }, 'in_progress')).toBe(
-      'Pending',
+    expect(formatRideStopStatus({ isCompleted: false }, 'in_progress')).toEqual(
+      { label: 'Pending', tone: 'warning' },
     );
-    expect(formatRideStopStatus({ isCompleted: false }, 'Completed')).toBe(
-      'Not completed',
-    );
-    expect(formatRideStopStatus({ isCompleted: false }, 'cancelled')).toBe(
-      'Not completed',
-    );
+    expect(formatRideStopStatus({ isCompleted: false }, 'Completed')).toEqual({
+      label: 'Not completed',
+      tone: 'neutral',
+    });
+    expect(formatRideStopStatus({ isCompleted: false }, 'cancelled')).toEqual({
+      label: 'Not completed',
+      tone: 'neutral',
+    });
   });
 });
