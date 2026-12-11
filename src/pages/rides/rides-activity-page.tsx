@@ -175,6 +175,11 @@ import {
   RideStartDialog,
   canAdminStartRide,
 } from '../../components/ride-start-dialog';
+import { RideStopRecordDialog } from '../../components/ride-stop-record-dialog';
+import {
+  getNextRecordableRideStop,
+  type NextRecordableRideStop,
+} from '../../utils/ride-stop-record';
 import {
   RideRestoreDialog,
   canRestoreCancelledRide,
@@ -2637,6 +2642,10 @@ export default function RidesActivityPage() {
     useState<AdminLiveRide | null>(null);
   const [ridePendingStart, setRidePendingStart] =
     useState<AdminLiveRide | null>(null);
+  const [stopPendingRecord, setStopPendingRecord] = useState<{
+    ride: AdminLiveRide;
+    stop: NextRecordableRideStop;
+  } | null>(null);
   const [ridePendingRestore, setRidePendingRestore] =
     useState<AdminLiveRide | null>(null);
   const [ridePendingRatingCharge, setRidePendingRatingCharge] =
@@ -3001,6 +3010,7 @@ export default function RidesActivityPage() {
     isExpanded: boolean,
   ): RowActionItem[] => {
     const { canCompleteRide } = getRideRowState(ride);
+    const nextRecordableStop = getNextRecordableRideStop(ride);
     return [
       {
         label:
@@ -3111,6 +3121,17 @@ export default function RidesActivityPage() {
               onSelect: () => {
                 setDeletionNotice('');
                 setRidePendingStart(ride);
+              },
+            },
+          ]
+        : []),
+      ...(canCompleteRides && nextRecordableStop
+        ? [
+            {
+              label: `Record stop ${nextRecordableStop.order}`,
+              onSelect: () => {
+                setDeletionNotice('');
+                setStopPendingRecord({ ride, stop: nextRecordableStop });
               },
             },
           ]
@@ -4199,6 +4220,21 @@ export default function RidesActivityPage() {
             setRidePendingStart(null);
             setDeletionNotice(
               'Ride started. The pickup was recorded at the booked pickup location.',
+            );
+            void queryClient.invalidateQueries();
+          }}
+        />
+      )}
+      {stopPendingRecord && (
+        <RideStopRecordDialog
+          ride={stopPendingRecord.ride}
+          stop={stopPendingRecord.stop}
+          onClose={() => setStopPendingRecord(null)}
+          onRecorded={() => {
+            const { order } = stopPendingRecord.stop;
+            setStopPendingRecord(null);
+            setDeletionNotice(
+              `Stop ${order} recorded at the booked stop location.`,
             );
             void queryClient.invalidateQueries();
           }}
