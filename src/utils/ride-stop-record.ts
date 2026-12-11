@@ -49,3 +49,14 @@ export function getNextRecordableRideStop(
     address: (typeof address === 'string' && address.trim()) || '—',
   };
 }
+
+/**
+ * Whether a freshly fetched ride still has `selected` as its next recordable
+ * stop: the ride is in progress and the pending stop index is unchanged.
+ */
+export function isSameRecordableStop(
+  current: Pick<AdminLiveRide, 'status' | 'stops' | 'completedStopCount'>,
+  selected: Pick<NextRecordableRideStop, 'index'>,
+): boolean {
+  return getNextRecordableRideStop(current)?.index === selected.index;
+}

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminLiveRide, AdminRideStop } from '../api';
-import { getNextRecordableRideStop } from './ride-stop-record';
+import {
+  getNextRecordableRideStop,
+  isSameRecordableStop,
+} from './ride-stop-record';
 
 type RideInput = Pick<AdminLiveRide, 'status' | 'stops' | 'completedStopCount'>;
 
@@ -129,5 +132,24 @@ describe('getNextRecordableRideStop', () => {
         }),
       ),
     ).toBeNull();
+  });
+});
+
+describe('isSameRecordableStop', () => {
+  it('allows submitting while the ride is still eligible for the selected stop', () => {
+    expect(isSameRecordableStop(makeRide(), { index: 1 })).toBe(true);
+  });
+
+  it('blocks submitting when the stop progress moved on', () => {
+    expect(isSameRecordableStop(makeRide(), { index: 0 })).toBe(false);
+    expect(
+      isSameRecordableStop(makeRide({ completedStopCount: 2 }), { index: 1 }),
+    ).toBe(false);
+  });
+
+  it('blocks submitting when the ride is no longer in progress', () => {
+    expect(
+      isSameRecordableStop(makeRide({ status: 'completed' }), { index: 1 }),
+    ).toBe(false);
   });
 });

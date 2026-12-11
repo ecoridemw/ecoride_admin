@@ -1,14 +1,18 @@
 import { useCallback, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
-import { adminCompleteRideStop, type AdminLiveRide } from '../api';
+import {
+  adminCompleteRideStop,
+  getAdminRideEvidence,
+  type AdminLiveRide,
+} from '../api';
 import { AdminSidePanel } from './admin-side-panel';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import { TextAreaField } from './form-controls';
 import { ActionSnackbar } from './action-snackbar';
 import { StatusPill } from './status-pill';
 import {
-  getNextRecordableRideStop,
+  isSameRecordableStop,
   type NextRecordableRideStop,
 } from '../utils/ride-stop-record';
 import {
@@ -22,14 +26,11 @@ const STOP_PROGRESS_CHANGED =
 export function RideStopRecordDialog({
   ride,
   stop,
-  loadCurrentRide,
   onClose,
   onRecorded,
 }: {
   ride: AdminLiveRide;
   stop: NextRecordableRideStop;
-  /** Refetches the ride; null when it is no longer available. */
-  loadCurrentRide: () => Promise<AdminLiveRide | null>;
   onClose: () => void;
   onRecorded: () => void;
 }) {
@@ -39,8 +40,8 @@ export function RideStopRecordDialog({
   const mutation = useMutation({
     mutationFn: async () => {
       // The driver may have recorded the stop since the menu was opened.
-      const current = await loadCurrentRide();
-      if (!current || getNextRecordableRideStop(current)?.index !== stop.index)
+      const current = await getAdminRideEvidence(ride.id);
+      if (!isSameRecordableStop(current, stop))
         throw new UserFacingError(STOP_PROGRESS_CHANGED);
       return adminCompleteRideStop(ride.id, stop.index, {
         reason: reason.trim(),
@@ -49,8 +50,7 @@ export function RideStopRecordDialog({
     onSuccess: onRecorded,
     onError: () => setShowError(true),
   });
-  const stopStillPending =
-    getNextRecordableRideStop(ride)?.index === stop.index;
+  const stopStillPending = isSameRecordableStop(ride, stop);
   return (
     <>
       <AdminSidePanel

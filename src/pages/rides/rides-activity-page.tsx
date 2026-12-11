@@ -4229,15 +4229,6 @@ export default function RidesActivityPage() {
         <RideStopRecordDialog
           ride={stopPendingRecord.ride}
           stop={stopPendingRecord.stop}
-          loadCurrentRide={async () => {
-            const result = await query.refetch();
-            if (result.error) throw result.error;
-            return (
-              result.data?.items.find(
-                (item) => item.ride?.id === stopPendingRecord.ride.id,
-              )?.ride ?? null
-            );
-          }}
           onClose={() => setStopPendingRecord(null)}
           onRecorded={() => {
             const { order } = stopPendingRecord.stop;
