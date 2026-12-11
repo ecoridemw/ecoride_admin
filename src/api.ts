@@ -3013,6 +3013,14 @@ export interface AdminRideDriverAssignment {
   acceptedLongitude?: number | null;
   cancelledLatitude?: number | null;
   cancelledLongitude?: number | null;
+  /** Per-driver lifecycle (C3). Absent on older API builds. */
+  pickupAt?: string | null;
+  pickupLatitude?: number | null;
+  pickupLongitude?: number | null;
+  automaticPickup?: boolean;
+  completedLatitude?: number | null;
+  completedLongitude?: number | null;
+  automaticDropoff?: boolean;
   approachDistanceMeters?: number | null;
   hasApproachRoute?: boolean;
   driverCancellationPenaltyApplied?: boolean;
@@ -3172,6 +3180,8 @@ export type AdminRideDispatchOffer = {
   driverStatusAtOffer: string | null;
   driverLocationUpdatedAt: string | null;
   outcome: string;
+  /** The dispatch generation the offer belonged to. Absent on older API builds. */
+  dispatchGeneration?: number | null;
 };
 
 export type AdminLiveRidesResponse = {
