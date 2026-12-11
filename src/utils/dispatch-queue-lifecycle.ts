@@ -47,6 +47,17 @@ function sameDriver(
   );
 }
 
+function sameOfferDriver(
+  offer: Pick<AdminRideDispatchOffer, 'driverId' | 'driverUserId'>,
+  other: Pick<AdminRideDispatchOffer, 'driverId' | 'driverUserId'>,
+): boolean {
+  if (offer.driverId && other.driverId)
+    return offer.driverId === other.driverId;
+  return Boolean(
+    offer.driverUserId && other.driverUserId === offer.driverUserId,
+  );
+}
+
 function hasGeneration(value: number | null | undefined): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
@@ -54,11 +65,11 @@ function hasGeneration(value: number | null | undefined): value is number {
 /**
  * Pairs each accepted dispatch offer with the driver assignment it produced.
  * An offer and an assignment that both carry a dispatch generation match on
- * driver and generation. Otherwise a driver's offers and assignments pair in
- * time order: each offer takes that driver's earliest unused assignment
- * accepted at or after the offer. A single untimed assignment is taken when
- * no timed one fits; with several untimed candidates the offer is ambiguous
- * and stays unmatched.
+ * driver and generation. Otherwise each offer takes that driver's earliest
+ * unused assignment accepted at or after the offer and before the driver's
+ * next accepted offer. An untimed assignment is taken only when the driver
+ * had a single accepted offer and a single candidate that did not end before
+ * the offer; anything more is ambiguous and stays unmatched.
  */
 export function matchDispatchOfferAssignments(
   ride: Pick<AdminLiveRide, 'dispatchOffers' | 'driverAssignments'>,
@@ -101,33 +112,61 @@ export function matchDispatchOfferAssignments(
     if (keyed) take(offer, keyed);
   }
 
-  for (const offer of acceptedOffers) {
+  for (const [position, offer] of acceptedOffers.entries()) {
     if (matches.has(offer.offerId)) continue;
     const offeredAt = parseTime(offer.offeredAt);
-    const candidates = assignments.filter(
-      (assignment) =>
-        !used.has(assignment) &&
-        sameDriver(offer, assignment) &&
-        // A keyed offer never takes an assignment of another generation.
-        !(
-          hasGeneration(offer.dispatchGeneration) &&
-          hasGeneration(assignment.dispatchGeneration)
-        ),
+    const driverOffers = acceptedOffers.filter((other) =>
+      sameOfferDriver(offer, other),
     );
+    // The driver's next accepted offer bounds which acceptance belongs here.
+    const nextOffer = acceptedOffers
+      .slice(position + 1)
+      .find((other) => sameOfferDriver(offer, other));
+    const nextOfferedAt = parseTime(nextOffer?.offeredAt);
+    const candidates = assignments
+      .filter(
+        (assignment) =>
+          !used.has(assignment) &&
+          sameDriver(offer, assignment) &&
+          // A keyed offer never takes an assignment of another generation.
+          !(
+            hasGeneration(offer.dispatchGeneration) &&
+            hasGeneration(assignment.dispatchGeneration)
+          ),
+      )
+      .sort((x, y) => {
+        const xTime = parseTime(x.acceptedAt);
+        const yTime = parseTime(y.acceptedAt);
+        if (Number.isFinite(xTime) && Number.isFinite(yTime)) {
+          return xTime - yTime;
+        }
+        return Number.isFinite(xTime) ? -1 : Number.isFinite(yTime) ? 1 : 0;
+      });
     const timed = candidates.find((assignment) => {
       const acceptedAt = parseTime(assignment.acceptedAt);
       return (
         Number.isFinite(acceptedAt) &&
-        (!Number.isFinite(offeredAt) || acceptedAt >= offeredAt)
+        (!Number.isFinite(offeredAt) || acceptedAt >= offeredAt) &&
+        (!Number.isFinite(nextOfferedAt) || acceptedAt < nextOfferedAt)
       );
     });
     if (timed) {
       take(offer, timed);
-    } else if (
-      candidates.length === 1 &&
-      !Number.isFinite(parseTime(candidates[0].acceptedAt))
+      continue;
+    }
+    // A lone untimed assignment is safe only when the driver had one offer.
+    if (driverOffers.length !== 1 || candidates.length !== 1) continue;
+    const [lone] = candidates;
+    const endedAt = parseTime(lone.endedAt);
+    if (
+      !Number.isFinite(parseTime(lone.acceptedAt)) &&
+      !(
+        Number.isFinite(endedAt) &&
+        Number.isFinite(offeredAt) &&
+        endedAt < offeredAt
+      )
     ) {
-      take(offer, candidates[0]);
+      take(offer, lone);
     }
   }
   return matches;

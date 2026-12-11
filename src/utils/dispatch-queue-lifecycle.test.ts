@@ -170,6 +170,55 @@ describe('matchDispatchOfferAssignments with dispatch generations', () => {
   });
 });
 
+describe('matchDispatchOfferAssignments legacy time bounds', () => {
+  it('never swaps a withdrawn untimed assignment with a later accepted one', () => {
+    const withdrawn = makeAssignment({
+      sequence: 1,
+      acceptedAt: null,
+      endedAt: '2026-12-11T08:40:00Z',
+    });
+    const completed = makeAssignment({
+      sequence: 2,
+      status: 'completed',
+      acceptedAt: '2026-12-11T09:01:00Z',
+      endedAt: '2026-12-11T09:30:00Z',
+    });
+    const matches = matchDispatchOfferAssignments({
+      dispatchOffers: [
+        makeOffer({ offerId: 'offer-1', offeredAt: '2026-12-11T08:00:00Z' }),
+        makeOffer({ offerId: 'offer-2', offeredAt: '2026-12-11T09:00:00Z' }),
+      ],
+      driverAssignments: [withdrawn, completed],
+    });
+    expect(matches.get('offer-2')).toBe(completed);
+    expect(matches.get('offer-1')).not.toBe(completed);
+    expect(matches.has('offer-1')).toBe(false);
+  });
+
+  it('bounds a timed match by the next accepted offer of the same driver', () => {
+    const late = makeAssignment({ acceptedAt: '2026-12-11T09:05:00Z' });
+    const matches = matchDispatchOfferAssignments({
+      dispatchOffers: [
+        makeOffer({ offerId: 'offer-1', offeredAt: '2026-12-11T08:00:00Z' }),
+        makeOffer({ offerId: 'offer-2', offeredAt: '2026-12-11T09:00:00Z' }),
+      ],
+      driverAssignments: [late],
+    });
+    expect(matches.get('offer-2')).toBe(late);
+    expect(matches.has('offer-1')).toBe(false);
+  });
+
+  it('rejects a lone untimed assignment that ended before the offer', () => {
+    const matches = matchDispatchOfferAssignments({
+      dispatchOffers: [makeOffer({ offeredAt: '2026-12-11T09:00:00Z' })],
+      driverAssignments: [
+        makeAssignment({ acceptedAt: null, endedAt: '2026-12-11T08:40:00Z' }),
+      ],
+    });
+    expect(matches.size).toBe(0);
+  });
+});
+
 describe('buildDispatchOfferLifecycle', () => {
   it('shows Accepted then Withdrawn with accept and end places', () => {
     const lifecycle = buildDispatchOfferLifecycle(makeAssignment());
