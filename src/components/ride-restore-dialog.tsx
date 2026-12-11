@@ -1,17 +1,22 @@
 import { useId, useMemo, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { AdminSidePanel } from './admin-side-panel';
 import {
+  getAdminRideRestorePreview,
   requestAdminRideRestoreOtp,
   restoreAdminCancelledRide,
   type AdminLiveRide,
   type AdminRestoreCancelledRideResponse,
+  type AdminRestoreWalletCreditResolution,
   getUserFacingError,
 } from '../api';
+import { adminQueryKeys, shouldRetryAdminQuery } from '../utils/admin-query';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import { PageHeader } from './data-page-primitives';
 import {
   CheckboxField,
+  FORM_LABEL_CLASS,
+  InputControl,
   NumberInputField,
   TextAreaField,
   TextInputField,
@@ -22,6 +27,15 @@ import { EcorideCloseIcon, EcorideInfoIcon } from '@/icons-barrel';
 import { PANEL_BOTTOM_STYLE } from './shared-classes-2';
 import {
   EMPTY_EXTERNAL_DRIVER_PAYOUT,
+  RESTORE_WALLET_CREDIT_OPTIONS,
+  canSendRideRestoreCode,
+  describeRestorePromo,
+  describeRestoreWalletCredit,
+  describeRestoreWalletCreditOption,
+  formatRestoreWalletCreditBuckets,
+  getRestoreWalletCredit,
+  getRideRestoreGate,
+  isRestoreWalletCreditChoiceValid,
   EXTERNAL_PAYOUT_BANK_NAME_MAX,
   EXTERNAL_PAYOUT_BANK_REFERENCE_MAX,
   EXTERNAL_PAYOUT_NOTE_MAX,
@@ -104,6 +118,29 @@ export function RideRestoreDialog({
     };
   };
 
+  const previewQuery = useQuery({
+    queryKey: adminQueryKeys.rideActivity.restorePreview(ride.id),
+    queryFn: ({ signal }) => getAdminRideRestorePreview(ride.id, signal),
+    retry: shouldRetryAdminQuery,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+  });
+  const gate = getRideRestoreGate({
+    isPending: previewQuery.isPending,
+    isError: previewQuery.isError,
+    preview: previewQuery.data,
+  });
+  const codeAllowed = canSendRideRestoreCode(gate);
+  const walletCredit = getRestoreWalletCredit(gate);
+  const promoStatement =
+    gate.kind === 'eligible' ? describeRestorePromo(gate.preview.promo) : null;
+  const [walletCreditResolution, setWalletCreditResolution] =
+    useState<AdminRestoreWalletCreditResolution | null>(null);
+  const walletChoiceValid = isRestoreWalletCreditChoiceValid(
+    walletCredit,
+    walletCreditResolution,
+  );
+
   const requestOtp = useMutation({
     mutationFn: () => requestAdminRideRestoreOtp(ride.id),
     onSuccess: (response) => {
@@ -130,6 +167,7 @@ export function RideRestoreDialog({
           otpCode: otpDigits.join(''),
           driverId: creditedDriverId,
           externalDriverPayout: sendsPayout ? payout : null,
+          walletCreditResolution: walletCredit ? walletCreditResolution : null,
         }),
       ),
     onSuccess: (response) =>
@@ -214,6 +252,109 @@ export function RideRestoreDialog({
             </p>
           </div>
         </div>
+
+        {gate.kind !== 'unavailable' ? (
+          <div className="-mx-4 px-4 border-t border-border pt-4 space-y-3">
+            {gate.kind === 'checking' ? (
+              <p
+                className="text-xs text-muted-foreground"
+                role="status"
+              >
+                Checking whether this ride can be restored...
+              </p>
+            ) : null}
+            {gate.kind === 'failed' ? (
+              <div className="space-y-2">
+                <p
+                  className="text-xs text-destructive"
+                  role="alert"
+                >
+                  {getUserFacingError(
+                    previewQuery.error,
+                    'Could not check whether this ride can be restored.',
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={previewQuery.isFetching}
+                  onClick={() => void previewQuery.refetch()}
+                >
+                  {previewQuery.isFetching ? 'Checking...' : 'Check again'}
+                </button>
+              </div>
+            ) : null}
+            {gate.kind === 'blocked' ? (
+              <p
+                className="text-xs text-destructive"
+                role="alert"
+              >
+                {gate.reason}
+              </p>
+            ) : null}
+            {walletCredit ? (
+              <fieldset className="space-y-2">
+                <legend className={`mb-1 ${FORM_LABEL_CLASS}`}>
+                  Wallet credit (required)
+                </legend>
+                <p className="text-xs text-foreground">
+                  {describeRestoreWalletCredit(walletCredit)}
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  {formatRestoreWalletCreditBuckets(walletCredit)}
+                </p>
+                {RESTORE_WALLET_CREDIT_OPTIONS.map((option) => {
+                  const optionDisabled =
+                    option.value === 'reclaim_from_wallet' &&
+                    !walletCredit.canReclaim;
+                  const helpId = `${fieldId}-${option.value}-help`;
+                  return (
+                    <div key={option.value}>
+                      <label
+                        className={`flex items-center gap-2 text-xs text-foreground ${optionDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+                      >
+                        <InputControl
+                          type="radio"
+                          name={`${fieldId}-wallet-credit`}
+                          checked={walletCreditResolution === option.value}
+                          disabled={isBusy || optionDisabled}
+                          aria-describedby={helpId}
+                          onChange={() => {
+                            setWalletCreditResolution(option.value);
+                            setError('');
+                          }}
+                          className="h-4 w-4 border-border text-primary focus:ring-primary/30"
+                        />
+                        <span>{option.label}</span>
+                      </label>
+                      <p
+                        id={helpId}
+                        className="ml-6 text-[11px] text-muted-foreground"
+                      >
+                        {describeRestoreWalletCreditOption(
+                          option.value,
+                          walletCredit,
+                        )}
+                      </p>
+                    </div>
+                  );
+                })}
+              </fieldset>
+            ) : null}
+            {promoStatement ? (
+              <p className="text-xs text-foreground">{promoStatement}</p>
+            ) : null}
+            {gate.kind === 'eligible' && !walletCredit && !promoStatement ? (
+              <p
+                className="text-xs text-muted-foreground"
+                role="status"
+              >
+                This ride can be restored. It used no wallet credit or
+                promotion.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         <DataSelector
           label="Driver who completed the ride"
@@ -392,7 +533,7 @@ export function RideRestoreDialog({
             <button
               type="button"
               className="btn-primary"
-              disabled={isBusy}
+              disabled={isBusy || !codeAllowed}
               onClick={() => requestOtp.mutate()}
             >
               {requestOtp.isPending
@@ -404,7 +545,7 @@ export function RideRestoreDialog({
               <button
                 type="button"
                 className="btn-secondary"
-                disabled={isBusy}
+                disabled={isBusy || !codeAllowed}
                 onClick={() => requestOtp.mutate()}
               >
                 {requestOtp.isPending ? 'Sending...' : 'Resend code'}
@@ -414,6 +555,8 @@ export function RideRestoreDialog({
                 className="btn-primary"
                 disabled={
                   isBusy ||
+                  !codeAllowed ||
+                  !walletChoiceValid ||
                   !reasonValid ||
                   !creditedDriver ||
                   otpCode.length !== OTP_LENGTH

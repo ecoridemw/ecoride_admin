@@ -2,6 +2,10 @@ import type {
   AdminLiveRide,
   AdminRestoreCancelledRideRequest,
   AdminRestoreCancelledRideResponse,
+  AdminRestoreWalletCreditResolution,
+  AdminRideRestorePreview,
+  AdminRideRestorePromoPreview,
+  AdminRideRestoreWalletCreditPreview,
 } from '../api';
 import type { DataSelectorOption } from '../components/data-selector';
 import { formatMK } from './formatters';
@@ -140,16 +144,20 @@ export function buildRideRestoreRequest({
   otpCode,
   driverId,
   externalDriverPayout,
+  walletCreditResolution,
 }: {
   reason: string;
   otpCode: string;
   driverId?: string;
   externalDriverPayout?: ExternalDriverPayoutForm | null;
+  /** Sent only when the restore preview reported wallet credit. */
+  walletCreditResolution?: AdminRestoreWalletCreditResolution | null;
 }): AdminRestoreCancelledRideRequest {
   const request: AdminRestoreCancelledRideRequest = {
     reason: reason.trim(),
     otpCode,
     driverId: driverId || undefined,
+    ...(walletCreditResolution ? { walletCreditResolution } : {}),
   };
   if (!externalDriverPayout) return request;
 
@@ -199,4 +207,130 @@ export function describeRideRestore(
   }
 
   return parts.join(' ');
+}
+
+/** Where the restore check stands, for the Send code button. */
+export type RideRestoreGate =
+  | { kind: 'checking' }
+  | { kind: 'failed' }
+  | { kind: 'blocked'; reason: string }
+  /** The API does not serve the preview yet: keep the earlier flow. */
+  | { kind: 'unavailable' }
+  | { kind: 'eligible'; preview: AdminRideRestorePreview };
+
+export function getRideRestoreGate({
+  isPending,
+  isError,
+  preview,
+}: {
+  isPending: boolean;
+  isError: boolean;
+  preview: AdminRideRestorePreview | null | undefined;
+}): RideRestoreGate {
+  if (isError) return { kind: 'failed' };
+  if (isPending || preview === undefined) return { kind: 'checking' };
+  if (preview === null) return { kind: 'unavailable' };
+  if (!preview.eligible) {
+    return {
+      kind: 'blocked',
+      reason: preview.blockReason?.trim() || 'This ride cannot be restored.',
+    };
+  }
+  return { kind: 'eligible', preview };
+}
+
+/** A verification code may be sent only after the check passes or is unavailable. */
+export function canSendRideRestoreCode(gate: RideRestoreGate): boolean {
+  return gate.kind === 'eligible' || gate.kind === 'unavailable';
+}
+
+/** The wallet-credit choice the restore must send, or null when none applies. */
+export function getRestoreWalletCredit(
+  gate: RideRestoreGate,
+): AdminRideRestoreWalletCreditPreview | null {
+  return gate.kind === 'eligible' ? gate.preview.walletCredit : null;
+}
+
+/** "MWK X of wallet credit was used and refunded to the rider at cancellation." */
+export function describeRestoreWalletCredit(
+  walletCredit: AdminRideRestoreWalletCreditPreview,
+): string {
+  const amount = formatMK(walletCredit.amount);
+  return walletCredit.refundedAtCancellation
+    ? `${amount} of wallet credit was used and refunded to the rider at cancellation.`
+    : `${amount} of wallet credit was used and was not refunded at cancellation.`;
+}
+
+/** The wallet buckets that held the credit, e.g. "Restricted MWK 10,000". */
+export function formatRestoreWalletCreditBuckets(
+  walletCredit: AdminRideRestoreWalletCreditPreview,
+): string {
+  const buckets = [
+    ['Referral', walletCredit.referral],
+    ['Restricted', walletCredit.restricted],
+    ['RideHub', walletCredit.rideHub],
+  ] as const;
+  const used = buckets.filter(([, amount]) => amount > 0);
+  return used.length > 0
+    ? used.map(([name, amount]) => `${name} ${formatMK(amount)}`).join(' · ')
+    : '—';
+}
+
+/** Why the credit cannot be taken back from the rider, or null when it can. */
+export function getReclaimUnavailableReason(
+  walletCredit: AdminRideRestoreWalletCreditPreview,
+): string | null {
+  if (walletCredit.canReclaim) return null;
+  return `The rider's wallet holds only ${formatMK(walletCredit.riderAvailable)} of the ${formatMK(walletCredit.amount)} in the same buckets now.`;
+}
+
+export const RESTORE_WALLET_CREDIT_OPTIONS: ReadonlyArray<{
+  value: AdminRestoreWalletCreditResolution;
+  label: string;
+}> = [
+  {
+    value: 'reclaim_from_wallet',
+    label: "Take it back from the rider's wallet",
+  },
+  { value: 'driver_collected_cash', label: 'The driver collected it in cash' },
+];
+
+/** Help text under each wallet-credit option. */
+export function describeRestoreWalletCreditOption(
+  value: AdminRestoreWalletCreditResolution,
+  walletCredit: AdminRideRestoreWalletCreditPreview,
+): string {
+  if (value === 'reclaim_from_wallet') {
+    return (
+      getReclaimUnavailableReason(walletCredit) ??
+      `${formatMK(walletCredit.amount)} is debited from the rider's wallet as this ride's wallet spend.`
+    );
+  }
+  return `The rider keeps the refund. The driver is recorded as holding ${formatMK(walletCredit.cashFareIfDriverCollected)} cash.`;
+}
+
+/** True when the restore can be sent with the chosen wallet-credit resolution. */
+export function isRestoreWalletCreditChoiceValid(
+  walletCredit: AdminRideRestoreWalletCreditPreview | null,
+  resolution: AdminRestoreWalletCreditResolution | null,
+): boolean {
+  if (!walletCredit) return true;
+  if (resolution === 'driver_collected_cash') return true;
+  return resolution === 'reclaim_from_wallet' && walletCredit.canReclaim;
+}
+
+/** What happens to the ride's promotion on restore, or null when it used none. */
+export function describeRestorePromo(
+  promo: AdminRideRestorePromoPreview | null,
+): string | null {
+  if (!promo) return null;
+  const code = promo.code?.trim();
+  const name = code ? `Promotion ${code}` : 'The promotion';
+  const discount = `${formatMK(promo.discount)} discount`;
+  if (!promo.releasedAtCancellation) {
+    return `${name} (${discount}) stays applied.`;
+  }
+  return promo.canReconsume
+    ? `${name} (${discount}) was released at cancellation and is used again by the restore.`
+    : `${name} (${discount}) was released at cancellation and can no longer be used by this rider.`;
 }
