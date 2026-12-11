@@ -67,7 +67,6 @@ function stageLabel(entry: AdminRideAuditEntry): string {
 function AutomaticTripAttemptExtras({ entry }: { entry: AdminRideAuditEntry }) {
   if (entry.eventType !== AUTOMATIC_TRIP_ATTEMPT_EVENT) return null;
   const reason = getAutomaticTripAttemptReason(
-    entry,
     parseAutomaticTripAttemptDetails(entry.details),
   );
   const location = getRideAuditEntryLocation(entry);
@@ -337,9 +336,7 @@ export function RideAuditTimeline({
                       >
                         {formatDate(entry.occurredAt)}
                       </td>
-                      <td className="px-4 py-2">
-                        {stageLabel(entry)}
-                      </td>
+                      <td className="px-4 py-2">{stageLabel(entry)}</td>
                       <td className="px-4 py-2">{renderActor(entry)}</td>
                       <td className="px-4 py-2 text-muted-foreground">
                         <Description entry={entry} />

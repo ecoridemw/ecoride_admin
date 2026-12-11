@@ -42,6 +42,21 @@ describe('formatAutomaticTripAttemptLabel', () => {
     );
   });
 
+  it('does not read inherited object keys as labels', () => {
+    expect(
+      formatAutomaticTripAttemptLabel({
+        kind: 'constructor',
+        phase: '__proto__',
+      }),
+    ).toBe('Automatic trip proto');
+    expect(
+      formatAutomaticTripAttemptLabel({
+        kind: 'auto_pickup',
+        phase: 'toString',
+      }),
+    ).toBe('Automatic pickup tostring');
+  });
+
   it('ignores case and surrounding spaces', () => {
     expect(
       formatAutomaticTripAttemptLabel({
@@ -94,25 +109,12 @@ describe('parseAutomaticTripAttemptDetails', () => {
 });
 
 describe('getAutomaticTripAttemptReason', () => {
-  it('returns the reason unless the description already states it', () => {
-    expect(
-      getAutomaticTripAttemptReason(
-        { description: 'automatic trip attempt.' },
-        { reason: 'Route changed' },
-      ),
-    ).toBe('Route changed');
-    expect(
-      getAutomaticTripAttemptReason(
-        { description: 'Automatic pickup rejected: route changed.' },
-        { reason: 'Route changed' },
-      ),
-    ).toBeNull();
-    expect(
-      getAutomaticTripAttemptReason({ description: 'x' }, { reason: null }),
-    ).toBeNull();
-    expect(
-      getAutomaticTripAttemptReason({ description: 'x' }, null),
-    ).toBeNull();
+  it('returns the reason whenever it is present', () => {
+    expect(getAutomaticTripAttemptReason({ reason: 'Route changed' })).toBe(
+      'Route changed',
+    );
+    expect(getAutomaticTripAttemptReason({ reason: null })).toBeNull();
+    expect(getAutomaticTripAttemptReason(null)).toBeNull();
   });
 });
 

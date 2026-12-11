@@ -55,15 +55,27 @@ const PHASE_LABELS: Record<string, string> = {
   rejected: 'rejected',
 };
 
+function ownLabel(
+  labels: Record<string, string>,
+  key: string,
+): string | undefined {
+  // Own keys only, so `constructor` or `__proto__` fall back to readable text.
+  // (Object.hasOwn needs the ES2022 lib; tsconfig targets ES2020.)
+  return Object.prototype.hasOwnProperty.call(labels, key)
+    ? labels[key]
+    : undefined;
+}
+
 /** e.g. "Automatic pickup armed", "Automatic drop-off rejected". */
 export function formatAutomaticTripAttemptLabel(
   details: Pick<AutomaticTripAttemptDetails, 'kind' | 'phase'> | null,
 ): string {
   const kind = details?.kind?.trim().toLowerCase() ?? '';
   const phase = details?.phase?.trim().toLowerCase() ?? '';
-  const subject = KIND_LABELS[kind] ?? 'Automatic trip';
+  const subject = ownLabel(KIND_LABELS, kind) ?? 'Automatic trip';
   const action =
-    PHASE_LABELS[phase] ?? (phase ? phase.replace(/[_-]+/g, ' ') : 'attempt');
+    ownLabel(PHASE_LABELS, phase) ??
+    (phase.replace(/[_-]+/g, ' ').trim() || 'attempt');
   return `${subject} ${action}`;
 }
 
@@ -85,17 +97,9 @@ export function getRideAuditEntryLocation(
   return { latitude, longitude };
 }
 
-/**
- * Reason to show beside an automatic-trip attempt, or null when there is none
- * or the description already states it.
- */
+/** Reason to show beside an automatic-trip attempt, or null when there is none. */
 export function getAutomaticTripAttemptReason(
-  entry: Pick<AdminRideAuditEntry, 'description'>,
   details: Pick<AutomaticTripAttemptDetails, 'reason'> | null,
 ): string | null {
-  const reason = details?.reason ?? null;
-  if (!reason) return null;
-  return entry.description.toLowerCase().includes(reason.toLowerCase())
-    ? null
-    : reason;
+  return details?.reason ?? null;
 }
