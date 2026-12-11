@@ -8,6 +8,10 @@ import type {
   DriverPerformanceRides,
 } from './types';
 import { parseRiderAcquisitionMetrics } from './utils/rider-acquisition';
+import {
+  isMissingRestorePreviewEndpoint,
+  parseRideRestorePreview,
+} from './utils/ride-restore';
 import type {
   SpecialRewardRequest,
   ReallocateSpecialRewardRequest,
@@ -4264,6 +4268,11 @@ export type AdminExternalDriverPayoutRequest = {
   note?: string;
 };
 
+/** How a restore settles wallet credit refunded at cancellation (C2). */
+export type AdminRestoreWalletCreditResolution =
+  | 'reclaim_from_wallet'
+  | 'driver_collected_cash';
+
 export type AdminRestoreCancelledRideRequest = {
   reason: string;
   otpCode: string;
@@ -4271,7 +4280,76 @@ export type AdminRestoreCancelledRideRequest = {
   driverId?: string;
   /** Omitted when the driver was not paid outside Ecoride. */
   externalDriverPayout?: AdminExternalDriverPayoutRequest;
+  /** Required when the restore preview has wallet credit; omitted otherwise. */
+  walletCreditResolution?: AdminRestoreWalletCreditResolution;
 };
+
+/** Wallet credit a cancelled ride used, from the restore preview (C1). MWK. */
+export type AdminRideRestoreWalletCreditPreview = {
+  amount: number;
+  referral: number;
+  restricted: number;
+  rideHub: number;
+  refundedAtCancellation: boolean;
+  /** How much of `amount` the rider can spend now, in the same buckets. */
+  riderAvailable: number;
+  canReclaim: boolean;
+  /** Cash fare the driver holds when the rider keeps the refunded credit. */
+  cashFareIfDriverCollected: number;
+};
+
+/** Promotion a cancelled ride used, from the restore preview (C1). */
+export type AdminRideRestorePromoPreview = {
+  code: string | null;
+  discount: number;
+  releasedAtCancellation: boolean;
+  canReconsume: boolean;
+};
+
+/** Read-only restore check, run before any verification code is sent (C1). */
+export type AdminRideRestorePreview = {
+  eligible: boolean;
+  /** The user-facing refusal the restore would give; null when eligible. */
+  blockReason: string | null;
+  bookedFare: number;
+  walletCredit: AdminRideRestoreWalletCreditPreview | null;
+  promo: AdminRideRestorePromoPreview | null;
+};
+
+/**
+ * Restore preview for a cancelled ride. Resolves to null when the API does not
+ * serve the preview yet (a bare 404), so the dialog keeps its earlier flow. A
+ * 404 with an API error, such as a missing ride, is thrown and shown.
+ */
+export async function getAdminRideRestorePreview(
+  rideId: string,
+  signal?: AbortSignal,
+): Promise<AdminRideRestorePreview | null> {
+  try {
+    const response = await api.get<unknown>(
+      `/admin/rides/${encodeURIComponent(rideId)}/restore-preview`,
+      { signal },
+    );
+    const preview = parseRideRestorePreview(response.data);
+    if (!preview) {
+      throw new UserFacingError(
+        'The restore check returned an unexpected response. Please retry.',
+      );
+    }
+    return preview;
+  } catch (error: unknown) {
+    if (
+      axios.isAxiosError(error) &&
+      isMissingRestorePreviewEndpoint(
+        error.response?.status,
+        error.response?.data,
+      )
+    ) {
+      return null;
+    }
+    throw error;
+  }
+}
 
 export type AdminExternalDriverPayoutResult = {
   disbursementId: string;
