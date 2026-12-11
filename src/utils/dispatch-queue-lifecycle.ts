@@ -4,6 +4,7 @@ import type {
   AdminRideDriverAssignment,
 } from '../api.ts';
 import type { StatusPillTone } from '../components/status-pill.tsx';
+import { formatDate } from './formatters.ts';
 import { normalizeDriverAssignments } from './multi-driver-ride-details.ts';
 
 export type DispatchLifecyclePill = {
@@ -46,12 +47,18 @@ function sameDriver(
   );
 }
 
+function hasGeneration(value: number | null | undefined): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
 /**
  * Pairs each accepted dispatch offer with the driver assignment it produced.
- * Offers carry no dispatch generation, so a driver's accepted offers and
- * assignments are matched in time order: each offer takes that driver's
- * earliest unused assignment accepted at or after the offer. An assignment
- * without an acceptance time is taken only when no timed one fits.
+ * An offer and an assignment that both carry a dispatch generation match on
+ * driver and generation. Otherwise a driver's offers and assignments pair in
+ * time order: each offer takes that driver's earliest unused assignment
+ * accepted at or after the offer. A single untimed assignment is taken when
+ * no timed one fits; with several untimed candidates the offer is ambiguous
+ * and stays unmatched.
  */
 export function matchDispatchOfferAssignments(
   ride: Pick<AdminLiveRide, 'dispatchOffers' | 'driverAssignments'>,
@@ -71,12 +78,41 @@ export function matchDispatchOfferAssignments(
         return aTime - bTime;
       }
       return a.index - b.index;
-    });
+    })
+    .map(({ offer }) => offer);
 
-  for (const { offer } of acceptedOffers) {
+  const take = (
+    offer: AdminRideDispatchOffer,
+    assignment: AdminRideDriverAssignment,
+  ) => {
+    used.add(assignment);
+    matches.set(offer.offerId, assignment);
+  };
+
+  // Keyed pass first, so generation matches reserve their assignments.
+  for (const offer of acceptedOffers) {
+    if (!hasGeneration(offer.dispatchGeneration)) continue;
+    const keyed = assignments.find(
+      (assignment) =>
+        !used.has(assignment) &&
+        sameDriver(offer, assignment) &&
+        assignment.dispatchGeneration === offer.dispatchGeneration,
+    );
+    if (keyed) take(offer, keyed);
+  }
+
+  for (const offer of acceptedOffers) {
+    if (matches.has(offer.offerId)) continue;
     const offeredAt = parseTime(offer.offeredAt);
     const candidates = assignments.filter(
-      (assignment) => !used.has(assignment) && sameDriver(offer, assignment),
+      (assignment) =>
+        !used.has(assignment) &&
+        sameDriver(offer, assignment) &&
+        // A keyed offer never takes an assignment of another generation.
+        !(
+          hasGeneration(offer.dispatchGeneration) &&
+          hasGeneration(assignment.dispatchGeneration)
+        ),
     );
     const timed = candidates.find((assignment) => {
       const acceptedAt = parseTime(assignment.acceptedAt);
@@ -85,14 +121,13 @@ export function matchDispatchOfferAssignments(
         (!Number.isFinite(offeredAt) || acceptedAt >= offeredAt)
       );
     });
-    const match =
-      timed ??
-      candidates.find(
-        (assignment) => !Number.isFinite(parseTime(assignment.acceptedAt)),
-      );
-    if (match) {
-      used.add(match);
-      matches.set(offer.offerId, match);
+    if (timed) {
+      take(offer, timed);
+    } else if (
+      candidates.length === 1 &&
+      !Number.isFinite(parseTime(candidates[0].acceptedAt))
+    ) {
+      take(offer, candidates[0]);
     }
   }
   return matches;
@@ -119,8 +154,9 @@ function finiteOrNull(value: number | null | undefined): number | null {
 /**
  * The Outcome cell content of an accepted offer: `Accepted` then how the
  * assignment ended (nothing while it is active), and the accept, pickup and
- * end events with their time and place. Pickup and end appear only once the
- * assignment reached them; missing C3 fields render as `—`.
+ * end events with their time and place. Pickup appears once there is any
+ * pickup evidence or the trip completed; end appears once the assignment
+ * ended. Missing C3 fields render as `—`.
  */
 export function buildDispatchOfferLifecycle(
   assignment: AdminRideDriverAssignment,
@@ -143,7 +179,12 @@ export function buildDispatchOfferLifecycle(
     },
   ];
 
-  if (assignment.pickupAt || status === 'completed') {
+  const hasPickupEvidence =
+    Boolean(assignment.pickupAt) ||
+    finiteOrNull(assignment.pickupLatitude) !== null ||
+    finiteOrNull(assignment.pickupLongitude) !== null ||
+    Boolean(assignment.automaticPickup);
+  if (hasPickupEvidence || status === 'completed') {
     events.push({
       key: 'pickup',
       label: 'Picked up',
@@ -173,4 +214,11 @@ export function buildDispatchOfferLifecycle(
   }
 
   return { pills, events };
+}
+
+/** Event time as `DD-MM-YYYY, HH:mm:ss`, or `—` when it is unknown. */
+export function formatDispatchLifecycleEventTime(
+  at: string | null | undefined,
+): string {
+  return formatDate(at);
 }

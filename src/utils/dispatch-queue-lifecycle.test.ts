@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AdminRideDispatchOffer, AdminRideDriverAssignment } from '../api';
 import {
   buildDispatchOfferLifecycle,
+  formatDispatchLifecycleEventTime,
   matchDispatchOfferAssignments,
 } from './dispatch-queue-lifecycle';
 
@@ -108,6 +109,67 @@ describe('matchDispatchOfferAssignments', () => {
   });
 });
 
+describe('matchDispatchOfferAssignments with dispatch generations', () => {
+  it('matches on driver and generation when both carry one', () => {
+    // Acceptance times alone would pair these the other way round.
+    const generation3 = makeAssignment({
+      sequence: 1,
+      dispatchGeneration: 3,
+      acceptedAt: '2026-12-11T08:17:36Z',
+    });
+    const generation5 = makeAssignment({
+      sequence: 2,
+      dispatchGeneration: 5,
+      acceptedAt: '2026-12-11T09:10:00Z',
+    });
+    const matches = matchDispatchOfferAssignments({
+      dispatchOffers: [
+        makeOffer({
+          offerId: 'offer-g5',
+          dispatchGeneration: 5,
+          offeredAt: '2026-12-11T08:00:00Z',
+        }),
+        makeOffer({
+          offerId: 'offer-g3',
+          dispatchGeneration: 3,
+          offeredAt: '2026-12-11T09:00:00Z',
+        }),
+      ],
+      driverAssignments: [generation3, generation5],
+    });
+    expect(matches.get('offer-g3')).toBe(generation3);
+    expect(matches.get('offer-g5')).toBe(generation5);
+  });
+
+  it('never pairs a keyed offer with an assignment of another generation', () => {
+    const matches = matchDispatchOfferAssignments({
+      dispatchOffers: [makeOffer({ dispatchGeneration: 4 })],
+      driverAssignments: [makeAssignment({ dispatchGeneration: 2 })],
+    });
+    expect(matches.size).toBe(0);
+  });
+
+  it('leaves a legacy offer unmatched when several untimed assignments fit', () => {
+    const matches = matchDispatchOfferAssignments({
+      dispatchOffers: [makeOffer()],
+      driverAssignments: [
+        makeAssignment({ acceptedAt: null }),
+        makeAssignment({ sequence: 2, acceptedAt: null }),
+      ],
+    });
+    expect(matches.size).toBe(0);
+  });
+
+  it('takes a single untimed assignment', () => {
+    const assignment = makeAssignment({ acceptedAt: null });
+    const matches = matchDispatchOfferAssignments({
+      dispatchOffers: [makeOffer()],
+      driverAssignments: [assignment],
+    });
+    expect(matches.get('offer-1')).toBe(assignment);
+  });
+});
+
 describe('buildDispatchOfferLifecycle', () => {
   it('shows Accepted then Withdrawn with accept and end places', () => {
     const lifecycle = buildDispatchOfferLifecycle(makeAssignment());
@@ -199,5 +261,51 @@ describe('buildDispatchOfferLifecycle', () => {
       buildDispatchOfferLifecycle(makeAssignment({ status: 'reassigned' }))
         .pills[1],
     ).toMatchObject({ label: 'Reassigned', tone: 'warning' });
+  });
+});
+
+describe('pickup evidence', () => {
+  it('shows the pickup row for a partial payload, with missing values empty', () => {
+    const lifecycle = buildDispatchOfferLifecycle(
+      makeAssignment({ pickupLatitude: -13.99, pickupLongitude: 33.79 }),
+    );
+    expect(lifecycle.events.find((event) => event.key === 'pickup')).toEqual({
+      key: 'pickup',
+      label: 'Picked up',
+      at: null,
+      latitude: -13.99,
+      longitude: 33.79,
+      automatic: false,
+    });
+    expect(formatDispatchLifecycleEventTime(null)).toBe('—');
+  });
+
+  it('shows the pickup row when only the automatic flag is set', () => {
+    const pickup = buildDispatchOfferLifecycle(
+      makeAssignment({ automaticPickup: true }),
+    ).events.find((event) => event.key === 'pickup');
+    expect(pickup).toMatchObject({ at: null, latitude: null, automatic: true });
+  });
+
+  it('omits the pickup row without evidence before completion', () => {
+    const keys = buildDispatchOfferLifecycle(makeAssignment()).events.map(
+      (event) => event.key,
+    );
+    expect(keys).toEqual(['accept', 'end']);
+  });
+});
+
+describe('formatDispatchLifecycleEventTime', () => {
+  it('formats as DD-MM-YYYY, HH:mm:ss', () => {
+    // A local time without an offset keeps the test timezone-independent.
+    expect(formatDispatchLifecycleEventTime('2026-12-11T10:17:36')).toBe(
+      '11-12-2026, 10:17:36',
+    );
+  });
+
+  it('falls back to a dash for missing or invalid times', () => {
+    expect(formatDispatchLifecycleEventTime(null)).toBe('—');
+    expect(formatDispatchLifecycleEventTime(undefined)).toBe('—');
+    expect(formatDispatchLifecycleEventTime('not a date')).toBe('—');
   });
 });

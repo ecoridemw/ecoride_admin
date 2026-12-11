@@ -3176,6 +3176,8 @@ export type AdminRideDispatchOffer = {
   driverStatusAtOffer: string | null;
   driverLocationUpdatedAt: string | null;
   outcome: string;
+  /** The dispatch generation the offer belonged to. Absent on older API builds. */
+  dispatchGeneration?: number | null;
 };
 
 export type AdminLiveRidesResponse = {

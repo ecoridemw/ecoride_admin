@@ -102,6 +102,7 @@ import {
 } from '../../utils/multi-driver-ride-details';
 import {
   buildDispatchOfferLifecycle,
+  formatDispatchLifecycleEventTime,
   matchDispatchOfferAssignments,
   type DispatchLifecycleEvent,
   type DispatchOfferLifecycle,
@@ -1054,7 +1055,9 @@ function DispatchLifecycleEvents({
             {event.label}
             {event.automatic ? ' (automatic)' : ''}
           </span>{' '}
-          <span className="font-mono">{formatDate(event.at)}</span>{' '}
+          <span className="font-mono">
+            {formatDispatchLifecycleEventTime(event.at)}
+          </span>{' '}
           <span className="font-mono">
             <CoordinateLink
               latitude={event.latitude}
@@ -1064,6 +1067,25 @@ function DispatchLifecycleEvents({
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Outcome pills stacked above the lifecycle event lines. */
+function DispatchOfferOutcome({
+  offer,
+  lifecycle,
+}: {
+  offer: AdminRideDispatchOffer;
+  lifecycle: DispatchOfferLifecycle | undefined;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col items-start gap-1">
+      <DispatchOfferOutcomePills
+        offer={offer}
+        lifecycle={lifecycle}
+      />
+      {lifecycle ? <DispatchLifecycleEvents events={lifecycle.events} /> : null}
+    </div>
   );
 }
 
@@ -1112,10 +1134,12 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
                       : 'Primary'}
                   </p>
                 </div>
-                <DispatchOfferOutcomePills
-                  offer={offer}
-                  lifecycle={lifecycles.get(offer.offerId)}
-                />
+                {lifecycles.has(offer.offerId) ? null : (
+                  <DispatchOfferOutcomePills
+                    offer={offer}
+                    lifecycle={undefined}
+                  />
+                )}
               </div>
               <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-2">
                 <div>
@@ -1144,9 +1168,10 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
                 </div>
                 {lifecycles.has(offer.offerId) && (
                   <div className="col-span-2">
-                    <p className="admin-mobile-stat-label">Lifecycle</p>
-                    <DispatchLifecycleEvents
-                      events={lifecycles.get(offer.offerId)?.events ?? []}
+                    <p className="admin-mobile-stat-label">Outcome</p>
+                    <DispatchOfferOutcome
+                      offer={offer}
+                      lifecycle={lifecycles.get(offer.offerId)}
                     />
                   </div>
                 )}
@@ -1176,7 +1201,7 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
                       Offered
                     </StandardHeadCell>
                     <StandardHeadCell
-                      className={hasLifecycle ? 'w-[312px]' : 'w-[72px]'}
+                      className={hasLifecycle ? 'w-[264px]' : 'w-[72px]'}
                     >
                       Outcome
                     </StandardHeadCell>
@@ -1228,19 +1253,10 @@ function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
                         {formatDate(offer.offeredAt)}
                       </td>
                       <td className="px-4 py-2">
-                        <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-                          <DispatchOfferOutcomePills
-                            offer={offer}
-                            lifecycle={lifecycles.get(offer.offerId)}
-                          />
-                          {lifecycles.has(offer.offerId) && (
-                            <DispatchLifecycleEvents
-                              events={
-                                lifecycles.get(offer.offerId)?.events ?? []
-                              }
-                            />
-                          )}
-                        </div>
+                        <DispatchOfferOutcome
+                          offer={offer}
+                          lifecycle={lifecycles.get(offer.offerId)}
+                        />
                       </td>
                       <td
                         className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-muted-foreground`}
