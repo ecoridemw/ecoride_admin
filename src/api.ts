@@ -3029,6 +3029,10 @@ export type AdminRideStop = {
   placeId?: string | null;
   poiNameCity?: string | null;
   isCompleted: boolean;
+  /** When the driver completed the stop (C4). Absent on older API builds. */
+  completedAt?: string | null;
+  completedLatitude?: number | null;
+  completedLongitude?: number | null;
 };
 
 export type AdminLiveRide = {
