@@ -6,6 +6,7 @@ import {
 } from '../../components/ride-fare-evidence';
 import { RideFunnelSection } from '../../components/ride-funnel-section';
 import { ScrollableTabNav } from '../../components/scrollable-tab-nav';
+import { useRidePeriodMetrics } from '../../hooks/use-ride-period-metrics';
 import { getRideFare } from '../../utils/ride-fare';
 import {
   PAGE_TAB_NAV,
@@ -2887,61 +2888,12 @@ export default function RidesActivityPage() {
   const totalCount = query.data?.totalCount ?? activityItems.length;
   const totalPages =
     query.data?.totalPages ?? (Math.ceil(totalCount / pageSize) || 1);
-  const periodMetricsQuery = useQuery({
-    queryKey: [
-      ...adminQueryKeys.rideActivity.all,
-      'periodMetrics',
-      { fromUtc, toUtc, scope },
-    ],
-    queryFn: async ({ signal }) => {
-      let totalSpend = 0;
-      let cancelledSpend = 0;
-      let inProgressCount = 0;
-      let completedCount = 0;
-      let activityPage = 1;
-      let activityTotalPages = 1;
-
-      // Match Ride Requests: the whole period and scope, independent of table filters/pagination.
-      do {
-        const response = await getRideActivity(
-          {
-            page: activityPage,
-            pageSize: 200,
-            status: 'all',
-            fromUtc,
-            toUtc,
-            scope: isCorporateScope ? 'corporate' : 'normal',
-            toExclusive: true,
-          },
-          signal,
-        );
-        for (const item of response.items) {
-          if (item.activityType === 'ride') {
-            const rideStatus = item.ride.status?.toLowerCase();
-            if (rideStatus === 'in_progress') inProgressCount += 1;
-            if (rideStatus === 'completed') {
-              completedCount += 1;
-              totalSpend += getRideFare(item.ride) ?? 0;
-            }
-            if (rideStatus === 'cancelled') {
-              cancelledSpend += getRideFare(item.ride) ?? 0;
-            }
-          }
-        }
-        activityTotalPages = response.totalPages;
-        activityPage += 1;
-      } while (activityPage <= activityTotalPages);
-
-      return {
-        totalSpend,
-        cancelledSpend,
-        inProgressCount,
-        completedCount,
-      };
-    },
-    enabled: !bounds.error && !showFunnel && !showPending,
-    refetchInterval: adminPollingTiers.realtime,
-  });
+  const periodMetricsQuery = useRidePeriodMetrics(
+    bounds,
+    isCorporateScope ? 'corporate' : 'normal',
+    !showFunnel && !showPending,
+    adminPollingTiers.realtime,
+  );
   const periodMetrics =
     bounds.error || periodMetricsQuery.isError
       ? undefined
