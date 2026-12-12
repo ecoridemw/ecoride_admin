@@ -84,4 +84,31 @@ describe('stagePricingRuleDraft', () => {
       expectedUpdatedAt: updatedAt,
     });
   });
+
+  it('retains the first revision when reopening staged fares after reloads', () => {
+    const rule = { id: 'saved-rule', updatedAt };
+    const first = stagePricingRuleDraft(rule, values, []);
+    const refreshed = { ...rule, updatedAt: '2026-12-12T11:00:00Z' };
+    const restaged = stagePricingRuleDraft(
+      refreshed,
+      { ...values, baseFare: 2500 },
+      [first],
+    );
+
+    expect(restaged).toStrictEqual({ ...first, baseFare: 2500 });
+    const reopened = stagePricingRuleDraft(
+      { ...rule, updatedAt: '2026-12-12T12:00:00Z' },
+      { ...values, baseFare: 3000 },
+      [restaged],
+    );
+    expect(reopened.expectedUpdatedAt).toBe(updatedAt);
+  });
+
+  it('uses the latest revision after discarding the matching draft', () => {
+    const other = stagePricingRuleDraft({ id: 'other', updatedAt }, values, []);
+    const refreshed = { id: 'saved-rule', updatedAt: '2026-12-12T11:00:00Z' };
+    const fresh = stagePricingRuleDraft(refreshed, values, [other]);
+
+    expect(fresh.expectedUpdatedAt).toBe(refreshed.updatedAt);
+  });
 });
