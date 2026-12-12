@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { HubConnectionState } from '@microsoft/signalr';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   UserFacingError,
   getAdminDriverTrackingSnapshot,
@@ -17,6 +17,8 @@ import {
   mergeAdminDriverTrackingEvent,
   parseAdminDriverLocationUpdated,
   parseAdminDriverTrackingStateChanged,
+  reconcileTrackingSnapshot,
+  trackingRecoveryInterval,
 } from '../utils/admin-driver-tracking';
 
 const MAX_BREADCRUMB_POINTS = 1_000;
@@ -66,21 +68,34 @@ export function useAdminDriverTracking(
   driverId: string | undefined,
 ): UseAdminDriverTrackingResult {
   const { connection, connectionState, isConnected } = useSignalR();
-  const [latestEvent, setLatestEvent] =
-    useState<AdminDriverLocationUpdated | null>(null);
+  const queryClient = useQueryClient();
+  const pendingEvent = useRef<AdminDriverLocationUpdated | null>(null);
   const [breadcrumbs, setBreadcrumbs] = useState<DriverBreadcrumbPoint[]>([]);
   const [subscribed, setSubscribed] = useState(false);
   const [subscriptionError, setSubscriptionError] = useState<string | null>(
     null,
   );
   const [ignoredEventCount, setIgnoredEventCount] = useState(0);
-  const lastTimestampRef = useRef(0);
-  const activeRideIdRef = useRef<string | null>(null);
+
   const subscribeRef = useRef<(() => Promise<void>) | null>(null);
 
   const query = useQuery({
     queryKey: adminQueryKeys.drivers.trackingSnapshot(driverId),
-    queryFn: () => getAdminDriverTrackingSnapshot(driverId ?? ''),
+    queryFn: async ({ queryKey }) => {
+      const incoming = await getAdminDriverTrackingSnapshot(driverId ?? '');
+      if (incoming.driver.driverId !== driverId) {
+        throw new UserFacingError('Driver tracking could not be verified.');
+      }
+      const previous =
+        queryClient.getQueryData<AdminDriverTrackingSnapshot>(queryKey);
+      const recovered = reconcileTrackingSnapshot(previous, incoming);
+      const pending = pendingEvent.current;
+      if (pending?.driverId !== driverId) return recovered;
+      pendingEvent.current = null;
+      return mergeAdminDriverTrackingEvent(recovered, pending) ?? recovered;
+    },
+    refetchInterval: ({ state }) =>
+      trackingRecoveryInterval(state.data, Date.now()),
     enabled: Boolean(driverId),
     staleTime: 30_000,
     retry: shouldRetryAdminQuery,
@@ -88,34 +103,17 @@ export function useAdminDriverTracking(
   });
 
   useEffect(() => {
-    setLatestEvent(null);
+    pendingEvent.current = null;
     setBreadcrumbs([]);
     setSubscribed(false);
     setSubscriptionError(null);
     setIgnoredEventCount(0);
-    lastTimestampRef.current = 0;
-    activeRideIdRef.current = null;
   }, [driverId]);
 
+  const activeRideId = query.data?.activeRide?.rideId;
   useEffect(() => {
-    if (query.data) {
-      const snapshotTimestamp = query.data.location?.timestamp
-        ? Date.parse(query.data.location.timestamp)
-        : 0;
-      if (Number.isFinite(snapshotTimestamp)) {
-        lastTimestampRef.current = Math.max(
-          lastTimestampRef.current,
-          snapshotTimestamp,
-        );
-      }
-      const latestEventTimestamp = latestEvent
-        ? Date.parse(latestEvent.timestamp)
-        : 0;
-      if (!latestEvent || snapshotTimestamp >= latestEventTimestamp) {
-        activeRideIdRef.current = query.data.activeRide?.rideId ?? null;
-      }
-    }
-  }, [latestEvent, query.data]);
+    setBreadcrumbs([]);
+  }, [activeRideId]);
 
   useEffect(() => {
     if (!connection || !isConnected || !driverId) {
@@ -135,22 +133,36 @@ export function useAdminDriverTracking(
         return;
       }
 
+      const key = adminQueryKeys.drivers.trackingSnapshot(driverId);
+      const snapshot =
+        queryClient.getQueryData<AdminDriverTrackingSnapshot>(key);
       const timestamp = Date.parse(event.timestamp);
-      if (timestamp <= lastTimestampRef.current) {
+      if (!snapshot || (snapshot.activeRide?.rideId ?? null) !== event.rideId) {
+        // Confirm a transition before showing a different ride's coordinates.
+        if (snapshot && timestamp <= Date.parse(snapshot.generatedAtUtc)) {
+          setIgnoredEventCount((count) => count + 1);
+          return;
+        }
+        const pending = pendingEvent.current;
+        if (!pending || timestamp > Date.parse(pending.timestamp)) {
+          pendingEvent.current = event;
+          if (!pending || pending.rideId !== event.rideId)
+            void query.refetch({ cancelRefetch: false });
+        }
+        return;
+      }
+      const next = mergeAdminDriverTrackingEvent(snapshot, event);
+      if (!next || next === snapshot) {
         setIgnoredEventCount((count) => count + 1);
         return;
       }
-
-      const rideChanged = activeRideIdRef.current !== event.rideId;
-      lastTimestampRef.current = timestamp;
-      activeRideIdRef.current = event.rideId;
-      setLatestEvent(event);
+      pendingEvent.current = null;
+      queryClient.setQueryData(key, next);
       setBreadcrumbs((current) => {
         const nextPoint: DriverBreadcrumbPoint = {
           ...event.location,
           timestamp: event.timestamp,
         };
-        if (rideChanged) return [nextPoint];
 
         const cutoff = timestamp - BREADCRUMB_RETENTION_MS;
         const retained = current.filter(
@@ -166,8 +178,6 @@ export function useAdminDriverTracking(
         }
         return [...retained, nextPoint].slice(-MAX_BREADCRUMB_POINTS);
       });
-
-      if (rideChanged) void query.refetch();
     };
 
     const handleTrackingStateChanged = (payload: unknown) => {
@@ -177,8 +187,7 @@ export function useAdminDriverTracking(
         return;
       }
 
-      activeRideIdRef.current = event.activeRideId;
-      setLatestEvent(null);
+      pendingEvent.current = null;
       setBreadcrumbs([]);
       void query.refetch();
     };
@@ -241,19 +250,16 @@ export function useAdminDriverTracking(
           .catch(() => undefined);
       }
     };
-  }, [connection, driverId, isConnected, query.refetch]);
+  }, [connection, driverId, isConnected, query.refetch, queryClient]);
 
   const resync = useCallback(async () => {
     setSubscriptionError(null);
-    await query.refetch();
-    await subscribeRef.current?.();
+    if (subscribeRef.current) await subscribeRef.current();
+    else await query.refetch();
   }, [query]);
 
   return {
-    snapshot: useMemo(
-      () => mergeAdminDriverTrackingEvent(query.data, latestEvent),
-      [latestEvent, query.data],
-    ),
+    snapshot: query.data,
     breadcrumbs,
     connectionStatus: getConnectionStatus(
       connectionState,

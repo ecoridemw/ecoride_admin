@@ -5,6 +5,7 @@ import type {
   AdminDriverMapLocation,
   AdminDriverMapLocationsResponse,
   AdminDriverOperationalState,
+  AdminDriverTrackingLocation,
   AdminDriverTrackingSnapshot,
   AdminDriverTrackingSource,
   AdminDriverTrackingStateChanged,
@@ -306,7 +307,15 @@ export function parseAdminDriverTrackingSnapshot(
     ) {
       throw new Error('The driver tracking location was invalid.');
     }
-    location = { ...coordinate, timestamp, source };
+    const isRecordedSample =
+      locationRecord &&
+      read(locationRecord, 'isRecordedSample', 'IsRecordedSample') === true;
+    location = {
+      ...coordinate,
+      timestamp,
+      source,
+      isRecordedSample: !!isRecordedSample,
+    };
   }
 
   const rawActiveRide = read(record, 'activeRide', 'ActiveRide');
@@ -443,12 +452,71 @@ export function decodeGooglePolyline(
   return points;
 }
 
+const LOCATION_FRESH_MS = 60_000;
+
+export function trackingFixState(
+  location: AdminDriverTrackingLocation | null,
+  now: number,
+): 'missing' | 'unknown' | 'stale' | 'recorded' | 'recent' {
+  if (!location) return 'missing';
+  const timestamp = Date.parse(location.timestamp ?? '');
+  if (!Number.isFinite(timestamp) || timestamp > now + 5_000) return 'unknown';
+  if (now - timestamp >= LOCATION_FRESH_MS) return 'stale';
+  return location.isRecordedSample ? 'recorded' : 'recent';
+}
+
+export function trackingSourceLabel(
+  location: AdminDriverTrackingLocation,
+): string {
+  if (location.isRecordedSample) return 'Recorded ride sample';
+  return {
+    ride_signalr: 'Ride stream',
+    driver_rest: 'Driver update',
+    ride_snapshot: 'Ride snapshot',
+    driver_persisted: 'Saved driver location',
+  }[location.source];
+}
+
+export function trackingRecoveryInterval(
+  snapshot: AdminDriverTrackingSnapshot | undefined,
+  now: number,
+): number | false {
+  if (!snapshot?.activeRide) return false;
+  const state = trackingFixState(snapshot.location, now);
+  if (state !== 'recent') return 30_000;
+  const age = now - Date.parse(snapshot.location?.timestamp ?? '');
+  return Math.max(30_000, LOCATION_FRESH_MS - age);
+}
+
+// A response owns lifecycle/route state. Keep only the newer fix within the
+// same driver and ride, including an event received while the request ran.
+export function reconcileTrackingSnapshot(
+  current: AdminDriverTrackingSnapshot | undefined,
+  incoming: AdminDriverTrackingSnapshot,
+): AdminDriverTrackingSnapshot {
+  if (
+    !current ||
+    current.driver.driverId !== incoming.driver.driverId ||
+    current.activeRide?.rideId !== incoming.activeRide?.rideId
+  )
+    return incoming;
+  if (Date.parse(current.generatedAtUtc) > Date.parse(incoming.generatedAtUtc))
+    return current;
+  const previous = current.location;
+  if (!previous?.timestamp) return incoming;
+  const priorTime = Date.parse(previous.timestamp);
+  const nextTime = Date.parse(incoming.location?.timestamp ?? '');
+  if (!Number.isFinite(priorTime) || nextTime >= priorTime) return incoming;
+  return { ...incoming, location: previous };
+}
+
 export function mergeAdminDriverTrackingEvent(
   snapshot: AdminDriverTrackingSnapshot | undefined,
   event: AdminDriverLocationUpdated | null,
 ): AdminDriverTrackingSnapshot | undefined {
   if (!snapshot || !event || snapshot.driver.driverId !== event.driverId)
     return snapshot;
+  if ((snapshot.activeRide?.rideId ?? null) !== event.rideId) return snapshot;
   const snapshotTimestamp = snapshot.location?.timestamp
     ? Date.parse(snapshot.location.timestamp)
     : 0;
@@ -457,6 +525,15 @@ export function mergeAdminDriverTrackingEvent(
     snapshotTimestamp >= Date.parse(event.timestamp)
   )
     return snapshot;
+
+  const location = {
+    ...event.location,
+    timestamp: event.timestamp,
+    source: event.source,
+  };
+  // A buffered event may advance the fix without advancing the ride phase.
+  if (Date.parse(event.timestamp) <= Date.parse(snapshot.generatedAtUtc))
+    return { ...snapshot, location };
 
   const phaseFromStatus =
     event.rideStatus === 'in_progress'
@@ -518,11 +595,7 @@ export function mergeAdminDriverTrackingEvent(
       status: event.driverStatus,
       operationalState: event.operationalState,
     },
-    location: {
-      ...event.location,
-      timestamp: event.timestamp,
-      source: event.source,
-    },
+    location,
     activeRide,
   };
 }

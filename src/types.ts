@@ -671,6 +671,7 @@ export interface AdminTrackedDriver {
 export interface AdminDriverTrackingLocation extends AdminDriverCoordinate {
   timestamp: string | null;
   source: AdminDriverTrackingSource;
+  isRecordedSample?: boolean;
 }
 
 export interface AdminDriverActiveRide {
