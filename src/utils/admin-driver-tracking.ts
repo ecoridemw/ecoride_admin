@@ -454,13 +454,21 @@ export function decodeGooglePolyline(
 
 const LOCATION_FRESH_MS = 60_000;
 
+export function validTrackingTime(
+  timestamp: string | null | undefined,
+  now: number,
+): number | null {
+  const time = Date.parse(timestamp ?? '');
+  return Number.isFinite(time) && time <= now + 5_000 ? time : null;
+}
+
 export function trackingFixState(
   location: AdminDriverTrackingLocation | null,
   now: number,
 ): 'missing' | 'unknown' | 'stale' | 'recorded' | 'recent' {
   if (!location) return 'missing';
-  const timestamp = Date.parse(location.timestamp ?? '');
-  if (!Number.isFinite(timestamp) || timestamp > now + 5_000) return 'unknown';
+  const timestamp = validTrackingTime(location.timestamp, now);
+  if (timestamp === null) return 'unknown';
   if (now - timestamp >= LOCATION_FRESH_MS) return 'stale';
   return location.isRecordedSample ? 'recorded' : 'recent';
 }
@@ -480,7 +488,9 @@ export function trackingSourceLabel(
 export function trackingRecoveryInterval(
   snapshot: AdminDriverTrackingSnapshot | undefined,
   now: number,
+  awaitingAssignment = false,
 ): number | false {
+  if (awaitingAssignment) return 30_000;
   if (!snapshot?.activeRide) return false;
   const state = trackingFixState(snapshot.location, now);
   if (state !== 'recent') return 30_000;
@@ -493,6 +503,7 @@ export function trackingRecoveryInterval(
 export function reconcileTrackingSnapshot(
   current: AdminDriverTrackingSnapshot | undefined,
   incoming: AdminDriverTrackingSnapshot,
+  now = Date.now(),
 ): AdminDriverTrackingSnapshot {
   if (
     !current ||
@@ -500,29 +511,33 @@ export function reconcileTrackingSnapshot(
     current.activeRide?.rideId !== incoming.activeRide?.rideId
   )
     return incoming;
-  if (Date.parse(current.generatedAtUtc) > Date.parse(incoming.generatedAtUtc))
+  const priorTime = validTrackingTime(current.location?.timestamp, now);
+  const nextTime = validTrackingTime(incoming.location?.timestamp, now);
+  const priorState = validTrackingTime(current.generatedAtUtc, now);
+  const nextState = validTrackingTime(incoming.generatedAtUtc, now);
+  if (priorState !== null && nextState !== null && priorState > nextState) {
+    if (nextTime !== null && (priorTime === null || nextTime > priorTime))
+      return { ...current, location: incoming.location };
     return current;
-  const previous = current.location;
-  if (!previous?.timestamp) return incoming;
-  const priorTime = Date.parse(previous.timestamp);
-  const nextTime = Date.parse(incoming.location?.timestamp ?? '');
-  if (!Number.isFinite(priorTime) || nextTime >= priorTime) return incoming;
-  return { ...incoming, location: previous };
+  }
+  if (priorTime === null || (nextTime !== null && nextTime >= priorTime))
+    return incoming;
+  return { ...incoming, location: current.location };
 }
 
 export function mergeAdminDriverTrackingEvent(
   snapshot: AdminDriverTrackingSnapshot | undefined,
   event: AdminDriverLocationUpdated | null,
+  now = Date.now(),
 ): AdminDriverTrackingSnapshot | undefined {
   if (!snapshot || !event || snapshot.driver.driverId !== event.driverId)
     return snapshot;
   if ((snapshot.activeRide?.rideId ?? null) !== event.rideId) return snapshot;
-  const snapshotTimestamp = snapshot.location?.timestamp
-    ? Date.parse(snapshot.location.timestamp)
-    : 0;
+  const eventTime = validTrackingTime(event.timestamp, now);
+  const snapshotTime = validTrackingTime(snapshot.location?.timestamp, now);
   if (
-    Number.isFinite(snapshotTimestamp) &&
-    snapshotTimestamp >= Date.parse(event.timestamp)
+    eventTime === null ||
+    (snapshotTime !== null && snapshotTime >= eventTime)
   )
     return snapshot;
 
@@ -532,7 +547,8 @@ export function mergeAdminDriverTrackingEvent(
     source: event.source,
   };
   // A buffered event may advance the fix without advancing the ride phase.
-  if (Date.parse(event.timestamp) <= Date.parse(snapshot.generatedAtUtc))
+  const generatedTime = validTrackingTime(snapshot.generatedAtUtc, now);
+  if (generatedTime !== null && eventTime <= generatedTime)
     return { ...snapshot, location };
 
   const phaseFromStatus =

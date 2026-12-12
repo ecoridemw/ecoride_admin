@@ -148,6 +148,37 @@ describe('driver tracking recovery', () => {
     }
   });
 
+  it('retries a pending assignment after failure even while the cache is idle', () => {
+    const idle = { ...snapshot, activeRide: null };
+    expect(trackingRecoveryInterval(idle, now)).toBe(false);
+    expect(trackingRecoveryInterval(idle, now, true)).toBe(30_000);
+    expect(trackingRecoveryInterval(undefined, now, true)).toBe(30_000);
+    const confirmed = reconcileTrackingSnapshot(idle, snapshot, now);
+    const live = mergeAdminDriverTrackingEvent(confirmed, event, now);
+    expect(live?.location?.timestamp).toBe(event.timestamp);
+    expect(trackingRecoveryInterval(live, now, false)).toBe(50_000);
+    expect(trackingRecoveryInterval(idle, now, false)).toBe(false);
+  });
+
+  it('rejects future events and never lets a future fix win over a valid one', () => {
+    const timestamp = at(5_001);
+    const future = {
+      ...snapshot,
+      generatedAtUtc: timestamp,
+      location: { ...location, timestamp },
+    };
+    expect(
+      mergeAdminDriverTrackingEvent(snapshot, { ...event, timestamp }, now),
+    ).toBe(snapshot);
+    expect(
+      mergeAdminDriverTrackingEvent(future, event, now)?.location?.timestamp,
+    ).toBe(event.timestamp);
+    expect(reconcileTrackingSnapshot(future, snapshot, now)).toBe(snapshot);
+    expect(reconcileTrackingSnapshot(snapshot, future, now).location).toBe(
+      location,
+    );
+  });
+
   it('bounds recovery for silent active rides and stops after completion', () => {
     expect(trackingRecoveryInterval(snapshot, now)).toBe(30_000);
     expect(trackingRecoveryInterval({ ...snapshot, location: null }, now)).toBe(

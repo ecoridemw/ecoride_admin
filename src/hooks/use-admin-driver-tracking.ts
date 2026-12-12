@@ -19,6 +19,7 @@ import {
   parseAdminDriverTrackingStateChanged,
   reconcileTrackingSnapshot,
   trackingRecoveryInterval,
+  validTrackingTime,
 } from '../utils/admin-driver-tracking';
 
 const MAX_BREADCRUMB_POINTS = 1_000;
@@ -77,7 +78,9 @@ export function useAdminDriverTracking(
   );
   const [ignoredEventCount, setIgnoredEventCount] = useState(0);
 
-  const subscribeRef = useRef<(() => Promise<void>) | null>(null);
+  const subscribeRef = useRef<((refresh?: boolean) => Promise<void>) | null>(
+    null,
+  );
 
   const query = useQuery({
     queryKey: adminQueryKeys.drivers.trackingSnapshot(driverId),
@@ -91,11 +94,21 @@ export function useAdminDriverTracking(
       const recovered = reconcileTrackingSnapshot(previous, incoming);
       const pending = pendingEvent.current;
       if (pending?.driverId !== driverId) return recovered;
+      // A response started before the change may still describe the old ride.
+      if (
+        (recovered.activeRide?.rideId ?? null) !== pending.rideId &&
+        Date.parse(recovered.generatedAtUtc) < Date.parse(pending.timestamp)
+      )
+        return recovered;
       pendingEvent.current = null;
       return mergeAdminDriverTrackingEvent(recovered, pending) ?? recovered;
     },
     refetchInterval: ({ state }) =>
-      trackingRecoveryInterval(state.data, Date.now()),
+      trackingRecoveryInterval(
+        state.data,
+        Date.now(),
+        pendingEvent.current?.driverId === driverId,
+      ),
     enabled: Boolean(driverId),
     staleTime: 30_000,
     retry: shouldRetryAdminQuery,
@@ -136,10 +149,16 @@ export function useAdminDriverTracking(
       const key = adminQueryKeys.drivers.trackingSnapshot(driverId);
       const snapshot =
         queryClient.getQueryData<AdminDriverTrackingSnapshot>(key);
-      const timestamp = Date.parse(event.timestamp);
+      const now = Date.now();
+      const timestamp = validTrackingTime(event.timestamp, now);
+      if (timestamp === null) {
+        setIgnoredEventCount((count) => count + 1);
+        return;
+      }
       if (!snapshot || (snapshot.activeRide?.rideId ?? null) !== event.rideId) {
         // Confirm a transition before showing a different ride's coordinates.
-        if (snapshot && timestamp <= Date.parse(snapshot.generatedAtUtc)) {
+        const generated = validTrackingTime(snapshot?.generatedAtUtc, now);
+        if (generated !== null && timestamp <= generated) {
           setIgnoredEventCount((count) => count + 1);
           return;
         }
@@ -197,7 +216,7 @@ export function useAdminDriverTracking(
       'AdminDriverTrackingStateChanged',
       handleTrackingStateChanged,
     );
-    const subscribe = async () => {
+    const subscribe = async (refresh = true) => {
       if (
         disposed ||
         subscribing ||
@@ -212,7 +231,7 @@ export function useAdminDriverTracking(
           setSubscribed(true);
           setSubscriptionError(null);
           // Close the snapshot/subscription gap on both first join and recovery.
-          void query.refetch();
+          if (refresh) void query.refetch({ cancelRefetch: false });
         }
       } catch (error) {
         if (!disposed) {
@@ -254,8 +273,9 @@ export function useAdminDriverTracking(
 
   const resync = useCallback(async () => {
     setSubscriptionError(null);
-    if (subscribeRef.current) await subscribeRef.current();
-    else await query.refetch();
+    // HTTP recovery must also work when SignalR is unavailable or stalled.
+    void subscribeRef.current?.(false);
+    await query.refetch({ cancelRefetch: false });
   }, [query]);
 
   return {
