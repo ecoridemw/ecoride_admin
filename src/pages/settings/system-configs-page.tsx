@@ -83,6 +83,11 @@ import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMKDecimal } from '../../utils/formatters';
 import { formatConfigName } from '../../utils/system-config-display';
 import {
+  pricingRuleEditorDates,
+  stagePricingRuleDraft,
+  type LocalPendingPricingChange,
+} from '../../utils/pricing-rule-draft';
+import {
   DEFAULT_STOP_SURCHARGE_PERCENT,
   STOP_SURCHARGE_NOT_A_NUMBER_MESSAGE,
   formatStopSurchargePercent,
@@ -129,10 +134,6 @@ type ChangelogTarget =
   | { type: 'config'; key: string; title: string }
   | { type: 'pricing'; id: string; title: string };
 type ConfigCategory = 'all' | string;
-
-type LocalPendingPricingChange = PendingPricingRuleChange & {
-  localKey: string;
-};
 
 // The stop surcharge is held as text so an edited rule an older API returned
 // without one can stay blank and be omitted from the request.
@@ -1781,24 +1782,18 @@ function SystemConfigsForAdmin({
     }
     setStopSurchargeError(null);
 
-    const localKey = editingRule?.id ?? `create:${Date.now()}`;
-    upsertPendingPricingChange({
-      localKey,
-      operation: editingRule ? 'update' : 'create',
-      id: editingRule?.id,
-      rideType: pricingForm.rideType,
-      baseFare: pricingForm.baseFare,
-      perKmRate: pricingForm.perKmRate,
-      perMinuteRate: pricingForm.perMinuteRate,
-      minimumFare: pricingForm.minimumFare,
-      surgeMultiplier: pricingForm.surgeMultiplier,
-      luxuryMarkupPercent: pricingForm.luxuryMarkupPercent,
-      stopSurchargePercent: stopSurcharge.value,
-      isActive: pricingForm.isActive,
-      effectiveFrom: pricingForm.effectiveFrom ?? null,
-      effectiveUntil: pricingForm.effectiveUntil ?? null,
-      expectedUpdatedAt: editingRule?.updatedAt,
-    });
+    upsertPendingPricingChange(
+      stagePricingRuleDraft(
+        editingRule ?? { localKey: `create:${Date.now()}` },
+        {
+          ...pricingForm,
+          stopSurchargePercent: stopSurcharge.value,
+          effectiveFrom: pricingForm.effectiveFrom ?? null,
+          effectiveUntil: pricingForm.effectiveUntil ?? null,
+        },
+        pendingPricingChanges,
+      ),
+    );
 
     setIsPricingModalOpen(false);
     resetPricingForm();
@@ -3083,12 +3078,10 @@ function SystemConfigsForAdmin({
                                   rule.stopSurchargePercent,
                                 ),
                                 isActive: rule.isActive,
-                                effectiveFrom: rule.effectiveFrom
-                                  ? rule.effectiveFrom.split('T')[0]
-                                  : null,
-                                effectiveUntil: rule.effectiveUntil
-                                  ? rule.effectiveUntil.split('T')[0]
-                                  : null,
+                                ...pricingRuleEditorDates(
+                                  rule,
+                                  visiblePricingDrafts,
+                                ),
                               });
                               setIsPricingModalOpen(true);
                             },
