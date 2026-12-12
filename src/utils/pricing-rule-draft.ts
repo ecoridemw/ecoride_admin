@@ -40,6 +40,28 @@ export function stagePricingRuleDraft(
     localKey: target.id,
     operation: 'update',
     id: target.id,
-    expectedUpdatedAt: target.updatedAt,
+    // The displayed row can have a newer revision than the staged fares.
+    expectedUpdatedAt: pending?.expectedUpdatedAt ?? target.updatedAt,
   };
+}
+
+export function pricingUpdatesWithoutRule(
+  drafts: readonly LocalPendingPricingChange[],
+  rules: readonly Pick<PricingRule, 'id'>[] | undefined,
+): LocalPendingPricingChange[] {
+  if (!rules) return [];
+  const savedIds = new Set(rules.map((rule) => rule.id));
+  return drafts.filter(
+    (draft) => draft.operation === 'update' && !savedIds.has(draft.localKey),
+  );
+}
+
+export function discardPricingRuleUpdate(
+  drafts: LocalPendingPricingChange[],
+  selected: LocalPendingPricingChange,
+): LocalPendingPricingChange[] {
+  // A replacement staged while the dialog was open is a different edit.
+  return selected.operation === 'update'
+    ? drafts.filter((draft) => draft !== selected)
+    : drafts;
 }
