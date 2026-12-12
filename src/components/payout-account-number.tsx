@@ -4,10 +4,12 @@ import {
   EcorideVisibilityIcon,
   EcorideVisibilityOffIcon,
 } from '../icons-barrel';
+import { formatRevealedPayoutAccount } from '../utils/payout-account-display';
 
 type Props = {
   target: PayoutAccountTarget;
   masked: string;
+  methodType: string | null | undefined;
 };
 
 // Shared by driver details and disbursement operations; plaintext stays local
@@ -15,13 +17,13 @@ type Props = {
 export function PayoutAccountNumber(props: Props) {
   return (
     <AccountNumber
-      key={`${props.target.kind}:${props.target.id}:${props.masked}`}
+      key={`${props.target.kind}:${props.target.id}:${props.methodType}:${props.masked}`}
       {...props}
     />
   );
 }
 
-function AccountNumber({ target, masked }: Props) {
+function AccountNumber({ target, masked, methodType }: Props) {
   const [number, setNumber] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -62,7 +64,11 @@ function AccountNumber({ target, masked }: Props) {
       : 'Hide payout account number';
   return (
     <span className="inline-flex flex-wrap items-center gap-2 normal-case">
-      <span>{number ?? masked}</span>
+      <span>
+        {number === null
+          ? masked
+          : formatRevealedPayoutAccount(number, methodType)}
+      </span>
       <button
         type="button"
         className="btn-secondary p-1"

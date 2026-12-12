@@ -107,3 +107,16 @@ export function getAutomaticTripAttemptReason(
   const reason = details?.reason?.replace(/[.\s]+$/, '').trim();
   return reason || null;
 }
+
+/** Older history responses used the literal status as the description. */
+export function formatRideAuditDescription(
+  entry: Pick<AdminRideAuditEntry, 'eventType' | 'description'>,
+): string {
+  if (
+    entry.eventType === 'awaiting_additional_payment' &&
+    /^awaiting additional payment\.?$/i.test(entry.description.trim())
+  ) {
+    return 'The ride reached drop-off and is awaiting payment of the additional fare.';
+  }
+  return entry.description;
+}

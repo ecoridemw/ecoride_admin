@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatAutomaticTripAttemptLabel,
+  formatRideAuditDescription,
   getAutomaticTripAttemptReason,
   getRideAuditEntryLocation,
   parseAutomaticTripAttemptDetails,
@@ -140,5 +141,23 @@ describe('getRideAuditEntryLocation', () => {
     expect(
       getRideAuditEntryLocation({ latitude: Number.NaN, longitude: 33.78 }),
     ).toBeNull();
+  });
+});
+
+describe('ride payment descriptions', () => {
+  it('replaces the legacy lowercase status with a sentence', () => {
+    expect(
+      formatRideAuditDescription({
+        eventType: 'awaiting_additional_payment',
+        description: 'awaiting additional payment.',
+      }),
+    ).toBe('The ride reached drop-off and is awaiting payment of the additional fare.');
+  });
+
+  it('preserves specific amounts, outcomes and other event descriptions', () => {
+    const description = 'Additional fare of MWK 2,000 requested.';
+    for (const eventType of ['awaiting_additional_payment', 'payment_initiated']) {
+      expect(formatRideAuditDescription({ eventType, description })).toBe(description);
+    }
   });
 });

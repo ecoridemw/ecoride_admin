@@ -1778,6 +1778,7 @@ export function DriverDisbursementOperations({
                                         id: driver.driverId,
                                       }}
                                       masked={driver.payoutMethodMasked}
+                                      methodType={driver.payoutMethodType}
                                     />
                                   )}
                                 </>
@@ -2710,6 +2711,7 @@ export function DriverDisbursementOperations({
                       id: selectedDisbursement.id,
                     }}
                     masked={selectedDisbursement.maskedAccountNumber}
+                    methodType={selectedDisbursement.methodType}
                   />{' '}
                   · {formatStatus(selectedDisbursement.methodType)}
                 </p>
