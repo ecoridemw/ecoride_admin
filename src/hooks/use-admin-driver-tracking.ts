@@ -11,6 +11,7 @@ import type {
   AdminDriverCoordinate,
   AdminDriverLocationUpdated,
   AdminDriverTrackingSnapshot,
+  AdminDriverTrackingStateChanged,
 } from '../types';
 import { adminQueryKeys, shouldRetryAdminQuery } from '../utils/admin-query';
 import {
@@ -19,6 +20,7 @@ import {
   parseAdminDriverTrackingStateChanged,
   reconcileTrackingSnapshot,
   trackingRecoveryInterval,
+  trackingTransitionPending,
   validTrackingTime,
 } from '../utils/admin-driver-tracking';
 
@@ -70,6 +72,7 @@ export function useAdminDriverTracking(
 ): UseAdminDriverTrackingResult {
   const { connection, connectionState, isConnected } = useSignalR();
   const queryClient = useQueryClient();
+  const pendingState = useRef<AdminDriverTrackingStateChanged | null>(null);
   const pendingEvent = useRef<AdminDriverLocationUpdated | null>(null);
   const [breadcrumbs, setBreadcrumbs] = useState<DriverBreadcrumbPoint[]>([]);
   const [subscribed, setSubscribed] = useState(false);
@@ -92,12 +95,27 @@ export function useAdminDriverTracking(
       const previous =
         queryClient.getQueryData<AdminDriverTrackingSnapshot>(queryKey);
       const recovered = reconcileTrackingSnapshot(previous, incoming);
-      const pending = pendingEvent.current;
-      if (pending?.driverId !== driverId) return recovered;
-      // A response started before the change may still describe the old ride.
+      const now = Date.now();
+      const transition = pendingState.current;
       if (
-        (recovered.activeRide?.rideId ?? null) !== pending.rideId &&
-        Date.parse(recovered.generatedAtUtc) < Date.parse(pending.timestamp)
+        transition &&
+        transition.driverId === driverId &&
+        !trackingTransitionPending(incoming, transition, now)
+      )
+        pendingState.current = null;
+
+      const pending = pendingEvent.current;
+      if (!pending || pending.driverId !== driverId) return recovered;
+      if (
+        trackingTransitionPending(
+          incoming,
+          {
+            driverId: pending.driverId,
+            activeRideId: pending.rideId,
+            timestamp: pending.timestamp,
+          },
+          now,
+        )
       )
         return recovered;
       pendingEvent.current = null;
@@ -107,7 +125,8 @@ export function useAdminDriverTracking(
       trackingRecoveryInterval(
         state.data,
         Date.now(),
-        pendingEvent.current?.driverId === driverId,
+        pendingEvent.current?.driverId === driverId ||
+          pendingState.current?.driverId === driverId,
       ),
     enabled: Boolean(driverId),
     staleTime: 30_000,
@@ -116,6 +135,7 @@ export function useAdminDriverTracking(
   });
 
   useEffect(() => {
+    pendingState.current = null;
     pendingEvent.current = null;
     setBreadcrumbs([]);
     setSubscribed(false);
@@ -175,7 +195,6 @@ export function useAdminDriverTracking(
         setIgnoredEventCount((count) => count + 1);
         return;
       }
-      pendingEvent.current = null;
       queryClient.setQueryData(key, next);
       setBreadcrumbs((current) => {
         const nextPoint: DriverBreadcrumbPoint = {
@@ -206,7 +225,16 @@ export function useAdminDriverTracking(
         return;
       }
 
-      pendingEvent.current = null;
+      const timestamp = validTrackingTime(event.timestamp, Date.now());
+      if (
+        timestamp === null ||
+        (pendingState.current &&
+          timestamp < Date.parse(pendingState.current.timestamp))
+      ) {
+        setIgnoredEventCount((count) => count + 1);
+        return;
+      }
+      pendingState.current = event;
       setBreadcrumbs([]);
       void query.refetch();
     };

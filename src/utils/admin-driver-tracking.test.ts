@@ -6,6 +6,7 @@ import {
   trackingFixState,
   trackingRecoveryInterval,
   trackingSourceLabel,
+  trackingTransitionPending,
 } from './admin-driver-tracking';
 import type {
   AdminDriverLocationUpdated,
@@ -146,6 +147,23 @@ describe('driver tracking recovery', () => {
       expect(reconcileTrackingSnapshot(live, incoming)).toBe(incoming);
       expect(mergeAdminDriverTrackingEvent(incoming, event)).toBe(incoming);
     }
+  });
+
+  it('recovers a state-only assignment after a failed or pre-transition response', () => {
+    const hint = { driverId, activeRideId: rideId, timestamp: event.timestamp };
+    const idle = { ...snapshot, activeRide: null, location: null };
+    for (const response of [
+      undefined,
+      idle,
+      { ...idle, generatedAtUtc: at(60_000) },
+    ]) {
+      const pending = trackingTransitionPending(response, hint, now);
+      expect(trackingRecoveryInterval(idle, now, pending)).toBe(30_000);
+    }
+    const confirmed = { ...snapshot, location: null, generatedAtUtc: at(0) };
+    expect(trackingTransitionPending(confirmed, hint, now)).toBe(false);
+    const superseded = { ...idle, generatedAtUtc: at(0) };
+    expect(trackingTransitionPending(superseded, hint, now)).toBe(false);
   });
 
   it('retries a pending assignment after failure even while the cache is idle', () => {

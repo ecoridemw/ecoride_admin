@@ -485,6 +485,26 @@ export function trackingSourceLabel(
   }[location.source];
 }
 
+// State notifications can precede the first GPS fix. A failed request or
+// a response generated before the transition cannot settle that notification.
+export function trackingTransitionPending(
+  snapshot: AdminDriverTrackingSnapshot | undefined,
+  transition: Pick<
+    AdminDriverTrackingStateChanged,
+    'driverId' | 'activeRideId' | 'timestamp'
+  >,
+  now: number,
+): boolean {
+  const changed = validTrackingTime(transition.timestamp, now);
+  if (changed === null) return false;
+  if (!snapshot || snapshot.driver.driverId !== transition.driverId)
+    return true;
+  if ((snapshot.activeRide?.rideId ?? null) === transition.activeRideId)
+    return false;
+  const generated = validTrackingTime(snapshot.generatedAtUtc, now);
+  return generated === null || generated < changed;
+}
+
 export function trackingRecoveryInterval(
   snapshot: AdminDriverTrackingSnapshot | undefined,
   now: number,
