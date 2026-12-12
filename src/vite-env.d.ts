@@ -12,6 +12,13 @@ interface ImportMetaEnv {
   readonly VITE_CARTO_BASEMAPS_API_KEY?: string;
   readonly VITE_PORTAL_SCOPE?: 'operations' | 'corporate';
   readonly VITE_CORPORATE_PORTAL_HOST?: string;
+  /**
+   * Operator release gate for Rate app (both audiences) and driver URL/widget
+   * push destinations (#345/#346). Default-off; enable only after all API
+   * replicas and dispatch workers support those campaign fields.
+   */
+  readonly VITE_ADMIN_MESSAGES_ADVANCED_DESTINATIONS_ENABLED?: string;
+  readonly VITE_ADMIN_SETTINGS_CONFIRMATION_ENABLED?: string;
 }
 
 interface ImportMeta {

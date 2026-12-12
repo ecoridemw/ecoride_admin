@@ -50,6 +50,40 @@ export function isMultiDriverRide(
   return normalizeDriverAssignments(ride).length > 1;
 }
 
+/**
+ * The single earlier driver assignment of a ride that has no current driver,
+ * for example a driver who accepted and then withdrew. Returns null for
+ * multi-driver rides, which show every assignment side by side, for rides
+ * whose driver is still assigned, and for an active or completed assignment.
+ */
+export function selectPreviousDriverAssignment(
+  ride:
+    Pick<AdminLiveRide, 'driverAssignments' | 'driverId'> | null | undefined,
+): AdminRideDriverAssignment | null {
+  if (!ride || ride.driverId) return null;
+  const assignments = normalizeDriverAssignments(ride);
+  if (assignments.length !== 1) return null;
+  const [assignment] = assignments;
+  const status = (assignment.status ?? '').trim().toLowerCase();
+  return status === 'active' || status === 'completed' ? null : assignment;
+}
+
+/** Row-label noun for how a previous driver's assignment ended. */
+export function formatPreviousAssignmentEndNoun(
+  status: string | null | undefined,
+): string {
+  switch ((status ?? '').trim().toLowerCase()) {
+    case 'withdrawn':
+      return 'Withdrawal';
+    case 'reassigned':
+      return 'Re-assignment';
+    case 'cancelled':
+      return 'Driver Cancellation';
+    default:
+      return 'Assignment End';
+  }
+}
+
 export function formatDriverAttemptStatus(
   status: string | null | undefined,
 ): string {
@@ -88,6 +122,7 @@ export function formatDriverColumnHeader(
 /** Plain-language reason for a rider cancellation that was not charged (ride_cancelled details). */
 export function riderNoChargeLabel(
   assessment: RiderCancellationAssessment | null | undefined,
+  unassignedAtCancellation = false,
 ): string {
   if (!assessment) return 'Not charged';
   const progress =
@@ -117,7 +152,9 @@ export function riderNoChargeLabel(
     case 'corporate_ride':
       return 'Not charged · Corporate ride';
     case 'not_on_the_way':
-      return 'Not charged · Driver not yet on the way';
+      return unassignedAtCancellation
+        ? 'Not charged · No driver assigned when the rider cancelled'
+        : 'Not charged · Ride status at cancellation was exempt';
     case 'disabled':
       return 'Not charged · Penalty off for this ride type';
     default:
@@ -125,10 +162,77 @@ export function riderNoChargeLabel(
   }
 }
 
+function isRiderCancellation(actor: string | null | undefined): boolean {
+  return ['user', 'rider'].includes(actor?.trim().toLowerCase() ?? '');
+}
+
 export function formatDriverCancelledBy(
   assignment: Pick<AdminRideDriverAssignment, 'cancelledBy'>,
 ): string {
-  return formatRideType(assignment.cancelledBy);
+  const actor = assignment.cancelledBy?.trim().toLowerCase();
+  return isRiderCancellation(actor) ? 'Rider' : formatRideType(actor);
+}
+
+export function cancellationActor(
+  ride: Pick<
+    AdminLiveRide,
+    'riderId' | 'riderName' | 'driverId' | 'driverName' | 'cancelledBy'
+  >,
+  assignment?: AdminRideDriverAssignment,
+): { role: string; name?: string; id?: string } {
+  // A missing assignment actor must never inherit the later ride cancellation.
+  const role = formatDriverCancelledBy(assignment ?? ride);
+  switch (role) {
+    case 'Rider':
+      return { role, name: ride.riderName?.trim(), id: ride.riderId };
+    case 'Driver': {
+      const driver = assignment ?? ride;
+      return {
+        role,
+        name: driver.driverName?.trim(),
+        id: driver.driverId ?? undefined,
+      };
+    }
+    default:
+      return { role };
+  }
+}
+
+export function formatRideCancellationPenalty(
+  ride: Pick<
+    AdminLiveRide,
+    | 'driverId'
+    | 'status'
+    | 'cancelledBy'
+    | 'riderCancellationFee'
+    | 'riderCancellationAssessment'
+  >,
+): string | null {
+  if (ride.riderCancellationFee != null && ride.riderCancellationFee > 0) {
+    return `Charged · ${formatMoney(ride.riderCancellationFee)}`;
+  }
+  if (!isRiderCancellation(ride.cancelledBy)) return null;
+  return riderNoChargeLabel(
+    ride.riderCancellationAssessment,
+    ride.status.toLowerCase() === 'cancelled' && !ride.driverId,
+  );
+}
+
+export function rideCancellationReason(
+  ride: Pick<
+    AdminLiveRide,
+    'cancelledBy' | 'cancellationReasonCode' | 'cancellationReason'
+  >,
+): string {
+  const reason = ride.cancellationReason?.trim();
+  if (
+    isRiderCancellation(ride.cancelledBy) &&
+    ride.cancellationReasonCode === 'user_cancelled_no_drivers' &&
+    (!reason || reason === 'User declined to keep searching')
+  ) {
+    return 'Rider declined to keep searching for a driver';
+  }
+  return reason || '—';
 }
 
 export function formatDriverCancellationCode(
@@ -194,10 +298,10 @@ export function formatRiderCancellationPenalty(
     return `Charged · ${formatMoney(assignment.riderCancellationFee)}`;
   }
 
-  const isRiderCancel = ['user', 'rider'].includes(
-    (assignment.cancelledBy ?? '').trim().toLowerCase(),
-  );
-  if (isRiderCancel || assignment.riderCancellationPenaltyAssessment != null) {
+  if (
+    isRiderCancellation(assignment.cancelledBy) ||
+    assignment.riderCancellationPenaltyAssessment != null
+  ) {
     return riderNoChargeLabel(assignment.riderCancellationPenaltyAssessment);
   }
 
@@ -230,9 +334,7 @@ export function shouldShowMultiDriverRiderPenalty(
       (assignment.riderCancellationFee != null &&
         assignment.riderCancellationFee > 0) ||
       assignment.riderCancellationPenaltyAssessment != null ||
-      ['user', 'rider'].includes(
-        (assignment.cancelledBy ?? '').trim().toLowerCase(),
-      ),
+      isRiderCancellation(assignment.cancelledBy),
   );
 }
 

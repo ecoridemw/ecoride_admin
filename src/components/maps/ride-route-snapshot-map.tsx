@@ -17,6 +17,7 @@ import { getLeafletTileConfig } from '../../utils/map-tiles';
 import { formatDriverAttemptStatus } from '../../utils/multi-driver-ride-details';
 import {
   PHASE_ROUTE_COLORS,
+  approachLabel,
   decodePhasePoints,
   formatRoutePhaseDistance,
   hasRenderableRouteSnapshotData,
@@ -259,12 +260,14 @@ function getSegmentDriverHeading(
 
 export interface RideRouteSnapshotMapProps {
   snapshot: AdminRideRouteSnapshot;
+  withdrawal?: AdminRideDriverRouteSegment | null;
   isLoading?: boolean;
   className?: string;
 }
 
 function RideRouteSnapshotMap({
   snapshot,
+  withdrawal,
   isLoading = false,
   className = '',
 }: RideRouteSnapshotMapProps) {
@@ -407,6 +410,19 @@ function RideRouteSnapshotMap({
   const dropoffPoi = actualDropoff ?? destination;
   const isCancelled = snapshot.status.toLowerCase() === 'cancelled';
 
+  const withdrawalPoint = withdrawal?.pointsOfInterest.cancelled;
+  const approachTitle = activeSegment
+    ? approachLabel(activeSegment.status, activeSegment.pickupAt)
+    : approachLabel(
+        withdrawal?.status ?? snapshot.status,
+        snapshot.timestamps.pickupAt,
+      );
+  const showTrip = activeSegment
+    ? activeSegment.inProgressDistanceMeters != null ||
+      decodedSegments[activeSegmentIndex].inProgressPositions.length > 1
+    : snapshot.inProgressDistanceMeters != null ||
+      inProgressPositions.length > 1;
+
   const stopLegendLabel =
     stops.length === 1
       ? '1 stop'
@@ -421,7 +437,9 @@ function RideRouteSnapshotMap({
         markerLegendParts.push(`S${item.sequence} accepted`);
       }
       if (item.segment.pointsOfInterest?.cancelled) {
-        markerLegendParts.push(`X${item.sequence} cancelled`);
+        markerLegendParts.push(
+          `X${item.sequence} ${formatDriverAttemptStatus(item.segment.status).toLowerCase()}`,
+        );
       }
     }
     if (pickup) markerLegendParts.push('P pickup');
@@ -436,7 +454,8 @@ function RideRouteSnapshotMap({
     if (dropoffPoi) {
       markerLegendParts.push(actualDropoff ? 'D drop-off' : 'D destination');
     }
-    if (cancelled) markerLegendParts.push('X cancelled');
+    if (withdrawalPoint) markerLegendParts.push('W driver withdrew');
+    if (cancelled) markerLegendParts.push('X ride cancelled');
   }
 
   const hasApproachLine = approachPositions.length > 1;
@@ -493,7 +512,9 @@ function RideRouteSnapshotMap({
           <AdminBasemapLayer isDarkMode={isDarkMode} />
           <RouteBoundsController
             rideId={snapshot.rideId}
-            defaultBounds={defaultBounds}
+            defaultBounds={
+              withdrawal ? (maxBounds ?? defaultBounds) : defaultBounds
+            }
             singlePoint={singlePoint}
             maxBounds={maxBounds}
             fitBoundsTarget={fitBoundsTarget}
@@ -533,7 +554,8 @@ function RideRouteSnapshotMap({
                       >
                         <Tooltip sticky>
                           <span className="text-xs">
-                            {driverHeading} · Acceptance → pickup ·{' '}
+                            {driverHeading} ·{' '}
+                            {approachLabel(segment.status, segment.pickupAt)} ·{' '}
                             {formatRoutePhaseDistance(
                               segment.approachDistanceMeters,
                             )}
@@ -584,8 +606,14 @@ function RideRouteSnapshotMap({
                       <PoiMarker
                         key={`${key}:cancelled`}
                         kind="cancelled"
-                        poi={segCancelledPoi}
-                        fallbackLabel={`Cancelled (X${sequence})`}
+                        poi={{
+                          ...segCancelledPoi,
+                          label: formatDriverAttemptStatus(segment.status),
+                        }}
+                        headingText={`X${sequence} · ${formatDriverAttemptStatus(segment.status)}`}
+                        fallbackLabel={formatDriverAttemptStatus(
+                          segment.status,
+                        )}
                         fallbackTimestamp={segment.endedAt}
                         symbolOverride={`X${sequence}`}
                         driverLabel={driverHeading}
@@ -608,8 +636,10 @@ function RideRouteSnapshotMap({
                 >
                   <Tooltip sticky>
                     <span className="text-xs">
-                      Acceptance → pickup ·{' '}
-                      {formatRoutePhaseDistance(snapshot.approachDistanceMeters)}
+                      {approachTitle} ·{' '}
+                      {formatRoutePhaseDistance(
+                        snapshot.approachDistanceMeters,
+                      )}
                     </span>
                   </Tooltip>
                 </Polyline>
@@ -663,6 +693,16 @@ function RideRouteSnapshotMap({
                 />
               )}
 
+              {withdrawalPoint && (
+                <PoiMarker
+                  kind="cancelled"
+                  poi={withdrawalPoint}
+                  symbolOverride="W"
+                  headingText="W · Driver withdrew"
+                  fallbackLabel="Driver withdrew"
+                  fallbackTimestamp={withdrawal.endedAt}
+                />
+              )}
               {cancelled && (
                 <PoiMarker
                   kind="cancelled"
@@ -737,7 +777,7 @@ function RideRouteSnapshotMap({
                       style={{ backgroundColor: PHASE_ROUTE_COLORS.approach }}
                       aria-hidden="true"
                     />
-                    Acceptance → pickup{' '}
+                    {approachLabel(segment.status, segment.pickupAt)}{' '}
                     <span className="font-mono">
                       {formatRoutePhaseDistance(segment.approachDistanceMeters)}
                     </span>
@@ -773,7 +813,7 @@ function RideRouteSnapshotMap({
                 style={{ backgroundColor: PHASE_ROUTE_COLORS.approach }}
                 aria-hidden="true"
               />
-              Acceptance → pickup:{' '}
+              {approachTitle}{' '}
               <span className="font-mono">
                 {formatRoutePhaseDistance(
                   activeSegment
@@ -782,27 +822,31 @@ function RideRouteSnapshotMap({
                 )}
               </span>
             </span>
-            <span className="inline-flex items-center gap-1.5 text-foreground">
-              <span
-                className="inline-block h-2 w-4"
-                style={{ backgroundColor: PHASE_ROUTE_COLORS.inProgress }}
-                aria-hidden="true"
-              />
-              {(activeSegment
-                ? ['cancelled', 'withdrawn'].includes(
-                    activeSegment.status.toLowerCase(),
-                  )
-                : isCancelled)
-                ? 'Pickup → cancelled:'
-                : 'Pickup → drop-off:'}{' '}
-              <span className="font-mono">
-                {formatRoutePhaseDistance(
+            {showTrip && (
+              <span className="inline-flex items-center gap-1.5 text-foreground">
+                <span
+                  className="inline-block h-2 w-4"
+                  style={{ backgroundColor: PHASE_ROUTE_COLORS.inProgress }}
+                  aria-hidden="true"
+                />
+                {(
                   activeSegment
-                    ? activeSegment.inProgressDistanceMeters
-                    : snapshot.inProgressDistanceMeters,
-                )}
+                    ? ['cancelled', 'withdrawn'].includes(
+                        activeSegment.status.toLowerCase(),
+                      )
+                    : isCancelled
+                )
+                  ? 'Pickup → cancelled'
+                  : 'Pickup → drop-off'}{' '}
+                <span className="font-mono">
+                  {formatRoutePhaseDistance(
+                    activeSegment
+                      ? activeSegment.inProgressDistanceMeters
+                      : snapshot.inProgressDistanceMeters,
+                  )}
+                </span>
               </span>
-            </span>
+            )}
           </div>
         )}
 

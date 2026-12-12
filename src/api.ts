@@ -8,6 +8,10 @@ import type {
   DriverPerformanceRides,
 } from './types';
 import { parseRiderAcquisitionMetrics } from './utils/rider-acquisition';
+import {
+  isMissingRestorePreviewEndpoint,
+  parseRideRestorePreview,
+} from './utils/ride-restore';
 import type {
   SpecialRewardRequest,
   ReallocateSpecialRewardRequest,
@@ -144,6 +148,8 @@ import type {
   ManualDisbursementImport,
   ManualDisbursementImportListItem,
   DriverFinancialPositionCandidatesResponse,
+  DriverMaturityReleasePreview,
+  DriverMaturityRelease,
   DriverOwingForgivenessOperation,
   DriverOwingForgivenessPreviewRequest,
   TargetedDisbursementRunResponse,
@@ -168,6 +174,11 @@ import {
 } from './utils/user-facing-error';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
 import { createRequestId } from './utils/request-id';
+import {
+  coordinateAdminCredentials,
+  hasSettingsReservation,
+  type SettingsReservation,
+} from './utils/admin-browser-storage';
 import { storagePrefix } from './config/portal-scope';
 import {
   parseAdminDriverMapLocationsResponse,
@@ -180,10 +191,20 @@ const ADMIN_TOKEN_STORAGE_KEY = `${storagePrefix}_token`;
 const ADMIN_REFRESH_TOKEN_STORAGE_KEY = `${storagePrefix}_refresh_token`;
 const ADMIN_EXPIRES_AT_STORAGE_KEY = `${storagePrefix}_expires_at`;
 const ADMIN_USER_STORAGE_KEY = `${storagePrefix}_user`;
+const ADMIN_LOGIN_SESSION_ID_STORAGE_KEY = `${storagePrefix}_login_session_id`;
+const ADMIN_LOGIN_CHANGED_EVENT = 'admin-login-changed';
 
-type RetryableRequestConfig = InternalAxiosRequestConfig & {
-  _retry?: boolean;
+type AdminLoginRequestScope = {
+  adminLoginSessionId: string | null;
+  skipAuthRetry?: boolean;
 };
+
+type RetryableRequestConfig = InternalAxiosRequestConfig &
+  Partial<AdminLoginRequestScope> & {
+    _retry?: boolean;
+    sentAdminToken?: string;
+    observeDispatchedConfirmation?: boolean;
+  };
 
 function toApiError(error: unknown, fallbackMessage: string): Error {
   if (axios.isAxiosError(error)) {
@@ -235,7 +256,73 @@ function resolveApiBase() {
 
 const API_BASE = resolveApiBase();
 
-let refreshPromise: Promise<AuthResponse> | null = null;
+let pendingRefresh: {
+  refreshToken: string;
+  loginSessionId: string | null;
+  promise: Promise<AuthResponse>;
+} | null = null;
+
+type LoginMetadata = {
+  loginSessionId: string;
+  bearerId: string | null;
+  refreshDigest: string | null;
+};
+
+let observedLogin: { accessToken: string; loginSessionId: string } | undefined;
+
+function readBearerClaims(accessToken: string) {
+  try {
+    const payload = accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(payload)) as {
+      jti?: string;
+      sub?: string;
+      nameid?: string;
+      'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'?: string;
+    } | null;
+  } catch {
+    return null;
+  }
+}
+
+async function refreshDigest(refreshToken: string): Promise<string | null> {
+  if (!globalThis.crypto?.subtle) return null;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(refreshToken));
+  return btoa(String.fromCharCode(...new Uint8Array(digest)));
+}
+
+function readStoredAdminSession() {
+  const accessToken = localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+  if (!accessToken || accessToken.startsWith('{')) {
+    observedLogin = undefined;
+    return null;
+  }
+
+  const refreshToken = localStorage.getItem(ADMIN_REFRESH_TOKEN_STORAGE_KEY);
+  const expiresAt = localStorage.getItem(ADMIN_EXPIRES_AT_STORAGE_KEY);
+  const user = parseStoredAdminUser(localStorage.getItem(ADMIN_USER_STORAGE_KEY));
+  const claims = readBearerClaims(accessToken);
+  const subject = claims?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] ??
+    claims?.nameid ?? claims?.sub;
+  let metadata: LoginMetadata | null = null;
+  try {
+    metadata = JSON.parse(localStorage.getItem(ADMIN_LOGIN_SESSION_ID_STORAGE_KEY) ?? 'null');
+  } catch {
+    // Older builds have no usable metadata.
+  }
+  if (localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY) !== accessToken) return null;
+
+  const id = claims?.jti;
+  if (subject && subject !== user?.id) return null;
+  const matchingMetadata = metadata && (
+    id ? metadata.bearerId === id :
+      observedLogin?.accessToken === accessToken &&
+      observedLogin.loginSessionId === metadata.loginSessionId
+  ) ? metadata : null;
+  const loginSessionId = matchingMetadata?.loginSessionId ??
+    (observedLogin?.accessToken === accessToken ? observedLogin.loginSessionId : createRequestId());
+  observedLogin = { accessToken, loginSessionId };
+  return { accessToken, refreshToken, expiresAt, user, loginSessionId, matchingMetadata };
+}
 
 function parseStoredAdminUser(raw: string | null): User | null {
   if (!raw) return null;
@@ -332,14 +419,11 @@ function assertAdminUser(user: User) {
   return user;
 }
 
-function notifyAdminSessionExpired() {
-  clearAdminSessionStorage();
-
-  if (typeof window === 'undefined') return;
+async function notifyAdminSessionExpired(expectedToken: string | null) {
+  if (!await clearAdminSessionStorage(expectedToken) || getStoredAdminToken()) return;
 
   window.dispatchEvent(new Event('admin-auth-expired'));
   // Public reset links hold their one-time token in memory after clearing the fragment.
-  // Revoked sessions must be cleared without navigating away from that recovery form.
   if (
     window.location.pathname !== '/login' &&
     window.location.pathname.replace(/\/+$/, '') !== '/login/reset-credentials'
@@ -349,7 +433,8 @@ function notifyAdminSessionExpired() {
 }
 
 export function getStoredAdminToken() {
-  return localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+  const raw = localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+  return raw?.startsWith('{') ? null : raw;
 }
 
 export function getStoredAdminRefreshToken() {
@@ -360,91 +445,204 @@ export function getStoredAdminExpiresAt() {
   return localStorage.getItem(ADMIN_EXPIRES_AT_STORAGE_KEY);
 }
 
+export function getStoredAdminLoginSessionId() {
+  return readStoredAdminSession()?.loginSessionId ?? null;
+}
+
+export function isStoredAdminLogin(loginSessionId: string | null, adminId: string) {
+  const session = readStoredAdminSession();
+  return !!session && session.loginSessionId === loginSessionId && session.user?.id === adminId;
+}
+
+export function subscribeAdminLoginChanges(listener: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === ADMIN_TOKEN_STORAGE_KEY || event.key === null) listener();
+  };
+  window.addEventListener('storage', onStorage);
+  window.addEventListener(ADMIN_LOGIN_CHANGED_EVENT, listener);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener(ADMIN_LOGIN_CHANGED_EVENT, listener);
+  };
+}
+
 export function getStoredAdminUser() {
   return parseStoredAdminUser(localStorage.getItem(ADMIN_USER_STORAGE_KEY));
 }
 
-export function persistAdminUser(user: User) {
-  localStorage.setItem(
-    ADMIN_USER_STORAGE_KEY,
-    JSON.stringify(assertAdminUser(user)),
-  );
+export function persistAdminUser(user: User, expectedLogin = getStoredAdminLoginSessionId()) {
+  const admin = assertAdminUser(user);
+  return coordinateAdminCredentials(() => {
+    if (!isStoredAdminLogin(expectedLogin, admin.id)) return false;
+    localStorage.setItem(ADMIN_USER_STORAGE_KEY, JSON.stringify(admin));
+    return true;
+  });
 }
 
-export function persistAdminSession(response: AuthResponse) {
-  const user = assertAdminUser(response.user);
-  localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, response.accessToken);
+function writeAdminCredentials(response: AuthResponse, user: User, metadata: LoginMetadata) {
   localStorage.setItem(ADMIN_REFRESH_TOKEN_STORAGE_KEY, response.refreshToken);
   localStorage.setItem(ADMIN_EXPIRES_AT_STORAGE_KEY, response.expiresAt);
   localStorage.setItem(ADMIN_USER_STORAGE_KEY, JSON.stringify(user));
+  localStorage.setItem(ADMIN_LOGIN_SESSION_ID_STORAGE_KEY, JSON.stringify(metadata));
+  observedLogin = { accessToken: response.accessToken, loginSessionId: metadata.loginSessionId };
+  localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, response.accessToken);
 }
 
-export function clearAdminSessionStorage() {
+async function loginMetadata(response: AuthResponse, loginSessionId: string): Promise<LoginMetadata> {
+  return {
+    loginSessionId,
+    bearerId: readBearerClaims(response.accessToken)?.jti ?? null,
+    refreshDigest: await refreshDigest(response.refreshToken),
+  };
+}
+
+export async function persistAdminSession(response: AuthResponse) {
+  const user = assertAdminUser(response.user);
+  const loginSessionId = createRequestId();
+  const metadata = {
+    loginSessionId,
+    bearerId: readBearerClaims(response.accessToken)?.jti ?? null,
+    refreshDigest: null,
+  };
+  // Publish as soon as the credential transaction runs. The digest must
+  // never delay an older login's publication until after a newer login.
+  await coordinateAdminCredentials(() => writeAdminCredentials(response, user, metadata));
+  window.dispatchEvent(new Event(ADMIN_LOGIN_CHANGED_EVENT));
+
+  const digest = await refreshDigest(response.refreshToken).catch(() => null);
+  if (digest) {
+    await coordinateAdminCredentials(() => {
+      const current = readStoredAdminSession();
+      if (
+        current?.loginSessionId === loginSessionId &&
+        current.accessToken === response.accessToken &&
+        current.refreshToken === response.refreshToken
+      ) {
+        localStorage.setItem(ADMIN_LOGIN_SESSION_ID_STORAGE_KEY, JSON.stringify({
+          ...metadata,
+          refreshDigest: digest,
+        }));
+      }
+    }).catch(() => undefined);
+  }
+  return loginSessionId;
+}
+
+function removeAdminCredentials() {
   localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
   localStorage.removeItem(ADMIN_REFRESH_TOKEN_STORAGE_KEY);
   localStorage.removeItem(ADMIN_EXPIRES_AT_STORAGE_KEY);
   localStorage.removeItem(ADMIN_USER_STORAGE_KEY);
+  localStorage.removeItem(ADMIN_LOGIN_SESSION_ID_STORAGE_KEY);
+  observedLogin = undefined;
+}
+
+export async function clearAdminSessionStorage(expectedToken = getStoredAdminToken()) {
+  // Capture the physical key value as well so a legacy write cannot be
+  // mistaken for an empty session when clearing old preview credentials.
+  const raw = localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+  const cleared = await coordinateAdminCredentials(() => {
+    if (getStoredAdminToken() !== expectedToken || localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY) !== raw) {
+      return false;
+    }
+    removeAdminCredentials();
+    return true;
+  });
+  if (cleared) window.dispatchEvent(new Event(ADMIN_LOGIN_CHANGED_EVENT));
+  return cleared;
 }
 
 export async function refreshAdminSession(
   refreshToken: string,
+  loginSessionId = getStoredAdminLoginSessionId(),
+  requireBoundRefresh = false,
 ): Promise<AuthResponse> {
+  const started = readStoredAdminSession();
+  const currentRefresh = () => {
+    const current = readStoredAdminSession();
+    return !!current && current.accessToken === started?.accessToken &&
+      current.loginSessionId === loginSessionId && current.refreshToken === refreshToken;
+  };
   try {
-    const response = await axios.post<AuthResponse>(
+    if (!started || !currentRefresh()) throw new axios.CanceledError();
+    if (requireBoundRefresh && (
+      !started.matchingMetadata?.refreshDigest ||
+      await refreshDigest(refreshToken) !== started.matchingMetadata.refreshDigest ||
+      !currentRefresh()
+    )) {
+      throw new axios.CanceledError();
+    }
+
+    const { data } = await axios.post<AuthResponse>(
       `${API_BASE}/auth/refresh`,
       { refreshToken },
-      {
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-      },
+      { headers: { 'Content-Type': 'application/json', Accept: 'application/json' } },
     );
-
-    if (getStoredAdminRefreshToken() !== refreshToken) {
-      throw new Error('The session changed while refreshing.');
-    }
-    assertAdminUser(response.data.user);
-    persistAdminSession(response.data);
-    return response.data;
+    const user = assertAdminUser(data.user);
+    const metadata = await loginMetadata(data, started.loginSessionId);
+    await coordinateAdminCredentials(() => {
+      if (user.id !== started.user?.id || !currentRefresh()) throw new axios.CanceledError();
+      writeAdminCredentials(data, user, metadata);
+    });
+    window.dispatchEvent(new Event(ADMIN_LOGIN_CHANGED_EVENT));
+    return data;
   } catch (error) {
-    if (
-      getStoredAdminRefreshToken() === refreshToken &&
-      axios.isAxiosError(error) &&
-      (error.response?.status === 401 || error.response?.status === 403)
-    ) {
-      clearAdminSessionStorage();
+    if (axios.isAxiosError(error) && (error.response?.status === 401 || error.response?.status === 403)) {
+      const cleared = await coordinateAdminCredentials(() => {
+        if (!currentRefresh()) return false;
+        removeAdminCredentials();
+        return true;
+      });
+      if (cleared) window.dispatchEvent(new Event(ADMIN_LOGIN_CHANGED_EVENT));
+      else throw new axios.CanceledError();
     }
-    throw toApiError(
-      error,
-      'Unable to refresh your session. Please try again.',
-    );
+    throw toApiError(error, 'Unable to refresh your session. Please try again.');
   }
 }
 
 /** Shares credential refresh between HTTP requests and real-time reconnects. */
 export async function getValidAdminAccessToken(
   forceRefresh = false,
+  expectedLoginSessionId?: string | null,
 ): Promise<string> {
-  const token = getStoredAdminToken();
-  const refreshToken = getStoredAdminRefreshToken();
-  if (!token || !refreshToken)
-    throw new UserFacingError('Your session expired. Please sign in again.');
-  const expiresAt = Date.parse(getStoredAdminExpiresAt() ?? '');
+  const session = readStoredAdminSession();
+  if (expectedLoginSessionId !== undefined && session?.loginSessionId !== expectedLoginSessionId) {
+    throw new axios.CanceledError();
+  }
+  if (!session?.refreshToken) throw new UserFacingError('Your session expired. Please sign in again.');
+  const { accessToken, refreshToken, loginSessionId } = session;
+  const expiresAt = Date.parse(session.expiresAt ?? '');
+  if (!forceRefresh && Number.isFinite(expiresAt) && expiresAt > Date.now() + 60_000) {
+    return accessToken;
+  }
+  // Do not join a generic refresh for a scoped request until the split keys
+  // have been verified to belong to the same credential publication.
+  if (expectedLoginSessionId !== undefined && (
+    !session.matchingMetadata?.refreshDigest ||
+    await refreshDigest(refreshToken) !== session.matchingMetadata.refreshDigest ||
+    getStoredAdminToken() !== accessToken ||
+    getStoredAdminRefreshToken() !== refreshToken
+  )) {
+    throw new axios.CanceledError();
+  }
   if (
-    !forceRefresh &&
-    Number.isFinite(expiresAt) &&
-    expiresAt > Date.now() + 60_000
-  )
-    return token;
-  refreshPromise ??= refreshAdminSession(refreshToken).finally(() => {
-    refreshPromise = null;
-  });
+    pendingRefresh?.refreshToken !== refreshToken ||
+    pendingRefresh.loginSessionId !== loginSessionId
+  ) {
+    const promise = refreshAdminSession(refreshToken, loginSessionId, expectedLoginSessionId !== undefined)
+      .finally(() => {
+        if (pendingRefresh?.promise === promise) pendingRefresh = null;
+      });
+    pendingRefresh = { refreshToken, loginSessionId, promise };
+  }
   try {
-    return (await refreshPromise).accessToken;
+    await pendingRefresh.promise;
+    const refreshed = readStoredAdminSession();
+    if (refreshed?.loginSessionId !== loginSessionId) throw new axios.CanceledError();
+    return refreshed.accessToken;
   } catch (error) {
-    if (!getStoredAdminToken()) {
-      notifyAdminSessionExpired();
+    if (!getStoredAdminToken() && !axios.isCancel(error)) {
+      await notifyAdminSessionExpired(null);
       throw new UserFacingError('Your session expired. Please sign in again.');
     }
     throw error;
@@ -487,25 +685,54 @@ function triggerBrowserDownload(blob: Blob, filename: string) {
   window.URL.revokeObjectURL(url);
 }
 
+function isExpiredLoginRequest(
+  config: RetryableRequestConfig,
+  session = readStoredAdminSession(),
+) {
+  return config.adminLoginSessionId !== undefined &&
+    (config.signal?.aborted || !session || config.adminLoginSessionId !== session.loginSessionId);
+}
+
 // Add auth token to requests
-api.interceptors.request.use((config) => {
-  const token = getStoredAdminToken();
-  if (token) {
-    setAuthorizationHeader(config, token);
+api.interceptors.request.use((config: RetryableRequestConfig) => {
+  const session = readStoredAdminSession();
+  if (isExpiredLoginRequest(config, session)) {
+    if (config.skipAuthRetry) {
+      throw new ConfirmSystemChangesAuthError();
+    }
+    throw new axios.CanceledError();
+  }
+  if (session) {
+    setAuthorizationHeader(config, session.accessToken);
+    config.sentAdminToken = session.accessToken;
   }
   return config;
 });
 
 // Handle 401 responses
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const config = response.config as RetryableRequestConfig;
+    if (!config.observeDispatchedConfirmation && isExpiredLoginRequest(config)) {
+      throw new axios.CanceledError();
+    }
+    return response;
+  },
   async (error) => {
     if (!axios.isAxiosError(error)) {
       return Promise.reject(error);
     }
 
     const originalRequest = error.config as RetryableRequestConfig | undefined;
-    const hasStoredToken = !!getStoredAdminToken();
+    if (originalRequest?.skipAuthRetry) return Promise.reject(error);
+    if (originalRequest && isExpiredLoginRequest(originalRequest)) {
+      return Promise.reject(new axios.CanceledError());
+    }
+
+    const storedToken = getStoredAdminToken();
+    if (error.response?.status === 401 && originalRequest?.sentAdminToken !== storedToken) {
+      return Promise.reject(new axios.CanceledError());
+    }
     const hasRefreshToken = !!getStoredAdminRefreshToken();
 
     if (
@@ -518,17 +745,22 @@ api.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        const accessToken = await getValidAdminAccessToken(true);
+        const accessToken = await getValidAdminAccessToken(
+          true,
+          originalRequest.adminLoginSessionId,
+        );
         setAuthorizationHeader(originalRequest, accessToken);
         return api(originalRequest);
       } catch (refreshError) {
-        if (!getStoredAdminToken()) notifyAdminSessionExpired();
+        if (!getStoredAdminToken() && !axios.isCancel(refreshError)) {
+          await notifyAdminSessionExpired(null);
+        }
         return Promise.reject(refreshError);
       }
     }
 
-    if (error.response?.status === 401 && hasStoredToken) {
-      notifyAdminSessionExpired();
+    if (error.response?.status === 401 && storedToken) {
+      await notifyAdminSessionExpired(storedToken);
     }
 
     return Promise.reject(error);
@@ -1273,9 +1505,11 @@ export async function getDriverDisbursementBatch(
 
 export async function getDriverDisbursement(
   id: string,
+  signal?: AbortSignal,
 ): Promise<DriverDisbursementDetail> {
   const response = await api.get<DriverDisbursementDetail>(
     `/admin/finances/disbursements/${encodeURIComponent(id)}`,
+    { signal },
   );
   return response.data;
 }
@@ -1312,11 +1546,34 @@ export async function reconcileDriverDisbursement(
   return response.data;
 }
 
+export async function restartDriverDisbursementRetryCycle(
+  id: string,
+  reason: string,
+): Promise<{ id: string; status: string; nextAutomaticRetryAt: string }> {
+  const response = await api.post<{ id: string; status: string; nextAutomaticRetryAt: string }>(
+    `/admin/finances/disbursements/${encodeURIComponent(id)}/restart-retry-cycle`,
+    { reason },
+  );
+  return response.data;
+}
+
 export async function retryDriverDisbursement(
   id: string,
 ): Promise<DriverDisbursementDetail> {
   const response = await api.post<DriverDisbursementDetail>(
     `/admin/finances/disbursements/${encodeURIComponent(id)}/retry`,
+  );
+  return response.data;
+}
+
+export async function releaseHeldDriverDisbursement(
+  id: string,
+  reason: string,
+  confirmedNoTransfer: boolean,
+): Promise<{ id: string; status: string }> {
+  const response = await api.post<{ id: string; status: string }>(
+    `/admin/finances/disbursements/${encodeURIComponent(id)}/release-hold`,
+    { reason, confirmedNoTransfer },
   );
   return response.data;
 }
@@ -1408,6 +1665,28 @@ export async function executeDriverDisbursementRun(): Promise<{
   eligibleDriverCount: number;
 }> {
   const response = await api.post('/admin/finances/disbursement-runs/execute');
+  return response.data;
+}
+
+export async function previewDriverMaturityRelease(
+  driverId: string,
+  signal?: AbortSignal,
+): Promise<DriverMaturityReleasePreview> {
+  const response = await api.get<DriverMaturityReleasePreview>(
+    `/admin/finances/drivers/${encodeURIComponent(driverId)}/maturity-release/preview`,
+    { signal },
+  );
+  return response.data;
+}
+
+export async function confirmDriverMaturityRelease(
+  driverId: string,
+  request: { amountMwk: number; reason: string; requestId: string },
+): Promise<DriverMaturityRelease> {
+  const response = await api.post<DriverMaturityRelease>(
+    `/admin/finances/drivers/${encodeURIComponent(driverId)}/maturity-release`,
+    request,
+  );
   return response.data;
 }
 
@@ -2738,6 +3017,14 @@ export interface AdminRideDriverAssignment {
   acceptedLongitude?: number | null;
   cancelledLatitude?: number | null;
   cancelledLongitude?: number | null;
+  /** Per-driver lifecycle (C3). Absent on older API builds. */
+  pickupAt?: string | null;
+  pickupLatitude?: number | null;
+  pickupLongitude?: number | null;
+  automaticPickup?: boolean;
+  completedLatitude?: number | null;
+  completedLongitude?: number | null;
+  automaticDropoff?: boolean;
   approachDistanceMeters?: number | null;
   hasApproachRoute?: boolean;
   driverCancellationPenaltyApplied?: boolean;
@@ -2754,6 +3041,10 @@ export type AdminRideStop = {
   placeId?: string | null;
   poiNameCity?: string | null;
   isCompleted: boolean;
+  /** When the driver completed the stop (C4). Absent on older API builds. */
+  completedAt?: string | null;
+  completedLatitude?: number | null;
+  completedLongitude?: number | null;
 };
 
 export type AdminLiveRide = {
@@ -2893,6 +3184,8 @@ export type AdminRideDispatchOffer = {
   driverStatusAtOffer: string | null;
   driverLocationUpdatedAt: string | null;
   outcome: string;
+  /** The dispatch generation the offer belonged to. Absent on older API builds. */
+  dispatchGeneration?: number | null;
 };
 
 export type AdminLiveRidesResponse = {
@@ -3954,6 +4247,19 @@ export async function adminStartRide(
   return response.data;
 }
 
+/** Records the ride's next pending stop for the driver, at the booked stop location. */
+export async function adminCompleteRideStop(
+  rideId: string,
+  stopIndex: number,
+  request: { reason: string },
+): Promise<{ id: string; status: string }> {
+  const response = await api.post<{ id: string; status: string }>(
+    `/admin/rides/${rideId}/stops/${stopIndex}/complete`,
+    request,
+  );
+  return response.data;
+}
+
 export async function requestAdminRideRestoreOtp(
   rideId: string,
 ): Promise<AdminRideDeletionOtpResponse> {
@@ -3975,6 +4281,11 @@ export type AdminExternalDriverPayoutRequest = {
   note?: string;
 };
 
+/** How a restore settles wallet credit refunded at cancellation (C2). */
+export type AdminRestoreWalletCreditResolution =
+  | 'reclaim_from_wallet'
+  | 'driver_collected_cash';
+
 export type AdminRestoreCancelledRideRequest = {
   reason: string;
   otpCode: string;
@@ -3982,7 +4293,76 @@ export type AdminRestoreCancelledRideRequest = {
   driverId?: string;
   /** Omitted when the driver was not paid outside Ecoride. */
   externalDriverPayout?: AdminExternalDriverPayoutRequest;
+  /** Required when the restore preview has wallet credit; omitted otherwise. */
+  walletCreditResolution?: AdminRestoreWalletCreditResolution;
 };
+
+/** Wallet credit a cancelled ride used, from the restore preview (C1). MWK. */
+export type AdminRideRestoreWalletCreditPreview = {
+  amount: number;
+  referral: number;
+  restricted: number;
+  rideHub: number;
+  refundedAtCancellation: boolean;
+  /** How much of `amount` the rider can spend now, in the same buckets. */
+  riderAvailable: number;
+  canReclaim: boolean;
+  /** Cash fare the driver holds when the rider keeps the refunded credit. */
+  cashFareIfDriverCollected: number;
+};
+
+/** Promotion a cancelled ride used, from the restore preview (C1). */
+export type AdminRideRestorePromoPreview = {
+  code: string | null;
+  discount: number;
+  releasedAtCancellation: boolean;
+  canReconsume: boolean;
+};
+
+/** Read-only restore check, run before any verification code is sent (C1). */
+export type AdminRideRestorePreview = {
+  eligible: boolean;
+  /** The user-facing refusal the restore would give; null when eligible. */
+  blockReason: string | null;
+  bookedFare: number;
+  walletCredit: AdminRideRestoreWalletCreditPreview | null;
+  promo: AdminRideRestorePromoPreview | null;
+};
+
+/**
+ * Restore preview for a cancelled ride. Resolves to null when the API does not
+ * serve the preview yet (a bare 404), so the dialog keeps its earlier flow. A
+ * 404 with an API error, such as a missing ride, is thrown and shown.
+ */
+export async function getAdminRideRestorePreview(
+  rideId: string,
+  signal?: AbortSignal,
+): Promise<AdminRideRestorePreview | null> {
+  try {
+    const response = await api.get<unknown>(
+      `/admin/rides/${encodeURIComponent(rideId)}/restore-preview`,
+      { signal },
+    );
+    const preview = parseRideRestorePreview(response.data);
+    if (!preview) {
+      throw new UserFacingError(
+        'The restore check returned an unexpected response. Please retry.',
+      );
+    }
+    return preview;
+  } catch (error: unknown) {
+    if (
+      axios.isAxiosError(error) &&
+      isMissingRestorePreviewEndpoint(
+        error.response?.status,
+        error.response?.data,
+      )
+    ) {
+      return null;
+    }
+    throw error;
+  }
+}
 
 export type AdminExternalDriverPayoutResult = {
   disbursementId: string;
@@ -5756,6 +6136,9 @@ export interface PendingPricingRuleChange {
   minimumFare: number;
   surgeMultiplier: number;
   luxuryMarkupPercent: number;
+  // Omitted on update when the rule has no known value, so the server keeps
+  // its stored value.
+  stopSurchargePercent?: number;
   isActive: boolean;
   effectiveFrom?: string | null;
   effectiveUntil?: string | null;
@@ -5864,8 +6247,18 @@ export interface AdminMessageCampaign {
   riderContextRoute?: string | null;
   riderExternalUrl?: string | null;
   driverContextRoute?: string | null;
-  riderActionType?: AdminMessageRiderActionType | null;
+  driverExternalUrl?: string | null;
+  riderActionType?: AdminMessageActionType | null;
   riderWidget?: AdminMessageWidget | null;
+  driverActionType?: AdminMessageActionType | null;
+  driverWidget?: AdminMessageWidget | null;
+  excludePositiveReviewUsers?: boolean;
+  excludeFrictionCooldownUsers?: boolean;
+  excludedCount?: number;
+  excludedReasons?:
+    | Record<string, number>
+    | AdminMessageExclusionReasonCount[]
+    | null;
   status: string;
   recipientCount: number;
   deliveryCount: number;
@@ -5918,12 +6311,48 @@ export interface CreateAdminMessageCampaignRequest {
   riderExternalUrl?: string;
   /** Driver app page the push opens; omitted opens the app home. */
   driverContextRoute?: string;
-  riderActionType?: AdminMessageRiderActionType;
+  driverExternalUrl?: string;
+  riderActionType?: AdminMessageActionType;
   /** Rider widget dialog content; sent only with riderActionType 'widget'. */
   riderWidget?: AdminMessageWidget;
+  driverActionType?: AdminMessageActionType;
+  /** Driver widget dialog content; sent only with driverActionType 'widget'. */
+  driverWidget?: AdminMessageWidget;
+  /** Rate-app audience filter: skip users who already opened the store review page (default true). */
+  excludePositiveReviewUsers?: boolean;
+  /** Rate-app audience filter: skip users in friction cooldown (default true). */
+  excludeFrictionCooldownUsers?: boolean;
 }
 
-export type AdminMessageRiderActionType = 'route' | 'url' | 'widget';
+export type AdminMessageActionType = 'route' | 'url' | 'widget' | 'rate_app';
+
+/** Alias kept for compatibility with existing imports. */
+export type AdminMessageRiderActionType = AdminMessageActionType;
+
+export interface AdminMessageExclusionReasonCount {
+  reason: string;
+  count: number;
+}
+
+export interface PreviewAdminMessageCampaignRequest {
+  recipients: Array<{
+    userId: string;
+    audience: 'driver' | 'rider';
+  }>;
+  excludePositiveReviewUsers?: boolean;
+  excludeFrictionCooldownUsers?: boolean;
+  excludeRecentRateAppDays?: number;
+  /** Client-side batch metadata kept optional for compatibility; omitted on `/admin/messages/rate-app/preview`. */
+  channels?: Array<'push' | 'sms' | 'email'>;
+  riderActionType?: AdminMessageActionType;
+  driverActionType?: AdminMessageActionType;
+}
+
+export interface AdminMessageCampaignPreview {
+  eligibleCount: number;
+  excludedCount: number;
+  reasons: AdminMessageExclusionReasonCount[];
+}
 
 export type AdminMessageWidgetTextStyle = 'heading' | 'body' | 'emphasis';
 
@@ -5988,6 +6417,8 @@ export interface AdminMessageRouteCatalog {
   driver: AdminMessageAppRoute[];
   /** Features:RiderWidgetMessagesEnabled; absent on older APIs. */
   riderWidgetEnabled?: boolean;
+  /** Features:DriverWidgetMessagesEnabled; absent on older APIs. */
+  driverWidgetEnabled?: boolean;
 }
 
 function toObjectRecord(value: unknown): Record<string, unknown> | null {
@@ -6010,6 +6441,64 @@ function toNumberValue(value: unknown, fallback = 0): number {
 
 function toBooleanValue(value: unknown, fallback = false): boolean {
   return typeof value === 'boolean' ? value : fallback;
+}
+
+function toOptionalBooleanValue(value: unknown): boolean | undefined {
+  return typeof value === 'boolean' ? value : undefined;
+}
+
+function normalizeAdminMessageAppRoute(
+  value: unknown,
+): AdminMessageAppRoute | null {
+  const record = toObjectRecord(value);
+  if (!record) return null;
+  const path = toNullableStringValue(record.path ?? record.Path);
+  if (!path) return null;
+  return {
+    path,
+    label: toStringValue(record.label ?? record.Label, path),
+    group: toStringValue(record.group ?? record.Group),
+    backRoute: toNullableStringValue(record.backRoute ?? record.BackRoute),
+    isTab: toBooleanValue(record.isTab ?? record.IsTab),
+    requiresActiveRide: toBooleanValue(
+      record.requiresActiveRide ?? record.RequiresActiveRide,
+    ),
+  };
+}
+
+/**
+ * Normalizes `GET /admin/messages/routes`, preserving explicit boolean flags
+ * and leaving missing or non-boolean flags absent (`undefined`).
+ */
+export function normalizeAdminMessageRouteCatalog(
+  value: unknown,
+): AdminMessageRouteCatalog {
+  const record = toObjectRecord(value);
+  if (!record) {
+    return { rider: [], driver: [] };
+  }
+  const rawRider = record.rider ?? record.Rider;
+  const rawDriver = record.driver ?? record.Driver;
+  const riderWidgetEnabled = toOptionalBooleanValue(
+    record.riderWidgetEnabled ?? record.RiderWidgetEnabled,
+  );
+  const driverWidgetEnabled = toOptionalBooleanValue(
+    record.driverWidgetEnabled ?? record.DriverWidgetEnabled,
+  );
+  return {
+    rider: Array.isArray(rawRider)
+      ? rawRider
+          .map(normalizeAdminMessageAppRoute)
+          .filter((route): route is AdminMessageAppRoute => route !== null)
+      : [],
+    driver: Array.isArray(rawDriver)
+      ? rawDriver
+          .map(normalizeAdminMessageAppRoute)
+          .filter((route): route is AdminMessageAppRoute => route !== null)
+      : [],
+    ...(riderWidgetEnabled !== undefined ? { riderWidgetEnabled } : {}),
+    ...(driverWidgetEnabled !== undefined ? { driverWidgetEnabled } : {}),
+  };
 }
 
 function normalizeAdminMessageItem(value: unknown): AdminMessageItem | null {
@@ -6103,6 +6592,127 @@ export function normalizeAdminMessageSummary(
   };
 }
 
+function parseExclusionReasonList(
+  value: unknown,
+): AdminMessageExclusionReasonCount[] {
+  if (Array.isArray(value)) {
+    const out: AdminMessageExclusionReasonCount[] = [];
+    for (const entry of value) {
+      const item = toObjectRecord(entry);
+      if (!item) continue;
+      const reason = toNullableStringValue(
+        item.reason ?? item.Reason ?? item.code ?? item.Code,
+      );
+      const count = toCountValue(item.count ?? item.Count);
+      if (reason && count !== null && count > 0) {
+        out.push({ reason, count });
+      }
+    }
+    return out;
+  }
+  const map = toObjectRecord(value);
+  if (map) {
+    const out: AdminMessageExclusionReasonCount[] = [];
+    for (const [reason, rawCount] of Object.entries(map)) {
+      const count = toCountValue(rawCount);
+      if (reason.trim() && count !== null && count > 0) {
+        out.push({ reason: reason.trim(), count });
+      }
+    }
+    return out;
+  }
+  return [];
+}
+
+/**
+ * Normalizes a rate-app exclusion preview payload from the API.
+ * Returns null when exclusion counts are absent (e.g. an older API build).
+ */
+export function normalizeAdminMessageCampaignPreview(
+  value: unknown,
+  fallbackSelectedCount?: number,
+): AdminMessageCampaignPreview | null {
+  const record = toObjectRecord(value);
+  if (!record) return null;
+
+  const excludedCount = toCountValue(
+    record.excludedCount ?? record.ExcludedCount,
+  );
+  if (excludedCount === null) return null;
+
+  const explicitEligible = toCountValue(
+    record.eligibleCount ??
+      record.EligibleCount ??
+      record.recipientCount ??
+      record.RecipientCount,
+  );
+  const totalRecipients = toCountValue(
+    record.totalRecipients ?? record.TotalRecipients,
+  );
+  const baseRecipientCount =
+    typeof fallbackSelectedCount === 'number' &&
+    Number.isFinite(fallbackSelectedCount)
+      ? fallbackSelectedCount
+      : totalRecipients;
+  const eligibleCount =
+    explicitEligible !== null
+      ? explicitEligible
+      : baseRecipientCount !== null
+        ? Math.max(0, baseRecipientCount - excludedCount)
+        : 0;
+
+  let reasons = parseExclusionReasonList(
+    record.reasons ??
+      record.Reasons ??
+      record.excludedReasons ??
+      record.ExcludedReasons ??
+      record.exclusionReasons ??
+      record.ExclusionReasons ??
+      record.excludedByReason ??
+      record.ExcludedByReason ??
+      record.exclusions ??
+      record.Exclusions,
+  );
+
+  if (reasons.length === 0) {
+    const flatReasons: Array<[string, unknown]> = [
+      [
+        'positive',
+        record.excludedPositiveCount ??
+          record.ExcludedPositiveCount ??
+          record.positiveExcludedCount ??
+          record.PositiveExcludedCount,
+      ],
+      [
+        'friction_cooldown',
+        record.excludedFrictionCooldownCount ??
+          record.ExcludedFrictionCooldownCount ??
+          record.excludedFrictionCount ??
+          record.ExcludedFrictionCount ??
+          record.frictionCooldownExcludedCount ??
+          record.FrictionCooldownExcludedCount,
+      ],
+      [
+        'recent_rate_app',
+        record.excludedRecentRateAppCount ??
+          record.ExcludedRecentRateAppCount ??
+          record.recentRateAppExcludedCount ??
+          record.RecentRateAppExcludedCount ??
+          record.cooldown90dExcludedCount ??
+          record.Cooldown90dExcludedCount,
+      ],
+    ];
+    reasons = flatReasons
+      .map(([reason, raw]) => ({ reason, count: toCountValue(raw) }))
+      .filter(
+        (entry): entry is AdminMessageExclusionReasonCount =>
+          entry.count !== null && entry.count > 0,
+      );
+  }
+
+  return { eligibleCount, excludedCount, reasons };
+}
+
 /** Providers whose quota or wallet is exhausted (`GET admin/external-balances/alerts`). */
 export interface ExternalBalanceAlerts {
   exhausted: number;
@@ -6128,11 +6738,13 @@ export function normalizeExternalBalanceAlerts(
   };
 }
 
-export async function getSystemConfigurations(): Promise<
-  SystemConfiguration[]
-> {
+export async function getSystemConfigurations(
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
+): Promise<SystemConfiguration[]> {
   const res = await api.get<SystemConfiguration[]>(
     '/admin/system-configurations',
+    { signal, ...scope },
   );
   return res.data;
 }
@@ -6523,13 +7135,116 @@ export async function getExternalBalanceAlerts(
   return normalizeExternalBalanceAlerts(response.data);
 }
 
+export class ConfirmSystemChangesAuthError extends Error {
+  constructor() {
+    super('Could not verify your session. Changes were not submitted. Try again.');
+  }
+}
+
+export const settingsConfirmationEnabled =
+  import.meta.env.VITE_ADMIN_SETTINGS_CONFIRMATION_ENABLED === 'true';
+const settingsConfirmationPath = '/admin/system-configurations/confirm-changes';
+export const QA_DUMMY_USER_PAIRS_KEY = 'Qa:DummyUserPairs';
+export const QA_DUMMY_USERS_ENABLED_KEY = 'Qa:DummyUsersEnabled';
+
+export function requiresKeyedConfirmation(key: string): boolean {
+  const normalized = key.trim().toLowerCase();
+  return normalized === QA_DUMMY_USER_PAIRS_KEY.toLowerCase() ||
+    normalized === QA_DUMMY_USERS_ENABLED_KEY.toLowerCase();
+}
+
+export class SettingsConfirmationUnavailableError extends Error {
+  constructor() {
+    super('Settings confirmation is unavailable. Try again when the service is ready.');
+  }
+}
+
+export async function checkSettingsConfirmationCapability(
+  adminLoginSessionId: string | null,
+  signal?: AbortSignal,
+) {
+  if (!settingsConfirmationEnabled) return false;
+  const scope = {
+    adminLoginSessionId,
+    skipAuthRetry: true,
+    signal,
+    params: { check: createRequestId() },
+  };
+  const { status, data } = await api.get<{ attemptResolution?: boolean }>(
+    `${settingsConfirmationPath}/capability`, scope,
+  );
+  return status === 200 && data?.attemptResolution === true;
+}
+
+export type SettingsConfirmationOutcome = 'committed' | 'closed' | 'pending';
+
+export async function resolveSettingsConfirmation(
+  attemptId: string,
+  adminLoginSessionId: string | null,
+  signal: AbortSignal,
+): Promise<SettingsConfirmationOutcome> {
+  await getValidAdminAccessToken(false, adminLoginSessionId);
+  const scope = { adminLoginSessionId, skipAuthRetry: true, signal };
+  const { status, data } = await api.post<{ attemptId?: string; status?: string }>(
+    `${settingsConfirmationPath}/resolve`, { attemptId }, scope,
+  );
+  if (data?.attemptId === attemptId) {
+    if (status === 202 && data.status === 'pending') return 'pending';
+    if (status === 200 && (data.status === 'committed' || data.status === 'closed')) return data.status;
+  }
+  throw new SettingsConfirmationUnavailableError();
+}
+
+export async function prepareSettingsConfirmation(adminLoginSessionId: string | null) {
+  try {
+    await getValidAdminAccessToken(false, adminLoginSessionId);
+  } catch {
+    throw new ConfirmSystemChangesAuthError();
+  }
+  if (settingsConfirmationEnabled &&
+    !await checkSettingsConfirmationCapability(adminLoginSessionId).catch(() => false)) {
+    throw new SettingsConfirmationUnavailableError();
+  }
+}
+
 export async function confirmSystemChanges(
   payload: ConfirmSystemChangesRequest,
+  adminLoginSessionId: string | null,
+  reservation: SettingsReservation,
+  isCurrent: () => boolean,
 ): Promise<ConfirmSystemChangesResponse> {
+  const attemptId = reservation.legacy ? undefined : reservation.attemptId;
+  if (
+    settingsConfirmationEnabled !== (attemptId !== undefined) ||
+    (attemptId === undefined && payload.configChanges.some(({ key }) => requiresKeyedConfirmation(key)))
+  ) {
+    throw new SettingsConfirmationUnavailableError();
+  }
+  const transport = axios.getAdapter(api.defaults.adapter);
+  const options = {
+    adminLoginSessionId,
+    skipAuthRetry: true,
+    observeDispatchedConfirmation: true,
+    adapter: async (config: InternalAxiosRequestConfig) => {
+      if (!await hasSettingsReservation(reservation) || !isCurrent()) {
+        throw new ConfirmSystemChangesAuthError();
+      }
+      const session = readStoredAdminSession();
+      if (!session || session.loginSessionId !== adminLoginSessionId) {
+        throw new ConfirmSystemChangesAuthError();
+      }
+      setAuthorizationHeader(config, session.accessToken);
+      return transport(config);
+    },
+  };
   const res = await api.post<ConfirmSystemChangesResponse>(
-    '/admin/system-configurations/confirm-changes',
-    payload,
+    settingsConfirmationPath,
+    attemptId === undefined ? payload : { ...payload, attemptId },
+    options,
   );
+  if (res.status !== 200 || !Array.isArray(res.data?.appliedSummaries) || res.data.conflictCount !== 0) {
+    throw new SettingsConfirmationUnavailableError();
+  }
   return res.data;
 }
 
@@ -6744,8 +7459,8 @@ export async function getAdminMessageRecipients(params: {
 }
 
 export async function getAdminMessageRoutes(): Promise<AdminMessageRouteCatalog> {
-  const res = await api.get<AdminMessageRouteCatalog>('/admin/messages/routes');
-  return res.data;
+  const res = await api.get<unknown>('/admin/messages/routes');
+  return normalizeAdminMessageRouteCatalog(res.data);
 }
 
 /** Uploads a cropped, compressed rider widget image; the API re-encodes it as WebP in R2. */
@@ -6809,6 +7524,42 @@ export async function createAdminMessageCampaign(
   }
 }
 
+/**
+ * Previews eligible and excluded recipients (with reasons) for a campaign.
+ * Returns null when the API does not yet expose the preview endpoint or omits exclusion counts.
+ */
+export async function previewAdminMessageCampaign(
+  request: PreviewAdminMessageCampaignRequest,
+  signal?: AbortSignal,
+): Promise<AdminMessageCampaignPreview | null> {
+  const payload = {
+    recipients: request.recipients,
+    excludePositiveReviewUsers: request.excludePositiveReviewUsers,
+    excludeFrictionCooldownUsers: request.excludeFrictionCooldownUsers,
+    ...(request.excludeRecentRateAppDays !== undefined
+      ? { excludeRecentRateAppDays: request.excludeRecentRateAppDays }
+      : {}),
+  };
+  try {
+    const res = await api.post<unknown>(
+      '/admin/messages/rate-app/preview',
+      payload,
+      { signal },
+    );
+    return normalizeAdminMessageCampaignPreview(
+      res.data,
+      request.recipients.length,
+    );
+  } catch (error) {
+    const status = (error as { response?: { status?: number } })?.response
+      ?.status;
+    if (status === 404 || status === 405 || status === 501) {
+      return null;
+    }
+    throw toApiError(error, 'Unable to preview recipient exclusions.');
+  }
+}
+
 // =====================================================
 // Pricing Rules
 // =====================================================
@@ -6822,6 +7573,8 @@ export interface PricingRule {
   minimumFare: number;
   surgeMultiplier: number;
   luxuryMarkupPercent: number;
+  // Percent of the subtotal added per intermediate stop; an older API omits it.
+  stopSurchargePercent?: number | null;
   isActive: boolean;
   effectiveFrom: string;
   effectiveUntil: string | null;
@@ -6837,13 +7590,18 @@ export interface CreateUpdatePricingRuleDto {
   minimumFare: number;
   surgeMultiplier: number;
   luxuryMarkupPercent: number;
+  // Omitted on update to keep the stored value; the API defaults a create to 10.
+  stopSurchargePercent?: number;
   isActive: boolean;
   effectiveFrom?: string | null;
   effectiveUntil?: string | null;
 }
 
-export async function getPricingRules(): Promise<PricingRule[]> {
-  const res = await api.get<PricingRule[]>('/admin/pricing-rules');
+export async function getPricingRules(
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
+): Promise<PricingRule[]> {
+  const res = await api.get<PricingRule[]>('/admin/pricing-rules', { signal, ...scope });
   return res.data;
 }
 
@@ -7441,6 +8199,15 @@ export type AdminRideAuditEntry = {
   driverId?: string;
   relatedDriverId?: string;
   relatedDriverName?: string;
+  /**
+   * The ride event's details, for events the timeline reads in full such as
+   * `automatic_trip_attempt` (C5). Untrusted: parse before use. Absent on
+   * older API builds.
+   */
+  details?: unknown;
+  /** Where the event was recorded, when the call carried a fix. */
+  latitude?: number | null;
+  longitude?: number | null;
 };
 export type AdminUserActivity = {
   user: AdminUserSummary;

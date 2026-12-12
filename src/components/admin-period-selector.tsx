@@ -1,6 +1,6 @@
-import { useEffect, useId, useState } from 'react';
-import { ClickableSelectorTab } from './clickable-selector-tabs';
-import { DateInputField } from './date-controls';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { AdminCustomPeriodPicker } from './admin-custom-period-picker';
+import { useScrollFade } from '../hooks/use-scroll-fade';
 import {
   allAdminPeriods,
   getAdminPeriodBounds,
@@ -52,42 +52,126 @@ export function AdminPeriodSelector({
   onChange: (value: AdminPeriodSelection) => void;
 }) {
   const id = useId();
+  const customTrigger = useRef<HTMLButtonElement>(null);
+  const triggerGroup = useRef<HTMLDivElement>(null);
+  const scroller = useScrollFade();
+  const [isCustomOpen, setIsCustomOpen] = useState(false);
   const error = getAdminPeriodBounds(value).error;
+  const closeCustom = useCallback((restoreFocus: boolean) => {
+    setIsCustomOpen(false);
+    if (restoreFocus) customTrigger.current?.focus({ preventScroll: true });
+  }, []);
+
   return (
     <div
-      className="space-y-2"
       role="group"
       aria-label={label}
     >
-      {/* <p className="text-xs font-medium text-muted-foreground">{label} · Malawi time</p> */}
-      <ClickableSelectorTab
-        items={periods}
-        activeValue={value.preset}
-        onChange={(preset) => onChange({ ...value, preset })}
-        ariaLabel={`${label} period`}
-      />
-      {value.preset === 'custom' && (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <DateInputField
-            id={`${id}-from`}
-            label="From"
-            value={value.from}
-            max={value.to || undefined}
-            onChange={(from) => onChange({ ...value, from })}
-          />
-          <DateInputField
-            id={`${id}-to`}
-            label="Through"
-            value={value.to}
-            min={value.from || undefined}
-            onChange={(to) => onChange({ ...value, to })}
-          />
+      <span
+        id={`${id}-keyboard-help`}
+        className="sr-only"
+      >
+        Use the Left and Right arrow keys to change periods. Press Enter on
+        Custom to open the calendar.
+      </span>
+      <div
+        className="min-w-0"
+        data-tour="page-tabs"
+      >
+        <div
+          ref={scroller.ref}
+          {...scroller.fadeProps}
+          className="admin-hide-scrollbar admin-scroll-fade overflow-x-auto overscroll-x-contain"
+        >
+          <div
+            ref={triggerGroup}
+            role="group"
+            aria-label={`${label} period`}
+            className="mb-1 inline-flex items-center rounded-[16px] border border-border bg-muted p-1 max-sm:p-0.5"
+            onKeyDown={(event) => {
+              const key = event.key;
+              if (
+                key !== 'ArrowLeft' &&
+                key !== 'ArrowRight' &&
+                key !== 'Home' &&
+                key !== 'End'
+              )
+                return;
+              const buttons = Array.from(
+                event.currentTarget.querySelectorAll('button'),
+              );
+              const index = buttons.findIndex(
+                (button) => button === event.target,
+              );
+              if (index < 0) return;
+              const nextIndex = {
+                ArrowLeft: (index + buttons.length - 1) % buttons.length,
+                ArrowRight: (index + 1) % buttons.length,
+                Home: 0,
+                End: buttons.length - 1,
+              }[key];
+              event.preventDefault();
+              buttons[nextIndex]?.focus();
+              const nextPreset = periods[nextIndex]?.value;
+              if (
+                nextPreset &&
+                nextPreset !== 'custom' &&
+                nextPreset !== value.preset
+              ) {
+                closeCustom(false);
+                onChange({ ...value, preset: nextPreset });
+              }
+            }}
+          >
+            {periods.map(({ value: preset, label: periodLabel }) => {
+              const isCustom = preset === 'custom';
+              const isActive = value.preset === preset;
+              return (
+                <button
+                  key={preset}
+                  ref={isCustom ? customTrigger : undefined}
+                  type="button"
+                  tabIndex={isActive || (isCustom && isCustomOpen) ? 0 : -1}
+                  aria-pressed={isActive}
+                  aria-describedby={`${id}-keyboard-help`}
+                  aria-haspopup={isCustom ? 'dialog' : undefined}
+                  aria-expanded={isCustom ? isCustomOpen : undefined}
+                  aria-controls={isCustom && isCustomOpen ? id : undefined}
+                  className={`whitespace-nowrap rounded-[20px] px-2 py-0.5 text-xs font-medium focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-[-1px] focus-visible:outline-[var(--brand)] max-sm:min-h-11 max-sm:px-3 ${isActive ? 'bg-[hsl(var(--primary))] text-white' : 'text-foreground hover:bg-muted-fg-bg-color'} ${isCustom && isCustomOpen ? 'ring-1 ring-inset ring-[var(--brand)]' : ''}`}
+                  onClick={() => {
+                    if (isCustom) {
+                      setIsCustomOpen((open) => !open);
+                      return;
+                    }
+                    closeCustom(false);
+                    onChange({ ...value, preset });
+                  }}
+                >
+                  {periodLabel}
+                </button>
+              );
+            })}
+          </div>
         </div>
+      </div>
+      {isCustomOpen && customTrigger.current && triggerGroup.current && (
+        <AdminCustomPeriodPicker
+          id={id}
+          label={label}
+          selection={value}
+          trigger={customTrigger.current}
+          anchor={triggerGroup.current}
+          onClose={closeCustom}
+          onApply={(selection) => {
+            closeCustom(true);
+            onChange(selection);
+          }}
+        />
       )}
       {error && (
         <p
           role="alert"
-          className="text-xs text-red-700 dark:text-red-400"
+          className="mt-2 text-xs text-red-700 dark:text-red-400"
         >
           {error}
         </p>

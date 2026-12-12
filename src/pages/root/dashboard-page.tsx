@@ -41,11 +41,15 @@ import {
   getCharts,
   getGrowthFinance,
   // getLiveRides, // dashboard sections
-  getRideActivity,
   getPulse,
   // getPromoStats, // dashboard sections
   getStats,
 } from '../../api';
+import { useRidePeriodMetrics } from '../../hooks/use-ride-period-metrics';
+import {
+  ridePeriodLabels,
+  ridePeriodSeries,
+} from '../../utils/ride-period-metrics';
 import type { DailyMetricPoint } from '../../types';
 import { EcorideExpandMoreIcon } from '@/icons-barrel';
 import HotspotHeatmap from '../../components/hotspot-heatmap';
@@ -70,6 +74,8 @@ import { formatDate, formatMK, toChartNumber } from '../../utils/formatters';
 // import { EcorideArrowRightIcon } from '@/icons-barrel'; // dashboard sections
 
 // const DASHBOARD_LIVE_ACTIVITY_LIMIT = 20; // dashboard sections
+const COMPLETED_COLOR = 'var(--green-card-bg)';
+const REQUESTED_COLOR = 'hsl(var(--muted-foreground))';
 const TOP_KPI_CLASS_EXTRA = 'flex flex-col justify-between bg-card gap-4 py-4';
 const TOP_PIE_CLASS =
   'flex-row space-y-2 items-center justify-between bg-card py-4 md:pl-5 max-sm:flex max-sm:space-y-0';
@@ -189,10 +195,16 @@ function getDashboardAxisLambda(maxValue: number): number {
   return lambda;
 }
 
-function getDashboardChartAxis(series: DailyMetricPoint[]) {
+function getDashboardChartAxis(
+  series: (DailyMetricPoint & { requested?: number })[],
+) {
   const maxValue = series.reduce(
     (max, point) =>
-      Math.max(max, Number.isFinite(point.value) ? point.value : 0),
+      Math.max(
+        max,
+        point.requested ?? 0,
+        Number.isFinite(point.value) ? point.value : 0,
+      ),
     0,
   );
   const lambda = getDashboardAxisLambda(maxValue);
@@ -338,32 +350,18 @@ export default function DashboardPage() {
   // refetchInterval: adminPollingTiers.realtime,
   // });
 
-  const ridesPeriodQuery = useQuery({
-    queryKey: adminQueryKeys.rideActivity.list({
-      page: 1,
-      pageSize: 1,
-      status: 'all',
-      fromUtc: ridesBounds.fromUtc,
-      toUtc: ridesBounds.toUtc,
-      scope: 'normal',
-      toExclusive: true,
-    }),
-    queryFn: ({ signal }) =>
-      getRideActivity(
-        {
-          page: 1,
-          pageSize: 1,
-          status: 'all',
-          fromUtc: ridesBounds.fromUtc,
-          toUtc: ridesBounds.toUtc,
-          scope: 'normal',
-          toExclusive: true,
-        },
-        signal,
-      ),
-    enabled: !ridesBounds.error,
-    refetchInterval: adminPollingTiers.realtime,
-  });
+  const ridesPeriodQuery = useRidePeriodMetrics(
+    ridesBounds,
+    'normal',
+    true,
+    adminPollingTiers.realtime,
+  );
+  const earningsPeriodQuery = useRidePeriodMetrics(earningsBounds, 'normal');
+  const rideChartQuery = useRidePeriodMetrics(
+    chartBounds,
+    'normal',
+    chartMetric === 'rides',
+  );
 
   // const formatLiveRideStatus = ( // dashboard sections
   // status: string | null | undefined,
@@ -438,7 +436,7 @@ export default function DashboardPage() {
   const chartQuery = useQuery({
     queryKey: ['adminCharts', chartQueryParams],
     queryFn: ({ signal }) => getCharts(chartQueryParams, signal),
-    enabled: !chartBounds.error,
+    enabled: !chartBounds.error && chartMetric !== 'rides',
     refetchInterval: adminPollingTiers.standard,
   });
   const earningsQueryParams = {
@@ -456,19 +454,12 @@ export default function DashboardPage() {
   });
   const chartData =
     chartBounds.error || chartQuery.isError ? undefined : chartQuery.data;
-  const ridesTrendQueryParams = {
-    fromUtc: ridesBounds.fromUtc,
-    toUtc: ridesBounds.toUtc,
-    unboundedFrom: !ridesBounds.fromUtc,
-    scope: 'normal' as const,
-    includeHourly: ridesPeriod.preset === 'today',
-  };
-  const ridesTrendQuery = useQuery({
-    queryKey: ['adminCharts', ridesTrendQueryParams],
-    queryFn: ({ signal }) => getCharts(ridesTrendQueryParams, signal),
-    enabled: !ridesBounds.error,
-    refetchInterval: adminPollingTiers.standard,
-  });
+  const activeChartQuery =
+    chartMetric === 'rides' ? rideChartQuery : chartQuery;
+  const chartReady = !chartBounds.error && activeChartQuery.isSuccess;
+  const chartRides =
+    chartMetric === 'rides' && chartReady ? rideChartQuery.data : undefined;
+
   // These driver breakdowns are lifetime snapshots, independent of the chart's selected period.
   const { data: charts } = useQuery({
     queryKey: adminQueryKeys.dashboard.charts(1),
@@ -557,22 +548,38 @@ export default function DashboardPage() {
       default:
         return buildConfig(
           'Rides',
-          'var(--teal-card-bg)',
-          'Rides',
-          'Normal ride requests in the selected Malawi business period',
-          (chartPeriod.preset === 'today'
-            ? chartData?.ridesPerHour
-            : chartData?.ridesPerDay) ?? [],
+          COMPLETED_COLOR,
+          'Completed',
+          'Normal rides · Malawi business period',
+          chartRides
+            ? ridePeriodSeries(
+                chartRides,
+                chartBounds,
+                chartPeriod.preset === 'today',
+                rideChartQuery.dataUpdatedAt,
+              )
+            : [],
         );
     }
-  }, [chartData, chartMetric, chartPeriod.preset]);
+  }, [
+    chartData,
+    chartMetric,
+    chartPeriod.preset,
+    chartRides,
+    rideChartQuery.dataUpdatedAt,
+    chartBounds.fromUtc,
+    chartBounds.toUtc,
+  ]);
 
   const chartAxis = useMemo(
     () => getDashboardChartAxis(chartMetricConfig.series),
     [chartMetricConfig.series],
   );
-  const chartTotalLabel = chartData
-    ? formatDashboardMetricValue(chartMetric, chartMetricConfig.total)
+  const chartTotalLabel = chartReady
+    ? formatDashboardMetricValue(
+        chartMetric,
+        chartRides?.completedCount ?? chartMetricConfig.total,
+      )
     : '—';
   const activeChartMetric =
     dashboardChartMetrics.find(
@@ -582,7 +589,11 @@ export default function DashboardPage() {
   const ridesInPeriod =
     ridesBounds.error || ridesPeriodQuery.isError
       ? undefined
-      : ridesPeriodQuery.data?.metrics.requestedRideCount;
+      : ridesPeriodQuery.data;
+  const cancelledSpend =
+    earningsBounds.error || earningsPeriodQuery.isError
+      ? undefined
+      : earningsPeriodQuery.data?.cancelledSpend;
 
   const earningsSummarySeries =
     earningsBounds.error || earningsQuery.isError
@@ -598,12 +609,24 @@ export default function DashboardPage() {
       : earningsPeriod.preset === 'today'
         ? earningsQuery.data?.earningsPerHour
         : earningsSummarySeries;
-  const ridesTrendSeries =
-    ridesBounds.error || ridesTrendQuery.isError
-      ? undefined
-      : ridesPeriod.preset === 'today'
-        ? ridesTrendQuery.data?.ridesPerHour
-        : ridesTrendQuery.data?.ridesPerDay;
+  const ridesTrendSeries = useMemo(
+    () =>
+      ridesInPeriod
+        ? ridePeriodSeries(
+            ridesInPeriod,
+            ridesBounds,
+            ridesPeriod.preset === 'today',
+            ridesPeriodQuery.dataUpdatedAt,
+          )
+        : [],
+    [
+      ridesInPeriod,
+      ridesPeriodQuery.dataUpdatedAt,
+      ridesBounds.fromUtc,
+      ridesBounds.toUtc,
+      ridesPeriod.preset,
+    ],
+  );
 
   const approvalBreakdown = charts?.driversByApprovalStatus ?? [];
   const approvalTotal = approvalBreakdown.reduce(
@@ -758,9 +781,7 @@ export default function DashboardPage() {
         <div className={TOP_KPI_CLASS_EXTRA}>
           <div>
             <BorderedPageSectionHeader
-              title={
-                ridesPeriod.preset === 'today' ? 'Rides Today' : 'Ride Requests'
-              }
+              title={`Rides Completed ${ridePeriodLabels[ridesPeriod.preset]}`}
               right={
                 <DashboardViewLink to="/rides-activity">
                   View Rides
@@ -773,21 +794,30 @@ export default function DashboardPage() {
               onChange={setRidesPeriod}
             />
             <p className="mt-1 text-xs text-muted-foreground">
-              Normal ride requests · Malawi business period
+              Normal rides · Malawi business period
             </p>
           </div>
 
           <div className="mt-2 flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <p className="admin-text-metric">
-                {ridesInPeriod?.toLocaleString() ?? '—'}
-              </p>
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <p className="admin-text-metric">
+                  {ridesInPeriod?.completedCount.toLocaleString() ?? '—'}
+                </p>
+                {ridesInPeriod && (
+                  <span className="text-xs text-muted-foreground">
+                    {ridesInPeriod.requestedCount.toLocaleString()}{' '}
+                    {ridesInPeriod.requestedCount === 1 ? 'ride' : 'rides'}{' '}
+                    requested
+                  </span>
+                )}
+              </div>
               {!ridesBounds.error && ridesPeriodQuery.isLoading ? (
                 <p
                   role="status"
                   className="mt-1 text-xs text-muted-foreground"
                 >
-                  Loading ride requests...
+                  Loading ride totals...
                 </p>
               ) : null}
               {!ridesBounds.error && ridesPeriodQuery.isError ? (
@@ -795,22 +825,14 @@ export default function DashboardPage() {
                   tone="error"
                   className="mt-1"
                 >
-                  Failed to load ride requests.
-                </InlineNotice>
-              ) : null}
-              {!ridesBounds.error && ridesTrendQuery.isError ? (
-                <InlineNotice
-                  tone="error"
-                  className="mt-1"
-                >
-                  Failed to load ride trend.
+                  Failed to load ride totals.
                 </InlineNotice>
               ) : null}
             </div>
-            {ridesTrendSeries && ridesTrendSeries.length > 0 ? (
+            {ridesTrendSeries.length > 0 ? (
               <div
                 className="w-24 h-10 flex-shrink-0"
-                style={{ color: 'var(--teal-card-bg)' }}
+                style={{ color: COMPLETED_COLOR }}
               >
                 <Sparkline
                   values={ridesTrendSeries.map((point) => point.value)}
@@ -847,9 +869,25 @@ export default function DashboardPage() {
 
           <div className="mt-2 flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <p className="admin-text-metric">
-                {earningsInPeriod == null ? '—' : formatMK(earningsInPeriod)}
-              </p>
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <p className="admin-text-metric">
+                  {formatMK(earningsInPeriod)}
+                </p>
+                <span className="text-xs text-muted-foreground">
+                  Cancelled rides loss{' '}
+                  <span className="whitespace-nowrap">
+                    {formatMK(cancelledSpend)}
+                  </span>
+                </span>
+              </div>
+              {!earningsBounds.error && earningsPeriodQuery.isError ? (
+                <InlineNotice
+                  tone="error"
+                  className="mt-1"
+                >
+                  Failed to load cancelled fares.
+                </InlineNotice>
+              ) : null}
               {!earningsBounds.error && earningsQuery.isLoading ? (
                 <p
                   role="status"
@@ -1027,7 +1065,7 @@ export default function DashboardPage() {
 
       {/* Rides Charts */}
       <BorderedPageSection className="grid grid-cols-1 lg:grid-cols-12 gap-2">
-        {chartData && (
+        {!chartBounds.error && (
           <div className="lg:col-span-12 overflow-hidden bg-card">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 flex-1">
@@ -1101,9 +1139,32 @@ export default function DashboardPage() {
                     </div>
                   )}
                 </div>
-                <p className="admin-text-metric mt-2 tracking-tight">
-                  {chartTotalLabel}
-                </p>
+                <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <p className="admin-text-metric tracking-tight">
+                    {chartTotalLabel}
+                  </p>
+                  {chartMetric === 'rides' && (
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <span
+                          aria-hidden="true"
+                          className="w-4 border-t-2"
+                          style={{ borderColor: COMPLETED_COLOR }}
+                        />
+                        Completed
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span
+                          aria-hidden="true"
+                          className="w-4 border-t-2 border-dashed opacity-60"
+                          style={{ borderColor: REQUESTED_COLOR }}
+                        />
+                        {chartRides?.requestedCount.toLocaleString() ?? '—'}{' '}
+                        requested
+                      </span>
+                    </div>
+                  )}
+                </div>
                 <p className="mt-2 text-xs text-muted-foreground">
                   {chartMetricConfig.description}
                 </p>
@@ -1116,7 +1177,7 @@ export default function DashboardPage() {
               />
             </div>
 
-            {!chartBounds.error && chartQuery.isLoading ? (
+            {activeChartQuery.isLoading ? (
               <p
                 role="status"
                 className="text-xs text-muted-foreground"
@@ -1124,10 +1185,8 @@ export default function DashboardPage() {
                 Loading chart...
               </p>
             ) : null}
-            {!chartBounds.error && chartQuery.isError ? (
-              <InlineNotice tone="error">
-                Failed to load chart.
-              </InlineNotice>
+            {activeChartQuery.isError ? (
+              <InlineNotice tone="error">Failed to load chart.</InlineNotice>
             ) : null}
             <div className="w-full h-[440px] max-sm:h-[300px] bg-card pt-2">
               <ResponsiveContainer>
@@ -1195,22 +1254,37 @@ export default function DashboardPage() {
                     labelFormatter={(label) =>
                       formatDashboardChartDate(String(label))
                     }
-                    formatter={(value) => [
+                    formatter={(value) =>
                       formatDashboardMetricValue(
                         chartMetric,
                         toChartNumber(value),
-                      ),
-                      chartMetricConfig.tooltipLabel,
-                    ]}
+                      )
+                    }
                     contentStyle={{
                       borderRadius: 20,
                       border: '1px solid #e5e7eb',
                       boxShadow: '0 24px 60px -40px rgba(15,23,42,0.45)',
                     }}
                   />
+                  {chartMetric === 'rides' && (
+                    <Area
+                      type="monotone"
+                      dataKey="requested"
+                      name="Requested"
+                      stroke={REQUESTED_COLOR}
+                      strokeOpacity={0.6}
+                      strokeWidth={3}
+                      strokeDasharray="6 4"
+                      fill="none"
+                      dot={
+                        chartMetricConfig.series.length === 1 ? { r: 3 } : false
+                      }
+                    />
+                  )}
                   <Area
                     type="monotone"
                     dataKey="value"
+                    name={chartMetricConfig.tooltipLabel}
                     stroke={chartMetricConfig.color}
                     strokeWidth={3}
                     fill="url(#dashboardAreaFill)"

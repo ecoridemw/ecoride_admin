@@ -671,6 +671,7 @@ export interface AdminTrackedDriver {
 export interface AdminDriverTrackingLocation extends AdminDriverCoordinate {
   timestamp: string | null;
   source: AdminDriverTrackingSource;
+  isRecordedSample?: boolean;
 }
 
 export interface AdminDriverActiveRide {
@@ -2739,6 +2740,10 @@ export interface DriverDisbursementDetail {
   bankTransactionReference?: string | null;
   failureCode?: string | null;
   failureMessage?: string | null;
+  nextAutomaticRetryAt?: string | null;
+  canRestartRetryCycle?: boolean;
+  canReleaseHold?: boolean;
+  canResolveReview?: boolean;
   createdAt: string;
   updatedAt: string;
   attempts: Array<{
@@ -2835,12 +2840,34 @@ export interface DriverFinancialPositionCandidate {
   currentNetBalance: number;
   matureAvailableBalance: number;
   pendingReservedAmount: number;
+  immatureBalance?: number;
+  pendingDisbursementId?: string | null;
   position: 'owed' | 'owing' | 'settled';
   eligibleForDisbursement: boolean;
   ineligibilityReason?: string | null;
   payoutMethodType?: string | null;
   payoutMethodMasked?: string | null;
   disbursementHoldUntil?: string | null;
+}
+
+export interface DriverMaturityReleasePreview {
+  driverId: string;
+  currentNetBalance: number;
+  matureLedgerBalance: number;
+  pendingReservedAmount: number;
+  immatureBalance: number;
+  matureAvailableBalance: number;
+  eligibleAmount: number;
+  currency: string;
+  asOfUtc: string;
+}
+
+export interface DriverMaturityRelease extends DriverMaturityReleasePreview {
+  releaseId: string;
+  amountMwk: number;
+  reason: string;
+  requestId: string;
+  releasedAtUtc: string;
 }
 
 export interface DriverFinancialPositionCandidatesResponse {

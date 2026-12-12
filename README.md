@@ -1,12 +1,12 @@
 # Ecoride Admin Portal README
 
-[![Version](https://img.shields.io/badge/version-1.05.005-blue)](https://github.com/computemore/ecoride/releases/tag/1.0.1.7)
-[![TypeScript](https://img.shields.io/badge/TypeScript-4.9-blue)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React-18-blue)](https://reactjs.org/)
-[![Vite](https://img.shields.io/badge/Vite-4.0-blue)](https://vitejs.dev/)
-[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.2-blue)](https://tailwindcss.com/)
-[![React Router](https://img.shields.io/badge/React%20Router-6-blue)](https://reactrouter.com/)
-[![TanStack React Query](https://img.shields.io/badge/TanStack%20React%20Query-4-blue)](https://tanstack.com/query/v4)
+[![Version](https://img.shields.io/badge/version-1.05.029-blue)](.commits/1.05.029.md)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-blue)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-19.3-blue)](https://reactjs.org/)
+[![Vite](https://img.shields.io/badge/Vite-8.3-blue)](https://vitejs.dev/)
+[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.3-blue)](https://tailwindcss.com/)
+[![React Router](https://img.shields.io/badge/React%20Router-7.18-blue)](https://reactrouter.com/)
+[![TanStack React Query](https://img.shields.io/badge/TanStack%20React%20Query-5.103-blue)](https://tanstack.com/query/v4)
 [![Axios](https://img.shields.io/badge/Axios-1.4-blue)](https://axios-http.com/)
 <!-- [![Google Sign-In](https://img.shields.io/badge/Google%20Sign--In-OAuth%202.0-red)](https://developers.google.com/identity)
 [![Microsoft Identity](https://img.shields.io/badge/Microsoft-OIDC-blue)](https://learn.microsoft.com/en-us/entra/identity-platform/) -->
@@ -24,6 +24,8 @@ This portal allows administrators to:
 - Add and manage vehicles for drivers
 - Activate/deactivate drivers
 - Overlay bounded five-minute driver snapshots on the hotspot heatmap and open selected-driver live tracking
+- Manage rides and the entire ride pipeline
+- Book rides for riders
 
 ## Contents
 
@@ -43,6 +45,7 @@ This portal allows administrators to:
   - [Version](#version)
   - [Rider favorite drivers](#rider-favorite-drivers)
   - [Admin credential management](#admin-credential-management)
+  - [Marketing push advanced destinations (#345/#346)](#marketing-push-advanced-destinations-345346)
 
 ---
 
@@ -165,9 +168,7 @@ Only authorised portal roles can access admin API endpoints. Exact live-driver l
 
 ## Version
 
-Check the [CHANGELOG.md](./CHANGELOG.md) for the latest updates and release notes. The current version of the Ecoride Driver Admin Portal is:
-
-- **v1.0.0.0** (August 25, 2026) from [CHANGELOG.md](./CHANGELOG.md).
+Check the [Version documentation logs](./.commits/) for the latest updates and release notes per version. Current version is pinned at the [top](#ecoride-admin-portal-readme) of this doc.
 
 ## Rider favorite drivers
 
@@ -186,3 +187,11 @@ Deploy the companion API and `235_AdminCredentialManagement.sql` migration befor
 The public `/login/reset-credentials` page retains its in-memory link token when an old stored session expires or has been revoked. Expiry still clears the stored credentials; protected pages continue to redirect to login. API `1.00.086-beta` fixes action routing, invalidates pending logins on credential changes and invalidates setup links after other password recovery flows.
 
 For the mocked browser regression, run `npm run build`, start `npm run preview -- --host 127.0.0.1 --port 4309 --strictPort`, then run `node scripts/admin-credential-reset-regression.mjs`. Set `PUPPETEER_EXECUTABLE_PATH` if using an installed Chrome instead of Puppeteer's downloaded browser. The check only accepts a loopback `ECORIDE_QA_URL` and intercepts API calls; it tests revoked/expired/absent sessions, rejected links, a trailing-slash recovery URL, and protected-route expiry navigation.
+
+## Marketing push advanced destinations (#345/#346)
+
+`VITE_ADMIN_MESSAGES_ADVANCED_DESTINATIONS_ENABLED` is a build-time, default-off release gate covering **Rate app** push actions (rider and driver) and **driver URL / driver widget** push actions. When unset or not `'true'`, those actions are blocked in review and send while preserving saved draft intent and keeping legacy rider URL/widget, app routes, and SMS/email/push available.
+
+1. **Before opting in (`VITE_ADMIN_MESSAGES_ADVANCED_DESTINATIONS_ENABLED=true`):** verify that **every** API replica serves the #345/#346 contract (`GET /api/admin/messages/routes` with boolean `driverWidgetEnabled`, `POST /api/admin/messages/rate-app/preview`, and `POST /api/admin/messages/campaigns`) and that **every** campaign dispatch worker processing the queue supports `rate_app`, `driverActionType`, `driverExternalUrl`, and `driverWidget`. Do not enable the portal gate from a single catalog probe during a rolling deployment.
+2. **Mixed-version negative verification (gate disabled):** with `VITE_ADMIN_MESSAGES_ADVANCED_DESTINATIONS_ENABLED` unset/false against a mixed or upgraded API, confirm Rate app (rider/driver), driver URL, and driver widget remain blocked at review and send (even if a catalog response includes `driverWidgetEnabled`), saved drafts retain their selected destination without downgrading, and legacy rider URL/widget, routes, and SMS/email/push still send.
+3. **Rollback order:** unset or set `VITE_ADMIN_MESSAGES_ADVANCED_DESTINATIONS_ENABLED=false` and redeploy the admin portal **before** rolling back any API replica or dispatch worker.

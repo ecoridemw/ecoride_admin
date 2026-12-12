@@ -1,7 +1,7 @@
 {
   "name": "driver-admin",
   "private": true,
-  "version": "1.05.005",
+  "version": "1.05.029",
   "type": "module",
   "scripts": {
     "dev": "vite --port 3030 --host",
@@ -80,7 +80,10 @@
       "typescript": "$typescript"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.1"
+      "minimatch": "11.0.10"
+    },
+    "rimraf": {
+      "glob": "14.0.6"
     }
   },
   "allowScripts": {

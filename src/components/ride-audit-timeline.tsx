@@ -17,6 +17,15 @@ import {
 } from './data-page-primitives';
 import { ResponsiveDataSurface } from './responsive-data-surface';
 import { setSelectedRiderId } from '../utils/common-functions';
+import { CoordinateLink } from './coordinate-link';
+import {
+  AUTOMATIC_TRIP_ATTEMPT_EVENT,
+  formatAutomaticTripAttemptLabel,
+  formatRideAuditDescription,
+  getAutomaticTripAttemptReason,
+  getRideAuditEntryLocation,
+  parseAutomaticTripAttemptDetails,
+} from '../utils/ride-audit-labels';
 
 const stageLabels: Record<string, string> = {
   ride_requested: 'Requested',
@@ -43,26 +52,89 @@ const stageLabels: Record<string, string> = {
   rider_cancellation_penalty_applied: 'Rider cancellation penalty',
   waiting_fee_applied: 'Waiting fee charged',
   waiting_fee_forgiven: 'Waiting fee forgiven',
+  awaiting_payment: 'Awaiting payment',
+  awaiting_additional_payment: 'Awaiting additional payment',
+  cash_collected: 'Cash collected',
+  cash_recorded: 'Cash recorded',
+  payment_initiated: 'Payment requested',
+  payment_collected: 'Payment collected',
+  payment_outcome: 'Payment outcome',
+  wallet_payment: 'Wallet payment',
+  wallet_overdrive_payment: 'Overdrive wallet payment',
+  wallet_credit: 'Wallet credit',
+  wallet_debit: 'Wallet debit',
+  wallet_refund: 'Wallet refund',
+  wallet_reversal: 'Wallet reversal',
+  wallet_released: 'Wallet reservation released',
+  wallet_settled: 'Wallet reservation settled',
+  fare_debt: 'Unpaid fare recorded',
+  outstanding_fare_settled: 'Prior fare settled',
+  overdrive_detected: 'Overdrive detected',
+  overdrive_selection: 'Overdrive payment selected',
+  overdrive_resolution: 'Overdrive settlement',
+  fare_recovery_selection: 'Payment retry selected',
+  refund_requested: 'Refund requested',
+  refund_completed: 'Refund completed',
+  refund_outcome: 'Refund outcome',
+  corporate_invoiced: 'Corporate ride invoiced',
+  corporate_payment_recorded: 'Invoice payment recorded',
+  corporate_payment_outcome: 'Invoice payment outcome',
 };
+function stageLabel(entry: AdminRideAuditEntry): string {
+  if (entry.eventType === AUTOMATIC_TRIP_ATTEMPT_EVENT) {
+    return formatAutomaticTripAttemptLabel(
+      parseAutomaticTripAttemptDetails(entry.details),
+    );
+  }
+  return (
+    stageLabels[entry.eventType] ??
+    toTitleCase(entry.eventType.replace(/_/g, ' '))
+  );
+}
+/** Reason and location of an automatic-trip attempt, after its description. */
+function AutomaticTripAttemptExtras({ entry }: { entry: AdminRideAuditEntry }) {
+  if (entry.eventType !== AUTOMATIC_TRIP_ATTEMPT_EVENT) return null;
+  const reason = getAutomaticTripAttemptReason(
+    parseAutomaticTripAttemptDetails(entry.details),
+  );
+  const location = getRideAuditEntryLocation(entry);
+  return (
+    <>
+      {reason ? <> Reason: {reason}.</> : null}
+      {location ? (
+        <>
+          {' '}
+          <span className="font-mono">
+            <CoordinateLink
+              latitude={location.latitude}
+              longitude={location.longitude}
+            />
+          </span>
+        </>
+      ) : null}
+    </>
+  );
+}
 const actorLink =
   'font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300';
 function Description({ entry }: { entry: AdminRideAuditEntry }) {
+  const description = formatRideAuditDescription(entry);
   const name =
     entry.relatedDriverName ?? (entry.driverId ? entry.actorName : undefined);
   const id = entry.relatedDriverId ?? entry.driverId;
-  if (!name || !id || !entry.description.includes(name))
-    return <>{entry.description}</>;
-  const at = entry.description.indexOf(name);
+  if (!name || !id || !description.includes(name))
+    return <>{description}</>;
+  const at = description.indexOf(name);
   return (
     <>
-      {entry.description.slice(0, at)}
+      {description.slice(0, at)}
       <Link
         className={actorLink}
         to={`/drivers/${id}`}
       >
         {name}
       </Link>
-      {entry.description.slice(at + name.length)}
+      {description.slice(at + name.length)}
     </>
   );
 }
@@ -256,8 +328,7 @@ export function RideAuditTimeline({
             >
               <div className="flex items-start justify-between gap-2">
                 <p className="admin-text-body font-medium">
-                  {stageLabels[entry.eventType] ??
-                    toTitleCase(entry.eventType.replace(/_/g, ' '))}
+                  {stageLabel(entry)}
                 </p>
                 <p className="admin-mobile-stat-value shrink-0 font-mono">
                   {formatDate(entry.occurredAt)}
@@ -269,6 +340,7 @@ export function RideAuditTimeline({
               </p>
               <p className="admin-text-caption mt-1 break-words">
                 <Description entry={entry} />
+                <AutomaticTripAttemptExtras entry={entry} />
               </p>
             </div>
           ))}
@@ -293,13 +365,11 @@ export function RideAuditTimeline({
                       >
                         {formatDate(entry.occurredAt)}
                       </td>
-                      <td className="px-4 py-2">
-                        {stageLabels[entry.eventType] ??
-                          toTitleCase(entry.eventType.replace(/_/g, ' '))}
-                      </td>
+                      <td className="px-4 py-2">{stageLabel(entry)}</td>
                       <td className="px-4 py-2">{renderActor(entry)}</td>
                       <td className="px-4 py-2 text-muted-foreground">
                         <Description entry={entry} />
+                        <AutomaticTripAttemptExtras entry={entry} />
                       </td>
                     </tr>
                   ))}

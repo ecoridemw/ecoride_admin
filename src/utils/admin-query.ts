@@ -49,6 +49,8 @@ export const adminQueryKeys = {
       ['adminRidesActivity', 'liveLocations', rideIds] as const,
     speedLog: (rideId: string) =>
       ['adminRidesActivity', 'speedLog', rideId] as const,
+    restorePreview: (rideId: string) =>
+      ['adminRidesActivity', 'restorePreview', rideId] as const,
   },
   shell: {
     all: ['adminShell'] as const,
@@ -150,6 +152,8 @@ export const adminQueryKeys = {
       ['adminMessages', 'campaigns', page, pageSize] as const,
     campaign: (campaignId: string | null) =>
       ['adminMessages', 'campaign', campaignId] as const,
+    campaignPreview: (params: unknown) =>
+      ['adminMessageCampaignPreview', params] as const,
     routes: ['adminMessages', 'routes'] as const,
     recipients: (
       audience: string,

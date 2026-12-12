@@ -53,6 +53,9 @@ import {
   SendDriverUpdateSmsDialog,
   type ScrollableTabNavItem,
 } from '../../components';
+import { SendCustomMessageDialog } from '../../components/send-custom-message-dialog';
+import { createDriverUpdateMessageDraft } from '../../utils/driver-update-message-draft';
+import type { MessageDraftState } from '../../utils/message-draft';
 import { ActionSnackbar } from '../../components/action-snackbar';
 import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
@@ -253,7 +256,7 @@ export default function DriversPage() {
   const dialog = useAdminDialog();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
-  const canTriggerDisbursement = isSuperAdmin || hasAdminTier(user, 'admin');
+  const isOperationsAdmin = isSuperAdmin || hasAdminTier(user, 'admin');
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -326,9 +329,7 @@ export default function DriversPage() {
     () => new Set(selectedDriversById.keys()),
     [selectedDriversById],
   );
-  const [bulkSmsDrivers, setBulkSmsDrivers] = useState<DriverSummary[] | null>(
-    null,
-  );
+  const [bulkUpdateDraft, setBulkUpdateDraft] = useState<MessageDraftState | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [statusActionError, setStatusActionError] = useState<string | null>(
     null,
@@ -677,7 +678,7 @@ export default function DriversPage() {
           label: 'Send Update SMS',
           onSelect: () => setSmsTarget(driver),
         },
-        ...(canTriggerDisbursement
+        ...(isOperationsAdmin
           ? [
               {
                 label: 'Trigger Disbursement',
@@ -979,17 +980,24 @@ export default function DriversPage() {
                 Clear selection
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            {isOperationsAdmin ? (
               <button
                 type="button"
                 className="btn-green"
-                onClick={() => {
-                  setBulkSmsDrivers([...selectedDriversById.values()]);
-                }}
+                onClick={() =>
+                  setBulkUpdateDraft(
+                    createDriverUpdateMessageDraft(
+                      [...selectedDriversById.values()].map(
+                        (driver) => driver.userId,
+                      ),
+                      currentDriverAppVersion,
+                    ),
+                  )
+                }
               >
-                Send Bulk App Update SMS ({selectedDriverIds.size})
+                Send bulk app update email or push
               </button>
-            </div>
+            ) : null}
           </div>
         )}
 
@@ -1561,14 +1569,13 @@ export default function DriversPage() {
           onSuccess={(msg) => setToastMsg(msg)}
         />
       ) : null}
-      {bulkSmsDrivers ? (
-        <SendDriverUpdateSmsDialog
-          bulkDrivers={bulkSmsDrivers}
-          driverOptions={displayedDrivers}
-          defaultTargetVersion={currentDriverAppVersion ?? undefined}
-          onClose={() => setBulkSmsDrivers(null)}
-          onSuccess={(msg) => {
-            setToastMsg(msg);
+      {bulkUpdateDraft ? (
+        <SendCustomMessageDialog
+          initialState={bulkUpdateDraft}
+          allowSms={false}
+          onClose={() => setBulkUpdateDraft(null)}
+          onSuccess={(message) => {
+            setToastMsg(message);
             setSelectedDriversById(new Map());
           }}
         />

@@ -155,7 +155,7 @@ export function TargetedDisbursementDialog({
         detail?.disbursements
           .filter(
             (payout) =>
-              ['failed', 'requires_review', 'unknown'].includes(
+              ['cancelled', 'failed', 'requires_review', 'unknown'].includes(
                 payout.status,
               ) ||
               (payout.status === 'reserved' && payout.failureMessage),

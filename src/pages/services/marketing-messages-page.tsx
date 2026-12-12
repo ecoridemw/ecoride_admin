@@ -46,6 +46,7 @@ import {
   toTitleCase,
 } from '../../components';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
+import { formatCampaignPushOpens } from '../../utils/admin-message-compose';
 import { formatDate as formatDateTime } from '../../utils/formatters';
 import { PAGE_TAB_NAV, PAGE_TAB_WRAPPER } from '@/components/shared-classes-2';
 
@@ -53,29 +54,7 @@ const MARKETING_TABS = ['sent', 'drafts'] as const;
 type MarketingTab = (typeof MARKETING_TABS)[number];
 
 function pushOpensText(campaign: AdminMessageCampaign) {
-  if (!(
-    campaign.riderExternalUrl ||
-    campaign.riderContextRoute ||
-    campaign.riderWidget ||
-    campaign.driverContextRoute
-  ))
-    return null;
-  return [
-    campaign.riderWidget
-      ? `rider widget (${campaign.riderWidget.blocks.length} block${campaign.riderWidget.blocks.length === 1 ? '' : 's'}${campaign.riderWidget.primaryAction?.kind === 'route' ? `, button opens ${campaign.riderWidget.primaryAction.route}` : ''})`
-      : campaign.riderExternalUrl
-        ? `rider URL ${campaign.riderExternalUrl}`
-        : campaign.riderContextRoute === '/update-app'
-          ? 'rider app store (update app)'
-          : campaign.riderContextRoute
-            ? `rider app ${campaign.riderContextRoute}`
-            : null,
-    campaign.driverContextRoute
-      ? `driver app ${campaign.driverContextRoute}`
-      : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  return formatCampaignPushOpens(campaign);
 }
 
 function deliverySummary(campaign: AdminMessageCampaign) {

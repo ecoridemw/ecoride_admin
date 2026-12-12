@@ -2102,6 +2102,7 @@ export default function DriverDetailPage() {
                         id: driver.id,
                       }}
                       masked={driver.defaultPayoutMethodMasked}
+                      methodType={driver.defaultPayoutMethodType}
                     />
                   </>
                 ) : (
