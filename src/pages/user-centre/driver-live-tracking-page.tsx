@@ -13,7 +13,11 @@ import DriverTrackingMap, {
   type DriverTrackingReplayState,
 } from '../../components/maps/driver-tracking-map';
 import { useAdminDriverTracking } from '../../hooks/use-admin-driver-tracking';
-import { isValidUuid } from '../../utils/admin-driver-tracking';
+import {
+  isValidUuid,
+  trackingFixState,
+  trackingSourceLabel,
+} from '../../utils/admin-driver-tracking';
 import { adminQueryKeys, shouldRetryAdminQuery } from '../../utils/admin-query';
 import {
   REPLAY_LIMIT_OPTIONS,
@@ -230,7 +234,7 @@ export default function DriverLiveTrackingPage() {
   ]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -300,7 +304,17 @@ export default function DriverLiveTrackingPage() {
 
   const lastLocationAt = snapshot.location?.timestamp;
   const activeRide = snapshot.activeRide;
-  const connectionLabel = formatStatus(tracking.connectionStatus);
+  const connectionLabel = tracking.connectionStatus === 'live'
+    ? 'Connected'
+    : formatStatus(tracking.connectionStatus);
+  const fix = trackingFixState(snapshot.location, now);
+  const gpsLabel = {
+    missing: 'No GPS fix',
+    unknown: 'GPS age unknown',
+    stale: 'GPS stale',
+    recorded: 'Recorded GPS',
+    recent: 'Recent GPS',
+  }[fix];
 
   return (
     <section
@@ -324,6 +338,9 @@ export default function DriverLiveTrackingPage() {
                   aria-hidden="true"
                 />
                 {connectionLabel}
+              </StatusPill>
+              <StatusPill tone={fix === 'recent' ? 'success' : fix === 'recorded' ? 'info' : 'warning'}>
+                {gpsLabel}
               </StatusPill>
               {activeRide != null ? (
                 <StatusPill tone="neutral">
@@ -719,30 +736,20 @@ export default function DriverLiveTrackingPage() {
             </div>
           ) : (
             <>
-          {/* <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">
-                Current state
-              </p>
-              <p className="text-sm font-medium text-foreground">
-                {formatStatus(
-                  snapshot.driver.operationalState,
-                )}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Driver status:{' '}
-                <span className={getOnlineStatusBadge(formatStatus(snapshot.driver.status))}>
-                  {formatStatus(snapshot.driver.status)}
-                </span>
-              </p>
-            </div>
-            <span className="rounded-md border border-border bg-muted px-2 py-1 text-xs text-foreground">
-              {snapshot.location
-                ? formatStatus(snapshot.location.source)
-                : 'No fix'}
-            </span>
-          </div> */}
-
+          {fix === 'stale' || fix === 'unknown' || fix === 'recorded' ? (
+            <InlineNotice tone={fix === 'recorded' ? 'info' : 'warning'} className="mb-3">
+              {fix === 'stale'
+                ? 'GPS is stale. The map shows the last known position.'
+                : fix === 'recorded'
+                  ? 'The map shows a recorded ride sample.'
+                  : 'The age of the last known position is unavailable.'}
+            </InlineNotice>
+          ) : null}
+          {tracking.error && (
+            <InlineNotice tone="error" className="mb-3">
+              Location refresh failed. Showing the last available report.
+            </InlineNotice>
+          )}
           <dl className="grid grid-cols-2 gap-2 text-xs">
             <div>
               <dt className="text-muted-foreground">Last location</dt>
@@ -756,11 +763,22 @@ export default function DriverLiveTrackingPage() {
             <div>
               <dt className="text-muted-foreground">Reported at</dt>
               <dd className="mt-1 font-medium text-foreground">
-                {formatLocationAge(lastLocationAt, now)}
+                {formatDate(lastLocationAt)}
+                {lastLocationAt && fix !== 'unknown' && (
+                  <span className="block text-muted-foreground">
+                    {formatLocationAge(lastLocationAt, now)}
+                  </span>
+                )}
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Speed</dt>
+              <dt className="text-muted-foreground">Location source</dt>
+              <dd className="mt-1 font-medium text-foreground">
+                {snapshot.location ? trackingSourceLabel(snapshot.location) : '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Reported speed</dt>
               <dd className="mt-1 font-medium text-foreground">
                 {snapshot.location?.speed === null ||
                 snapshot.location?.speed === undefined

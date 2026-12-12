@@ -5,6 +5,7 @@ import type {
   AdminDriverMapLocation,
   AdminDriverMapLocationsResponse,
   AdminDriverOperationalState,
+  AdminDriverTrackingLocation,
   AdminDriverTrackingSnapshot,
   AdminDriverTrackingSource,
   AdminDriverTrackingStateChanged,
@@ -306,7 +307,15 @@ export function parseAdminDriverTrackingSnapshot(
     ) {
       throw new Error('The driver tracking location was invalid.');
     }
-    location = { ...coordinate, timestamp, source };
+    const isRecordedSample =
+      locationRecord &&
+      read(locationRecord, 'isRecordedSample', 'IsRecordedSample') === true;
+    location = {
+      ...coordinate,
+      timestamp,
+      source,
+      isRecordedSample: !!isRecordedSample,
+    };
   }
 
   const rawActiveRide = read(record, 'activeRide', 'ActiveRide');
@@ -443,20 +452,124 @@ export function decodeGooglePolyline(
   return points;
 }
 
+const LOCATION_FRESH_MS = 60_000;
+
+export function validTrackingTime(
+  timestamp: string | null | undefined,
+  now: number,
+): number | null {
+  const time = Date.parse(timestamp ?? '');
+  return Number.isFinite(time) && time <= now + 5_000 ? time : null;
+}
+
+export function trackingFixState(
+  location: AdminDriverTrackingLocation | null,
+  now: number,
+): 'missing' | 'unknown' | 'stale' | 'recorded' | 'recent' {
+  if (!location) return 'missing';
+  const timestamp = validTrackingTime(location.timestamp, now);
+  if (timestamp === null) return 'unknown';
+  if (now - timestamp >= LOCATION_FRESH_MS) return 'stale';
+  return location.isRecordedSample ? 'recorded' : 'recent';
+}
+
+export function trackingSourceLabel(
+  location: AdminDriverTrackingLocation,
+): string {
+  if (location.isRecordedSample) return 'Recorded ride sample';
+  return {
+    ride_signalr: 'Ride stream',
+    driver_rest: 'Driver update',
+    ride_snapshot: 'Ride snapshot',
+    driver_persisted: 'Saved driver location',
+  }[location.source];
+}
+
+// State notifications can precede the first GPS fix. A failed request or
+// a response generated before the transition cannot settle that notification.
+export function trackingTransitionPending(
+  snapshot: AdminDriverTrackingSnapshot | undefined,
+  transition: Pick<
+    AdminDriverTrackingStateChanged,
+    'driverId' | 'activeRideId' | 'timestamp'
+  >,
+  now: number,
+): boolean {
+  const changed = validTrackingTime(transition.timestamp, now);
+  if (changed === null) return false;
+  if (!snapshot || snapshot.driver.driverId !== transition.driverId)
+    return true;
+  if ((snapshot.activeRide?.rideId ?? null) === transition.activeRideId)
+    return false;
+  const generated = validTrackingTime(snapshot.generatedAtUtc, now);
+  return generated === null || generated < changed;
+}
+
+export function trackingRecoveryInterval(
+  snapshot: AdminDriverTrackingSnapshot | undefined,
+  now: number,
+  awaitingAssignment = false,
+): number | false {
+  if (awaitingAssignment) return 30_000;
+  if (!snapshot?.activeRide) return false;
+  const state = trackingFixState(snapshot.location, now);
+  if (state !== 'recent') return 30_000;
+  const age = now - Date.parse(snapshot.location?.timestamp ?? '');
+  return Math.max(30_000, LOCATION_FRESH_MS - age);
+}
+
+// A response owns lifecycle/route state. Keep only the newer fix within the
+// same driver and ride, including an event received while the request ran.
+export function reconcileTrackingSnapshot(
+  current: AdminDriverTrackingSnapshot | undefined,
+  incoming: AdminDriverTrackingSnapshot,
+  now = Date.now(),
+): AdminDriverTrackingSnapshot {
+  if (
+    !current ||
+    current.driver.driverId !== incoming.driver.driverId ||
+    current.activeRide?.rideId !== incoming.activeRide?.rideId
+  )
+    return incoming;
+  const priorTime = validTrackingTime(current.location?.timestamp, now);
+  const nextTime = validTrackingTime(incoming.location?.timestamp, now);
+  const priorState = validTrackingTime(current.generatedAtUtc, now);
+  const nextState = validTrackingTime(incoming.generatedAtUtc, now);
+  if (priorState !== null && nextState !== null && priorState > nextState) {
+    if (nextTime !== null && (priorTime === null || nextTime > priorTime))
+      return { ...current, location: incoming.location };
+    return current;
+  }
+  if (priorTime === null || (nextTime !== null && nextTime >= priorTime))
+    return incoming;
+  return { ...incoming, location: current.location };
+}
+
 export function mergeAdminDriverTrackingEvent(
   snapshot: AdminDriverTrackingSnapshot | undefined,
   event: AdminDriverLocationUpdated | null,
+  now = Date.now(),
 ): AdminDriverTrackingSnapshot | undefined {
   if (!snapshot || !event || snapshot.driver.driverId !== event.driverId)
     return snapshot;
-  const snapshotTimestamp = snapshot.location?.timestamp
-    ? Date.parse(snapshot.location.timestamp)
-    : 0;
+  if ((snapshot.activeRide?.rideId ?? null) !== event.rideId) return snapshot;
+  const eventTime = validTrackingTime(event.timestamp, now);
+  const snapshotTime = validTrackingTime(snapshot.location?.timestamp, now);
   if (
-    Number.isFinite(snapshotTimestamp) &&
-    snapshotTimestamp >= Date.parse(event.timestamp)
+    eventTime === null ||
+    (snapshotTime !== null && snapshotTime >= eventTime)
   )
     return snapshot;
+
+  const location = {
+    ...event.location,
+    timestamp: event.timestamp,
+    source: event.source,
+  };
+  // A buffered event may advance the fix without advancing the ride phase.
+  const generatedTime = validTrackingTime(snapshot.generatedAtUtc, now);
+  if (generatedTime !== null && eventTime <= generatedTime)
+    return { ...snapshot, location };
 
   const phaseFromStatus =
     event.rideStatus === 'in_progress'
@@ -518,11 +631,7 @@ export function mergeAdminDriverTrackingEvent(
       status: event.driverStatus,
       operationalState: event.operationalState,
     },
-    location: {
-      ...event.location,
-      timestamp: event.timestamp,
-      source: event.source,
-    },
+    location,
     activeRide,
   };
 }
