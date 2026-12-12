@@ -83,6 +83,7 @@ import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMKDecimal } from '../../utils/formatters';
 import { formatConfigName } from '../../utils/system-config-display';
 import {
+  discardPricingRuleUpdate,
   pricingRuleEditorDates,
   stagePricingRuleDraft,
   type LocalPendingPricingChange,
@@ -1485,6 +1486,7 @@ function SystemConfigsForAdmin({
       setRowsRevision(revision);
       setObserveRows(true);
       setRowsRefresh('idle');
+      return true;
     } catch {
       if (isCurrentSession(signal)) setRowsRefresh('failed');
     } finally {
@@ -1624,11 +1626,12 @@ function SystemConfigsForAdmin({
   };
 
   const confirmationResponse = confirmChangesMutation.data?.response;
-  const savingChanges = confirmChangesMutation.isPending || rowsRefresh === 'pending';
+  const savingChanges = confirmChangesMutation.isPending;
+  const refreshingRows = rowsRefresh === 'pending';
   const legacyLockAvailable = typeof navigator.locks?.request === 'function';
   const capabilityRequired = settingsConfirmationEnabled && confirmationCapability.data !== true;
   const draftsLocked =
-    !confirmedRowsReady || savingChanges || recoveringLegacy || coordinationFailed ||
+    !confirmedRowsReady || savingChanges || refreshingRows || recoveringLegacy || coordinationFailed ||
     rowsRefresh === 'failed' || !confirmation || !!confirmation.attemptId ||
     rowsRevision !== confirmation.revision || capabilityRequired ||
     (!settingsConfirmationEnabled && !legacyLockAvailable);
@@ -1805,6 +1808,28 @@ function SystemConfigsForAdmin({
       key: config.key,
       expectedUpdatedAt: config.updatedAt,
     });
+  };
+
+  const handleDiscardPricingUpdate = async (rule: PricingRule) => {
+    const signal = sessionSignal.current;
+    if (!signal || !isCurrentSession(signal) || !canChangeDraft() || rowsRevision === null) return;
+    const selected = pendingPricingChanges.find(
+      (draft) => draft.localKey === rule.id && draft.operation === 'update',
+    );
+    if (!selected) return;
+    const confirmed = await dialog.confirm(
+      `Discard the staged update for ${RIDE_TYPE_LABELS[rule.rideType] || rule.rideType} and reload the saved rule? Other staged changes will be kept.`,
+      { title: 'Discard pricing update?', confirmLabel: 'Discard update' },
+    );
+    if (!confirmed || !isCurrentSession(signal) || !canChangeDraft()) return;
+
+    // Refresh checks the shared save lock and revision again after the dialog.
+    const refreshed = await refreshConfirmedRows(rowsRevision, signal);
+    if (!refreshed || !isCurrentSession(signal)) return;
+    confirmChangesMutation.reset();
+    setPendingPricingChanges((current) =>
+      discardPricingRuleUpdate(current, selected),
+    );
   };
 
   const handleStagePricingDelete = (rule: PricingRule) => {
@@ -2453,9 +2478,11 @@ function SystemConfigsForAdmin({
         AdminHub notifications are always sent after a successful confirmation. Email is optional and defaults to off.
       </div> */}
 
-      {savingChanges ? (
+      {savingChanges || refreshingRows ? (
         <InlineNotice tone="info" className="mb-3">
-          Saving changes and refreshing settings and pricing rules…
+          {savingChanges
+            ? 'Saving changes and refreshing settings and pricing rules…'
+            : 'Refreshing settings and pricing rules…'}
         </InlineNotice>
       ) : null}
 
@@ -3086,6 +3113,16 @@ function SystemConfigsForAdmin({
                               setIsPricingModalOpen(true);
                             },
                           },
+                          ...(rule.pendingOperation === 'update'
+                            ? [
+                                {
+                                  label: 'Discard Update',
+                                  disabled: draftsLocked,
+                                  onSelect: () =>
+                                    void handleDiscardPricingUpdate(rule),
+                                },
+                              ]
+                            : []),
                           ...(penaltyCardIdFor(rule.rideType) === rule.id
                             ? [
                                 ...(isSuperAdmin

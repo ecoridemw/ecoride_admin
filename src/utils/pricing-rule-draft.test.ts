@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  discardPricingRuleUpdate,
   pricingRuleEditorDates,
   stagePricingRuleDraft,
 } from './pricing-rule-draft';
@@ -107,8 +108,23 @@ describe('stagePricingRuleDraft', () => {
   it('uses the latest revision after discarding the matching draft', () => {
     const other = stagePricingRuleDraft({ id: 'other', updatedAt }, values, []);
     const refreshed = { id: 'saved-rule', updatedAt: '2026-12-12T11:00:00Z' };
-    const fresh = stagePricingRuleDraft(refreshed, values, [other]);
+    const stale = stagePricingRuleDraft({ id: refreshed.id, updatedAt }, values, []);
+    const created = stagePricingRuleDraft({ localKey: 'create:1' }, values, []);
+    const remaining = discardPricingRuleUpdate([other, stale, created], stale);
 
+    expect(remaining).toEqual([other, created]);
+    const fresh = stagePricingRuleDraft(refreshed, values, remaining);
     expect(fresh.expectedUpdatedAt).toBe(refreshed.updatedAt);
+  });
+
+  it('keeps a replacement update and never discards a create or delete', () => {
+    const selected = stagePricingRuleDraft({ id: 'saved', updatedAt }, values, []);
+    const replacement = { ...selected, baseFare: 3000 };
+    const created = stagePricingRuleDraft({ localKey: 'create:1' }, values, []);
+    const deleted = { ...selected, operation: 'delete' as const };
+
+    expect(discardPricingRuleUpdate([replacement], selected)).toEqual([replacement]);
+    expect(discardPricingRuleUpdate([created], created)).toEqual([created]);
+    expect(discardPricingRuleUpdate([deleted], deleted)).toEqual([deleted]);
   });
 });

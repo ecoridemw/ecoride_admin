@@ -44,3 +44,13 @@ export function stagePricingRuleDraft(
     expectedUpdatedAt: pending?.expectedUpdatedAt ?? target.updatedAt,
   };
 }
+
+export function discardPricingRuleUpdate(
+  drafts: LocalPendingPricingChange[],
+  selected: LocalPendingPricingChange,
+): LocalPendingPricingChange[] {
+  // A replacement staged while the dialog was open is a different edit.
+  return selected.operation === 'update'
+    ? drafts.filter((draft) => draft !== selected)
+    : drafts;
+}
