@@ -45,6 +45,17 @@ export function stagePricingRuleDraft(
   };
 }
 
+export function pricingUpdatesWithoutRule(
+  drafts: readonly LocalPendingPricingChange[],
+  rules: readonly Pick<PricingRule, 'id'>[] | undefined,
+): LocalPendingPricingChange[] {
+  if (!rules) return [];
+  const savedIds = new Set(rules.map((rule) => rule.id));
+  return drafts.filter(
+    (draft) => draft.operation === 'update' && !savedIds.has(draft.localKey),
+  );
+}
+
 export function discardPricingRuleUpdate(
   drafts: LocalPendingPricingChange[],
   selected: LocalPendingPricingChange,

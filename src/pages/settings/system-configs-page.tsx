@@ -85,6 +85,7 @@ import { formatConfigName } from '../../utils/system-config-display';
 import {
   discardPricingRuleUpdate,
   pricingRuleEditorDates,
+  pricingUpdatesWithoutRule,
   stagePricingRuleDraft,
   type LocalPendingPricingChange,
 } from '../../utils/pricing-rule-draft';
@@ -1810,15 +1811,15 @@ function SystemConfigsForAdmin({
     });
   };
 
-  const handleDiscardPricingUpdate = async (rule: PricingRule) => {
+  const handleDiscardPricingUpdate = async (localKey: string) => {
     const signal = sessionSignal.current;
     if (!signal || !isCurrentSession(signal) || !canChangeDraft() || rowsRevision === null) return;
     const selected = pendingPricingChanges.find(
-      (draft) => draft.localKey === rule.id && draft.operation === 'update',
+      (draft) => draft.localKey === localKey && draft.operation === 'update',
     );
     if (!selected) return;
     const confirmed = await dialog.confirm(
-      `Discard the staged update for ${RIDE_TYPE_LABELS[rule.rideType] || rule.rideType} and reload the saved rule? Other staged changes will be kept.`,
+      `Discard the staged update for ${RIDE_TYPE_LABELS[selected.rideType] || selected.rideType} and refresh pricing rules? Other staged changes will be kept.`,
       { title: 'Discard pricing update?', confirmLabel: 'Discard update' },
     );
     if (!confirmed || !isCurrentSession(signal) || !canChangeDraft()) return;
@@ -3035,6 +3036,25 @@ function SystemConfigsForAdmin({
             </div>
           </div>
 
+          {pricingUpdatesWithoutRule(visiblePricingDrafts, pricingQuery.data).map(
+            (draft) => (
+              <InlineNotice
+                key={draft.localKey}
+                tone="warning"
+                className="mb-3"
+                action={{
+                  label: 'Discard Update',
+                  disabled: draftsLocked,
+                  onClick: () => void handleDiscardPricingUpdate(draft.localKey),
+                }}
+              >
+                The saved {RIDE_TYPE_LABELS[draft.rideType] || draft.rideType} rule
+                {' '}({draft.localKey}) is missing. Discard its staged update
+                before confirming other changes.
+              </InlineNotice>
+            ),
+          )}
+
           {pricingLoading ? (
             <DataState
               kind="loading"
@@ -3119,7 +3139,7 @@ function SystemConfigsForAdmin({
                                   label: 'Discard Update',
                                   disabled: draftsLocked,
                                   onSelect: () =>
-                                    void handleDiscardPricingUpdate(rule),
+                                    void handleDiscardPricingUpdate(rule.id),
                                 },
                               ]
                             : []),

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   discardPricingRuleUpdate,
   pricingRuleEditorDates,
+  pricingUpdatesWithoutRule,
   stagePricingRuleDraft,
 } from './pricing-rule-draft';
 
@@ -126,5 +127,34 @@ describe('stagePricingRuleDraft', () => {
     expect(discardPricingRuleUpdate([replacement], selected)).toEqual([replacement]);
     expect(discardPricingRuleUpdate([created], created)).toEqual([created]);
     expect(discardPricingRuleUpdate([deleted], deleted)).toEqual([deleted]);
+  });
+});
+
+describe('pricingUpdatesWithoutRule', () => {
+  it('waits for loaded rules before identifying missing updates', () => {
+    const draft = stagePricingRuleDraft({ id: 'gone', updatedAt }, values, []);
+    expect(pricingUpdatesWithoutRule([draft], undefined)).toEqual([]);
+    expect(pricingUpdatesWithoutRule([draft], [])).toEqual([draft]);
+  });
+
+  it('offers only missing updates for discard and keeps unrelated edits', () => {
+    const gone = stagePricingRuleDraft({ id: 'gone', updatedAt }, values, []);
+    const saved = stagePricingRuleDraft({ id: 'saved', updatedAt }, values, []);
+    const created = stagePricingRuleDraft({ localKey: 'create:1' }, values, []);
+    const deleted = {
+      ...saved,
+      id: 'old',
+      localKey: 'old',
+      operation: 'delete' as const,
+    };
+    const drafts = [saved, gone, created, deleted];
+    const missing = pricingUpdatesWithoutRule(drafts, [{ id: 'saved' }]);
+
+    expect(missing).toEqual([gone]);
+    expect(discardPricingRuleUpdate(drafts, missing[0])).toEqual([
+      saved,
+      created,
+      deleted,
+    ]);
   });
 });
