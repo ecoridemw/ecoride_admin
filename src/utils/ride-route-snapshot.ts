@@ -1,5 +1,6 @@
 import type {
   AdminLiveRide,
+  AdminRideDriverAssignment,
   AdminRideDriverRouteSegment,
   AdminRideRouteSnapshot,
   AdminRideStop,
@@ -403,6 +404,64 @@ function makeStopPoi(
   };
 }
 
+// Activity can substitute the quote for a missing actual distance. Only a
+// started trip can contribute a distance to the passenger leg.
+export function cancelledBeforePickup(
+  ride: Pick<AdminLiveRide, 'status' | 'pickupTime' | 'driverAssignments'>,
+): boolean {
+  return (
+    ride.status.toLowerCase() === 'cancelled' &&
+    !ride.pickupTime &&
+    !ride.driverAssignments?.some((assignment) => assignment.pickupAt)
+  );
+}
+
+export function approachLabel(
+  status: string,
+  pickupAt?: string | null,
+): string {
+  switch (status.toLowerCase()) {
+    case 'withdrawn':
+      return 'Acceptance → withdrawal';
+    case 'reassigned':
+      return pickupAt ? 'Acceptance → pickup' : 'Acceptance → reassignment';
+    case 'cancelled':
+      return pickupAt ? 'Acceptance → pickup' : 'Approach before cancellation';
+    default:
+      return 'Acceptance → pickup';
+  }
+}
+
+function sameAssignment(
+  segment: AdminRideDriverRouteSegment,
+  assignment: AdminRideDriverAssignment,
+): boolean {
+  return (
+    segment.driverId === assignment.driverId &&
+    segment.sequence === assignment.sequence &&
+    (segment.dispatchGeneration == null ||
+      assignment.dispatchGeneration == null ||
+      segment.dispatchGeneration === assignment.dispatchGeneration)
+  );
+}
+
+export function selectWithdrawalSegment(
+  snapshot: AdminRideRouteSnapshot,
+  previous: AdminRideDriverAssignment | null,
+): AdminRideDriverRouteSegment | null {
+  if (
+    previous?.status.toLowerCase() !== 'withdrawn' ||
+    snapshot.driverSegments?.length !== 1
+  ) {
+    return null;
+  }
+  const [segment] = snapshot.driverSegments;
+  return segment.status.toLowerCase() === 'withdrawn' &&
+    sameAssignment(segment, previous)
+    ? segment
+    : null;
+}
+
 export function buildFallbackRouteSnapshotFromLiveRide(
   ride: AdminLiveRide,
 ): AdminRideRouteSnapshot {
@@ -475,7 +534,8 @@ export function buildFallbackRouteSnapshotFromLiveRide(
         cancellationReason: assignment.cancellationReason ?? null,
         acceptedAt: assignment.acceptedAt ?? null,
         driverArrivedAt: assignment.driverArrivedAt ?? null,
-        pickupAt: isCurrentRideDriver ? (ride.pickupTime ?? null) : null,
+        pickupAt:
+          assignment.pickupAt ?? (isCurrentRideDriver ? ride.pickupTime : null),
         endedAt: assignment.endedAt ?? null,
         approachPolyline: null,
         inProgressPolyline: null,
@@ -520,7 +580,9 @@ export function buildFallbackRouteSnapshotFromLiveRide(
     approachPolyline: null,
     inProgressPolyline: null,
     approachDistanceMeters: ride.approachDistanceMeters ?? null,
-    inProgressDistanceMeters: ride.actualDistanceMeters ?? null,
+    inProgressDistanceMeters: cancelledBeforePickup(ride)
+      ? null
+      : (ride.actualDistanceMeters ?? null),
     hasRecordedMovement: Boolean(ride.hasApproachRoute),
     staticSnapshotUrl:
       ride.routeSnapshotUrl || ride.cancelledRouteSnapshotUrl || null,
@@ -670,13 +732,10 @@ export function mergeRouteSnapshotWithFallback(
   const primarySegments = normalizeRouteDriverSegments(primary);
   const mergedSegments =
     primarySegments.length > 0
-      ? primarySegments.map((segment, index) => {
-          const fallbackMatch =
-            fallbackSegments.find(
-              (candidate) =>
-                candidate.sequence === segment.sequence &&
-                candidate.driverId === segment.driverId,
-            ) ?? fallbackSegments[index];
+      ? primarySegments.map((segment) => {
+          const fallbackMatch = fallbackSegments.find((candidate) =>
+            sameAssignment(segment, candidate),
+          );
           return {
             ...segment,
             approachDistanceMeters:

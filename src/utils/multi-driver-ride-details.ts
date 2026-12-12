@@ -122,6 +122,7 @@ export function formatDriverColumnHeader(
 /** Plain-language reason for a rider cancellation that was not charged (ride_cancelled details). */
 export function riderNoChargeLabel(
   assessment: RiderCancellationAssessment | null | undefined,
+  unassignedAtCancellation = false,
 ): string {
   if (!assessment) return 'Not charged';
   const progress =
@@ -151,7 +152,9 @@ export function riderNoChargeLabel(
     case 'corporate_ride':
       return 'Not charged · Corporate ride';
     case 'not_on_the_way':
-      return 'Not charged · Driver not yet on the way';
+      return unassignedAtCancellation
+        ? 'Not charged · No driver assigned when the rider cancelled'
+        : 'Not charged · Ride status at cancellation was exempt';
     case 'disabled':
       return 'Not charged · Penalty off for this ride type';
     default:
@@ -159,10 +162,77 @@ export function riderNoChargeLabel(
   }
 }
 
+function isRiderCancellation(actor: string | null | undefined): boolean {
+  return ['user', 'rider'].includes(actor?.trim().toLowerCase() ?? '');
+}
+
 export function formatDriverCancelledBy(
   assignment: Pick<AdminRideDriverAssignment, 'cancelledBy'>,
 ): string {
-  return formatRideType(assignment.cancelledBy);
+  const actor = assignment.cancelledBy?.trim().toLowerCase();
+  return isRiderCancellation(actor) ? 'Rider' : formatRideType(actor);
+}
+
+export function cancellationActor(
+  ride: Pick<
+    AdminLiveRide,
+    'riderId' | 'riderName' | 'driverId' | 'driverName' | 'cancelledBy'
+  >,
+  assignment?: AdminRideDriverAssignment,
+): { role: string; name?: string; id?: string } {
+  // A missing assignment actor must never inherit the later ride cancellation.
+  const role = formatDriverCancelledBy(assignment ?? ride);
+  switch (role) {
+    case 'Rider':
+      return { role, name: ride.riderName?.trim(), id: ride.riderId };
+    case 'Driver': {
+      const driver = assignment ?? ride;
+      return {
+        role,
+        name: driver.driverName?.trim(),
+        id: driver.driverId ?? undefined,
+      };
+    }
+    default:
+      return { role };
+  }
+}
+
+export function formatRideCancellationPenalty(
+  ride: Pick<
+    AdminLiveRide,
+    | 'driverId'
+    | 'status'
+    | 'cancelledBy'
+    | 'riderCancellationFee'
+    | 'riderCancellationAssessment'
+  >,
+): string | null {
+  if (ride.riderCancellationFee != null && ride.riderCancellationFee > 0) {
+    return `Charged · ${formatMoney(ride.riderCancellationFee)}`;
+  }
+  if (!isRiderCancellation(ride.cancelledBy)) return null;
+  return riderNoChargeLabel(
+    ride.riderCancellationAssessment,
+    ride.status.toLowerCase() === 'cancelled' && !ride.driverId,
+  );
+}
+
+export function rideCancellationReason(
+  ride: Pick<
+    AdminLiveRide,
+    'cancelledBy' | 'cancellationReasonCode' | 'cancellationReason'
+  >,
+): string {
+  const reason = ride.cancellationReason?.trim();
+  if (
+    isRiderCancellation(ride.cancelledBy) &&
+    ride.cancellationReasonCode === 'user_cancelled_no_drivers' &&
+    (!reason || reason === 'User declined to keep searching')
+  ) {
+    return 'Rider declined to keep searching for a driver';
+  }
+  return reason || '—';
 }
 
 export function formatDriverCancellationCode(
@@ -228,10 +298,10 @@ export function formatRiderCancellationPenalty(
     return `Charged · ${formatMoney(assignment.riderCancellationFee)}`;
   }
 
-  const isRiderCancel = ['user', 'rider'].includes(
-    (assignment.cancelledBy ?? '').trim().toLowerCase(),
-  );
-  if (isRiderCancel || assignment.riderCancellationPenaltyAssessment != null) {
+  if (
+    isRiderCancellation(assignment.cancelledBy) ||
+    assignment.riderCancellationPenaltyAssessment != null
+  ) {
     return riderNoChargeLabel(assignment.riderCancellationPenaltyAssessment);
   }
 
@@ -264,9 +334,7 @@ export function shouldShowMultiDriverRiderPenalty(
       (assignment.riderCancellationFee != null &&
         assignment.riderCancellationFee > 0) ||
       assignment.riderCancellationPenaltyAssessment != null ||
-      ['user', 'rider'].includes(
-        (assignment.cancelledBy ?? '').trim().toLowerCase(),
-      ),
+      isRiderCancellation(assignment.cancelledBy),
   );
 }
 

@@ -32,7 +32,9 @@ import RideRouteSnapshotMap from '../../components/maps/ride-route-snapshot-map'
 import {
   PHASE_ROUTE_COLORS,
   buildFallbackRouteSnapshotFromLiveRide,
+  cancelledBeforePickup,
   mergeRouteSnapshotWithFallback,
+  selectWithdrawalSegment,
   withSolePreviousDriverAcceptanceLeg,
 } from '../../utils/ride-route-snapshot';
 import {
@@ -92,18 +94,19 @@ import {
   getUserFacingError,
 } from '../../api';
 import {
+  cancellationActor,
   deduplicateRideAdjustments,
   formatDriverCancellationCode,
   formatDriverCancellationRating,
   formatDriverCancellationReason,
-  formatDriverCancelledBy,
   formatDriverColumnHeader,
   formatDriverDrivenToPickup,
   formatDriverWaitAtPickup,
   formatPreviousAssignmentEndNoun,
+  formatRideCancellationPenalty,
   formatRiderCancellationPenalty,
   normalizeDriverAssignments,
-  riderNoChargeLabel,
+  rideCancellationReason,
   selectPreviousDriverAssignment,
   shouldShowMultiDriverCancellationRating,
   shouldShowMultiDriverDrivenToPickup,
@@ -1349,6 +1352,33 @@ function MultiDriverDetailItem({
   );
 }
 
+function CancellationActor({
+  ride,
+  assignment,
+}: {
+  ride: AdminLiveRide;
+  assignment?: AdminRideDriverAssignment;
+}) {
+  const { role, id, name } = cancellationActor(ride, assignment);
+  if (!name) return role;
+  if (!id) return `${role} · ${name}`;
+  return (
+    <>
+      {role} ·{' '}
+      <Link
+        to={
+          role === 'Rider'
+            ? `/riders?riderId=${encodeURIComponent(id)}`
+            : `/drivers/${encodeURIComponent(id)}`
+        }
+        className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+      >
+        {name}
+      </Link>
+    </>
+  );
+}
+
 function RideDetailsPanel({
   ride,
   logOnly = false,
@@ -1414,12 +1444,14 @@ function RideDetailsPanel({
     return distanceKm / durationHours;
   }, [ride.estimatedDistanceMeters, ride.estimatedDurationSeconds]);
 
+  const beforePickup = cancelledBeforePickup(ride);
   const rideAverageSpeedKmh = useMemo(() => {
+    if (beforePickup) return null;
     const distanceKm = (ride.actualDistanceMeters ?? 0) / 1000;
     const durationHours = (ride.actualDurationSeconds ?? 0) / 3600;
     if (durationHours <= 0) return null;
     return distanceKm / durationHours;
-  }, [ride.actualDistanceMeters, ride.actualDurationSeconds]);
+  }, [beforePickup, ride.actualDistanceMeters, ride.actualDurationSeconds]);
 
   const routeSnapshotQuery = useQuery({
     queryKey: [...adminQueryKeys.rideActivity.all, 'routeSnapshot', ride.id],
@@ -1476,6 +1508,12 @@ function RideDetailsPanel({
   const driverAssignments = normalizeDriverAssignments(ride);
   const isMultiDriver = driverAssignments.length > 1;
   const previousAssignment = selectPreviousDriverAssignment(ride);
+  const withdrawal = selectWithdrawalSegment(
+    resolvedRouteSnapshot,
+    previousAssignment,
+  );
+  const isCancelled = ride.status.toLowerCase() === 'cancelled';
+  const riderPenalty = isCancelled ? formatRideCancellationPenalty(ride) : null;
   const previousAssignmentEnd = previousAssignment
     ? formatPreviousAssignmentEndNoun(previousAssignment.status)
     : null;
@@ -1667,6 +1705,7 @@ function RideDetailsPanel({
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
           <RideRouteSnapshotMap
             snapshot={resolvedRouteSnapshot}
+            withdrawal={withdrawal}
             isLoading={routeSnapshotQuery.isPending}
             className="w-full lg:w-[26rem] xl:w-[30rem] shrink-0"
           />
@@ -1786,6 +1825,8 @@ function RideDetailsPanel({
                       {formatDistance(live.travelledDistanceMeters, 2)}
                       <StatusPill status="accepted">Live</StatusPill>
                     </span>
+                  ) : beforePickup ? (
+                    'No pickup recorded'
                   ) : isLiveTrip ? (
                     // Never show the estimate as the live distance travelled.
                     '—'
@@ -1976,62 +2017,84 @@ function RideDetailsPanel({
           label="Pending Additional Fare"
           value={formatMoney(ride.pendingAdditionalFare)}
         />
-        {isMultiDriver ? (
+        {!isMultiDriver && !isCancelled && (
           <>
-            <MultiDriverDetailItem
-              label="Cancelled By"
-              assignments={driverAssignments}
-              renderValue={(assignment) => formatDriverCancelledBy(assignment)}
-            />
-            <MultiDriverDetailItem
-              label="Cancellation Code"
-              assignments={driverAssignments}
-              renderValue={(assignment) =>
-                formatDriverCancellationCode(assignment)
-              }
-            />
-            <MultiDriverDetailItem
-              label="Cancellation Reason"
-              assignments={driverAssignments}
-              renderValue={(assignment) =>
-                formatDriverCancellationReason(assignment)
-              }
-            />
-            <MultiDriverDetailItem
+            <DetailItem
               label="Waited at Pickup"
-              assignments={driverAssignments}
-              renderValue={(assignment) => formatDriverWaitAtPickup(assignment)}
+              value={formatDuration(ride.driverWaitSeconds ?? null)}
             />
+            {ride.approachDistanceMeters != null && (
+              <DetailItem
+                label="Approach Distance"
+                value={formatDistance(ride.approachDistanceMeters, 2)}
+              />
+            )}
+          </>
+        )}
+      </DetailSection>
+
+      {isMultiDriver && (
+        <DetailSection title="Driver Assignments">
+          <MultiDriverDetailItem
+            label="Assignment Ended By"
+            assignments={driverAssignments}
+            renderValue={(assignment) => (
+              <CancellationActor
+                ride={ride}
+                assignment={assignment}
+              />
+            )}
+          />
+          <MultiDriverDetailItem
+            label="Assignment End Code"
+            assignments={driverAssignments}
+            renderValue={(assignment) =>
+              formatDriverCancellationCode(assignment)
+            }
+          />
+          <MultiDriverDetailItem
+            label="Assignment End Reason"
+            assignments={driverAssignments}
+            renderValue={(assignment) =>
+              formatDriverCancellationReason(assignment)
+            }
+          />
+          <MultiDriverDetailItem
+            label="Waited at Pickup"
+            assignments={driverAssignments}
+            renderValue={(assignment) => formatDriverWaitAtPickup(assignment)}
+          />
+          <MultiDriverDetailItem
+            label="Assignment End Coordinates"
+            assignments={driverAssignments}
+            mono
+            renderValue={(assignment) => (
+              <CoordinateLink
+                latitude={assignment.cancelledLatitude ?? null}
+                longitude={assignment.cancelledLongitude ?? null}
+              />
+            )}
+          />
+          {shouldShowMultiDriverCancellationRating(driverAssignments) && (
             <MultiDriverDetailItem
-              label="Cancelled At Coordinates"
+              label="Cancellation Rating"
               assignments={driverAssignments}
-              mono
-              renderValue={(assignment) => (
-                <CoordinateLink
-                  latitude={assignment.cancelledLatitude ?? null}
-                  longitude={assignment.cancelledLongitude ?? null}
-                />
-              )}
+              renderValue={(assignment) =>
+                formatDriverCancellationRating(assignment)
+              }
             />
-            {shouldShowMultiDriverCancellationRating(driverAssignments) && (
-              <MultiDriverDetailItem
-                label="Cancellation Rating"
-                assignments={driverAssignments}
-                renderValue={(assignment) =>
-                  formatDriverCancellationRating(assignment)
-                }
-              />
-            )}
-            {shouldShowMultiDriverDrivenToPickup(driverAssignments) && (
-              <MultiDriverDetailItem
-                label="Driven to Pickup"
-                assignments={driverAssignments}
-                renderValue={(assignment) =>
-                  formatDriverDrivenToPickup(assignment)
-                }
-              />
-            )}
-            {shouldShowMultiDriverRiderPenalty(driverAssignments) && (
+          )}
+          {shouldShowMultiDriverDrivenToPickup(driverAssignments) && (
+            <MultiDriverDetailItem
+              label="Approach Distance"
+              assignments={driverAssignments}
+              renderValue={(assignment) =>
+                formatDriverDrivenToPickup(assignment)
+              }
+            />
+          )}
+          {!riderPenalty &&
+            shouldShowMultiDriverRiderPenalty(driverAssignments) && (
               <MultiDriverDetailItem
                 label="Rider Cancellation Penalty"
                 assignments={driverAssignments}
@@ -2040,66 +2103,102 @@ function RideDetailsPanel({
                 }
               />
             )}
-          </>
-        ) : (
-          <>
-            {previousAssignment && previousAssignmentEnd && (
-              <>
-                <DetailItem
-                  label={`${previousAssignmentEnd} At`}
-                  value={formatDate(previousAssignment.endedAt)}
-                />
-                <DetailItem
-                  label={`${previousAssignmentEnd} By`}
-                  value={formatDriverCancelledBy(previousAssignment)}
-                />
-                <DetailItem
-                  label={`${previousAssignmentEnd} Code`}
-                  value={formatDriverCancellationCode(previousAssignment)}
-                />
-                <DetailItem
-                  label={`${previousAssignmentEnd} Reason`}
-                  value={formatDriverCancellationReason(previousAssignment)}
-                />
-                <DetailItem
-                  label={`${previousAssignmentEnd} Coordinates`}
-                  value={
-                    <CoordinateLink
-                      latitude={previousAssignment.cancelledLatitude ?? null}
-                      longitude={previousAssignment.cancelledLongitude ?? null}
-                    />
-                  }
-                  mono
-                />
-              </>
+        </DetailSection>
+      )}
+      {previousAssignment && previousAssignmentEnd && (
+        <DetailSection title="Previous Driver Assignment">
+          <DetailItem
+            label={`${previousAssignmentEnd} At`}
+            value={formatDate(previousAssignment.endedAt)}
+          />
+          <DetailItem
+            label={`${previousAssignmentEnd} By`}
+            value={
+              <CancellationActor
+                ride={ride}
+                assignment={previousAssignment}
+              />
+            }
+          />
+          <DetailItem
+            label={`${previousAssignmentEnd} Code`}
+            value={formatDriverCancellationCode(previousAssignment)}
+          />
+          <DetailItem
+            label={`${previousAssignmentEnd} Reason`}
+            value={formatDriverCancellationReason(previousAssignment)}
+          />
+          <DetailItem
+            label={`${previousAssignmentEnd} Coordinates`}
+            value={
+              <CoordinateLink
+                latitude={previousAssignment.cancelledLatitude ?? null}
+                longitude={previousAssignment.cancelledLongitude ?? null}
+              />
+            }
+            mono
+          />
+          <DetailItem
+            label="Approach Distance"
+            value={formatDistance(
+              withdrawal?.approachDistanceMeters ??
+                previousAssignment.approachDistanceMeters,
+              2,
             )}
+          />
+          {previousAssignment.driverArrivedAt && (
             <DetailItem
-              label="Cancelled By"
-              value={formatRideType(ride.cancelledBy)}
+              label="Arrived at Pickup"
+              value={formatDate(previousAssignment.driverArrivedAt)}
             />
-            <DetailItem
-              label="Cancellation Code"
-              value={formatRideType(ride.cancellationReasonCode)}
-            />
-            <DetailItem
-              label="Cancellation Reason"
-              value={ride.cancellationReason ?? '—'}
-            />
+          )}
+          {previousAssignment.driverWaitSeconds != null && (
             <DetailItem
               label="Waited at Pickup"
-              value={formatDuration(ride.driverWaitSeconds ?? null)}
+              value={formatDriverWaitAtPickup(previousAssignment)}
             />
+          )}
+        </DetailSection>
+      )}
+      {isCancelled && (
+        <DetailSection title="Ride Cancellation">
+          {ride.cancelledAt && (
             <DetailItem
-              label="Cancelled At Coordinates"
-              value={
-                <CoordinateLink
-                  latitude={ride.cancelledLatitude ?? null}
-                  longitude={ride.cancelledLongitude ?? null}
-                />
-              }
-              mono
+              label="Ride Cancelled At"
+              value={formatDate(ride.cancelledAt)}
             />
-            {(ride.cancelledBy ?? '').toLowerCase() === 'driver' && (
+          )}
+          <DetailItem
+            label="Cancelled By"
+            value={<CancellationActor ride={ride} />}
+          />
+          <DetailItem
+            label="Cancellation Code"
+            value={ride.cancellationReasonCode ?? '—'}
+            mono
+          />
+          <DetailItem
+            label="Cancellation Reason"
+            value={rideCancellationReason(ride)}
+          />
+          {!isMultiDriver && ride.driverWaitSeconds != null && (
+            <DetailItem
+              label="Waited at Pickup"
+              value={formatDuration(ride.driverWaitSeconds)}
+            />
+          )}
+          <DetailItem
+            label="Cancelled At Coordinates"
+            value={
+              <CoordinateLink
+                latitude={ride.cancelledLatitude ?? null}
+                longitude={ride.cancelledLongitude ?? null}
+              />
+            }
+            mono
+          />
+          {!isMultiDriver &&
+            (ride.cancelledBy ?? '').toLowerCase() === 'driver' && (
               <DetailItem
                 label="Cancellation Rating"
                 value={
@@ -2109,28 +2208,20 @@ function RideDetailsPanel({
                 }
               />
             )}
-            {ride.approachDistanceMeters != null && (
-              <DetailItem
-                label="Driven to Pickup"
-                value={formatDistance(ride.approachDistanceMeters, 2)}
-              />
-            )}
-            {(ride.riderCancellationFee != null ||
-              ['user', 'rider'].includes(
-                (ride.cancelledBy ?? '').toLowerCase(),
-              )) && (
-              <DetailItem
-                label="Rider Cancellation Penalty"
-                value={
-                  ride.riderCancellationFee != null
-                    ? `Charged · ${formatMoney(ride.riderCancellationFee)}`
-                    : riderNoChargeLabel(ride.riderCancellationAssessment)
-                }
-              />
-            )}
-          </>
-        )}
-      </DetailSection>
+          {!isMultiDriver && ride.approachDistanceMeters != null && (
+            <DetailItem
+              label="Approach Distance"
+              value={formatDistance(ride.approachDistanceMeters, 2)}
+            />
+          )}
+          {riderPenalty && (
+            <DetailItem
+              label="Rider Cancellation Penalty"
+              value={riderPenalty}
+            />
+          )}
+        </DetailSection>
+      )}
 
       {(ride.status === 'completed' || completionOutcome === 'ended_early') && (
         <RideAuditTimeline
@@ -2977,17 +3068,17 @@ export default function RidesActivityPage() {
       ride.status == 'completed' || completionOutcome == 'ended_early'
         ? ride.dropoffTime
         : ride.cancelledAt;
-    const ridePickupAt =
-      [
-        'in_progress',
-        'awaiting_payment',
-        'awaiting_additional_payment',
-        'driver_arrived',
-        'completed',
-      ].includes(ride.status.toLowerCase()) ||
-      completionOutcome == 'ended_early'
-        ? ride.pickupTime
-        : '-';
+    const rideAcceptedAt =
+      ride.acceptedAt ?? selectPreviousDriverAssignment(ride)?.acceptedAt;
+    const ridePickupAt = ride.pickupTime;
+    const estimateOnly = cancelledBeforePickup(ride);
+    const distance = estimateOnly
+      ? ride.estimatedDistanceMeters
+      : (ride.actualDistanceMeters ?? ride.estimatedDistanceMeters);
+    const distanceLabel =
+      estimateOnly && distance != null
+        ? `Est. ${formatDistance(distance, 2)}`
+        : formatDistance(distance, 2);
     const actualEtaMinutes =
       ride.status == 'completed' || completionOutcome == 'ended_early'
         ? formatDuration(ride.actualDurationSeconds)
@@ -2999,6 +3090,9 @@ export default function RidesActivityPage() {
       canCompleteRide,
       displayedStatus,
       rideTerminatedAt,
+      rideAcceptedAt,
+      estimateOnly,
+      distanceLabel,
       ridePickupAt,
       actualEtaMinutes,
     };
@@ -3662,6 +3756,9 @@ export default function RidesActivityPage() {
                   driver,
                   displayedStatus,
                   rideTerminatedAt,
+                  rideAcceptedAt,
+                  estimateOnly,
+                  distanceLabel,
                   ridePickupAt,
                   actualEtaMinutes,
                 } = getRideRowState(ride);
@@ -3734,7 +3831,7 @@ export default function RidesActivityPage() {
                       <div>
                         <p className="admin-mobile-stat-label">Accepted At</p>
                         <p className="admin-mobile-stat-value font-mono">
-                          {formatDate(ride.acceptedAt)}
+                          {formatDate(rideAcceptedAt)}
                         </p>
                       </div>
                       <div>
@@ -3772,19 +3869,19 @@ export default function RidesActivityPage() {
                         </p>
                         <p className="admin-mobile-stat-value">
                           <span className="font-medium">
-                            {ride.actualDistanceMeters == null
-                              ? formatDistance(ride.estimatedDistanceMeters, 2)
-                              : formatDistance(ride.actualDistanceMeters, 2)}
-                            <RideLiveDistanceDelta
-                              rideId={ride.id}
-                              status={ride.status ?? ''}
-                              estimatedDistanceMeters={
-                                ride.estimatedDistanceMeters
-                              }
-                              actualDistanceMeters={ride.actualDistanceMeters}
-                              liveRideIds={liveRideIds}
-                              enabled={canCompleteRides}
-                            />
+                            {distanceLabel}
+                            {!estimateOnly && (
+                              <RideLiveDistanceDelta
+                                rideId={ride.id}
+                                status={ride.status ?? ''}
+                                estimatedDistanceMeters={
+                                  ride.estimatedDistanceMeters
+                                }
+                                actualDistanceMeters={ride.actualDistanceMeters}
+                                liveRideIds={liveRideIds}
+                                enabled={canCompleteRides}
+                              />
+                            )}
                           </span>
                           {' · '}
                           {ride.etaMinutes == null ? '—' : actualEtaMinutes}
@@ -3990,6 +4087,9 @@ export default function RidesActivityPage() {
                           driver,
                           displayedStatus,
                           rideTerminatedAt,
+                          rideAcceptedAt,
+                          estimateOnly,
+                          distanceLabel,
                           ridePickupAt,
                           actualEtaMinutes,
                         } = getRideRowState(ride);
@@ -4053,10 +4153,10 @@ export default function RidesActivityPage() {
                               </td>
                               <td
                                 data-sort-type="date"
-                                data-sort-value={ride.acceptedAt ?? ''}
+                                data-sort-value={rideAcceptedAt ?? ''}
                                 className="px-4 py-2 font-mono text-xs text-muted-foreground"
                               >
-                                {formatDate(ride.acceptedAt)}
+                                {formatDate(rideAcceptedAt)}
                               </td>
                               <td
                                 data-sort-type="date"
@@ -4094,28 +4194,21 @@ export default function RidesActivityPage() {
                               </td>
                               <td className="px-4 py-2 text-foreground">
                                 <p className="text-xs font-medium">
-                                  {ride.actualDistanceMeters == null
-                                    ? formatDistance(
-                                        ride.estimatedDistanceMeters,
-                                        2,
-                                      )
-                                    : formatDistance(
-                                        ride.actualDistanceMeters,
-                                        2,
-                                      )}
-
-                                  <RideLiveDistanceDelta
-                                    rideId={ride.id}
-                                    status={ride.status ?? ''}
-                                    estimatedDistanceMeters={
-                                      ride.estimatedDistanceMeters
-                                    }
-                                    actualDistanceMeters={
-                                      ride.actualDistanceMeters
-                                    }
-                                    liveRideIds={liveRideIds}
-                                    enabled={canCompleteRides}
-                                  />
+                                  {distanceLabel}
+                                  {!estimateOnly && (
+                                    <RideLiveDistanceDelta
+                                      rideId={ride.id}
+                                      status={ride.status ?? ''}
+                                      estimatedDistanceMeters={
+                                        ride.estimatedDistanceMeters
+                                      }
+                                      actualDistanceMeters={
+                                        ride.actualDistanceMeters
+                                      }
+                                      liveRideIds={liveRideIds}
+                                      enabled={canCompleteRides}
+                                    />
+                                  )}
                                 </p>
                                 <p className="text-xs">
                                   {ride.etaMinutes == null

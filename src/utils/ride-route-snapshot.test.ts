@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminLiveRide, AdminRideRouteSnapshot } from '../api';
 import {
+  approachLabel,
   buildFallbackRouteSnapshotFromLiveRide,
+  cancelledBeforePickup,
   hasRenderableRouteSnapshotData,
   mergeRouteSnapshotWithFallback,
   resolveDefaultRouteBounds,
   resolveMaxRouteBounds,
   resolveSharedRideStops,
+  selectWithdrawalSegment,
   withSolePreviousDriverAcceptanceLeg,
 } from './ride-route-snapshot';
 
@@ -447,6 +450,99 @@ describe('withSolePreviousDriverAcceptanceLeg', () => {
     cancelledLatitude: -13.985,
     cancelledLongitude: 33.78,
   };
+
+  it('keeps the withdrawal point and approach separate from the later rider cancellation', () => {
+    const previous = {
+      ...withdrawnAssignment,
+      approachDistanceMeters: 2831,
+      dispatchGeneration: 0,
+    };
+    const ride = makeLiveRide({
+      status: 'Cancelled',
+      completionOutcome: null,
+      driverId: null,
+      driverName: null,
+      driverAssignments: [previous],
+      acceptedAt: null,
+      driverArrivedAt: null,
+      pickupTime: null,
+      dropoffTime: null,
+      cancelledBy: 'user',
+      cancelledAt: '2026-12-11T09:02:19Z',
+      estimatedDistanceMeters: 5172,
+      actualDistanceMeters: 5172,
+      actualDurationSeconds: null,
+    });
+    const fallback = buildFallbackRouteSnapshotFromLiveRide(ride);
+    expect(cancelledBeforePickup(ride)).toBe(true);
+    expect(fallback.inProgressDistanceMeters).toBeNull();
+    const primary = { ...fallback, inProgressDistanceMeters: null };
+    const result = withSolePreviousDriverAcceptanceLeg(
+      mergeRouteSnapshotWithFallback(primary, fallback),
+      ride.driverId,
+    );
+    expect(result.approachDistanceMeters).toBe(2831);
+    expect(result.inProgressDistanceMeters).toBeNull();
+    expect(result.timestamps.pickupAt).toBeNull();
+    expect(result.pointsOfInterest.cancelled).toBeNull();
+    const withdrawal = selectWithdrawalSegment(result, previous);
+    expect(withdrawal?.pointsOfInterest.cancelled?.recordedAt).toBe(
+      previous.endedAt,
+    );
+    expect(result.timestamps.cancelledAt).toBe(ride.cancelledAt);
+    expect(approachLabel(previous.status)).toBe('Acceptance → withdrawal');
+    expect(selectWithdrawalSegment(result, null)).toBeNull();
+    expect(
+      selectWithdrawalSegment(result, { ...previous, driverId: 'other' }),
+    ).toBeNull();
+    expect(
+      selectWithdrawalSegment(result, { ...previous, dispatchGeneration: 3 }),
+    ).toBeNull();
+  });
+
+  it('preserves real passenger legs even when their distance equals the estimate', () => {
+    const ride = makeLiveRide({
+      status: 'cancelled',
+      actualDistanceMeters: 4000,
+    });
+    expect(cancelledBeforePickup(ride)).toBe(false);
+    expect(
+      buildFallbackRouteSnapshotFromLiveRide(ride).inProgressDistanceMeters,
+    ).toBe(4000);
+    expect(approachLabel(ride.status, ride.pickupTime)).toBe(
+      'Acceptance → pickup',
+    );
+    expect(approachLabel(ride.status, null)).toBe(
+      'Approach before cancellation',
+    );
+    expect(
+      cancelledBeforePickup({
+        ...ride,
+        pickupTime: null,
+        driverAssignments: [
+          {
+            sequence: 1,
+            driverId: 'driver-1',
+            status: 'cancelled',
+            pickupAt: ride.pickupTime,
+          },
+        ],
+      }),
+    ).toBe(false);
+  });
+
+  it('never fills a different dispatch generation from a withdrawal at the same index', () => {
+    const fallback = withdrawnSnapshot({
+      dispatchGeneration: 1,
+      approachDistanceMeters: 900,
+    });
+    const primary = withdrawnSnapshot({
+      dispatchGeneration: 2,
+      approachDistanceMeters: null,
+    });
+    const result = mergeRouteSnapshotWithFallback(primary, fallback);
+    expect(result.driverSegments?.[0].approachDistanceMeters).toBeNull();
+  });
 
   it('fills the empty acceptance leg from the sole withdrawn driver', () => {
     const ride = makeLiveRide({
