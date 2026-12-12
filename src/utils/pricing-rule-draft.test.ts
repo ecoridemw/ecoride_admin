@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { stagePricingRuleDraft } from './pricing-rule-draft';
+import {
+  pricingRuleEditorDates,
+  stagePricingRuleDraft,
+} from './pricing-rule-draft';
 
 const values = {
   rideType: 'ecoride_fast',
@@ -15,6 +18,42 @@ const values = {
   effectiveUntil: null,
 };
 const updatedAt = '2026-12-12T10:00:00Z';
+
+describe('pricingRuleEditorDates', () => {
+  it('keeps a blank start when editing and restaging a new rule', () => {
+    const first = stagePricingRuleDraft({ localKey: 'create:1' }, values, []);
+    const displayed = {
+      id: first.localKey,
+      updatedAt,
+      effectiveFrom: updatedAt,
+      effectiveUntil: null,
+    };
+    const edited = stagePricingRuleDraft(
+      displayed,
+      {
+        ...values,
+        ...pricingRuleEditorDates(displayed, [first]),
+        baseFare: 2500,
+      },
+      [first],
+    );
+
+    expect(edited.effectiveFrom).toBeNull();
+    expect(edited.effectiveUntil).toBeNull();
+  });
+
+  it('prefills the saved date range when there is no draft', () => {
+    const rule = {
+      id: 'saved-rule',
+      effectiveFrom: updatedAt,
+      effectiveUntil: '2027-01-01T00:00:00Z',
+    };
+    expect(pricingRuleEditorDates(rule, [])).toEqual({
+      effectiveFrom: '2026-12-12',
+      effectiveUntil: '2027-01-01',
+    });
+  });
+});
 
 describe('stagePricingRuleDraft', () => {
   it('edits a staged create under the same key without a server ID or revision', () => {

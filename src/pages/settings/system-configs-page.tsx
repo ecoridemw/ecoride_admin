@@ -83,6 +83,7 @@ import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMKDecimal } from '../../utils/formatters';
 import { formatConfigName } from '../../utils/system-config-display';
 import {
+  pricingRuleEditorDates,
   stagePricingRuleDraft,
   type LocalPendingPricingChange,
 } from '../../utils/pricing-rule-draft';
@@ -3077,12 +3078,10 @@ function SystemConfigsForAdmin({
                                   rule.stopSurchargePercent,
                                 ),
                                 isActive: rule.isActive,
-                                effectiveFrom: rule.effectiveFrom
-                                  ? rule.effectiveFrom.split('T')[0]
-                                  : null,
-                                effectiveUntil: rule.effectiveUntil
-                                  ? rule.effectiveUntil.split('T')[0]
-                                  : null,
+                                ...pricingRuleEditorDates(
+                                  rule,
+                                  visiblePricingDrafts,
+                                ),
                               });
                               setIsPricingModalOpen(true);
                             },

@@ -8,6 +8,18 @@ export type LocalPendingPricingChange = PendingPricingRuleChange & {
   localKey: string;
 };
 
+export function pricingRuleEditorDates(
+  rule: Pick<PricingRule, 'id' | 'effectiveFrom' | 'effectiveUntil'>,
+  drafts: readonly LocalPendingPricingChange[],
+): Pick<CreateUpdatePricingRuleDto, 'effectiveFrom' | 'effectiveUntil'> {
+  // A blank start means immediate effect. The display row may substitute today.
+  const source = drafts.find((draft) => draft.localKey === rule.id) ?? rule;
+  return {
+    effectiveFrom: source.effectiveFrom?.split('T')[0] || null,
+    effectiveUntil: source.effectiveUntil?.split('T')[0] || null,
+  };
+}
+
 export function stagePricingRuleDraft(
   target: Pick<PricingRule, 'id' | 'updatedAt'> | { localKey: string },
   values: CreateUpdatePricingRuleDto,
