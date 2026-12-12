@@ -1,6 +1,6 @@
 # Ecoride Admin Portal README
 
-[![Version](https://img.shields.io/badge/version-1.05.027-blue)](.commits/1.05.027.md)
+[![Version](https://img.shields.io/badge/version-1.05.028-blue)](.commits/1.05.028.md)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-blue)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-19.3-blue)](https://reactjs.org/)
 [![Vite](https://img.shields.io/badge/Vite-8.3-blue)](https://vitejs.dev/)
