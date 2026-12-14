@@ -43,7 +43,7 @@ These rules apply when work runs through issues and pull requests (the issue-and
   - Each merged pull request has its own `.commits/<version>.md` mini note. Write it in the pull request when you can.
   - When bumping a batch, give each merged pull request without a note the next free numbers, in merge order (`mergedAt`).
   - Never renumber, rename or delete an existing note, even if its number doesn't follow merge order.
-- **The bump:** do it in one pull request when asked. The admin portal has no runtime version constant. The note range and, on the owner's request, a tag are the record. A pull request that only bumps the version, adds notes or changes versioning documentation is not itself a build.
+- **The bump:** do it in one pull request when asked. Update every version reference in the bump commit: `ADMIN_APP_VERSION` in `src/utils/app-release.ts`, `version` in `package.json`, both root `version` fields in `package-lock.json`, and the README version badge and its link. The note range and, on the owner's request, a tag are the record. A pull request that only bumps the version, adds notes or changes versioning documentation is not itself a build.
 - **To find the count:** list merge commits with `git log --merges --first-parent <last-version-commit>..origin/main`. Cross-check them against `gh pr list --state merged`, keeping only pull requests whose base is `main`.
 
 ### Commit notes
