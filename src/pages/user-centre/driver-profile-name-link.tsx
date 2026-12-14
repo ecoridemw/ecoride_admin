@@ -10,7 +10,7 @@ export function DriverProfileNameLink({
 }) {
   return (
     <Link
-      to={`/drivers/${driverId}`}
+      to={`/drivers/${encodeURIComponent(driverId)}`}
       className="admin-touch-target inline-flex items-center text-blue-600 underline decoration-blue-400 underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-blue-400"
     >
       {fullName}

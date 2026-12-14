@@ -4373,7 +4373,7 @@ export default function PendingDriversPage() {
                   title={
                     contextDriver?.fullName ? (
                       <DriverProfileNameLink
-                        driverId={contextDriverId}
+                        driverId={contextDriver.id || contextDriverId}
                         fullName={contextDriver.fullName}
                       />
                     ) : (

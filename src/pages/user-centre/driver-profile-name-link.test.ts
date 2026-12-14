@@ -35,6 +35,14 @@ describe('DriverProfileNameLink', () => {
     expect(matchPath('/drivers/:id', href)?.params.id).toBe('drv-42');
   });
 
+  it('encodes the driver id in the route', () => {
+    const href = hrefOf(render('drv/42 ?x', 'Ashley Kazembe'));
+
+    expect(href).toBe('/drivers/drv%2F42%20%3Fx');
+    // One path segment, so it still matches the driver detail route.
+    expect(matchPath('/drivers/:id', href)).not.toBeNull();
+  });
+
   it('has an accessible name that names the driver and shows the name', () => {
     const markup = render('drv-42', 'Ashley Kazembe');
 
