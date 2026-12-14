@@ -2020,6 +2020,35 @@ export async function downloadGrowthFinancePdf(days = 30): Promise<void> {
 // Hotspot Visualization API
 // =====================================================
 
+export type HotspotDemandType = 'pickup' | 'dropoff' | 'combined';
+
+export type HotspotDemandBand = 'low' | 'moderate' | 'high' | 'peak';
+
+export interface HotspotTierThresholds {
+  lowMax: number;
+  moderateMin: number;
+  moderateMax: number;
+  highMin: number;
+  highMax: number;
+  peakMin: number;
+}
+
+export interface HotspotTopCell {
+  rank?: number;
+  h3Index: string;
+  label?: string | null;
+  center: number[];
+  demandBand: HotspotDemandBand;
+  rawValue: number;
+  normalizedValue?: number;
+  completedRideCount: number;
+  estimateIntentCount: number;
+  weightedScore?: number;
+  avgEarnings: number;
+  onlineDriverCount: number;
+  isSupplyGap: boolean;
+}
+
 export interface HotspotVisualizationRequest {
   startDate?: string;
   endDate?: string;
@@ -2036,15 +2065,19 @@ export interface HotspotVisualizationRequest {
   resolution?: number;
   /** Filter and normalise intensity relative to this city's bounding box */
   city?: 'blantyre' | 'lilongwe' | 'zomba' | 'mzuzu' | 'mangochi';
+  /** Demand spatial source: pickup origins, dropoff destinations, or combined */
+  demandType?: HotspotDemandType;
 }
 
 export interface HotspotHexagon {
   h3Index: string;
+  label?: string | null;
   boundary: number[][];
   center: number[];
   normalizedValue: number;
   rawValue: number;
   color: string;
+  demandBand?: HotspotDemandBand;
   rideCount: number;
   completedRideCount: number;
   estimateIntentCount: number;
@@ -2053,12 +2086,15 @@ export interface HotspotHexagon {
   totalKm: number;
   avgEarnings: number;
   avgKm: number;
+  onlineDriverCount?: number;
+  isSupplyGap?: boolean;
 }
 
 export interface HotspotDebugInfo {
   dateRangeUtc: string;
   resolution: number;
   metric: string;
+  demandType?: string;
   normMin: number;
   normMax: number;
   totalRides: number;
@@ -2067,6 +2103,7 @@ export interface HotspotDebugInfo {
   cellsWithIntentsOnly: number;
   cellsWithBoth: number;
   boundaryFailures: number;
+  legacyGridCellsReprojected?: number;
   /** [minLat, maxLat, minLng, maxLng] when a city filter was applied */
   appliedBbox?: number[];
 }
@@ -2076,8 +2113,13 @@ export interface HotspotVisualizationResponse {
   startDate: string;
   endDate: string;
   metric: string;
+  demandType?: HotspotDemandType | string;
   minValue: number;
   maxValue: number;
+  p50?: number;
+  p95?: number;
+  tierThresholds?: HotspotTierThresholds | null;
+  topHotspots?: HotspotTopCell[];
   totalHexagons: number;
   resolution?: number;
   /** City filter applied server-side (null = no filter) */
@@ -2101,6 +2143,7 @@ export async function getHotspotVisualization(
   if (params.resolution !== undefined)
     queryParams.append('resolution', params.resolution.toString());
   if (params.city) queryParams.append('city', params.city);
+  if (params.demandType) queryParams.append('demandType', params.demandType);
 
   const response = await api.get<HotspotVisualizationResponse>(
     `/admin/hotspots/visualization?${queryParams.toString()}`,
@@ -2132,12 +2175,16 @@ export async function buildHotspotsForRange(params: {
   fromDate: string;
   toDate: string;
   resolution?: number;
+  demandType?: HotspotDemandType;
 }): Promise<BuildHotspotsResponse> {
   const queryParams = new URLSearchParams();
   queryParams.append('fromDate', params.fromDate);
   queryParams.append('toDate', params.toDate);
   if (params.resolution !== undefined) {
     queryParams.append('resolution', params.resolution.toString());
+  }
+  if (params.demandType) {
+    queryParams.append('demandType', params.demandType);
   }
 
   const response = await api.post<BuildHotspotsResponse>(
