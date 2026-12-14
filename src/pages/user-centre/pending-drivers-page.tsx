@@ -89,7 +89,7 @@ import {
   formatRegistrationOrigin,
 } from '../../utils/formatters';
 import { EcorideSuccessIcon } from '@/icons-barrel';
-import { DriverProfileNameLink } from './driver-profile-name-link';
+import { DriverPanelTitle } from './driver-profile-name-link';
 
 type TabType = 'drivers' | 'documents' | 'corporate' | 'vehicles';
 
@@ -4371,14 +4371,10 @@ export default function PendingDriversPage() {
               <div className="min-w-0 max-sm:flex-1 max-sm:[overflow-wrap:anywhere]">
                 <PageHeader
                   title={
-                    contextDriver?.fullName ? (
-                      <DriverProfileNameLink
-                        driverId={contextDriver.id || contextDriverId}
-                        fullName={contextDriver.fullName}
-                      />
-                    ) : (
-                      'Loading driver...'
-                    )
+                    <DriverPanelTitle
+                      driver={contextDriver}
+                      requestedDriverId={contextDriverId}
+                    />
                   }
                   subtitle={
                     contextDriver && (

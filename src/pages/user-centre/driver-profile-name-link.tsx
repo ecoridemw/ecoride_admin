@@ -18,3 +18,20 @@ export function DriverProfileNameLink({
     </Link>
   );
 }
+
+/** Driver context panel title: a loading label until the driver loads, then the linked name. */
+export function DriverPanelTitle({
+  driver,
+  requestedDriverId,
+}: {
+  driver: { id?: string; fullName?: string } | undefined;
+  requestedDriverId: string;
+}) {
+  if (!driver?.fullName) return 'Loading driver...';
+  return (
+    <DriverProfileNameLink
+      driverId={driver.id || requestedDriverId}
+      fullName={driver.fullName}
+    />
+  );
+}
