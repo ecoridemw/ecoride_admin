@@ -8,11 +8,11 @@ import {
   type ReactNode,
 } from 'react';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
-import { MapContainer, Polygon, useMap, Popup } from 'react-leaflet';
+import { MapContainer, Polygon, Polyline, useMap, Popup } from 'react-leaflet';
 import AdminBasemapLayer from './maps/admin-basemap-layer';
 import HotspotCellPopup from './maps/hotspot-cell-popup';
 import HotspotLegendFooter from './maps/hotspot-legend-footer';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
   buildHotspotsForRange,
@@ -45,6 +45,7 @@ import {
   SUPPLY_GAP_INSET_SCALE,
   SUPPLY_GAP_OUTER_STROKE,
   computeInsetPolygon,
+  computePeakPerimeterEdges,
   formatHotspotDemandSourceLabel,
   getOptionBTierStyle,
   isHotspotSupplyGap,
@@ -292,6 +293,7 @@ export default function HotspotHeatmap({
 }: HotspotHeatmapProps) {
   const isCompact = variant === 'compact';
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const isDarkMode = useDarkMode();
   const tileConfig = getLeafletTileConfig(isDarkMode);
   const [metricType, setMetricType] =
@@ -343,10 +345,18 @@ export default function HotspotHeatmap({
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: adminQueryKeys.hotspots.visualization(requestParams),
     queryFn: () => getHotspotVisualization(requestParams),
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    refetchOnWindowFocus: false,
+    // Each response includes live supply alongside cached historical demand.
+    staleTime: adminPollingTiers.standard,
+    refetchInterval: adminPollingTiers.standard,
+    refetchIntervalInBackground: false,
+    retry: shouldRetryAdminQuery,
     enabled: !isCompact,
   });
+
+  const peakPerimeterEdges = useMemo(
+    () => computePeakPerimeterEdges(data?.hexagons ?? [], data?.tierThresholds),
+    [data?.hexagons, data?.tierThresholds],
+  );
 
   const driverMapQuery = useMemo(
     () => ({
@@ -394,7 +404,9 @@ export default function HotspotHeatmap({
         resolution,
         demandType,
       });
-      await refetch();
+      const filters = { queryKey: adminQueryKeys.hotspots.visualizations };
+      await queryClient.cancelQueries(filters);
+      await queryClient.invalidateQueries(filters);
     } catch (buildFailure) {
       setBuildError(
         getUserFacingError(buildFailure, 'Failed to build hotspot aggregates.'),
@@ -407,7 +419,7 @@ export default function HotspotHeatmap({
     dateRange.start,
     demandType,
     isBuildingHotspots,
-    refetch,
+    queryClient,
     resolution,
   ]);
 
@@ -425,27 +437,9 @@ export default function HotspotHeatmap({
     [navigate],
   );
 
-  const driverCountsByStatus = useMemo(() => {
-    const drivers = driverLocationsQuery.data?.drivers;
-    if (!drivers) return undefined;
-    const counts: Partial<Record<Driver['status'], number>> = {
-      online: 0,
-      busy: 0,
-      on_trip: 0,
-      offline: 0,
-    };
-    for (const driver of drivers) {
-      if (
-        driver.status === 'online' ||
-        driver.status === 'busy' ||
-        driver.status === 'on_trip' ||
-        driver.status === 'offline'
-      ) {
-        counts[driver.status] = (counts[driver.status] ?? 0) + 1;
-      }
-    }
-    return counts;
-  }, [driverLocationsQuery.data?.drivers]);
+  const visibleDrivers = showDrivers
+    ? driverLocationsQuery.data?.drivers
+    : undefined;
 
   // Get metric label
   const getMetricLabel = (type: string): string =>
@@ -513,7 +507,7 @@ export default function HotspotHeatmap({
       {/* Filters */}
       {!isCompact && (
         <div className="admin-filter-rows bg-muted/40 pb-1">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(15.5rem,1.15fr)_minmax(0,1.15fr)_minmax(7.5rem,0.9fr)_minmax(7.5rem,0.9fr)] gap-3 sm:gap-4">
             {/* Metric Type */}
             <div className="max-sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-foreground">
@@ -552,7 +546,7 @@ export default function HotspotHeatmap({
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => setDemandType(option.value)}
-                      className={`rounded-[6px] px-2 text-xs font-medium transition-colors ${
+                      className={`rounded-[6px] px-2 text-xs font-medium whitespace-nowrap transition-colors ${
                         isActive
                           ? 'bg-primary-600 text-white shadow-sm'
                           : 'text-muted-foreground hover:text-foreground'
@@ -939,17 +933,6 @@ export default function HotspotHeatmap({
                     </Popup>
                   </Polygon>
 
-                  {band === 'peak' && (
-                    <Polygon
-                      positions={positions}
-                      interactive={false}
-                      pathOptions={{
-                        fill: false,
-                        ...PEAK_CLUSTER_OUTLINE_STROKE,
-                      }}
-                    />
-                  )}
-
                   {supplyGap && insetPositions.length >= 3 && (
                     <>
                       <Polygon
@@ -974,9 +957,17 @@ export default function HotspotHeatmap({
               );
             })}
 
-          {showDrivers && (
+          {!isCompact && peakPerimeterEdges.length > 0 && (
+            <Polyline
+              positions={peakPerimeterEdges}
+              interactive={false}
+              pathOptions={PEAK_CLUSTER_OUTLINE_STROKE}
+            />
+          )}
+
+          {visibleDrivers && (
             <AdminDriverMarkerLayer
-              drivers={driverLocationsQuery.data?.drivers ?? []}
+              drivers={visibleDrivers}
               onSelectDriver={handleSelectDriver}
             />
           )}
@@ -992,9 +983,7 @@ export default function HotspotHeatmap({
           p95={data?.p95}
           maxValue={data?.cityMaxRawValue ?? data?.maxValue}
           tierThresholds={data?.tierThresholds}
-          showDrivers={showDrivers}
-          driverStatuses={driverStatuses}
-          driverCounts={driverCountsByStatus}
+          drivers={visibleDrivers}
         />
       )}
     </>

@@ -3,8 +3,11 @@ import type {
   HotspotTierThresholds,
   HotspotVisualizationRequest,
 } from '../../api';
-import type { Driver } from '../../types';
-import { formatMK } from '../../utils/formatters';
+import type {
+  AdminDriverMapLocation,
+  AdminDriverOperationalState,
+} from '../../types';
+import { formatMK, formatStatus } from '../../utils/formatters';
 import {
   HOTSPOT_DEMAND_BAND_ORDER,
   OPTION_B_TIER_STYLES,
@@ -20,20 +23,15 @@ interface HotspotLegendFooterProps {
   p95?: number;
   maxValue?: number;
   tierThresholds?: HotspotTierThresholds | null;
-  showDrivers: boolean;
-  driverStatuses: readonly Driver['status'][];
-  driverCounts?: Partial<Record<Driver['status'], number>>;
+  drivers?: readonly AdminDriverMapLocation[];
 }
 
-const DRIVER_LEGEND_ITEMS: ReadonlyArray<{
-  status: Driver['status'];
-  label: string;
-  color: string;
-}> = [
-  { status: 'online', label: 'Available', color: '#16a34a' },
-  { status: 'busy', label: 'Busy', color: '#d97706' },
-  { status: 'on_trip', label: 'On trip', color: '#dc2626' },
-  { status: 'offline', label: 'Offline', color: '#64748b' },
+const DRIVER_LEGEND_STATES: readonly AdminDriverOperationalState[] = [
+  'available',
+  'engaged',
+  'busy',
+  'offline',
+  'unknown',
 ];
 
 export default function HotspotLegendFooter({
@@ -43,9 +41,7 @@ export default function HotspotLegendFooter({
   p95,
   maxValue,
   tierThresholds,
-  showDrivers,
-  driverStatuses,
-  driverCounts,
+  drivers,
 }: HotspotLegendFooterProps) {
   const computedMax =
     maxValue ??
@@ -53,6 +49,13 @@ export default function HotspotLegendFooter({
       ? Math.max(...hexagons.map((hex) => hex.rawValue))
       : undefined);
   const avgEarningsMwk = computeHotspotAverageEarningsMwk(hexagons);
+  const driverCounts = new Map<AdminDriverOperationalState, number>();
+  for (const { operationalState } of drivers ?? []) {
+    driverCounts.set(
+      operationalState,
+      (driverCounts.get(operationalState) ?? 0) + 1,
+    );
+  }
 
   return (
     <div className="-mx-gutter border-t border-border bg-muted/40 px-gutter pb-4 pt-3 text-xs text-muted-foreground">
@@ -144,25 +147,23 @@ export default function HotspotLegendFooter({
         </div>
 
         {/* Live driver marker key */}
-        {showDrivers && (
+        {driverCounts.size > 0 && (
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            {DRIVER_LEGEND_ITEMS.filter((item) =>
-              driverStatuses.includes(item.status),
-            ).map((item) => {
-              const count = driverCounts?.[item.status];
+            {DRIVER_LEGEND_STATES.map((state) => {
+              const count = driverCounts.get(state);
+              if (count === undefined) return null;
               return (
                 <span
-                  key={item.status}
+                  key={state}
                   className="inline-flex items-center gap-1.5"
                 >
                   <span
                     aria-hidden="true"
-                    className="inline-block h-2.5 w-2.5 rounded-full border border-white shadow-[0_0_0_1px_rgba(15,23,42,0.35)]"
-                    style={{ backgroundColor: item.color }}
+                    className={`admin-driver-marker--${state} inline-block h-2.5 w-2.5 rounded-full border border-card shadow-[0_0_0_1px_hsl(var(--foreground)/0.32)]`}
+                    style={{ backgroundColor: 'var(--driver-marker-color)' }}
                   />
                   <span>
-                    {item.label}
-                    {count !== undefined ? ` (${count})` : ''}
+                    {formatStatus(state)} ({count})
                   </span>
                 </span>
               );

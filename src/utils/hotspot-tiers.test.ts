@@ -3,11 +3,13 @@ import type { HotspotHexagon, HotspotTierThresholds } from '../api';
 import {
   HOTSPOT_DEMAND_BAND_ORDER,
   OPTION_B_TIER_STYLES,
+  PEAK_CLUSTER_OUTLINE_STROKE,
   SUPPLY_GAP_INNER_STROKE,
   SUPPLY_GAP_INSET_SCALE,
   SUPPLY_GAP_OUTER_STROKE,
   computeHotspotAverageEarningsMwk,
   computeInsetPolygon,
+  computePeakPerimeterEdges,
   formatHotspotCellLabel,
   formatHotspotDemandSourceLabel,
   formatHotspotMetricValue,
@@ -65,6 +67,12 @@ describe('hotspot-tiers', () => {
       expect(OPTION_B_TIER_STYLES.high.fill).toBe('#F97316');
       expect(OPTION_B_TIER_STYLES.peak.fill).toBe('#DC2626');
       expect(getOptionBTierStyle('peak').stroke).toBe('#991B1B');
+      expect(PEAK_CLUSTER_OUTLINE_STROKE).toEqual({
+        color: '#991B1B',
+        weight: 2.6,
+        opacity: 0.92,
+        lineCap: 'round',
+      });
 
       expect(SUPPLY_GAP_INSET_SCALE).toBe(0.89);
       expect(SUPPLY_GAP_OUTER_STROKE).toEqual({
@@ -188,6 +196,68 @@ describe('hotspot-tiers', () => {
           }),
         ),
       ).toBe(false);
+    });
+  });
+
+  describe('computePeakPerimeterEdges', () => {
+    it('accents the exposed edges of a Peak cluster, including its border with a High cell', () => {
+      const firstPeak = makeHex({
+        demandBand: 'peak',
+        boundary: [
+          [0, 0],
+          [0, 1],
+          [1, 1],
+          [1, 0],
+          [0, 0],
+        ],
+      });
+      const nextPeak = makeHex({
+        rawValue: 36,
+        boundary: [
+          [0, 1],
+          [0, 2],
+          [1, 2],
+          [1, 1],
+        ],
+      });
+      const adjacentHigh = makeHex({
+        demandBand: 'high',
+        boundary: [
+          [0, 2],
+          [0, 3],
+          [1, 3],
+          [1, 2],
+        ],
+      });
+
+      expect(
+        computePeakPerimeterEdges(
+          [firstPeak, nextPeak, adjacentHigh],
+          sampleThresholds,
+        ),
+      ).toEqual([
+        [[0, 0], [0, 1]],
+        [[1, 1], [1, 0]],
+        [[1, 0], [0, 0]],
+        [[0, 1], [0, 2]],
+        [[0, 2], [1, 2]],
+        [[1, 2], [1, 1]],
+      ]);
+    });
+
+    it('includes disconnected Peak rings and skips missing boundaries', () => {
+      const isolatedPeak = makeHex({ demandBand: 'peak' });
+      const edges = computePeakPerimeterEdges([
+        isolatedPeak,
+        makeHex({ demandBand: 'peak', boundary: [] }),
+        makeHex({ demandBand: 'peak', boundary: [[0, 0], [1, 1]] }),
+      ]);
+
+      expect(edges).toHaveLength(3);
+      expect(edges[2]).toEqual([
+        isolatedPeak.boundary[2],
+        isolatedPeak.boundary[0],
+      ]);
     });
   });
 
