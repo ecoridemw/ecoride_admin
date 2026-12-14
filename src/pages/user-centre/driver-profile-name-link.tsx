@@ -11,10 +11,10 @@ export function DriverProfileNameLink({
   return (
     <Link
       to={`/drivers/${driverId}`}
-      aria-label={`Open driver profile for ${fullName}`}
       className="text-foreground hover:text-primary-600"
     >
       {fullName}
+      <span className="sr-only"> (open driver profile)</span>
     </Link>
   );
 }

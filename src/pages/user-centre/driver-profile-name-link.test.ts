@@ -38,9 +38,9 @@ describe('DriverProfileNameLink', () => {
   it('has an accessible name that names the driver and shows the name', () => {
     const markup = render('drv-42', 'Ashley Kazembe');
 
+    expect(markup).not.toContain('aria-label');
     expect(markup).toContain(
-      'aria-label="Open driver profile for Ashley Kazembe"',
+      '>Ashley Kazembe<span class="sr-only"> (open driver profile)</span></a>',
     );
-    expect(markup).toContain('>Ashley Kazembe</a>');
   });
 });
