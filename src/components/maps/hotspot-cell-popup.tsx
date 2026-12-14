@@ -16,7 +16,20 @@ import {
 } from '../../utils/hotspot-tiers';
 
 interface HotspotCellPopupProps {
-  hex: HotspotHexagon;
+  hex: Pick<
+    HotspotHexagon,
+    | 'h3Index'
+    | 'label'
+    | 'demandBand'
+    | 'rawValue'
+    | 'completedRideCount'
+    | 'estimateIntentCount'
+    | 'avgEarnings'
+    | 'isSupplyGap'
+  > & {
+    normalizedValue?: number;
+    onlineDriverCount?: number | null;
+  };
   metric: HotspotVisualizationRequest['metric'] | string;
   metricLabel: string;
   demandType: HotspotDemandType;
@@ -32,9 +45,23 @@ export default function HotspotCellPopup({
   resolution,
   thresholds,
 }: HotspotCellPopupProps) {
-  const band: HotspotDemandBand = resolveHotspotDemandBand(hex, thresholds);
+  const tierInput = {
+    ...hex,
+    normalizedValue: hex.normalizedValue ?? 0,
+    onlineDriverCount: hex.onlineDriverCount ?? undefined,
+  };
+  const band: HotspotDemandBand = resolveHotspotDemandBand(
+    tierInput,
+    thresholds,
+  );
   const tier = getOptionBTierStyle(band);
-  const supplyGap = isHotspotSupplyGap(hex, thresholds);
+  const supplyGap = isHotspotSupplyGap(tierInput, thresholds);
+  const bandDetail =
+    band === 'peak'
+      ? '≥ p95'
+      : hex.normalizedValue !== undefined
+        ? `${Math.round(hex.normalizedValue * 100)}%`
+        : null;
   const cellLabel = formatHotspotCellLabel(hex.label, hex.h3Index);
   const sourceLabel = formatHotspotDemandSourceLabel(demandType);
   const hasDriverCount = typeof hex.onlineDriverCount === 'number';
@@ -58,11 +85,8 @@ export default function HotspotCellPopup({
           Demand Band
         </span>
         <span className="whitespace-nowrap text-right font-semibold text-foreground">
-          {tier.label} (
-          {band === 'peak'
-            ? '≥ p95'
-            : `${Math.round(hex.normalizedValue * 100)}%`}
-          )
+          {tier.label}
+          {bandDetail ? ` (${bandDetail})` : ''}
         </span>
 
         <span className="whitespace-nowrap text-muted-foreground">

@@ -114,6 +114,55 @@ describe('hotspot-ops-panel', () => {
         [],
       );
     });
+
+    it('distinguishes unknown supply from confirmed zero for ranked and fallback cells', () => {
+      const unknown = makeHex({
+        onlineDriverCount: undefined,
+        isSupplyGap: undefined,
+      });
+      const zero = makeHex({
+        h3Index: '8896818625aaaab',
+        onlineDriverCount: 0,
+        isSupplyGap: undefined,
+      });
+
+      const fallback = buildTopHotspotOpsItems({ hexagons: [unknown, zero] });
+      expect(
+        fallback.find((item) => item.h3Index === unknown.h3Index),
+      ).toMatchObject({ onlineDriverCount: null, isSupplyGap: false });
+      expect(
+        fallback.find((item) => item.h3Index === zero.h3Index),
+      ).toMatchObject({ onlineDriverCount: 0, isSupplyGap: true });
+
+      // A legacy visualization can supply a ranked row without supply fields.
+      const topHotspots = [unknown, zero].map((hex) => {
+        const row: HotspotTopCell = {
+          h3Index: hex.h3Index,
+          center: hex.center,
+          demandBand: 'peak',
+          rawValue: hex.rawValue,
+          completedRideCount: hex.completedRideCount,
+          estimateIntentCount: hex.estimateIntentCount,
+          avgEarnings: hex.avgEarnings,
+          onlineDriverCount: 0,
+          isSupplyGap: false,
+        };
+        Reflect.deleteProperty(row, 'onlineDriverCount');
+        Reflect.deleteProperty(row, 'isSupplyGap');
+        return row;
+      });
+      const ranked = buildTopHotspotOpsItems({
+        hexagons: [unknown, zero],
+        topHotspots,
+      });
+      expect(
+        ranked.map(({ onlineDriverCount, isSupplyGap }) => [
+          onlineDriverCount,
+          isSupplyGap,
+        ]),
+      ).toEqual([[null, false], [0, true]]);
+      expect(countUnderservedHotspots(ranked)).toBe(1);
+    });
   });
 
   describe('resolveFocusedHotspotTarget', () => {
@@ -147,6 +196,15 @@ describe('hotspot-ops-panel', () => {
       expect(resolveFocusedHotspotTarget('unknown', items, [hex])).toBeNull();
       expect(resolveFocusedHotspotTarget(null, items, [hex])).toBeNull();
     });
+
+    it('keeps the canonical center when a ranked zone has no polygon', () => {
+      const hex = makeHex({ boundary: [] });
+      const items = buildTopHotspotOpsItems({ hexagons: [hex] });
+      expect(resolveFocusedHotspotTarget(hex.h3Index, items, [])).toEqual({
+        h3Index: hex.h3Index,
+        center: hex.center,
+      });
+    });
   });
 
   describe('viewport defaults and supply-gap badge copy', () => {
@@ -172,6 +230,10 @@ describe('hotspot-ops-panel', () => {
       });
       expect(formatOnlineDriversBadge(0, false)).toEqual({
         text: '0 drivers online',
+        tone: 'neutral',
+      });
+      expect(formatOnlineDriversBadge(null, true)).toEqual({
+        text: 'Supply unknown',
         tone: 'neutral',
       });
     });

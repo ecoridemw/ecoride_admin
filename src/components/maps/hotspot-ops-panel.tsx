@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
@@ -34,6 +35,7 @@ export default function HotspotOpsPanel({
   onToggleExpanded,
   onSelectHotspot,
 }: HotspotOpsPanelProps) {
+  const disclosureRef = useRef<HTMLButtonElement>(null);
   if (items.length === 0) {
     return null;
   }
@@ -57,6 +59,7 @@ export default function HotspotOpsPanel({
           </div>
         </div>
         <button
+          ref={disclosureRef}
           type="button"
           onClick={onToggleExpanded}
           aria-expanded={isExpanded}
@@ -109,7 +112,14 @@ export default function HotspotOpsPanel({
                 <li key={item.h3Index}>
                   <button
                     type="button"
-                    onClick={() => onSelectHotspot(item)}
+                    disabled={!item.center}
+                    onClick={() => {
+                      onSelectHotspot(item);
+                      if (window.innerWidth < 640) {
+                        disclosureRef.current?.focus({ preventScroll: true });
+                        onToggleExpanded();
+                      }
+                    }}
                     aria-pressed={isFocused}
                     className={`w-full rounded-[6px] border px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--focus-ring)] ${
                       isFocused
@@ -144,6 +154,7 @@ export default function HotspotOpsPanel({
                         {item.completedRideCount} rides ·{' '}
                         {item.estimateIntentCount} intents
                       </span>
+                      {!item.center && <span>Location unavailable</span>}
                     </div>
 
                     <div className="mt-1 flex items-center justify-between gap-2 pl-6 text-[11px]">

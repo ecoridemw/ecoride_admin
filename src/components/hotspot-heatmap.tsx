@@ -7,7 +7,6 @@ import {
   Fragment,
   type ReactNode,
 } from 'react';
-import type { Polygon as LeafletPolygon } from 'leaflet';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import { MapContainer, Polygon, Polyline, useMap, Popup } from 'react-leaflet';
 import AdminBasemapLayer from './maps/admin-basemap-layer';
@@ -162,22 +161,29 @@ interface HotspotFocusRequest extends FocusedHotspotTarget {
 
 function FocusHotspotOnMap({
   focusRequest,
-  polygonRefs,
+  children,
 }: {
-  focusRequest: HotspotFocusRequest | null;
-  polygonRefs: React.RefObject<Map<string, LeafletPolygon>>;
+  focusRequest: HotspotFocusRequest;
+  children: ReactNode;
 }) {
   const map = useMap();
-  const lastSeqRef = useRef<number>(0);
 
   useEffect(() => {
-    if (!focusRequest || focusRequest.seq === lastSeqRef.current) return;
-    lastSeqRef.current = focusRequest.seq;
     map.panTo(focusRequest.center, { animate: true });
-    polygonRefs.current?.get(focusRequest.h3Index)?.openPopup();
-  }, [focusRequest, map, polygonRefs]);
+  }, [focusRequest, map]);
 
-  return null;
+  // Leaflet popup auto-pan would interrupt the pan to the selected cell.
+  return (
+    <Popup
+      key={focusRequest.seq}
+      position={focusRequest.center}
+      maxWidth={270}
+      autoPan={false}
+      className="max-sm:[&_.leaflet-popup-content]:max-h-40 max-sm:[&_.leaflet-popup-content]:overflow-y-auto"
+    >
+      {children}
+    </Popup>
+  );
 }
 
 // The main component? no this is a data shape fro the component builder
@@ -358,7 +364,6 @@ export default function HotspotHeatmap({
   const [focusRequest, setFocusRequest] = useState<HotspotFocusRequest | null>(
     null,
   );
-  const polygonRefs = useRef<Map<string, LeafletPolygon>>(new Map());
   const [isBuildingHotspots, setIsBuildingHotspots] = useState(false);
   const [buildError, setBuildError] = useState<string | null>(null);
   const [showDrivers, setShowDrivers] = useState(true);
@@ -493,15 +498,10 @@ export default function HotspotHeatmap({
       isCompact ? null : computeHotspotAverageEarningsMwk(data?.hexagons ?? []),
     [data?.hexagons, isCompact],
   );
-  const activeFocusedH3Index = useMemo(() => {
-    if (!focusRequest) return null;
-    const existsInView =
-      topHotspotItems.some((item) => item.h3Index === focusRequest.h3Index) ||
-      (data?.hexagons ?? []).some(
-        (hex) => hex.h3Index === focusRequest.h3Index,
-      );
-    return existsInView ? focusRequest.h3Index : null;
-  }, [data?.hexagons, focusRequest, topHotspotItems]);
+  const activeFocusedCell = focusRequest
+    ? topHotspotItems.find((item) => item.h3Index === focusRequest.h3Index) ??
+      data?.hexagons?.find((hex) => hex.h3Index === focusRequest.h3Index)
+    : undefined;
 
   const handleSelectTopHotspot = useCallback(
     (item: RankedHotspotOpsItem) => {
@@ -515,9 +515,6 @@ export default function HotspotHeatmap({
         ...target,
         seq: (prev?.seq ?? 0) + 1,
       }));
-      if (typeof window !== 'undefined' && window.innerWidth < 640) {
-        setOpsPanelExpanded(false);
-      }
     },
     [data?.hexagons, topHotspotItems],
   );
@@ -959,11 +956,17 @@ export default function HotspotHeatmap({
           {isCompact && <InvalidateSizeOnResize />}
           <FlyToCity city={cityConfigs.find((c) => c.key === selectedCity)!} />
 
-          {!isCompact && (
-            <FocusHotspotOnMap
-              focusRequest={focusRequest}
-              polygonRefs={polygonRefs}
-            />
+          {focusRequest && activeFocusedCell && (
+            <FocusHotspotOnMap focusRequest={focusRequest}>
+              <HotspotCellPopup
+                hex={activeFocusedCell}
+                metric={metricType}
+                metricLabel={getMetricLabel(metricType)}
+                demandType={demandType}
+                resolution={data?.resolution ?? resolution}
+                thresholds={data?.tierThresholds}
+              />
+            </FocusHotspotOnMap>
           )}
 
           {/* Render Option B 4-tier hexagons, Peak emphasis, and dual-stroke dashed supply-gap outlines */}
@@ -976,7 +979,7 @@ export default function HotspotHeatmap({
               const tier = getOptionBTierStyle(band);
               const supplyGap = isHotspotSupplyGap(hex, data.tierThresholds);
               const isHovered = hoveredHex?.h3Index === hex.h3Index;
-              const isFocused = activeFocusedH3Index === hex.h3Index;
+              const isFocused = activeFocusedCell?.h3Index === hex.h3Index;
               const insetPositions = supplyGap
                 ? computeInsetPolygon(
                     hex.boundary,
@@ -988,13 +991,6 @@ export default function HotspotHeatmap({
               return (
                 <Fragment key={hex.h3Index}>
                   <Polygon
-                    ref={(instance) => {
-                      if (instance) {
-                        polygonRefs.current.set(hex.h3Index, instance);
-                      } else {
-                        polygonRefs.current.delete(hex.h3Index);
-                      }
-                    }}
                     positions={positions}
                     pathOptions={{
                       fillColor: tier.fill,
@@ -1082,7 +1078,7 @@ export default function HotspotHeatmap({
             demandType={demandType}
             items={topHotspotItems}
             avgFareMwk={avgFareMwk}
-            focusedH3Index={activeFocusedH3Index}
+            focusedH3Index={activeFocusedCell?.h3Index ?? null}
             isExpanded={opsPanelExpanded}
             onToggleExpanded={() => setOpsPanelExpanded((current) => !current)}
             onSelectHotspot={handleSelectTopHotspot}

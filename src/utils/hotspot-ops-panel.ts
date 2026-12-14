@@ -6,7 +6,6 @@ import type {
 } from '../api';
 import {
   formatHotspotCellLabel,
-  isHotspotSupplyGap,
   resolveHotspotDemandBand,
 } from './hotspot-tiers';
 
@@ -20,10 +19,11 @@ export interface RankedHotspotOpsItem {
   center: [number, number] | null;
   demandBand: HotspotDemandBand;
   rawValue: number;
+  normalizedValue?: number;
   completedRideCount: number;
   estimateIntentCount: number;
   avgEarnings: number;
-  onlineDriverCount: number;
+  onlineDriverCount: number | null;
   isSupplyGap: boolean;
 }
 
@@ -58,14 +58,12 @@ function normalizeTopCell(
     rawValue: cell.rawValue ?? matchedHex?.rawValue ?? 0,
   });
   const onlineDriverCount =
-    typeof cell.onlineDriverCount === 'number'
-      ? cell.onlineDriverCount
-      : (matchedHex?.onlineDriverCount ?? 0);
+    cell.onlineDriverCount ?? matchedHex?.onlineDriverCount ?? null;
   const supplyGap =
-    typeof cell.isSupplyGap === 'boolean'
-      ? cell.isSupplyGap
-      : (demandBand === 'high' || demandBand === 'peak') &&
-        onlineDriverCount === 0;
+    onlineDriverCount === 0 &&
+    (cell.isSupplyGap ??
+      matchedHex?.isSupplyGap ??
+      (demandBand === 'high' || demandBand === 'peak'));
 
   return {
     rank: index + 1,
@@ -77,6 +75,7 @@ function normalizeTopCell(
     center: toCenterTuple(cell.center) ?? toCenterTuple(matchedHex?.center),
     demandBand,
     rawValue: cell.rawValue,
+    normalizedValue: cell.normalizedValue ?? matchedHex?.normalizedValue,
     completedRideCount: cell.completedRideCount,
     estimateIntentCount: cell.estimateIntentCount,
     avgEarnings: cell.avgEarnings,
@@ -129,8 +128,10 @@ export function buildTopHotspotOpsItems(
 
   return sorted.slice(0, limit).map((hex, index) => {
     const demandBand = resolveHotspotDemandBand(hex, response.tierThresholds);
-    const onlineDriverCount = hex.onlineDriverCount ?? 0;
-    const supplyGap = isHotspotSupplyGap(hex, response.tierThresholds);
+    const onlineDriverCount = hex.onlineDriverCount ?? null;
+    const supplyGap =
+      onlineDriverCount === 0 &&
+      (hex.isSupplyGap ?? (demandBand === 'high' || demandBand === 'peak'));
 
     return {
       rank: index + 1,
@@ -139,6 +140,7 @@ export function buildTopHotspotOpsItems(
       center: toCenterTuple(hex.center),
       demandBand,
       rawValue: hex.rawValue,
+      normalizedValue: hex.normalizedValue,
       completedRideCount: hex.completedRideCount,
       estimateIntentCount: hex.estimateIntentCount,
       avgEarnings: hex.avgEarnings,
@@ -182,10 +184,13 @@ export function shouldOpenOpsPanelByDefault(viewportWidth: number): boolean {
 }
 
 export function formatOnlineDriversBadge(
-  onlineDriverCount: number,
+  onlineDriverCount: number | null,
   isSupplyGap: boolean,
 ): { text: string; tone: 'gap' | 'covered' | 'neutral' } {
-  if (isSupplyGap) {
+  if (onlineDriverCount === null) {
+    return { text: 'Supply unknown', tone: 'neutral' };
+  }
+  if (onlineDriverCount === 0 && isSupplyGap) {
     return { text: 'Supply gap · 0 drivers', tone: 'gap' };
   }
   if (onlineDriverCount > 0) {
