@@ -1,5 +1,7 @@
 import axios from 'axios';
 
+const hotspotVisualizations = ['hotspots', 'visualization'] as const;
+
 export const adminPollingTiers = {
   realtime: 15_000,
   frequent: 30_000,
@@ -119,8 +121,9 @@ export const adminQueryKeys = {
   },
   hotspots: {
     all: ['hotspots'] as const,
+    visualizations: hotspotVisualizations,
     visualization: (params: unknown) =>
-      ['hotspots', 'visualization', params] as const,
+      [...hotspotVisualizations, params] as const,
     summary: (params?: unknown) =>
       ['hotspots', 'summary', params ?? null] as const,
   },

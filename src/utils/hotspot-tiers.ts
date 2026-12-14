@@ -111,8 +111,9 @@ export const SUPPLY_GAP_BASE_BORDER = {
 
 export const PEAK_CLUSTER_OUTLINE_STROKE = {
   color: '#991B1B',
-  weight: 2.2,
+  weight: 2.6,
   opacity: 0.92,
+  lineCap: 'round',
 } as const;
 
 function isValidDemandBand(value: unknown): value is HotspotDemandBand {
@@ -150,6 +151,41 @@ export function getOptionBTierStyle(
   band: HotspotDemandBand,
 ): OptionBTierVisualToken {
   return OPTION_B_TIER_STYLES[band];
+}
+
+type HotspotPoint = [number, number];
+type HotspotEdge = [HotspotPoint, HotspotPoint];
+
+export function computePeakPerimeterEdges(
+  hexagons: readonly Pick<
+    HotspotHexagon,
+    'boundary' | 'demandBand' | 'normalizedValue' | 'rawValue'
+  >[],
+  thresholds?: HotspotTierThresholds | null,
+): HotspotEdge[] {
+  const exposedEdges = new Map<string, HotspotEdge>();
+
+  for (const hex of hexagons) {
+    if (resolveHotspotDemandBand(hex, thresholds) !== 'peak') continue;
+    const boundary = hex.boundary;
+    if (!boundary || boundary.length < 3) continue;
+
+    for (let index = 0; index < boundary.length; index += 1) {
+      const [startLat, startLng] = boundary[index];
+      const [endLat, endLng] = boundary[(index + 1) % boundary.length];
+      const start = `${startLat},${startLng}`;
+      const end = `${endLat},${endLng}`;
+      if (start === end) continue; // Closed rings repeat the first point.
+
+      // Two canonical Peak cells sharing a segment cancel that interior edge.
+      const key = start < end ? `${start}|${end}` : `${end}|${start}`;
+      if (!exposedEdges.delete(key)) {
+        exposedEdges.set(key, [[startLat, startLng], [endLat, endLng]]);
+      }
+    }
+  }
+
+  return [...exposedEdges.values()];
 }
 
 export function isHotspotSupplyGap(
