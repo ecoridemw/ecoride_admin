@@ -1,10 +1,194 @@
+export const MAPS_STOP_DOT_UX_STYLE_KEY = 'Maps:StopDotUxStyle';
+export const DISPATCH_CHAINED_RIDE_ENABLED_KEY = 'Dispatch:ChainedRideEnabled';
+export const DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY =
+  'Dispatch:ChainedRideMinProgressPercent';
+
+export type StopDotUxStyle = 'PulsingDot' | 'PinBall';
+
+export const STOP_DOT_UX_STYLE_DEFAULT: StopDotUxStyle = 'PulsingDot';
+export const CHAINED_RIDE_ENABLED_DEFAULT = 'false';
+export const CHAINED_RIDE_MIN_PROGRESS_DEFAULT = 50;
+export const CHAINED_RIDE_MIN_PROGRESS_MIN = 30;
+export const CHAINED_RIDE_MIN_PROGRESS_MAX = 95;
+
+export interface StopDotUxStyleOption {
+  value: StopDotUxStyle;
+  label: string;
+  shortLabel: string;
+  description: string;
+  isDefault: boolean;
+}
+
+export const STOP_DOT_UX_STYLE_OPTIONS: readonly StopDotUxStyleOption[] = [
+  {
+    value: 'PulsingDot',
+    label: 'PulsingDot — Concentric radar pulse (road-projected in 3D)',
+    shortLabel: 'PulsingDot',
+    description:
+      'Circular pulsing dot (elliptical ground-plane radar in 3D) + unnumbered white-halo stop dots',
+    isDefault: true,
+  },
+  {
+    value: 'PinBall',
+    label: 'PinBall — Upright location pinball + stop dots',
+    shortLabel: 'PinBall',
+    description:
+      'Classic upright LocationPinBall (flat: false) + unnumbered white-halo stop dots (z:12)',
+    isDefault: false,
+  },
+] as const;
+
+export interface KnownSystemConfigMetadata {
+  key: string;
+  label: string;
+  description: string;
+  dataType: 'string' | 'bool' | 'int';
+  defaultValue: string;
+}
+
+export const TRACK2_SYSTEM_CONFIG_METADATA: Readonly<
+  Record<string, KnownSystemConfigMetadata>
+> = {
+  [MAPS_STOP_DOT_UX_STYLE_KEY]: {
+    key: MAPS_STOP_DOT_UX_STYLE_KEY,
+    label: 'Stop-Dot & Marker UX Style',
+    description:
+      'Selects the map marker style for pickup, dropoff, and intermediate stops across Ecoride Rider and Driver apps (PulsingDot default or PinBall).',
+    dataType: 'string',
+    defaultValue: STOP_DOT_UX_STYLE_DEFAULT,
+  },
+  [DISPATCH_CHAINED_RIDE_ENABLED_KEY]: {
+    key: DISPATCH_CHAINED_RIDE_ENABLED_KEY,
+    label: 'Chained Ride Dispatch Enabled',
+    description:
+      'Admits eligible in-progress drivers with zero existing queued ride into candidate scoring using remaining dropoff ETA plus dropoff-to-pickup ETA.',
+    dataType: 'bool',
+    defaultValue: CHAINED_RIDE_ENABLED_DEFAULT,
+  },
+  [DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY]: {
+    key: DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY,
+    label: 'Chained Ride Min Progress (%)',
+    description:
+      'Minimum completed percentage of the active ride (30–95%, default 50%) required before a driver can receive a queued next-ride offer.',
+    dataType: 'int',
+    defaultValue: String(CHAINED_RIDE_MIN_PROGRESS_DEFAULT),
+  },
+};
+
+export function isTrack2ConfigKey(key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(
+    TRACK2_SYSTEM_CONFIG_METADATA,
+    key,
+  );
+}
+
 /** Human-readable label only; never use this in place of a persisted configuration key. */
 export function formatConfigName(name: string): string {
-  const leaf = name.slice(name.lastIndexOf(':') + 1).trim();
+  const trimmed = name.trim();
+  const known = TRACK2_SYSTEM_CONFIG_METADATA[trimmed];
+  if (known) {
+    return known.label;
+  }
+  const leaf = trimmed.slice(trimmed.lastIndexOf(':') + 1).trim();
   return leaf
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
     .replace(/([a-z\d])([A-Z])/g, '$1 $2')
     .replace(/[_-]+/g, ' ')
     .replace(/\s+/g, ' ')
     .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+}
+
+export function getConfigDisplayLabel(
+  key: string,
+  label?: string | null,
+): string {
+  const known = TRACK2_SYSTEM_CONFIG_METADATA[key.trim()];
+  if (known) {
+    return known.label;
+  }
+  return formatConfigName(label || key);
+}
+
+export function getConfigDisplayDescription(
+  key: string,
+  description?: string | null,
+): string {
+  const trimmed = description?.trim();
+  if (trimmed) {
+    return trimmed;
+  }
+  return TRACK2_SYSTEM_CONFIG_METADATA[key.trim()]?.description ?? '';
+}
+
+export function normalizeStopDotUxStyle(
+  value: string | null | undefined,
+): StopDotUxStyle {
+  const normalized = value?.trim().toLowerCase();
+  if (normalized === 'pinball') {
+    return 'PinBall';
+  }
+  if (normalized === 'pulsingdot') {
+    return 'PulsingDot';
+  }
+  return STOP_DOT_UX_STYLE_DEFAULT;
+}
+
+export function validateStopDotUxStyle(value: string): string | null {
+  const trimmed = value.trim();
+  if (trimmed === 'PulsingDot' || trimmed === 'PinBall') {
+    return null;
+  }
+  return 'Choose PulsingDot or PinBall for Maps:StopDotUxStyle.';
+}
+
+export function validateChainedRideEnabled(value: string): string | null {
+  const trimmed = value.trim();
+  if (trimmed === 'true' || trimmed === 'false') {
+    return null;
+  }
+  return 'Use true or false for Dispatch:ChainedRideEnabled.';
+}
+
+export function validateChainedRideMinProgressPercent(
+  value: string,
+): string | null {
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return `Enter a whole percentage from ${CHAINED_RIDE_MIN_PROGRESS_MIN} to ${CHAINED_RIDE_MIN_PROGRESS_MAX}.`;
+  }
+  const parsed = Number(trimmed);
+  if (
+    !Number.isInteger(parsed) ||
+    parsed < CHAINED_RIDE_MIN_PROGRESS_MIN ||
+    parsed > CHAINED_RIDE_MIN_PROGRESS_MAX
+  ) {
+    return `Enter a whole percentage from ${CHAINED_RIDE_MIN_PROGRESS_MIN} to ${CHAINED_RIDE_MIN_PROGRESS_MAX}.`;
+  }
+  return null;
+}
+
+export function formatConfigDisplayValue(key: string, value: string): string {
+  const trimmedKey = key.trim();
+  const trimmedValue = value.trim();
+
+  if (trimmedKey === MAPS_STOP_DOT_UX_STYLE_KEY) {
+    const matched = STOP_DOT_UX_STYLE_OPTIONS.find(
+      (option) => option.value.toLowerCase() === trimmedValue.toLowerCase(),
+    );
+    if (matched) {
+      return matched.isDefault
+        ? `${matched.shortLabel} (Default)`
+        : matched.shortLabel;
+    }
+    return value;
+  }
+
+  if (trimmedKey === DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY) {
+    if (/^\d+$/.test(trimmedValue)) {
+      return `${trimmedValue}%`;
+    }
+    return value;
+  }
+
+  return value;
 }

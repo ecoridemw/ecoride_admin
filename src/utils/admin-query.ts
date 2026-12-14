@@ -117,6 +117,13 @@ export const adminQueryKeys = {
     promoStats: (days: number) => ['adminPromoStats', days] as const,
     charts: (days: number) => ['adminCharts', days] as const,
   },
+  hotspots: {
+    all: ['hotspots'] as const,
+    visualization: (params: unknown) =>
+      ['hotspots', 'visualization', params] as const,
+    summary: (params?: unknown) =>
+      ['hotspots', 'summary', params ?? null] as const,
+  },
   configs: {
     system: ['systemConfigs'] as const,
     pricing: ['pricingRules'] as const,

@@ -81,7 +81,35 @@ import { hasAdminTier } from '../../utils/admin-access';
 import { UserFacingError } from '../../utils/user-facing-error';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMKDecimal } from '../../utils/formatters';
-import { formatConfigName } from '../../utils/system-config-display';
+import {
+  CHAINED_RIDE_ENABLED_DEFAULT,
+  CHAINED_RIDE_MIN_PROGRESS_DEFAULT,
+  CHAINED_RIDE_MIN_PROGRESS_MAX,
+  CHAINED_RIDE_MIN_PROGRESS_MIN,
+  DISPATCH_CHAINED_RIDE_ENABLED_KEY,
+  DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY,
+  MAPS_STOP_DOT_UX_STYLE_KEY,
+  STOP_DOT_UX_STYLE_DEFAULT,
+  STOP_DOT_UX_STYLE_OPTIONS,
+  TRACK2_SYSTEM_CONFIG_METADATA,
+  formatConfigDisplayValue,
+  formatConfigName,
+  getConfigDisplayDescription,
+  getConfigDisplayLabel,
+  isTrack2ConfigKey,
+  normalizeStopDotUxStyle,
+  validateChainedRideEnabled,
+  validateChainedRideMinProgressPercent,
+  validateStopDotUxStyle,
+  type StopDotUxStyle,
+} from '../../utils/system-config-display';
+import {
+  discardPricingRuleUpdate,
+  pricingRuleEditorDates,
+  pricingUpdatesWithoutRule,
+  stagePricingRuleDraft,
+  type LocalPendingPricingChange,
+} from '../../utils/pricing-rule-draft';
 import {
   DEFAULT_STOP_SURCHARGE_PERCENT,
   STOP_SURCHARGE_NOT_A_NUMBER_MESSAGE,
@@ -129,10 +157,6 @@ type ChangelogTarget =
   | { type: 'config'; key: string; title: string }
   | { type: 'pricing'; id: string; title: string };
 type ConfigCategory = 'all' | string;
-
-type LocalPendingPricingChange = PendingPricingRuleChange & {
-  localKey: string;
-};
 
 // The stop surcharge is held as text so an edited rule an older API returned
 // without one can stay blank and be omitted from the request.
@@ -681,6 +705,15 @@ function validateConfigValue(
     }
     return null;
   }
+  if (configKey === MAPS_STOP_DOT_UX_STYLE_KEY) {
+    return validateStopDotUxStyle(value);
+  }
+  if (configKey === DISPATCH_CHAINED_RIDE_ENABLED_KEY) {
+    return validateChainedRideEnabled(value);
+  }
+  if (configKey === DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY) {
+    return validateChainedRideMinProgressPercent(value);
+  }
   if (
     configKey === 'DriverPresence:OnlinePresenceType' &&
     !['Persist', 'Normal', 'Strict'].includes(value)
@@ -758,6 +791,158 @@ function validateConfigValue(
   }
 
   return null;
+}
+
+function StopDotStylePreviewChips({
+  selectedStyle,
+  onSelect,
+  disabled = false,
+  compact = false,
+}: {
+  selectedStyle: StopDotUxStyle;
+  onSelect: (style: StopDotUxStyle) => void;
+  disabled?: boolean;
+  compact?: boolean;
+}) {
+  return (
+    <div
+      className={`grid gap-2 ${compact ? 'mt-2 grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'}`}
+      role="radiogroup"
+      aria-label="Map marker style preview options"
+    >
+      {STOP_DOT_UX_STYLE_OPTIONS.map((option) => {
+        const isSelected = selectedStyle === option.value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={isSelected}
+            disabled={disabled}
+            onClick={() => onSelect(option.value)}
+            className={`rounded-lg border p-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50 ${
+              isSelected
+                ? 'border-teal-600 bg-teal-50/70 dark:border-teal-400 dark:bg-teal-950/30'
+                : 'border-border bg-card hover:bg-muted/40'
+            }`}
+          >
+            <div className="mb-2 flex h-12 items-center justify-center rounded-md bg-muted/60 px-2">
+              {option.value === 'PulsingDot' ? (
+                <svg
+                  viewBox="0 0 116 40"
+                  className="h-9 w-full max-w-[116px]"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M12 31 Q52 24 96 15"
+                    fill="none"
+                    stroke="#0643DD"
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                  />
+                  <rect
+                    x="44"
+                    y="17"
+                    width="10"
+                    height="10"
+                    rx="2.5"
+                    fill="#15803D"
+                    stroke="#FFFFFF"
+                    strokeWidth="2.2"
+                  />
+                  <ellipse
+                    cx="96"
+                    cy="15"
+                    rx="15"
+                    ry="8"
+                    fill="rgba(15, 118, 110, 0.22)"
+                  />
+                  <ellipse
+                    cx="96"
+                    cy="15"
+                    rx="9.5"
+                    ry="5"
+                    fill="rgba(15, 118, 110, 0.35)"
+                  />
+                  <ellipse
+                    cx="96"
+                    cy="15"
+                    rx="5"
+                    ry="3"
+                    fill="#0F766E"
+                    stroke="#FFFFFF"
+                    strokeWidth="1.6"
+                  />
+                </svg>
+              ) : (
+                <svg
+                  viewBox="0 0 116 40"
+                  className="h-9 w-full max-w-[116px]"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M12 31 Q52 24 96 18"
+                    fill="none"
+                    stroke="#0643DD"
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                  />
+                  <rect
+                    x="44"
+                    y="17"
+                    width="10"
+                    height="10"
+                    rx="2.5"
+                    fill="#15803D"
+                    stroke="#FFFFFF"
+                    strokeWidth="2.2"
+                  />
+                  <line
+                    x1="96"
+                    y1="14"
+                    x2="96"
+                    y2="24"
+                    stroke="#1E293B"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                  <circle
+                    cx="96"
+                    cy="10"
+                    r="6"
+                    fill="#EF4444"
+                    stroke="#FFFFFF"
+                    strokeWidth="1.6"
+                  />
+                  <circle cx="94" cy="8.5" r="1.6" fill="#FFFFFF" opacity="0.8" />
+                </svg>
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-1.5">
+              <span
+                className={`text-xs font-medium ${
+                  isSelected
+                    ? 'text-teal-800 dark:text-teal-200'
+                    : 'text-foreground'
+                }`}
+              >
+                {option.shortLabel}
+                {isSelected ? ' · Active' : ''}
+              </span>
+              {option.isDefault ? (
+                <StatusPill status="info">Default</StatusPill>
+              ) : null}
+            </div>
+            {!compact ? (
+              <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+                {option.description}
+              </p>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 function ConfigValueInput({
@@ -881,6 +1066,61 @@ function ConfigValueInput({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder="Driver ID, driver ID"
+      />
+    );
+  }
+  if (configKey === MAPS_STOP_DOT_UX_STYLE_KEY) {
+    const selectedStyle = normalizeStopDotUxStyle(value);
+    return (
+      <div>
+        <DataSelector
+          helpText={helpText}
+          ariaLabel="Stop-Dot & Marker UX Style"
+          value={selectedStyle}
+          onChange={onChange}
+          options={STOP_DOT_UX_STYLE_OPTIONS.map((option) => ({
+            value: option.value,
+            label: option.label,
+          }))}
+        />
+        <StopDotStylePreviewChips
+          selectedStyle={selectedStyle}
+          onSelect={onChange}
+          compact
+        />
+      </div>
+    );
+  }
+  if (configKey === DISPATCH_CHAINED_RIDE_ENABLED_KEY) {
+    return (
+      <DataSelector
+        helpText={helpText}
+        ariaLabel="Chained Ride Dispatch Enabled"
+        value={value.trim().toLowerCase() === 'true' ? 'true' : 'false'}
+        onChange={onChange}
+        options={[
+          { value: 'true', label: 'True' },
+          { value: 'false', label: 'False' },
+        ]}
+      />
+    );
+  }
+  if (configKey === DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY) {
+    return (
+      <InputControl
+        helpText={helpText}
+        helpTitle={configKey}
+        aria-label="Chained ride minimum progress percent"
+        aria-invalid={ariaInvalid}
+        aria-describedby={ariaDescribedBy}
+        type="number"
+        step="1"
+        min={CHAINED_RIDE_MIN_PROGRESS_MIN}
+        max={CHAINED_RIDE_MIN_PROGRESS_MAX}
+        className="input-corporate"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        required
       />
     );
   }
@@ -1061,7 +1301,13 @@ function ConfigValueInput({
   );
 }
 
-function ConfigValue({ value }: { value: string }) {
+function ConfigValue({
+  configKey,
+  value,
+}: {
+  configKey?: string;
+  value: string;
+}) {
   const normalized = value.trim().toLowerCase();
   if (normalized === 'true' || normalized === 'false') {
     return (
@@ -1070,7 +1316,7 @@ function ConfigValue({ value }: { value: string }) {
       </StatusPill>
     );
   }
-  return <>{value}</>;
+  return <>{configKey ? formatConfigDisplayValue(configKey, value) : value}</>;
 }
 
 function formatChangelogLine(entry: ConfigChangelogEntry) {
@@ -1170,6 +1416,12 @@ function SystemConfigsForAdmin({
     useState<SystemConfiguration | null>(null);
   const [configFormError, setConfigFormError] = useState('');
   const [configValueError, setConfigValueError] = useState('');
+  const [chainedProgressOverride, setChainedProgressOverride] = useState<
+    string | null
+  >(null);
+  const [chainedProgressError, setChainedProgressError] = useState<
+    string | null
+  >(null);
   const [configForm, setConfigForm] =
     useState<CreateUpdateSystemConfigurationDto>({
       key: '',
@@ -1484,6 +1736,7 @@ function SystemConfigsForAdmin({
       setRowsRevision(revision);
       setObserveRows(true);
       setRowsRefresh('idle');
+      return true;
     } catch {
       if (isCurrentSession(signal)) setRowsRefresh('failed');
     } finally {
@@ -1623,11 +1876,12 @@ function SystemConfigsForAdmin({
   };
 
   const confirmationResponse = confirmChangesMutation.data?.response;
-  const savingChanges = confirmChangesMutation.isPending || rowsRefresh === 'pending';
+  const savingChanges = confirmChangesMutation.isPending;
+  const refreshingRows = rowsRefresh === 'pending';
   const legacyLockAvailable = typeof navigator.locks?.request === 'function';
   const capabilityRequired = settingsConfirmationEnabled && confirmationCapability.data !== true;
   const draftsLocked =
-    !confirmedRowsReady || savingChanges || recoveringLegacy || coordinationFailed ||
+    !confirmedRowsReady || savingChanges || refreshingRows || recoveringLegacy || coordinationFailed ||
     rowsRefresh === 'failed' || !confirmation || !!confirmation.attemptId ||
     rowsRevision !== confirmation.revision || capabilityRequired ||
     (!settingsConfirmationEnabled && !legacyLockAvailable);
@@ -1729,7 +1983,10 @@ function SystemConfigsForAdmin({
         : configForm.value.trim(),
     );
     if (validationError) {
-      if (configForm.key === QA_DUMMY_USER_PAIRS_KEY) {
+      if (
+        configForm.key === QA_DUMMY_USER_PAIRS_KEY ||
+        isTrack2ConfigKey(configForm.key)
+      ) {
         setConfigValueError(validationError);
       } else {
         setConfigFormError(validationError);
@@ -1781,24 +2038,18 @@ function SystemConfigsForAdmin({
     }
     setStopSurchargeError(null);
 
-    const localKey = editingRule?.id ?? `create:${Date.now()}`;
-    upsertPendingPricingChange({
-      localKey,
-      operation: editingRule ? 'update' : 'create',
-      id: editingRule?.id,
-      rideType: pricingForm.rideType,
-      baseFare: pricingForm.baseFare,
-      perKmRate: pricingForm.perKmRate,
-      perMinuteRate: pricingForm.perMinuteRate,
-      minimumFare: pricingForm.minimumFare,
-      surgeMultiplier: pricingForm.surgeMultiplier,
-      luxuryMarkupPercent: pricingForm.luxuryMarkupPercent,
-      stopSurchargePercent: stopSurcharge.value,
-      isActive: pricingForm.isActive,
-      effectiveFrom: pricingForm.effectiveFrom ?? null,
-      effectiveUntil: pricingForm.effectiveUntil ?? null,
-      expectedUpdatedAt: editingRule?.updatedAt,
-    });
+    upsertPendingPricingChange(
+      stagePricingRuleDraft(
+        editingRule ?? { localKey: `create:${Date.now()}` },
+        {
+          ...pricingForm,
+          stopSurchargePercent: stopSurcharge.value,
+          effectiveFrom: pricingForm.effectiveFrom ?? null,
+          effectiveUntil: pricingForm.effectiveUntil ?? null,
+        },
+        pendingPricingChanges,
+      ),
+    );
 
     setIsPricingModalOpen(false);
     resetPricingForm();
@@ -1810,6 +2061,28 @@ function SystemConfigsForAdmin({
       key: config.key,
       expectedUpdatedAt: config.updatedAt,
     });
+  };
+
+  const handleDiscardPricingUpdate = async (localKey: string) => {
+    const signal = sessionSignal.current;
+    if (!signal || !isCurrentSession(signal) || !canChangeDraft() || rowsRevision === null) return;
+    const selected = pendingPricingChanges.find(
+      (draft) => draft.localKey === localKey && draft.operation === 'update',
+    );
+    if (!selected) return;
+    const confirmed = await dialog.confirm(
+      `Discard the staged update for ${RIDE_TYPE_LABELS[selected.rideType] || selected.rideType} and refresh pricing rules? Other staged changes will be kept.`,
+      { title: 'Discard pricing update?', confirmLabel: 'Discard update' },
+    );
+    if (!confirmed || !isCurrentSession(signal) || !canChangeDraft()) return;
+
+    // Refresh checks the shared save lock and revision again after the dialog.
+    const refreshed = await refreshConfirmedRows(rowsRevision, signal);
+    if (!refreshed || !isCurrentSession(signal)) return;
+    confirmChangesMutation.reset();
+    setPendingPricingChanges((current) =>
+      discardPricingRuleUpdate(current, selected),
+    );
   };
 
   const handleStagePricingDelete = (rule: PricingRule) => {
@@ -2055,6 +2328,28 @@ function SystemConfigsForAdmin({
     );
   };
 
+  const stageOrRevertInlineConfig = (
+    key: string,
+    nextValue: string,
+    dataType: string,
+    description: string,
+  ) => {
+    if (!canChangeDraft() || configWriteLocked(key)) return;
+    const existing = configs.find((config) => config.key === key);
+    if (existing && existing.isActive && existing.value === nextValue) {
+      setPendingConfigChanges((current) =>
+        current.filter((change) => change.key !== key),
+      );
+      return;
+    }
+    stageConfigValue(
+      key,
+      nextValue,
+      dataType,
+      catalogueByKey.get(key)?.description ?? description,
+    );
+  };
+
   const openPenaltyPanel = (rule: PricingRule) => {
     if (!canChangeDraft()) return;
     const penalty = penaltyFor(rule.rideType);
@@ -2243,13 +2538,17 @@ function SystemConfigsForAdmin({
         return true;
       }
 
-      const formattedName = formatConfigName(
-        config.label || catalogueEntry?.label || config.key,
+      const formattedName = getConfigDisplayLabel(
+        config.key,
+        config.label || catalogueEntry?.label,
       );
       const rawKey = config.key;
       const configLabel = config.label ?? '';
       const catalogueLabel = catalogueEntry?.label ?? '';
-      const configDesc = config.description ?? '';
+      const configDesc = getConfigDisplayDescription(
+        config.key,
+        config.description,
+      );
       const catalogueDesc = catalogueEntry?.description ?? '';
 
       return (
@@ -2458,9 +2757,11 @@ function SystemConfigsForAdmin({
         AdminHub notifications are always sent after a successful confirmation. Email is optional and defaults to off.
       </div> */}
 
-      {savingChanges ? (
+      {savingChanges || refreshingRows ? (
         <InlineNotice tone="info" className="mb-3">
-          Saving changes and refreshing settings and pricing rules…
+          {savingChanges
+            ? 'Saving changes and refreshing settings and pricing rules…'
+            : 'Refreshing settings and pricing rules…'}
         </InlineNotice>
       ) : null}
 
@@ -2717,6 +3018,376 @@ function SystemConfigsForAdmin({
             </div>
           ) : null} */}
 
+          {(() => {
+            const normalizedInlineSearch = configSearchInput.trim().toLowerCase();
+            const showMapsSection =
+              (selectedConfigCategory === 'all' ||
+                selectedConfigCategory === 'Maps') &&
+              (!normalizedInlineSearch ||
+                'maps stop dot ux style pinball pulsingdot marker'.includes(
+                  normalizedInlineSearch,
+                ) ||
+                MAPS_STOP_DOT_UX_STYLE_KEY.toLowerCase().includes(
+                  normalizedInlineSearch,
+                ));
+            const showChainedSection =
+              (selectedConfigCategory === 'all' ||
+                selectedConfigCategory === 'Dispatch') &&
+              (!normalizedInlineSearch ||
+                'dispatch chained ride enabled min progress percent queue'.includes(
+                  normalizedInlineSearch,
+                ) ||
+                DISPATCH_CHAINED_RIDE_ENABLED_KEY.toLowerCase().includes(
+                  normalizedInlineSearch,
+                ) ||
+                DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY.toLowerCase().includes(
+                  normalizedInlineSearch,
+                ));
+
+            if (!showMapsSection && !showChainedSection) {
+              return null;
+            }
+
+            const stopDotStyleValue = normalizeStopDotUxStyle(
+              stagedConfigValue(MAPS_STOP_DOT_UX_STYLE_KEY) ??
+                STOP_DOT_UX_STYLE_DEFAULT,
+            );
+            const stopDotStaged = visibleConfigDrafts.some(
+              (draft) => draft.key === MAPS_STOP_DOT_UX_STYLE_KEY,
+            );
+            const stopDotLocked =
+              draftsLocked || configWriteLocked(MAPS_STOP_DOT_UX_STYLE_KEY);
+
+            const chainedEnabledRaw =
+              stagedConfigValue(DISPATCH_CHAINED_RIDE_ENABLED_KEY) ??
+              CHAINED_RIDE_ENABLED_DEFAULT;
+            const chainedEnabled =
+              chainedEnabledRaw.trim().toLowerCase() === 'true';
+            const chainedEnabledStaged = visibleConfigDrafts.some(
+              (draft) => draft.key === DISPATCH_CHAINED_RIDE_ENABLED_KEY,
+            );
+            const chainedEnabledLocked =
+              draftsLocked ||
+              configWriteLocked(DISPATCH_CHAINED_RIDE_ENABLED_KEY);
+
+            const chainedProgressCommitted =
+              stagedConfigValue(
+                DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY,
+              ) ?? String(CHAINED_RIDE_MIN_PROGRESS_DEFAULT);
+            const chainedProgressDisplay =
+              chainedProgressOverride ?? chainedProgressCommitted;
+            const chainedProgressNumeric = Number(chainedProgressDisplay);
+            const chainedProgressSliderValue =
+              Number.isFinite(chainedProgressNumeric)
+                ? Math.min(
+                    CHAINED_RIDE_MIN_PROGRESS_MAX,
+                    Math.max(
+                      CHAINED_RIDE_MIN_PROGRESS_MIN,
+                      Math.round(chainedProgressNumeric),
+                    ),
+                  )
+                : CHAINED_RIDE_MIN_PROGRESS_DEFAULT;
+            const chainedProgressStaged = visibleConfigDrafts.some(
+              (draft) =>
+                draft.key === DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY,
+            );
+            const chainedProgressLocked =
+              draftsLocked ||
+              configWriteLocked(
+                DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY,
+              );
+
+            const handleChainedProgressInputChange = (raw: string) => {
+              const error = validateChainedRideMinProgressPercent(raw);
+              if (error) {
+                setChainedProgressOverride(raw);
+                setChainedProgressError(error);
+                return;
+              }
+              setChainedProgressOverride(null);
+              setChainedProgressError(null);
+              stageOrRevertInlineConfig(
+                DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY,
+                raw.trim(),
+                TRACK2_SYSTEM_CONFIG_METADATA[
+                  DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY
+                ].dataType,
+                TRACK2_SYSTEM_CONFIG_METADATA[
+                  DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY
+                ].description,
+              );
+            };
+
+            return (
+              <div className="mb-4">
+                {showMapsSection ? (
+                  <BorderedPageSection
+                    title={
+                      <span className="inline-flex flex-wrap items-center gap-2">
+                        <span>Maps &amp; Navigation Marker Style</span>
+                        <StatusPill status="info">
+                          Client Runtime Config
+                        </StatusPill>
+                        {stopDotStaged ? (
+                          <StatusPill status="pending">Staged Edit</StatusPill>
+                        ) : null}
+                      </span>
+                    }
+                    right={
+                      <span className="text-xs text-muted-foreground">
+                        Exposed via{' '}
+                        <code className="font-mono text-foreground">
+                          GET /api/config/client
+                        </code>
+                      </span>
+                    }
+                    padding="y"
+                  >
+                    <div className="mt-3 grid grid-cols-1 gap-5 lg:grid-cols-12">
+                      <div className="lg:col-span-7">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <code className="rounded bg-muted px-2 py-0.5 font-mono text-foreground">
+                            {MAPS_STOP_DOT_UX_STYLE_KEY}
+                          </code>
+                          <span className="text-muted-foreground">
+                            Enum: PinBall | PulsingDot · Default:{' '}
+                            {STOP_DOT_UX_STYLE_DEFAULT}
+                          </span>
+                        </div>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {getConfigDisplayDescription(
+                            MAPS_STOP_DOT_UX_STYLE_KEY,
+                            catalogueByKey.get(MAPS_STOP_DOT_UX_STYLE_KEY)
+                              ?.description,
+                          )}
+                        </p>
+                        <div className="mt-3 max-w-md">
+                          <DataSelector
+                            label="Marker UX style"
+                            ariaLabel="Maps StopDotUxStyle"
+                            value={stopDotStyleValue}
+                            disabled={stopDotLocked}
+                            onChange={(nextStyle) =>
+                              stageOrRevertInlineConfig(
+                                MAPS_STOP_DOT_UX_STYLE_KEY,
+                                normalizeStopDotUxStyle(nextStyle),
+                                TRACK2_SYSTEM_CONFIG_METADATA[
+                                  MAPS_STOP_DOT_UX_STYLE_KEY
+                                ].dataType,
+                                TRACK2_SYSTEM_CONFIG_METADATA[
+                                  MAPS_STOP_DOT_UX_STYLE_KEY
+                                ].description,
+                              )
+                            }
+                            options={STOP_DOT_UX_STYLE_OPTIONS.map(
+                              (option) => ({
+                                value: option.value,
+                                label: option.label,
+                              }),
+                            )}
+                          />
+                        </div>
+                      </div>
+                      <div className="lg:col-span-5">
+                        <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                          Live Mobile Map Preview Chips
+                        </p>
+                        <StopDotStylePreviewChips
+                          selectedStyle={stopDotStyleValue}
+                          disabled={stopDotLocked}
+                          onSelect={(nextStyle) =>
+                            stageOrRevertInlineConfig(
+                              MAPS_STOP_DOT_UX_STYLE_KEY,
+                              nextStyle,
+                              TRACK2_SYSTEM_CONFIG_METADATA[
+                                MAPS_STOP_DOT_UX_STYLE_KEY
+                              ].dataType,
+                              TRACK2_SYSTEM_CONFIG_METADATA[
+                                MAPS_STOP_DOT_UX_STYLE_KEY
+                              ].description,
+                            )
+                          }
+                        />
+                      </div>
+                    </div>
+                  </BorderedPageSection>
+                ) : null}
+
+                {showChainedSection ? (
+                  <BorderedPageSection
+                    title={
+                      <span className="inline-flex flex-wrap items-center gap-2">
+                        <span>Chained Ride Dispatch (In-Progress Queueing)</span>
+                        <StatusPill status="active">Dispatch Policy</StatusPill>
+                      </span>
+                    }
+                    right={
+                      <span className="text-xs text-muted-foreground">
+                        Scoped per-request via{' '}
+                        <code className="font-mono text-foreground">
+                          SystemConfigurationProvider
+                        </code>
+                      </span>
+                    }
+                    dividers="both"
+                    padding="y"
+                  >
+                    <div className="mt-3 grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
+                      <div className="pb-4 md:pb-0 md:pr-5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <code className="rounded bg-muted px-2 py-0.5 font-mono text-xs text-foreground">
+                            {DISPATCH_CHAINED_RIDE_ENABLED_KEY}
+                          </code>
+                          <StatusPill
+                            status={chainedEnabled ? 'active' : 'inactive'}
+                          >
+                            {chainedEnabled ? 'Active · true' : 'Inactive · false'}
+                          </StatusPill>
+                          {chainedEnabledStaged ? (
+                            <StatusPill status="pending">Staged</StatusPill>
+                          ) : null}
+                        </div>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {getConfigDisplayDescription(
+                            DISPATCH_CHAINED_RIDE_ENABLED_KEY,
+                            catalogueByKey.get(
+                              DISPATCH_CHAINED_RIDE_ENABLED_KEY,
+                            )?.description,
+                          )}
+                        </p>
+                        <div className="mt-3 flex items-center justify-between gap-3">
+                          <div>
+                            <p className="text-xs font-medium text-foreground">
+                              Enable Chained Ride Dispatch
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              Broadcasts privacy-safe preceding dropoff to queued
+                              rider
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={chainedEnabled}
+                            aria-label="Enable Chained Ride Dispatch"
+                            disabled={chainedEnabledLocked}
+                            onClick={() =>
+                              stageOrRevertInlineConfig(
+                                DISPATCH_CHAINED_RIDE_ENABLED_KEY,
+                                chainedEnabled ? 'false' : 'true',
+                                TRACK2_SYSTEM_CONFIG_METADATA[
+                                  DISPATCH_CHAINED_RIDE_ENABLED_KEY
+                                ].dataType,
+                                TRACK2_SYSTEM_CONFIG_METADATA[
+                                  DISPATCH_CHAINED_RIDE_ENABLED_KEY
+                                ].description,
+                              )
+                            }
+                            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50 ${
+                              chainedEnabled
+                                ? 'bg-teal-600'
+                                : 'bg-muted-foreground/30'
+                            }`}
+                          >
+                            <span
+                              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+                                chainedEnabled
+                                  ? 'translate-x-5'
+                                  : 'translate-x-0'
+                              }`}
+                            />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="pt-4 md:pl-5 md:pt-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <code className="rounded bg-muted px-2 py-0.5 font-mono text-xs text-foreground">
+                            {DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY}
+                          </code>
+                          {chainedProgressStaged ? (
+                            <StatusPill status="pending">
+                              Staged: {chainedProgressCommitted}%
+                            </StatusPill>
+                          ) : null}
+                        </div>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {getConfigDisplayDescription(
+                            DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY,
+                            catalogueByKey.get(
+                              DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY,
+                            )?.description,
+                          )}
+                        </p>
+                        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+                          <div className="flex items-center gap-1.5 sm:w-28 shrink-0">
+                            <InputControl
+                              aria-label="Chained ride minimum progress percentage"
+                              aria-invalid={Boolean(chainedProgressError)}
+                              aria-describedby={
+                                chainedProgressError
+                                  ? `${panelTitleId}-chained-progress-error`
+                                  : undefined
+                              }
+                              type="number"
+                              step="1"
+                              min={CHAINED_RIDE_MIN_PROGRESS_MIN}
+                              max={CHAINED_RIDE_MIN_PROGRESS_MAX}
+                              disabled={chainedProgressLocked}
+                              className="input-corporate"
+                              value={chainedProgressDisplay}
+                              onChange={(event) =>
+                                handleChainedProgressInputChange(
+                                  event.target.value,
+                                )
+                              }
+                            />
+                            <span className="text-xs font-medium text-muted-foreground">
+                              %
+                            </span>
+                          </div>
+                          <div className="flex-1">
+                            <input
+                              type="range"
+                              aria-label="Chained ride minimum progress slider"
+                              min={CHAINED_RIDE_MIN_PROGRESS_MIN}
+                              max={CHAINED_RIDE_MIN_PROGRESS_MAX}
+                              step={1}
+                              disabled={chainedProgressLocked}
+                              value={chainedProgressSliderValue}
+                              onChange={(event) =>
+                                handleChainedProgressInputChange(
+                                  event.target.value,
+                                )
+                              }
+                              className="h-2 w-full cursor-pointer accent-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
+                            />
+                            <div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
+                              <span>Min {CHAINED_RIDE_MIN_PROGRESS_MIN}%</span>
+                              <span className="font-medium text-teal-700 dark:text-teal-300">
+                                {CHAINED_RIDE_MIN_PROGRESS_DEFAULT}% (Recommended)
+                              </span>
+                              <span>Max {CHAINED_RIDE_MIN_PROGRESS_MAX}%</span>
+                            </div>
+                          </div>
+                        </div>
+                        {chainedProgressError ? (
+                          <p
+                            id={`${panelTitleId}-chained-progress-error`}
+                            role="alert"
+                            className="mt-1.5 text-xs text-destructive"
+                          >
+                            {chainedProgressError}
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+                  </BorderedPageSection>
+                ) : null}
+              </div>
+            );
+          })()}
+
           {configsLoading ? (
             <DataState
               kind="loading"
@@ -2758,17 +3429,24 @@ function SystemConfigsForAdmin({
                           className="truncate text-sm max-sm:text-xs font-medium text-foreground"
                           title={config.key}
                         >
-                          {formatConfigName(
-                            config.label || catalogueEntry?.label || config.key,
+                          {getConfigDisplayLabel(
+                            config.key,
+                            config.label || catalogueEntry?.label,
                           )}
                         </p>
                         <p className="mt-1 break-words text-xs font-medium text-muted-foreground">
-                          <ConfigValue value={config.value} />
+                          <ConfigValue
+                            configKey={config.key}
+                            value={config.value}
+                          />
                         </p>
                         {!config.isActive && config.effectiveValue ? (
                           <p className="mt-1 text-xs font-medium text-[color:var(--status-info-fg)]">
                             Effective fallback:{' '}
-                            <ConfigValue value={config.effectiveValue} />
+                            <ConfigValue
+                              configKey={config.key}
+                              value={config.effectiveValue}
+                            />
                           </p>
                         ) : null}
                       </div>
@@ -2789,9 +3467,15 @@ function SystemConfigsForAdmin({
                       </div>
                     </div>
 
-                    {config.description ? (
+                    {getConfigDisplayDescription(
+                      config.key,
+                      config.description,
+                    ) ? (
                       <p className="mt-3 text-xs text-muted-foreground">
-                        {config.description}
+                        {getConfigDisplayDescription(
+                          config.key,
+                          config.description,
+                        )}
                       </p>
                     ) : null}
 
@@ -2885,26 +3569,34 @@ function SystemConfigsForAdmin({
                                 className="font-medium text-xs"
                                 title={config.key}
                               >
-                                {formatConfigName(
-                                  config.label ||
-                                    catalogueEntry?.label ||
-                                    config.key,
+                                {getConfigDisplayLabel(
+                                  config.key,
+                                  config.label || catalogueEntry?.label,
                                 )}
                               </div>
                             </td>
                             <td className="px-4 py-2 text-xs font-medium text-foreground">
                               <div>
-                                <ConfigValue value={config.value} />
+                                <ConfigValue
+                                  configKey={config.key}
+                                  value={config.value}
+                                />
                               </div>
                               {!config.isActive && config.effectiveValue ? (
                                 <div className="mt-1 whitespace-nowrap text-xs font-medium text-[color:var(--status-info-fg)]">
                                   Effective:{' '}
-                                  <ConfigValue value={config.effectiveValue} />
+                                  <ConfigValue
+                                    configKey={config.key}
+                                    value={config.effectiveValue}
+                                  />
                                 </div>
                               ) : null}
                             </td>
                             <td className="px-4 py-2 whitespace-normal text-xs text-muted-foreground">
-                              {config.description}
+                              {getConfigDisplayDescription(
+                                config.key,
+                                config.description,
+                              )}
                             </td>
                             {/* Status pill */}
                             <td className="px-4 py-2 whitespace-nowrap text-xs">
@@ -3013,6 +3705,25 @@ function SystemConfigsForAdmin({
             </div>
           </div>
 
+          {pricingUpdatesWithoutRule(visiblePricingDrafts, pricingQuery.data).map(
+            (draft) => (
+              <InlineNotice
+                key={draft.localKey}
+                tone="warning"
+                className="mb-3"
+                action={{
+                  label: 'Discard Update',
+                  disabled: draftsLocked,
+                  onClick: () => void handleDiscardPricingUpdate(draft.localKey),
+                }}
+              >
+                The saved {RIDE_TYPE_LABELS[draft.rideType] || draft.rideType} rule
+                {' '}({draft.localKey}) is missing. Discard its staged update
+                before confirming other changes.
+              </InlineNotice>
+            ),
+          )}
+
           {pricingLoading ? (
             <DataState
               kind="loading"
@@ -3083,16 +3794,24 @@ function SystemConfigsForAdmin({
                                   rule.stopSurchargePercent,
                                 ),
                                 isActive: rule.isActive,
-                                effectiveFrom: rule.effectiveFrom
-                                  ? rule.effectiveFrom.split('T')[0]
-                                  : null,
-                                effectiveUntil: rule.effectiveUntil
-                                  ? rule.effectiveUntil.split('T')[0]
-                                  : null,
+                                ...pricingRuleEditorDates(
+                                  rule,
+                                  visiblePricingDrafts,
+                                ),
                               });
                               setIsPricingModalOpen(true);
                             },
                           },
+                          ...(rule.pendingOperation === 'update'
+                            ? [
+                                {
+                                  label: 'Discard Update',
+                                  disabled: draftsLocked,
+                                  onSelect: () =>
+                                    void handleDiscardPricingUpdate(rule.id),
+                                },
+                              ]
+                            : []),
                           ...(penaltyCardIdFor(rule.rideType) === rule.id
                             ? [
                                 ...(isSuperAdmin
@@ -3588,6 +4307,7 @@ function SystemConfigsForAdmin({
                         configForm.key.startsWith('Analytics:') ||
                         configForm.key ===
                           'DriverPresence:OnlinePresenceType' ||
+                        isTrack2ConfigKey(configForm.key) ||
                         configForm.key === 'Sms:MalawiPhoneNumberSmsRouter' ||
                         [
                           'Dispatch:FirstRoundMinutes',
@@ -3607,7 +4327,9 @@ function SystemConfigsForAdmin({
                     ariaDescribedBy={
                       configForm.key === QA_DUMMY_USER_PAIRS_KEY
                         ? `${panelTitleId}-value-help${configValueError ? ` ${panelTitleId}-value-error` : ''}`
-                        : undefined
+                        : configValueError
+                          ? `${panelTitleId}-value-error`
+                          : undefined
                     }
                     onChange={(value) => {
                       setConfigValueError('');
