@@ -1041,8 +1041,10 @@ export default function HotspotHeatmap({
             <FocusHotspotOnMap focusRequest={focusRequest} panelRef={opsPanelRef}>
               <HotspotCellPopup
                 hex={activeFocusedCell}
-                metric={metricType}
-                metricLabel={getMetricLabel(metricType)}
+                metric={metricType ?? 'weighted_demand'}
+                metricLabel={getMetricLabel(
+                  metricType ?? 'weighted_demand',
+                )}
                 demandType={demandType}
                 resolution={data?.resolution ?? resolution}
                 thresholds={data?.tierThresholds}
