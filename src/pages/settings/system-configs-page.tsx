@@ -36,6 +36,7 @@ import {
   QA_DUMMY_USERS_ENABLED_KEY,
   settingsConfirmationEnabled,
   getConfigCatalogue,
+  getShortRidesChampionPreview,
   getPaymentProviders,
   getPricingRuleChangelog,
   getPricingRules,
@@ -145,6 +146,13 @@ import {
   withLegacySettingsLock,
 } from '../../utils/admin-browser-storage';
 import { createRequestId } from '../../utils/request-id';
+import {
+  CHAMPION_CATEGORY,
+  formatChampionLocalDateTime,
+  isChampionKey,
+  reviewChampionRows,
+  validateChampionValue,
+} from '../../utils/short-rides-champion';
 
 type TabType =
   | 'configs'
@@ -286,6 +294,7 @@ function requiresSuperAdminConfig(
     category === 'Disbursements' ||
     requiresKeyedConfirmation(key) ||
     key.startsWith('SpecialRewards:') ||
+    isChampionKey(key) ||
     // Owner decision: penalty money settings, enforced by the API too.
     key.startsWith('CancellationPenalty:') ||
     key.startsWith('DriverAutoRating:') ||
@@ -544,11 +553,13 @@ const RECOGNIZED_CONFIRM_ERRORS: Record<string, string> = {
 function formatSafeServerConflicts(conflicts: unknown): string | null {
   if (!Array.isArray(conflicts)) return null;
   const safe = Array.from(
-    new Set(conflicts.map((entry) =>
-      typeof entry === 'string' && Object.prototype.hasOwnProperty.call(RECOGNIZED_CONFIRM_ERRORS, entry)
+    new Set(conflicts.map((entry) => {
+      if (typeof entry !== 'string') return CONFIRM_CHANGES_FALLBACK_ERROR;
+      if (entry.startsWith('Short Rides Champion: ')) return entry;
+      return Object.prototype.hasOwnProperty.call(RECOGNIZED_CONFIRM_ERRORS, entry)
         ? RECOGNIZED_CONFIRM_ERRORS[entry]
-        : CONFIRM_CHANGES_FALLBACK_ERROR,
-    )),
+        : CONFIRM_CHANGES_FALLBACK_ERROR;
+    })),
   );
   return safe.length > 0 ? safe.join(' | ') : null;
 }
@@ -591,6 +602,9 @@ function validateConfigValue(
   dataType: string,
   value: string,
 ): string | null {
+  if (isChampionKey(configKey)) {
+    return validateChampionValue(configKey, dataType, value);
+  }
   if (configKey === QA_DUMMY_USER_PAIRS_KEY) {
     return validateQaDummyUserPairs(dataType, value);
   }
@@ -1239,6 +1253,8 @@ function ConfigValueInput({
         helpText={helpText}
         helpTitle={configKey}
         aria-label="Configuration value"
+        aria-invalid={ariaInvalid}
+        aria-describedby={ariaDescribedBy}
         type="number"
         step="1"
         min={
@@ -1277,6 +1293,8 @@ function ConfigValueInput({
         helpText={helpText}
         helpTitle={configKey}
         aria-label="Configuration value"
+        aria-invalid={ariaInvalid}
+        aria-describedby={ariaDescribedBy}
         type="number"
         step="0.01"
         className="input-corporate"
@@ -1292,6 +1310,8 @@ function ConfigValueInput({
       helpText={helpText}
       helpTitle={configKey}
       aria-label="Configuration value"
+      aria-invalid={ariaInvalid}
+      aria-describedby={ariaDescribedBy}
       type="text"
       className="input-corporate"
       value={value}
@@ -1888,7 +1908,9 @@ function SystemConfigsForAdmin({
   const hasKeyedChanges = pendingConfigChanges.some(({ key }) => requiresKeyedConfirmation(key));
   const legacyBatchBlocked = !settingsConfirmationEnabled && hasKeyedChanges;
   const configWriteLocked = (key: string) =>
-    draftsLocked || (!settingsConfirmationEnabled && requiresKeyedConfirmation(key));
+    draftsLocked ||
+    (!isSuperAdmin && isChampionKey(key)) ||
+    (!settingsConfirmationEnabled && requiresKeyedConfirmation(key));
   const editorOpen =
     isConfigModalOpen ||
     isPricingModalOpen ||
@@ -1975,16 +1997,14 @@ function SystemConfigsForAdmin({
       return;
     }
 
-    const validationError = validateConfigValue(
-      configForm.key,
-      configForm.dataType,
-      configForm.key === QA_DUMMY_USER_PAIRS_KEY
-        ? configForm.value
-        : configForm.value.trim(),
-    );
+    const value = configForm.key === QA_DUMMY_USER_PAIRS_KEY || isChampionKey(configForm.key)
+      ? configForm.value
+      : configForm.value.trim();
+    const validationError = validateConfigValue(configForm.key, configForm.dataType, value);
     if (validationError) {
       if (
         configForm.key === QA_DUMMY_USER_PAIRS_KEY ||
+        isChampionKey(configForm.key) ||
         isTrack2ConfigKey(configForm.key)
       ) {
         setConfigValueError(validationError);
@@ -1994,19 +2014,19 @@ function SystemConfigsForAdmin({
       return;
     }
 
+    const savedConfig = isChampionKey(configForm.key)
+      ? configs.find(({ key }) => key === configForm.key)
+      : editingConfig;
     const operation: PendingSystemConfigurationChange['operation'] =
-      editingConfig ? 'update' : 'create';
+      savedConfig ? 'update' : 'create';
     upsertPendingConfigChange({
       operation,
       key: configForm.key.trim(),
-      value:
-        configForm.key === QA_DUMMY_USER_PAIRS_KEY
-          ? configForm.value
-          : configForm.value.trim(),
+      value,
       description: configForm.description.trim(),
       dataType: configForm.dataType,
       isActive: configForm.isActive,
-      expectedUpdatedAt: editingConfig?.updatedAt,
+      expectedUpdatedAt: savedConfig?.updatedAt,
     });
 
     setIsConfigModalOpen(false);
@@ -2056,6 +2076,12 @@ function SystemConfigsForAdmin({
   };
 
   const handleStageConfigDelete = (config: SystemConfiguration) => {
+    if (isChampionKey(config.key) && !configs.some(({ key }) => key === config.key)) {
+      if (!canChangeDraft() || configWriteLocked(config.key)) return;
+      confirmChangesMutation.reset();
+      setPendingConfigChanges((drafts) => drafts.filter(({ key }) => key !== config.key));
+      return;
+    }
     upsertPendingConfigChange({
       operation: 'delete',
       key: config.key,
@@ -2112,6 +2138,7 @@ function SystemConfigsForAdmin({
       !isCurrentSession(signal) ||
       !canChangeDraft() ||
       legacyBatchBlocked ||
+      championActivationBlocked ||
       editorOpen ||
       (pendingConfigChanges.length === 0 && pendingPricingChanges.length === 0)
     ) {
@@ -2260,6 +2287,44 @@ function SystemConfigsForAdmin({
       a.key.localeCompare(b.key),
     );
   }, [configs, visibleConfigDrafts]);
+
+  const championHasDrafts = visibleConfigDrafts.some(({ key }) => isChampionKey(key));
+  const championReview = useMemo(
+    () => reviewChampionRows(displayConfigs.filter(({ pendingOperation }) => pendingOperation !== 'delete')),
+    [displayConfigs],
+  );
+  const championAvailable = configs.some(({ key }) => isChampionKey(key)) ||
+    remoteConfigCatalogue.some(({ key }) => isChampionKey(key));
+  // A focus refetch can replace configs without advancing the browser save revision.
+  const championPreview = useQuery({
+    queryKey: [...systemConfigsKey, 'short-rides-champion-preview', configsQuery.dataUpdatedAt],
+    queryFn: ({ signal }) => getShortRidesChampionPreview(signal, rowRequestScope),
+    enabled: championAvailable && confirmedRowsReady && !configsQuery.isFetching && activeTab === 'configs',
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+  const savedChampionPreview = configsQuery.isFetching || configsQuery.isError || championPreview.isError
+    ? undefined
+    : championPreview.data;
+  const championEnabled = championReview.enabled &&
+    (championHasDrafts || (savedChampionPreview?.enabled === true && championReview.errors.length === 0));
+  const championPauseSettlement = championReview.pauseSettlement ||
+    (!championHasDrafts && savedChampionPreview?.pauseSettlement !== false);
+  const championSchedule = championReview.schedule;
+  const championActivationBlocked = championHasDrafts &&
+    (!isSuperAdmin || (championReview.enabled && championReview.errors.length > 0));
+
+  const discardChampionDrafts = async () => {
+    const signal = sessionSignal.current;
+    if (!signal || !canChangeDraft() || !isCurrentSession(signal) || !isSuperAdmin) return;
+    const confirmed = await dialog.confirm('Discard all staged Short Rides Champion changes?', {
+      title: 'Discard campaign changes?',
+      confirmLabel: 'Discard changes',
+    });
+    if (!confirmed || !isCurrentSession(signal) || !canChangeDraft()) return;
+    confirmChangesMutation.reset();
+    setPendingConfigChanges((drafts) => drafts.filter(({ key }) => !isChampionKey(key)));
+  };
 
   // Staged values count, so a pricing rule shows what Confirm Changes will apply.
   const stagedConfigValue = (key: string): string | undefined => {
@@ -2941,13 +3006,115 @@ function SystemConfigsForAdmin({
               <button
                 type="button"
                 onClick={confirmPendingChanges}
-                disabled={pendingTotal === 0 || draftsLocked || legacyBatchBlocked || editorOpen}
+                disabled={pendingTotal === 0 || draftsLocked || legacyBatchBlocked || championActivationBlocked || editorOpen}
                 className="btn-green disabled:opacity-50"
               >
                 {savingChanges ? 'Saving...' : 'Confirm Changes'}
               </button>
             </div>
           </div>
+
+          {confirmedRowsReady &&
+          (championAvailable || championHasDrafts) &&
+          (championHasDrafts || selectedConfigCategory === 'all' || selectedConfigCategory === CHAMPION_CATEGORY) ? (
+            <BorderedPageSection
+              title={CHAMPION_CATEGORY}
+              padding="y"
+              contentClassName="space-y-3"
+              right={championHasDrafts && isSuperAdmin ? (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={draftsLocked || editorOpen}
+                  onClick={() => void discardChampionDrafts()}
+                >
+                  Discard campaign changes
+                </button>
+              ) : undefined}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                {!championHasDrafts && !savedChampionPreview ? (
+                  <StatusPill status="pending">
+                    {configsQuery.isFetching || championPreview.isLoading
+                      ? 'Checking saved settings'
+                      : 'Saved status unavailable'}
+                  </StatusPill>
+                ) : (
+                  <>
+                    <StatusPill status={championEnabled ? 'active' : 'pending'}>
+                      {championEnabled ? 'Enabled' : 'Disabled'}
+                    </StatusPill>
+                    {championPauseSettlement ? (
+                      <StatusPill status="pending">Settlement held</StatusPill>
+                    ) : null}
+                  </>
+                )}
+                {championHasDrafts ? <StatusPill status="pending">Staged preview</StatusPill> : null}
+                {!isSuperAdmin ? <span className="admin-text-caption">Read only</span> : null}
+              </div>
+              {savedChampionPreview?.revisionId ? (
+                <p className="admin-text-caption break-all">
+                  Saved database revision <span className="font-mono">{savedChampionPreview.revisionId}</span>
+                </p>
+              ) : savedChampionPreview ? (
+                <p className="admin-text-caption">No complete saved database revision.</p>
+              ) : null}
+              {configsQuery.isError || championPreview.isError ? (
+                <InlineNotice
+                  tone="error"
+                  action={{
+                    label: 'Retry',
+                    onClick: () => {
+                      if (configsQuery.isError) void configsQuery.refetch();
+                      else void championPreview.refetch();
+                    },
+                  }}
+                >
+                  The saved campaign revision could not be loaded.
+                </InlineNotice>
+              ) : null}
+              {savedChampionPreview?.validationError ? (
+                <InlineNotice tone="warning">
+                  Saved settings. {savedChampionPreview.validationError}
+                </InlineNotice>
+              ) : null}
+              {(championHasDrafts || !savedChampionPreview?.validationError) && championReview.errors.length > 0 ? (
+                <InlineNotice tone={championActivationBlocked ? 'error' : 'warning'}>
+                  {championReview.errors.join(' ')}
+                </InlineNotice>
+              ) : null}
+              {championSchedule ? (
+                <div className="space-y-1 text-xs text-foreground">
+                  <p className="admin-text-caption">All times CAT. Trips count from midnight until the cutoff, exclusive.</p>
+                  <p>
+                    First day opens {formatChampionLocalDateTime(championSchedule.first.start)},{' '}
+                    closes {formatChampionLocalDateTime(championSchedule.first.close)},{' '}
+                    with payment scheduled for {formatChampionLocalDateTime(championSchedule.first.payment)}.
+                  </p>
+                  {championSchedule.first.start !== championSchedule.last.start ? (
+                    <p>
+                      Last day opens {formatChampionLocalDateTime(championSchedule.last.start)},{' '}
+                      closes {formatChampionLocalDateTime(championSchedule.last.close)},{' '}
+                      with payment scheduled for {formatChampionLocalDateTime(championSchedule.last.payment)}.
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+              {championReview.liability !== null ? (
+                <p className="text-xs text-foreground">
+                  Projected maximum spend for {championReview.dayCount} {championReview.dayCount === 1 ? 'day' : 'days'} is{' '}
+                  MWK {championReview.liability.toLocaleString('en-GB')}.
+                  {championReview.budget !== null ? ` Budget is MWK ${championReview.budget.toLocaleString('en-GB')}.` : ''}
+                </p>
+              ) : null}
+              {championReview.notice ? (
+                <div className="space-y-1">
+                  <h4 className="text-xs font-medium text-foreground">Advance notice preview</h4>
+                  <p className="text-xs text-muted-foreground">{championReview.notice}</p>
+                </div>
+              ) : null}
+            </BorderedPageSection>
+          ) : null}
 
           {configSearchInput.trim() && filteredDisplayConfigs.length > 0 ? (
             <div className="mb-3 flex items-center gap-2 text-xs text-muted-foreground">
@@ -3440,7 +3607,7 @@ function SystemConfigsForAdmin({
                             value={config.value}
                           />
                         </p>
-                        {!config.isActive && config.effectiveValue ? (
+                        {!isChampionKey(config.key) && !config.isActive && config.effectiveValue ? (
                           <p className="mt-1 text-xs font-medium text-[color:var(--status-info-fg)]">
                             Effective fallback:{' '}
                             <ConfigValue
@@ -3454,7 +3621,9 @@ function SystemConfigsForAdmin({
                         <StatusPill status={config.isActive ? 'active' : 'pending'}>
                           {config.isActive
                             ? 'Database Override'
-                            : `${config.effectiveSource ?? 'Environment'} Fallback`}
+                            : isChampionKey(config.key)
+                              ? 'Inactive'
+                              : `${config.effectiveSource ?? 'Environment'} Fallback`}
                         </StatusPill>
                         {config.pendingOperation ? (
                           <StatusPill status="pending">
@@ -3582,7 +3751,7 @@ function SystemConfigsForAdmin({
                                   value={config.value}
                                 />
                               </div>
-                              {!config.isActive && config.effectiveValue ? (
+                              {!isChampionKey(config.key) && !config.isActive && config.effectiveValue ? (
                                 <div className="mt-1 whitespace-nowrap text-xs font-medium text-[color:var(--status-info-fg)]">
                                   Effective:{' '}
                                   <ConfigValue
@@ -3606,7 +3775,9 @@ function SystemConfigsForAdmin({
                                 >
                                   {config.isActive
                                     ? 'Database override'
-                                    : `${config.effectiveSource ?? 'environment'} fallback`}
+                                    : isChampionKey(config.key)
+                                      ? 'Inactive'
+                                      : `${config.effectiveSource ?? 'environment'} fallback`}
                                 </StatusPill>
                                 {config.pendingOperation ? (
                                   <StatusPill status="pending">
@@ -3697,7 +3868,7 @@ function SystemConfigsForAdmin({
               <button
                 type="button"
                 onClick={confirmPendingChanges}
-                disabled={pendingTotal === 0 || draftsLocked || legacyBatchBlocked || editorOpen}
+                disabled={pendingTotal === 0 || draftsLocked || legacyBatchBlocked || championActivationBlocked || editorOpen}
                 className="btn-green disabled:opacity-50"
               >
                 {savingChanges ? 'Saving...' : 'Confirm Changes'}
@@ -3705,6 +3876,11 @@ function SystemConfigsForAdmin({
             </div>
           </div>
 
+          {championActivationBlocked ? (
+            <InlineNotice tone="error" className="mb-3">
+              Review the staged Short Rides Champion settings in System Configs before confirming.
+            </InlineNotice>
+          ) : null}
           {pricingUpdatesWithoutRule(visiblePricingDrafts, pricingQuery.data).map(
             (draft) => (
               <InlineNotice
@@ -4278,9 +4454,7 @@ function SystemConfigsForAdmin({
                             key: entry.key,
                             description: entry.description,
                             dataType: entry.dataType,
-                            value: editingConfig
-                              ? current.value
-                              : entry.defaultValue,
+                            value: isChampionKey(entry.key) ? '' : editingConfig ? current.value : entry.defaultValue,
                           }));
                         }
                         configKeyMenu.closeMenu();
@@ -4304,6 +4478,7 @@ function SystemConfigsForAdmin({
                       selectedCatalogueEntry &&
                       (configForm.key === QA_DUMMY_USER_PAIRS_KEY ||
                         configForm.key === QA_DUMMY_USERS_ENABLED_KEY ||
+                        isChampionKey(configForm.key) ||
                         configForm.key.startsWith('Analytics:') ||
                         configForm.key ===
                           'DriverPresence:OnlinePresenceType' ||
