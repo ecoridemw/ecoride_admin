@@ -124,6 +124,8 @@ export const adminQueryKeys = {
     visualizations: hotspotVisualizations,
     visualization: (params: unknown) =>
       [...hotspotVisualizations, params] as const,
+    previousVisualization: (params: unknown) =>
+      [...hotspotVisualizations, 'previous-period', params] as const,
     summary: (params?: unknown) =>
       ['hotspots', 'summary', params ?? null] as const,
   },

@@ -13,7 +13,7 @@ import AdminBasemapLayer from './maps/admin-basemap-layer';
 import HotspotCellPopup from './maps/hotspot-cell-popup';
 import HotspotLegendFooter from './maps/hotspot-legend-footer';
 import HotspotOpsPanel from './maps/hotspot-ops-panel';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
   buildHotspotsForRange,
@@ -61,6 +61,10 @@ import {
   type RankedHotspotOpsItem,
 } from '../utils/hotspot-ops-panel';
 import { getLeafletTileConfig } from '../utils/map-tiles';
+import {
+  getHotspotComparisonValues,
+  getPreviousHotspotRequest,
+} from '../utils/hotspot-period-comparison';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import type {
   HotspotDemandType,
@@ -161,16 +165,37 @@ interface HotspotFocusRequest extends FocusedHotspotTarget {
 
 function FocusHotspotOnMap({
   focusRequest,
+  panelRef,
   children,
 }: {
   focusRequest: HotspotFocusRequest;
+  panelRef: React.RefObject<HTMLElement>;
   children: ReactNode;
 }) {
   const map = useMap();
 
   useEffect(() => {
-    map.panTo(focusRequest.center, { animate: true });
-  }, [focusRequest, map]);
+    const mapBounds = map.getContainer().getBoundingClientRect();
+    const panelBounds = panelRef.current?.getBoundingClientRect();
+    const availableWidth =
+      panelBounds && panelBounds.width <= mapBounds.width / 2
+        ? panelBounds.left - mapBounds.left
+        : mapBounds.width;
+    // Reserve the popup's maximum width, its Leaflet margins and a gap.
+    const offset = Math.max(0, mapBounds.width / 2 + 165 - availableWidth);
+    // On phones the collapsed disclosure spans the map above the popup.
+    const phoneOffset =
+      panelBounds && panelBounds.width > mapBounds.width / 2
+        ? Math.max(
+            0,
+            panelBounds.bottom - mapBounds.top + 205 - mapBounds.height / 2,
+          )
+        : 0;
+    const center = map.project(focusRequest.center);
+    map.panTo(map.unproject(center.add([offset, -phoneOffset])), {
+      animate: true,
+    });
+  }, [focusRequest, map, panelRef]);
 
   // Leaflet popup auto-pan would interrupt the pan to the selected cell.
   return (
@@ -364,6 +389,7 @@ export default function HotspotHeatmap({
   const [focusRequest, setFocusRequest] = useState<HotspotFocusRequest | null>(
     null,
   );
+  const opsPanelRef = useRef<HTMLElement>(null);
   const [isBuildingHotspots, setIsBuildingHotspots] = useState(false);
   const [buildError, setBuildError] = useState<string | null>(null);
   const [showDrivers, setShowDrivers] = useState(true);
@@ -388,6 +414,9 @@ export default function HotspotHeatmap({
     }),
     [resolution, metricType, demandType, dateRange, selectedCity],
   );
+  const previousRequest = isCompact
+    ? null
+    : getPreviousHotspotRequest(requestParams);
 
   // Fetch hotspot data. The compact (Drivers page) map shows drivers only, so it never loads hotspots.
   const { data, isLoading, error, refetch } = useQuery({
@@ -400,6 +429,21 @@ export default function HotspotHeatmap({
     retry: shouldRetryAdminQuery,
     enabled: !isCompact,
   });
+  const previousQuery = useQuery({
+    queryKey: adminQueryKeys.hotspots.previousVisualization(previousRequest),
+    queryFn: previousRequest
+      ? () => getHotspotVisualization(previousRequest)
+      : skipToken,
+    staleTime: adminPollingTiers.slow,
+    refetchOnWindowFocus: false,
+    retry: shouldRetryAdminQuery,
+  });
+  const comparisonValues = useMemo(
+    () =>
+      previousQuery.data &&
+      getHotspotComparisonValues(previousQuery.data.hexagons),
+    [previousQuery.data],
+  );
 
   const peakPerimeterEdges = useMemo(
     () => computePeakPerimeterEdges(data?.hexagons ?? [], data?.tierThresholds),
@@ -519,6 +563,11 @@ export default function HotspotHeatmap({
     [data?.hexagons, topHotspotItems],
   );
 
+  const clearHotspotFocus = () => {
+    setFocusRequest(null);
+    setHoveredHex(null);
+  };
+
   // Get metric label
   const getMetricLabel = (type: string): string =>
     hotspotMetricOptions.find((o) => o.value === type)?.label ?? type;
@@ -585,7 +634,7 @@ export default function HotspotHeatmap({
       {/* Filters */}
       {!isCompact && (
         <div className="admin-filter-rows bg-muted/40 pb-1">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(15.5rem,1.15fr)_minmax(0,1.15fr)_minmax(7.5rem,0.9fr)_minmax(7.5rem,0.9fr)] gap-3 sm:gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(15.5rem,1fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.15fr)_minmax(15.5rem,1.15fr)_minmax(0,1.15fr)_minmax(7.5rem,0.9fr)_minmax(7.5rem,0.9fr)] gap-3 sm:gap-4">
             {/* Metric Type */}
             <div className="max-sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-foreground">
@@ -598,6 +647,7 @@ export default function HotspotHeatmap({
                 options={hotspotMetricOptions}
                 onToggle={metricTypeMenu.toggleMenu}
                 onSelect={(value) => {
+                  if (value !== metricType) clearHotspotFocus();
                   setMetricType(value as typeof metricType);
                   metricTypeMenu.closeMenu();
                 }}
@@ -623,7 +673,10 @@ export default function HotspotHeatmap({
                       key={option.value}
                       type="button"
                       aria-pressed={isActive}
-                      onClick={() => setDemandType(option.value)}
+                      onClick={() => {
+                        if (!isActive) clearHotspotFocus();
+                        setDemandType(option.value);
+                      }}
                       className={`rounded-[6px] px-2 text-xs font-medium whitespace-nowrap transition-colors ${
                         isActive
                           ? 'bg-primary-600 text-white shadow-sm'
@@ -649,6 +702,7 @@ export default function HotspotHeatmap({
                 options={hotspotResolutionOptions}
                 onToggle={resolutionMenu.toggleMenu}
                 onSelect={(value) => {
+                  if (value !== String(resolution)) clearHotspotFocus();
                   setResolution(parseInt(value, 10));
                   resolutionMenu.closeMenu();
                 }}
@@ -661,7 +715,10 @@ export default function HotspotHeatmap({
             <DateInputField
               label="From"
               value={dateRange.start}
-              onChange={(value) => setDateRange({ ...dateRange, start: value })}
+              onChange={(value) => {
+                if (value !== dateRange.start) clearHotspotFocus();
+                setDateRange({ ...dateRange, start: value });
+              }}
               max={dateRange.end}
             />
 
@@ -669,7 +726,10 @@ export default function HotspotHeatmap({
             <DateInputField
               label="To"
               value={dateRange.end}
-              onChange={(value) => setDateRange({ ...dateRange, end: value })}
+              onChange={(value) => {
+                if (value !== dateRange.end) clearHotspotFocus();
+                setDateRange({ ...dateRange, end: value });
+              }}
               min={dateRange.start}
               max={new Date().toISOString().split('T')[0]}
             />
@@ -687,7 +747,10 @@ export default function HotspotHeatmap({
         {cityConfigs.map((city) => (
           <button
             key={city.key}
-            onClick={() => setSelectedCity(city.key)}
+            onClick={() => {
+              if (city.key !== selectedCity) clearHotspotFocus();
+              setSelectedCity(city.key);
+            }}
             className={`px-2 py-0.5 max-sm:min-h-11 max-sm:px-3 rounded-full text-xs font-medium transition-colors ${
               selectedCity === city.key
                 ? 'bg-primary-600 text-white shadow-sm'
@@ -957,7 +1020,7 @@ export default function HotspotHeatmap({
           <FlyToCity city={cityConfigs.find((c) => c.key === selectedCity)!} />
 
           {focusRequest && activeFocusedCell && (
-            <FocusHotspotOnMap focusRequest={focusRequest}>
+            <FocusHotspotOnMap focusRequest={focusRequest} panelRef={opsPanelRef}>
               <HotspotCellPopup
                 hex={activeFocusedCell}
                 metric={metricType}
@@ -1071,6 +1134,7 @@ export default function HotspotHeatmap({
         {/* Option B Collapsible Top 5 Hotspots & Supply-Gap Operations Panel */}
         {!isCompact && topHotspotItems.length > 0 && (
           <HotspotOpsPanel
+            panelRef={opsPanelRef}
             cityLabel={
               cityConfigs.find((c) => c.key === selectedCity)?.label ??
               selectedCity
@@ -1078,6 +1142,14 @@ export default function HotspotHeatmap({
             demandType={demandType}
             items={topHotspotItems}
             avgFareMwk={avgFareMwk}
+            comparison={previousRequest && {
+              currentStart: dateRange.start,
+              currentEnd: dateRange.end,
+              previousStart: previousRequest.startDate,
+              previousEnd: previousRequest.endDate,
+              values: comparisonValues,
+              isLoading: previousQuery.isLoading,
+            }}
             focusedH3Index={activeFocusedCell?.h3Index ?? null}
             isExpanded={opsPanelExpanded}
             onToggleExpanded={() => setOpsPanelExpanded((current) => !current)}
