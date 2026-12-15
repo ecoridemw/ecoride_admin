@@ -55,6 +55,7 @@ import {
 } from '../../components';
 import { SendCustomMessageDialog } from '../../components/send-custom-message-dialog';
 import { createDriverUpdateMessageDraft } from '../../utils/driver-update-message-draft';
+import { targetedDriverDisbursementCandidate } from '../../utils/targeted-driver-disbursement';
 import type { MessageDraftState } from '../../utils/message-draft';
 import { ActionSnackbar } from '../../components/action-snackbar';
 import { useAuth } from '../../context/auth-context';
@@ -90,16 +91,6 @@ const driverSortOptions = [
   { value: 'performance', label: 'Rating (Trips)' },
   { value: 'vehicles', label: 'Vehicles' },
 ];
-
-const DRIVER_POSITION_THRESHOLD_MWK = 100;
-
-function isDriverOwed(balance: number | null | undefined) {
-  return (balance ?? 0) >= DRIVER_POSITION_THRESHOLD_MWK;
-}
-
-function isDriverOwing(balance: number | null | undefined) {
-  return (balance ?? 0) <= -DRIVER_POSITION_THRESHOLD_MWK;
-}
 
 const corporateFilterOptions = [
   { value: '', label: 'All drivers' },
@@ -592,36 +583,9 @@ export default function DriversPage() {
   };
 
   const openDisbursement = (driver: DriverSummary) => {
-    const ineligibilityReason = !isDriverOwed(driver.currentNetBalance)
-      ? 'This driver is not currently owed money.'
-      : driver.matureAvailableBalance <= 0
-        ? 'No mature balance is currently available.'
-        : driver.payoutMethodRequired
-          ? 'A verified default payout method is required.'
-          : driver.disbursementHoldUntil
-            ? 'An active disbursement hold is applied.'
-            : driver.pendingDisbursementAmount > 0
-              ? 'A payout is already pending.'
-              : null;
-    setDisbursementDriver({
-      driverId: driver.id,
-      driverName: driver.fullName,
-      email: driver.email,
-      phone: driver.phone,
-      currentNetBalance: driver.currentNetBalance,
-      matureAvailableBalance: driver.matureAvailableBalance,
-      pendingReservedAmount: driver.pendingDisbursementAmount,
-      position: isDriverOwed(driver.currentNetBalance)
-        ? 'owed'
-        : isDriverOwing(driver.currentNetBalance)
-          ? 'owing'
-          : 'settled',
-      eligibleForDisbursement: ineligibilityReason == null,
-      ineligibilityReason,
-      payoutMethodType: driver.defaultPayoutMethodType,
-      payoutMethodMasked: driver.defaultPayoutMethodMasked,
-      disbursementHoldUntil: driver.disbursementHoldUntil,
-    });
+    setDisbursementDriver(
+      targetedDriverDisbursementCandidate(driver, driver.payoutMethodRequired),
+    );
   };
 
   if (error) {

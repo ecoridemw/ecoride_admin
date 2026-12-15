@@ -2912,7 +2912,8 @@ export function DriverDisbursementOperations({
                     : 'Provider verification pending'
                 }
               >
-                Waiting for provider confirmation.
+                This payout’s amount stays reserved during verification. Other
+                mature earnings can be paid separately.
               </InlineNotice>
             ) : null}
             {(selectedDisbursement.failureCode ||
