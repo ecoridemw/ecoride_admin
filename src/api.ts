@@ -1591,6 +1591,37 @@ export async function resolveDriverDisbursementReview(
   return response.data;
 }
 
+export type ManualPayoutReconciliationEvidence = {
+  reason: string;
+  providerReference: string;
+  paymentMethod: string;
+};
+
+export async function requestManualPayoutReconciliationOtp(
+  id: string,
+  evidence: ManualPayoutReconciliationEvidence,
+): Promise<WalletAllocationOtp> {
+  const response = await api.post<WalletAllocationOtp>(
+    `/admin/finances/disbursements/${encodeURIComponent(id)}/manual-reconciliation/otp`,
+    evidence,
+  );
+  return response.data;
+}
+
+export async function confirmManualPayoutReconciliation(
+  id: string,
+  evidence: ManualPayoutReconciliationEvidence & {
+    otpId: string;
+    otpCode: string;
+  },
+): Promise<{ id: string; status: string }> {
+  const response = await api.post<{ id: string; status: string }>(
+    `/admin/finances/disbursements/${encodeURIComponent(id)}/manual-reconciliation`,
+    evidence,
+  );
+  return response.data;
+}
+
 /**
  * Reverses a successful payout as a clawback: the driver owes the amount.
  * Optionally links the reversal to the driver's fare dispute case.
