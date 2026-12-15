@@ -6799,12 +6799,6 @@ export async function getSystemConfigurations(
 export interface ShortRidesChampionPreview {
   enabled: boolean;
   pauseSettlement: boolean;
-  firstCountingStartLocal: string | null;
-  firstCountingCloseLocal: string | null;
-  firstSettlementLocal: string | null;
-  lastCountingStartLocal: string | null;
-  lastCountingCloseLocal: string | null;
-  lastSettlementLocal: string | null;
   revisionId: string | null;
   validationError: string | null;
 }

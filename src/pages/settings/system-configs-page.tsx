@@ -2295,36 +2295,22 @@ function SystemConfigsForAdmin({
   );
   const championAvailable = configs.some(({ key }) => isChampionKey(key)) ||
     remoteConfigCatalogue.some(({ key }) => isChampionKey(key));
+  // A focus refetch can replace configs without advancing the browser save revision.
   const championPreview = useQuery({
-    queryKey: [...systemConfigsKey, 'short-rides-champion-preview', rowsRevision],
+    queryKey: [...systemConfigsKey, 'short-rides-champion-preview', configsQuery.dataUpdatedAt],
     queryFn: ({ signal }) => getShortRidesChampionPreview(signal, rowRequestScope),
-    enabled: championAvailable && confirmedRowsReady && activeTab === 'configs',
+    enabled: championAvailable && confirmedRowsReady && !configsQuery.isFetching && activeTab === 'configs',
+    refetchOnWindowFocus: false,
     retry: false,
   });
-  const savedChampionPreview = championPreview.data;
-  const championEnabled = !championHasDrafts && savedChampionPreview
-    ? savedChampionPreview.enabled
-    : championReview.enabled;
-  const championPauseSettlement = !championHasDrafts && savedChampionPreview
-    ? savedChampionPreview.pauseSettlement
-    : championReview.pauseSettlement;
-  const championSchedule = !championHasDrafts &&
-    savedChampionPreview?.firstCountingStartLocal && savedChampionPreview.firstCountingCloseLocal &&
-    savedChampionPreview.firstSettlementLocal && savedChampionPreview.lastCountingStartLocal &&
-    savedChampionPreview.lastCountingCloseLocal && savedChampionPreview.lastSettlementLocal
-    ? {
-        first: {
-          start: savedChampionPreview.firstCountingStartLocal,
-          close: savedChampionPreview.firstCountingCloseLocal,
-          payment: savedChampionPreview.firstSettlementLocal,
-        },
-        last: {
-          start: savedChampionPreview.lastCountingStartLocal,
-          close: savedChampionPreview.lastCountingCloseLocal,
-          payment: savedChampionPreview.lastSettlementLocal,
-        },
-      }
-    : championReview.schedule;
+  const savedChampionPreview = configsQuery.isFetching || configsQuery.isError || championPreview.isError
+    ? undefined
+    : championPreview.data;
+  const championEnabled = championReview.enabled &&
+    (championHasDrafts || (savedChampionPreview?.enabled === true && championReview.errors.length === 0));
+  const championPauseSettlement = championReview.pauseSettlement ||
+    (!championHasDrafts && savedChampionPreview?.pauseSettlement !== false);
+  const championSchedule = championReview.schedule;
   const championActivationBlocked = championHasDrafts &&
     (!isSuperAdmin || (championReview.enabled && championReview.errors.length > 0));
 
@@ -3047,36 +3033,52 @@ function SystemConfigsForAdmin({
               ) : undefined}
             >
               <div className="flex flex-wrap items-center gap-2">
-                <StatusPill status={championEnabled ? 'active' : 'pending'}>
-                  {championEnabled ? 'Enabled' : 'Disabled'}
-                </StatusPill>
-                {championPauseSettlement ? (
-                  <StatusPill status="pending">Settlement held</StatusPill>
-                ) : null}
+                {!championHasDrafts && !savedChampionPreview ? (
+                  <StatusPill status="pending">
+                    {configsQuery.isFetching || championPreview.isLoading
+                      ? 'Checking saved settings'
+                      : 'Saved status unavailable'}
+                  </StatusPill>
+                ) : (
+                  <>
+                    <StatusPill status={championEnabled ? 'active' : 'pending'}>
+                      {championEnabled ? 'Enabled' : 'Disabled'}
+                    </StatusPill>
+                    {championPauseSettlement ? (
+                      <StatusPill status="pending">Settlement held</StatusPill>
+                    ) : null}
+                  </>
+                )}
                 {championHasDrafts ? <StatusPill status="pending">Staged preview</StatusPill> : null}
                 {!isSuperAdmin ? <span className="admin-text-caption">Read only</span> : null}
               </div>
-              {championPreview.data?.revisionId ? (
+              {savedChampionPreview?.revisionId ? (
                 <p className="admin-text-caption break-all">
-                  Saved database revision <span className="font-mono">{championPreview.data.revisionId}</span>
+                  Saved database revision <span className="font-mono">{savedChampionPreview.revisionId}</span>
                 </p>
-              ) : !championPreview.isError && !championPreview.isLoading ? (
+              ) : savedChampionPreview ? (
                 <p className="admin-text-caption">No complete saved database revision.</p>
               ) : null}
-              {championPreview.isError ? (
+              {configsQuery.isError || championPreview.isError ? (
                 <InlineNotice
                   tone="error"
-                  action={{ label: 'Retry', onClick: () => void championPreview.refetch() }}
+                  action={{
+                    label: 'Retry',
+                    onClick: () => {
+                      if (configsQuery.isError) void configsQuery.refetch();
+                      else void championPreview.refetch();
+                    },
+                  }}
                 >
                   The saved campaign revision could not be loaded.
                 </InlineNotice>
               ) : null}
-              {championPreview.data?.validationError ? (
+              {savedChampionPreview?.validationError ? (
                 <InlineNotice tone="warning">
-                  Saved settings. {championPreview.data.validationError}
+                  Saved settings. {savedChampionPreview.validationError}
                 </InlineNotice>
               ) : null}
-              {(championHasDrafts || !championPreview.data?.validationError) && championReview.errors.length > 0 ? (
+              {(championHasDrafts || !savedChampionPreview?.validationError) && championReview.errors.length > 0 ? (
                 <InlineNotice tone={championActivationBlocked ? 'error' : 'warning'}>
                   {championReview.errors.join(' ')}
                 </InlineNotice>

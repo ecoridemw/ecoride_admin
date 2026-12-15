@@ -122,12 +122,16 @@ export function validateChampionValue(
       return null;
     return 'Enter a positive reporting fare in MWK.';
   }
-  return /^[0-9]+(?:\.0+)?$/.test(value) &&
-    value === value.trim() &&
-    BigInt(value.split('.')[0]) > 0n &&
-    BigInt(value.split('.')[0]) <= decimalLimit
-    ? null
-    : 'Enter a positive whole amount in MWK.';
+  if (!/^[0-9]+(?:\.0+)?$/.test(value) || value !== value.trim()) {
+    return 'Enter a positive whole amount in MWK.';
+  }
+  const wholeAmount = BigInt(value.split('.')[0]);
+  if (wholeAmount <= 0n || wholeAmount > decimalLimit) {
+    return 'Enter a positive whole amount in MWK.';
+  }
+  return name === 'DailyPrizeMwk' && wholeAmount > 9_999_999_999n
+    ? 'Enter a daily prize no greater than MWK 9,999,999,999.'
+    : null;
 }
 
 const DAY_MS = 86_400_000;

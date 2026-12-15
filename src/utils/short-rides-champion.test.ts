@@ -132,6 +132,39 @@ describe('Short Rides Champion database rules review', () => {
     expect(review.notice).toContain('00:30 CAT at or after counting closes');
   });
 
+  it('caps the daily prize at the ledger limit without capping the campaign budget', () => {
+    expect(
+      validateChampionValue(
+        'ShortRidesChampion:DailyPrizeMwk',
+        'decimal',
+        '9999999999',
+      ),
+    ).toBeNull();
+    expect(
+      validateChampionValue(
+        'ShortRidesChampion:DailyPrizeMwk',
+        'decimal',
+        '10000000000',
+      ),
+    ).toContain('9,999,999,999');
+    expect(
+      validateChampionValue(
+        'ShortRidesChampion:BudgetMwk',
+        'decimal',
+        '10000000000',
+      ),
+    ).toBeNull();
+
+    const rows = validRows.map((row) =>
+      row.key.endsWith(':DailyPrizeMwk')
+        ? { ...row, value: '10000000000' }
+        : row,
+    );
+    const review = reviewChampionRows(rows);
+    expect(review.errors.join(' ')).toContain('9,999,999,999');
+    expect(review.notice).toBeNull();
+  });
+
   it('rejects over-budget exposure and withholds the notice', () => {
     const rows = validRows.map((row) =>
       row.key.endsWith(':BudgetMwk') ? { ...row, value: '74999' } : row,
