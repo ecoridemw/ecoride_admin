@@ -9,6 +9,7 @@ import {
 } from 'react';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import { MapContainer, Polygon, Polyline, useMap, Popup } from 'react-leaflet';
+import type { Popup as LeafletPopup } from 'leaflet';
 import AdminBasemapLayer from './maps/admin-basemap-layer';
 import HotspotCellPopup from './maps/hotspot-cell-popup';
 import HotspotLegendFooter from './maps/hotspot-legend-footer';
@@ -132,8 +133,7 @@ function hexToPolygon(hex: HotspotHexagon): [number, number][] | null {
   return null;
 }
 
-// Leaflet only measures its container on mount; redraw tiles when a stretching
-// container (compact layout) grows or shrinks with its grid row.
+// Leaflet tracks window resizes, but the sidebar and grid can resize the map independently.
 function InvalidateSizeOnResize() {
   const map = useMap();
   useEffect(() => {
@@ -173,34 +173,52 @@ function FocusHotspotOnMap({
   children: ReactNode;
 }) {
   const map = useMap();
+  const popupRef = useRef<LeafletPopup>(null);
 
   useEffect(() => {
-    const mapBounds = map.getContainer().getBoundingClientRect();
-    const panelBounds = panelRef.current?.getBoundingClientRect();
-    const availableWidth =
-      panelBounds && panelBounds.width <= mapBounds.width / 2
-        ? panelBounds.left - mapBounds.left
-        : mapBounds.width;
-    // Reserve the popup's maximum width, its Leaflet margins and a gap.
-    const offset = Math.max(0, mapBounds.width / 2 + 165 - availableWidth);
-    // On phones the collapsed disclosure spans the map above the popup.
-    const phoneOffset =
-      panelBounds && panelBounds.width > mapBounds.width / 2
-        ? Math.max(
-            0,
-            panelBounds.bottom - mapBounds.top + 205 - mapBounds.height / 2,
-          )
-        : 0;
-    const center = map.project(focusRequest.center);
-    map.panTo(map.unproject(center.add([offset, -phoneOffset])), {
-      animate: true,
-    });
+    const fitPopup = (animate: boolean) => {
+      const mapBounds = map.getContainer().getBoundingClientRect();
+      const panelBounds = panelRef.current?.getBoundingClientRect();
+      const availableWidth =
+        panelBounds && panelBounds.width <= mapBounds.width / 2
+          ? panelBounds.left - mapBounds.left
+          : mapBounds.width;
+      // Reserve the popup's maximum width, its Leaflet margins and a gap.
+      const offset = Math.max(0, mapBounds.width / 2 + 165 - availableWidth);
+      // On phones the collapsed disclosure spans the map above the popup.
+      const phoneOffset =
+        panelBounds && panelBounds.width > mapBounds.width / 2
+          ? Math.max(
+              0,
+              panelBounds.bottom - mapBounds.top + 205 - mapBounds.height / 2,
+            )
+          : 0;
+      const center = map.project(focusRequest.center);
+      map.panTo(map.unproject(center.add([offset, -phoneOffset])), { animate });
+    };
+
+    let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+    const onResize = () => {
+      clearTimeout(resizeTimer);
+      // Wait for the sidebar width to settle before repositioning the popup.
+      resizeTimer = setTimeout(() => {
+        if (popupRef.current?.isOpen()) fitPopup(false);
+      }, 100);
+    };
+
+    fitPopup(true);
+    map.on('resize', onResize);
+    return () => {
+      map.off('resize', onResize);
+      clearTimeout(resizeTimer);
+    };
   }, [focusRequest, map, panelRef]);
 
   // Leaflet popup auto-pan would interrupt the pan to the selected cell.
   return (
     <Popup
       key={focusRequest.seq}
+      ref={popupRef}
       position={focusRequest.center}
       maxWidth={270}
       autoPan={false}
@@ -1016,7 +1034,7 @@ export default function HotspotHeatmap({
         >
           <AdminBasemapLayer isDarkMode={isDarkMode} />
           {/* Fly to city whenever selectedCity changes */}
-          {isCompact && <InvalidateSizeOnResize />}
+          <InvalidateSizeOnResize />
           <FlyToCity city={cityConfigs.find((c) => c.key === selectedCity)!} />
 
           {focusRequest && activeFocusedCell && (
