@@ -1,9 +1,10 @@
-import { useRef } from 'react';
+import { useRef, type RefObject } from 'react';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import type { HotspotDemandType } from '../../api';
-import { formatMK } from '../../utils/formatters';
+import { formatDate, formatMK } from '../../utils/formatters';
+import { formatHotspotPeriodChange } from '../../utils/hotspot-period-comparison';
 import {
   countUnderservedHotspots,
   formatOnlineDriversBadge,
@@ -15,21 +16,35 @@ import {
 } from '../../utils/hotspot-tiers';
 
 interface HotspotOpsPanelProps {
+  panelRef: RefObject<HTMLElement>;
   cityLabel: string;
   demandType: HotspotDemandType;
   items: readonly RankedHotspotOpsItem[];
   avgFareMwk: number | null;
+  comparison: {
+    currentStart: string;
+    currentEnd: string;
+    previousStart: string;
+    previousEnd: string;
+    values?: ReadonlyMap<string, number>;
+    isLoading: boolean;
+  } | null;
   focusedH3Index: string | null;
   isExpanded: boolean;
   onToggleExpanded: () => void;
   onSelectHotspot: (item: RankedHotspotOpsItem) => void;
 }
 
+const formatComparisonDate = (value: string) =>
+  formatDate(`${value}T12:00:00`, { mode: 'date' });
+
 export default function HotspotOpsPanel({
+  panelRef,
   cityLabel,
   demandType,
   items,
   avgFareMwk,
+  comparison,
   focusedH3Index,
   isExpanded,
   onToggleExpanded,
@@ -45,8 +60,9 @@ export default function HotspotOpsPanel({
 
   return (
     <aside
+      ref={panelRef}
       aria-label={`Top ${cityLabel} Hotspots`}
-      className="pointer-events-auto absolute right-3 top-3 z-[650] w-[304px] max-w-[calc(100%-1.5rem)] overflow-hidden rounded-[var(--admin-radius)] border border-border bg-card/95 text-card-foreground shadow-lg backdrop-blur-sm max-sm:right-2 max-sm:top-2 max-sm:w-[calc(100%-1rem)]"
+      className="pointer-events-auto absolute right-3 top-3 z-[650] w-[304px] max-w-[calc(100%-1.5rem)] overflow-hidden rounded-[var(--admin-radius)] border border-border bg-card/95 text-card-foreground shadow-lg backdrop-blur-sm max-sm:left-16 max-sm:right-2 max-sm:top-2 max-sm:w-auto"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-2.5">
@@ -81,6 +97,17 @@ export default function HotspotOpsPanel({
 
       {isExpanded && (
         <div>
+          {comparison && (
+            <div className="border-b border-border px-3 py-1.5 text-[11px] text-muted-foreground">
+              <div>Selected {formatComparisonDate(comparison.currentStart)} – {formatComparisonDate(comparison.currentEnd)}</div>
+              <div>Previous {formatComparisonDate(comparison.previousStart)} – {formatComparisonDate(comparison.previousEnd)}</div>
+              {!comparison.values && (
+                <div role="status">
+                  {comparison.isLoading ? 'Loading comparison…' : 'Comparison unavailable'}
+                </div>
+              )}
+            </div>
+          )}
           {/* Underserved supply-gap summary bar */}
           {underservedCount > 0 && (
             <div
@@ -99,7 +126,7 @@ export default function HotspotOpsPanel({
           )}
 
           {/* Ranked Top 5 list */}
-          <ul className="flex max-h-[340px] flex-col gap-1 overflow-y-auto p-1.5">
+          <ul className="flex max-h-[340px] flex-col gap-1 overflow-y-auto p-1.5 max-sm:max-h-[220px]">
             {items.map((item) => {
               const tier = getOptionBTierStyle(item.demandBand);
               const driverBadge = formatOnlineDriversBadge(
@@ -107,6 +134,9 @@ export default function HotspotOpsPanel({
                 item.isSupplyGap,
               );
               const isFocused = focusedH3Index === item.h3Index;
+              const change = comparison?.values
+                ? formatHotspotPeriodChange(item.rawValue, comparison.values.get(item.h3Index))
+                : null;
 
               return (
                 <li key={item.h3Index}>
@@ -149,12 +179,24 @@ export default function HotspotOpsPanel({
                       </span>
                     </div>
 
-                    <div className="mt-1 flex items-center justify-between pl-6 text-[11px] text-muted-foreground">
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-x-1 pl-6 text-[11px] text-muted-foreground">
                       <span>
                         {item.completedRideCount} rides ·{' '}
                         {item.estimateIntentCount} intents
                       </span>
                       {!item.center && <span>Location unavailable</span>}
+                      {change && (
+                        <span className={
+                          change.tone === 'positive'
+                            ? 'font-semibold text-green-700 dark:text-green-400'
+                            : change.tone === 'negative'
+                              ? 'font-semibold text-destructive'
+                              : 'text-muted-foreground'
+                        }>
+                          <span className="sr-only">Change from previous period </span>
+                          {change.text}
+                        </span>
+                      )}
                     </div>
 
                     <div className="mt-1 flex items-center justify-between gap-2 pl-6 text-[11px]">
