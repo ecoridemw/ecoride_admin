@@ -6796,6 +6796,30 @@ export async function getSystemConfigurations(
   return res.data;
 }
 
+export interface ShortRidesChampionPreview {
+  enabled: boolean;
+  pauseSettlement: boolean;
+  firstCountingStartLocal: string | null;
+  firstCountingCloseLocal: string | null;
+  firstSettlementLocal: string | null;
+  lastCountingStartLocal: string | null;
+  lastCountingCloseLocal: string | null;
+  lastSettlementLocal: string | null;
+  revisionId: string | null;
+  validationError: string | null;
+}
+
+export async function getShortRidesChampionPreview(
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
+): Promise<ShortRidesChampionPreview> {
+  const response = await api.get<ShortRidesChampionPreview>(
+    '/admin/system-configurations/short-rides-champion/preview',
+    { signal, ...scope },
+  );
+  return response.data;
+}
+
 export async function getConfigCatalogue(): Promise<ConfigCatalogueEntry[]> {
   const res = await api.get<ConfigCatalogueEntry[]>(
     '/admin/system-configurations/catalogue',
