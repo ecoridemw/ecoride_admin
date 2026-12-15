@@ -239,8 +239,8 @@ export function TargetedDisbursementDialog({
               {drivers.length === 1 ? '' : 's'}
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              The system recalculates each driver’s full mature available
-              balance and validates payout accounts before reserving funds.
+              The system recalculates each driver’s mature available balance
+              after existing payout reservations and validates payout accounts.
               Administrative OTP verification is required.
             </p>
           </div>
