@@ -67,6 +67,7 @@ import {
   StandardTableHead,
   TableSurface,
   type ScrollableTabNavItem,
+  type RowActionItem,
   CorporateBillingSettings,
   DataSelector,
   MetricsGrid,
@@ -96,6 +97,9 @@ import {
   CHAINED_RIDE_MIN_PROGRESS_MIN,
   DISPATCH_CHAINED_RIDE_ENABLED_KEY,
   DISPATCH_CHAINED_RIDE_MIN_PROGRESS_PERCENT_KEY,
+  DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY,
+  DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY,
+  DRIVER_PROMOTIONS_WINNER_AUDIENCE_OPTIONS,
   MAPS_STOP_DOT_UX_STYLE_KEY,
   STOP_DOT_UX_STYLE_DEFAULT,
   STOP_DOT_UX_STYLE_OPTIONS,
@@ -104,10 +108,15 @@ import {
   formatConfigName,
   getConfigDisplayDescription,
   getConfigDisplayLabel,
+  getDriverPromotionsConfigEdit,
+  isCatalogueConfig,
+  isStagedConfigCreate,
+  isDriverPromotionsConfig,
   isTrack2ConfigKey,
   normalizeStopDotUxStyle,
   validateChainedRideEnabled,
   validateChainedRideMinProgressPercent,
+  validateDriverPromotionsConfig,
   validateStopDotUxStyle,
   type StopDotUxStyle,
 } from '../../utils/system-config-display';
@@ -302,6 +311,7 @@ function requiresSuperAdminConfig(
     requiresKeyedConfirmation(key) ||
     key.startsWith('SpecialRewards:') ||
     isChampionKey(key) ||
+    isDriverPromotionsConfig(key) ||
     key.startsWith('MostRidesCampaign:') ||
     // Owner decision: penalty money settings, enforced by the API too.
     key.startsWith('CancellationPenalty:') ||
@@ -612,6 +622,9 @@ function validateConfigValue(
 ): string | null {
   if (isChampionKey(configKey)) {
     return validateChampionValue(configKey, dataType, value);
+  }
+  if (isDriverPromotionsConfig(configKey)) {
+    return validateDriverPromotionsConfig(configKey, value);
   }
   if (configKey === QA_DUMMY_USER_PAIRS_KEY) {
     return validateQaDummyUserPairs(dataType, value);
@@ -984,6 +997,22 @@ function ConfigValueInput({
   ariaInvalid?: boolean;
   ariaDescribedBy?: string;
 }) {
+  if (isDriverPromotionsConfig(configKey)) {
+    return (
+      <DataSelector
+        ariaLabel={getConfigDisplayLabel(configKey)}
+        value={value}
+        onChange={onChange}
+        helpText={helpText}
+        options={configKey === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY
+          ? DRIVER_PROMOTIONS_WINNER_AUDIENCE_OPTIONS
+          : [
+              { value: 'true', label: 'True' },
+              { value: 'false', label: 'False' },
+            ]}
+      />
+    );
+  }
   if (configKey === QA_DUMMY_USER_PAIRS_KEY) {
     return (
       <TextAreaControl
@@ -1699,7 +1728,7 @@ function SystemConfigsForAdmin({
     )
     .map((entry) => ({
       value: entry.key,
-      label: `${entry.category} · ${formatConfigName(entry.label || entry.key)}`,
+      label: `${entry.category} · ${getConfigDisplayLabel(entry.key, entry.label)}`,
       description: `${entry.key} · ${entry.dataType} · default ${entry.defaultValue}`,
     }));
 
@@ -1956,7 +1985,11 @@ function SystemConfigsForAdmin({
   const configWriteLocked = (key: string) =>
     draftsLocked ||
     Boolean(driverCampaignChanges?.some((change) => change.key === key)) ||
-    (!isSuperAdmin && (isChampionKey(key) || key.startsWith('MostRidesCampaign:'))) ||
+    (!isSuperAdmin && (
+      isChampionKey(key) ||
+      isDriverPromotionsConfig(key) ||
+      key.startsWith('MostRidesCampaign:')
+    )) ||
     (!settingsConfirmationEnabled && requiresKeyedConfirmation(key));
   const editorOpen =
     isConfigModalOpen ||
@@ -2052,6 +2085,7 @@ function SystemConfigsForAdmin({
       if (
         configForm.key === QA_DUMMY_USER_PAIRS_KEY ||
         isChampionKey(configForm.key) ||
+        isDriverPromotionsConfig(configForm.key) ||
         isTrack2ConfigKey(configForm.key)
       ) {
         setConfigValueError(validationError);
@@ -2064,8 +2098,14 @@ function SystemConfigsForAdmin({
     const savedConfig = isChampionKey(configForm.key)
       ? configs.find(({ key }) => key === configForm.key)
       : editingConfig;
-    const operation: PendingSystemConfigurationChange['operation'] =
-      savedConfig ? 'update' : 'create';
+    const driverPromotionEdit = isDriverPromotionsConfig(configForm.key)
+      ? getDriverPromotionsConfigEdit(editingConfig, configs.find(({ key }) => key === configForm.key))
+      : undefined;
+    if (driverPromotionEdit === null) {
+      setConfigFormError('This setting changed while the editor was open. Review the latest value before staging again.');
+      return;
+    }
+    const operation = driverPromotionEdit?.operation ?? (savedConfig ? 'update' : 'create');
     upsertPendingConfigChange({
       operation,
       key: configForm.key.trim(),
@@ -2073,7 +2113,7 @@ function SystemConfigsForAdmin({
       description: configForm.description.trim(),
       dataType: configForm.dataType,
       isActive: configForm.isActive,
-      expectedUpdatedAt: savedConfig?.updatedAt,
+      expectedUpdatedAt: driverPromotionEdit ? driverPromotionEdit.expectedUpdatedAt : savedConfig?.updatedAt,
     });
 
     setIsConfigModalOpen(false);
@@ -2123,7 +2163,8 @@ function SystemConfigsForAdmin({
   };
 
   const handleStageConfigDelete = (config: SystemConfiguration) => {
-    if (isChampionKey(config.key) && !configs.some(({ key }) => key === config.key)) {
+    if (isCatalogueConfig(config)) return;
+    if (isStagedConfigCreate(config) || (isChampionKey(config.key) && !configs.some(({ key }) => key === config.key))) {
       if (!canChangeDraft() || configWriteLocked(config.key)) return;
       confirmChangesMutation.reset();
       setPendingConfigChanges((drafts) => drafts.filter(({ key }) => key !== config.key));
@@ -2135,6 +2176,14 @@ function SystemConfigsForAdmin({
       expectedUpdatedAt: config.updatedAt,
     });
   };
+
+  const configDeleteActions = (config: SystemConfiguration): RowActionItem[] =>
+    isCatalogueConfig(config) ? [] : [{
+      label: isStagedConfigCreate(config) ? 'Discard staged create' : 'Stage Delete',
+      disabled: configWriteLocked(config.key),
+      tone: 'danger',
+      onSelect: () => handleStageConfigDelete(config),
+    }];
 
   const handleDiscardPricingUpdate = async (localKey: string) => {
     const signal = sessionSignal.current;
@@ -2306,6 +2355,26 @@ function SystemConfigsForAdmin({
       ]),
     );
 
+    for (const entry of remoteConfigCatalogue) {
+      if (!byKey.has(entry.key) && isDriverPromotionsConfig(entry.key)) {
+        byKey.set(entry.key, {
+          id: `catalogue:${entry.key}`,
+          key: entry.key,
+          value: entry.defaultValue,
+          effectiveValue: entry.defaultValue,
+          effectiveSource: 'default',
+          label: entry.label,
+          category: entry.category,
+          description: entry.description,
+          dataType: entry.dataType,
+          isActive: false,
+          createdAt: '',
+          updatedAt: '',
+          pendingOperation: null,
+        });
+      }
+    }
+
     // Loop through the pending changes and apply them to the byKey map
     for (const pending of visibleConfigDrafts) {
       if (pending.operation === 'create') {
@@ -2346,7 +2415,7 @@ function SystemConfigsForAdmin({
     return Array.from(byKey.values()).sort((a, b) =>
       a.key.localeCompare(b.key),
     );
-  }, [configs, visibleConfigDrafts]);
+  }, [configs, remoteConfigCatalogue, visibleConfigDrafts]);
 
   const championHasDrafts = visibleConfigDrafts.some(({ key }) => isChampionKey(key));
   const championReview = useMemo(
@@ -3706,10 +3775,20 @@ function SystemConfigsForAdmin({
                         <p className="mt-1 break-words text-xs font-medium text-muted-foreground">
                           <ConfigValue
                             configKey={config.key}
-                            value={config.value}
+                            value={
+                              isDriverPromotionsConfig(config.key) &&
+                              config.isActive &&
+                              !config.pendingOperation
+                                ? config.effectiveValue ?? config.value
+                                : config.key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY &&
+                                    !config.isActive &&
+                                    !isCatalogueConfig(config)
+                                  ? 'Off'
+                                  : config.value
+                            }
                           />
                         </p>
-                        {!isChampionKey(config.key) && !config.isActive && config.effectiveValue ? (
+                        {!isChampionKey(config.key) && config.key !== DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY && !config.isActive && !isCatalogueConfig(config) && config.effectiveValue ? (
                           <p className="mt-1 text-xs font-medium text-[color:var(--status-info-fg)]">
                             Effective fallback:{' '}
                             <ConfigValue
@@ -3723,9 +3802,11 @@ function SystemConfigsForAdmin({
                         <StatusPill status={config.isActive ? 'active' : 'pending'}>
                           {config.isActive
                             ? 'Database Override'
-                            : isChampionKey(config.key)
-                              ? 'Inactive'
-                              : `${config.effectiveSource ?? 'Environment'} Fallback`}
+                            : isCatalogueConfig(config)
+                              ? 'Default'
+                              : isChampionKey(config.key) || config.key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY
+                                ? 'Inactive'
+                                : `${config.effectiveSource ?? 'Environment'} Fallback`}
                         </StatusPill>
                         {config.pendingOperation ? (
                           <StatusPill status="pending">
@@ -3784,18 +3865,12 @@ function SystemConfigsForAdmin({
                                       value: config.value,
                                       description: config.description,
                                       dataType: config.dataType,
-                                      isActive: config.isActive,
+                                      isActive: config.isActive || isCatalogueConfig(config),
                                     });
                                     setIsConfigModalOpen(true);
                                   },
                                 } as const,
-                                {
-                                  label: 'Stage Delete',
-                                  disabled: configWriteLocked(config.key),
-                                  tone: 'danger',
-                                  onSelect: () =>
-                                    handleStageConfigDelete(config),
-                                } as const,
+                                ...configDeleteActions(config),
                               ]
                             : []),
                         ]}
@@ -3850,10 +3925,20 @@ function SystemConfigsForAdmin({
                               <div>
                                 <ConfigValue
                                   configKey={config.key}
-                                  value={config.value}
+                                  value={
+                                    isDriverPromotionsConfig(config.key) &&
+                                    config.isActive &&
+                                    !config.pendingOperation
+                                      ? config.effectiveValue ?? config.value
+                                      : config.key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY &&
+                                          !config.isActive &&
+                                          !isCatalogueConfig(config)
+                                        ? 'Off'
+                                        : config.value
+                                  }
                                 />
                               </div>
-                              {!isChampionKey(config.key) && !config.isActive && config.effectiveValue ? (
+                              {!isChampionKey(config.key) && config.key !== DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY && !config.isActive && !isCatalogueConfig(config) && config.effectiveValue ? (
                                 <div className="mt-1 whitespace-nowrap text-xs font-medium text-[color:var(--status-info-fg)]">
                                   Effective:{' '}
                                   <ConfigValue
@@ -3877,9 +3962,11 @@ function SystemConfigsForAdmin({
                                 >
                                   {config.isActive
                                     ? 'Database override'
-                                    : isChampionKey(config.key)
-                                      ? 'Inactive'
-                                      : `${config.effectiveSource ?? 'environment'} fallback`}
+                                    : isCatalogueConfig(config)
+                                      ? 'Default'
+                                      : isChampionKey(config.key) || config.key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY
+                                        ? 'Inactive'
+                                        : `${config.effectiveSource ?? 'environment'} fallback`}
                                 </StatusPill>
                                 {config.pendingOperation ? (
                                   <StatusPill status="pending">
@@ -3931,18 +4018,12 @@ function SystemConfigsForAdmin({
                                               value: config.value,
                                               description: config.description,
                                               dataType: config.dataType,
-                                              isActive: config.isActive,
+                                              isActive: config.isActive || isCatalogueConfig(config),
                                             });
                                             setIsConfigModalOpen(true);
                                           },
                                         } as const,
-                                        {
-                                          label: 'Stage Delete',
-                                          disabled: configWriteLocked(config.key),
-                                          tone: 'danger',
-                                          onSelect: () =>
-                                            handleStageConfigDelete(config),
-                                        } as const,
+                                        ...configDeleteActions(config),
                                       ]
                                     : []),
                                 ]}
@@ -4537,7 +4618,7 @@ function SystemConfigsForAdmin({
                       isOpen={configKeyMenu.isOpen}
                       selectedLabel={
                         selectedCatalogueEntry
-                          ? `${selectedCatalogueEntry.category} · ${formatConfigName(selectedCatalogueEntry.label || selectedCatalogueEntry.key)}`
+                          ? `${selectedCatalogueEntry.category} · ${getConfigDisplayLabel(selectedCatalogueEntry.key, selectedCatalogueEntry.label)}`
                           : configCatalogueLoading
                             ? 'Loading configuration catalogue...'
                             : 'Select a configuration key'
@@ -4584,6 +4665,7 @@ function SystemConfigsForAdmin({
                         configForm.key.startsWith('Analytics:') ||
                         configForm.key ===
                           'DriverPresence:OnlinePresenceType' ||
+                        isDriverPromotionsConfig(configForm.key) ||
                         isTrack2ConfigKey(configForm.key) ||
                         configForm.key === 'Sms:MalawiPhoneNumberSmsRouter' ||
                         [
@@ -4699,6 +4781,15 @@ function SystemConfigsForAdmin({
                     Active
                   </label>
                 </div>
+                {configForm.key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY ? (
+                  <p className="admin-text-caption mt-1">
+                    Mark inactive to turn off optional winner announcements.
+                  </p>
+                ) : configForm.key === DRIVER_PROMOTIONS_SUBSCRIPTION_VISIBILITY_KEY ? (
+                  <p className="admin-text-caption mt-1">
+                    Select False to hide the subscription setting and keep saved choices.
+                  </p>
+                ) : null}
               </fieldset>
               <div className={`${PANEL_BOTTOM_STYLE} mt-auto !mx-0 sm:!px-5`}>
                 <button
