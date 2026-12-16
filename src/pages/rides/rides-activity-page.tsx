@@ -84,6 +84,7 @@ import {
   getRidePaymentStatus,
   type GetRideActivityQuery,
   type AdminEstimateActivity,
+  type AdminRideActivityItem,
   type AdminLiveRide,
   type AdminAutomaticTripDetectionStep,
   type AdminRideDriverAssignment,
@@ -167,6 +168,8 @@ import { EcorideAddIcon } from '@/icons-barrel';
 import { useAuth } from '../../context/auth-context';
 import { RideDeletionDialog } from '../../components/ride-deletion-dialog';
 import { RideCompletionDialog } from '../../components/ride-completion-dialog';
+import { RidePassengersPanel } from '../../components/ride-passengers-panel';
+import { getRidePassengerDisplay } from '../../utils/ride-passenger-display';
 import {
   RideCashCorrectionDialog,
   canCorrectCashOvercharge,
@@ -2641,11 +2644,72 @@ function EstimateDetailsPanel({
   );
 }
 
+function RideActivityRider({
+  ride,
+  display,
+  mobile = false,
+  onSelectRider,
+  onShowPassengers,
+}: {
+  ride: AdminLiveRide;
+  display: ReturnType<typeof getRidePassengerDisplay>;
+  mobile?: boolean;
+  onSelectRider: () => void;
+  onShowPassengers: () => void;
+}) {
+  const linkClass = `inline-block text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300${mobile ? ' admin-touch-target' : ''}`;
+
+  return (
+    <div className="min-w-0 text-xs">
+      <button
+        type="button"
+        className={linkClass}
+        onClick={(event) => {
+          event.stopPropagation();
+          onSelectRider();
+        }}
+      >
+        {ride.riderName || 'Unknown rider'}
+      </button>
+      {display.rosterLabel && (
+        <span className={display.bookedForOthers ? 'text-muted-foreground' : 'block'}>
+          {display.bookedForOthers && ', '}
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            className={linkClass}
+            onClick={(event) => {
+              event.stopPropagation();
+              onShowPassengers();
+            }}
+          >
+            {display.rosterLabel}
+          </button>
+        </span>
+      )}
+    </div>
+  );
+}
+
+function RideActivityType({ rideType, isGroup }: { rideType: string; isGroup: boolean }) {
+  const label = formatRideType(rideType);
+  return isGroup ? (
+    <span className="flex flex-wrap items-center gap-1">
+      {label}
+      <StatusPill tone="success">Group</StatusPill>
+    </span>
+  ) : label;
+}
+
 export default function RidesActivityPage() {
   const navigate = useNavigate();
   const [paymentInvestigation, setPaymentInvestigation] =
     useState<PaymentInvestigationSelection | null>(null);
   const [bookingOpen, setBookingOpen] = useState(false);
+  const [passengerRide, setPassengerRide] = useState<{
+    rideId: string;
+    bookingRiderName?: string;
+  } | null>(null);
   const [dispatchMode, setDispatchMode] = useState<'reassign' | 'redispatch'>(
     'reassign',
   );
@@ -2724,6 +2788,8 @@ export default function RidesActivityPage() {
     null,
   );
   const selectedRiderId = searchParams.get('riderId');
+  // A profile above the roster must keep its ride row mounted for focus restoration.
+  const activityRiderId = passengerRide ? null : selectedRiderId;
   const [ridePendingDeletion, setRidePendingDeletion] =
     useState<AdminLiveRide | null>(null);
   const [ridePendingCompletion, setRidePendingCompletion] =
@@ -2813,7 +2879,7 @@ export default function RidesActivityPage() {
     paymentMethod,
     city: city || undefined,
     cityAddress,
-    riderId: selectedRiderId || undefined,
+    riderId: activityRiderId || undefined,
     search: searchTerm.trim() || undefined,
     schedule: scheduleFilter,
   };
@@ -2837,7 +2903,7 @@ export default function RidesActivityPage() {
       scope,
       search: searchTerm,
       sort,
-      riderId: selectedRiderId,
+      riderId: activityRiderId,
       funnelStage: showFunnel ? funnelStage : undefined,
       schedule: showFunnel ? scheduleFilter : undefined,
     }),
@@ -2850,7 +2916,7 @@ export default function RidesActivityPage() {
           paymentMethod,
           city: city || undefined,
           cityAddress,
-          riderId: selectedRiderId || undefined,
+          riderId: activityRiderId || undefined,
           funnelStage: showFunnel ? funnelStage : undefined,
           schedule: showFunnel ? scheduleFilter : undefined,
           fromUtc,
@@ -2917,6 +2983,15 @@ export default function RidesActivityPage() {
       searchParams,
       setSearchParams,
       riderId: id,
+    });
+  };
+
+  const handleShowPassengers = (item: Extract<AdminRideActivityItem, { activityType: 'ride' }>) => {
+    setPassengerRide({
+      rideId: item.ride.id,
+      bookingRiderName: item.passengerSummary?.bookingRiderTravels === false
+        ? item.ride.riderName
+        : undefined,
     });
   };
 
@@ -3704,6 +3779,7 @@ export default function RidesActivityPage() {
                 }
 
                 const ride = item.ride;
+                const passengerDisplay = getRidePassengerDisplay(item.passengerSummary);
                 const {
                   driver,
                   displayedStatus,
@@ -3722,16 +3798,13 @@ export default function RidesActivityPage() {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <button
-                          type="button"
-                          className="admin-touch-target inline-flex items-center text-left text-xs font-medium text-blue-600 underline decoration-blue-400 underline-offset-2"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            handleSelectRider(ride.riderId);
-                          }}
-                        >
-                          {ride.riderName || 'Unknown rider'}
-                        </button>
+                        <RideActivityRider
+                          mobile
+                          ride={ride}
+                          display={passengerDisplay}
+                          onSelectRider={() => handleSelectRider(ride.riderId)}
+                          onShowPassengers={() => handleShowPassengers(item)}
+                        />
                         <p className="admin-text-caption">
                           Driver:{' '}
                           {driver.id && driver.name ? (
@@ -3801,7 +3874,7 @@ export default function RidesActivityPage() {
                       <div>
                         <p className="admin-mobile-stat-label">Ride Type</p>
                         <p className="admin-mobile-stat-value">
-                          {formatRideType(ride.rideType)}
+                          <RideActivityType rideType={ride.rideType} isGroup={passengerDisplay.isGroup} />
                         </p>
                       </div>
                       <div>
@@ -3870,7 +3943,7 @@ export default function RidesActivityPage() {
                       <tr>
                         <StandardHeadCell
                           sortKey="rider"
-                          className="w-[104px]"
+                          className="w-[160px]"
                         >
                           Rider Name
                         </StandardHeadCell>
@@ -4035,6 +4108,7 @@ export default function RidesActivityPage() {
                         }
 
                         const ride = item.ride;
+                        const passengerDisplay = getRidePassengerDisplay(item.passengerSummary);
                         const {
                           driver,
                           displayedStatus,
@@ -4057,16 +4131,12 @@ export default function RidesActivityPage() {
                               }
                             >
                               <td className="px-4 py-2 text-foreground">
-                                <button
-                                  type="button"
-                                  className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    handleSelectRider(ride.riderId);
-                                  }}
-                                >
-                                  {ride.riderName || 'Unknown rider'}
-                                </button>
+                                <RideActivityRider
+                                  ride={ride}
+                                  display={passengerDisplay}
+                                  onSelectRider={() => handleSelectRider(ride.riderId)}
+                                  onShowPassengers={() => handleShowPassengers(item)}
+                                />
                               </td>
                               <td className="px-4 py-2 text-muted-foreground">
                                 {driver.id && driver.name ? (
@@ -4125,7 +4195,7 @@ export default function RidesActivityPage() {
                                 {formatDate(rideTerminatedAt)}
                               </td>
                               <td className="px-4 py-2 text-muted-foreground">
-                                {formatRideType(ride.rideType)}
+                                <RideActivityType rideType={ride.rideType} isGroup={passengerDisplay.isGroup} />
                               </td>
                               <td
                                 className={`px-4 py-2 ${TABLE_NUMERIC_CELL} text-foreground`}
@@ -4382,6 +4452,16 @@ export default function RidesActivityPage() {
           }}
         />
       ) : null}
+      {passengerRide && (
+        <RidePassengersPanel
+          key={passengerRide.rideId}
+          rideId={passengerRide.rideId}
+          bookingRiderName={passengerRide.bookingRiderName}
+          riderDetailsOpen={Boolean(selectedRiderId)}
+          onSelectRider={handleSelectRider}
+          onClose={() => setPassengerRide(null)}
+        />
+      )}
       {selectedRiderId ? (
         <RiderDetailsDialog
           riderId={selectedRiderId}

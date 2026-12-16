@@ -51,6 +51,8 @@ export const adminQueryKeys = {
       ['adminRidesActivity', 'liveLocations', rideIds] as const,
     speedLog: (rideId: string) =>
       ['adminRidesActivity', 'speedLog', rideId] as const,
+    passengers: (rideId: string) =>
+      ['adminRidesActivity', 'passengers', rideId] as const,
     restorePreview: (rideId: string) =>
       ['adminRidesActivity', 'restorePreview', rideId] as const,
   },
