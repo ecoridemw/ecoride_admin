@@ -13,8 +13,8 @@ import {
   StandardTableHead,
   StandardHeadCell,
   TableSurface,
-  toTitleCase,
 } from './data-page-primitives';
+import { StatusPill } from './status-pill';
 import { ResponsiveDataSurface } from './responsive-data-surface';
 import { setSelectedRiderId } from '../utils/common-functions';
 import { CoordinateLink } from './coordinate-link';
@@ -24,15 +24,12 @@ import {
   formatRideAuditDescription,
   getAutomaticTripAttemptReason,
   getRideAuditEntryLocation,
+  getRideAuditStatus,
   parseAutomaticTripAttemptDetails,
 } from '../utils/ride-audit-labels';
+import { getRideStatusPresentation } from '../utils/ride-status';
 
 const stageLabels: Record<string, string> = {
-  ride_requested: 'Requested',
-  ride_accepted: 'Accepted',
-  driver_arrived: 'Driver arrived',
-  trip_started: 'Pickup',
-  trip_completed: 'Completed',
   dropoff: 'Drop-off',
   scheduled: 'Scheduled pickup',
   admin_reassign: 'Reassignment',
@@ -52,8 +49,6 @@ const stageLabels: Record<string, string> = {
   rider_cancellation_penalty_applied: 'Rider cancellation penalty',
   waiting_fee_applied: 'Waiting fee charged',
   waiting_fee_forgiven: 'Waiting fee forgiven',
-  awaiting_payment: 'Awaiting payment',
-  awaiting_additional_payment: 'Awaiting additional payment',
   cash_collected: 'Cash collected',
   cash_recorded: 'Cash recorded',
   payment_initiated: 'Payment requested',
@@ -86,10 +81,16 @@ function stageLabel(entry: AdminRideAuditEntry): string {
       parseAutomaticTripAttemptDetails(entry.details),
     );
   }
-  return (
-    stageLabels[entry.eventType] ??
-    toTitleCase(entry.eventType.replace(/_/g, ' '))
-  );
+  return Object.prototype.hasOwnProperty.call(stageLabels, entry.eventType)
+    ? stageLabels[entry.eventType]
+    : getRideStatusPresentation(entry.eventType).label;
+}
+
+function AuditStage({ entry }: { entry: AdminRideAuditEntry }) {
+  const status = getRideAuditStatus(entry.eventType);
+  if (!status) return stageLabel(entry);
+  const { label, tone } = getRideStatusPresentation(status);
+  return <StatusPill tone={tone}>{label}</StatusPill>;
 }
 /** Reason and location of an automatic-trip attempt, after its description. */
 function AutomaticTripAttemptExtras({ entry }: { entry: AdminRideAuditEntry }) {
@@ -328,7 +329,7 @@ export function RideAuditTimeline({
             >
               <div className="flex items-start justify-between gap-2">
                 <p className="admin-text-body font-medium">
-                  {stageLabel(entry)}
+                  <AuditStage entry={entry} />
                 </p>
                 <p className="admin-mobile-stat-value shrink-0 font-mono">
                   {formatDate(entry.occurredAt)}
@@ -365,7 +366,9 @@ export function RideAuditTimeline({
                       >
                         {formatDate(entry.occurredAt)}
                       </td>
-                      <td className="px-4 py-2">{stageLabel(entry)}</td>
+                      <td className="px-4 py-2">
+                        <AuditStage entry={entry} />
+                      </td>
                       <td className="px-4 py-2">{renderActor(entry)}</td>
                       <td className="px-4 py-2 text-muted-foreground">
                         <Description entry={entry} />

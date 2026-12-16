@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { getAdminRideLiveLocations, type AdminRideLiveLocation } from '../api';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import { formatDistanceNoUnit } from '../utils/formatters';
+import { getRideStatusPresentation } from '../utils/ride-status';
+import { StatusPill } from './status-pill';
 
 /** Accepted family and in progress: the only statuses that show live speed. */
 export const RIDE_LIVE_STATUSES = new Set([
@@ -62,24 +64,24 @@ function useRideLiveLocation(
 
 /**
  * Status cell for the rides table. Accepted and in-progress rides moving
- * faster than 5 km/hr show live speed and heading in the status's own pill.
+ * faster than 5 km/hr show live speed and heading below the status pill.
  * In-progress rides also show route progress ("In Progress · 62%") when the API reports it.
  */
 export function RideLiveStatusCell({
   rideId,
   status,
-  label,
-  pillClassName,
+  label: labelOverride,
   liveRideIds,
   enabled,
 }: {
   rideId: string;
   status: string;
-  label: string;
-  pillClassName: string;
+  label?: string;
   liveRideIds: readonly string[];
   enabled: boolean;
 }) {
+  const { label: statusLabel, tone } = getRideStatusPresentation(status);
+  const label = labelOverride ?? statusLabel;
   const isLiveStatus = RIDE_LIVE_STATUSES.has(status.toLowerCase());
   const live = useRideLiveLocation(
     rideId,
@@ -95,15 +97,18 @@ export function RideLiveStatusCell({
     !(live.kmh > RIDE_LIVE_SPEED_THRESHOLD_KMH)
   ) {
     return progress ? (
-      <span
-        className={`${pillClassName} whitespace-nowrap`}
+      <StatusPill
+        tone={tone}
+        className="whitespace-nowrap"
         title={`${label} · ${progress} of route`}
         aria-label={`${label} · ${progress} of route`}
       >
         {label} · {progress}
-      </span>
+      </StatusPill>
     ) : (
-      <span className={pillClassName}>{label}</span>
+      <StatusPill tone={tone} className="sm:whitespace-nowrap">
+        {label}
+      </StatusPill>
     );
   }
 
@@ -114,13 +119,19 @@ export function RideLiveStatusCell({
   }${progress ? ` · ${progress} of route` : ''}`;
   return (
     <span
-      className={`${pillClassName} whitespace-nowrap tabular-nums`}
+      className="inline-flex max-w-full flex-col items-start gap-0.5"
       title={description}
-      aria-label={description}
     >
-      {speed}
-      {heading ? ` · ${heading}` : ''}
-      {progress ? ` · ${progress}` : ''}
+      <StatusPill tone={tone}>{label}</StatusPill>
+      <span className="text-xs tabular-nums text-muted-foreground">
+        {speed}
+        {heading && (
+          <> · <span className="sr-only">heading </span>{heading}</>
+        )}
+        {progress && (
+          <> · {progress}<span className="sr-only"> of route</span></>
+        )}
+      </span>
     </span>
   );
 }

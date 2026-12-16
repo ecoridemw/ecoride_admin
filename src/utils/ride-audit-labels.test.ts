@@ -4,8 +4,41 @@ import {
   formatRideAuditDescription,
   getAutomaticTripAttemptReason,
   getRideAuditEntryLocation,
+  getRideAuditStatus,
   parseAutomaticTripAttemptDetails,
 } from './ride-audit-labels';
+
+describe('getRideAuditStatus', () => {
+  it.each([
+    ['ride_requested', 'requested'],
+    ['ride_scheduled', 'scheduled'],
+    ['ride_accepted', 'accepted'],
+    ['driver_arriving', 'driver_arriving'],
+    ['driver_en_route', 'driver_en_route'],
+    ['driver_arrived', 'driver_arrived'],
+    ['trip_started', 'in_progress'],
+    ['awaiting_payment', 'awaiting_payment'],
+    ['awaiting_additional_payment', 'awaiting_additional_payment'],
+    ['trip_completed', 'completed'],
+    ['ride_completed', 'completed'],
+    ['ride_cancelled', 'cancelled'],
+  ])('maps the %s event to %s', (eventType, status) => {
+    expect(getRideAuditStatus(eventType)).toBe(status);
+  });
+
+  it.each([
+    'payment_collected',
+    'wallet_settled',
+    'admin_ride_completed',
+    'admin_reassign',
+    'ride_ended_early',
+    'dropoff',
+    'constructor',
+    'future_event',
+  ])('keeps %s as an audit action', (eventType) => {
+    expect(getRideAuditStatus(eventType)).toBeUndefined();
+  });
+});
 
 describe('formatAutomaticTripAttemptLabel', () => {
   it('names each phase of an automatic pickup and drop-off', () => {

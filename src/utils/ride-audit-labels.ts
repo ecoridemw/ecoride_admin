@@ -1,4 +1,24 @@
 import type { AdminRideAuditEntry } from '../api.ts';
+import type { RideStatus } from './ride-status.ts';
+
+const rideAuditStatuses = new Map<string, RideStatus>([
+  ['ride_requested', 'requested'],
+  ['ride_scheduled', 'scheduled'],
+  ['ride_accepted', 'accepted'],
+  ['driver_arriving', 'driver_arriving'],
+  ['driver_en_route', 'driver_en_route'],
+  ['driver_arrived', 'driver_arrived'],
+  ['trip_started', 'in_progress'],
+  ['awaiting_payment', 'awaiting_payment'],
+  ['awaiting_additional_payment', 'awaiting_additional_payment'],
+  ['trip_completed', 'completed'],
+  ['ride_completed', 'completed'],
+  ['ride_cancelled', 'cancelled'],
+]);
+
+export function getRideAuditStatus(eventType: string): RideStatus | undefined {
+  return rideAuditStatuses.get(eventType);
+}
 
 export const AUTOMATIC_TRIP_ATTEMPT_EVENT = 'automatic_trip_attempt';
 
