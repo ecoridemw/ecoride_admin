@@ -3,6 +3,8 @@ import type { DriverPromotionCampaign } from '../api';
 import { getAdminPeriodBounds } from './admin-periods';
 import { getSearchItems } from './search-registry';
 import {
+  driverPromotionIcon,
+  driverPromotionListState,
   driverPromotionMetrics,
   driverPromotionSettlementDates,
   driverPromotionStatuses,
@@ -55,6 +57,25 @@ describe('Driver Promotions list', () => {
       paused: 'Paused',
       scheduled: 'Scheduled',
     });
+  });
+
+  it('uses approved campaign glyphs for identifiers and missing icons', () => {
+    expect(driverPromotionIcon({ ...scheduled, icon: 'trophy' })).toBe('🏆');
+    expect(driverPromotionIcon({ ...draft, icon: 'route' })).toBe('🚕');
+    expect(driverPromotionIcon({ ...scheduled, icon: 'unknown' })).toBe('🏆');
+    expect(driverPromotionIcon({ ...draft, icon: null })).toBe('🚕');
+  });
+
+  it('distinguishes invalid settlement ranges from query loading', () => {
+    const bounds = getAdminPeriodBounds({
+      preset: 'custom',
+      from: '2026-12-19',
+      to: '2026-12-18',
+    });
+    expect(driverPromotionListState(bounds, 'pending')).toBe('invalidPeriod');
+    expect(driverPromotionListState(bounds, 'success')).toBe('invalidPeriod');
+    expect(driverPromotionListState({}, 'pending')).toBe('pending');
+    expect(driverPromotionListState({}, 'success')).toBe('success');
   });
 
   it('combines case-insensitive search, status and inclusive start-date bounds', () => {
