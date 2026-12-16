@@ -17,6 +17,9 @@ import {
   formatConfigName,
   getConfigDisplayDescription,
   getConfigDisplayLabel,
+  getDriverPromotionsConfigEdit,
+  isCatalogueConfig,
+  isStagedConfigCreate,
   normalizeStopDotUxStyle,
   validateChainedRideEnabled,
   validateChainedRideMinProgressPercent,
@@ -232,5 +235,43 @@ describe('Driver Promotions settings', () => {
         'yes',
       ),
     ).toBeTruthy();
+  });
+});
+
+describe('Driver Promotions settings revisions', () => {
+  const catalogue = {
+    id: 'catalogue:DriverPromotions:ShowSubscriptionPreference',
+    updatedAt: '',
+  };
+  const pending = {
+    id: 'pending:DriverPromotions:ShowSubscriptionPreference',
+    updatedAt: 'staged',
+  };
+  const stored = { id: 'persisted', updatedAt: 'reviewed' };
+
+  it('distinguishes catalogue defaults and staged creates from persisted rows', () => {
+    expect(isCatalogueConfig(catalogue)).toBe(true);
+    expect(isCatalogueConfig(stored)).toBe(false);
+    expect(isStagedConfigCreate(pending)).toBe(true);
+    expect(isStagedConfigCreate(catalogue)).toBe(false);
+    expect(getDriverPromotionsConfigEdit(catalogue, undefined)).toEqual({
+      operation: 'create',
+    });
+    expect(getDriverPromotionsConfigEdit(pending, undefined)).toEqual({
+      operation: 'create',
+    });
+  });
+
+  it('requires a fresh review if an absent or persisted row changed', () => {
+    expect(getDriverPromotionsConfigEdit(catalogue, stored)).toBeNull();
+    expect(getDriverPromotionsConfigEdit(pending, stored)).toBeNull();
+    expect(
+      getDriverPromotionsConfigEdit(stored, { ...stored, updatedAt: 'new' }),
+    ).toBeNull();
+    expect(getDriverPromotionsConfigEdit(stored, undefined)).toBeNull();
+    expect(getDriverPromotionsConfigEdit(stored, { ...stored })).toEqual({
+      operation: 'update',
+      expectedUpdatedAt: 'reviewed',
+    });
   });
 });

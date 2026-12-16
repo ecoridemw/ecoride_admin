@@ -66,6 +66,7 @@ import {
   StandardTableHead,
   TableSurface,
   type ScrollableTabNavItem,
+  type RowActionItem,
   CorporateBillingSettings,
   DataSelector,
   MetricsGrid,
@@ -100,6 +101,9 @@ import {
   formatConfigName,
   getConfigDisplayDescription,
   getConfigDisplayLabel,
+  getDriverPromotionsConfigEdit,
+  isCatalogueConfig,
+  isStagedConfigCreate,
   isDriverPromotionsConfig,
   isTrack2ConfigKey,
   normalizeStopDotUxStyle,
@@ -2042,12 +2046,15 @@ function SystemConfigsForAdmin({
 
     const savedConfig = isChampionKey(configForm.key)
       ? configs.find(({ key }) => key === configForm.key)
-      : isDriverPromotionsConfig(configForm.key) &&
-          (editingConfig?.id.startsWith('catalogue:') || editingConfig?.id.startsWith('pending:'))
-        ? null
-        : editingConfig;
-    const operation: PendingSystemConfigurationChange['operation'] =
-      savedConfig ? 'update' : 'create';
+      : editingConfig;
+    const driverPromotionEdit = isDriverPromotionsConfig(configForm.key)
+      ? getDriverPromotionsConfigEdit(editingConfig, configs.find(({ key }) => key === configForm.key))
+      : undefined;
+    if (driverPromotionEdit === null) {
+      setConfigFormError('This setting changed while the editor was open. Review the latest value before staging again.');
+      return;
+    }
+    const operation = driverPromotionEdit?.operation ?? (savedConfig ? 'update' : 'create');
     upsertPendingConfigChange({
       operation,
       key: configForm.key.trim(),
@@ -2055,7 +2062,7 @@ function SystemConfigsForAdmin({
       description: configForm.description.trim(),
       dataType: configForm.dataType,
       isActive: configForm.isActive,
-      expectedUpdatedAt: savedConfig?.updatedAt,
+      expectedUpdatedAt: driverPromotionEdit ? driverPromotionEdit.expectedUpdatedAt : savedConfig?.updatedAt,
     });
 
     setIsConfigModalOpen(false);
@@ -2105,7 +2112,8 @@ function SystemConfigsForAdmin({
   };
 
   const handleStageConfigDelete = (config: SystemConfiguration) => {
-    if (isChampionKey(config.key) && !configs.some(({ key }) => key === config.key)) {
+    if (isCatalogueConfig(config)) return;
+    if (isStagedConfigCreate(config) || (isChampionKey(config.key) && !configs.some(({ key }) => key === config.key))) {
       if (!canChangeDraft() || configWriteLocked(config.key)) return;
       confirmChangesMutation.reset();
       setPendingConfigChanges((drafts) => drafts.filter(({ key }) => key !== config.key));
@@ -2117,6 +2125,14 @@ function SystemConfigsForAdmin({
       expectedUpdatedAt: config.updatedAt,
     });
   };
+
+  const configDeleteActions = (config: SystemConfiguration): RowActionItem[] =>
+    isCatalogueConfig(config) ? [] : [{
+      label: isStagedConfigCreate(config) ? 'Discard staged create' : 'Stage Delete',
+      disabled: configWriteLocked(config.key),
+      tone: 'danger',
+      onSelect: () => handleStageConfigDelete(config),
+    }];
 
   const handleDiscardPricingUpdate = async (localKey: string) => {
     const signal = sessionSignal.current;
@@ -3660,13 +3676,13 @@ function SystemConfigsForAdmin({
                                 ? config.effectiveValue ?? config.value
                                 : config.key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY &&
                                     !config.isActive &&
-                                    !config.id.startsWith('catalogue:')
+                                    !isCatalogueConfig(config)
                                   ? 'Off'
                                   : config.value
                             }
                           />
                         </p>
-                        {!isChampionKey(config.key) && config.key !== DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY && !config.isActive && !config.id.startsWith('catalogue:') && config.effectiveValue ? (
+                        {!isChampionKey(config.key) && config.key !== DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY && !config.isActive && !isCatalogueConfig(config) && config.effectiveValue ? (
                           <p className="mt-1 text-xs font-medium text-[color:var(--status-info-fg)]">
                             Effective fallback:{' '}
                             <ConfigValue
@@ -3680,7 +3696,7 @@ function SystemConfigsForAdmin({
                         <StatusPill status={config.isActive ? 'active' : 'pending'}>
                           {config.isActive
                             ? 'Database Override'
-                            : config.id.startsWith('catalogue:')
+                            : isCatalogueConfig(config)
                               ? 'Default'
                               : isChampionKey(config.key) || config.key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY
                                 ? 'Inactive'
@@ -3743,18 +3759,12 @@ function SystemConfigsForAdmin({
                                       value: config.value,
                                       description: config.description,
                                       dataType: config.dataType,
-                                      isActive: config.isActive || config.id.startsWith('catalogue:'),
+                                      isActive: config.isActive || isCatalogueConfig(config),
                                     });
                                     setIsConfigModalOpen(true);
                                   },
                                 } as const,
-                                {
-                                  label: 'Stage Delete',
-                                  disabled: configWriteLocked(config.key),
-                                  tone: 'danger',
-                                  onSelect: () =>
-                                    handleStageConfigDelete(config),
-                                } as const,
+                                ...configDeleteActions(config),
                               ]
                             : []),
                         ]}
@@ -3816,13 +3826,13 @@ function SystemConfigsForAdmin({
                                       ? config.effectiveValue ?? config.value
                                       : config.key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY &&
                                           !config.isActive &&
-                                          !config.id.startsWith('catalogue:')
+                                          !isCatalogueConfig(config)
                                         ? 'Off'
                                         : config.value
                                   }
                                 />
                               </div>
-                              {!isChampionKey(config.key) && config.key !== DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY && !config.isActive && !config.id.startsWith('catalogue:') && config.effectiveValue ? (
+                              {!isChampionKey(config.key) && config.key !== DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY && !config.isActive && !isCatalogueConfig(config) && config.effectiveValue ? (
                                 <div className="mt-1 whitespace-nowrap text-xs font-medium text-[color:var(--status-info-fg)]">
                                   Effective:{' '}
                                   <ConfigValue
@@ -3846,7 +3856,7 @@ function SystemConfigsForAdmin({
                                 >
                                   {config.isActive
                                     ? 'Database override'
-                                    : config.id.startsWith('catalogue:')
+                                    : isCatalogueConfig(config)
                                       ? 'Default'
                                       : isChampionKey(config.key) || config.key === DRIVER_PROMOTIONS_WINNER_AUDIENCE_KEY
                                         ? 'Inactive'
@@ -3902,18 +3912,12 @@ function SystemConfigsForAdmin({
                                               value: config.value,
                                               description: config.description,
                                               dataType: config.dataType,
-                                              isActive: config.isActive || config.id.startsWith('catalogue:'),
+                                              isActive: config.isActive || isCatalogueConfig(config),
                                             });
                                             setIsConfigModalOpen(true);
                                           },
                                         } as const,
-                                        {
-                                          label: 'Stage Delete',
-                                          disabled: configWriteLocked(config.key),
-                                          tone: 'danger',
-                                          onSelect: () =>
-                                            handleStageConfigDelete(config),
-                                        } as const,
+                                        ...configDeleteActions(config),
                                       ]
                                     : []),
                                 ]}

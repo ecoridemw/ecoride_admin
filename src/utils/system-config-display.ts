@@ -119,6 +119,35 @@ export function isDriverPromotionsConfig(key: string): boolean {
   return Object.prototype.hasOwnProperty.call(DRIVER_PROMOTIONS_METADATA, key);
 }
 
+type ConfigRevision = { id: string; updatedAt: string };
+
+export function isCatalogueConfig(row: ConfigRevision): boolean {
+  return row.id.startsWith('catalogue:');
+}
+
+export function isStagedConfigCreate(row: ConfigRevision): boolean {
+  return row.id.startsWith('pending:');
+}
+
+export function getDriverPromotionsConfigEdit(
+  editing: ConfigRevision | null,
+  current: ConfigRevision | undefined,
+): { operation: 'create' | 'update'; expectedUpdatedAt?: string } | null {
+  const reviewed =
+    editing && !isCatalogueConfig(editing) && !isStagedConfigCreate(editing)
+      ? editing
+      : undefined;
+  if (
+    reviewed?.id !== current?.id ||
+    reviewed?.updatedAt !== current?.updatedAt
+  ) {
+    return null;
+  }
+  return reviewed
+    ? { operation: 'update', expectedUpdatedAt: reviewed.updatedAt }
+    : { operation: 'create' };
+}
+
 export function validateDriverPromotionsConfig(
   key: string,
   value: string,
