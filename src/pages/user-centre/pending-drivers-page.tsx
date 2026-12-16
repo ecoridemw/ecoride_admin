@@ -4371,10 +4371,12 @@ export default function PendingDriversPage() {
               <div className="min-w-0 max-sm:flex-1 max-sm:[overflow-wrap:anywhere]">
                 <PageHeader
                   title={
-                    <DriverPanelTitle
-                      driver={contextDriver}
-                      requestedDriverId={contextDriverId}
-                    />
+                    <span id={panelTitleId + '-6'}>
+                      <DriverPanelTitle
+                        driver={contextDriver}
+                        requestedDriverId={contextDriverId}
+                      />
+                    </span>
                   }
                   subtitle={
                     contextDriver && (

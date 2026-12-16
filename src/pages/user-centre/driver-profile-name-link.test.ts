@@ -87,11 +87,12 @@ describe('DriverPanelTitle', () => {
     expect(hrefOf(markup)).toBe('/drivers/drv-requested');
   });
 
-  it('is the title of the driver context panel', () => {
+  it('is the accessible title of the driver context panel', () => {
     const page = PAGE_SOURCE.replace(/\s+/g, ' ');
 
+    expect(page).toContain("labelledBy={panelTitleId + '-6'}");
     expect(page).toContain(
-      'title={ <DriverPanelTitle driver={contextDriver} requestedDriverId={contextDriverId} /> }',
+      "title={ <span id={panelTitleId + '-6'}> <DriverPanelTitle driver={contextDriver} requestedDriverId={contextDriverId} /> </span> }",
     );
   });
 });
