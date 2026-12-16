@@ -366,15 +366,20 @@ export function TableSurface({
   children,
   className = '',
   id,
+  scrollLabelledBy,
 }: {
   children: ReactNode;
   className?: string;
   id?: string;
+  scrollLabelledBy?: string;
 }) {
   return (
     <div
       id={id}
       data-tour="page-table"
+      role={scrollLabelledBy ? 'region' : undefined}
+      aria-labelledby={scrollLabelledBy}
+      tabIndex={scrollLabelledBy ? 0 : undefined}
       className={`admin-table-surface overflow-x-auto overscroll-x-contain rounded-md border border-border ${className}`}
     >
       {children}
