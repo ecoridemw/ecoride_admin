@@ -3,10 +3,14 @@ import type { DriverPromotionCampaign } from '../api';
 import { getAdminPeriodBounds } from './admin-periods';
 import { getSearchItems } from './search-registry';
 import {
+  changeDriverPromotionKind,
+  driverPromotionForm,
   driverPromotionMetrics,
+  validateDriverPromotion,
   driverPromotionSettlementDates,
   driverPromotionStatuses,
   filterDriverPromotions,
+  isDriverPromotionRevisionStale,
 } from './driver-promotions';
 
 const scheduled: DriverPromotionCampaign = {
@@ -15,7 +19,7 @@ const scheduled: DriverPromotionCampaign = {
   status: 'scheduled',
   title: 'Short Rides Champion',
   description: 'Reward for short trips',
-  icon: '🏆',
+  icon: 'trophy',
   startsOn: '2026-12-16',
   endsOn: '2026-12-18',
   cutoffLocalTime: '22:00',
@@ -28,6 +32,10 @@ const scheduled: DriverPromotionCampaign = {
   creditedAmount: 75000,
   periodPostedAwards: 1,
   periodCreditedAmount: 25000,
+  revisionId: 'synthetic-revision',
+  editable: true,
+  enabled: true,
+  pauseSettlement: false,
 };
 const draft: DriverPromotionCampaign = {
   ...scheduled,
@@ -113,5 +121,56 @@ describe('Driver Promotions list', () => {
     expect(route(false, { adminRole: 'admin' })).toBe(false);
     expect(route(false)).toBe(false);
     expect(route(true, { adminRole: 'super_admin' })).toBe(false);
+  });
+});
+
+describe('Driver Promotions editor', () => {
+  it('serializes the exclusive cap in whole metres and drops it when the kind changes', () => {
+    const form = { ...driverPromotionForm(scheduled), distanceKm: '4.003' };
+    expect(
+      validateDriverPromotion(form).draft?.exclusiveDistanceLimitMeters,
+    ).toBe(4003);
+    const mostRides = changeDriverPromotionKind(form, 'mostRides');
+    expect(validateDriverPromotion(mostRides).draft).not.toHaveProperty(
+      'exclusiveDistanceLimitMeters',
+    );
+    expect(
+      changeDriverPromotionKind(mostRides, 'shortRidesChampion').distanceKm,
+    ).toBe('');
+    expect(
+      validateDriverPromotion({ ...form, distanceKm: '4.0001' }).errors
+        .distanceKm,
+    ).toBeTruthy();
+  });
+
+  it('treats a replaced or concurrently created revision as stale', () => {
+    expect(isDriverPromotionRevisionStale('reviewed', 'current')).toBe(true);
+    expect(isDriverPromotionRevisionStale(null, 'current')).toBe(true);
+    expect(isDriverPromotionRevisionStale('reviewed', null)).toBe(true);
+    expect(isDriverPromotionRevisionStale('current', 'current')).toBe(false);
+    expect(isDriverPromotionRevisionStale(null, null)).toBe(false);
+  });
+
+  it('allows overnight same-date campaigns and enforces calendar and budget boundaries', () => {
+    const form = { ...driverPromotionForm(scheduled), endsOn: '2026-12-16' };
+    expect(
+      validateDriverPromotion({ ...form, budgetAmount: '25000' }).draft
+        ?.startsOn,
+    ).toBe('2026-12-16');
+    expect(
+      validateDriverPromotion({ ...form, endsOn: '2026-12-15' }).errors.endsOn,
+    ).toBeTruthy();
+    expect(
+      validateDriverPromotion({ ...form, budgetAmount: '24999' }).errors
+        .budgetAmount,
+    ).toBeTruthy();
+    expect(
+      validateDriverPromotion({ ...form, rewardAmount: '25.5' }).errors
+        .rewardAmount,
+    ).toBeTruthy();
+    expect(
+      validateDriverPromotion({ ...form, minimumCompletedRides: '0' }).errors
+        .minimumCompletedRides,
+    ).toBeTruthy();
   });
 });

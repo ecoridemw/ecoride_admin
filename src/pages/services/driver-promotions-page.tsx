@@ -1,5 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { useId, useState, type KeyboardEvent } from 'react';
+import {
+  useId,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+} from 'react';
+import { useNavigate } from 'react-router-dom';
+import { EcorideAddIcon } from '@/icons-barrel';
 import {
   DataCard,
   DataCardHeader,
@@ -31,12 +38,18 @@ import {
 } from '../../components/shared-classes-2';
 import {
   getDriverPromotionCampaigns,
+  getStoredAdminLoginSessionId,
+  subscribeAdminLoginChanges,
   type DriverPromotionCampaign,
 } from '../../api';
 import { useAuth } from '../../context/auth-context';
 import { formatMoney } from '../../utils/formatters';
+import DriverPromotionEditor, {
+  DriverPromotionAudit,
+} from './driver-promotion-editor';
 import {
   driverPromotionDateLabel,
+  driverPromotionIcon,
   driverPromotionKinds,
   driverPromotionMetrics,
   driverPromotionSettlementDates,
@@ -71,23 +84,36 @@ function distanceLabel(campaign: DriverPromotionCampaign, noLimit: string) {
 
 export default function DriverPromotionsPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const loginSessionId = useSyncExternalStore(
+    subscribeAdminLoginChanges,
+    getStoredAdminLoginSessionId,
+  );
   const { period, setPeriod, bounds } = useAdminPeriod({
     preset: 'month',
     from: '',
     to: '',
   });
-  const [selectedCampaign, setSelectedCampaign] =
-    useState<DriverPromotionCampaign>();
+  const [selection, setSelection] = useState<
+    | { mode: 'create' }
+    | { mode: 'view' | 'edit' | 'audit'; campaign: DriverPromotionCampaign }
+  >();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [from, setFrom] = useState('');
   const [through, setThrough] = useState('');
   const dates = driverPromotionSettlementDates(bounds);
   const campaigns = useQuery({
-    queryKey: ['adminDriverPromotions', user?.id, dates],
-    queryFn: ({ signal }) => getDriverPromotionCampaigns(dates, signal),
+    queryKey: ['adminDriverPromotions', user?.id, loginSessionId, dates],
+    queryFn: ({ signal }) =>
+      getDriverPromotionCampaigns(dates, signal, {
+        adminLoginSessionId: loginSessionId,
+      }),
     placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[1] === user?.id ? previous : undefined,
+      previousQuery?.queryKey[1] === user?.id &&
+      previousQuery?.queryKey[2] === loginSessionId
+        ? previous
+        : undefined,
     enabled: !bounds.error,
   });
   const visible = filterDriverPromotions(campaigns.data ?? [], {
@@ -97,10 +123,24 @@ export default function DriverPromotionsPage() {
     through,
   });
   const metrics = driverPromotionMetrics(visible);
+  const close = () => setSelection(undefined);
   const view = (campaign: DriverPromotionCampaign) =>
-    setSelectedCampaign(campaign);
+    setSelection({ mode: 'view', campaign });
+  const edit = (campaign: DriverPromotionCampaign) =>
+    setSelection({ mode: 'edit', campaign });
   const actions = (campaign: DriverPromotionCampaign) => [
+    ...(campaign.editable
+      ? [
+          {
+            label: 'Show Audit Log',
+            onSelect: () => setSelection({ mode: 'audit', campaign }),
+          },
+        ]
+      : []),
     { label: 'View details', onSelect: () => view(campaign) },
+    ...(campaign.editable
+      ? [{ label: 'Edit', onSelect: () => edit(campaign) }]
+      : []),
   ];
 
   return (
@@ -108,6 +148,17 @@ export default function DriverPromotionsPage() {
       <PageHeader
         title="Driver Promotions"
         subtitle="Manage campaigns and rewards for drivers."
+        right={
+          <button
+            type="button"
+            className="btn-green flex items-center gap-2 max-sm:w-full max-sm:justify-center"
+            disabled={!campaigns.data || campaigns.isError}
+            onClick={() => setSelection({ mode: 'create' })}
+          >
+            <EcorideAddIcon sx={{ fontSize: 16 }} />
+            Create New Driver Promotion
+          </button>
+        }
       />
       <MetricsGrid>
         <MetricCard
@@ -255,7 +306,9 @@ export default function DriverPromotionsPage() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-start gap-2">
-                    <span className="text-2xl">{campaign.icon}</span>
+                    <span className="text-2xl">
+                      {driverPromotionIcon(campaign)}
+                    </span>
                     <div className="min-w-0">
                       <div className="truncate text-sm font-medium text-foreground max-sm:text-xs">
                         {campaign.title}
@@ -372,7 +425,7 @@ export default function DriverPromotionsPage() {
                         <td className="overflow-hidden whitespace-nowrap px-4 py-2">
                           <div className="flex items-center">
                             <span className="mr-3 shrink-0 text-2xl">
-                              {campaign.icon}
+                              {driverPromotionIcon(campaign)}
                             </span>
                             <div className="min-w-0">
                               <div className="truncate font-medium text-foreground">
@@ -426,10 +479,31 @@ export default function DriverPromotionsPage() {
           />
         )}
       </DataCard>
-      {selectedCampaign && (
+      {selection?.mode === 'view' && (
         <CampaignDetails
-          campaign={selectedCampaign}
-          onClose={() => setSelectedCampaign(undefined)}
+          campaign={selection.campaign}
+          onClose={close}
+          onEdit={() => edit(selection.campaign)}
+        />
+      )}
+      {selection?.mode === 'audit' && (
+        <DriverPromotionAudit
+          campaign={selection.campaign}
+          onClose={close}
+        />
+      )}
+      {user && (selection?.mode === 'create' || selection?.mode === 'edit') && (
+        <DriverPromotionEditor
+          key={`${loginSessionId}:${selection.mode === 'edit' ? selection.campaign.campaignId : 'create'}`}
+          campaign={selection.mode === 'edit' ? selection.campaign : undefined}
+          campaigns={campaigns.data ?? []}
+          adminId={user.id}
+          loginSessionId={loginSessionId}
+          onClose={close}
+          onRefresh={async () => (await campaigns.refetch()).data ?? []}
+          onReview={(driverPromotionReview) =>
+            navigate('/system-configs', { state: { driverPromotionReview } })
+          }
         />
       )}
     </div>
@@ -439,9 +513,11 @@ export default function DriverPromotionsPage() {
 function CampaignDetails({
   campaign,
   onClose,
+  onEdit,
 }: {
   campaign: DriverPromotionCampaign;
   onClose: () => void;
+  onEdit: () => void;
 }) {
   const titleId = useId();
   const facts = [
@@ -458,6 +534,14 @@ function CampaignDetails({
     ['Minimum completed rides', campaign.minimumCompletedRides ?? '—'],
     ['Distance limit', distanceLabel(campaign, 'No distance cap')],
     ['Posted awards', campaign.postedAwards],
+    ['Counting cutoff (CAT)', campaign.cutoffLocalTime ?? '—'],
+    ['Payment time (CAT)', campaign.paymentLocalTime ?? '—'],
+    [
+      'Campaign budget',
+      campaign.budgetAmount == null ? '—' : formatMoney(campaign.budgetAmount),
+    ],
+    ['Campaign admission', campaign.enabled ? 'Enabled' : 'Disabled'],
+    ['Settlement', campaign.pauseSettlement ? 'Paused' : 'Scheduled'],
   ];
   return (
     <AdminSidePanel
@@ -480,7 +564,7 @@ function CampaignDetails({
               className="text-3xl"
               aria-hidden="true"
             >
-              {campaign.icon}
+              {driverPromotionIcon(campaign)}
             </span>
             <div>
               <h4 className={SUBTITLE_STYLE_2}>{campaign.title}</h4>
@@ -508,6 +592,15 @@ function CampaignDetails({
             >
               Close
             </button>
+            {campaign.editable && (
+              <button
+                type="button"
+                className="btn-green"
+                onClick={onEdit}
+              >
+                Edit Driver Promotion
+              </button>
+            )}
           </div>
         </div>
       </div>
