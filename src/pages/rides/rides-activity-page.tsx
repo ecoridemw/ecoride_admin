@@ -4457,6 +4457,7 @@ export default function RidesActivityPage() {
           key={passengerRide.rideId}
           rideId={passengerRide.rideId}
           bookingRiderName={passengerRide.bookingRiderName}
+          riderDetailsOpen={Boolean(selectedRiderId)}
           onSelectRider={handleSelectRider}
           onClose={() => setPassengerRide(null)}
         />

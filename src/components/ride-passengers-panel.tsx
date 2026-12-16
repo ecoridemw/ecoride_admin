@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import { useQuery } from '@tanstack/react-query';
 import { getAdminRidePassengers, type AdminRidePassenger } from '../api';
@@ -29,7 +29,7 @@ function PassengerRow({
   onOpen,
 }: {
   passenger: AdminRidePassenger;
-  onOpen: () => void;
+  onOpen: (trigger: HTMLButtonElement) => void;
 }) {
   const { displayName, profilePictureUrl, phone, email } = passenger;
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
@@ -63,7 +63,7 @@ function PassengerRow({
             type="button"
             aria-haspopup="dialog"
             className={`text-left after:absolute after:inset-0 ${LINK_STYLE_1}`}
-            onClick={onOpen}
+            onClick={(event) => onOpen(event.currentTarget)}
           >
             {displayName}
           </button>
@@ -135,11 +135,13 @@ function GuestPassengerPanel({
 export function RidePassengersPanel({
   rideId,
   bookingRiderName,
+  riderDetailsOpen,
   onSelectRider,
   onClose,
 }: {
   rideId: string;
   bookingRiderName?: string;
+  riderDetailsOpen: boolean;
   onSelectRider: (riderId: string) => void;
   onClose: () => void;
 }) {
@@ -147,6 +149,8 @@ export function RidePassengersPanel({
   const [selectedGuest, setSelectedGuest] = useState<AdminRidePassenger | null>(
     null,
   );
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const detailTrigger = useRef<HTMLButtonElement>(null);
   const query = useQuery({
     queryKey: adminQueryKeys.rideActivity.passengers(rideId),
     queryFn: ({ signal }) => getAdminRidePassengers(rideId, signal),
@@ -155,10 +159,32 @@ export function RidePassengersPanel({
     refetchOnMount: 'always',
     refetchOnWindowFocus: false,
   });
-  const loading = query.isPending || query.fetchStatus !== 'idle';
-  const passengers =
-    !loading && !query.isError ? (query.data?.passengers ?? []) : [];
+  const { data, fetchStatus, isFetchedAfterMount, isPending } = query;
+  const loading = isPending || (!isFetchedAfterMount && fetchStatus !== 'idle');
+  const passengers = loading ? [] : (data?.passengers ?? []);
   const count = passengers.length;
+
+  useEffect(() => {
+    const trigger = detailTrigger.current;
+    if (riderDetailsOpen || selectedGuest || !trigger || trigger.isConnected) {
+      return;
+    }
+
+    // The nested drawer usually restores focus. Its trigger may have been
+    // removed by a successful membership refresh while the drawer was open.
+    const frame = requestAnimationFrame(() => {
+      const button = closeButton.current;
+      const active = document.activeElement;
+      if (
+        active === document.body ||
+        active === button?.closest('[role="dialog"]')
+      ) {
+        button?.focus({ preventScroll: true });
+      }
+      detailTrigger.current = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [data, riderDetailsOpen, selectedGuest]);
 
   return (
     <>
@@ -188,27 +214,31 @@ export function RidePassengersPanel({
               className="admin-icon-button max-sm:h-11 max-sm:w-11"
               onClick={onClose}
               aria-label="Close ride passengers"
+              ref={closeButton}
             >
               <CloseOutlinedIcon sx={{ fontSize: 16 }} />
             </button>
           </header>
-          {loading ? (
+          {loading && (
             <DataState
               kind="loading"
               label="Loading ride passengers…"
             />
-          ) : query.isError ? (
+          )}
+          {!loading && query.isError && (
             <DataState
               kind="error"
               message="Could not load ride passengers."
               onRetry={() => void query.refetch()}
             />
-          ) : count === 0 ? (
+          )}
+          {!loading && count === 0 && !query.isError && (
             <DataState
               kind="empty"
               title="No active passengers on this ride."
             />
-          ) : (
+          )}
+          {count > 0 && (
             <ul
               aria-label="Passengers"
               className="divide-y divide-border overflow-y-auto px-4 sm:px-6"
@@ -217,7 +247,8 @@ export function RidePassengersPanel({
                 <PassengerRow
                   key={passenger.key}
                   passenger={passenger}
-                  onOpen={() => {
+                  onOpen={(trigger) => {
+                    detailTrigger.current = trigger;
                     if (passenger.riderId) onSelectRider(passenger.riderId);
                     else setSelectedGuest(passenger);
                   }}
