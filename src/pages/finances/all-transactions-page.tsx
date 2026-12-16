@@ -8,7 +8,7 @@ import {
   type PaymentInvestigationSelection,
 } from '../../components/payment-investigation-panel';
 import { getAdminTransactions, getAdminPayoutGroup } from '../../api';
-import type { AdminTransaction } from '../../types';
+import type { AdminTransaction, AdminWalletSearchItem } from '../../types';
 import {
   AdminPeriodSelector,
   useAdminPeriod,
@@ -32,8 +32,10 @@ import {
   StatusPill,
   TABLE_NUMERIC_CELL,
   TableSurface,
+  WalletAuditDrawer,
   toTitleCase,
 } from '../../components';
+import { LINK_STYLE_1 } from '../../components/shared-classes-2';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { formatDate, formatMoney } from '../../utils/formatters';
 
@@ -134,12 +136,15 @@ export default function AllTransactionsPage() {
   const contextRideId = contextParams.get('rideId') || undefined;
   const contextPaymentId = contextParams.get('paymentId') || undefined;
   const { user } = useAuth();
-  const canInvestigatePayments = hasAnyAdminTier(user, [
+  const hasPlatformAdminAccess = hasAnyAdminTier(user, [
     'admin',
     'super_admin',
   ]);
   const [paymentInvestigation, setPaymentInvestigation] =
     useState<PaymentInvestigationSelection | null>(null);
+  const [selectedWallet, setSelectedWallet] = useState<
+    Pick<AdminWalletSearchItem, 'userId' | 'name' | 'email' | 'phone'> | null
+  >(null);
   const [inherentValue, setInherentValue] = useState<string>('non_zero');
   const [intent, setIntent] = useState('all');
   const [status, setStatus] = useState('all');
@@ -217,6 +222,32 @@ export default function AllTransactionsPage() {
     value == null ? '—' : value.toLocaleString();
   const togglePayout = (id: string) =>
     setExpandedId((current) => (current === id ? null : id));
+  const customerName = ({
+    userId,
+    userName,
+    userEmail,
+    maskedPhone,
+  }: AdminTransaction) => {
+    const name = userName || userEmail || 'Unknown';
+    if (!hasPlatformAdminAccess || !userId) return name;
+    return (
+      <button
+        type="button"
+        className={`admin-touch-target max-sm:block max-sm:max-w-full text-left ${LINK_STYLE_1}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          setSelectedWallet({
+            userId,
+            name,
+            email: userEmail,
+            phone: maskedPhone,
+          });
+        }}
+      >
+        {name}
+      </button>
+    );
+  };
   const transactionActionItems = (item: AdminTransaction) => [
     ...(item.payoutGroupId && item.payoutGroupKind
       ? [
@@ -229,7 +260,7 @@ export default function AllTransactionsPage() {
           },
         ]
       : []),
-    ...(canInvestigatePayments && item.paymentId
+    ...(hasPlatformAdminAccess && item.paymentId
       ? [
           {
             label: 'Investigate payment',
@@ -245,7 +276,7 @@ export default function AllTransactionsPage() {
   ];
   const rowActions = (item: AdminTransaction) =>
     (item.payoutGroupId && item.payoutGroupKind) ||
-    (canInvestigatePayments && item.paymentId) ? (
+    (hasPlatformAdminAccess && item.paymentId) ? (
       <RowActionsMenu items={transactionActionItems(item)} />
     ) : null;
 
@@ -256,6 +287,12 @@ export default function AllTransactionsPage() {
           key={paymentInvestigation.paymentId}
           {...paymentInvestigation}
           onClose={() => setPaymentInvestigation(null)}
+        />
+      )}
+      {hasPlatformAdminAccess && selectedWallet && (
+        <WalletAuditDrawer
+          wallet={selectedWallet}
+          onClose={() => setSelectedWallet(null)}
         />
       )}
       <PageHeader
@@ -476,8 +513,8 @@ export default function AllTransactionsPage() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="break-words text-xs font-medium text-foreground">
-                        {item.userName || item.userEmail || 'Unknown'}
+                      <p className="text-xs font-medium text-foreground [overflow-wrap:anywhere]">
+                        {customerName(item)}
                       </p>
                       <p className="text-xs font-mono text-muted-foreground">
                         {formatDate(item.occurredAt)}
@@ -686,7 +723,7 @@ export default function AllTransactionsPage() {
                           </td>
                           <td className="px-4 py-2">
                             <div className="font-medium text-foreground">
-                              {item.userName || item.userEmail || 'Unknown'}
+                              {customerName(item)}
                             </div>
                             <div className="text-xs text-muted-foreground">
                               {item.maskedPhone}
