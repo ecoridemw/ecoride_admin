@@ -159,9 +159,12 @@ export function RidePassengersPanel({
     refetchOnMount: 'always',
     refetchOnWindowFocus: false,
   });
-  const { data, fetchStatus, isFetchedAfterMount, isPending } = query;
+  const { data, fetchStatus, isError, isFetchedAfterMount, isPending } = query;
   const loading = isPending || (!isFetchedAfterMount && fetchStatus !== 'idle');
-  const passengers = loading ? [] : (data?.passengers ?? []);
+  const passengers = loading || isError ? [] : (data?.passengers ?? []);
+
+  // An unsuccessful refresh can revoke access to the previously loaded contacts.
+  if (isError && selectedGuest) setSelectedGuest(null);
   const count = passengers.length;
 
   useEffect(() => {
@@ -171,7 +174,7 @@ export function RidePassengersPanel({
     }
 
     // The nested drawer usually restores focus. Its trigger may have been
-    // removed by a successful membership refresh while the drawer was open.
+    // removed by a refresh while the drawer was open.
     const frame = requestAnimationFrame(() => {
       const button = closeButton.current;
       const active = document.activeElement;
@@ -184,7 +187,7 @@ export function RidePassengersPanel({
       detailTrigger.current = null;
     });
     return () => cancelAnimationFrame(frame);
-  }, [data, riderDetailsOpen, selectedGuest]);
+  }, [data, isError, riderDetailsOpen, selectedGuest]);
 
   return (
     <>
@@ -225,14 +228,14 @@ export function RidePassengersPanel({
               label="Loading ride passengers…"
             />
           )}
-          {!loading && query.isError && (
+          {!loading && isError && (
             <DataState
               kind="error"
               message="Could not load ride passengers."
               onRetry={() => void query.refetch()}
             />
           )}
-          {!loading && count === 0 && !query.isError && (
+          {!loading && count === 0 && !isError && (
             <DataState
               kind="empty"
               title="No active passengers on this ride."
