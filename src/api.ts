@@ -6261,6 +6261,8 @@ export interface PendingPricingRuleChange {
 
 export interface ConfirmSystemChangesRequest {
   configChanges: PendingSystemConfigurationChange[];
+  expectedDriverCampaignRevisionId?: string | null;
+  driverCampaignKind?: DriverPromotionKind;
   pricingRuleChanges: PendingPricingRuleChange[];
   sendEmailNotification?: boolean;
 }
@@ -6885,15 +6887,64 @@ export interface DriverPromotionCampaign {
   creditedAmount: number;
   periodPostedAwards: number;
   periodCreditedAmount: number;
+  revisionId: string | null;
+  editable: boolean;
+  enabled: boolean;
+  pauseSettlement: boolean;
+}
+
+export interface DriverPromotionDraft {
+  campaignId: string;
+  title: string;
+  description: string;
+  icon: string | null;
+  kind: DriverPromotionKind;
+  enabled: boolean;
+  pauseSettlement: boolean;
+  startsOn: string;
+  endsOn: string;
+  cutoffLocalTime: string;
+  paymentLocalTime: string;
+  minimumCompletedRides: number;
+  rewardAmount: number;
+  budgetAmount: number;
+  exclusiveDistanceLimitMeters?: number;
+}
+
+export interface DriverPromotionPreview {
+  configChanges: PendingSystemConfigurationChange[];
+  validationError: string | null;
+  maximumLiabilityMwk: number | null;
+  firstSettlementUtc: string | null;
+  lastSettlementUtc: string | null;
+  firstSettlementLocal: string | null;
+  lastSettlementLocal: string | null;
+  revisionId: string | null;
+}
+
+export async function previewDriverPromotion(
+  draft: DriverPromotionDraft,
+  expectedRevisionId: string | null,
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
+): Promise<DriverPromotionPreview> {
+  const response = await api.post<DriverPromotionPreview>(
+    '/admin/driver-promotions/preview',
+    { draft, expectedRevisionId },
+    { signal, ...scope },
+  );
+  return response.data;
 }
 
 export async function getDriverPromotionCampaigns(
   params: { settledFrom?: string; settledThrough?: string },
   signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
 ): Promise<DriverPromotionCampaign[]> {
   const response = await api.get<DriverPromotionCampaign[]>('/admin/driver-promotions', {
     params,
     signal,
+    ...scope,
   });
   return response.data;
 }
@@ -6937,9 +6988,12 @@ export async function getSystemConfiguration(
 
 export async function getSystemConfigurationChangelog(
   key: string,
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
 ): Promise<ConfigChangelogEntry[]> {
   const res = await api.get<ConfigChangelogEntry[]>(
     `/admin/system-configurations/${encodeURIComponent(key)}/changelog`,
+    { signal, ...scope },
   );
   return res.data;
 }
