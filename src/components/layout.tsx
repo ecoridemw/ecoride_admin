@@ -856,7 +856,7 @@ export default function Layout() {
                         collapsed={isCollapsed}
                         onClick={() => setMobileMenuOpen(false)}
                       >
-                        {renderNavIcon(LocalTaxiRoundedIcon)}
+                        {renderNavIcon(CampaignRoundedIcon)}
                         {!isCollapsed && <span>Driver Promotions</span>}
                       </SidebarNavLink>
                     )}

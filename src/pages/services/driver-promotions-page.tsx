@@ -51,6 +51,7 @@ import {
   driverPromotionDateLabel,
   driverPromotionIcon,
   driverPromotionKinds,
+  driverPromotionListState,
   driverPromotionMetrics,
   driverPromotionSettlementDates,
   driverPromotionStatuses,
@@ -116,7 +117,10 @@ export default function DriverPromotionsPage() {
         : undefined,
     enabled: !bounds.error,
   });
-  const visible = filterDriverPromotions(campaigns.data ?? [], {
+  const listState = driverPromotionListState(bounds, campaigns.status);
+  const campaignRows =
+    listState === 'invalidPeriod' ? undefined : campaigns.data;
+  const visible = filterDriverPromotions(campaignRows ?? [], {
     search,
     status,
     from,
@@ -152,7 +156,7 @@ export default function DriverPromotionsPage() {
           <button
             type="button"
             className="btn-green flex items-center gap-2 max-sm:w-full max-sm:justify-center"
-            disabled={!campaigns.data || campaigns.isError}
+            disabled={!campaignRows || listState === 'error'}
             onClick={() => setSelection({ mode: 'create' })}
           >
             <EcorideAddIcon sx={{ fontSize: 16 }} />
@@ -163,31 +167,29 @@ export default function DriverPromotionsPage() {
       <MetricsGrid>
         <MetricCard
           label="Visible campaigns"
-          value={campaigns.data ? visible.length : '—'}
+          value={campaignRows ? visible.length : '—'}
           note={<span className="max-sm:hidden">based on current filters</span>}
         />
         <MetricCard
           label="Active campaigns"
-          value={campaigns.data ? metrics.active : '—'}
+          value={campaignRows ? metrics.active : '—'}
           note={
             <span className="max-sm:hidden">currently accepting trips</span>
           }
         />
         <MetricCard
           label="Ended campaigns"
-          value={campaigns.data ? metrics.ended : '—'}
+          value={campaignRows ? metrics.ended : '—'}
           note={<span className="max-sm:hidden">past campaign end date</span>}
         />
         <MetricCard
           label="Scheduled campaigns"
-          value={campaigns.data ? metrics.scheduled : '—'}
+          value={campaignRows ? metrics.scheduled : '—'}
         />
         <MetricCard
           label="Posted awards"
           value={
-            campaigns.data && !campaigns.isPlaceholderData && !bounds.error
-              ? metrics.posted
-              : '—'
+            campaignRows && !campaigns.isPlaceholderData ? metrics.posted : '—'
           }
           note={
             <span className="max-sm:hidden">
@@ -198,7 +200,7 @@ export default function DriverPromotionsPage() {
         <MetricCard
           label="Rewards credited"
           value={
-            campaigns.data && !campaigns.isPlaceholderData && !bounds.error
+            campaignRows && !campaigns.isPlaceholderData
               ? formatMoney(metrics.credited)
               : '—'
           }
@@ -208,11 +210,11 @@ export default function DriverPromotionsPage() {
         />
         <MetricCard
           label="Configured budget"
-          value={campaigns.data ? formatMoney(metrics.budget) : '—'}
+          value={campaignRows ? formatMoney(metrics.budget) : '—'}
         />
         <MetricCard
           label="Unspent budget"
-          value={campaigns.data ? formatMoney(metrics.unspent) : '—'}
+          value={campaignRows ? formatMoney(metrics.unspent) : '—'}
         />
       </MetricsGrid>
       <AdminPeriodSelector
@@ -270,12 +272,17 @@ export default function DriverPromotionsPage() {
             </div>
           </div>
         </DataCardHeader>
-        {campaigns.isPending ? (
+        {listState === 'invalidPeriod' ? (
+          <DataState
+            kind="empty"
+            title="Select a valid settlement period"
+          />
+        ) : listState === 'pending' ? (
           <DataState
             kind="loading"
             label="Loading driver promotions"
           />
-        ) : campaigns.isError ? (
+        ) : listState === 'error' ? (
           <DataState
             kind="error"
             message="Unable to load driver promotions."
@@ -285,7 +292,7 @@ export default function DriverPromotionsPage() {
           <DataState
             kind="empty"
             title={
-              campaigns.data.length
+              campaignRows?.length
                 ? 'No matching campaigns'
                 : 'No driver promotions'
             }
@@ -306,7 +313,10 @@ export default function DriverPromotionsPage() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-start gap-2">
-                    <span className="text-2xl">
+                    <span
+                      className="text-2xl"
+                      aria-hidden="true"
+                    >
                       {driverPromotionIcon(campaign)}
                     </span>
                     <div className="min-w-0">
@@ -424,7 +434,10 @@ export default function DriverPromotionsPage() {
                       >
                         <td className="overflow-hidden whitespace-nowrap px-4 py-2">
                           <div className="flex items-center">
-                            <span className="mr-3 shrink-0 text-2xl">
+                            <span
+                              className="mr-3 shrink-0 text-2xl"
+                              aria-hidden="true"
+                            >
                               {driverPromotionIcon(campaign)}
                             </span>
                             <div className="min-w-0">

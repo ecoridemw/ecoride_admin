@@ -25,10 +25,19 @@ export const driverPromotionStatuses: Record<DriverPromotionStatus, string> = {
   paused: 'Paused',
 };
 
-export function driverPromotionIcon(campaign: DriverPromotionCampaign): string {
+export function driverPromotionIcon(
+  campaign: Pick<DriverPromotionCampaign, 'icon' | 'kind'>,
+): string {
   if (campaign.icon === 'trophy' || campaign.icon === '🏆') return '🏆';
   if (campaign.icon === 'route' || campaign.icon === '🚕') return '🚕';
   return campaign.kind === 'shortRidesChampion' ? '🏆' : '🚕';
+}
+
+export function driverPromotionListState(
+  bounds: AdminPeriodBounds,
+  queryStatus: 'pending' | 'error' | 'success',
+): 'invalidPeriod' | 'pending' | 'error' | 'success' {
+  return bounds.error ? 'invalidPeriod' : queryStatus;
 }
 
 export function driverPromotionDateLabel(value: string | null): string {
