@@ -34,6 +34,7 @@ import {
   TableSurface,
   WalletAuditDrawer,
 } from '../../components';
+import { LINK_STYLE_1 } from '../../components/shared-classes-2';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { useAuth } from '../../context/auth-context';
 import type { AdminWalletSearchItem } from '../../types';
@@ -120,6 +121,18 @@ export default function AdminWalletAuditPage() {
   const metrics = data?.metrics;
 
   const wallets = data?.wallets ?? [];
+  const walletNameLink = (wallet: AdminWalletSearchItem) => (
+    <button
+      type="button"
+      className={`admin-touch-target block max-w-full text-left max-sm:break-words sm:truncate ${LINK_STYLE_1}`}
+      onClick={(event) => {
+        event.stopPropagation();
+        setSelectedWallet(wallet);
+      }}
+    >
+      {wallet.name}
+    </button>
+  );
   const handleSortChange = (next: StandardTableSort) => {
     const value = `${next.key}_${next.direction === 'ascending' ? 'asc' : 'desc'}`;
     const option = walletSortOptions.find(
@@ -296,9 +309,7 @@ export default function AdminWalletAuditPage() {
                       >
                         {wallet.walletHandle}
                       </button>
-                      <p className="break-words text-xs font-medium text-foreground">
-                        {wallet.name}
-                      </p>
+                      {walletNameLink(wallet)}
                       <ContactCell
                         email={wallet.email}
                         phone={wallet.phone}
@@ -430,7 +441,10 @@ export default function AdminWalletAuditPage() {
                           className="cursor-pointer hover:bg-muted/40"
                           onClick={() => setSelectedWallet(wallet)}
                           onKeyDown={(event) => {
-                            if (event.key === 'Enter' || event.key === ' ') {
+                            if (
+                              event.target === event.currentTarget &&
+                              (event.key === 'Enter' || event.key === ' ')
+                            ) {
                               event.preventDefault();
                               setSelectedWallet(wallet);
                             }
@@ -441,8 +455,8 @@ export default function AdminWalletAuditPage() {
                           <td className="px-4 py-2 font-mono text-xs font-medium text-primary whitespace-nowrap">
                             {wallet.walletHandle}
                           </td>
-                          <td className="px-4 py-2 text-xs font-medium text-foreground max-w-[160px] truncate">
-                            {wallet.name}
+                          <td className="px-4 py-2 max-w-[160px]">
+                            {walletNameLink(wallet)}
                           </td>
                           <td className="px-4 py-2 text-xs text-muted-foreground">
                             <ContactCell
