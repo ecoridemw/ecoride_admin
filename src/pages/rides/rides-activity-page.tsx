@@ -1041,12 +1041,10 @@ function DispatchLifecycleEvents({
           <li key={event.key} className="text-[11px] text-muted-foreground">
             <span className="font-medium text-foreground">
               {stage ? (
-                <StatusPill tone={stage.tone}>
-                  {stage.label}
-                  {event.key === 'pickup' ? (
-                    <span className="sr-only"> · {event.label}</span>
-                  ) : null}
-                </StatusPill>
+                <>
+                  <StatusPill tone={stage.tone}>{stage.label}</StatusPill>
+                  {event.key === 'pickup' ? ` ${event.label}` : ''}
+                </>
               ) : event.label}
               {event.automatic ? ' (automatic)' : ''}
             </span>{' '}

@@ -64,7 +64,7 @@ function useRideLiveLocation(
 
 /**
  * Status cell for the rides table. Accepted and in-progress rides moving
- * faster than 5 km/hr show live speed and heading in the status's own pill.
+ * faster than 5 km/hr show live speed and heading below the status pill.
  * In-progress rides also show route progress ("In Progress · 62%") when the API reports it.
  */
 export function RideLiveStatusCell({
@@ -118,16 +118,21 @@ export function RideLiveStatusCell({
     heading ? ` · heading ${heading}` : ''
   }${progress ? ` · ${progress} of route` : ''}`;
   return (
-    <StatusPill
-      tone={tone}
-      className="whitespace-nowrap tabular-nums"
+    <span
+      className="inline-flex max-w-full flex-col items-start gap-0.5"
       title={description}
-      aria-label={description}
     >
-      {speed}
-      {heading ? ` · ${heading}` : ''}
-      {progress ? ` · ${progress}` : ''}
-    </StatusPill>
+      <StatusPill tone={tone}>{label}</StatusPill>
+      <span className="text-xs tabular-nums text-muted-foreground">
+        {speed}
+        {heading && (
+          <> · <span className="sr-only">heading </span>{heading}</>
+        )}
+        {progress && (
+          <> · {progress}<span className="sr-only"> of route</span></>
+        )}
+      </span>
+    </span>
   );
 }
 
