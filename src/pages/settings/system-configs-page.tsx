@@ -83,7 +83,11 @@ import { hasAdminTier } from '../../utils/admin-access';
 import { UserFacingError } from '../../utils/user-facing-error';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMKDecimal, formatMoney } from '../../utils/formatters';
-import { type DriverPromotionReview } from '../../utils/driver-promotions';
+import {
+  finishDriverPromotionAttempt,
+  rememberDriverPromotionAttempt,
+  type DriverPromotionReview,
+} from '../../utils/driver-promotions';
 import {
   CHAINED_RIDE_ENABLED_DEFAULT,
   CHAINED_RIDE_MIN_PROGRESS_DEFAULT,
@@ -1828,6 +1832,16 @@ function SystemConfigsForAdmin({
     }
   }, [confirmation, rowsRevision, rowsRefresh, refreshConfirmedRows]);
 
+  const finishCampaignSave = (attemptId: string, committed: boolean) => {
+    const token = finishDriverPromotionAttempt(adminId, attemptId, committed);
+    if (committed) {
+      void queryClient.invalidateQueries({ queryKey: ['adminDriverPromotions'] });
+      if (token) {
+        setDriverPromotionReview((review) => review?.recovery.token === token ? undefined : review);
+      }
+    }
+  };
+
   const confirmChangesMutation = useMutation({
     networkMode: 'always',
     mutationFn: ({ post }: {
@@ -1839,10 +1853,6 @@ function SystemConfigsForAdmin({
       void queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.summary });
       await refreshConfirmedRows(revision, signal);
       if (!isCurrentSession(signal)) return;
-      if (driverPromotionReview) {
-        void queryClient.invalidateQueries({ queryKey: ['adminDriverPromotions'] });
-        setDriverPromotionReview(undefined);
-      }
       setPendingConfigChanges([]);
       setPendingPricingChanges([]);
       setSendEmailNotification(false);
@@ -1868,6 +1878,7 @@ function SystemConfigsForAdmin({
         setResolutionMessage('The save is still pending. Check the outcome again.');
         return;
       }
+      finishCampaignSave(attemptId, outcome === 'committed');
       const settled = await finishSettingsConfirmation(
         { ...confirmation, attemptId }, true, () => isCurrentSession(signal),
       );
@@ -2217,6 +2228,12 @@ function SystemConfigsForAdmin({
         }
 
         if (isCurrentSession(signal)) setConfirmation(claimed);
+        if (driverPromotionReview && !rememberDriverPromotionAttempt(adminId, attemptId, driverPromotionReview.recovery)) {
+          await finishSettingsConfirmation(claimed, false);
+          void syncConfirmation(signal);
+          throw new SettingsConfirmationUnavailableError();
+        }
+
         let response;
         try {
           response = await confirmSystemChanges(
@@ -2228,6 +2245,7 @@ function SystemConfigsForAdmin({
             (response?.status === 409 && response.data?.code !== 'confirmation_attempt_finalized' &&
               Array.isArray(response.data?.conflicts) && response.data.conflicts.length > 0);
           if (rejected) {
+            finishCampaignSave(attemptId, false);
             await finishSettingsConfirmation(claimed, false);
           } else if (isCurrentSession(signal)) {
             // Ambiguous outcomes leave the reservation parked. A fresh draft
@@ -2241,6 +2259,7 @@ function SystemConfigsForAdmin({
           throw error;
         }
 
+        if (driverPromotionReview && isCurrentSession(signal)) finishCampaignSave(attemptId, true);
         const settled = await finishSettingsConfirmation(claimed, true);
         void syncConfirmation(signal);
         if (!settled) throw new SettingsConfirmationUnavailableError();

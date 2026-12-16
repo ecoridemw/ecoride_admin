@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DriverPromotionCampaign } from '../api';
 import { getAdminPeriodBounds } from './admin-periods';
 import { getSearchItems } from './search-registry';
@@ -10,6 +10,10 @@ import {
   driverPromotionSettlementDates,
   driverPromotionStatuses,
   filterDriverPromotions,
+  finishDriverPromotionAttempt,
+  readDriverPromotionDraft,
+  rememberDriverPromotionAttempt,
+  writeDriverPromotionDraft,
   isDriverPromotionRevisionStale,
 } from './driver-promotions';
 
@@ -174,5 +178,57 @@ describe('Driver Promotions editor', () => {
       validateDriverPromotion({ ...form, minimumCompletedRides: '0' }).errors
         .minimumCompletedRides,
     ).toBeTruthy();
+  });
+});
+
+describe('Driver Promotions confirmation recovery', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('clears only the exact submitted draft after a committed attempt', () => {
+    const values = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+      removeItem: (key: string) => values.delete(key),
+    });
+    const key = 'ecoride_driver_promotion_draft:admin-one:create';
+    const draft = {
+      form: driverPromotionForm(scheduled),
+      expectedRevisionId: 'original',
+      token: 'submitted',
+    };
+    writeDriverPromotionDraft(key, draft);
+    rememberDriverPromotionAttempt('admin-one', 'initial', {
+      key,
+      token: 'submitted',
+    });
+    expect(finishDriverPromotionAttempt('admin-one', 'initial', false)).toBe(
+      'submitted',
+    );
+    expect(readDriverPromotionDraft(key)).toEqual(draft);
+
+    rememberDriverPromotionAttempt('admin-one', 'attempt', {
+      key,
+      token: 'submitted',
+    });
+    expect(
+      finishDriverPromotionAttempt('admin-two', 'attempt', true),
+    ).toBeUndefined();
+    expect(readDriverPromotionDraft(key)).toEqual(draft);
+    expect(finishDriverPromotionAttempt('admin-one', 'attempt', true)).toBe(
+      'submitted',
+    );
+    expect(readDriverPromotionDraft(key)).toBeUndefined();
+
+    writeDriverPromotionDraft(key, draft);
+    rememberDriverPromotionAttempt('admin-one', 'older', {
+      key,
+      token: 'submitted',
+    });
+    writeDriverPromotionDraft(key, { ...draft, token: 'newer' });
+    expect(finishDriverPromotionAttempt('admin-one', 'older', true)).toBe(
+      'submitted',
+    );
+    expect(readDriverPromotionDraft(key)?.token).toBe('newer');
   });
 });

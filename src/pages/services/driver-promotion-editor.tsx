@@ -39,6 +39,7 @@ import {
   type DriverPromotionReview,
 } from '../../utils/driver-promotions';
 import { formatDate } from '../../utils/formatters';
+import { createRequestId } from '../../utils/request-id';
 
 const twoColumns = 'grid grid-cols-1 gap-2 text-xs sm:grid-cols-2';
 const kindOptions = Object.entries(driverPromotionKinds).map(
@@ -117,14 +118,22 @@ export default function DriverPromotionEditor({
   };
 
   const saveDraft = () => {
-    if (writeDriverPromotionDraft(recoveryKey, { form, expectedRevisionId })) {
+    if (!isStoredAdminLogin(loginSessionId, adminId)) return null;
+    const token = createRequestId();
+    if (
+      writeDriverPromotionDraft(recoveryKey, {
+        form,
+        expectedRevisionId,
+        token,
+      })
+    ) {
       setSavedForm(form);
       setNotice('Draft saved on this browser');
       setError('');
-      return true;
+      return { key: recoveryKey, token };
     }
     setError('The browser could not save this draft.');
-    return false;
+    return null;
   };
 
   const clearDraft = async () => {
@@ -186,8 +195,16 @@ export default function DriverPromotionEditor({
         setError(preview.validationError);
       } else if (!preview.configChanges.length) {
         setNotice('No changes to stage');
-      } else if (saveDraft()) {
-        onReview({ loginSessionId, draft, preview, expectedRevisionId });
+      } else {
+        const recovery = saveDraft();
+        if (recovery)
+          onReview({
+            loginSessionId,
+            draft,
+            preview,
+            expectedRevisionId,
+            recovery,
+          });
       }
     } catch (failure) {
       if (controller.signal.aborted) return;
@@ -545,9 +562,13 @@ function Field({
 
 export function DriverPromotionAudit({
   campaign,
+  adminId,
+  loginSessionId,
   onClose,
 }: {
   campaign: DriverPromotionCampaign;
+  adminId: string;
+  loginSessionId: string | null;
   onClose: () => void;
 }) {
   const titleId = useId();
@@ -556,8 +577,12 @@ export function DriverPromotionAudit({
       ? 'ShortRidesChampion:Enabled'
       : 'MostRidesCampaign:Enabled';
   const audit = useQuery({
-    queryKey: ['systemConfigChangelog', key],
-    queryFn: () => getSystemConfigurationChangelog(key),
+    queryKey: ['driverPromotionAudit', adminId, loginSessionId, key],
+    queryFn: ({ signal }) =>
+      getSystemConfigurationChangelog(key, signal, {
+        adminLoginSessionId: loginSessionId,
+      }),
+    enabled: isStoredAdminLogin(loginSessionId, adminId),
   });
   return (
     <AdminSidePanel

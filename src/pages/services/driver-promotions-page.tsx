@@ -486,9 +486,11 @@ export default function DriverPromotionsPage() {
           onEdit={() => edit(selection.campaign)}
         />
       )}
-      {selection?.mode === 'audit' && (
+      {user && selection?.mode === 'audit' && (
         <DriverPromotionAudit
           campaign={selection.campaign}
+          adminId={user.id}
+          loginSessionId={loginSessionId}
           onClose={close}
         />
       )}

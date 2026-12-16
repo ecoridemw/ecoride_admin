@@ -299,11 +299,13 @@ export interface DriverPromotionReview {
   draft: DriverPromotionDraft;
   expectedRevisionId: string | null;
   preview: DriverPromotionPreview;
+  recovery: DriverPromotionRecovery;
 }
 
 export interface SavedDriverPromotionForm {
   form: DriverPromotionForm;
   expectedRevisionId: string | null;
+  token?: string;
 }
 
 export function readDriverPromotionDraft(
@@ -335,7 +337,11 @@ export function readDriverPromotionDraft(
       const read = Object.getOwnPropertyDescriptor(form, field);
       if (!read || typeof read.value !== typeof defaultValue) return undefined;
     }
-    return { form: form as DriverPromotionForm, expectedRevisionId };
+    const token =
+      'token' in value && typeof value.token === 'string'
+        ? value.token
+        : undefined;
+    return { form: form as DriverPromotionForm, expectedRevisionId, token };
   } catch {
     return undefined;
   }
@@ -359,4 +365,62 @@ export function isDriverPromotionRevisionStale(
   currentRevisionId: string | null,
 ): boolean {
   return expectedRevisionId !== currentRevisionId;
+}
+
+export interface DriverPromotionRecovery {
+  key: string;
+  token: string;
+}
+
+function campaignAttemptKey(adminId: string, attemptId: string): string {
+  return `ecoride_driver_promotion_attempt:${adminId}:${attemptId}`;
+}
+
+export function rememberDriverPromotionAttempt(
+  adminId: string,
+  attemptId: string,
+  recovery: DriverPromotionRecovery,
+): boolean {
+  try {
+    localStorage.setItem(
+      campaignAttemptKey(adminId, attemptId),
+      JSON.stringify(recovery),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function finishDriverPromotionAttempt(
+  adminId: string,
+  attemptId: string,
+  committed: boolean,
+): string | undefined {
+  const attemptKey = campaignAttemptKey(adminId, attemptId);
+  try {
+    const attempt: unknown = JSON.parse(
+      localStorage.getItem(attemptKey) ?? 'null',
+    );
+    if (
+      !attempt ||
+      typeof attempt !== 'object' ||
+      !('key' in attempt) ||
+      typeof attempt.key !== 'string' ||
+      !attempt.key.startsWith(`ecoride_driver_promotion_draft:${adminId}:`) ||
+      !('token' in attempt) ||
+      typeof attempt.token !== 'string'
+    )
+      return;
+    if (
+      committed &&
+      readDriverPromotionDraft(attempt.key)?.token === attempt.token
+    ) {
+      localStorage.removeItem(attempt.key);
+    }
+    localStorage.removeItem(attemptKey);
+    return attempt.token;
+  } catch {
+    return undefined;
+  }
 }

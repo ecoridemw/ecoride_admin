@@ -6988,9 +6988,12 @@ export async function getSystemConfiguration(
 
 export async function getSystemConfigurationChangelog(
   key: string,
+  signal?: AbortSignal,
+  scope?: AdminLoginRequestScope,
 ): Promise<ConfigChangelogEntry[]> {
   const res = await api.get<ConfigChangelogEntry[]>(
     `/admin/system-configurations/${encodeURIComponent(key)}/changelog`,
+    { signal, ...scope },
   );
   return res.data;
 }
