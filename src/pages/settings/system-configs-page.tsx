@@ -85,6 +85,7 @@ import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMKDecimal, formatMoney } from '../../utils/formatters';
 import {
   finishDriverPromotionAttempt,
+  hasDriverPromotionAttempt,
   rememberDriverPromotionAttempt,
   type DriverPromotionReview,
 } from '../../utils/driver-promotions';
@@ -1905,14 +1906,22 @@ function SystemConfigsForAdmin({
     setRecoveringLegacy(true);
     setLegacyRecoveryMessage('');
     try {
+      const campaignAttempt = hasDriverPromotionAttempt(adminId, reservation.attemptId);
       const verified = await dialog.confirm(
         'Close or reload any older Admin tabs. Confirm only after authoritative server evidence shows that the original request has finished and you have reconciled its outcome. You can use the read-only rows to compare with that evidence.',
-        { title: 'Recover interrupted settings save?', confirmLabel: 'I verified the server outcome' },
+        campaignAttempt
+          ? { title: 'Recover interrupted campaign save?', confirmLabel: 'Verified as saved', secondaryLabel: 'Verified as not applied' }
+          : { title: 'Recover interrupted settings save?', confirmLabel: 'I verified the server outcome' },
       );
-      if (!verified || !isCurrentSession(signal)) return;
-      const recovery = await withLegacySettingsLock(reservation, () =>
-        finishSettingsConfirmation(reservation, true, () => isCurrentSession(signal)),
-      );
+      if (verified === null || !isCurrentSession(signal)) return;
+      const recovery = await withLegacySettingsLock(reservation, async () => {
+        const settled = await finishSettingsConfirmation(reservation, true, () => isCurrentSession(signal));
+        if (settled && campaignAttempt && isCurrentSession(signal)) {
+          finishCampaignSave(reservation.attemptId, verified);
+          setResolutionOutcome(verified ? 'committed' : 'closed');
+        }
+        return settled;
+      });
       if (!isCurrentSession(signal)) return;
       if (recovery.status === 'busy') {
         setLegacyRecoveryMessage('The original browser save is still running. Try again after it finishes.');

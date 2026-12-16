@@ -385,6 +385,19 @@ function campaignAttemptKey(adminId: string, attemptId: string): string {
   return `ecoride_driver_promotion_attempt:${adminId}:${attemptId}`;
 }
 
+export function hasDriverPromotionAttempt(
+  adminId: string,
+  attemptId: string,
+): boolean {
+  try {
+    return (
+      localStorage.getItem(campaignAttemptKey(adminId, attemptId)) !== null
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function rememberDriverPromotionAttempt(
   adminId: string,
   attemptId: string,

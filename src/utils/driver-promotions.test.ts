@@ -13,6 +13,7 @@ import {
   driverPromotionStatuses,
   filterDriverPromotions,
   finishDriverPromotionAttempt,
+  hasDriverPromotionAttempt,
   readDriverPromotionDraft,
   rememberDriverPromotionAttempt,
   writeDriverPromotionDraft,
@@ -223,9 +224,12 @@ describe('Driver Promotions confirmation recovery', () => {
       key,
       token: 'submitted',
     });
+    expect(hasDriverPromotionAttempt('admin-one', 'initial')).toBe(true);
+    expect(hasDriverPromotionAttempt('admin-two', 'initial')).toBe(false);
     expect(finishDriverPromotionAttempt('admin-one', 'initial', false)).toBe(
       'submitted',
     );
+    expect(hasDriverPromotionAttempt('admin-one', 'initial')).toBe(false);
     expect(readDriverPromotionDraft(key)).toEqual(draft);
 
     rememberDriverPromotionAttempt('admin-one', 'attempt', {
