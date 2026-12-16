@@ -1,7 +1,7 @@
 {
   "name": "driver-admin",
   "private": true,
-  "version": "1.05.047",
+  "version": "1.05.048",
   "type": "module",
   "scripts": {
     "dev": "vite --port 3030 --host",
